@@ -76,11 +76,18 @@ export function useGrantedPermissions(): readonly string[] {
  * Global search for the shell: the dialog, the ⌘K / Ctrl+K shortcut, the
  * selected-record context pages publish, and guarded navigation to typed
  * destinations. Nothing is queried until the dialog is open and text typed.
+ *
+ * `enabled` lets a surface outside the shell (the unknown-address page) keep
+ * the provider mounted while the reader may sign out: when it turns false
+ * the dialog closes through its own Back entry, the shortcut stops opening
+ * it, and no controls are offered.
  */
 export function GlobalSearchProvider({
   children,
+  enabled = true,
 }: {
   readonly children: ReactNode;
+  readonly enabled?: boolean;
 }) {
   const t = useTranslations("Search");
   const router = useRouter();
@@ -93,6 +100,7 @@ export function GlobalSearchProvider({
   const granted = useGrantedPermissions();
   const mounted = useRef(true);
   const navigationContext = {
+    enabled,
     granted,
     userId,
     orgId,
@@ -124,7 +132,10 @@ export function GlobalSearchProvider({
     (mode: SearchMode) => setState({ open: true, mode }),
     [],
   );
+  // A revoked session closes the dialog; its Back entry is consumed as usual.
+  if (!enabled && state.open) setState({ ...state, open: false });
   useEffect(() => {
+    if (!enabled) return;
     const onKey = (event: KeyboardEvent) => {
       if (
         event.key.toLowerCase() === "k" &&
@@ -140,17 +151,19 @@ export function GlobalSearchProvider({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [enabled]);
 
   const navigate = useCallback(
     (target: DestinationTarget, trail: string) => {
       const href = destinationHref(target);
       // Only app-built, permitted destinations are ever pushed.
-      if (href === null || !canOpenTarget(target, granted)) return false;
+      if (!enabled || href === null || !canOpenTarget(target, granted))
+        return false;
       const originPathname = window.location.pathname;
       const origin = latest.current;
       const isValid = () =>
         mounted.current &&
+        latest.current.enabled &&
         window.location.pathname === originPathname &&
         latest.current.userId === origin.userId &&
         latest.current.orgId === origin.orgId &&
@@ -181,7 +194,7 @@ export function GlobalSearchProvider({
       });
       return true;
     },
-    [granted, recentKey, router, t],
+    [enabled, granted, recentKey, router, t],
   );
 
   const canSearchPeople = searchesPeople(granted);
@@ -190,12 +203,12 @@ export function GlobalSearchProvider({
     [aiAvailable, canSearchPeople, open],
   );
   return (
-    <SearchControlsContext.Provider value={controls}>
+    <SearchControlsContext.Provider value={enabled ? controls : null}>
       <PageContextSetter.Provider value={setPageContext}>
         {children}
         <SearchDialog
           completionRef={completion}
-          open={state.open}
+          open={enabled && state.open}
           mode={state.mode}
           aiAvailable={aiAvailable}
           granted={granted}

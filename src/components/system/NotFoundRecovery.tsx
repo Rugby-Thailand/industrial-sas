@@ -7,11 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
 import { retiredRouteReplacement } from "@/lib/navigation";
 
+import { NotFoundSearch } from "./NotFoundSearch";
+
 /**
  * The way out of an unknown address. A retired address with an audited
  * successor leads to that hub (which applies its own access check); every
- * other address offers the neutral start page. Nothing about the address
- * itself is shown, and nothing is read for it.
+ * other address offers the neutral start page. A signed-in member can also
+ * search their permitted pages from here. Nothing about the address itself
+ * is shown, and nothing is read for it.
  */
 export function NotFoundRecovery() {
   const t = useTranslations("NotFound");
@@ -43,6 +46,7 @@ export function NotFoundRecovery() {
           {t("action")}
         </Link>
       </Button>
+      <NotFoundSearch />
     </div>
   );
 }

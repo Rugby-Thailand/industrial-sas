@@ -1,16 +1,29 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { messagesFor } from "@/i18n/messages";
 import type { AppLocale } from "@/i18n/routing";
-import { renderWithIntl } from "@tests/fixtures/intl-render";
+import {
+  configuredEnvironment,
+  renderWithIntl,
+} from "@tests/fixtures/intl-render";
 
 const request = vi.hoisted(() => ({
   locale: "th" as AppLocale,
   replace: vi.fn(),
+  push: vi.fn(),
   pathname: "/no-such-page",
+  workspace: {} as Record<string, unknown>,
+  access: {} as Record<string, unknown>,
+  listeners: new Set<() => void>(),
 }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
@@ -20,9 +33,38 @@ vi.mock("next-intl/server", () => ({
       namespace: namespace as never,
     }),
 }));
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ userId: "user-a", orgId: "org-a", getToken: vi.fn() }),
+}));
+vi.mock("convex/react", () => ({
+  useQuery: () => undefined,
+  useConvex: () => ({ query: vi.fn() }),
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
+}));
+// Session state is context in the app; a store lets a test revoke it live.
+const subscribeSession = (listener: () => void) => {
+  request.listeners.add(listener);
+  return () => request.listeners.delete(listener);
+};
+vi.mock("@/components/providers/WorkspaceProvider", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    useWorkspace: () =>
+      useSyncExternalStore(subscribeSession, () => request.workspace),
+  };
+});
+vi.mock("@/components/providers/HrAccessProvider", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    useHrAccess: () =>
+      useSyncExternalStore(subscribeSession, () => request.access),
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => request.pathname,
-  useRouter: () => ({ replace: request.replace }),
+  useRouter: () => ({ replace: request.replace, push: request.push }),
   Link: ({ href, ...props }: ComponentProps<"a">) => (
     <a href={href} {...props} />
   ),
@@ -31,15 +73,35 @@ vi.mock("@/i18n/navigation", () => ({
 import { retiredRouteReplacement } from "@/lib/navigation";
 import LocaleNotFound from "./not-found";
 
-async function renderNotFound(locale: AppLocale) {
+async function renderNotFound(
+  locale: AppLocale,
+  environment?: typeof configuredEnvironment,
+) {
   request.locale = locale;
-  renderWithIntl(await LocaleNotFound(), { locale, workspace: false });
+  renderWithIntl(await LocaleNotFound(), {
+    locale,
+    workspace: false,
+    ...(environment ? { environment } : {}),
+  });
 }
+
+const signedOut = { authenticated: false, permissionsReady: false };
+const signedIn = {
+  authenticated: true,
+  permissionsReady: false,
+  navigationPermissions: [],
+};
+const location = () =>
+  window.location.pathname + window.location.search + window.location.hash;
 
 const originalUrl = window.location.href;
 beforeEach(() => {
+  window.localStorage.clear();
   request.replace.mockReset();
+  request.push.mockReset();
   request.pathname = "/no-such-page";
+  request.workspace = signedOut;
+  request.access = { status: "UNAVAILABLE", permissions: [] };
 });
 afterEach(() => window.history.replaceState(null, "", originalUrl));
 
@@ -137,5 +199,109 @@ describe("locale not-found page", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
     ).toEqual(["/about", "/privacy", "/terms"]);
+  });
+
+  it("keeps only the public ways out when the reader is signed out or identity is unconfigured", async () => {
+    await renderNotFound("en");
+    expect(screen.queryByTestId("not-found-search")).toBeNull();
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers no search to a signed-out reader on a configured app", async () => {
+    await renderNotFound("th", configuredEnvironment);
+    expect(screen.queryByTestId("not-found-search")).toBeNull();
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("not-found-action")).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
+  });
+
+  describe("signed in", () => {
+    beforeEach(() => {
+      request.workspace = signedIn;
+      request.access = {
+        status: "READY",
+        permissions: ["hr.self.access", "hr.admin.manage"],
+        identityKey: "org-a:user-a",
+      };
+      window.history.replaceState(null, "", "/en/hr/today");
+    });
+
+    it.each([
+      ["en", "Search pages or employees", "/en/no-such-page?from=mail#top"],
+      ["th", "ค้นหาเมนูหรือพนักงาน", "/th/no-such-page?from=mail#top"],
+    ] as const)(
+      "lets a signed-in %s reader search from an unknown address, and Back dismisses search before leaving",
+      async (locale, name, address) => {
+        window.history.pushState(null, "", address);
+        await renderNotFound(locale, configuredEnvironment);
+
+        const trigger = screen.getByRole("button", { name });
+        expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+        fireEvent.click(trigger);
+        expect(await screen.findByRole("dialog")).toBeVisible();
+        expect(screen.getByRole("combobox")).toHaveFocus();
+        // The address itself is never offered or copied into the search.
+        expect(screen.getByRole("combobox")).toHaveValue("");
+
+        act(() => window.history.back());
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(location()).toBe(address);
+        await waitFor(() => expect(trigger).toHaveFocus());
+
+        act(() => window.history.back());
+        await waitFor(() => expect(location()).toBe("/en/hr/today"));
+        expect(request.push).not.toHaveBeenCalled();
+      },
+    );
+
+    it("opens a permitted result only after search consumes its own entry", async () => {
+      window.history.pushState(null, "", "/en/no-such-page#top");
+      await renderNotFound("en", configuredEnvironment);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Search pages or employees" }),
+      );
+      await screen.findByRole("dialog");
+      fireEvent.change(screen.getByRole("combobox"), {
+        target: { value: "วันหยุด" },
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      });
+      fireEvent.click(screen.getByRole("option", { name: /Holidays/ }));
+      await waitFor(() =>
+        expect(request.push).toHaveBeenCalledExactlyOnceWith(
+          "/hr/settings?section=holidays",
+        ),
+      );
+      expect(location()).toBe("/en/no-such-page#top");
+    });
+
+    it("closes search through its own entry when the reader signs out", async () => {
+      window.history.pushState(null, "", "/en/no-such-page?from=mail");
+      await renderNotFound("en", configuredEnvironment);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Search pages or employees" }),
+      );
+      await screen.findByRole("dialog");
+
+      act(() => {
+        request.workspace = signedOut;
+        request.access = { status: "UNAVAILABLE", permissions: [] };
+        for (const listener of request.listeners) listener();
+      });
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() =>
+        expect(location()).toBe("/en/no-such-page?from=mail"),
+      );
+      expect(screen.queryByTestId("not-found-search")).toBeNull();
+      fireEvent.keyDown(window, { key: "k", metaKey: true });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(request.push).not.toHaveBeenCalled();
+    });
   });
 });

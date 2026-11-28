@@ -1,16 +1,31 @@
 "use client";
+import { usePathname as useRawPathname } from "next/navigation";
 import { usePathname } from "@/i18n/navigation";
 import { HomeFixtureShell } from "./homeFixture";
 import { CatalogueWorkspaceContext } from "./storageWorkspaceStub";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { EnvironmentProvider } from "@/components/providers/EnvironmentProvider";
+import { resolveAppEnvironment } from "@/lib/environment";
 import {
   NavigationContent,
   NavigationProgressProvider,
 } from "@/components/system/NavigationProgress";
 
+// Synthetic configuration only: the stubs above answer every identity and
+// backend read, so nothing is contacted.
+const signedInEnvironment = resolveAppEnvironment({
+  convexUrl: "https://fixture.invalid",
+  clerkPublishableKey: "pk_test_Zm9vLWJhci0xMy5jbGVyay5hY2NvdW50cy5kZXYk",
+});
+const publicEnvironment = resolveAppEnvironment({});
+
 export function Shell({ children }: { readonly children: ReactNode }) {
   const pathname = usePathname();
+  // A not-found render may not know its locale here; read the raw segment.
+  const unknown = /^\/[a-z]{2}\/(fixture-unknown(?:-public)?)\//.exec(
+    useRawPathname(),
+  )?.[1];
   const [ready, setReady] = useState(false);
   // A rendered heading can still be server HTML. Publish readiness in a
   // subsequent commit, after the initial passive effects attach Next's native
@@ -27,6 +42,20 @@ export function Shell({ children }: { readonly children: ReactNode }) {
   const marker = (
     <span hidden data-testid="navigation-ready" data-ready={ready} />
   );
+  // The app renders an unknown address outside its shell, so these do too.
+  if (unknown)
+    return (
+      <EnvironmentProvider
+        environment={
+          unknown === "fixture-unknown-public"
+            ? publicEnvironment
+            : signedInEnvironment
+        }
+      >
+        {marker}
+        {children}
+      </EnvironmentProvider>
+    );
   const storageFailure =
     pathname === "/master-data/storage-layouts/fixture-failure";
   if (
