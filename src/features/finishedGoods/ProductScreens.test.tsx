@@ -208,6 +208,22 @@ beforeEach(() => {
   );
 });
 
+it("opens collapsed storage requirements when the write reports an invalid storage field", async () => {
+  mocks.save.mockResolvedValueOnce(
+    writeFailure("FIELD_INVALID", "storageCondition"),
+  );
+  renderProduct();
+  fillValidProduct();
+  const disclosure = screen
+    .getByText("Storage requirements")
+    .closest("details");
+  expect(disclosure).not.toHaveAttribute("open");
+  fireEvent.click(screen.getByRole("button", { name: "Next: Packing" }));
+  await waitFor(() => expect(disclosure).toHaveAttribute("open"));
+  expect(screen.getByRole("textbox", { name: "SKU" })).toHaveValue("FG-001");
+  expect(mocks.replace).not.toHaveBeenCalled();
+});
+
 it("reveals catalogue calculation scope without hiding the warehouse totals", () => {
   renderWithIntl(<FinishedGoodsCatalogue />, {
     locale: "en",
@@ -645,7 +661,7 @@ describe("read-only product access", () => {
       workspace: false,
     });
     expect(
-      screen.queryByRole("link", { name: "Create finished good" }),
+      screen.queryByRole("link", { name: "Create product" }),
     ).not.toBeInTheDocument();
   });
   it("gates a direct new-product URL", () => {
@@ -921,12 +937,30 @@ describe("finished goods catalogue", () => {
       }),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Create finished good" }),
+      screen.getByRole("link", { name: "Create product" }),
     ).toHaveAttribute("href", "/finished-goods/new");
     fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
     expect(
       screen.getByRole("heading", { name: "No storage units yet" }),
     ).toBeVisible();
+  });
+
+  it("opens existing products from the empty storage units tab", () => {
+    mocks.query.mockReturnValue(
+      querySuccess({ ...finishedGoodsList, pallets: [] }),
+    );
+    renderCatalogue();
+    fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Prepare from a product" }),
+    );
+    expect(screen.getByRole("button", { name: "Products" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.getByRole("link", { name: "Packaging cartons" }),
+    ).toHaveAttribute("href", "/finished-goods/products/product-a");
   });
 
   it("filters product names and statuses and can clear no-match results", async () => {
@@ -1431,17 +1465,25 @@ describe("column filter interactions", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Filter and sort Product" }),
     );
-    fireEvent.change(screen.getByRole("textbox", { name: "Name or SKU" }), {
-      target: { value: "missing" },
-    });
+    fireEvent.click(screen.getByText("Advanced record filter"));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Product name or SKU contains" }),
+      {
+        target: { value: "missing" },
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("table")).toBeVisible();
     fireEvent.click(
       screen.getByRole("button", { name: "Filter and sort Product" }),
     );
-    fireEvent.change(screen.getByRole("textbox", { name: "Name or SKU" }), {
-      target: { value: "FG-001" },
-    });
+    fireEvent.click(screen.getByText("Advanced record filter"));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Product name or SKU contains" }),
+      {
+        target: { value: "FG-001" },
+      },
+    );
     chooseOption("Sort by", "SKU · Descending");
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(
@@ -1451,13 +1493,13 @@ describe("column filter interactions", () => {
     ).toHaveAttribute("aria-sort", "descending");
     fireEvent.click(screen.getByRole("button", { name: "Card view" }));
     expect(
-      screen.getByRole("button", { name: "Edit Product: FG-001" }),
+      screen.getByRole("button", { name: "Edit Record text: FG-001" }),
     ).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Packaging cartons" }),
     ).toBeVisible();
     fireEvent.click(
-      screen.getByRole("button", { name: "Remove filter Product" }),
+      screen.getByRole("button", { name: "Remove filter Record text" }),
     );
     expect(
       screen.queryByRole("group", { name: "Active filters" }),
@@ -1503,19 +1545,21 @@ describe("column filter interactions", () => {
   it("blocks invalid quantity ranges and applies valid ranges from the shared sheet", async () => {
     catalogue();
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-    fireEvent.change(
+    expect(
       screen.getByRole("spinbutton", { name: "Quantity minimum" }),
-      { target: { value: "100" } },
-    );
-    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+    ).toBeDisabled();
     chooseOption("Counting unit", "pieces");
     fireEvent.change(
-      screen.getByRole("spinbutton", { name: "Quantity maximum" }),
+      screen.getByRole("spinbutton", { name: "Quantity minimum (pieces)" }),
+      { target: { value: "100" } },
+    );
+    fireEvent.change(
+      screen.getByRole("spinbutton", { name: "Quantity maximum (pieces)" }),
       { target: { value: "50" } },
     );
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
     fireEvent.change(
-      screen.getByRole("spinbutton", { name: "Quantity maximum" }),
+      screen.getByRole("spinbutton", { name: "Quantity maximum (pieces)" }),
       { target: { value: "500" } },
     );
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
@@ -2002,11 +2046,11 @@ it("retains stale product edits and merges only locally changed fields into the 
   expect(mocks.replace).not.toHaveBeenCalled();
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Merge my changed fields" }),
+      screen.getByRole("button", { name: "Apply reviewed values" }),
     ).toBeEnabled(),
   );
   fireEvent.click(
-    screen.getByRole("button", { name: "Merge my changed fields" }),
+    screen.getByRole("button", { name: "Apply reviewed values" }),
   );
   expect(screen.getByRole("textbox", { name: "Storage notes" })).toHaveValue(
     "Server notes",
@@ -2055,7 +2099,7 @@ it("guards a merged product draft when browser storage fails during conflict res
       throw new DOMException("blocked", "SecurityError");
     });
   fireEvent.click(
-    screen.getByRole("button", { name: "Merge my changed fields" }),
+    screen.getByRole("button", { name: "Apply reviewed values" }),
   );
   const leave = vi.fn();
   act(() => guardedNavigate(leave));
@@ -2068,6 +2112,62 @@ it("guards a merged product draft when browser storage fails during conflict res
   );
   expect(leave).not.toHaveBeenCalled();
   storage.mockRestore();
+});
+
+it("resolves product conflicts field by field and clears selections for a newer saved version", async () => {
+  let live = { ...finishedGoodProduct };
+  const query = mocks.query.getMockImplementation()!;
+  mocks.query.mockImplementation((name, args) =>
+    name.endsWith(":getProduct") ? querySuccess(live) : query(name, args),
+  );
+  const view = renderWithIntl(<ProductScreen productId="product-a" />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "Product name" }), {
+    target: { value: "My name" },
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "SKU" }), {
+    target: { value: "MY-SKU" },
+  });
+  fireEvent.click(screen.getByText("Storage requirements"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Storage notes" }), {
+    target: { value: "My notes" },
+  });
+  live = {
+    ...live,
+    name: "Saved name",
+    sku: "SAVED-SKU",
+    updatedAt: live.updatedAt + 1,
+  };
+  view.rerender(<ProductScreen productId="product-a" />);
+  fireEvent.click(screen.getByRole("radio", { name: "Yours · My name" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Saved · SAVED-SKU" }));
+  live = { ...live, sku: "NEW-SKU", updatedAt: live.updatedAt + 1 };
+  view.rerender(<ProductScreen productId="product-a" />);
+  expect(
+    screen.getByRole("radio", { name: "Yours · My name" }),
+  ).not.toBeChecked();
+  expect(
+    screen.getByRole("radio", { name: "Saved · NEW-SKU" }),
+  ).not.toBeChecked();
+  fireEvent.click(screen.getByRole("radio", { name: "Yours · My name" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Saved · NEW-SKU" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Apply reviewed values" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Save product details" }));
+  await waitFor(() =>
+    expect(mocks.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "My name",
+        sku: "NEW-SKU",
+        notes: "My notes",
+        expectedUpdatedAt: live.updatedAt,
+      }),
+    ),
+  );
 });
 
 it("retries a committed product edit with its original request after a lost response advances the live version", async () => {
@@ -2297,7 +2397,7 @@ describe("product screen customer v2 linking", () => {
       workspace: false,
     });
     // Expand references and select customer cust-1.
-    fireEvent.click(screen.getByText("References (optional)"));
+    fireEvent.click(screen.getByText(/^References \(optional\)/));
     chooseOption("Customer", "Acme Packaging (C-0001)");
 
     fireEvent.click(

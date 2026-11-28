@@ -36,12 +36,17 @@ it("retains an open filter draft and focus across authoritative row updates", ()
   fireEvent.click(
     screen.getByRole("button", { name: "Filter and sort Product" }),
   );
-  const input = screen.getByRole("textbox", { name: "Name or SKU" });
+  fireEvent.click(screen.getByText("Advanced record filter"));
+  const input = screen.getByRole("textbox", {
+    name: "Product name or SKU contains",
+  });
   input.focus();
   fireEvent.change(input, { target: { value: "draft filter" } });
   view.rerender(table("Authoritative update"));
   expect(screen.getByText("Authoritative update")).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "Name or SKU" })).toBe(input);
+  expect(
+    screen.getByRole("textbox", { name: "Product name or SKU contains" }),
+  ).toBe(input);
   expect(input).toHaveValue("draft filter");
   expect(input).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Apply" }));

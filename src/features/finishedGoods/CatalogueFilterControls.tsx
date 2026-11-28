@@ -97,6 +97,11 @@ export function filterLabel(key: string, tab: CatalogueTab, tr: Tr): string {
   const pair = labels[key];
   return pair ? tr(...pair) : key;
 }
+function conditionLabel(condition: FilterCondition, tab: CatalogueTab, tr: Tr) {
+  return condition === "record"
+    ? tr("Record text", "ข้อความในระเบียน")
+    : filterLabel(condition, tab, tr);
+}
 export type FilterControlsProps = {
   tab: CatalogueTab;
   filters: CatalogueFilters;
@@ -125,11 +130,17 @@ function RangeFields({
   label,
   value,
   error,
+  errorOnMaximum = false,
+  unit,
+  disabled = false,
   onChange,
 }: {
   label: string;
   value: Range;
   error?: string | undefined;
+  errorOnMaximum?: boolean;
+  unit?: string;
+  disabled?: boolean;
   onChange: (value: Range) => void;
 }) {
   const { t } = useFGText();
@@ -137,27 +148,46 @@ function RangeFields({
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{label}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {(["min", "max"] as const).map((k) => (
-          <Field
-            key={k}
-            label={k === "min" ? t("copy.minimum") : t("copy.maximum")}
-          >
-            <Input
-              aria-label={`${label} ${k === "min" ? t("copy.minimum-bf020a") : t("copy.maximum-3f2718")}`}
-              type="number"
-              min="0"
-              step="any"
-              inputMode="decimal"
-              value={value[k]}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? errorId : undefined}
-              onChange={(e) => onChange({ ...value, [k]: e.target.value })}
-            />
-          </Field>
-        ))}
+      <div className="grid grid-cols-2 items-start gap-2">
+        {(["min", "max"] as const).map((bound) => {
+          const plainLabel =
+            bound === "min" ? t("copy.minimum") : t("copy.maximum");
+          const boundLabel = unit ? `${plainLabel} (${unit})` : plainLabel;
+          const invalid = Boolean(
+            error && (!errorOnMaximum || bound === "max"),
+          );
+          return (
+            <div className="min-w-0" key={bound}>
+              <Field label={boundLabel}>
+                <Input
+                  aria-label={`${label} ${bound === "min" ? t("copy.minimum-bf020a") : t("copy.maximum-3f2718")}${unit ? ` (${unit})` : ""}`}
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputMode="decimal"
+                  value={value[bound]}
+                  disabled={disabled}
+                  aria-invalid={invalid || undefined}
+                  aria-describedby={invalid ? errorId : undefined}
+                  onChange={(e) =>
+                    onChange({ ...value, [bound]: e.target.value })
+                  }
+                />
+              </Field>
+              {errorOnMaximum && bound === "max" && (
+                <p
+                  id={errorId}
+                  role="alert"
+                  className="mt-1 text-xs text-danger"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
-      {error && (
+      {error && !errorOnMaximum && (
         <p id={errorId} role="alert" className="text-xs text-danger">
           {error}
         </p>
@@ -171,7 +201,11 @@ function ConditionFields({
   filters: f,
   units,
   onChange,
-}: FilterControlsProps & { condition: FilterCondition }) {
+  recordInitiallyOpen,
+}: FilterControlsProps & {
+  condition: FilterCondition;
+  recordInitiallyOpen: boolean;
+}) {
   const { t, tr } = useFGText();
   const name = useId();
   const update = (value: Partial<CatalogueFilters>) =>
@@ -209,19 +243,30 @@ function ConditionFields({
   );
   if (condition === "record")
     return (
-      <Field
-        label={
-          tab === "products"
-            ? t("copy.name-or-sku")
-            : t("copy.storage-unit-code-product-or-sku")
-        }
-      >
-        <Input
-          value={f.record}
-          maxLength={200}
-          onChange={(e) => update({ record: e.target.value })}
-        />
-      </Field>
+      <details open={recordInitiallyOpen}>
+        <summary className="min-h-8 cursor-pointer py-1 text-sm font-medium">
+          {tr("Advanced record filter", "ตัวกรองระเบียนขั้นสูง")}
+        </summary>
+        <Field
+          label={
+            tab === "products"
+              ? tr(
+                  "Product name or SKU contains",
+                  "ชื่อสินค้าหรือรหัสสินค้ามีคำว่า",
+                )
+              : tr(
+                  "Unit code, product name, or SKU contains",
+                  "รหัสหน่วย ชื่อสินค้า หรือรหัสสินค้ามีคำว่า",
+                )
+          }
+        >
+          <Input
+            value={f.record}
+            maxLength={200}
+            onChange={(e) => update({ record: e.target.value })}
+          />
+        </Field>
+      </details>
     );
   if (condition === "quantity")
     return (
@@ -230,12 +275,7 @@ function ConditionFields({
           <SelectControl
             label={t("copy.counting-unit")}
             value={f.unit}
-            onValueChange={(unit) =>
-              update({
-                unit,
-                ...(!unit ? { quantity: { min: "", max: "" } } : {}),
-              })
-            }
+            onValueChange={(unit) => update({ unit })}
             options={[
               { value: "", label: t("copy.all-units") },
               ...[...new Set([...units, ...(f.unit ? [f.unit] : [])])].map(
@@ -249,19 +289,27 @@ function ConditionFields({
         <RangeFields
           label={t("copy.quantity")}
           value={f.quantity}
-          error={
-            rangeError(f.quantity) ??
-            (quantityNeedsUnit(f)
-              ? t("copy.choose-a-counting-unit-to-apply-this-range")
-              : undefined)
-          }
+          unit={f.unit}
+          disabled={!f.unit}
+          error={f.unit ? rangeError(f.quantity) : undefined}
+          errorOnMaximum={Boolean(f.unit && rangeIssue(f.quantity) === "order")}
           onChange={(quantity) => update({ quantity })}
         />
-        <p className="text-xs text-muted">
-          {t(
-            "copy.choose-a-counting-unit-before-setting-a-range-sorting-groups-different-u",
-          )}
-        </p>
+        {!f.unit && (
+          <p className="text-xs text-muted">
+            {t("copy.choose-a-counting-unit-to-apply-this-range")}
+          </p>
+        )}
+        {quantityNeedsUnit(f) && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => update({ quantity: { min: "", max: "" } })}
+          >
+            {tr("Clear quantity range", "ล้างช่วงจำนวน")}
+          </Button>
+        )}
       </div>
     );
   if (condition === "format") return choices("formats", formatOptions);
@@ -376,6 +424,12 @@ function FilterEditor({
       filters={draft}
       units={units}
       onChange={setDraft}
+      recordInitiallyOpen={
+        Boolean(filters.record.trim()) ||
+        (scope !== "all" &&
+          "condition" in scope &&
+          scope.condition === "record")
+      }
     />
   );
   return (
@@ -600,7 +654,7 @@ export function CatalogueFilterBar({
                 <DetailsPanel
                   title={
                     editing && editing !== "all"
-                      ? filterLabel(editing, tab, tr)
+                      ? conditionLabel(editing, tab, tr)
                       : t("copy.filters")
                   }
                   description={t(
@@ -646,7 +700,7 @@ export function CatalogueFilterBar({
           role="group"
         >
           {applied.map((c) => {
-            const label = filterLabel(c, tab, tr);
+            const label = conditionLabel(c, tab, tr);
             const value = conditionText(f, c, tab, tr);
             return (
               <AppliedFilterChip

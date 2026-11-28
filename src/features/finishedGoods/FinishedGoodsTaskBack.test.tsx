@@ -20,6 +20,7 @@ import {
 } from "@tests/fixtures/finished-goods-ui";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
+import { onNavigationBlocked } from "@/lib/navigationGuard";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
 import { batchTestResponse } from "@tests/fixtures/paginationTestAdapter";
 
@@ -173,9 +174,11 @@ it("native Back closes Packing review before page departure and retains draft", 
     screen.getByRole("dialog", { name: "Review storage units" }),
   ).toBeVisible();
   await back();
-  expect(
-    screen.queryByRole("dialog", { name: "Review storage units" }),
-  ).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Review storage units" }),
+    ).not.toBeInTheDocument(),
+  );
   expect(url()).toBe(path);
   expect(
     screen.getByRole("spinbutton", { name: "Batch total quantity" }),
@@ -232,7 +235,7 @@ it("ProductBatches Forward after conditional manager closure removes its invisib
   await waitFor(() => expect(url()).toBe(path));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await back();
-  expect(url()).toBe("/en/warehouse?search=origin#stock");
+  await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
 });
 
 it("Packing Forward and remount restore the retained batch draft without writing", async () => {
@@ -277,7 +280,7 @@ it("ProductBatches explicit manager Close consumes its entry before the next Bac
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
   await back();
-  expect(url()).toBe("/en/warehouse?search=origin#stock");
+  await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
 });
 
 it("direct pristine product Cancel uses the validated catalogue parent", async () => {
@@ -307,11 +310,18 @@ it("Packing native Back protects the pending create and the successful receipt c
   packingReview();
   fireEvent.click(screen.getByRole("button", { name: /^Confirm create/ }));
   await waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
-  await back();
-  expect(url()).toContain("/en/finished-goods/products/product-a/packing");
-  expect(
-    screen.getByRole("dialog", { name: "Review storage units" }),
-  ).toBeVisible();
+  const blocked = vi.fn();
+  const unsubscribe = onNavigationBlocked(blocked);
+  try {
+    await back();
+    await waitFor(() => expect(blocked).toHaveBeenCalled());
+    expect(url()).toContain("/en/finished-goods/products/product-a/packing");
+    expect(
+      screen.getByRole("dialog", { name: "Review storage units" }),
+    ).toBeVisible();
+  } finally {
+    unsubscribe();
+  }
   await act(async () => {
     resolveWrite?.({
       ok: true,
@@ -336,5 +346,5 @@ it("Packing native Back protects the pending create and the successful receipt c
     screen.queryByRole("dialog", { name: "Review storage units" }),
   ).not.toBeInTheDocument();
   await back();
-  expect(url()).toBe("/en/warehouse?search=origin#stock");
+  await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
 });

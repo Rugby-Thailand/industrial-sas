@@ -67,6 +67,7 @@ import {
   millimetres as mm,
   packageDraft,
   packedUnit,
+  packingReviewGroups,
   updatePackingRow,
   type PackingRow as Row,
   type PackageDraft,
@@ -1628,18 +1629,12 @@ function PackingForm({
               {t("copy.after")}: {draft.rows.length} {plural}
             </p>
           )}
-          <ol className="space-y-2">
-            {draft.rows.map((r, i) => (
-              <li key={r.id} className="rounded-lg border border-border p-3">
-                {rowName(i)} · {r.quantity} {product.unit}
-                <span className="block text-sm text-muted">
-                  {draft.simplePacking
-                    ? `${r.fillPercent ?? draft.groupFill}% ${t("copy.full")}`
-                    : `${r.length} × ${r.width} × ${r.height} ${t("copy.m")}`}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <PackingReviewRows
+            packages={packages}
+            noun={noun}
+            plural={plural}
+            unitLabel={product.unit}
+          />
           <ErrorNotice message={localError || op.error} />
           {draft.pending && (
             <Notice
@@ -1681,5 +1676,69 @@ function PackingForm({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function PackingReviewRows({
+  packages,
+  noun,
+  plural,
+  unitLabel,
+}: {
+  packages: readonly PackageDraft[];
+  noun: string;
+  plural: string;
+  unitLabel: string;
+}) {
+  const { t, tr } = useFGText();
+  return (
+    <ul className="divide-y divide-border border-y border-border">
+      {packingReviewGroups(packages).map(({ unit, labels }) => {
+        const dimensions = [unit.lengthMm, unit.widthMm, unit.heightMm];
+        const details = [
+          unit.fillPercent === undefined
+            ? ""
+            : `${unit.fillPercent}% ${t("copy.full")}`,
+          dimensions.some((value) => value !== undefined)
+            ? `${dimensions.map((value) => (value === undefined ? "—" : value / 1000)).join(" × ")} ${t("copy.m")}`
+            : "",
+          unit.weightKg === undefined
+            ? ""
+            : `${unit.weightKg} ${tr("kg", "กก.")}`,
+          unit.dimensionsChecked
+            ? ""
+            : tr("Measurements unconfirmed", "ยังไม่ได้ยืนยันขนาด"),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <li key={labels[0]} className="py-2">
+            <p className="font-medium tabular-nums">
+              {labels.length === 1
+                ? `${noun} ${labels[0]! + 1}`
+                : `${labels.length} ${plural}`}
+              {" · "}
+              {unit.quantity ?? "—"} {unitLabel}
+              {labels.length > 1 && <> {tr("each", "ต่อหน่วย")}</>}
+            </p>
+            {details && <p className="text-sm text-muted">{details}</p>}
+            {labels.length > 1 && (
+              <details className="text-sm">
+                <summary className="flex min-h-11 cursor-pointer items-center text-link">
+                  {tr("Label order", "ลำดับฉลาก")}
+                </summary>
+                <ul className="flex flex-wrap gap-x-4 gap-y-1 pb-2 text-muted">
+                  {labels.map((index) => (
+                    <li key={index}>
+                      {noun} {index + 1}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

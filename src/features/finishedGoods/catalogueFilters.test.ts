@@ -338,6 +338,28 @@ describe("catalogue column filtering", () => {
       ),
     ).toEqual(state);
   });
+  it("keeps bookmarked keyword and record predicates distinct on both tabs", () => {
+    const bookmark = new URLSearchParams({
+      fg: JSON.stringify({
+        search: "lot-001",
+        products: { record: "fg-001" },
+        pallets: { record: "p-002" },
+      }),
+    });
+    const restored = readCatalogueState(bookmark.toString());
+    expect(match(restored.products, "products", restored.search)).toEqual([
+      "product-a",
+    ]);
+    expect(match(restored.pallets, "pallets", restored.search)).toEqual([
+      "second",
+    ]);
+    expect(match({}, "pallets", restored.search)).toEqual([
+      "pallet-a",
+      "second",
+    ]);
+    expect(match({ record: restored.search }, "products")).toEqual([]);
+    expect(match({ record: restored.search }, "pallets")).toEqual([]);
+  });
   it("safely ignores malformed URLs, hidden columns and unknown options", () => {
     for (const query of [
       "?fg=bad",

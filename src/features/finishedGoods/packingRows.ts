@@ -55,6 +55,31 @@ export const packedUnit = (row: PackingRow): PackedUnit => ({
   quantity: 0,
   ...packageDraft(row),
 });
+
+/** Group the exact values sent in the write, while retaining label order. */
+export function packingReviewGroups(packages: readonly PackageDraft[]) {
+  const groups = new Map<string, { unit: PackageDraft; labels: number[] }>();
+  packages.forEach((unit, index) => {
+    const key = JSON.stringify([
+      unit.quantity,
+      unit.lengthMm,
+      unit.widthMm,
+      unit.heightMm,
+      unit.weightKg,
+      unit.fillPercent,
+      unit.dimensionsChecked,
+    ]);
+    const group = groups.get(key);
+    if (group) group.labels.push(index);
+    else groups.set(key, { unit, labels: [index] });
+  });
+  return [...groups.values()].sort(
+    (a, b) =>
+      Number(a.unit.dimensionsChecked) - Number(b.unit.dimensionsChecked) ||
+      a.labels.length - b.labels.length ||
+      a.labels[0]! - b.labels[0]!,
+  );
+}
 export function updatePackingRow<T extends PackingRow>(
   row: T,
   changes: Partial<PackingRow>,

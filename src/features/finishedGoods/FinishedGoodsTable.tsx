@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -19,6 +19,7 @@ import { FinishedGoodsMobileList } from "./FinishedGoodsMobileList";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ArrowUpRight, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SelectControl } from "@/components/ui/SelectControl";
 import {
   Table,
   TableBody,
@@ -177,7 +178,12 @@ export function FinishedGoodsTable({
               <Status value={palletDisplayStatus(pallet)} />
             </>,
             <>
-              <Button asChild variant="outline">
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="h-auto min-h-11 py-1 whitespace-normal"
+              >
                 <Link
                   href={action.href}
                   aria-label={`${tr(...action.label)} ${pallet.code}`}
@@ -199,6 +205,7 @@ export function FinishedGoodsTable({
   );
 }
 type CatalogueRow = { id: string; cells: ReactNode[] };
+const secondaryColumns = new Set(["format", "progress", "dimensions", "lot"]);
 function CatalogueCell({ getValue }: CellContext<CatalogueRow, unknown>) {
   return <>{getValue<ReactNode>()}</>;
 }
@@ -238,7 +245,14 @@ function DesktopCatalogueTable({
   // This manual table has no internal UI state: create a fresh engine when
   // the authoritative page or column definitions change.
   // Convex owns complete-result filtering, sorting and cursor boundaries.
-  const { t } = useFGText();
+  const { t, tr } = useFGText();
+  const [columnLayout, setColumnLayout] = useState("auto");
+  const columnClass = (id: string) => {
+    if (!secondaryColumns.has(id) || columnLayout === "all") return "";
+    return columnLayout === "essential"
+      ? "hidden"
+      : "hidden @3xl/table:table-cell";
+  };
   const definitions = useMemo<ColumnDef<CatalogueRow>[]>(
     () => [
       ...columns(tab).map((column, index) => ({
@@ -288,59 +302,84 @@ function DesktopCatalogueTable({
   }, [rows, definitions, sorted, filterControls]);
 
   return (
-    <TableScroller label={title}>
-      <Table scroll={false} aria-label={title} className="min-w-[720px]">
-        <TableHeader>
-          <TableRow className="bg-surface">
-            {table.getFlatHeaders().map((header, index) => (
-              <TableHead
-                key={header.id}
-                className={cn(
-                  header.id === "actions" && "pr-4 text-right",
-                  header.id === "quantity" &&
-                    "text-right [&_button]:justify-end",
-                  index === 0 && "pl-4",
-                )}
-                aria-sort={
-                  header.column.getIsSorted() === "desc"
-                    ? "descending"
-                    : header.column.getIsSorted() === "asc"
-                      ? "ascending"
-                      : undefined
-                }
-              >
-                {header.column.id === "actions" ? (
-                  <span className="sr-only">{t("copy.actions")}</span>
-                ) : (
-                  <CatalogueColumnHeader
-                    column={columns(tab)[index]!}
-                    tab={tab}
-                    {...(filterControls ? { filterControls } : {})}
-                  />
-                )}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getVisibleCells().map((cell, index) => (
-                <TableCell
-                  key={cell.id}
+    <>
+      <div className="mb-2 flex items-center justify-end">
+        <SelectControl
+          className="w-auto max-w-full"
+          label={tr("Table columns", "คอลัมน์ตาราง")}
+          value={columnLayout}
+          onValueChange={setColumnLayout}
+          options={[
+            { value: "auto", label: tr("Columns: Auto", "คอลัมน์: อัตโนมัติ") },
+            {
+              value: "essential",
+              label: tr("Columns: Essential", "คอลัมน์: เฉพาะที่จำเป็น"),
+            },
+            { value: "all", label: tr("Columns: All", "คอลัมน์: ทั้งหมด") },
+          ]}
+          placeholder=""
+          emptyLabel=""
+        />
+      </div>
+      <TableScroller label={title}>
+        <Table scroll={false} aria-label={title}>
+          <TableHeader>
+            <TableRow className="bg-surface">
+              {table.getFlatHeaders().map((header, index) => (
+                <TableHead
+                  key={header.id}
                   className={cn(
-                    cell.column.id === "actions" && "pr-4 text-right",
-                    cell.column.id === "quantity" && "text-right tabular-nums",
-                    index === 0 && "max-w-80 py-2 pl-4 whitespace-normal",
+                    "px-2 wrap-anywhere whitespace-normal",
+                    columnClass(header.id),
+                    header.id === "actions" && "pr-4 text-right",
+                    header.id === "quantity" &&
+                      "text-right [&_button]:justify-end",
+                    index === 0 && "pl-4",
                   )}
+                  aria-sort={
+                    header.column.getIsSorted() === "desc"
+                      ? "descending"
+                      : header.column.getIsSorted() === "asc"
+                        ? "ascending"
+                        : undefined
+                  }
                 >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
+                  {header.column.id === "actions" ? (
+                    <span className="sr-only">{t("copy.actions")}</span>
+                  ) : (
+                    <CatalogueColumnHeader
+                      column={columns(tab)[index]!}
+                      tab={tab}
+                      {...(filterControls ? { filterControls } : {})}
+                    />
+                  )}
+                </TableHead>
               ))}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableScroller>
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.map((row) => (
+              <TableRow key={row.id}>
+                {row.getVisibleCells().map((cell, index) => (
+                  <TableCell
+                    key={cell.id}
+                    className={cn(
+                      "px-2 wrap-anywhere whitespace-normal",
+                      columnClass(cell.column.id),
+                      cell.column.id === "actions" && "pr-4 text-right",
+                      cell.column.id === "quantity" &&
+                        "text-right tabular-nums",
+                      index === 0 && "max-w-80 py-2 pl-4 whitespace-normal",
+                    )}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableScroller>
+    </>
   );
 }
