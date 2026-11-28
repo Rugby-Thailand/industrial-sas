@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useConvex, useQuery_experimental } from "convex/react";
+import { useMutation, useQuery_experimental } from "convex/react";
 import { useState } from "react";
 
 import { clientRef } from "@/lib/convex/clientRef";
@@ -60,7 +60,7 @@ export interface QuickMenuPinning {
  */
 export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
   const { isLoaded, userId, orgId } = useAuth();
-  const convex = useConvex();
+  const saveMutation = useMutation(quickMenuSaveRef);
   const active =
     enabled && isLoaded && userId && orgId
       ? { clerkUserId: userId, clerkOrgId: orgId }
@@ -130,11 +130,7 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
       return;
     }
     setPending(key);
-    issueQuickMenuCommand(
-      (args) => convex.mutation(quickMenuSaveRef, args),
-      command,
-      false,
-    )
+    issueQuickMenuCommand(saveMutation, command, false)
       .then(
         () => report({ kind: was === "pinned" ? "unpinned" : "pinned", key }),
         (error: unknown) => {

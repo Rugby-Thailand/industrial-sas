@@ -57,6 +57,7 @@ const state = vi.hoisted(() => ({
 
 // Search queries nothing until text is typed; static page results need none.
 vi.mock("convex/react", () => ({
+  useMutation: () => vi.fn(),
   useQuery: () => undefined,
   useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
   useQuery_experimental: ({ args }: { args: unknown }) =>

@@ -1,6 +1,7 @@
 "use client";
 import { updateHistoryMetadata } from "@/lib/browser/history";
 import { preferences } from "@/lib/browser/storage";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 import { useEffect, useState } from "react";
 
@@ -13,11 +14,9 @@ const DEFAULT_PAGE_SIZE: PageSize = 20;
  * phone and a wide screen keep their own choice. Only a supported size is
  * honored, so a stale or foreign value falls back to the default.
  */
+const WIDE_VIEWPORT = "(min-width: 768px)";
 function sizePreferenceKey(list: string) {
-  const wide =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(min-width: 768px)").matches;
-  return `yongkit.pageSize.v1:${list}:${wide ? "wide" : "compact"}`;
+  return `yongkit.pageSize.v1:${list}`;
 }
 function rememberedSize(list: string | undefined): PageSize {
   if (list === undefined || typeof window === "undefined")
@@ -111,7 +110,7 @@ function savePosition(scope: string, next: Position) {
 
 /** Bounded cursor history only: records always come from the authorized live query. */
 export function useCursorPagination({
-  scope,
+  scope: requestedScope,
   criteria,
   rememberSizeAs,
 }: {
@@ -124,10 +123,20 @@ export function useCursorPagination({
    */
   rememberSizeAs?: string;
 }) {
+  // Opt-in lists keep their size, cursor history and cached position per
+  // viewport class, so a phone and a wide window never adopt each other's.
+  const wide = useMediaQuery(WIDE_VIEWPORT);
+  const viewport = wide ? "wide" : "compact";
+  const sizeList =
+    rememberSizeAs === undefined ? undefined : `${rememberSizeAs}:${viewport}`;
+  const scope =
+    rememberSizeAs === undefined
+      ? requestedScope
+      : `${requestedScope}#${viewport}`;
   const fingerprint = JSON.stringify(criteria);
   const [stored, setStored] = useState(() => ({
     scope,
-    value: remembered(scope, fingerprint, rememberedSize(rememberSizeAs)),
+    value: remembered(scope, fingerprint, rememberedSize(sizeList)),
   }));
   let value = stored.value;
   if (stored.scope !== scope || value.criteria !== fingerprint) {
@@ -137,9 +146,7 @@ export function useCursorPagination({
         ? history
         : initial(
             fingerprint,
-            stored.scope === scope
-              ? value.size
-              : rememberedSize(rememberSizeAs),
+            stored.scope === scope ? value.size : rememberedSize(sizeList),
           );
     setStored({ scope, value });
   }
@@ -151,12 +158,12 @@ export function useCursorPagination({
       if (history && history.criteria !== fingerprint) return;
       setStored({
         scope,
-        value: remembered(scope, fingerprint, rememberedSize(rememberSizeAs)),
+        value: remembered(scope, fingerprint, rememberedSize(sizeList)),
       });
     };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [scope, fingerprint, rememberSizeAs]);
+  }, [scope, fingerprint, sizeList]);
   // Replace copied criteria for this scope, even for an unpaged filter choice,
   // without adding untouched pagers mounted by an editor to its history entry.
   useEffect(() => {
@@ -190,8 +197,8 @@ export function useCursorPagination({
     },
     reset: () => save(initial(fingerprint, value.size)),
     setPageSize: (size: PageSize) => {
-      if (rememberSizeAs !== undefined)
-        preferences.write(sizePreferenceKey(rememberSizeAs), size);
+      if (sizeList !== undefined)
+        preferences.write(sizePreferenceKey(sizeList), size);
       save(initial(fingerprint, size));
     },
   };

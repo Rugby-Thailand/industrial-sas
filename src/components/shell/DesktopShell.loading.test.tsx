@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("convex/react", () => ({
+  useMutation: () => vi.fn(),
   useQuery: () => undefined,
   useQuery_experimental: () => ({ status: "pending" }),
   useAction: () => vi.fn(),
