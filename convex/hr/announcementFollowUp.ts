@@ -95,11 +95,24 @@ async function followUpTarget(
 const remindable = (announcement: Announcement) =>
   announcement.status === "PUBLISHED";
 
-/** A stable name for the caller's site scope; "PARTIAL" never matches. */
-function scopeKeyOf(scope: SiteScope) {
+/**
+ * A stable, bounded name for the caller's site scope. "ALL" for an
+ * organization-wide scope; otherwise a SHA-256 digest of the sorted site
+ * grants. A scope above the bounded grant read (`complete: false`) digests
+ * its bounded prefix under a distinct prefix, so the caller's own runs under
+ * that scope still match each other.
+ */
+async function scopeKeyOf(scope: SiteScope) {
   if (scope.all) return "ALL";
-  if (!scope.complete) return "PARTIAL";
-  return `SITES:${[...scope.ids].sort().join(",")}`;
+  const sites = [...scope.ids].sort().join(",");
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(sites),
+  );
+  const hex = [...new Uint8Array(digest)]
+    .map((part) => part.toString(16).padStart(2, "0"))
+    .join("");
+  return `${scope.complete ? "SITES" : "PARTIAL"}:${hex}`;
 }
 /** The whole frozen audience, or null above the shared 500 limit. */
 async function audienceOf(ctx: TenantFunctionContext, announcementId: string) {
@@ -122,7 +135,6 @@ async function callerLastRun(
   scopeKey: string,
 ) {
   const none = { remindedByYouOn: null, remindedByYouSent: null };
-  if (scopeKey === "PARTIAL") return none;
   // One indexed row per notice: never a paginated read, since a query may
   // paginate only once and the manage page asks for up to 30 notices.
   const [batch] = await ctx.tenantDb
@@ -150,7 +162,12 @@ async function callerLastRun(
  * may then ask `countOnDemand` for it explicitly.
  */
 export const acknowledgmentCounts = queryWithOrg({
-  args: { announcementIds: v.array(v.string()) },
+  // `attempt` is ignored; a retry passes a new one so it is a distinct
+  // subscription and never reuses a cached failure.
+  args: {
+    announcementIds: v.array(v.string()),
+    attempt: v.optional(v.number()),
+  },
   returns: v.any(),
   permissionCode: ADMIN,
   target: { table: "hrAnnouncementAcknowledgmentCounts" },
@@ -159,7 +176,7 @@ export const acknowledgmentCounts = queryWithOrg({
     if (ids.length > MAX_COUNT_IDS)
       return { ok: false as const, code: "VALIDATION_FAILED" };
     const scope = await siteScope(ctx),
-      scopeKey = scopeKeyOf(scope),
+      scopeKey = await scopeKeyOf(scope),
       cache = new Map<string, Promise<boolean>>();
     const items = [];
     for (const announcementId of ids) {
@@ -199,7 +216,8 @@ export const acknowledgmentCounts = queryWithOrg({
 
 /** Opt-in exact count for one notice without a counter (up to 500 rows). */
 export const countOnDemand = queryWithOrg({
-  args: { announcementId: v.string() },
+  // `attempt` is ignored; see acknowledgmentCounts.
+  args: { announcementId: v.string(), attempt: v.optional(v.number()) },
   returns: v.any(),
   permissionCode: ADMIN,
   target: { table: "hrAnnouncementRecipients" },
@@ -226,7 +244,7 @@ export const countOnDemand = queryWithOrg({
       acknowledged,
       pending: recipients.length - acknowledged,
       remindable: remindable(announcement),
-      ...(await callerLastRun(ctx, announcement, scopeKeyOf(scope))),
+      ...(await callerLastRun(ctx, announcement, await scopeKeyOf(scope))),
     };
   },
 });
@@ -395,7 +413,7 @@ export const remind = mutationWithOrg({
           localDate: today,
           requestedByUserId: ctx.tenant.actor._id,
           requestId: args.requestId,
-          scopeKey: scopeKeyOf(scope),
+          scopeKey: await scopeKeyOf(scope),
           createdAt: clock.now,
           pending: pending.length,
           ...tally,

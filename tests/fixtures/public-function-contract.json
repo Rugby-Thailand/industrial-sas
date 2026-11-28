@@ -21923,6 +21923,12 @@
             }
           },
           "optional": false
+        },
+        "attempt": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         }
       }
     },
@@ -22128,6 +22134,12 @@
             "type": "string"
           },
           "optional": false
+        },
+        "attempt": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         }
       }
     },

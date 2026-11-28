@@ -921,3 +921,46 @@ describe("caller's run per scope (UX-177)", () => {
     ]);
   });
 });
+
+describe("caller's run with more site grants than the bounded scope read (UX-177)", () => {
+  it("finds the caller's same-day run with 51 site grants instead of sending a zero-send batch", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DAY_1);
+    const f = await fixture();
+    const id = await f.published();
+    await f.world.t.run(async (ctx) => {
+      // The fixture already grants ALPHA; add 50 more sites (51 in all).
+      for (let index = 0; index < 50; index += 1) {
+        const warehouseId = await ctx.db.insert("warehouses", {
+          orgId: f.world.orgA,
+          code: `G${String(index).padStart(2, "0")}`,
+          name: `Granted ${index}`,
+          status: "ACTIVE",
+        });
+        await ctx.db.insert("membershipWarehouses", {
+          orgId: f.world.orgA,
+          membershipId: f.authorization.identities.membershipA,
+          warehouseId,
+        });
+      }
+      await ctx.db.patch(f.authorization.identities.membershipA, {
+        scopeMode: "WAREHOUSE_SCOPED",
+      });
+    });
+    expect(value(await f.remind(id, "grants51_first"))).toMatchObject({
+      sent: 4,
+    });
+    const [batch] = await f.world.t.run((ctx) =>
+      ctx.db.query("hrAnnouncementReminderBatches").collect(),
+    );
+    expect(batch!.scopeKey).toMatch(/^PARTIAL:[0-9a-f]{64}$/);
+    // The real counts query recognizes that run, so Remind again is
+    // disabled instead of inviting a second, zero-send request.
+    expect(await f.counts([id])).toMatchObject([
+      { remindedByYouOn: "2026-11-02", remindedByYouSent: 4 },
+    ]);
+    expect(
+      value(await f.admin.query(refs.onDemand, { announcementId: id })),
+    ).toMatchObject({ remindedByYouOn: "2026-11-02", remindedByYouSent: 4 });
+  });
+});
