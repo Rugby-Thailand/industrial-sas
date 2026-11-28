@@ -1283,7 +1283,7 @@
       "file": "src/app/[locale]/[...rest]/page.tsx",
       "policy": "not-found",
       "targets": [],
-      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark, with one explicit safe action to the start route, named neutrally as the start page."
+      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark: an audited successor hub for a retired address, otherwise one explicit safe action to the start route, named neutrally as the start page."
     },
     {
       "file": "src/app/[locale]/error.tsx",
@@ -1354,12 +1354,12 @@
       "policy": "not-found",
       "targets": [
         "src/components/shell/LocaleSwitcher#LocaleSwitcher",
+        "src/components/system/NotFoundRecovery#NotFoundRecovery",
+        "src/components/system/PublicInfoNav#PublicInfoNav",
         "src/components/ui/PageHeader#PageHeader",
-        "src/components/ui/theme-toggle#ThemeToggle",
-        "src/components/ui/button#Button",
-        "src/i18n/navigation#Link"
+        "src/components/ui/theme-toggle#ThemeToggle"
       ],
-      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark, with one explicit safe action to the start route, named neutrally as the start page. The wordmark's language button replaces the entry with the same path, query and hash in the other locale, adding no history entry. The header theme toggle is a visual preference and creates no history entry.",
+      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark. A retired address with an audited successor offers one plain link to that hub (its own gate decides access; no record identity is carried), with the start page as the secondary link; every other address offers only the start route, named neutrally as the start page. The footer's public About/Privacy/Terms links are plain pushes that add a normal history entry, so Back returns to this page. The wordmark's language button replaces the entry with the same path, query and hash in the other locale, adding no history entry. The header theme toggle is a visual preference and creates no history entry.",
       "tests": ["src/app/[locale]/not-found.test.tsx"],
       "cases": [
         {
@@ -1369,6 +1369,14 @@
         {
           "file": "src/app/[locale]/not-found.test.tsx",
           "name": "opens the same address in the other language from a %s page"
+        },
+        {
+          "file": "src/app/[locale]/not-found.test.tsx",
+          "name": "leads a %s reader from retired %s to its audited hub"
+        },
+        {
+          "file": "src/app/[locale]/not-found.test.tsx",
+          "name": "offers public pages that need no account, and no hub for unknown addresses"
         }
       ]
     },

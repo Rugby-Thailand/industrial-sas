@@ -250,7 +250,9 @@
   "NotFound": {
     "title": "Page not found",
     "body": "The link may be mistyped, or the page may have moved or been removed. Check the link, or go to the start page and pick from the menu.",
-    "action": "Go to start page"
+    "action": "Go to start page",
+    "moved": "This page has moved to {label}.",
+    "movedAction": "Open {label}"
   },
   "Error": {
     "title": "Something went wrong",

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +10,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 const request = vi.hoisted(() => ({
   locale: "th" as AppLocale,
   replace: vi.fn(),
+  pathname: "/no-such-page",
 }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
@@ -20,7 +21,7 @@ vi.mock("next-intl/server", () => ({
     }),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  usePathname: () => "/no-such-page",
+  usePathname: () => request.pathname,
   useRouter: () => ({ replace: request.replace }),
   Link: ({ href, ...props }: ComponentProps<"a">) => (
     <a href={href} {...props} />
@@ -35,7 +36,10 @@ async function renderNotFound(locale: AppLocale) {
 }
 
 const originalUrl = window.location.href;
-beforeEach(() => request.replace.mockReset());
+beforeEach(() => {
+  request.replace.mockReset();
+  request.pathname = "/no-such-page";
+});
 afterEach(() => window.history.replaceState(null, "", originalUrl));
 
 describe("locale not-found page", () => {
@@ -89,4 +93,44 @@ describe("locale not-found page", () => {
       );
     },
   );
+
+  it.each([
+    ["en", "/handheld/attendance", "Open Today", "/hr/today"],
+    [
+      "th",
+      "/master-data/locations/LOC-1",
+      "เปิด อาคารและจุดจัดเก็บ",
+      "/master-data/storage-layouts",
+    ],
+  ] as const)(
+    "leads a %s reader from retired %s to its audited hub",
+    async (locale, pathname, action, href) => {
+      request.pathname = pathname;
+      await renderNotFound(locale);
+      expect(screen.getByRole("link", { name: action })).toHaveAttribute(
+        "href",
+        href,
+      );
+      // The start page stays available as the secondary way out.
+      expect(screen.getByTestId("not-found-action")).toHaveAttribute(
+        "href",
+        "/dashboard",
+      );
+      expect(screen.queryByText(/LOC-1/)).toBeNull();
+    },
+  );
+
+  it("offers public pages that need no account, and no hub for unknown addresses", async () => {
+    request.pathname = "/handheldish";
+    await renderNotFound("en");
+    expect(screen.queryByTestId("not-found-replacement")).toBeNull();
+    const links = screen.getByRole("navigation", {
+      name: "Application information",
+    });
+    expect(
+      within(links)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/about", "/privacy", "/terms"]);
+  });
 });

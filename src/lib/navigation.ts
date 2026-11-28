@@ -1238,3 +1238,26 @@ export function packageScanPath(
   if (context.batchId) query.set("batchId", context.batchId);
   return `/finished-goods/packages/scan${query.size ? `?${query}` : ""}`;
 }
+
+/**
+ * Retired addresses with an audited successor hub. Only the hub is linked:
+ * it applies its own permission gate, and no record identity from the old
+ * address is carried across. Matches the exact path or anything below it.
+ */
+const RETIRED_ROUTE_REPLACEMENTS: readonly (readonly [
+  string,
+  StaticDestinationKey,
+])[] = [
+  ["/handheld/attendance", "hr.today"],
+  ["/master-data/locations", "planner.storageLayouts"],
+  ["/master-data/storage-layouts/demo", "planner.storageLayouts"],
+];
+
+export function retiredRouteReplacement(
+  pathname: string,
+): StaticDestination | undefined {
+  const match = RETIRED_ROUTE_REPLACEMENTS.find(
+    ([retired]) => pathname === retired || pathname.startsWith(`${retired}/`),
+  );
+  return match ? staticDestination(match[1]) : undefined;
+}
