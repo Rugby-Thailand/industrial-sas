@@ -19,6 +19,7 @@ import {
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
+import { MAX_SCAN_UNITS } from "../../../convex/model/finishedGoods/scanning";
 import { PackageScanScreen } from "./PackageScanScreen";
 import { PackingCompletion } from "./PackingCompletion";
 
@@ -401,7 +402,7 @@ it("links each unmet assignment prerequisite to its input and keeps one physical
   );
   expect(screen.getByRole("textbox", { name: "Package code" })).toHaveFocus();
   await add();
-  expect(checklist.getByText("1 package scanned")).toBeInTheDocument();
+  expect(checklist.getByText("1 of 50 packages scanned")).toBeInTheDocument();
   expect(
     checklist.getByText("Fullness set for every package"),
   ).toBeInTheDocument();
@@ -447,10 +448,46 @@ it("links each unmet assignment prerequisite to its input and keeps one physical
   );
   // The irreversible step still needs the physical placement confirmation.
   expect(dialog.getByRole("checkbox")).not.toBeChecked();
-  expect(
-    dialog.getByRole("button", { name: "Confirm stored" }),
-  ).toBeDisabled();
+  expect(dialog.getByRole("button", { name: "Confirm stored" })).toBeDisabled();
 });
+
+it("shows the group capacity from the backend policy and explains a full group before refusing more", async () => {
+  mocks.query.mockImplementation(
+    async (name: string, args: { code?: string }) =>
+      querySuccess(
+        name.endsWith(":resolvePackageCode")
+          ? {
+              ok: true,
+              unit: {
+                ...unit,
+                id: `unit-${args.code}`,
+                code: String(args.code),
+              },
+            }
+          : { ok: true, location },
+      ),
+  );
+  show();
+  const checklist = within(screen.getByRole("list", { name: "Before review" }));
+  for (let index = 1; index <= MAX_SCAN_UNITS; index++) {
+    fireEvent.change(screen.getByRole("textbox", { name: "Package code" }), {
+      target: { value: `P-${index}` },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add package" }));
+    await waitFor(() =>
+      expect(
+        checklist.getByText(`${index} of ${MAX_SCAN_UNITS} packages scanned`),
+      ).toBeInTheDocument(),
+    );
+  }
+  expect(screen.getByRole("button", { name: "Add package" })).toBeDisabled();
+  expect(
+    screen.getByText(
+      `This group holds up to ${MAX_SCAN_UNITS} packages. Assign it, then scan the next group.`,
+    ),
+  ).toBeInTheDocument();
+  // Fifty real lookups through the caller.
+}, 30_000);
 
 it("ignores a location verification that resolves after the typed destination changes", async () => {
   show();

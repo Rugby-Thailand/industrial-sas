@@ -9007,7 +9007,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:units",
       "policy": "presentation",
-      "expectation": "The retained package queue shows inline reorder buttons only when at least two packages can move. Moving a row updates the draft and invalidates physical confirmation without opening or closing a foreground view.",
+      "expectation": "The retained package queue shows inline reorder buttons only when at least two packages can move, and an inline full-group status at the backend capacity (MAX_SCAN_UNITS). Moving a row updates the draft and invalidates physical confirmation without opening or closing a foreground view.",
       "uses": ["branch"],
       "render": [
         {
@@ -9017,6 +9017,11 @@
             "lucide-react#ChevronUp",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
           "falsy": []
         }
       ],

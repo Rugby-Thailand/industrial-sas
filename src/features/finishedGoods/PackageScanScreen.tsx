@@ -39,6 +39,7 @@ import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { FG_PATH, palletPath, batchPath } from "@/lib/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { BarcodeCameraBox } from "./BarcodeCameraBox";
+import { MAX_SCAN_UNITS } from "../../../convex/model/finishedGoods/scanning";
 import {
   ErrorNotice,
   Field,
@@ -115,7 +116,7 @@ export function PackageAssignment({
           // Older builds persisted the receipt; a completed draft is consumed.
           "receiptId" in candidate ||
           !Array.isArray(candidate.units) ||
-          candidate.units.length > 50 ||
+          candidate.units.length > MAX_SCAN_UNITS ||
           !candidate.units.every(
             (unit) =>
               typeof unit.id === "string" &&
@@ -294,7 +295,7 @@ export function PackageAssignment({
             ? current.map((item) =>
                 item.id === unit.id ? { ...unit, fill: item.fill } : item,
               )
-            : current.length >= 50
+            : current.length >= MAX_SCAN_UNITS
               ? current
               : [
                   ...current,
@@ -359,6 +360,8 @@ export function PackageAssignment({
     Number(fill) >= 1 &&
     Number(fill) <= 100;
   const invalidFill = units.find((unit) => !validFill(unit.fill));
+  // The same backend policy that refuses a larger assignment.
+  const full = units.length >= MAX_SCAN_UNITS;
   const valid = units.length > 0 && Boolean(location) && !invalidFill;
   async function confirm() {
     if (!valid || !physical || !location || !canManage) return;
@@ -483,7 +486,7 @@ export function PackageAssignment({
                 required
                 maxLength={500}
               />
-              <Button type="submit" disabled={units.length >= 50}>
+              <Button type="submit" disabled={full}>
                 {tr("Add package", "เพิ่มบรรจุภัณฑ์")}
               </Button>
               <Button
@@ -497,6 +500,11 @@ export function PackageAssignment({
                 {tr("Scan packages", "สแกนบรรจุภัณฑ์")}
               </Button>
             </form>
+            {full && (
+              <p role="status" className="text-sm text-warning">
+                {fgT("packageScan.full", { max: MAX_SCAN_UNITS })}
+              </p>
+            )}
             <ol ref={unitList} className="divide-y divide-border">
               {units.map((unit, index) => (
                 <li
@@ -651,6 +659,7 @@ export function PackageAssignment({
                   title: fgT("packageScan.checklistTitle"),
                   packages: fgT("packageScan.packagesReady", {
                     count: units.length,
+                    max: MAX_SCAN_UNITS,
                   }),
                   packagesMissing: fgT("packageScan.packagesMissing"),
                   fillReady: fgT("packageScan.fillReady"),
@@ -773,10 +782,10 @@ export function PackageAssignment({
                             "Aim at the storage location label.",
                             "เล็งกล้องไปที่ฉลากตำแหน่งจัดเก็บ",
                           )
-                      : tr(
-                          `${units.length} / 50 packages in this group`,
-                          `บรรจุภัณฑ์ในกลุ่มนี้ ${units.length} / 50 ชิ้น`,
-                        )}
+                      : fgT("packageScan.capacity", {
+                          count: units.length,
+                          max: MAX_SCAN_UNITS,
+                        })}
                   </p>
                 </div>
               }

@@ -1694,13 +1694,15 @@
     },
     "packageScan": {
       "checklistTitle": "Before review",
-      "packagesReady": "{count, plural, one {# package scanned} other {# packages scanned}}",
+      "packagesReady": "{count, plural, one {# of {max} packages scanned} other {# of {max} packages scanned}}",
       "packagesMissing": "Add at least one package",
       "fillReady": "Fullness set for every package",
       "fillMissing": "Set fullness 1–100% for {code}",
       "locationReady": "Location {code} · verified",
       "locationPending": "Location: pending → Verify",
-      "physicalNext": "You confirm the physical placement in the review."
+      "physicalNext": "You confirm the physical placement in the review.",
+      "capacity": "{count} / {max} packages in this group",
+      "full": "This group holds up to {max} packages. Assign it, then scan the next group."
     }
   },
   "JobScan": {

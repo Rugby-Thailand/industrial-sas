@@ -394,7 +394,7 @@ it("retries reading and attachment independently, keeps typed fields and ignores
     ok: true,
     requestId: "extract-failed",
     value: { ok: false, error: { code: "AI_FAILED" } },
-  } as Extraction);
+  } as unknown as Extraction);
   h.ports.upload.mockRejectedValueOnce(new Error("network"));
   await h.controller.acquire(file);
   const key = h.first().key;
