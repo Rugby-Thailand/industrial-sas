@@ -7,9 +7,11 @@ import { useConvex, useMutation, useQuery } from "convex/react";
 import { MapPin, Trash2, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
-import { QueryGate } from "@/components/system/QueryGate";
+import {
+  ScopedWarehouseGate,
+  ScopedWarehouseNotice,
+} from "@/components/system/ScopedWarehouseGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
-import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useDraftKey } from "@/hooks/useDraftKey";
@@ -74,45 +76,26 @@ export function JobScanRecordsScreen({
         description={t("locationNotStock")}
       />
       {viewScope ? (
-        <QueryGate scope="WAREHOUSE" loadingLabel={loadingLabel}>
-          {(activeWarehouseId) => (
-            <JobScanRecordsWarehouseView
-              viewScope={viewScope}
-              activeWarehouseId={activeWarehouseId}
-              loadingLabel={loadingLabel}
-              {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
-            />
+        <ScopedWarehouseGate
+          requestedWarehouseId={requestedWarehouseId}
+          loadingLabel={loadingLabel}
+        >
+          {({ warehouseId, scopedWarehouseId }) => (
+            <>
+              <ScopedWarehouseNotice scopedWarehouseId={scopedWarehouseId} />
+              <Records
+                key={`${viewScope}:${warehouseId}`}
+                warehouseId={warehouseId}
+                viewKey={`${viewScope}:${warehouseId}`}
+                loadingLabel={loadingLabel}
+              />
+            </>
           )}
-        </QueryGate>
+        </ScopedWarehouseGate>
       ) : (
         <Loading label={loadingLabel} />
       )}
     </PageContainer>
-  );
-}
-
-function JobScanRecordsWarehouseView({
-  viewScope,
-  activeWarehouseId,
-  loadingLabel,
-  requestedWarehouseId,
-}: {
-  readonly viewScope: string;
-  readonly activeWarehouseId: string;
-  readonly loadingLabel: string;
-  readonly requestedWarehouseId?: string;
-}) {
-  const { warehouseId } = useEffectiveWarehouse(
-    activeWarehouseId,
-    requestedWarehouseId,
-  );
-  return (
-    <Records
-      key={`${viewScope}:${warehouseId}`}
-      warehouseId={warehouseId}
-      viewKey={`${viewScope}:${warehouseId}`}
-      loadingLabel={loadingLabel}
-    />
   );
 }
 

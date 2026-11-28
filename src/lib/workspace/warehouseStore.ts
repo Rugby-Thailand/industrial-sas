@@ -13,6 +13,10 @@ let accepted: { value: string | null } | undefined;
 let releaseStorage: (() => void) | undefined;
 let requestVersion = 0;
 const choiceOwner = {};
+// Work bound to a linked warehouse holds this tab's scope: another tab's
+// choice waits until the last hold is released, then takes the usual guard.
+let holds = 0;
+let missedExternal = false;
 
 const notify = (): void => {
   for (const listener of listeners) listener();
@@ -70,6 +74,14 @@ export function subscribeWarehouse(listener: Listener): () => void {
         event.storageArea !== window.localStorage
       )
         return;
+      const relevant =
+        event.key === WAREHOUSE_STORAGE_KEY ||
+        event.key === null ||
+        event.key === LEGACY_WAREHOUSE_STORAGE_KEY;
+      if (relevant && holds > 0) {
+        missedExternal = true;
+        return;
+      }
       if (event.key === WAREHOUSE_STORAGE_KEY)
         requestChoice(event.newValue, false);
       else if (event.key === null || event.key === LEGACY_WAREHOUSE_STORAGE_KEY)
@@ -88,6 +100,28 @@ export function subscribeWarehouse(listener: Listener): () => void {
     // successor subscribes in the same commit, reset only after real teardown.
     queueMicrotask(() => {
       if (listeners.size === 0) accepted = undefined;
+    });
+  };
+}
+
+/**
+ * Keeps this tab's accepted warehouse while linked work is mounted. Another
+ * tab's choice is deferred, not dropped: after the last release it is offered
+ * to the draft/pending owner like any cross-tab change. Same-tab choices are
+ * unaffected. Release is deferred a microtask so a route handoff between two
+ * held views does not adopt in between.
+ */
+export function holdWarehouseScope(): () => void {
+  holds++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holds--;
+    queueMicrotask(() => {
+      if (holds > 0 || !missedExternal) return;
+      missedExternal = false;
+      if (listeners.size > 0) requestChoice(storedValue(), false);
     });
   };
 }

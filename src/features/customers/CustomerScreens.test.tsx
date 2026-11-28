@@ -3743,7 +3743,7 @@ describe("customer workspace navigation", () => {
     ).toBeVisible();
   });
 
-  it("shows exact attention actions and selects the in-scope workspace warehouse when starting a scan", () => {
+  it("shows exact attention actions and scopes a started scan to the in-scope workspace warehouse", () => {
     const view = withWorkspace(`${WORKSPACE_URL}?warehouse=wh-1`);
     mocks.availableWarehouses = [{ id: "wh-1", name: "Bang Phli", code: "BP" }];
     const data = shell().value;
@@ -3770,9 +3770,39 @@ describe("customer workspace navigation", () => {
       screen.getByRole("button", { name: /Map storage locations/ }),
     );
     expect(filter()).toHaveTextContent("Awaiting location");
-    fireEvent.click(screen.getByRole("link", { name: "Scan job ticket" }));
-    expect(mocks.selectWarehouse).toHaveBeenCalledWith("wh-1");
-    expect(href()).toBe("/en/finished-goods/scan?customer=customer-a");
+    const scan = screen.getByRole("link", { name: "Scan job ticket" });
+    expect(scan).toHaveAttribute(
+      "href",
+      "/finished-goods/scan?customer=customer-a&warehouseId=wh-1",
+    );
+    fireEvent.click(scan);
+    // The scan page resolves the linked warehouse; the shared one is untouched.
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+    expect(href()).toBe(
+      "/en/finished-goods/scan?customer=customer-a&warehouseId=wh-1",
+    );
+  });
+
+  it.each([
+    ["all permitted warehouses", ""],
+    ["a warehouse the member cannot open", "?warehouse=wh-gone"],
+  ])("starts an unscoped customer scan from %s", (_label, query) => {
+    const view = withWorkspace(`${WORKSPACE_URL}${query}`);
+    mocks.availableWarehouses = [{ id: "wh-1", name: "Bang Phli", code: "BP" }];
+    const data = shell().value;
+    mocks.queries.set(
+      SHELL,
+      shell({ access: { ...data.access, canScan: true } }),
+    );
+    view.rerender(
+      <DraftGuardProvider>
+        <CustomerDetail customerId="customer-a" />
+      </DraftGuardProvider>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Scan job ticket" }),
+    ).toHaveAttribute("href", "/finished-goods/scan?customer=customer-a");
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
   });
 
   it("copies a multiline delivery address and reports success and failure in place", async () => {

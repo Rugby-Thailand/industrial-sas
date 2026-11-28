@@ -15,6 +15,7 @@ import {
   readStoredWarehouse,
   writeStoredWarehouse,
 } from "@/lib/workspace/warehouseStore";
+import { ScopedWarehouseGate } from "@/components/system/ScopedWarehouseGate";
 import { useWorkspace, WorkspaceProvider } from "./WorkspaceProvider";
 
 vi.mock("convex/react", () => ({
@@ -292,4 +293,84 @@ it("a cross-tab choice returning to the accepted warehouse revokes its queued ad
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.getByRole("textbox")).toHaveValue("keep floor");
   expect(readStoredWarehouse()).toBe("a");
+});
+
+describe("work bound to a linked warehouse", () => {
+  function Linked({ requested }: { requested: string }) {
+    return (
+      <ScopedWarehouseGate requestedWarehouseId={requested}>
+        {({ warehouseId }) => (
+          <>
+            <output aria-label="Bound warehouse">{warehouseId}</output>
+            <Editor key={warehouseId} warehouse={warehouseId} />
+          </>
+        )}
+      </ScopedWarehouseGate>
+    );
+  }
+  function Host() {
+    const workspace = useWorkspace();
+    const [view, setView] = useState<"b" | "c-task" | "hub">("b");
+    return (
+      <>
+        <output aria-label="Observed warehouse">
+          {workspace.selectedWarehouseId ?? "none"}
+        </output>
+        <button onClick={() => setView("c-task")}>Open linked C task</button>
+        <button onClick={() => setView("hub")}>Open hub</button>
+        {view === "b" ? <Linked key="b" requested="b" /> : null}
+        {view === "c-task" ? <Linked key="c" requested="c" /> : null}
+      </>
+    );
+  }
+  const renderHost = () =>
+    renderWithIntl(
+      <WorkspaceProvider>
+        <NavigationGuardProvider>
+          <Host />
+        </NavigationGuardProvider>
+      </WorkspaceProvider>,
+      { locale: "en", workspace: false },
+    );
+
+  it("keeps a dirty linked draft in its warehouse without a prompt while another tab switches, then adopts the choice after leaving", async () => {
+    renderHost();
+    expect(screen.getByLabelText("Bound warehouse")).toHaveTextContent("b");
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "linked draft" },
+    });
+    external("c");
+    // Adopting could not rebind this work; its prompt could only discard it.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("linked draft");
+    expect(screen.getByLabelText("Bound warehouse")).toHaveTextContent("b");
+    expect(readStoredWarehouse()).toBe("a");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open hub" }));
+    await waitFor(() => expect(readStoredWarehouse()).toBe("c"));
+    expect(screen.getByLabelText("Observed warehouse")).toHaveTextContent("c");
+    // Deferred adoption reads storage, it does not persist again.
+    expect(window.localStorage.getItem(WAREHOUSE_STORAGE_KEY)).toBe("c");
+  });
+
+  it("does not adopt another tab's choice in between two linked views", async () => {
+    renderHost();
+    external("b");
+    fireEvent.click(screen.getByRole("button", { name: "Open linked C task" }));
+    await act(async () => {});
+    expect(screen.getByLabelText("Bound warehouse")).toHaveTextContent("c");
+    expect(readStoredWarehouse()).toBe("a");
+    fireEvent.click(screen.getByRole("button", { name: "Open hub" }));
+    await waitFor(() => expect(readStoredWarehouse()).toBe("b"));
+  });
+
+  it("guards an unlinked task's cross-tab change exactly as before", () => {
+    renderCaller();
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "unlinked draft" },
+    });
+    external("b");
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(readStoredWarehouse()).toBe("a");
+  });
 });

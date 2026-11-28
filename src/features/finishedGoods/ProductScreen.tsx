@@ -8,7 +8,10 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { PackagePlus } from "lucide-react";
-import { QueryGate } from "@/components/system/QueryGate";
+import {
+  ScopedWarehouseGate,
+  ScopedWarehouseNotice,
+} from "@/components/system/ScopedWarehouseGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
@@ -29,7 +32,6 @@ import { IntakeStages } from "./IntakeStages";
 import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { WriteOutcomeError } from "@/lib/convex/mutationOutcome";
-import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { ProductBatches } from "./ProductBatches";
 import { optimisticProductDetails } from "./optimisticProductDetails";
 import {
@@ -159,60 +161,66 @@ export function ProductScreen({
   const draftScope = useDraftKey("fg-product");
   if (!draftScope) return <Loading />;
   return (
-    <QueryGate scope="WAREHOUSE">
-      {(activeWarehouseId) => (
+    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+      {({ warehouseId, scopedWarehouseId }) => (
         <ProductWarehouseView
           draftScope={draftScope}
-          activeWarehouseId={activeWarehouseId}
+          warehouseId={warehouseId}
           {...(productId ? { productId } : {})}
           {...(resumePalletId ? { resumePalletId } : {})}
-          {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
+          {...(scopedWarehouseId
+            ? { crossWarehouseId: scopedWarehouseId }
+            : {})}
         />
       )}
-    </QueryGate>
+    </ScopedWarehouseGate>
   );
 }
 
 function ProductWarehouseView({
   draftScope,
-  activeWarehouseId,
+  warehouseId,
   productId,
   resumePalletId,
-  requestedWarehouseId,
+  crossWarehouseId,
 }: {
   draftScope: string;
-  activeWarehouseId: string;
+  warehouseId: string;
   productId?: string;
   resumePalletId?: string;
-  requestedWarehouseId?: string;
+  crossWarehouseId?: string;
 }) {
   const canManage = useCanManage();
   const { t } = useFGText();
   const fgCrumb = useFGCrumb();
-  const { warehouseId, crossWarehouseId } = useEffectiveWarehouse(
-    activeWarehouseId,
-    requestedWarehouseId,
-  );
-  return productId ? (
-    <ProductLoader
-      key={`${draftScope}:${warehouseId}:${productId}:${canManage ? "edit" : "view"}`}
-      draftScope={draftScope}
-      warehouseId={warehouseId}
-      productId={productId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-      {...(resumePalletId ? { resumePalletId } : {})}
-    />
-  ) : canManage ? (
-    <ProductForm
-      key={`${draftScope}:${warehouseId}`}
-      draftScope={draftScope}
-      warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-    />
-  ) : (
+  return (
     <>
-      <Heading title={t("copy.create-finished-good")} breadcrumbs={[fgCrumb]} />
-      <ViewOnlyNotice />
+      <ScopedWarehouseNotice scopedWarehouseId={crossWarehouseId} />
+      {productId ? (
+        <ProductLoader
+          key={`${draftScope}:${warehouseId}:${productId}:${canManage ? "edit" : "view"}`}
+          draftScope={draftScope}
+          warehouseId={warehouseId}
+          productId={productId}
+          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+          {...(resumePalletId ? { resumePalletId } : {})}
+        />
+      ) : canManage ? (
+        <ProductForm
+          key={`${draftScope}:${warehouseId}`}
+          draftScope={draftScope}
+          warehouseId={warehouseId}
+          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+        />
+      ) : (
+        <>
+          <Heading
+            title={t("copy.create-finished-good")}
+            breadcrumbs={[fgCrumb]}
+          />
+          <ViewOnlyNotice />
+        </>
+      )}
     </>
   );
 }

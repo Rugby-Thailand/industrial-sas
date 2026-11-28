@@ -2090,9 +2090,14 @@ it("remounting the records screen retires an open location picker Dialog cleanly
   }
 });
 
-it("honors requestedWarehouseId on job scan records and yields when the user switches warehouse", async () => {
+it("keeps linked job scan records in their warehouse, URL and Back/Forward when the shared selection changes", async () => {
   window.history.replaceState(
-    null,
+    { appNavigationIndex: 0 },
+    "",
+    "/en/finished-goods/scan?warehouseId=warehouse-b",
+  );
+  window.history.pushState(
+    { appNavigationIndex: 1 },
     "",
     "/en/finished-goods/scan/records?warehouseId=warehouse-b",
   );
@@ -2103,24 +2108,54 @@ it("honors requestedWarehouseId on job scan records and yields when the user swi
     <JobScanRecordsScreen requestedWarehouseId="warehouse-b" />,
     { locale: "en", workspace: false, preserveProviders: true },
   );
-  await waitFor(() =>
-    expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),
+  expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+  expect(screen.getByTestId("scoped-warehouse")).toHaveTextContent(
+    "Working in WH-B · Warehouse B",
   );
   expect(mocks.listCalls.at(-1)).toMatchObject({ warehouseId: "warehouse-b" });
 
-  // Workspace syncs to warehouse-b, then user switches to warehouse-a.
-  mocks.warehouseId = "warehouse-b";
-  view.rerender(<JobScanRecordsScreen requestedWarehouseId="warehouse-b" />);
   mocks.listCalls = [];
-  mocks.warehouseId = "warehouse-a";
+  mocks.warehouseId = "warehouse-c";
   view.rerender(<JobScanRecordsScreen requestedWarehouseId="warehouse-b" />);
+  expect(window.location.search).toBe("?warehouseId=warehouse-b");
+  expect(
+    mocks.listCalls.filter(
+      (args) =>
+        (args as { warehouseId?: string }).warehouseId !== "warehouse-b",
+    ),
+  ).toEqual([]);
+  expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+  view.unmount();
 
+  act(() => window.history.back());
   await waitFor(() =>
-    expect(
-      new URLSearchParams(window.location.search).get("warehouseId"),
-    ).toBeNull(),
+    expect(window.location.pathname + window.location.search).toBe(
+      "/en/finished-goods/scan?warehouseId=warehouse-b",
+    ),
   );
-  expect(mocks.listCalls.at(-1)).toMatchObject({ warehouseId: "warehouse-a" });
+  act(() => window.history.forward());
+  await waitFor(() =>
+    expect(window.location.search).toBe("?warehouseId=warehouse-b"),
+  );
+  mocks.listCalls = [];
+  renderWithIntl(<JobScanRecordsScreen requestedWarehouseId="warehouse-b" />, {
+    locale: "en",
+    workspace: false,
+  });
+  expect(mocks.listCalls.at(-1)).toMatchObject({ warehouseId: "warehouse-b" });
+});
+
+it("refuses linked job scan records for a warehouse the member cannot open", () => {
+  mocks.listCalls = [];
+  renderWithIntl(<JobScanRecordsScreen requestedWarehouseId="warehouse-z" />, {
+    locale: "en",
+    workspace: false,
+  });
+  expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
+  // The header and its Back stay; no records read from another warehouse.
+  expect(screen.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(mocks.listCalls).toEqual([]);
+  expect(mocks.selectWarehouse).not.toHaveBeenCalled();
 });
 
 it("hides single-page picker pagination in saved records and preserves multi-page paging, pending locks, Back, and warehouse scope", async () => {

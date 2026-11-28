@@ -10,6 +10,8 @@ import {
   customerJobScanPath,
   customerWorkspacePath,
   FG_PATH,
+  jobScanPath,
+  jobScanRecordsPath,
 } from "@/lib/navigation";
 import { useQueryParams } from "@/lib/deepLink";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -26,7 +28,10 @@ import {
 } from "@/components/ui/dialog";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
-import { QueryGate } from "@/components/system/QueryGate";
+import {
+  ScopedWarehouseGate,
+  ScopedWarehouseNotice,
+} from "@/components/system/ScopedWarehouseGate";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Panel } from "@/components/ui/Panel";
@@ -97,19 +102,32 @@ type IssueKind = "missing" | "quantity" | "invalid" | "duplicates";
 export const JOB_SCAN_PATH = "/finished-goods/scan";
 export const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
 
-export function JobScanScreen() {
+export function JobScanScreen({
+  requestedWarehouseId,
+}: {
+  readonly requestedWarehouseId?: string | undefined;
+} = {}) {
   const scope = useDraftKey("fg-job-scan");
+  const { selectedWarehouseId } = useWorkspace();
   if (!scope) return <Loading />;
   return (
-    <QueryGate scope="WAREHOUSE">
-      {(warehouseId) => (
-        <JobScanWorkflow
-          key={`${scope}:${warehouseId}`}
-          warehouseId={warehouseId}
-          locationPreferenceKey={`${scope}:recent-location:${warehouseId}`}
-        />
+    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+      {({ warehouseId, scopedWarehouseId }) => (
+        <>
+          {scopedWarehouseId && scopedWarehouseId !== selectedWarehouseId ? (
+            <PageContainer size="form">
+              <ScopedWarehouseNotice scopedWarehouseId={scopedWarehouseId} />
+            </PageContainer>
+          ) : null}
+          <JobScanWorkflow
+            key={`${scope}:${warehouseId}`}
+            warehouseId={warehouseId}
+            scopedWarehouseId={scopedWarehouseId}
+            locationPreferenceKey={`${scope}:recent-location:${warehouseId}`}
+          />
+        </>
       )}
-    </QueryGate>
+    </ScopedWarehouseGate>
   );
 }
 
@@ -166,9 +184,12 @@ function useScanCustomer() {
 
 function JobScanWorkflow({
   warehouseId,
+  scopedWarehouseId,
   locationPreferenceKey,
 }: {
   warehouseId: string;
+  /** Kept on completion and receipt links so the next step stays bound. */
+  scopedWarehouseId: string | undefined;
   locationPreferenceKey: string;
 }) {
   const t = useTranslations("JobScan");
@@ -556,10 +577,10 @@ function JobScanWorkflow({
         operation.complete(() => {
           if (scanCustomer)
             completeTask(
-              customerJobScanPath(scanCustomer.customerId),
+              customerJobScanPath(scanCustomer.customerId, scopedWarehouseId),
               router.replace,
             );
-          else completeTask(JOB_SCAN_PATH, router.replace);
+          else completeTask(jobScanPath(scopedWarehouseId), router.replace);
         });
       },
     );
@@ -607,13 +628,18 @@ function JobScanWorkflow({
               })}
             </Button>
             <Button asChild variant="outline" className="min-h-12">
-              <Link href={JOB_SCAN_RECORDS_PATH}>{t("viewRecords")}</Link>
+              <Link href={jobScanRecordsPath(scopedWarehouseId)}>
+                {t("viewRecords")}
+              </Link>
             </Button>
             {scanCustomer && (
               <Button asChild variant="outline" className="min-h-12">
                 <Link
                   href={customerWorkspacePath(scanCustomer.customerId, {
                     section: "jobs",
+                    ...(scopedWarehouseId
+                      ? { warehouse: scopedWarehouseId }
+                      : {}),
                   })}
                 >
                   {t("viewCustomerJobs")}

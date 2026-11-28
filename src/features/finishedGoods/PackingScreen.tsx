@@ -9,7 +9,10 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2, Copy } from "lucide-react";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
-import { QueryGate } from "@/components/system/QueryGate";
+import {
+  ScopedWarehouseGate,
+  ScopedWarehouseNotice,
+} from "@/components/system/ScopedWarehouseGate";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
@@ -29,7 +32,6 @@ import {
 import { Link, useRouter } from "@/i18n/navigation";
 import { batchManagementRefs } from "@/lib/convex/batchManagementApi";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
-import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import {
   MAX_FG_PACKAGES,
   quantityPrecision,
@@ -424,59 +426,62 @@ export function PackingScreen({
   const scope = useDraftKey("fg-batch-packing");
   if (!scope) return <Loading />;
   return (
-    <QueryGate scope="WAREHOUSE">
-      {(activeWarehouseId) => (
+    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+      {({ warehouseId, scopedWarehouseId }) => (
         <PackingWarehouseView
           scope={scope}
-          activeWarehouseId={activeWarehouseId}
+          warehouseId={warehouseId}
           {...(productId ? { productId } : {})}
           {...(batchId ? { batchId } : {})}
           {...(draftToken ? { draftToken } : {})}
-          {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
+          {...(scopedWarehouseId
+            ? { crossWarehouseId: scopedWarehouseId }
+            : {})}
         />
       )}
-    </QueryGate>
+    </ScopedWarehouseGate>
   );
 }
 
 function PackingWarehouseView({
   scope,
-  activeWarehouseId,
+  warehouseId,
   productId,
   batchId,
   draftToken,
-  requestedWarehouseId,
+  crossWarehouseId,
 }: {
   scope: string;
-  activeWarehouseId: string;
+  warehouseId: string;
   productId?: string;
   batchId?: string;
   draftToken?: string | undefined;
-  requestedWarehouseId?: string | undefined;
+  crossWarehouseId?: string;
 }) {
-  const { warehouseId, crossWarehouseId } = useEffectiveWarehouse(
-    activeWarehouseId,
-    requestedWarehouseId,
-  );
-  return batchId ? (
-    <BatchLoader
-      key={`${scope}:${warehouseId}:${batchId}`}
-      scope={scope}
-      warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-      batchId={batchId}
-    />
-  ) : productId ? (
-    <ProductLoader
-      key={`${scope}:${warehouseId}:${productId}:${draftToken ?? ""}`}
-      scope={scope}
-      warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-      productId={productId}
-      draftToken={draftToken}
-    />
-  ) : (
-    <Missing />
+  return (
+    <>
+      <ScopedWarehouseNotice scopedWarehouseId={crossWarehouseId} />
+      {batchId ? (
+        <BatchLoader
+          key={`${scope}:${warehouseId}:${batchId}`}
+          scope={scope}
+          warehouseId={warehouseId}
+          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+          batchId={batchId}
+        />
+      ) : productId ? (
+        <ProductLoader
+          key={`${scope}:${warehouseId}:${productId}:${draftToken ?? ""}`}
+          scope={scope}
+          warehouseId={warehouseId}
+          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+          productId={productId}
+          draftToken={draftToken}
+        />
+      ) : (
+        <Missing />
+      )}
+    </>
   );
 }
 

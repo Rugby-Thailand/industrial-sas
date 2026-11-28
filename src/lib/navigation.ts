@@ -1130,9 +1130,30 @@ export const jobScanRecordSearchPath = (
     }),
   })}`;
 
+/**
+ * Job scanning, optionally bound to one warehouse by `?warehouseId` (resolved
+ * on the page without changing the shared selection).
+ */
+export const jobScanPath = (warehouseId?: string): string =>
+  warehouseId
+    ? `${ROUTES.jobScan}?${new URLSearchParams({ warehouseId })}`
+    : ROUTES.jobScan;
+
+/** Saved job records, optionally bound to one warehouse by `?warehouseId`. */
+export const jobScanRecordsPath = (warehouseId?: string): string =>
+  warehouseId
+    ? `${ROUTES.jobScanRecords}?${new URLSearchParams({ warehouseId })}`
+    : ROUTES.jobScanRecords;
+
 /** The job scan page with a customer context (workspace-contract.md § Scan). */
-export const customerJobScanPath = (customerId: string): string =>
-  `${ROUTES.jobScan}?${new URLSearchParams({ customer: customerId })}`;
+export const customerJobScanPath = (
+  customerId: string,
+  warehouseId?: string,
+): string =>
+  `${ROUTES.jobScan}?${new URLSearchParams({
+    customer: customerId,
+    ...(warehouseId ? { warehouseId } : {}),
+  })}`;
 
 export const customerNewPath = (options?: {
   readonly prefill?: string;

@@ -1157,8 +1157,10 @@ describe("cross-warehouse packing context", () => {
       />,
       { locale: "en", workspace: false },
     );
-    await waitFor(() =>
-      expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),
+    // The link binds locally; the shared selection stays warehouse-a.
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+    expect(screen.getByTestId("scoped-warehouse")).toHaveTextContent(
+      "Working in WH-B · Warehouse B",
     );
     expect(mocks.queryCalls).toContainEqual({
       name: "finishedGoods/workflow:getProduct",
@@ -1252,67 +1254,133 @@ describe("cross-warehouse packing context", () => {
     );
   });
 
-  it("yields cross-warehouse packing override when the user switches warehouse", async () => {
+  it("keeps a linked packing warehouse, its URL and Back/Forward when the shared selection changes", async () => {
     window.history.replaceState(
-      null,
+      { appNavigationIndex: 0 },
+      "",
+      "/en/finished-goods/products/product-a?warehouseId=warehouse-b#batches",
+    );
+    window.history.pushState(
+      { appNavigationIndex: 1 },
       "",
       "/en/finished-goods/products/product-a/packing?warehouseId=warehouse-b",
     );
     mocks.extraWarehouses = [
       { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+      { id: "warehouse-c", code: "WH-C", name: "Warehouse C" },
     ];
-    const view = renderWithIntl(
-      <PackingScreen
-        productId="product-a"
-        requestedWarehouseId="warehouse-b"
-      />,
-      { locale: "en", workspace: false, preserveProviders: true },
+    const screenAt = () => (
+      <PackingScreen productId="product-a" requestedWarehouseId="warehouse-b" />
     );
-    await waitFor(() =>
-      expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),
-    );
-
-    // Workspace syncs to warehouse-b, then the user switches to warehouse-a.
-    mocks.warehouseId = "warehouse-b";
-    view.rerender(
-      <PackingScreen
-        productId="product-a"
-        requestedWarehouseId="warehouse-b"
-      />,
-    );
-    mocks.queryCalls = [];
-    mocks.warehouseId = "warehouse-a";
-    view.rerender(
-      <PackingScreen
-        productId="product-a"
-        requestedWarehouseId="warehouse-b"
-      />,
-    );
-
-    await waitFor(() =>
-      expect(
-        new URLSearchParams(window.location.search).get("warehouseId"),
-      ).toBeNull(),
-    );
-    expect(mocks.queryCalls).toContainEqual({
-      name: "finishedGoods/workflow:getProduct",
-      args: { warehouseId: "warehouse-a", productId: "product-a" },
+    const view = renderWithIntl(screenAt(), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
     });
+    expect(screen.getByTestId("scoped-warehouse")).toHaveTextContent(
+      "Working in WH-B · Warehouse B",
+    );
+    expect(screen.getByTestId("scoped-warehouse")).toHaveTextContent(
+      "Your selected warehouse, QA · QA Warehouse, is unchanged.",
+    );
+
+    // Another tab or the hub changes the shared selection; the link wins.
+    mocks.queryCalls = [];
+    mocks.warehouseId = "warehouse-c";
+    view.rerender(screenAt());
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("?warehouseId=warehouse-b");
     expect(
-      screen.getByRole("link", { name: "Packaging cartons" }),
-    ).toHaveAttribute("href", "/finished-goods/products/product-a");
+      mocks.queryCalls.filter(
+        ({ args }) =>
+          args !== "skip" &&
+          (args as { warehouseId?: string }).warehouseId !== "warehouse-b",
+      ),
+    ).toEqual([]);
 
     split();
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     expect(mocks.save.mock.calls[0]?.[0]).toMatchObject({
-      warehouseId: "warehouse-a",
+      warehouseId: "warehouse-b",
+      productId: "product-a",
     });
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith(
-        "/finished-goods/batches/batch-a",
+        "/finished-goods/batches/batch-a?warehouseId=warehouse-b",
       ),
     );
+    view.unmount();
+
+    // Back restores the exact origin; Forward and a remount reopen warehouse-b.
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(
+        window.location.pathname +
+          window.location.search +
+          window.location.hash,
+      ).toBe(
+        "/en/finished-goods/products/product-a?warehouseId=warehouse-b#batches",
+      ),
+    );
+    act(() => window.history.forward());
+    await waitFor(() =>
+      expect(window.location.search).toBe("?warehouseId=warehouse-b"),
+    );
+    mocks.queryCalls = [];
+    renderWithIntl(screenAt(), { locale: "en", workspace: false });
+    expect(mocks.queryCalls).toContainEqual({
+      name: "finishedGoods/workflow:getProduct",
+      args: { warehouseId: "warehouse-b", productId: "product-a" },
+    });
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an unknown", "warehouse-z"],
+    ["a near-miss", "warehouse-a "],
+  ])(
+    "refuses %s linked warehouse instead of packing in the selected one",
+    (_label, requested) => {
+      renderWithIntl(
+        <PackingScreen
+          productId="product-a"
+          requestedWarehouseId={requested}
+        />,
+        { locale: "en", workspace: false },
+      );
+      expect(
+        screen.getByTestId("scoped-warehouse-unavailable"),
+      ).toHaveTextContent("This link’s warehouse is unavailable");
+      expect(
+        screen.getByRole("link", { name: "Go to start page" }),
+      ).toHaveAttribute("href", "/dashboard");
+      expect(mocks.queryCalls).toEqual([]);
+      expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
+    },
+  );
+
+  it("stops writing to a linked warehouse once its access is revoked", () => {
+    mocks.extraWarehouses = [
+      { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+    ];
+    const screenAt = () => (
+      <PackingScreen productId="product-a" requestedWarehouseId="warehouse-b" />
+    );
+    const view = renderWithIntl(screenAt(), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeVisible();
+    mocks.extraWarehouses = [];
+    mocks.queryCalls = [];
+    view.rerender(screenAt());
+    expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
+    expect(mocks.queryCalls).toEqual([]);
+    expect(mocks.save).not.toHaveBeenCalled();
   });
 });
 
@@ -2067,9 +2135,7 @@ describe("changed batch merge (UX-019)", () => {
       mocks.batch = serverBatch("CREATED");
       mocks.units = [doc("A"), doc("B")];
       const view = scoped();
-      await waitFor(() =>
-        expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),
-      );
+      expect(mocks.selectWarehouse).not.toHaveBeenCalled();
       input("Length (m)", "1.1");
       check();
       selectUnit(2);
