@@ -56,6 +56,7 @@ import {
   employeeDaysInRange,
   employeeRosterInRange,
   employmentOf,
+  openDays,
   ensureDay,
   fail,
   holidaysInRange,
@@ -1218,5 +1219,164 @@ export const summary = queryWithOrg({
         .take(SUMMARY_SCAN + 1),
     );
     return { ok: true as const, leave, corrections, complete };
+  },
+});
+
+/** Where one employee stands today, for the reviewer's team view. */
+export type TeamTodayStatus =
+  | "NOT_IN"
+  | "OPEN_EARLIER"
+  | "WORKING"
+  | "NOT_YET"
+  | "DONE"
+  | "ON_LEAVE"
+  | "OFF";
+const TEAM_ORDER: readonly TeamTodayStatus[] = [
+  "NOT_IN",
+  "OPEN_EARLIER",
+  "WORKING",
+  "NOT_YET",
+  "DONE",
+  "ON_LEAVE",
+  "OFF",
+];
+
+/**
+ * Who is in, not yet in, on leave or off today (UX-030), read live for one
+ * site (HR) or the actor's direct reports (a supervisor, optionally one
+ * site). Read-only and bounded by the site employee limit; a team above it
+ * answers LIMIT_EXCEEDED rather than a partial roster. "Not in" means the
+ * planned start has passed without a clock-in today; an earlier day still
+ * clocked in but not out is shown as such (it is never closed here). Rows
+ * are ordered by what needs attention first.
+ */
+export const teamToday = queryWithOrg({
+  args: {
+    clockRefresh: v.optional(v.number()),
+    // A string, so a stale or edited URL answers SITE_UNAVAILABLE.
+    warehouseId: v.optional(v.string()),
+  },
+  returns: v.any(),
+  permissionCode: REVIEW,
+  target: { table: "hrAttendanceDays" },
+  handler: async (ctx, args) => {
+    const clock = orgClock(ctx);
+    if (clock === null)
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const scope = await reviewScope(ctx);
+    const today = clock.today;
+    if (
+      args.warehouseId !== undefined &&
+      (await siteOf(ctx, scope.sites, args.warehouseId)) === null
+    )
+      return { ok: false as const, code: "SITE_UNAVAILABLE" };
+    let candidates: readonly Employee[] | null;
+    if (scope.admin) {
+      if (args.warehouseId === undefined)
+        return { ok: false as const, code: "SITE_REQUIRED" };
+      candidates = await siteEmployeesInRange(
+        ctx,
+        args.warehouseId,
+        today,
+        today,
+        MAX_SITE_EMPLOYEES,
+      );
+    } else {
+      const reports = await employeesInRange(
+        ctx.tenantDb.byIndex<Employee>(
+          "hrEmployees",
+          "by_orgId_supervisorUserId",
+          [{ field: "supervisorUserId", value: scope.actorUserId }],
+        ),
+        today,
+        today,
+        MAX_SITE_EMPLOYEES,
+      );
+      candidates =
+        reports === null
+          ? null
+          : reports.filter(
+              (employee) =>
+                args.warehouseId === undefined ||
+                employee.warehouseId === args.warehouseId,
+            );
+    }
+    if (candidates === null)
+      return { ok: false as const, code: "LIMIT_EXCEEDED" };
+    const grants = new Map<string, Promise<boolean>>();
+    const rows = [];
+    for (const employee of candidates) {
+      if (
+        employee.status !== "ACTIVE" ||
+        !isEmployedOn(employmentOf(employee), today)
+      )
+        continue;
+      const blocker = await reviewAccess(ctx, scope, employee, grants);
+      if (blocker === "LIMIT_EXCEEDED")
+        return { ok: false as const, code: "LIMIT_EXCEEDED" };
+      if (blocker !== null) continue;
+      const day = await dayOf(ctx, employee._id, today);
+      const plan = day
+        ? planFromStored(day.plan)
+        : await livePlan(ctx, employee, today, clock.offset);
+      const earlier = day?.clockInAt
+        ? undefined
+        : (await openDays(ctx, employee._id)).find(
+            (open) =>
+              compareDates(open.businessDate, today) < 0 &&
+              open.clockInAt !== undefined &&
+              open.clockOutAt === undefined,
+          );
+      const status: TeamTodayStatus =
+        day?.approvedLeaveRequestId !== undefined
+          ? "ON_LEAVE"
+          : day?.clockInAt !== undefined
+            ? day.clockOutAt === undefined
+              ? "WORKING"
+              : "DONE"
+            : earlier !== undefined
+              ? "OPEN_EARLIER"
+              : plan.kind === "NONWORKING"
+                ? "OFF"
+                : plan.startAt <= clock.now
+                  ? "NOT_IN"
+                  : "NOT_YET";
+      rows.push({
+        employeeId: employee._id,
+        code: employee.code,
+        name: employee.displayName,
+        status,
+        plan:
+          plan.kind === "SCHEDULED"
+            ? {
+                kind: plan.kind,
+                startAt: plan.startAt,
+                endAt: plan.endAt,
+              }
+            : {
+                kind: plan.kind,
+                reason: plan.reason,
+                ...(plan.holidayName === undefined
+                  ? {}
+                  : { holidayName: plan.holidayName }),
+              },
+        ...(day?.clockInAt === undefined ? {} : { clockInAt: day.clockInAt }),
+        ...(day?.clockOutAt === undefined
+          ? {}
+          : { clockOutAt: day.clockOutAt }),
+        ...(earlier === undefined ? {} : { openDate: earlier.businessDate }),
+      });
+    }
+    rows.sort(
+      (a, b) =>
+        TEAM_ORDER.indexOf(a.status) - TEAM_ORDER.indexOf(b.status) ||
+        (a.code < b.code ? -1 : a.code > b.code ? 1 : 0),
+    );
+    return {
+      ok: true as const,
+      today,
+      timezone: clock.timezone,
+      rows,
+    };
   },
 });

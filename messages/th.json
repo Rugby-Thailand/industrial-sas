@@ -2193,7 +2193,25 @@
       "reviewWaiting": "รอคุณตรวจ",
       "reviewNothing": "ไม่มีรายการรอตรวจ",
       "reviewLeaveWaiting": "คำขอลา {count}{more} รายการ",
-      "reviewCorrectionsWaiting": "คำขอแก้เวลา {count}{more} รายการ"
+      "reviewCorrectionsWaiting": "คำขอแก้เวลา {count}{more} รายการ",
+      "teamTitle": "ทีมวันนี้",
+      "teamCounts": "ทีมวันนี้แยกตามสถานะ",
+      "teamEmpty": "วันนี้ไม่มีใครในทีมที่มีตารางงาน",
+      "teamShow": "ดูทั้งหมด {count} คน",
+      "teamPlan": "ตามตาราง {start}–{end}",
+      "teamNoShift": "วันนี้ไม่มีกะ",
+      "teamIn": "เข้า {time}",
+      "teamOut": "ออก {time}",
+      "teamOpenDate": "ยังไม่ลงออกของวันที่ {date}",
+      "team": {
+        "NOT_IN": "ยังไม่เข้า",
+        "OPEN_EARLIER": "มีวันก่อนค้างอยู่",
+        "WORKING": "ทำงาน",
+        "NOT_YET": "ยังไม่ถึงเวลา",
+        "DONE": "ออกแล้ว",
+        "ON_LEAVE": "ลา",
+        "OFF": "หยุด"
+      }
     },
     "history": {
       "title": "ประวัติการลงเวลา",

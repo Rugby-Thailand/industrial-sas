@@ -27,7 +27,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     timezoneSupported: true,
     today: "2026-10-12",
     identityKey: "org:reviewer",
-    sites: [],
+    sites: [{ id: "site-1", code: "HQ", name: "Head office" }],
   }),
   useHrCan: (code: string) => state.permissions.includes(code),
 }));
@@ -43,6 +43,45 @@ import { HrTodayScreen } from "./TodayScreen";
 
 const envelope = (value: unknown) => ({ ok: true, requestId: "q", value });
 const summaryName = getFunctionName(hrRefs.reviewSummary);
+const teamName = getFunctionName(hrRefs.teamToday);
+const at = (hhmm: string) => Date.parse(`2026-10-12T${hhmm}:00+07:00`);
+const team = {
+  ok: true,
+  today: "2026-10-12",
+  timezone: "Asia/Bangkok",
+  rows: [
+    {
+      employeeId: "e1",
+      code: "E1",
+      name: "Somchai",
+      status: "NOT_IN",
+      plan: { kind: "SCHEDULED", startAt: at("08:30"), endAt: at("17:30") },
+    },
+    {
+      employeeId: "e2",
+      code: "E2",
+      name: "Malee",
+      status: "WORKING",
+      plan: { kind: "SCHEDULED", startAt: at("08:30"), endAt: at("17:30") },
+      clockInAt: at("08:20"),
+    },
+    {
+      employeeId: "e3",
+      code: "E3",
+      name: "Anan",
+      status: "WORKING",
+      plan: { kind: "SCHEDULED", startAt: at("08:30"), endAt: at("17:30") },
+      clockInAt: at("08:25"),
+    },
+    {
+      employeeId: "e4",
+      code: "E4",
+      name: "Dao",
+      status: "ON_LEAVE",
+      plan: { kind: "SCHEDULED", startAt: at("08:30"), endAt: at("17:30") },
+    },
+  ],
+};
 const todayName = getFunctionName(hrRefs.today);
 let summary: Record<string, unknown> = {};
 beforeEach(() => {
@@ -52,9 +91,11 @@ beforeEach(() => {
   state.query.mockImplementation((name: string) =>
     name === summaryName
       ? envelope(summary)
-      : name === todayName
-        ? envelope({ state: "NOT_LINKED" })
-        : undefined,
+      : name === teamName
+        ? envelope(team)
+        : name === todayName
+          ? envelope({ state: "NOT_LINKED" })
+          : undefined,
   );
   window.history.replaceState({}, "", "/en/hr/today");
 });
@@ -96,10 +137,44 @@ it("says nothing waits, and marks bounded counts as at least", () => {
   ).toBeInTheDocument();
 });
 
+it.each([
+  ["en", "Not in yet · 1", "Working · 2", "On leave · 1", "Show all 4 people"],
+  ["th", "ยังไม่เข้า · 1", "ทำงาน · 2", "ลา · 1", "ดูทั้งหมด 4 คน"],
+] as const)(
+  "the %s team today leads with counts and lists who is not in first",
+  (locale, notIn, working, onLeave, show) => {
+    renderWithIntl(<HrTodayScreen />, { locale });
+    const panel = screen.getByTestId("hr-team-today");
+    const counts = within(panel).getByTestId("hr-team-counts");
+    expect(counts).toHaveTextContent(notIn);
+    expect(counts).toHaveTextContent(working);
+    expect(counts).toHaveTextContent(onLeave);
+    expect(within(panel).getByText(show)).toBeInTheDocument();
+    const rows = within(panel).getAllByRole("listitem").slice(3);
+    expect(rows[0]).toHaveTextContent("Somchai");
+    // A supervisor reads their reports: no site is named.
+    expect(
+      state.query.mock.calls.filter(([name]) => name === teamName).at(-1)?.[1],
+    ).not.toHaveProperty("warehouseId");
+  },
+);
+
+it("HR reads the team of their site", () => {
+  state.permissions = ["hr.self.access", "hr.team.review", "hr.admin.manage"];
+  renderWithIntl(<HrTodayScreen />, { locale: "en" });
+  expect(
+    state.query.mock.calls.filter(([name]) => name === teamName).at(-1)?.[1],
+  ).toMatchObject({ warehouseId: "site-1" });
+});
+
 it("an employee without review permission sees no strip and never reads reviewer counts", () => {
   state.permissions = ["hr.self.access"];
   renderWithIntl(<HrTodayScreen />, { locale: "en" });
   expect(screen.queryByTestId("hr-today-review-strip")).toBeNull();
+  expect(screen.queryByTestId("hr-team-today")).toBeNull();
+  expect(state.query.mock.calls.some(([name]) => name === teamName)).toBe(
+    false,
+  );
   expect(state.query.mock.calls.some(([name]) => name === summaryName)).toBe(
     false,
   );

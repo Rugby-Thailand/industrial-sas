@@ -2193,7 +2193,25 @@
       "reviewWaiting": "Waiting for your review",
       "reviewNothing": "Nothing waiting",
       "reviewLeaveWaiting": "{count, plural, one {# leave request} other {#{more} leave requests}}",
-      "reviewCorrectionsWaiting": "{count, plural, one {# time correction} other {#{more} time corrections}}"
+      "reviewCorrectionsWaiting": "{count, plural, one {# time correction} other {#{more} time corrections}}",
+      "teamTitle": "Team today",
+      "teamCounts": "Team today by status",
+      "teamEmpty": "No one is scheduled in your team today",
+      "teamShow": "{count, plural, one {Show # person} other {Show all # people}}",
+      "teamPlan": "Planned {start}–{end}",
+      "teamNoShift": "No shift today",
+      "teamIn": "In {time}",
+      "teamOut": "Out {time}",
+      "teamOpenDate": "Still clocked in from {date}",
+      "team": {
+        "NOT_IN": "Not in yet",
+        "OPEN_EARLIER": "Earlier day open",
+        "WORKING": "Working",
+        "NOT_YET": "Before start",
+        "DONE": "Clocked out",
+        "ON_LEAVE": "On leave",
+        "OFF": "Day off"
+      }
     },
     "history": {
       "title": "Attendance history",

@@ -4,11 +4,12 @@ import { useMutation } from "convex/react";
 import { useHrQuery } from "@/hooks/useHrQuery";
 import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
@@ -18,9 +19,12 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES, destinationHref, hrDayPath } from "@/lib/navigation";
 
 import { formatBusinessDate, formatTime } from "./format";
+import { useHrListCriteria } from "./HrListCriteria";
+import { HrSiteSelect } from "./HrSiteSelect";
 import {
   CorrectionBadge,
   HrGate,
+  HrInlineError,
   HrQueryState,
   PlanText,
   SectionTitle,
@@ -125,6 +129,138 @@ function ReviewerStrip() {
   );
 }
 
+const TEAM_TONES = {
+  NOT_IN: "danger",
+  OPEN_EARLIER: "warning",
+  WORKING: "success",
+  NOT_YET: "neutral",
+  DONE: "accent",
+  ON_LEAVE: "pending",
+  OFF: "neutral",
+} as const;
+type TeamStatus = keyof typeof TEAM_TONES;
+const TEAM_STATUSES = Object.keys(TEAM_TONES) as TeamStatus[];
+
+/**
+ * Who is in today (UX-030), live: HR picks one of their sites, a
+ * supervisor sees their reports. Counts lead; the full list, with who has
+ * not clocked in after their start first, opens in place.
+ */
+function TeamToday() {
+  const t = useTranslations("Hr.today");
+  const tr = useTranslations("Hr.review");
+  const locale = useLocale();
+  const access = useHrAccess();
+  const id = useId();
+  const admin = access.permissions.includes(HR_CODES.admin);
+  // The chosen site follows the URL, so reload and Back keep it.
+  const [criteria, setCriteria] = useHrListCriteria({ team: "" }, "team-today");
+  const site =
+    criteria.team !== "" ? criteria.team : admin ? access.sites[0]?.id : "";
+  const outcome = useHrQuery(
+    hrRefs.teamToday,
+    site === undefined ? "skip" : site === "" ? {} : { warehouseId: site },
+    true,
+  );
+  if (site === undefined) return null;
+  const value = outcome?.ok ? outcome.value : undefined;
+  const rows = value?.ok ? value.rows : [];
+  const counts = TEAM_STATUSES.map((status) => ({
+    status,
+    count: rows.filter((row) => row.status === status).length,
+  })).filter(({ count }) => count > 0);
+  const timezone = value?.ok ? value.timezone : (access.timezone ?? "");
+  return (
+    <Panel
+      aria-labelledby={`${id}-team`}
+      className="space-y-3 p-4"
+      data-testid="hr-team-today"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 id={`${id}-team`} className="text-base font-semibold text-text">
+          {t("teamTitle")}
+        </h2>
+        {admin && access.sites.length > 1 ? (
+          <div className="grid w-full gap-2 sm:w-56">
+            <Label htmlFor={`${id}-team-site`}>{tr("site")}</Label>
+            <HrSiteSelect
+              id={`${id}-team-site`}
+              surface="team-today-site"
+              value={site}
+              onChange={(team) => setCriteria({ team })}
+              placeholder={tr("site")}
+              emptyLabel={tr("site")}
+            />
+          </div>
+        ) : null}
+      </div>
+      {outcome === undefined ? null : value?.ok === false ? (
+        <HrInlineError code={value.code} />
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted">{t("teamEmpty")}</p>
+      ) : (
+        <>
+          <ul
+            aria-label={t("teamCounts")}
+            className="flex flex-wrap gap-2"
+            data-testid="hr-team-counts"
+          >
+            {counts.map(({ status, count }) => (
+              <li key={status}>
+                <HrStateChip tone={TEAM_TONES[status]}>
+                  {t(`team.${status}`)} · {count}
+                </HrStateChip>
+              </li>
+            ))}
+          </ul>
+          <details>
+            <summary className="min-h-touch cursor-pointer py-2 text-sm text-link">
+              {t("teamShow", { count: rows.length })}
+            </summary>
+            <ul className="divide-y divide-border">
+              {rows.map((row) => (
+                <li
+                  key={row.employeeId}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="font-medium text-text">{row.name}</span>
+                    <span className="text-muted"> · {row.code}</span>
+                    <span className="block text-xs text-muted">
+                      {row.plan.kind === "SCHEDULED"
+                        ? t("teamPlan", {
+                            start: formatTime(
+                              row.plan.startAt,
+                              locale,
+                              timezone,
+                            ),
+                            end: formatTime(row.plan.endAt, locale, timezone),
+                          })
+                        : t("teamNoShift")}
+                      {row.clockInAt === undefined
+                        ? ""
+                        : ` · ${t("teamIn", { time: formatTime(row.clockInAt, locale, timezone) })}`}
+                      {row.clockOutAt === undefined
+                        ? ""
+                        : ` · ${t("teamOut", { time: formatTime(row.clockOutAt, locale, timezone) })}`}
+                      {row.openDate === undefined
+                        ? ""
+                        : ` · ${t("teamOpenDate", { date: formatBusinessDate(row.openDate, locale, { short: true }) })}`}
+                    </span>
+                  </span>
+                  <HrStateChip tone={TEAM_TONES[row.status as TeamStatus]}>
+                    {t(`team.${row.status}`)}
+                  </HrStateChip>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
+    </Panel>
+  );
+}
+
 function TodayContent() {
   const access = useHrAccess();
   const identity = access.identityKey;
@@ -133,7 +269,12 @@ function TodayContent() {
   const outcome = useHrQuery(hrRefs.today, {});
   return (
     <div className="space-y-4">
-      {canReview ? <ReviewerStrip /> : null}
+      {canReview ? (
+        <>
+          <ReviewerStrip />
+          <TeamToday />
+        </>
+      ) : null}
       <TodayDay identity={identity} outcome={outcome} />
     </div>
   );
