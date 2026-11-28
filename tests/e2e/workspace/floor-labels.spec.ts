@@ -1,5 +1,37 @@
 import { expect, test } from "@playwright/test";
 
+test("keeps every floor QR label inside its card and the grid at 320 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/?fixture=fg1&locale=en&labels=1");
+  await page
+    .getByRole("button", { name: "Print QR labels for floor 2" })
+    .click();
+  const sheet = page.getByTestId("floor-label-sheet");
+  await expect(sheet.locator("figure")).toHaveCount(15);
+  const bounds = await sheet.evaluate((grid) => {
+    const left = grid.getBoundingClientRect().left;
+    const right = left + grid.clientWidth;
+    return {
+      overflow: grid.scrollWidth - grid.clientWidth,
+      clipped: [...grid.querySelectorAll("figure")].filter((card) => {
+        const figure = card.getBoundingClientRect();
+        const qr = card
+          .querySelector("svg")!
+          .parentElement!.getBoundingClientRect();
+        return (
+          qr.left < figure.left ||
+          qr.right > figure.right ||
+          figure.left < left ||
+          figure.right > right
+        );
+      }).length,
+    };
+  });
+  expect(bounds).toEqual({ overflow: 0, clipped: 0 });
+});
+
 test("keeps area legend search within a short viewport", async ({ page }) => {
   await page.setViewportSize({ width: 850, height: 460 });
   await page.goto("/?fixture=fg1&locale=en");

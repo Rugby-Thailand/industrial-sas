@@ -212,6 +212,7 @@ export function PrintFloorLabels({
                 size={112}
                 padding={6}
                 level="M"
+                className="max-w-full grid-cols-1 [&>svg]:h-auto [&>svg]:max-w-full"
               />
               <figcaption>
                 <span
