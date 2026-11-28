@@ -2,6 +2,7 @@
 
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useHrQuery } from "@/hooks/useHrQuery";
+import { useQuery } from "convex/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -127,7 +128,7 @@ function LeaveRequests() {
     scope: `hr:requests-leave:${access.identityKey ?? "anonymous"}`,
     criteria: { kind: "leave" },
   });
-  const outcome = useHrQuery(hrRefs.leaveHistory, {
+  const outcome = useQuery(hrRefs.leaveHistory, {
     paginationOpts: { numItems: 20, cursor: paging.cursor ?? null },
   });
   return (

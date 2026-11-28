@@ -187,6 +187,13 @@ describe("my requests", () => {
       });
       expect(leave).toHaveAttribute("href", "/hr/leave/leave-1");
       expect(leave).toHaveTextContent(pending);
+      expect(
+        state.query.mock.calls.filter(([name]) => name === leaveName),
+      ).toEqual(
+        expect.arrayContaining([
+          [leaveName, { paginationOpts: { numItems: 20, cursor: null } }],
+        ]),
+      );
       const listUrl = `${window.location.pathname}${window.location.search}`;
       act(() => leave.click());
       expect(window.location.pathname).toBe(`/${locale}/hr/leave/leave-1`);
