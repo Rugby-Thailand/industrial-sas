@@ -103,6 +103,7 @@ export interface FloorMapProps {
   readonly locationActions?: ReactNode;
   readonly locationInspector?: ReactNode;
   readonly floorSelector?: ReactNode;
+  readonly buildingViewSwitch?: ReactNode;
   readonly previewOnly?: boolean;
   readonly selectedZoneId?: string | undefined;
   readonly onSelectionChange?: ((id: string | undefined) => void) | undefined;
@@ -806,6 +807,7 @@ export function FloorMap(props: FloorMapProps) {
           floorNumber={props.floorNumber}
           floorControl={floorControls}
           dimensions={`${m(props.widthMm)} × ${m(props.depthMm)} × ${m(props.heightMm)} m`}
+          buildingViewSwitch={props.buildingViewSwitch}
           cameraControls={workspaceView !== "list" ? cameraControls : undefined}
           actions={props.locationActions}
         />

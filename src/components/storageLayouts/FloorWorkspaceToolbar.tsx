@@ -21,6 +21,7 @@ export function FloorWorkspaceToolbar({
   floorNumber,
   dimensions,
   cameraControls,
+  buildingViewSwitch,
 }: {
   search: string;
   onSearch: (value: string) => void;
@@ -35,6 +36,7 @@ export function FloorWorkspaceToolbar({
   floorNumber: number;
   dimensions?: string;
   cameraControls?: ReactNode;
+  buildingViewSwitch?: ReactNode;
 }) {
   const t = useTranslations("StorageLayouts");
   const searchInput = useRef<HTMLInputElement>(null);
@@ -42,7 +44,14 @@ export function FloorWorkspaceToolbar({
     ? ["map", "list", "split"]
     : ["map", "list"];
   return (
-    <div className={styles.toolbar} data-workspace-toolbar>
+    <div
+      className={
+        buildingViewSwitch
+          ? `${styles.toolbar} ${styles.toolbarWithBuildingView}`
+          : styles.toolbar
+      }
+      data-workspace-toolbar
+    >
       <div className={styles.context}>
         {floorControl ?? (
           <span className={styles.floor}>
@@ -135,6 +144,11 @@ export function FloorWorkspaceToolbar({
           );
         })}
       </div>
+      {buildingViewSwitch && (
+        <div className={styles.buildingView} data-building-view-controls>
+          {buildingViewSwitch}
+        </div>
+      )}
       {cameraControls && (
         <div className={styles.camera} data-floor-camera-controls>
           {cameraControls}

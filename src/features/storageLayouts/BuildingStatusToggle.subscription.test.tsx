@@ -81,9 +81,11 @@ beforeEach(() => {
 
 it("a confirmation reviewed as Activate never sends Return to draft after a concurrent activation", async () => {
   renderWithIntl(<Live />, { locale: "en", workspace: false });
-  fireEvent.click(
-    screen.getByRole("switch", { name: "Building status: MAIN" }),
+  fireEvent.pointerDown(
+    screen.getByRole("button", { name: "Building actions: MAIN" }),
+    { button: 0, ctrlKey: false },
   );
+  fireEvent.click(screen.getByRole("menuitem", { name: "Activate building" }));
   const dialog = screen.getByRole("dialog", { name: "Activate MAIN?" });
   // The manager reviews "Activate MAIN?" and aims at its confirm button.
   const confirm = within(dialog).getByRole("button", {
