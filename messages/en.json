@@ -359,7 +359,8 @@
     "FG_NOT_ARCHIVED": "One of these records is no longer archived. Refresh the list and try again.",
     "FG_LINK_EXISTS": "This ticket or batch is already linked. Unlink it before choosing another.",
     "FG_LINK_TARGET_UNAVAILABLE": "The chosen product or batch is not available in this warehouse.",
-    "FG_NOT_LINKED": "This ticket is not linked."
+    "FG_NOT_LINKED": "This ticket is not linked.",
+    "FG_REQUEST_IDENTITY_REUSED": "This request reference was already used for an earlier save. Start a new save."
   },
   "StorageLayouts": {
     "canvasMaxHeight": "Maximum height",

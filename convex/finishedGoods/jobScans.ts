@@ -800,6 +800,22 @@ export const saveJobScans = mutationWithOrg({
     command(ctx, args, "finishedGoods.jobScan.save", TABLE, async () => {
       if (!args.items.length || args.items.length > MAX_ITEMS)
         return failure("SCAN_GROUP_SIZE_INVALID");
+      // A receipt outlives the generic dedupe window: a request ID reused
+      // after its idempotency record expired can never insert a second
+      // receipt (or rows) under the same identity.
+      if (
+        await ctx.tenantDb
+          .byIndex<Doc<"finishedGoodsJobScanReceipts">>(
+            RECEIPTS,
+            "by_orgId_warehouseId_requestId",
+            [
+              { field: "warehouseId", value: args.warehouseId },
+              { field: "requestId", value: args.requestId },
+            ],
+          )
+          .first()
+      )
+        return failure("REQUEST_IDENTITY_REUSED", "requestId");
       for (const item of args.items) {
         const error = jobTicketError(item);
         if (error) return failure(error);
@@ -2323,7 +2339,8 @@ export const listJobScans = queryWithOrg({
                   { field: "requestId", value: requestId },
                 ],
               )
-              .unique()
+              .take(2)
+              .then((rows) => (rows.length === 1 ? rows[0]! : null))
           : null;
       // A receipt is the saving operator's confirmation, never another's.
       const own =

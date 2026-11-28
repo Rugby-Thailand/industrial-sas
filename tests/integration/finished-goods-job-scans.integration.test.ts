@@ -1540,6 +1540,83 @@ describe("finished goods job scans", () => {
     ).toMatchObject({ items: [], receipt: { found: false } });
   });
 
+  it("replays job scan commands only for the original actor and never reuses a receipt identity", async () => {
+    const world = await setup();
+    const args = {
+      warehouseId: world.warehouseId,
+      requestId: "save-actor",
+      locationText: "Dock",
+      items: [{ ...ticket, factoryOrder: "FO-ACTOR" }],
+    };
+    const first = id(await call(world, jobScans.saveJobScans, args));
+    // Synthetic: the stored request now belongs to another manager. The same
+    // request ID and arguments must not replay their result to this actor.
+    const otherUser = await world.t.run((ctx) =>
+      ctx.db.insert("users", {
+        clerkUserId: "user_fixture_other",
+        displayName: "Other",
+        status: "ACTIVE",
+      }),
+    );
+    const record = await world.t.run(async (ctx) =>
+      (await ctx.db.query("idempotencyRecords").collect()).find(
+        (row) => row.requestId === "save-actor",
+      ),
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(record!._id, { actorUserId: otherUser }),
+    );
+    error(
+      await call(world, jobScans.saveJobScans, args),
+      "REQUEST_ARGUMENT_CONFLICT",
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(record!._id, { actorUserId: world.userA }),
+    );
+    expect(value(await call(world, jobScans.saveJobScans, args))).toMatchObject(
+      {
+        replayed: true,
+        documentId: first,
+      },
+    );
+    // After the generic dedupe window expires, the durable receipt still
+    // blocks a second save (and receipt) under the same request ID.
+    await world.t.run((ctx) => ctx.db.patch(record!._id, { expiresAt: 1 }));
+    error(
+      await call(world, jobScans.saveJobScans, args),
+      "REQUEST_IDENTITY_REUSED",
+    );
+    const receipts = await world.t.run(async (ctx) =>
+      (await ctx.db.query("finishedGoodsJobScanReceipts").collect()).filter(
+        (row) => row.requestId === "save-actor",
+      ),
+    );
+    expect(receipts).toHaveLength(1);
+    expect(
+      (await list(world, "ALL")).filter(
+        (row) => (row as { factoryOrder?: string }).factoryOrder === "FO-ACTOR",
+      ),
+    ).toHaveLength(1);
+    // Archive replays are actor-bound the same way.
+    const archiveArgs = {
+      warehouseId: world.warehouseId,
+      requestId: "archive-actor",
+      ids: [first],
+      expectedVersions: [{ id: first, version: 1 }],
+    };
+    id(await call(world, jobScans.archiveJobScans, archiveArgs));
+    await world.t.run(async (ctx) => {
+      const row = (await ctx.db.query("idempotencyRecords").collect()).find(
+        (item) => item.requestId === "archive-actor",
+      );
+      await ctx.db.patch(row!._id, { actorUserId: otherUser });
+    });
+    error(
+      await call(world, jobScans.archiveJobScans, archiveArgs),
+      "REQUEST_ARGUMENT_CONFLICT",
+    );
+  });
+
   it("pages through records newest first, with and without search", async () => {
     const world = await setup();
     id(
