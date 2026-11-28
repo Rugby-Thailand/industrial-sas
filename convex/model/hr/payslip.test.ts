@@ -1,6 +1,13 @@
 import { selectPayslipSource } from "./payslip";
 import { describe, expect, it } from "vitest";
 import {
+  MAX_LINE_ITEM_LABEL_BYTES,
+  MAX_LINE_ITEMS_CSV_BYTES,
+  PAYSLIP_LINE_ITEMS_HEADER,
+  importSourceBudget,
+  parsePayslipLineItems,
+  sameLineItems,
+  utf8Bytes,
   MAX_PDF_BYTES,
   PAYSLIP_CSV_HEADER,
   freshUntil,
@@ -147,4 +154,80 @@ it("requires explicit per-source-row exclusion reasons and never repairs include
       { rowNumber: 3, reason: "Duplicate payroll record" },
     ]).errors,
   ).toEqual([]);
+});
+
+describe("organization statement lines (UX-171)", () => {
+  const row = (code: string, gross: string, deductions: string, net: string) =>
+    `${code},2026-10-01,2026-10-31,2026-10-30,${gross},${deductions},${net}`;
+  const rows = parsePayslipCsv(
+    `${PAYSLIP_CSV_HEADER}\n${row("E1", "30000.10", "1000.25", "28999.85")}\n${row("E2", "10.00", "0.00", "10.00")}`,
+  ).rows;
+  const lines = [
+    PAYSLIP_LINE_ITEMS_HEADER,
+    "E1,earning,เงินเดือน,29000.00",
+    "E1,earning,Allowance X,1000.10",
+    "E1,deduction,Org deduction,1000.25",
+  ].join("\n");
+  it("reconciles lines to gross and deductions in exact satang", () => {
+    const parsed = parsePayslipLineItems(lines, rows);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.items.get("E1")).toEqual([
+      { kind: "EARNING", label: "เงินเดือน", amount: 2900000 },
+      { kind: "EARNING", label: "Allowance X", amount: 100010 },
+      { kind: "DEDUCTION", label: "Org deduction", amount: 100025 },
+    ]);
+    expect(parsed.items.has("E2")).toBe(false);
+    expect(
+      parsePayslipLineItems(lines.replace("1000.10", "1000.11"), rows).errors,
+    ).toEqual(["LINE_ITEMS_TOTAL_MISMATCH:E1"]);
+  });
+  it("refuses malformed lines, unknown employees and labels over their byte bound", () => {
+    const check = (line: string, excluded: string[] = []) =>
+      parsePayslipLineItems(
+        `${PAYSLIP_LINE_ITEMS_HEADER}\nE2,earning,Pay,10.00\n${line}`,
+        rows,
+        new Set(excluded),
+      ).errors;
+    expect(check("E2,bonus,Pay,0.00")).toEqual(["LINE_ITEM_INVALID:3"]);
+    expect(check('E2,earning,"Pay",0.00')).toEqual(["LINE_ITEM_INVALID:3"]);
+    expect(check("E2,earning,Pay,-1")).toEqual(["LINE_ITEM_INVALID:3"]);
+    expect(check("E9,earning,Pay,1.00")).toEqual([
+      "LINE_ITEM_EMPLOYEE_UNKNOWN:3",
+    ]);
+    expect(check("E9,earning,Pay,1.00", ["E9"])).toEqual([]);
+    // 80 Thai characters are exactly 240 bytes; 79 + two 2-byte chars exceed.
+    expect(utf8Bytes("ก".repeat(80))).toBe(MAX_LINE_ITEM_LABEL_BYTES);
+    expect(check(`E2,earning,${"ก".repeat(80)},0.00`)).toEqual([]);
+    expect(check(`E2,earning,${"ก".repeat(79)}éé,0.00`)).toEqual([
+      "LINE_ITEM_INVALID:3",
+    ]);
+    expect(sameLineItems(undefined, [])).toBe(true);
+  });
+  it("bounds retained sources in UTF-8 bytes, not JavaScript characters", () => {
+    const thai = "ก".repeat(100_000);
+    expect(thai.length).toBeLessThan(MAX_LINE_ITEMS_CSV_BYTES);
+    expect(
+      importSourceBudget({ sourceName: "s", csv: "x", lineItemsCsv: thai }),
+    ).toBe("PAYSLIP_SOURCE_TOO_LARGE");
+    expect(
+      importSourceBudget({
+        sourceName: "s",
+        csv: "x".repeat(100_000),
+        lineItemsCsv: "x".repeat(MAX_LINE_ITEMS_CSV_BYTES),
+      }),
+    ).toBeNull();
+    // The largest source the 20-row path accepts (100,000 Thai characters,
+    // a full line-items file, 20 maximal Thai reasons) still fits a document.
+    expect(
+      importSourceBudget({
+        sourceName: "ก".repeat(120),
+        csv: "ก".repeat(100_000),
+        lineItemsCsv: "x".repeat(MAX_LINE_ITEMS_CSV_BYTES),
+        exclusions: Array.from({ length: 20 }, (_, rowNumber) => ({
+          rowNumber,
+          reason: "ก".repeat(500),
+        })),
+      }),
+    ).toBeNull();
+  });
 });

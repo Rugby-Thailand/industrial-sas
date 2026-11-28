@@ -159,6 +159,123 @@ export function inspectPayslipSource(csv: string) {
   }));
 }
 
+export const utf8Bytes = (text: string) =>
+  new TextEncoder().encode(text).length;
+
+/**
+ * Optional organization-supplied statement lines (UX-171). Labels and amounts
+ * are copied from the employer's own payroll output; nothing here classifies,
+ * computes or names a line. The only rule is reconciliation: an employee's
+ * EARNING lines sum exactly to the row's gross and DEDUCTION lines exactly to
+ * its deductions, in integer satang, or the whole source is refused.
+ */
+export const PAYSLIP_LINE_ITEMS_HEADER = "employee_code,kind,label,amount";
+export const MAX_LINE_ITEMS_PER_ROW = 40;
+export const MAX_LINE_ITEM_LABEL = 80;
+/** Labels are also bounded in stored UTF-8 bytes (Thai is 3 bytes a char). */
+export const MAX_LINE_ITEM_LABEL_BYTES = 240;
+/** UTF-8 bytes of the optional line-items CSV an import retains. */
+export const MAX_LINE_ITEMS_CSV_BYTES = 256 * 1024;
+/**
+ * The retained sources of one import together (name, payroll CSV, line-items
+ * CSV, exclusions). Convex caps a document at 1 MiB; this leaves room for
+ * field names, hashes and metadata. Browser and server apply the same check.
+ */
+export const MAX_IMPORT_SOURCE_BYTES = 768 * 1024;
+export function importSourceBudget(source: {
+  sourceName: string;
+  csv: string;
+  lineItemsCsv?: string | undefined;
+  exclusions?: readonly { rowNumber: number; reason: string }[] | undefined;
+}): "PAYSLIP_SOURCE_TOO_LARGE" | null {
+  const lines =
+    source.lineItemsCsv === undefined ? 0 : utf8Bytes(source.lineItemsCsv);
+  const total =
+    utf8Bytes(source.sourceName) +
+    utf8Bytes(source.csv) +
+    lines +
+    utf8Bytes(JSON.stringify(source.exclusions ?? []));
+  return lines > MAX_LINE_ITEMS_CSV_BYTES || total > MAX_IMPORT_SOURCE_BYTES
+    ? "PAYSLIP_SOURCE_TOO_LARGE"
+    : null;
+}
+export type PayslipLineItem = {
+  kind: "EARNING" | "DEDUCTION";
+  label: string;
+  amount: number;
+};
+const LINE_KIND: Record<string, PayslipLineItem["kind"]> = {
+  earning: "EARNING",
+  deduction: "DEDUCTION",
+};
+/** Lines bind to included rows; lines of explicitly excluded rows are dropped. */
+export function parsePayslipLineItems(
+  csv: string,
+  rows: readonly SourceRow[],
+  excludedCodes: ReadonlySet<string> = new Set(),
+): { items: Map<string, PayslipLineItem[]>; errors: string[] } {
+  const lines = csv
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .split(/\r?\n/);
+  if (lines[0] !== PAYSLIP_LINE_ITEMS_HEADER)
+    return { items: new Map(), errors: ["LINE_ITEMS_HEADER_INVALID"] };
+  const byCode = new Map(rows.map((row) => [row.code, row]));
+  const items = new Map<string, PayslipLineItem[]>();
+  const errors: string[] = [];
+  for (const [index, line] of lines.slice(1).entries()) {
+    const rowNumber = index + 2;
+    const [code = "", kindText = "", rawLabel = "", amountText = "", ...extra] =
+      line.split(",");
+    const kind = Object.hasOwn(LINE_KIND, kindText)
+      ? LINE_KIND[kindText]
+      : undefined;
+    const label = rawLabel.trim();
+    const amount = satang(amountText);
+    if (
+      extra.length ||
+      !kind ||
+      !label ||
+      label.length > MAX_LINE_ITEM_LABEL ||
+      utf8Bytes(label) > MAX_LINE_ITEM_LABEL_BYTES ||
+      // Plain-text labels only; quoting is not part of this narrow contract.
+      /["\u0000-\u001f\u007f]/.test(label) ||
+      amount === null
+    ) {
+      errors.push(`LINE_ITEM_INVALID:${rowNumber}`);
+      continue;
+    }
+    if (!byCode.has(code)) {
+      if (!excludedCodes.has(code))
+        errors.push(`LINE_ITEM_EMPLOYEE_UNKNOWN:${rowNumber}`);
+      continue;
+    }
+    const list = items.get(code) ?? [];
+    if (list.length >= MAX_LINE_ITEMS_PER_ROW) {
+      errors.push(`LINE_ITEM_LIMIT:${rowNumber}`);
+      continue;
+    }
+    list.push({ kind, label, amount });
+    items.set(code, list);
+  }
+  for (const [code, list] of items) {
+    const row = byCode.get(code)!;
+    const sum = (kind: PayslipLineItem["kind"]) =>
+      list
+        .filter((item) => item.kind === kind)
+        .reduce((total, item) => total + item.amount, 0);
+    if (sum("EARNING") !== row.gross || sum("DEDUCTION") !== row.deductions)
+      errors.push(`LINE_ITEMS_TOTAL_MISMATCH:${code}`);
+  }
+  return { items: errors.length ? new Map() : items, errors };
+}
+const lineKey = (items: readonly PayslipLineItem[] | undefined) =>
+  JSON.stringify((items ?? []).map((i) => [i.kind, i.label, i.amount]));
+export const sameLineItems = (
+  a: readonly PayslipLineItem[] | undefined,
+  b: readonly PayslipLineItem[] | undefined,
+) => lineKey(a) === lineKey(b);
+
 export function pdfBytes(base64: string): Uint8Array | null {
   if (
     !base64 ||

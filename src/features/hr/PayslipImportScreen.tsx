@@ -35,6 +35,8 @@ import { HR_CODES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import {
   PAYSLIP_CSV_HEADER,
+  PAYSLIP_LINE_ITEMS_HEADER,
+  importSourceBudget,
   inspectPayslipSource,
   selectPayslipSource,
   type PayslipExclusion,
@@ -145,6 +147,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
   const [sourceName, setSource] = useState("");
   const [csv, setCsv] = useState<File | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  const [lineItemsFile, setLineItemsFile] = useState<File | null>(null);
   const [sourceRows, setSourceRows] = useState<
     ReturnType<typeof inspectPayslipSource>
   >([]);
@@ -156,7 +159,8 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const csvInput = useRef<HTMLInputElement>(null),
-    pdfInput = useRef<HTMLInputElement>(null);
+    pdfInput = useRef<HTMLInputElement>(null),
+    lineItemsInput = useRef<HTMLInputElement>(null);
   const validation = useRef(0);
   const reset = () => {
     validation.current++;
@@ -165,6 +169,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
     setSource("");
     setCsv(null);
     setFiles([]);
+    setLineItemsFile(null);
     sourceRead.current++;
     setSourceRows([]);
     setExclusions([]);
@@ -175,6 +180,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
     setChecking(false);
     if (csvInput.current) csvInput.current.value = "";
     if (pdfInput.current) pdfInput.current.value = "";
+    if (lineItemsInput.current) lineItemsInput.current.value = "";
   };
   const changed = () => {
     validation.current++;
@@ -212,6 +218,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
       to !== "" ||
       sourceName !== "" ||
       csv !== null ||
+      lineItemsFile !== null ||
       files.length > 0,
     reset,
     write.pending,
@@ -232,7 +239,16 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
         from,
         to,
         exclusions,
+        lineItemsFile,
       );
+      // The same stored-byte budget the server applies before staging.
+      const budget = importSourceBudget({
+        sourceName: sourceName.trim(),
+        csv: result.csv,
+        lineItemsCsv: result.lineItemsCsv,
+        exclusions: result.exclusions,
+      });
+      if (budget) throw new PayslipAccessError(budget);
       if (validation.current === operation) setPrepared(result);
     } catch (error) {
       if (validation.current === operation)
@@ -257,6 +273,9 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
         to,
         sourceName: sourceName.trim(),
         csv: prepared.csv,
+        ...(prepared.lineItemsCsv === undefined
+          ? {}
+          : { lineItemsCsv: prepared.lineItemsCsv }),
         sourceConfirmed: confirmed,
         documents: [...prepared.documents],
         exclusions: prepared.exclusions.map(({ rowNumber, reason }) => ({
@@ -332,6 +351,25 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                   const file = event.target.files?.[0] ?? null;
                   setCsv(file);
                   void loadSource(file);
+                }}
+              />
+            )}
+          </FormField>
+          <FormField
+            id={`${id}-lines`}
+            label={t("lineItemsCsv")}
+            hint={t("lineItemsHint")}
+            className="sm:col-span-2 lg:col-span-3"
+          >
+            {(field) => (
+              <Input
+                {...field}
+                ref={lineItemsInput}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(event) => {
+                  changed();
+                  setLineItemsFile(event.target.files?.[0] ?? null);
                 }}
               />
             )}
@@ -456,6 +494,9 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
         <code className="block overflow-x-auto rounded-md bg-raised p-3 text-xs text-muted">
           {PAYSLIP_CSV_HEADER}
         </code>
+        <code className="block overflow-x-auto rounded-md bg-raised p-3 text-xs text-muted">
+          {PAYSLIP_LINE_ITEMS_HEADER}
+        </code>
         <Button
           type="button"
           variant="outline"
@@ -477,10 +518,14 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                     ? "amountsInvalid"
                     : error === "CSV_EXCLUSIONS_INVALID"
                       ? "exclusionsInvalid"
-                      : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
-                          error === "PAYSLIP_PDF_INVALID"
-                        ? "filesInvalid"
-                        : "sourceInvalid",
+                      : error === "PAYSLIP_LINE_ITEMS_INVALID"
+                        ? "lineItemsInvalid"
+                        : error === "PAYSLIP_SOURCE_TOO_LARGE"
+                          ? "sourceTooLarge"
+                          : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
+                              error === "PAYSLIP_PDF_INVALID"
+                            ? "filesInvalid"
+                            : "sourceInvalid",
             )}
           />
         ) : null}
@@ -500,6 +545,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                 gross: row.gross,
                 deductions: row.deductions,
                 net: row.net,
+                lineItemCount: prepared.lineItems.get(row.code)?.length ?? 0,
                 sourceHash:
                   prepared.documents.find(
                     (document) => document.employeeCode === row.code,
@@ -661,6 +707,7 @@ function SourceRows({
     deductions: number;
     net: number;
     sourceHash: string;
+    lineItemCount?: number;
   }[];
 }) {
   const t = useTranslations("Hr.payslips");
@@ -669,6 +716,7 @@ function SourceRows({
     style: "currency",
     currency: "THB",
   });
+  const lines = rows.some((row) => (row.lineItemCount ?? 0) > 0);
   const totals = rows.reduce(
     (sum, row) => ({
       gross: sum.gross + row.gross,
@@ -687,6 +735,9 @@ function SourceRows({
               <TableHead className="text-right">{t("gross")}</TableHead>
               <TableHead className="text-right">{t("deductions")}</TableHead>
               <TableHead className="text-right">{t("net")}</TableHead>
+              {lines ? (
+                <TableHead className="text-right">{t("lineItems")}</TableHead>
+              ) : null}
               <TableHead>{t("fingerprint")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -706,6 +757,11 @@ function SourceRows({
                 <TableCell className="text-right tabular-nums">
                   {money.format(row.net / 100)}
                 </TableCell>
+                {lines ? (
+                  <TableCell className="text-right tabular-nums">
+                    {row.lineItemCount ?? 0}
+                  </TableCell>
+                ) : null}
                 <TableCell className="max-w-48 font-mono text-xs break-all">
                   {row.sourceHash}
                 </TableCell>

@@ -29153,6 +29153,12 @@
           },
           "optional": false
         },
+        "lineItemsCsv": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
         "sourceConfirmed": {
           "fieldType": {
             "type": "boolean"

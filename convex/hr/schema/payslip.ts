@@ -28,6 +28,9 @@ export const hrPayslipTables = {
           }),
         ),
       ),
+      /** Optional organization line-items source (UX-171) and its hash. */
+      lineItemsCsv: v.optional(v.string()),
+      lineItemsHash: v.optional(v.string()),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
       publishedAt: v.optional(v.number()),
@@ -47,6 +50,20 @@ export const hrPayslipTables = {
       gross: v.number(),
       deductions: v.number(),
       net: v.number(),
+      /**
+       * Organization-supplied statement lines (UX-171), revealed only with
+       * the amounts by the audited `detail` command. Absent on older rows,
+       * which keep rendering totals only.
+       */
+      lineItems: v.optional(
+        v.array(
+          v.object({
+            kind: v.union(v.literal("EARNING"), v.literal("DEDUCTION")),
+            label: v.string(),
+            amount: v.number(),
+          }),
+        ),
+      ),
       /** Private payload holding the original bytes (immutable once written). */
       payloadId: v.optional(v.id("hrPayslipPayloads")),
       /**
