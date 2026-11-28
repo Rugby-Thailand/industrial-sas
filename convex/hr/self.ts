@@ -30,6 +30,7 @@ import {
   type DayPlan,
 } from "../model/hr/schedule";
 import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
+import { notifyReviewers } from "./notifications";
 import {
   periodLockCode,
   dayOf,
@@ -922,6 +923,14 @@ export const submitCorrection = mutationWithOrg({
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
           pendingCorrectionId: correctionId,
           updatedAt: clock.now,
+        });
+        await notifyReviewers(ctx, employee, {
+          event: "CORRECTION_SUBMITTED",
+          eventKey: `correction-review:${correctionId}:${
+            previous === null ? 1 : previous.version + 1
+          }`,
+          resourceId: correctionId,
+          businessDate: date,
         });
         return {
           documentId: correctionId,

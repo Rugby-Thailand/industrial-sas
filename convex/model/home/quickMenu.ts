@@ -32,6 +32,8 @@ export const HR_NOTIFICATION_EVENTS = [
   "LEAVE_DECIDED",
   "CORRECTION_DECIDED",
   "PAYSLIP_PUBLISHED",
+  "LEAVE_SUBMITTED",
+  "CORRECTION_SUBMITTED",
 ] as const;
 export type HrNotificationEvent = (typeof HR_NOTIFICATION_EVENTS)[number];
 
@@ -109,14 +111,14 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.requests", undefined, "CORRECTION_DECIDED"),
       hr("hr.holidays"),
       hr("hr.leave", undefined, "LEAVE_DECIDED"),
-      hr("hr.leaveReview", HR_PERMISSION.teamReview),
+      hr("hr.leaveReview", HR_PERMISSION.teamReview, "LEAVE_SUBMITTED"),
       hr("hr.announcements", undefined, "ANNOUNCEMENT_PUBLISHED"),
       hr("hr.announcementsManage", HR_PERMISSION.adminManage),
       hr("hr.notifications", undefined, "AGGREGATE"),
       hr("hr.payslips", undefined, "PAYSLIP_PUBLISHED"),
       hr("hr.payslipImport", HR_PERMISSION.adminManage),
       hr("hr.profile"),
-      hr("hr.review", HR_PERMISSION.teamReview),
+      hr("hr.review", HR_PERMISSION.teamReview, "CORRECTION_SUBMITTED"),
       hr("hr.employees", HR_PERMISSION.adminManage),
       hr("hr.periods", HR_PERMISSION.periodClose),
       hr("hr.settings", HR_PERMISSION.adminManage),
@@ -361,7 +363,7 @@ export interface HrUnreadSummary {
   readonly linked: boolean;
   /** Each 0..UNREAD_BADGE_CAP; a value equal to the cap means "at least". */
   readonly counts: HrUnreadCounts;
-  /** Sum of `counts` (0..4 × cap); ≥ cap renders "99+". */
+  /** Sum of `counts` (0..6 × cap); ≥ cap renders "99+". */
   readonly total: number;
 }
 
@@ -370,6 +372,8 @@ export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
   LEAVE_DECIDED: 0,
   CORRECTION_DECIDED: 0,
   PAYSLIP_PUBLISHED: 0,
+  LEAVE_SUBMITTED: 0,
+  CORRECTION_SUBMITTED: 0,
 });
 
 /** The count a tile shows, or undefined for an unbadged tile. */

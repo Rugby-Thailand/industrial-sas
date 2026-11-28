@@ -27,7 +27,11 @@ import {
 import { isEmployedOn } from "../model/hr/schedule";
 import { activePolicy, leaveAccount } from "./policies";
 import { leaveTypeValidator } from "./schema/policy";
-import { deliverNotification } from "./notifications";
+import {
+  deliverNotification,
+  notifyReviewers,
+  resolveReviewNotifications,
+} from "./notifications";
 import {
   containsSearch,
   hrListInput,
@@ -898,6 +902,11 @@ export const submit = mutationWithOrg({
           });
         const request = await ctx.tenantDb.getX<Request>("hrLeaveRequests", id);
         await charge(ctx, request, "RESERVE", "Leave submitted");
+        await notifyReviewers(ctx, employee, {
+          event: "LEAVE_SUBMITTED",
+          eventKey: `leave-review:${id}:1`,
+          resourceId: id,
+        });
         return {
           documentId: id,
           warehouseId: employee.warehouseId,
@@ -992,6 +1001,11 @@ export const resubmit = mutationWithOrg({
           retained.row._id,
         );
         await charge(ctx, request, "RESERVE", "Returned leave resubmitted");
+        await notifyReviewers(ctx, employee, {
+          event: "LEAVE_SUBMITTED",
+          eventKey: `leave-review:${retained.row._id}:${version}`,
+          resourceId: retained.row._id,
+        });
         return {
           documentId: retained.row._id,
           warehouseId: employee.warehouseId,
@@ -1071,6 +1085,15 @@ export const cancel = mutationWithOrg({
             },
           ],
         });
+        // A withdrawn request needs nobody; a cancellation needs a decision.
+        if (status === "WITHDRAWN")
+          await resolveReviewNotifications(ctx, "LEAVE_SUBMITTED", row._id);
+        else
+          await notifyReviewers(ctx, employee, {
+            event: "LEAVE_SUBMITTED",
+            eventKey: `leave-review:${row._id}:${row.version + 1}`,
+            resourceId: row._id,
+          });
         return {
           documentId: row._id,
           warehouseId: employee.warehouseId,
@@ -1264,6 +1287,7 @@ export const decide = mutationWithOrg({
           ],
         });
         await retainReviewer(ctx, employee);
+        await resolveReviewNotifications(ctx, "LEAVE_SUBMITTED", row._id);
         await deliverNotification(ctx, {
           employeeId: row.employeeId,
           event: "LEAVE_DECIDED",

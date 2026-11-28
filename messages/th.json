@@ -3337,9 +3337,12 @@
       "event": {
         "LEAVE_DECIDED": "คำขอลาได้รับการอัปเดต",
         "CORRECTION_DECIDED": "คำขอแก้ไขเวลาได้รับการอัปเดต",
-        "PAYSLIP_PUBLISHED": "เผยแพร่สลิปเงินเดือนแล้ว"
+        "PAYSLIP_PUBLISHED": "เผยแพร่สลิปเงินเดือนแล้ว",
+        "LEAVE_SUBMITTED": "มีคำขอลารอตรวจ",
+        "CORRECTION_SUBMITTED": "มีคำขอแก้เวลารอตรวจ"
       },
-      "unreadCountIncomplete": "{count}+ รายการที่ยังไม่อ่าน"
+      "unreadCountIncomplete": "{count}+ รายการที่ยังไม่อ่าน",
+      "resolved": "ตัดสินแล้ว"
     },
     "frozen": {
       "title": "งวดที่ปิดแล้ว",

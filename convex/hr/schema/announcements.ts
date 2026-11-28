@@ -78,12 +78,20 @@ export const hrAnnouncementTables = {
         v.literal("LEAVE_DECIDED"),
         v.literal("CORRECTION_DECIDED"),
         v.literal("PAYSLIP_PUBLISHED"),
+        // Reviewer work: a request waiting for this recipient's decision.
+        v.literal("LEAVE_SUBMITTED"),
+        v.literal("CORRECTION_SUBMITTED"),
       ),
       title: v.string(),
       eventKey: v.string(),
       unread: v.boolean(),
       createdAt: v.number(),
       readAt: v.optional(v.number()),
+      /** Reviewer work: the employee and day the request is about. */
+      subjectEmployeeId: v.optional(v.id("hrEmployees")),
+      businessDate: v.optional(v.string()),
+      /** Reviewer work that someone decided or the employee withdrew. */
+      resolvedAt: v.optional(v.number()),
     }),
   )
     .index("by_orgId_employeeId_createdAt", byOrg("employeeId", "createdAt"))
@@ -99,7 +107,9 @@ export const hrAnnouncementTables = {
     .index(
       "by_orgId_employeeId_unread_event_createdAt",
       byOrg("employeeId", "unread", "event", "createdAt"),
-    ),
+    )
+    // Every recipient's copy of one request's reviewer notification.
+    .index("by_orgId_resourceId_event", byOrg("resourceId", "event")),
   hrNotificationBatches: defineTable(
     tenantFields({
       employeeId: v.id("hrEmployees"),

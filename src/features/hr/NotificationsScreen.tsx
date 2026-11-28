@@ -14,7 +14,7 @@ import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { HR_CODES } from "@/lib/navigation";
+import { HR_CODES, ROUTES, hrReviewPath } from "@/lib/navigation";
 import { AnnouncementPager, AnnouncementTime } from "./AnnouncementsScreen";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { HrToolbar } from "./HrUi";
@@ -30,8 +30,28 @@ interface NotificationRow {
   readonly event: string;
   readonly announcementId?: string;
   readonly resourceId?: string;
+  readonly subjectEmployeeId?: string;
+  readonly businessDate?: string;
+  readonly resolvedAt?: number;
 }
+/** Reviewer work: the row's title is the employee it is about. */
+const REVIEW_EVENTS: ReadonlySet<string> = new Set([
+  "LEAVE_SUBMITTED",
+  "CORRECTION_SUBMITTED",
+]);
 export function notificationHref(row: NotificationRow): string | undefined {
+  if (row.event === "LEAVE_SUBMITTED" && row.resourceId)
+    return `${ROUTES.hrLeaveReview}/${encodeURIComponent(row.resourceId)}`;
+  if (
+    row.event === "CORRECTION_SUBMITTED" &&
+    row.subjectEmployeeId &&
+    row.businessDate
+  )
+    return hrReviewPath({
+      employeeId: row.subjectEmployeeId,
+      date: row.businessDate,
+      focus: "decision",
+    });
   if (row.event === "ANNOUNCEMENT_PUBLISHED" && row.announcementId)
     return `/hr/announcements/${encodeURIComponent(row.announcementId)}`;
   if (row.event === "LEAVE_DECIDED" && row.resourceId)
@@ -175,8 +195,14 @@ function NotificationItem({ row }: { readonly row: NotificationRow }) {
               ? t(`event.${row.event}`)
               : row.title}
           </h2>
+          {REVIEW_EVENTS.has(row.event) ? (
+            <p className="text-sm wrap-anywhere text-text">{row.title}</p>
+          ) : null}
           <p className="text-xs text-muted">
             <AnnouncementTime at={row.createdAt} />
+            {REVIEW_EVENTS.has(row.event) && row.resolvedAt !== undefined
+              ? ` · ${t("resolved")}`
+              : ""}
           </p>
         </div>
         <StatusBadge

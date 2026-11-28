@@ -32,7 +32,10 @@ import { normalizeReason } from "../model/hr/employee";
 import { buildPeriodRows } from "../model/hr/period";
 import { isEmployedOn, startBelongsToDate } from "../model/hr/schedule";
 import { buildDayDetail, correctionView } from "./dayDetail";
-import { deliverNotification } from "./notifications";
+import {
+  deliverNotification,
+  resolveReviewNotifications,
+} from "./notifications";
 import {
   containsSearch,
   hrListInput,
@@ -728,6 +731,11 @@ export const decideCorrection = mutationWithOrg({
             updatedAt: decidedAt,
           });
           await retainReviewer(ctx, employee);
+          await resolveReviewNotifications(
+            ctx,
+            "CORRECTION_SUBMITTED",
+            correction._id,
+          );
           await deliverNotification(ctx, {
             employeeId: employee._id,
             event: "CORRECTION_DECIDED",
@@ -791,6 +799,11 @@ export const decideCorrection = mutationWithOrg({
           ],
         });
         await retainReviewer(ctx, employee);
+        await resolveReviewNotifications(
+          ctx,
+          "CORRECTION_SUBMITTED",
+          correction._id,
+        );
         await deliverNotification(ctx, {
           employeeId: employee._id,
           event: "CORRECTION_DECIDED",

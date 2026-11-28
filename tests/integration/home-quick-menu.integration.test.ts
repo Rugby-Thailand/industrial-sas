@@ -603,6 +603,8 @@ describe("hr/notifications:unreadSummary", () => {
         LEAVE_DECIDED: 0,
         CORRECTION_DECIDED: 0,
         PAYSLIP_PUBLISHED: 0,
+        LEAVE_SUBMITTED: 0,
+        CORRECTION_SUBMITTED: 0,
       },
       total: 0,
     });
@@ -616,6 +618,8 @@ describe("hr/notifications:unreadSummary", () => {
     await notify(world, own, "PAYSLIP_PUBLISHED", UNREAD_BADGE_CAP + 5);
     await notify(world, own, "LEAVE_DECIDED", 1);
     await notify(world, other, "LEAVE_DECIDED", 4);
+    // Reviewer work counts in the reviewer's own badges.
+    await notify(world, own, "LEAVE_SUBMITTED", 2);
     const summary = value<HrUnreadSummary>(
       await world.t.withIdentity(ACTOR).query(unreadRef, {
         expectedClerkScope: SCOPE,
@@ -630,8 +634,10 @@ describe("hr/notifications:unreadSummary", () => {
         LEAVE_DECIDED: 1,
         CORRECTION_DECIDED: 0,
         PAYSLIP_PUBLISHED: UNREAD_BADGE_CAP,
+        LEAVE_SUBMITTED: 2,
+        CORRECTION_SUBMITTED: 0,
       },
-      total: 4 + UNREAD_BADGE_CAP,
+      total: 6 + UNREAD_BADGE_CAP,
     });
   });
 

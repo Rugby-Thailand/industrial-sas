@@ -1,16 +1,16 @@
-import type { GenericMutationCtx } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as leave from "../../convex/hr/leave";
-import * as policies from "../../convex/hr/policies";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import type { DataModel } from "../../convex/schema";
-import { thailandDefaults } from "../../convex/model/hr/policy";
+import type { ConvexTenantWorld } from "../fixtures/convex-tenant-world";
 import {
-  createConvexTenantWorld,
-  seedConvexAuthorization,
-  type ConvexTenantWorld,
-} from "../fixtures/convex-tenant-world";
+  call,
+  EMPLOYEE,
+  fixture,
+  result,
+  submit,
+  today,
+} from "../fixtures/hr-leave-world";
 
 /**
  * UX-141 / UX-142: the leave review queue lists the soonest leave first
@@ -18,181 +18,6 @@ import {
  * shows the balance after the decision and same-site overlap within the
  * reviewer's scope.
  */
-type Runtime = {
-  _handler: (
-    ctx: GenericMutationCtx<DataModel>,
-    args: unknown,
-  ) => Promise<unknown>;
-};
-type Outcome = { ok: boolean; value?: any };
-const ADMIN = { subject: "user_fixture_a", org_id: "org_fixture_a" };
-const EMPLOYEE = { subject: "user_queue_employee", org_id: "org_fixture_a" };
-let sequence = 0;
-const rid = () => `leave-queue-test-${++sequence}`;
-async function call(
-  world: ConvexTenantWorld,
-  fn: unknown,
-  args: unknown,
-  identity = ADMIN,
-) {
-  return (await world.t
-    .withIdentity(identity)
-    .run((ctx) =>
-      (fn as Runtime)._handler(ctx as GenericMutationCtx<DataModel>, args),
-    )) as Outcome;
-}
-function result(outcome: Outcome) {
-  expect(outcome.ok, JSON.stringify(outcome)).toBe(true);
-  return outcome.value!;
-}
-function written(outcome: Outcome) {
-  const value = result(outcome);
-  expect(value, JSON.stringify(value)).toMatchObject({ written: true });
-  return value;
-}
-const today = "2026-10-12";
-
-async function fixture() {
-  const world = await createConvexTenantWorld();
-  const auth = await seedConvexAuthorization(world, {
-    roleA: "HR_ADMIN",
-    roleB: "HR_ADMIN",
-  });
-  const seeded = await world.t.run(async (ctx) => {
-    await ctx.db.patch("memberships", auth.identities.membershipA, {
-      scopeMode: "ORG_WIDE",
-    });
-    const employeeUser = await ctx.db.insert("users", {
-      clerkUserId: EMPLOYEE.subject,
-      displayName: "Employee",
-      status: "ACTIVE",
-    });
-    const membership = await ctx.db.insert("memberships", {
-      orgId: world.orgA,
-      userId: employeeUser,
-      clerkMembershipId: "member_queue_employee",
-      status: "ACTIVE",
-      scopeMode: "ORG_WIDE",
-      effectiveFrom: 0,
-    });
-    await ctx.db.insert("membershipRoles", {
-      orgId: world.orgA,
-      membershipId: membership,
-      roleId: auth.rolesA.get("HR_EMPLOYEE")!,
-      grantedAt: 0,
-    });
-    const employeeId = await ctx.db.insert("hrEmployees", {
-      orgId: world.orgA,
-      warehouseId: world.warehouses.alphaA,
-      code: "EMP1",
-      displayName: "Employee 1",
-      userId: employeeUser,
-      supervisorUserId: world.userA,
-      employmentStartDate: "2020-01-01",
-      status: "ACTIVE",
-      schedule: {
-        workDays: [1, 2, 3, 4, 5],
-        startTime: "08:30",
-        endTime: "17:30",
-        endsNextDay: false,
-        breakMinutes: 60,
-      },
-      version: 1,
-      createdAt: 1,
-      createdByUserId: world.userA,
-      updatedAt: 1,
-      updatedByUserId: world.userA,
-    });
-    // Activation needs the statutory holiday count for the employee's site.
-    for (const date of [
-      "2026-01-01",
-      "2026-01-02",
-      "2026-02-02",
-      "2026-03-02",
-      "2026-04-06",
-      "2026-04-13",
-      "2026-04-14",
-      "2026-04-15",
-      "2026-05-01",
-      "2026-05-04",
-      "2026-06-03",
-      "2026-07-28",
-      "2026-08-12",
-    ])
-      await ctx.db.insert("hrHolidays", {
-        orgId: world.orgA,
-        warehouseId: world.warehouses.alphaA,
-        date,
-        name: "Company holiday",
-        createdAt: 1,
-        createdByUserId: world.userA,
-      });
-    return { employeeId, membershipA: auth.identities.membershipA };
-  });
-  written(
-    await call(world, policies.saveDraft, {
-      requestId: rid(),
-      capability: "LEAVE",
-      expectedVersion: 0,
-      effectiveDate: today,
-      config: thailandDefaults(),
-    }),
-  );
-  for (const [type, granted] of [
-    ["ANNUAL", 6],
-    ["SICK", 30],
-    ["PERSONAL", 3],
-    ["MILITARY", 60],
-  ] as const)
-    written(
-      await call(world, policies.reconcileOpening, {
-        requestId: rid(),
-        employeeId: seeded.employeeId,
-        type,
-        asOf: today,
-        granted,
-        used: 0,
-        reserved: 0,
-        paidUsed: 0,
-        paidReserved: 0,
-        sourceReference: "Signed HR source register 2026",
-        expectedVersion: 0,
-      }),
-    );
-  written(
-    await call(world, policies.activate, {
-      requestId: rid(),
-      capability: "LEAVE",
-      expectedVersion: 1,
-      coverageConfirmed: true,
-      existingBenefitsReviewed: true,
-    }),
-  );
-  return { world, ...seeded };
-}
-
-async function submit(
-  world: ConvexTenantWorld,
-  type: string,
-  from: string,
-  to = from,
-) {
-  const fields = { type, from, to, reason: "Real employee request" };
-  const prepared = result(await call(world, leave.preview, fields, EMPLOYEE));
-  return written(
-    await call(
-      world,
-      leave.submit,
-      {
-        requestId: rid(),
-        ...fields,
-        expectedPreviewHash: prepared.ok ? prepared.previewHash : "",
-      },
-      EMPLOYEE,
-    ),
-  ).documentId as Id<"hrLeaveRequests">;
-}
-
 /** A colleague (no account) whose request copies `source` with new dates. */
 async function colleagueRequest(
   world: ConvexTenantWorld,

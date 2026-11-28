@@ -19,6 +19,7 @@ import {
   type HrNotificationEvent,
   type HrUnreadSummary,
 } from "../model/home/quickMenu";
+import { canReviewAs } from "./policies";
 import { fail, hrCommand, linkedEmployee } from "./shared";
 
 type Notification = Doc<"hrNotifications">;
@@ -43,6 +44,8 @@ export async function deliverNotification(
     eventKey: string;
     resourceId?: string;
     announcementId?: Id<"hrAnnouncements">;
+    subjectEmployeeId?: Id<"hrEmployees">;
+    businessDate?: string;
   },
 ) {
   const existing = await ctx.tenantDb
@@ -58,6 +61,110 @@ export async function deliverNotification(
     createdAt: Date.now(),
   });
 }
+/** Reviewers told about one submission at most. */
+export const MAX_REVIEW_RECIPIENTS = 3;
+/** Members examined for an HR fallback when nobody closer can review. */
+export const REVIEW_FALLBACK_MEMBER_SCAN = 100;
+type ReviewEvent = "LEAVE_SUBMITTED" | "CORRECTION_SUBMITTED";
+
+/**
+ * Tell the people who can act on an employee's new request (UX-032): the
+ * employee's supervisor when they can review them; otherwise HR reviewers
+ * already associated with the employee (earlier reviewers, the HR member
+ * who keeps the record); otherwise up to `MAX_REVIEW_RECIPIENTS` HR
+ * reviewers covering the employee's site from a bounded member scan. Each
+ * recipient is verified with the same site and permission check, never the
+ * employee's own (or former) account. Recipients need a linked employee
+ * row, which is where in-app notifications live; delivery is idempotent per
+ * recipient and `eventKey`. Returns how many were notified.
+ */
+export async function notifyReviewers(
+  ctx: TenantFunctionContext,
+  employee: Doc<"hrEmployees">,
+  input: {
+    readonly event: ReviewEvent;
+    readonly eventKey: string;
+    readonly resourceId: string;
+    readonly businessDate?: string;
+  },
+): Promise<number> {
+  const tried = new Set<string>();
+  const recipients: Id<"hrEmployees">[] = [];
+  const consider = async (userId: string, requireAdmin: boolean) => {
+    if (recipients.length >= MAX_REVIEW_RECIPIENTS || tried.has(userId)) return;
+    tried.add(userId);
+    if (employee.reviewExcludedUserIds?.includes(userId as Id<"users">)) return;
+    if (!(await canReviewAs(ctx, userId, employee, requireAdmin))) return;
+    const row = await ctx.tenantDb
+      .byIndex<Doc<"hrEmployees">>("hrEmployees", "by_orgId_userId", [
+        { field: "userId", value: userId },
+      ])
+      .first();
+    if (row !== null && row._id !== employee._id) recipients.push(row._id);
+  };
+  if (employee.supervisorUserId !== undefined)
+    await consider(employee.supervisorUserId, false);
+  if (recipients.length === 0)
+    for (const userId of [
+      ...(employee.reviewerUserIds ?? []),
+      employee.updatedByUserId,
+      employee.createdByUserId,
+    ])
+      await consider(userId, true);
+  if (recipients.length === 0) {
+    // An organization above the scan bound needs supervisors assigned; the
+    // review queues stay complete either way.
+    const members = await ctx.members.listActive(REVIEW_FALLBACK_MEMBER_SCAN);
+    for (const member of members ?? []) {
+      if (recipients.length >= MAX_REVIEW_RECIPIENTS) break;
+      await consider(member.userId, true);
+    }
+  }
+  for (const recipient of recipients)
+    await deliverNotification(ctx, {
+      employeeId: recipient,
+      event: input.event,
+      // The employee's name; the screen supplies the localized event text.
+      title: `${employee.displayName} · ${employee.code}`,
+      eventKey: input.eventKey,
+      resourceId: input.resourceId,
+      subjectEmployeeId: employee._id,
+      ...(input.businessDate === undefined
+        ? {}
+        : { businessDate: input.businessDate }),
+    });
+  return recipients.length;
+}
+
+/** Bounded: a request reaches at most `MAX_REVIEW_RECIPIENTS` per version. */
+const MAX_RESOLVED_PER_REQUEST = 50;
+
+/**
+ * Settle every recipient's reviewer notification for one request once it is
+ * decided or withdrawn: it leaves their unread badges, and the row records
+ * when the work was resolved. Already read rows keep their read time.
+ */
+export async function resolveReviewNotifications(
+  ctx: TenantFunctionContext,
+  event: ReviewEvent,
+  resourceId: string,
+): Promise<void> {
+  const rows = await ctx.tenantDb
+    .byIndex<Notification>("hrNotifications", "by_orgId_resourceId_event", [
+      { field: "resourceId", value: resourceId },
+      { field: "event", value: event },
+    ])
+    .take(MAX_RESOLVED_PER_REQUEST);
+  const at = Date.now();
+  for (const row of rows)
+    if (row.resolvedAt === undefined || row.unread)
+      await ctx.tenantDb.patch("hrNotifications", row._id, {
+        unread: false,
+        readAt: row.readAt ?? at,
+        resolvedAt: row.resolvedAt ?? at,
+      });
+}
+
 export const list = queryWithOrg({
   args: {
     cursor: v.optional(v.string()),

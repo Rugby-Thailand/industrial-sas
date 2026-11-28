@@ -3337,9 +3337,12 @@
       "event": {
         "LEAVE_DECIDED": "Leave request updated",
         "CORRECTION_DECIDED": "Correction request updated",
-        "PAYSLIP_PUBLISHED": "Payslip published"
+        "PAYSLIP_PUBLISHED": "Payslip published",
+        "LEAVE_SUBMITTED": "Leave request to review",
+        "CORRECTION_SUBMITTED": "Time correction to review"
       },
-      "unreadCountIncomplete": "{count, plural, other {#+ unread}}"
+      "unreadCountIncomplete": "{count, plural, other {#+ unread}}",
+      "resolved": "Already decided"
     },
     "frozen": {
       "title": "Closed periods",
