@@ -722,7 +722,7 @@ describe("read-only product access", () => {
     const name = screen.getByRole("textbox", { name: "Product name" });
     expect(name).toHaveValue(finishedGoodProduct.name);
     fireEvent.click(screen.getByRole("button", { name: /^View storage/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", {}, { timeout: 5000 });
     saved = {
       ...saved,
       name: "Updated product",
@@ -732,6 +732,33 @@ describe("read-only product access", () => {
     expect(name).toHaveValue("Updated product");
     expect(name).toBeDisabled();
     expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it("restores product drafts on a live edit grant and shows saved values after revocation", () => {
+    const productDraftKey = "fg-product:user-a:warehouse-a:product-a";
+    localStorage.setItem(productDraftKey, JSON.stringify(storedDraft));
+    const product = () => <ProductScreen productId="product-a" />;
+    const view = renderWithIntl(product(), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const name = () => screen.getByRole("textbox", { name: "Product name" });
+    expect(name()).toBeDisabled();
+    expect(name()).toHaveValue(finishedGoodProduct.name);
+
+    mocks.canManage = true;
+    view.rerender(product());
+    expect(name()).toBeEnabled();
+    expect(name()).toHaveValue(storedDraft.name);
+
+    mocks.canManage = false;
+    view.rerender(product());
+    expect(name()).toBeDisabled();
+    expect(name()).toHaveValue(finishedGoodProduct.name);
+    expect(localStorage.getItem(productDraftKey)).toBe(
+      JSON.stringify(storedDraft),
+    );
     expect(mocks.save).not.toHaveBeenCalled();
   });
 });

@@ -190,7 +190,7 @@ function ProductWarehouseView({
   );
   return productId ? (
     <ProductLoader
-      key={`${draftScope}:${warehouseId}:${productId}`}
+      key={`${draftScope}:${warehouseId}:${productId}:${canManage ? "edit" : "view"}`}
       draftScope={draftScope}
       warehouseId={warehouseId}
       productId={productId}
