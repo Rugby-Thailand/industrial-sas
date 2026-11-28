@@ -192,3 +192,96 @@ it("reads legacy history entries and preserves them when another scope is saved"
     ),
   ).toEqual(["legacy", "other"]);
 });
+
+describe("remembered page size", () => {
+  beforeEach(() => localStorage.clear());
+  const wide = (matches: boolean) =>
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches,
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+
+  it("keeps an opted-in list's size per viewport class and starts at page 1", () => {
+    const media = wide(true);
+    const first = renderHook(() =>
+      useCursorPagination({
+        scope: "customers:org-a:user-a",
+        criteria: { search: "" },
+        rememberSizeAs: "customers:org-a:user-a",
+      }),
+    );
+    act(() => first.result.current.next("cursor-2"));
+    act(() => first.result.current.setPageSize(50));
+    first.unmount();
+    clearCursorPositions();
+
+    const again = renderHook(() =>
+      useCursorPagination({
+        scope: "customers:org-a:user-a",
+        criteria: { search: "shared link criteria" },
+        rememberSizeAs: "customers:org-a:user-a",
+      }),
+    );
+    expect(again.result.current.pageSize).toBe(50);
+    expect(again.result.current.cursor).toBeNull();
+    expect(again.result.current.page).toBe(1);
+    again.unmount();
+
+    media.mockRestore();
+    wide(false);
+    const phone = renderHook(() =>
+      useCursorPagination({
+        scope: "customers:org-a:user-a",
+        criteria: {},
+        rememberSizeAs: "customers:org-a:user-a",
+      }),
+    );
+    expect(phone.result.current.pageSize).toBe(20);
+  });
+
+  it("falls back from an unsupported saved size and ignores lists that did not opt in", () => {
+    wide(true);
+    localStorage.setItem(
+      "yongkit.pageSize.v1:customers:org-a:user-a:wide",
+      "37",
+    );
+    const fallback = renderHook(() =>
+      useCursorPagination({
+        scope: "customers:org-a:user-a",
+        criteria: {},
+        rememberSizeAs: "customers:org-a:user-a",
+      }),
+    );
+    expect(fallback.result.current.pageSize).toBe(20);
+    fallback.unmount();
+
+    const plain = renderHook(() =>
+      useCursorPagination({ scope: "pallet-moves:wh:p1", criteria: {} }),
+    );
+    act(() => plain.result.current.setPageSize(100));
+    expect(
+      Object.keys(localStorage).filter((key) => key.includes("pageSize")),
+    ).toEqual(["yongkit.pageSize.v1:customers:org-a:user-a:wide"]);
+  });
+
+  it("keeps another member's size separate", () => {
+    wide(true);
+    localStorage.setItem(
+      "yongkit.pageSize.v1:customers:org-a:user-a:wide",
+      "100",
+    );
+    const other = renderHook(() =>
+      useCursorPagination({
+        scope: "customers:org-a:user-b",
+        criteria: {},
+        rememberSizeAs: "customers:org-a:user-b",
+      }),
+    );
+    expect(other.result.current.pageSize).toBe(20);
+  });
+});

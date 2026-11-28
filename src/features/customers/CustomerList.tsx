@@ -109,7 +109,11 @@ function CatalogueContent() {
   const { state: filters, update } = useCustomerCatalogueState(scope);
   const settled = useDebouncedSearch(filters.search);
   const criteria = { search: settled, status: filters.status };
-  const paging = useCursorPagination({ scope, criteria });
+  const paging = useCursorPagination({
+    scope,
+    criteria,
+    rememberSizeAs: scope,
+  });
   const scan = useScanContinuation(
     JSON.stringify([criteria, paging.cursor, paging.pageSize]),
   );
