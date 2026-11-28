@@ -3741,6 +3741,7 @@ function ReviewContent({
     navigation: "write",
   });
   const [refusal, setRefusal] = useState<string>();
+  const summaryId = useId();
   if (outcome === undefined) return <LoadingCard />;
   if (!outcome.ok || !outcome.value.found)
     return (
@@ -3852,6 +3853,97 @@ function ReviewContent({
           { label: savedBuilding.name, href: storageBuildingPath(buildingId) },
         ]}
       />
+      <section
+        className="space-y-4"
+        aria-labelledby={summaryId}
+        data-testid="review-summary"
+      >
+        <h2
+          id={summaryId}
+          className="text-lg leading-7 font-semibold text-text"
+        >
+          {!current || readinessFailed
+            ? t("review")
+            : blocking.length > 0
+              ? t("layoutActions.reviewBlockingCount", {
+                  count: blocking.length,
+                })
+              : ready && building.status !== "ACTIVE"
+                ? t("layoutActions.reviewReady")
+                : t("review")}
+        </h2>
+        {building.status === "ARCHIVED" ? (
+          <Notice tone="muted" title={t("layoutActions.archivedNotice")} />
+        ) : building.status === "ACTIVE" ? (
+          <Notice
+            tone="muted"
+            title={t("layoutActions.readinessActiveNotice")}
+          />
+        ) : null}
+        {readinessFailed ? (
+          <Notice
+            tone="warning"
+            title={t("layoutActions.readinessUnavailable")}
+          />
+        ) : !current ? (
+          <p role="status" className="text-sm text-muted">
+            {t("layoutActions.readinessChecking")}
+          </p>
+        ) : blocking.length > 0 ? (
+          <Notice
+            layout="panel"
+            tone="warning"
+            title={t("layoutActions.readinessBlocked")}
+            testId="readiness-blocking"
+          >
+            {issueList(blocking)}
+          </Notice>
+        ) : (
+          <Notice
+            tone="success"
+            title={t("readyToActivate")}
+            body={t("validationPassed")}
+            testId="readiness-ready"
+          />
+        )}
+        <OperationFailure
+          failure={layoutFailure(refusal, operation)}
+          onRetry={() => {
+            // The live preflight becomes not-ready once activation commits.
+            // Recover its accepted result with the exact original command.
+            if (lastActivation.current) void submit(lastActivation.current);
+          }}
+          retrying={operation.busy}
+        />
+        {building.status !== "ACTIVE" && canActivate ? (
+          <div
+            className={
+              ready
+                ? "sticky bottom-0 z-10 -mx-1 space-y-2 bg-background/95 px-1 py-3 supports-backdrop-filter:backdrop-blur-xs"
+                : "space-y-2"
+            }
+            data-testid="review-activate"
+          >
+            <Button
+              className="w-full"
+              variant="success"
+              disabled={operation.busy || !ready}
+              onClick={() => void submit()}
+            >
+              {operation.busy
+                ? t("activating")
+                : building.status === "ARCHIVED"
+                  ? t("layoutActions.reactivate")
+                  : t("activate")}
+            </Button>
+            {current && !ready ? (
+              <p className="text-xs text-muted">
+                {t("layoutActions.activateBlocked")}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
       <div className="min-w-0 space-y-4">
         <IsometricBuilding building={building} floors={floors} />
         <TableScroller label={t("reviewTitle")}>
@@ -3935,42 +4027,6 @@ function ReviewContent({
             </TableBody>
           </Table>
         </TableScroller>
-      </div>
-      <aside className="space-y-4" aria-label={t("review")}>
-        {building.status === "ARCHIVED" ? (
-          <Notice tone="muted" title={t("layoutActions.archivedNotice")} />
-        ) : building.status === "ACTIVE" ? (
-          <Notice
-            tone="muted"
-            title={t("layoutActions.readinessActiveNotice")}
-          />
-        ) : null}
-        {readinessFailed ? (
-          <Notice
-            tone="warning"
-            title={t("layoutActions.readinessUnavailable")}
-          />
-        ) : !current ? (
-          <p role="status" className="text-sm text-muted">
-            {t("layoutActions.readinessChecking")}
-          </p>
-        ) : blocking.length > 0 ? (
-          <Notice
-            layout="panel"
-            tone="warning"
-            title={t("layoutActions.readinessBlocked")}
-            testId="readiness-blocking"
-          >
-            {issueList(blocking)}
-          </Notice>
-        ) : (
-          <Notice
-            tone="success"
-            title={t("readyToActivate")}
-            body={t("validationPassed")}
-            testId="readiness-ready"
-          />
-        )}
         {current && advisory.length > 0 ? (
           <Notice
             layout="panel"
@@ -3980,37 +4036,7 @@ function ReviewContent({
             {issueList(advisory)}
           </Notice>
         ) : null}
-        <OperationFailure
-          failure={layoutFailure(refusal, operation)}
-          onRetry={() => {
-            // The live preflight becomes not-ready once activation commits.
-            // Recover its accepted result with the exact original command.
-            if (lastActivation.current) void submit(lastActivation.current);
-          }}
-          retrying={operation.busy}
-        />
-        {building.status !== "ACTIVE" && canActivate ? (
-          <>
-            <Button
-              className="w-full"
-              variant="success"
-              disabled={operation.busy || !ready}
-              onClick={() => void submit()}
-            >
-              {operation.busy
-                ? t("activating")
-                : building.status === "ARCHIVED"
-                  ? t("layoutActions.reactivate")
-                  : t("activate")}
-            </Button>
-            {current && !ready ? (
-              <p className="text-xs text-muted">
-                {t("layoutActions.activateBlocked")}
-              </p>
-            ) : null}
-          </>
-        ) : null}
-      </aside>
+      </div>
     </div>
   );
 }
