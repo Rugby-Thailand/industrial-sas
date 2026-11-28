@@ -9345,13 +9345,46 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx#JobScanRecordEditor:baseline",
       "policy": "presentation",
-      "expectation": "The authoritative saved ticket baseline controls inline stale-version explanation and explicit reload in the containing dirty/pending-aware correction Dialog.",
+      "expectation": "The authoritative saved ticket baseline controls the inline stale-version panel in the containing dirty/pending-aware correction Dialog: a three-way field comparison against the newer saved version, per-field Keep saved/Keep yours choices for collisions only, Save merged (retries with the latest version) and explicit reload. The panel is inline; it adds no foreground or history entry.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "and",
-          "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+          "truthy": [
+            "div",
+            "div[role=alert]",
+            "fieldset",
+            "input",
+            "label",
+            "legend",
+            "p",
+            "span",
+            "src/components/ui/button#Button"
+          ],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "div",
+            "fieldset",
+            "input",
+            "label",
+            "legend",
+            "p",
+            "span",
+            "src/components/ui/button#Button"
+          ]
+        }
+      ],
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx",
+          "name": "merges untouched fields from a newer version, asks only about collisions and saves with the latest version"
         }
       ]
     },
@@ -10711,7 +10744,7 @@
       "id": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx#JobScanRecordEditor:conflict",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "A STALE_REVISION refusal proves a newer saved ticket even when its list row left the visible page, so the containing dirty/pending-aware correction Dialog shows the same inline stale explanation and explicit Load current ticket reload as an observed newer version, retaining the draft and blocking Save until the reload. It creates no foreground or Back entry.",
+      "expectation": "A STALE_REVISION refusal proves a newer saved ticket even when its list row left the visible page, so the containing dirty/pending-aware correction Dialog shows the same inline stale panel (waiting for the newer version, then the field-level merge choices) and explicit Load current ticket reload as an observed newer version, retaining the draft and blocking Save correction until merged or reloaded.",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanRecordEditor.test.tsx"
       ],
@@ -10728,8 +10761,32 @@
       "render": [
         {
           "shape": "and",
-          "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+          "truthy": [
+            "div",
+            "div[role=alert]",
+            "fieldset",
+            "input",
+            "label",
+            "legend",
+            "p",
+            "span",
+            "src/components/ui/button#Button"
+          ],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "div",
+            "fieldset",
+            "input",
+            "label",
+            "legend",
+            "p",
+            "span",
+            "src/components/ui/button#Button"
+          ]
         }
       ]
     },
@@ -10741,7 +10798,17 @@
       "render": [
         {
           "shape": "and",
-          "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+          "truthy": [
+            "div",
+            "div[role=alert]",
+            "fieldset",
+            "input",
+            "label",
+            "legend",
+            "p",
+            "span",
+            "src/components/ui/button#Button"
+          ],
           "falsy": []
         },
         {

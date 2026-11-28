@@ -37,7 +37,7 @@ type Record = RefValue<typeof fgRefs.listJobScans>["items"][number];
 /** The saved values and version a correction is based on. */
 type Snapshot = Pick<
   Record,
-  TicketField | "storageFormat" | "version" | "customerId"
+  TicketField | "storageFormat" | "version" | "customerId" | "customerName"
 >;
 export function jobScanCorrectionDraft(record: Snapshot): TicketDraft {
   const values: TicketDraft["values"] = {};
@@ -49,6 +49,50 @@ export function jobScanCorrectionDraft(record: Snapshot): TicketDraft {
   if (record.storageFormat) ticket.storageFormat = record.storageFormat;
   else delete ticket.storageFormat;
   return ticket;
+}
+
+type MergeField = TicketField | "storageFormat" | "customerId";
+type MergeInput = {
+  readonly ticket: TicketDraft;
+  readonly customerId: string;
+};
+const valueOf = (input: MergeInput, field: MergeField) =>
+  field === "customerId"
+    ? input.customerId
+    : field === "storageFormat"
+      ? (input.ticket.storageFormat ?? "")
+      : (input.ticket.values[field] ?? "");
+
+/**
+ * Three-way comparison of a retained correction against a newer saved
+ * version. Fields only one side changed merge automatically; a field both
+ * sides changed differently is a collision that needs an explicit choice.
+ */
+export function mergeCorrection(
+  base: MergeInput,
+  mine: MergeInput,
+  theirs: MergeInput,
+) {
+  const fields: MergeField[] = [
+    ...REQUIRED_FIELDS,
+    ...DETAIL_FIELDS,
+    "storageFormat",
+    "customerId",
+  ];
+  const collisions: { field: MergeField; saved: string; yours: string }[] = [];
+  const merged: { [field in MergeField]?: string } = {};
+  let automatic = 0;
+  for (const field of fields) {
+    const [b, m, s] = [base, mine, theirs].map((input) =>
+      valueOf(input, field),
+    ) as [string, string, string];
+    if (m === b) {
+      merged[field] = s;
+      if (s !== b) automatic += 1;
+    } else if (s === b || s === m) merged[field] = m;
+    else collisions.push({ field, saved: s, yours: m });
+  }
+  return { merged, collisions, automatic };
 }
 
 export function JobScanRecordEditor({
@@ -102,6 +146,66 @@ export function JobScanRecordEditor({
   const current: Snapshot =
     live && live.version > record.version ? live : record;
   const stale = conflict || current.version !== baseline.version;
+  // A refusal can arrive before this editor sees the newer version.
+  const awaitingCurrent = stale && current.version === baseline.version;
+  const merge = mergeCorrection(
+    {
+      ticket: jobScanCorrectionDraft(baseline),
+      customerId: baseline.customerId ?? "",
+    },
+    { ticket, customerId },
+    {
+      ticket: jobScanCorrectionDraft(current),
+      customerId: current.customerId ?? "",
+    },
+  );
+  // Choices answer one saved version: a newer concurrent write re-asks.
+  const [choiceState, setChoiceState] = useState<{
+    version: number;
+    choices: { [field in MergeField]?: "saved" | "yours" };
+  }>({ version: 0, choices: {} });
+  const choices =
+    choiceState.version === current.version ? choiceState.choices : {};
+  const setChoices = (update: (previous: typeof choices) => typeof choices) =>
+    setChoiceState({ version: current.version, choices: update(choices) });
+  const unresolved = merge.collisions.filter(
+    (collision) => !choices[collision.field],
+  );
+  function mergedInput(): MergeInput {
+    const next = jobScanCorrectionDraft(current);
+    let nextCustomer = current.customerId ?? "";
+    const pick = (field: MergeField) => {
+      const collision = merge.collisions.find((item) => item.field === field);
+      return collision
+        ? choices[field] === "yours"
+          ? collision.yours
+          : collision.saved
+        : (merge.merged[field] ?? "");
+    };
+    for (const field of [...REQUIRED_FIELDS, ...DETAIL_FIELDS]) {
+      const value = pick(field);
+      if (value) next.values[field] = value;
+      else delete next.values[field];
+    }
+    const format = pick("storageFormat");
+    if (format)
+      next.storageFormat = format as NonNullable<TicketDraft["storageFormat"]>;
+    else delete next.storageFormat;
+    nextCustomer = pick("customerId");
+    return { ticket: { ...next, key: ticket.key }, customerId: nextCustomer };
+  }
+  const describe = (field: MergeField, value: string) =>
+    field === "customerId"
+      ? value === (current.customerId ?? "")
+        ? (current.customerName ?? (value ? value : t("customerUnlinked")))
+        : value
+          ? t("mergeYourCustomer")
+          : t("customerUnlinked")
+      : field === "storageFormat"
+        ? value
+          ? t(`format.${value as "PALLET" | "BOX" | "OTHER"}`)
+          : t("formatUnset")
+        : value || t("mergeEmpty");
   const close = () => {
     if (op.busy || closing.current) return;
     closing.current = true;
@@ -112,25 +216,35 @@ export function JobScanRecordEditor({
     // Native Back can arrive after this own entry has already been consumed.
     if (!completion.current?.completeOwned?.(onClose, reset)) onClose();
   };
-  async function commit() {
+  async function commit(
+    reviewed: {
+      ticket: TicketDraft;
+      customerId: string;
+      baseline: Snapshot;
+    } = { ticket, customerId, baseline },
+  ) {
+    const merging = reviewed.baseline !== baseline;
     if (
       op.busy ||
       (!pendingCommand &&
-        (stale || !isComplete(ticket) || hasInvalidQuantity(ticket)))
+        ((stale && !merging) ||
+          !isComplete(reviewed.ticket) ||
+          hasInvalidQuantity(reviewed.ticket)))
     )
       return;
-    const { source: _source, ...fields } = toPayload(ticket);
-    const baselineCustomerId = baseline.customerId ?? "";
+    const { source: _source, ...fields } = toPayload(reviewed.ticket);
+    const baselineCustomerId = reviewed.baseline.customerId ?? "";
     const customerLink =
-      customerId === baselineCustomerId
+      reviewed.customerId === baselineCustomerId
         ? undefined
-        : customerId
-          ? ({ action: "SET", customerId } as const)
+        : reviewed.customerId
+          ? ({ action: "SET", customerId: reviewed.customerId } as const)
           : ({ action: "CLEAR" } as const);
     const args = {
       warehouseId,
       jobScanId: record.id,
-      expectedVersion: baseline.version,
+      // A merged retry carries the latest version it was compared against.
+      expectedVersion: reviewed.baseline.version,
       fields,
       ...(customerLink === undefined ? {} : { customerLink }),
     };
@@ -160,6 +274,10 @@ export function JobScanRecordEditor({
       },
     );
   }
+  function canSaveMerged() {
+    const next = mergedInput();
+    return isComplete(next.ticket) && !hasInvalidQuantity(next.ticket);
+  }
   return (
     <Dialog
       draftScope={draftScope}
@@ -187,8 +305,89 @@ export function JobScanRecordEditor({
           className="space-y-4"
         >
           {stale && !pendingCommand && (
-            <div role="alert" className="space-y-2">
+            <div
+              role="alert"
+              className="space-y-3 rounded-lg border border-warning/40 bg-warning-surface p-3"
+            >
               <p>{t("recordConflict")}</p>
+              {awaitingCurrent ? (
+                <p className="text-sm text-muted">{t("mergeWaiting")}</p>
+              ) : (
+                <>
+                  <p className="text-sm">
+                    {merge.collisions.length
+                      ? t("mergeSummary", {
+                          automatic: merge.automatic,
+                          collisions: merge.collisions.length,
+                        })
+                      : t("mergeClean", { automatic: merge.automatic })}
+                  </p>
+                  {merge.collisions.map((collision) => (
+                    <fieldset
+                      key={collision.field}
+                      className="space-y-1 text-sm"
+                    >
+                      <legend className="font-medium">
+                        {t(collision.field)}
+                      </legend>
+                      {(["saved", "yours"] as const).map((side) => (
+                        <label
+                          key={side}
+                          className="flex min-h-touch items-center gap-2 dense:min-h-control"
+                        >
+                          <input
+                            type="radio"
+                            name={`merge-${collision.field}`}
+                            className="size-5 accent-primary"
+                            checked={choices[collision.field] === side}
+                            disabled={op.busy}
+                            onChange={() =>
+                              setChoices((current) => ({
+                                ...current,
+                                [collision.field]: side,
+                              }))
+                            }
+                          />
+                          <span>
+                            {t(
+                              side === "saved"
+                                ? "mergeKeepSaved"
+                                : "mergeKeepYours",
+                              {
+                                value: describe(
+                                  collision.field,
+                                  collision[side],
+                                ),
+                              },
+                            )}
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  ))}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      disabled={
+                        op.busy || unresolved.length > 0 || !canSaveMerged()
+                      }
+                      onClick={() => {
+                        const next = mergedInput();
+                        const latest = current;
+                        setBaseline(latest);
+                        setTicket(next.ticket);
+                        setCustomerId(next.customerId);
+                        setConflict(false);
+                        setChoices(() => ({}));
+                        op.setError("");
+                        void commit({ ...next, baseline: latest });
+                      }}
+                    >
+                      {t("mergeSave")}
+                    </Button>
+                  </div>
+                </>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -198,6 +397,7 @@ export function JobScanRecordEditor({
                   setTicket(jobScanCorrectionDraft(current));
                   setCustomerId(current.customerId ?? "");
                   setConflict(false);
+                  setChoices(() => ({}));
                   op.setError("");
                 }}
               >

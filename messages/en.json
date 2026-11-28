@@ -2148,7 +2148,15 @@
     "remapFrom": "From {location}",
     "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
     "remapRecordChanged": "Changed since review",
-    "remapGroupChanged": "{count, plural, other {# changed}}"
+    "remapGroupChanged": "{count, plural, other {# changed}}",
+    "mergeWaiting": "Loading the latest saved ticket to compare…",
+    "mergeSummary": "{automatic, plural, =0 {} one {# field merged automatically. } other {# fields merged automatically. }}{collisions, plural, one {Choose a value for # field you both changed.} other {Choose values for # fields you both changed.}}",
+    "mergeClean": "{automatic, plural, =0 {Your changes do not overlap the saved changes.} one {Your changes do not overlap. # saved field was merged automatically.} other {Your changes do not overlap. # saved fields were merged automatically.}}",
+    "mergeKeepSaved": "Keep saved: {value}",
+    "mergeKeepYours": "Keep yours: {value}",
+    "mergeSave": "Save merged",
+    "mergeEmpty": "(empty)",
+    "mergeYourCustomer": "your selected customer"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",
