@@ -11590,7 +11590,7 @@
     {
       "id": "src/features/customers/CustomerForm.tsx#CustomerFormBody:draft",
       "policy": "presentation",
-      "expectation": "The customer form's field values. They choose inline hints (tax ID length or check digit), the branch number field under Branch, and the duplicate-name Notice (whose Use this customer Button completes the task through the declared openExisting completion); no foreground. The page-level navigation draft protects unsaved values: native Back asks before discarding them. The current name also decides whether a failed duplicate check's inline Notice and its Save without checking Button still apply; changing the name withdraws them.",
+      "expectation": "The customer form's field values. They choose inline hints (tax ID length or check digit), the branch number field under Branch, and an inline duplicate Notice under the name field with at most three Use this customer Buttons. Each Button completes the task through the declared openExisting completion. The notice adds no foreground and does not block Save. The page-level navigation draft protects unsaved values: native Back asks before discarding them. The current name also decides whether a failed duplicate check's inline Notice and its Save without checking Button still apply; changing the name withdraws them.",
       "uses": ["branch"],
       "render": [
         {
@@ -11634,6 +11634,10 @@
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",
           "name": "shows a likely duplicate before saving and links to the existing customer"
+        },
+        {
+          "file": "src/features/customers/CustomerScreens.test.tsx",
+          "name": "keeps three duplicate choices next to the name and lets the customer save"
         },
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",

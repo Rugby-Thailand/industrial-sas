@@ -28,6 +28,7 @@ export function Shell({ children }: { readonly children: ReactNode }) {
   );
   if (
     pathname === "/dashboard" ||
+    pathname === "/master-data/customers/new" ||
     pathname === "/master-data/storage-layouts" ||
     pathname === "/master-data/storage-layouts/fixture-building" ||
     pathname === "/finished-goods/batches/fixture-packing"
