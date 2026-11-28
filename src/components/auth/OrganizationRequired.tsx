@@ -1,4 +1,3 @@
-import { OrganizationList } from "@clerk/nextjs";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -7,6 +6,7 @@ import {
   returnDestinationLabel,
 } from "@/lib/auth/returnPath";
 import { ROUTES } from "@/lib/navigation";
+import { OrganizationChooser } from "./OrganizationChooser";
 
 export async function OrganizationRequired({
   returnTo,
@@ -31,19 +31,7 @@ export async function OrganizationRequired({
         title={t("organizationChoose")}
         {...(label ? { summary: t(label) } : {})}
       />
-      <OrganizationList
-        hidePersonal
-        afterSelectOrganizationUrl={destination}
-        afterCreateOrganizationUrl={destination}
-        appearance={{
-          elements: {
-            rootBox: { width: "100%" },
-            cardBox: { width: "100%", boxShadow: "none" },
-            card: { width: "100%", boxShadow: "none" },
-            header: "hidden",
-          },
-        }}
-      />
+      <OrganizationChooser destination={destination} locale={locale} />
       <details className="text-sm text-muted">
         <summary className="min-h-touch cursor-pointer py-2 font-medium text-link">
           {t("organizationInvitation")}

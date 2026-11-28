@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { clerkIdentityConfigured, readAppAccess } from "@/lib/auth/appAccess";
 import { RETURN_PATH_HEADER } from "@/lib/auth/returnPath";
@@ -109,6 +109,30 @@ it("keeps the organization chooser on a localized safe destination when the inte
   expect(
     screen.getByRole("link", { name: "Create organization" }),
   ).toHaveAttribute("href", "/en/dashboard");
+});
+it("keeps the browser fragment only when it belongs to the verified organization destination", async () => {
+  const original = window.location.href;
+  const target = "/en/hr/requests?view=open&q=a%20b";
+  try {
+    window.history.replaceState(null, "", `${target}#pending`);
+    render(await OrganizationRequired({ returnTo: target }));
+    expect(
+      screen.getByRole("link", { name: "Select organization" }),
+    ).toHaveAttribute("href", `${target}#pending`);
+    expect(
+      screen.getByRole("link", { name: "Create organization" }),
+    ).toHaveAttribute("href", `${target}#pending`);
+
+    act(() => {
+      window.history.replaceState(null, "", "/en/hr/requests?view=mine#mine");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(
+      screen.getByRole("link", { name: "Select organization" }),
+    ).toHaveAttribute("href", target);
+  } finally {
+    window.history.replaceState(null, "", original);
+  }
 });
 it("sends a signed-out app launch back to the same localized Home after sign-in", async () => {
   vi.mocked(readAppAccess).mockResolvedValue("SIGN_IN");
