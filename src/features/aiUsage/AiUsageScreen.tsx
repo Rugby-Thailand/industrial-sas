@@ -17,14 +17,26 @@ import {
 import { AutomaticEstimate } from "./AutomaticEstimate";
 import { useUsageFormat } from "./format";
 import { RecentActivity } from "./RecentActivity";
+import { useBrowserQuery } from "@/hooks/useBrowserQuery";
+import {
+  getServerBrowserQuery,
+  updateBrowserQuery,
+} from "@/lib/browser/history";
 import {
   activeConditionCount,
-  DEFAULT_CRITERIA,
+  NO_FILTERS,
   presetDateRange,
   summaryRef,
   type Report,
   type UsageCriteria,
+  type UsageFilters,
 } from "./report";
+import {
+  LINK_EVENT,
+  readUsageLink,
+  writeUsageLink,
+  type UsageLink,
+} from "./usageLink";
 import {
   failureCodeOf,
   isOrganizationAccessDenial,
@@ -126,8 +138,30 @@ function UsageReport({
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  const [applied, setApplied] = useState<UsageCriteria>(DEFAULT_CRITERIA);
+  // Period, dates, feature and grouping come from the page URL's validated
+  // allowlist, so a refresh or link reproduces them. Member, warehouse, model
+  // and environment choices stay in memory and never enter the URL.
+  const snapshot = useBrowserQuery(LINK_EVENT);
+  const hydrated = snapshot !== getServerBrowserQuery();
+  const link = useMemo(() => readUsageLink(snapshot.search), [snapshot]);
+  const [privateFilters, setPrivateFilters] =
+    useState<Omit<UsageFilters, "feature">>(NO_FILTERS);
+  const applied: UsageCriteria = useMemo(
+    () => ({
+      period: link.period,
+      dates: link.dates,
+      filters: { ...NO_FILTERS, ...privateFilters, feature: link.feature },
+    }),
+    [link, privateFilters],
+  );
   const { period, dates, filters } = applied;
+  // Replacing the entry keeps Back on its earlier destination: the link
+  // records the view, it is not a workflow step.
+  const writeLink = (view: Omit<UsageLink, "invalid">) =>
+    updateBrowserQuery((query) => writeUsageLink(query, view), {
+      mode: "replace",
+      event: LINK_EVENT,
+    });
   // Filter choices and org timezone outlive a reload, so selected names and
   // timezone-aware presets stay stable while the next answer loads.
   const [options, setOptions] = useState<Report | null>(null);
@@ -151,7 +185,7 @@ function UsageReport({
   const weekRange =
     period === "week" ? presetDateRange("week", knownTimezone, now) : null;
   const criteriaArgs =
-    period === "week" && !weekRange
+    !hydrated || (period === "week" && !weekRange)
       ? null
       : {
           ...scopedFilter,
@@ -210,8 +244,22 @@ function UsageReport({
   const applyCriteria = (next: UsageCriteria) => {
     if (JSON.stringify(applied) === JSON.stringify(next)) return;
     exportJob.cancel();
-    setApplied(next);
+    const { feature: nextFeature, ...rest } = next.filters;
+    setPrivateFilters({
+      actorUserId: rest.actorUserId,
+      warehouseId: rest.warehouseId,
+      requestedModel: rest.requestedModel,
+      environment: rest.environment,
+    });
+    writeLink({
+      period: next.period,
+      dates: next.dates,
+      feature: nextFeature,
+      group: link.group,
+      sort: link.sort,
+    });
   };
+  const privateFilterActive = Object.values(privateFilters).some(Boolean);
   const exportCsv = () => {
     if (data && estimate)
       void exportJob.run(usageExportScope(data, scopedFilter, estimate));
@@ -232,6 +280,7 @@ function UsageReport({
       tabIndex={-1}
       className="min-w-0 space-y-5 sm:space-y-8"
     >
+      {link.invalid ? <Notice tone="warning" title={t("linkInvalid")} /> : null}
       <UsageToolbar
         period={period}
         dates={dates}
@@ -271,6 +320,9 @@ function UsageReport({
           ) : null
         }
       />
+      {privateFilterActive ? (
+        <p className="-mt-3 text-xs text-muted sm:-mt-6">{t("linkPrivate")}</p>
+      ) : null}
       <span role="status" className="sr-only">
         {activeExport === "pending" ? t("exporting") : ""}
       </span>
@@ -375,6 +427,16 @@ function UsageReport({
             criteria={criteria}
             featureLabel={label}
             format={format}
+            group={link.group}
+            sort={link.sort}
+            onViewChange={(view) =>
+              writeLink({
+                period: link.period,
+                dates: link.dates,
+                feature: link.feature,
+                ...view,
+              })
+            }
           />
           <RecentActivity
             args={{ ...scopedFilter, from: data.range.from, to: data.range.to }}

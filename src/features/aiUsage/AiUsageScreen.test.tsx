@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { trackAppHistory } from "@/lib/browser/appHistory";
+import { chooseOption, selectedLabel } from "@tests/fixtures/select-control";
 
 const state = vi.hoisted(() => ({
   access: { status: "READY", permissions: ["aiUsage.read"] } as {
@@ -203,6 +204,8 @@ async function openEstimate() {
 }
 
 beforeEach(() => {
+  // Each case starts from the standard entry; link state is per case.
+  window.history.replaceState(null, "", "/en/ai-usage");
   // Keep the READY source fixtures fresh regardless of when CI runs. Individual
   // stale-source cases still supply their older timestamp and STALE status.
   vi.spyOn(Date, "now").mockReturnValue(LOADED);
@@ -306,6 +309,13 @@ describe("AiUsageScreen statement and feature strip", () => {
       screen.getByRole("region", {
         name: "Usage breakdown (scrollable table)",
       }),
+    );
+  /** Group rows only; the footer repeats the totals. */
+  const groupRows = () =>
+    within(
+      screen
+        .getByRole("region", { name: "Usage breakdown (scrollable table)" })
+        .querySelector("tbody")!,
     );
 
   it("totals confirmed USD and estimates baht only from the automatic rate and published fee", async () => {
@@ -476,7 +486,7 @@ describe("AiUsageScreen statement and feature strip", () => {
     });
     renderWithIntl(<AiUsageScreen />, { locale: "en" });
     await screen.findByTestId("usage-estimate");
-    const rows = () => breakdown().getAllByRole("rowheader");
+    const rows = () => groupRows().getAllByRole("rowheader");
     expect(rows()).toHaveLength(25);
     expect(screen.getByText("1–25 of 60 groups")).toBeInTheDocument();
     const pager = screen.getByRole("navigation", {
@@ -551,9 +561,9 @@ describe("AiUsageScreen statement and feature strip", () => {
         locale: "en",
       });
       await screen.findByTestId("usage-estimate");
-      expect(breakdown().getByText("Cost unavailable")).toBeInTheDocument();
+      expect(groupRows().getByText("Cost unavailable")).toBeInTheDocument();
       expect(
-        breakdown().getByText("1 call without cost data"),
+        groupRows().getByText("1 call without cost data"),
       ).toBeInTheDocument();
       expect(breakdown().queryByText(/^US\$/)).toBeNull();
       expect(breakdown().queryByText(/฿/)).toBeNull();
@@ -586,10 +596,10 @@ describe("AiUsageScreen statement and feature strip", () => {
       renderWithIntl(<AiUsageScreen estimate={estimateOf(40, 5)} />, {
         locale: "en",
       });
-      expect(await breakdown().findAllByText(baht)).toHaveLength(2);
-      expect(breakdown().getByText(usd)).toBeInTheDocument();
+      expect(await groupRows().findAllByText(baht)).toHaveLength(2);
+      expect(groupRows().getByText(usd)).toBeInTheDocument();
       expect(breakdown().queryByText("Cost unavailable")).toBeNull();
-      const unknown = breakdown().queryByText("1 call without cost data");
+      const unknown = groupRows().queryByText("1 call without cost data");
       if (unknownAttemptCount) expect(unknown).toBeInTheDocument();
       else expect(unknown).toBeNull();
     },
@@ -1265,50 +1275,168 @@ describe("AI usage dimensions beyond the report's label lookup", () => {
     renderWithIntl(<AiUsageScreen />, { locale: "en" });
     fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
     const dialog = await screen.findByRole("dialog");
-    const pages = await within(dialog).findByRole("navigation", {
-      name: "User choice pages",
-    });
-    fireEvent.click(within(pages).getByRole("button", { name: "Next page" }));
+    const users = within(within(dialog).getByRole("group", { name: "User" }));
+    // One combobox: no separate search box, select or page footer.
+    expect(within(dialog).queryByRole("navigation")).toBeNull();
+    expect(within(dialog).queryByRole("searchbox")).toBeNull();
+    fireEvent.click(await users.findByRole("button", { name: "More results" }));
     expect(calls.at(-1)).toMatchObject({ cursor: "users-2" });
+    // The second page is appended after the first, not substituted.
+    expect(
+      await users.findByRole("option", { name: "Operator 235" }),
+    ).toBeVisible();
+    expect(users.getByRole("option", { name: "Operator 200" })).toBeVisible();
     const argsBeforePick = state.summaryArgs.length;
-    fireEvent.click(
-      await within(dialog).findByRole("radio", { name: "Operator 235" }),
-    );
+    // Touch/pointer choice.
+    fireEvent.click(users.getByRole("option", { name: "Operator 235" }));
     // Selection stays in draft until Apply.
     expect(state.summaryArgs).toHaveLength(argsBeforePick);
-    // Back on the first page the chosen user is still visible and checked.
-    fireEvent.click(
-      within(
-        within(dialog).getByRole("navigation", { name: "User choice pages" }),
-      ).getByRole("button", { name: "Previous page" }),
+    expect(users.getByRole("option", { name: "Operator 235" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
-    expect(
-      within(dialog).getByRole("radio", { name: "Operator 235" }),
-    ).toBeChecked();
-    // Searching for another user shows inline matches while retaining the chosen user.
-    fireEvent.change(
-      within(dialog).getByRole("searchbox", { name: "Search users" }),
-      {
-        target: { value: "240" },
-      },
-    );
+    // Searching for another user narrows the list and keeps the choice labeled.
+    const box = users.getByRole("combobox", { name: "User" });
+    fireEvent.change(box, { target: { value: "240" } });
     await waitFor(() =>
       expect(calls.at(-1)).toMatchObject({ search: "240", cursor: null }),
     );
     expect(
-      await within(dialog).findByRole("radio", { name: "Operator 240" }),
+      await users.findByRole("option", { name: "Operator 240" }),
     ).toBeVisible();
-    expect(
-      within(dialog).getByRole("radio", { name: "Operator 235" }),
-    ).toBeChecked();
+    expect(users.queryByRole("option", { name: "Operator 200" })).toBeNull();
+    expect(users.getByRole("option", { name: "Operator 235" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(box).toHaveAccessibleDescription("Selected: Operator 235");
+    // Escape clears the typed search without closing the sheet.
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(box).toHaveValue("");
+    expect(screen.getByRole("dialog")).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(state.summaryArgs.at(-1)).toMatchObject({
-      actorUserId: "user-235",
-    });
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        actorUserId: "user-235",
+      }),
+    );
     expect(
       screen.getByRole("button", { name: "Edit User: Operator 235" }),
     ).toBeVisible();
+  });
+
+  it("chooses a warehouse with arrow keys and Enter and ignores an earlier search's results", async () => {
+    const warehouses = (prefix: string) =>
+      ["1", "2"].map((n) => ({
+        id: `wh-${prefix}${n}`,
+        name: `${prefix} ${n}`,
+        code: `W${n}`,
+      }));
+    state.dimension = (name, args) => {
+      if (name.endsWith(":labels")) return ok({ users: [], warehouses: [] });
+      if (!name.endsWith(":warehouseOptions"))
+        return ok({
+          status: "ready",
+          items: [],
+          isDone: true,
+          continueCursor: "",
+          scanned: 0,
+        });
+      // The newer search is still loading; only the older answer exists.
+      if (args["search"] === "beta") return undefined;
+      return ok({
+        status: "ready",
+        items: warehouses(args["search"] ? "Alpha" : "North"),
+        isDone: true,
+        continueCursor: "",
+        scanned: 2,
+      });
+    };
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
+    const dialog = await screen.findByRole("dialog");
+    const group = within(
+      within(dialog).getByRole("group", { name: "Warehouse" }),
+    );
+    const box = group.getByRole("combobox", { name: "Warehouse" });
+    expect(box).toHaveAttribute("aria-expanded", "true");
+    expect(
+      await group.findByRole("option", { name: "North 2 · W2" }),
+    ).toBeVisible();
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    const active = box.getAttribute("aria-activedescendant");
+    expect(active && document.getElementById(active)).toHaveTextContent(
+      "North 2 · W2",
+    );
+    fireEvent.keyDown(box, { key: "ArrowUp" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(group.getByRole("option", { name: "North 1 · W1" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.change(box, { target: { value: "beta" } });
+    // While the newer search loads, the older list is not presented as its answer.
+    await waitFor(() =>
+      expect(group.getByRole("status")).toHaveTextContent("Loading choices…"),
+    );
+    expect(group.queryByRole("option", { name: "North 2 · W2" })).toBeNull();
+    expect(group.queryByRole("option", { name: "Alpha 1 · W1" })).toBeNull();
+    expect(group.getByRole("option", { name: "North 1 · W1" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        warehouseId: "wh-North1",
+      }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Edit Warehouse: North 1 · W1" }),
+    ).toBeVisible();
+  });
+
+  it("stops appending choices after the page bound and asks for a narrower search", async () => {
+    state.dimension = (name, args) => {
+      if (name.endsWith(":labels")) return ok({ users: [], warehouses: [] });
+      if (!name.endsWith(":actorOptions"))
+        return ok({
+          status: "ready",
+          items: [],
+          isDone: true,
+          continueCursor: "",
+          scanned: 0,
+        });
+      const index = Number(String(args["cursor"] ?? "p0").slice(1));
+      return ok({
+        status: "ready",
+        items: operators(index * 20, 20),
+        isDone: false,
+        continueCursor: `p${index + 1}`,
+        scanned: 20,
+      });
+    };
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
+    const users = within(
+      within(await screen.findByRole("dialog")).getByRole("group", {
+        name: "User",
+      }),
+    );
+    for (let n = 1; n < 5; n++)
+      fireEvent.click(
+        await users.findByRole("button", { name: "More results" }),
+      );
+    expect(
+      await users.findByText(
+        "Showing the first 100 choices. Type to narrow the list.",
+      ),
+    ).toBeVisible();
+    expect(users.queryByRole("button", { name: "More results" })).toBeNull();
+    expect(users.getAllByRole("option")).toHaveLength(101);
   });
 
   it("names breakdown actors the report did not label", () => {
@@ -1413,13 +1541,17 @@ describe("AI usage dimensions beyond the report's label lookup", () => {
     await waitFor(() => expect(calls.at(-1)).toMatchObject({ attempt: 1 }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(
-      await within(dialog).findByRole("radio", {
+      await within(dialog).findByRole("option", {
         name: "Warehouse Late · W999",
       }),
     );
     fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(state.summaryArgs.at(-1)).toMatchObject({ warehouseId: "wh-late" });
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        warehouseId: "wh-late",
+      }),
+    );
     expect(
       screen.getByRole("button", {
         name: "Edit Warehouse: Warehouse Late · W999",
@@ -1752,9 +1884,11 @@ describe("AiUsageScreen filter workflows", () => {
     ).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(state.summaryArgs.at(-1)).toMatchObject({
-      requestedModel: "model/v2",
-    });
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        requestedModel: "model/v2",
+      }),
+    );
   });
 
   it("renders reporting filter workflows in Thai", async () => {
@@ -1772,5 +1906,252 @@ describe("AiUsageScreen filter workflows", () => {
       screen.getByRole("button", { name: "แก้ไขช่วงรายงาน: 7 วันที่ผ่านมา" }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "ตัวกรอง (1)" })).toBeVisible();
+  });
+});
+
+describe("AI usage grouping and reproducible links", () => {
+  const ok = (value: unknown) => ({ ok: true, requestId: "q", value });
+  const row = (
+    actorUserId: string,
+    warehouseId: string | undefined,
+    requestedModel: string,
+    overrides: Record<string, number>,
+  ) => ({
+    feature: "JOB_TICKET_SCAN",
+    actorUserId,
+    ...(warehouseId ? { warehouseId } : {}),
+    requestedModel,
+    environment: "local",
+    metrics: metrics({ operationCount: 1, ...overrides }),
+  });
+  // Synthetic only: two warehouses, the organization, two models, and one
+  // group with no cost data at all.
+  const breakdown = [
+    row("user-a", "wh-n", "model-x", {
+      attemptCount: 2,
+      knownCostUsdNano: 300_000_000,
+    }),
+    row("user-b", "wh-n", "model-y", {
+      attemptCount: 3,
+      knownCostUsdNano: 100_000_000,
+      unknownAttemptCount: 1,
+    }),
+    row("user-a", "wh-s", "model-y", {
+      attemptCount: 4,
+      knownCostUsdNano: 50_000_000,
+    }),
+    row("user-b", undefined, "model-z", {
+      attemptCount: 5,
+      unknownAttemptCount: 5,
+    }),
+  ];
+  const grouped = {
+    ...report,
+    byFeature: {
+      JOB_TICKET_SCAN: metrics({
+        operationCount: 4,
+        attemptCount: 14,
+        knownCostUsdNano: 450_000_000,
+        unknownAttemptCount: 6,
+      }),
+      LOCATION_LABEL_SCAN: metrics(),
+      AI_SEARCH: metrics(),
+    },
+    breakdown,
+    users: [
+      { id: "user-a", name: "Operator A" },
+      { id: "user-b", name: "Operator B" },
+    ],
+    warehouses: [
+      { id: "wh-n", name: "North" },
+      { id: "wh-s", name: "South" },
+    ],
+  };
+  const table = () =>
+    screen.getByRole("region", { name: "Usage breakdown (scrollable table)" });
+  const groupNames = () =>
+    within(table().querySelector("tbody")!)
+      .getAllByRole("rowheader")
+      .map((cell) => cell.textContent);
+  const footer = () => within(table().querySelector("tfoot")!);
+
+  it("groups by warehouse or model before paging and totals every group to the report", async () => {
+    state.summary = ok(grouped);
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    // The footer equals the report total of the shown features.
+    expect(footer().getByText("US$0.45")).toBeInTheDocument();
+    expect(footer().getByText("14")).toBeInTheDocument();
+    expect(footer().getByText("Cost data for 8 of 14 calls")).toBeVisible();
+    expect(footer().getByText("6 calls without cost data")).toBeVisible();
+
+    chooseOption("Group by", "Warehouse");
+    expect(selectedLabel("Group by")).toBe("Warehouse");
+    // Highest confirmed US$ first; the group without any cost data is last.
+    expect(groupNames()).toEqual(["North", "South", "Organization"]);
+    expect(
+      within(table().querySelector("tbody")!).getByText("Cost unavailable"),
+    ).toBeVisible();
+    expect(footer().getByText("US$0.45")).toBeInTheDocument();
+    expect(window.location.search).toBe("?group=warehouse");
+
+    chooseOption("Group by", "Requested model");
+    expect(groupNames()).toEqual(["model-x", "model-y", "model-z"]);
+    expect(footer().getByText("14")).toBeInTheDocument();
+
+    // Sort by calls; the active column states its sort order.
+    fireEvent.click(within(table()).getByRole("button", { name: /Calls/ }));
+    expect(groupNames()).toEqual(["model-y", "model-z", "model-x"]);
+    expect(
+      within(table()).getByRole("columnheader", { name: /Calls/ }),
+    ).toHaveAttribute("aria-sort", "descending");
+    expect(
+      within(table()).getByRole("columnheader", { name: /Cost \(US\$\)/ }),
+    ).toHaveAttribute("aria-sort", "none");
+    expect(window.location.search).toBe("?group=model&sort=calls");
+  });
+
+  it("restores period, feature and grouping from a link and keeps member filters out of it", async () => {
+    window.history.replaceState(
+      { keep: true },
+      "",
+      "/en/ai-usage?tab=x&period=custom&from=2026-10-02&to=2026-10-05&feature=JOB_TICKET_SCAN&group=user#top",
+    );
+    const before = window.history.length;
+    state.summary = ok(grouped);
+    state.dimension = (name) =>
+      name.endsWith(":labels")
+        ? ok({ users: [], warehouses: [] })
+        : ok({
+            status: "ready",
+            items: name.endsWith(":actorOptions")
+              ? [{ id: "user-secret", name: "Private Person" }]
+              : [],
+            isDone: true,
+            continueCursor: "",
+            scanned: 1,
+          });
+    try {
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      await screen.findByTestId("usage-estimate");
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        from: "2026-10-02",
+        to: "2026-10-05",
+        feature: "JOB_TICKET_SCAN",
+      });
+      expect(state.summaryArgs.at(-1)).not.toHaveProperty("period");
+      expect(selectedLabel("Group by")).toBe("User");
+      expect(groupNames()).toEqual(["Operator A", "Operator B"]);
+      expect(screen.queryByText(/were not valid/)).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(
+        await within(dialog).findByRole("option", { name: "Private Person" }),
+      );
+      fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() =>
+        expect(state.summaryArgs.at(-1)).toMatchObject({
+          actorUserId: "user-secret",
+          from: "2026-10-02",
+        }),
+      );
+      // The member choice never enters the URL; other parameters and the hash stay.
+      expect(window.location.href).not.toMatch(/user-secret|Private/);
+      expect(window.location.search).toBe(
+        "?tab=x&period=custom&from=2026-10-02&to=2026-10-05&feature=JOB_TICKET_SCAN&group=user",
+      );
+      expect(window.location.hash).toBe("#top");
+      expect(
+        screen.getByText(
+          /User, warehouse, model and environment filters are not included/,
+        ),
+      ).toBeVisible();
+
+      // Removing the feature rewrites the same entry: Back is not a filter step.
+      fireEvent.click(screen.getByRole("button", { name: "Remove Feature" }));
+      expect(window.location.search).toBe(
+        "?tab=x&period=custom&from=2026-10-02&to=2026-10-05&group=user",
+      );
+      expect(window.history.length).toBe(before);
+      expect(window.history.state).toMatchObject({ keep: true });
+    } finally {
+      state.dimension = () => undefined;
+    }
+  });
+
+  it.each([
+    "?period=custom&from=2026-10-09&to=2026-10-01",
+    "?period=custom",
+    "?period=year",
+    "?feature=user-secret",
+    "?from=2026-10-01&to=2026-10-02",
+    "?group=actorUserId",
+  ])(
+    "explains an invalid link %s and shows This month instead",
+    async (search) => {
+      window.history.replaceState(null, "", `/en/ai-usage${search}`);
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      expect(
+        await screen.findByText(
+          "Some report settings in this link were not valid, so This month or the default view is shown.",
+        ),
+      ).toBeVisible();
+      expect(state.summaryArgs.at(-1)).toMatchObject({ period: "month" });
+      expect(state.summaryArgs.at(-1)).not.toHaveProperty("feature");
+      expect(state.summaryArgs.at(-1)).not.toHaveProperty("actorUserId");
+    },
+  );
+
+  it("writes an applied period into the page entry so the next Back leaves the report", async () => {
+    window.history.replaceState({ appNavigationIndex: 0 }, "", "/en/home");
+    const stop = trackAppHistory();
+    window.history.pushState({}, "", "/en/ai-usage?tab=overview#top");
+    try {
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      await screen.findByTestId("usage-estimate");
+      fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Today" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+      await waitFor(() =>
+        expect(window.location.search).toBe("?tab=overview&period=today"),
+      );
+      expect(window.location.hash).toBe("#top");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(state.summaryArgs.at(-1)).toMatchObject({ period: "today" });
+      // The filter sheet consumed its own entry: no dead Back step remains.
+      act(() => window.history.back());
+      await waitFor(() => expect(window.location.pathname).toBe("/en/home"));
+    } finally {
+      stop();
+    }
+  });
+
+  it("keeps the standard entry at This month without a link notice", async () => {
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    expect(state.summaryArgs.at(-1)).toMatchObject({ period: "month" });
+    expect(screen.queryByText(/were not valid/)).toBeNull();
+    expect(window.location.search).toBe("");
+  });
+
+  it("groups and explains links in Thai", async () => {
+    window.history.replaceState(null, "", "/th/ai-usage?group=warehouse");
+    state.summary = ok(grouped);
+    renderWithIntl(<AiUsageScreen />, { locale: "th" });
+    await screen.findByTestId("usage-estimate");
+    expect(selectedLabel("จัดกลุ่มตาม")).toBe("คลังสินค้า");
+    expect(
+      screen.getByText(
+        "เรียงตามค่าใช้จ่าย US$ ที่ยืนยันแล้ว จากมากไปน้อย กลุ่มที่ไม่มีข้อมูลค่าใช้จ่ายเลยอยู่ท้ายสุด",
+      ),
+    ).toBeVisible();
+    expect(
+      within(document.querySelector("tfoot")!).getByText(
+        "มีข้อมูลค่าใช้จ่าย 8 จาก 14 การเรียก",
+      ),
+    ).toBeVisible();
   });
 });

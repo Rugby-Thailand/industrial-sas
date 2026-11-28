@@ -6,6 +6,7 @@ import {
   toLocal,
 } from "../../../convex/model/hr/calendar";
 import type { Feature } from "../../../convex/model/aiUsage/usage";
+import { addMetrics } from "../../../convex/model/aiUsage/metrics";
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import {
   estimateInputs,
@@ -175,3 +176,91 @@ export const automaticEstimate = (
   const { rate, feePercent } = estimateInputs(estimate);
   return rate === null ? null : estimateThb(nano, rate, feePercent);
 };
+
+export type BreakdownRow = Report["breakdown"][number];
+export type BreakdownGroupBy =
+  "detail" | "user" | "warehouse" | "feature" | "model";
+
+/** One displayed group: the dimensions it shares and its summed metrics. */
+export interface BreakdownGroup {
+  /** Stable for the same dimensions, independent of order or page. */
+  readonly key: string;
+  readonly row: BreakdownRow;
+  readonly metrics: Metrics;
+}
+
+const groupKey = (row: BreakdownRow, by: BreakdownGroupBy) =>
+  JSON.stringify(
+    by === "user"
+      ? ["user", row.actorUserId]
+      : by === "warehouse"
+        ? ["warehouse", row.warehouseId ?? ""]
+        : by === "feature"
+          ? ["feature", row.feature]
+          : by === "model"
+            ? ["model", row.requestedModel]
+            : [
+                row.feature,
+                row.actorUserId,
+                row.warehouseId ?? "",
+                row.requestedModel,
+                row.environment,
+              ],
+  );
+
+/**
+ * Regroups the report's complete breakdown before any paging, so every page
+ * and the totals read the same groups. Null if an aggregate cannot be added:
+ * a smaller total is never shown in its place.
+ *
+ * Sort rule (descending): by confirmed US$ or by provider calls. Under US$, a
+ * group with no cost data for any call has no known amount and is listed
+ * after every group with one, never ranked as $0; a partly priced group ranks
+ * by its confirmed lower bound. Ties fall back to calls or confirmed US$,
+ * then keep the report's own order (a stable sort).
+ */
+export function groupBreakdown(
+  rows: readonly BreakdownRow[],
+  by: BreakdownGroupBy,
+  sort: "usd" | "calls",
+): readonly BreakdownGroup[] | null {
+  const groups = new Map<string, BreakdownGroup>();
+  for (const row of rows) {
+    const key = groupKey(row, by);
+    const existing = groups.get(key);
+    if (!existing) {
+      groups.set(key, { key, row, metrics: row.metrics });
+      continue;
+    }
+    const sum = addMetrics(existing.metrics, row.metrics);
+    if (!sum.ok) return null;
+    groups.set(key, { ...existing, metrics: sum.value });
+  }
+  const unknown = (group: BreakdownGroup) =>
+    costState(group.metrics) === "UNCONFIRMED" ? 1 : 0;
+  return [...groups.values()].sort(
+    (a, b) =>
+      (sort === "usd" ? unknown(a) - unknown(b) : 0) ||
+      (sort === "usd"
+        ? b.metrics.knownCostUsdNano - a.metrics.knownCostUsdNano
+        : b.metrics.attemptCount - a.metrics.attemptCount) ||
+      (sort === "usd"
+        ? b.metrics.attemptCount - a.metrics.attemptCount
+        : b.metrics.knownCostUsdNano - a.metrics.knownCostUsdNano),
+  );
+}
+
+/** Sum of the given groups; it equals the report total of the shown features. */
+export function breakdownTotal(groups: readonly BreakdownGroup[]): UsageTotal {
+  let attemptCount = 0,
+    knownCostUsdNano = 0,
+    unknownAttemptCount = 0,
+    pendingCount = 0;
+  for (const { metrics: m } of groups) {
+    attemptCount += m.attemptCount;
+    knownCostUsdNano += m.knownCostUsdNano;
+    unknownAttemptCount += m.unknownAttemptCount;
+    pendingCount += m.pendingCount;
+  }
+  return { attemptCount, knownCostUsdNano, unknownAttemptCount, pendingCount };
+}

@@ -7112,9 +7112,9 @@
       ]
     },
     {
-      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:applied",
+      "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:privateFilters",
       "policy": "presentation",
-      "expectation": "The applied period, date bounds and dimensions are one report criterion. Their loading, denial, retry and export states stay on the same route. The existing filter sheet owns its foreground history.",
+      "expectation": "The applied period, date bounds, feature, grouping and sort are read from the page URL's validated allowlist and rewritten in place (replace), so refresh and links reproduce them without adding a Back step. Member, warehouse, model and environment choices are this in-memory state and never enter the URL. Together they are one report criterion; loading, denial, retry and export states stay on the same route. The filter sheet consumes its own entry before Apply writes the page entry.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -7192,6 +7192,18 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "retries the same filtered report after a query failure and hides denied scope"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "writes an applied period into the page entry so the next Back leaves the report"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "restores period, feature and grouping from a link and keeps member filters out of it"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "explains an invalid link %s and shows This month instead"
         }
       ]
     },
@@ -7299,30 +7311,43 @@
     {
       "id": "src/features/aiUsage/DimensionFilter.tsx#DimensionFilter:search",
       "policy": "presentation",
-      "expectation": "Search changes inline radio choice results, clear-search button, loading, and recovery inside the filter Sheet; no separate foreground opens.",
+      "expectation": "Search narrows one inline combobox listbox inside the filter Sheet, with loading, no-match, retry, continue and bounded More results feedback; Escape with typed text clears only the search. No separate foreground opens.",
       "uses": ["branch"],
       "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "pages and searches every member as a user filter and keeps the chosen name"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "chooses a warehouse with arrow keys and Enter and ignores an earlier search's results"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "stops appending choices after the page bound and asks for a narrower search"
         }
       ],
       "render": [
         {
-          "shape": "and",
-          "truthy": ["src/components/system/PaginationFooter#PaginationFooter"],
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/button#Button"],
+          "falsy": ["div", "p", "src/components/ui/button#Button"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/button#Button"],
           "falsy": []
         },
         {
           "shape": "conditional",
           "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
-          "falsy": ["src/components/ui/button#Button"]
+          "falsy": ["div", "p", "src/components/ui/button#Button"]
         },
         {
           "shape": "conditional",
-          "truthy": ["input", "label", "span"],
-          "falsy": []
+          "truthy": ["p"],
+          "falsy": ["div", "src/components/ui/button#Button"]
         },
         {
           "shape": "conditional",
@@ -7332,11 +7357,6 @@
         {
           "shape": "conditional",
           "truthy": ["p[role=status]"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         }
       ]
@@ -7344,30 +7364,43 @@
     {
       "id": "src/features/aiUsage/DimensionFilter.tsx#DimensionFilter:stack",
       "policy": "presentation",
-      "expectation": "The bounded choice cursor pages inline radio options inside the filter Sheet; Sheet owns Back.",
+      "expectation": "The bounded choice cursor appends More results pages to the inline combobox listbox inside the filter Sheet, up to a page limit that asks for a narrower search; Sheet owns Back.",
       "uses": ["branch"],
       "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "pages and searches every member as a user filter and keeps the chosen name"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "chooses a warehouse with arrow keys and Enter and ignores an earlier search's results"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "stops appending choices after the page bound and asks for a narrower search"
         }
       ],
       "render": [
         {
-          "shape": "and",
-          "truthy": ["src/components/system/PaginationFooter#PaginationFooter"],
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/button#Button"],
+          "falsy": ["div", "p", "src/components/ui/button#Button"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/button#Button"],
           "falsy": []
         },
         {
           "shape": "conditional",
           "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
-          "falsy": ["src/components/ui/button#Button"]
+          "falsy": ["div", "p", "src/components/ui/button#Button"]
         },
         {
           "shape": "conditional",
-          "truthy": ["input", "label", "span"],
-          "falsy": []
+          "truthy": ["p"],
+          "falsy": ["div", "src/components/ui/button#Button"]
         },
         {
           "shape": "conditional",
@@ -7377,11 +7410,6 @@
         {
           "shape": "conditional",
           "truthy": ["p[role=status]"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         }
       ]
@@ -7440,6 +7468,34 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "opens a failed operation from its status and copies only its operation ID"
+        }
+      ]
+    },
+    {
+      "id": "src/features/aiUsage/UsageBreakdown.tsx#UsageBreakdown:stored",
+      "policy": "presentation",
+      "expectation": "The local breakdown page and page size choose which already-grouped rows render inside the read-only report; a new range, filter, grouping or sort starts at page one. No foreground opens.",
+      "uses": ["branch"],
+      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "pages a long breakdown without dropping or recomputing groups"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "starts at page one whenever criteria change, including a return to earlier criteria"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "groups by warehouse or model before paging and totals every group to the report"
+        }
+      ],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["span"],
+          "falsy": []
         }
       ]
     },
