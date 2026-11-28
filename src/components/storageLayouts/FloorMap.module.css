@@ -1,4 +1,7 @@
 /* Map states use the same blue selection and readable neutral surfaces as the app.
+   Neutral --map-* tokens (panel, text, border, link, accent) are the app's
+   own tokens, so in-map controls inherit the app theme without remapping
+   app tokens here (UX-162); only map-specific colours are defined globally.
    Viewport breakpoints follow the app: phone < 640px (Tailwind sm), tablet
    < 1024px (lg, the shell's mobile edge). @container floor-workspace rules
    measure the workspace element itself, not the device. */
@@ -26,31 +29,6 @@
   --scene-boundary: var(--plan-wall);
   --scene-dimension: var(--plan-muted);
   --scene-grid: var(--plan-grid);
-  --token-accent: var(--plan-accent);
-  --token-accent-hover: var(--plan-accent-hover);
-  --token-accent-contrast: var(--plan-accent-contrast);
-  --token-accent-surface: var(--plan-panel-raised);
-  --token-success: var(--plan-occupied-border);
-  --token-success-surface: var(--plan-occupied);
-  --token-success-contrast: var(--plan-success-contrast);
-  --token-link: var(--plan-link);
-  --token-text: var(--plan-text);
-  --token-muted: var(--plan-muted);
-  --token-border: var(--plan-border);
-  --token-border-strong: var(--plan-wall);
-  --token-surface: var(--plan-panel);
-  --token-overlay: var(--plan-panel);
-  --token-canvas: var(--plan-panel);
-  --token-raised: var(--plan-panel-raised);
-  --ring: var(--plan-link);
-  --accent: var(--plan-panel-raised);
-  --accent-foreground: var(--plan-link);
-  --background: var(--plan-panel);
-  --card: var(--plan-panel);
-  --popover: var(--plan-panel);
-  --popover-foreground: var(--plan-text);
-  --foreground: var(--plan-text);
-  --muted-foreground: var(--plan-muted);
   color: var(--plan-text);
 }
 
@@ -392,6 +370,9 @@
   display: none;
 }
 
+/* Container measurement (intentional, not a device breakpoint): this rule
+   follows the floor workspace element's own width, which differs from the
+   viewport by the sidebar, inspector and page padding. */
 @container floor-workspace (max-width: 850px) {
   .workArea {
     --plan-min-height: 192px;
@@ -402,6 +383,9 @@
     column-gap: 8px;
   }
 }
+/* Container measurement (intentional, not a device breakpoint): this rule
+   follows the floor workspace element's own width, which differs from the
+   viewport by the sidebar, inspector and page padding. */
 @container floor-workspace (max-width: 580px) {
   .legend {
     grid-column: 1 / -1;

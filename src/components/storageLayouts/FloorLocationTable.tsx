@@ -239,7 +239,7 @@ function LocationTable({
                 }}
               />
               <div
-                className="hidden gap-1 min-[581px]:flex"
+                className="hidden gap-1 sm:flex"
                 role="group"
                 aria-label={thai ? "รูปแบบรายการ" : "Location view"}
               >

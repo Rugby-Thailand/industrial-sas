@@ -24,8 +24,13 @@ export function useFloorWorkspaceView() {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const narrowScreen = useMediaQuery("(max-width: 1099px)");
+  // Shared viewport breakpoint: the shell's tablet edge (Tailwind lg).
   const narrowInspector = useMediaQuery("(width < 1024px)");
+  // Split-view capacity thresholds, not device breakpoints: map and list
+  // side by side need about 1100px of workspace (1400px with an inspector).
+  // The viewport query is only the fallback before the workspace element is
+  // measured; afterwards its own width decides (`width < 1100`).
+  const narrowScreen = useMediaQuery("(max-width: 1099px)");
   const narrowSplitInspector = useMediaQuery("(max-width: 1399px)");
   const narrow = width === undefined ? narrowScreen : width < 1100;
   const view = requested === "split" && narrow ? "map" : requested;
