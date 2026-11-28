@@ -183,11 +183,19 @@ describe("workspace/quickMenus:current", () => {
     );
     expect(current.availableKeys).toEqual([
       "planner.finishedGoods",
+      "planner.openWork",
       "planner.jobScan",
       "planner.jobScanRecords",
       "planner.storageLayouts",
     ]);
-    expect(current.pinnedKeys).toEqual(current.availableKeys);
+    // Default pins follow DEFAULT_QUICK_MENU_ORDER, which leads with scanning.
+    expect(current.pinnedKeys).toEqual([
+      "planner.finishedGoods",
+      "planner.jobScan",
+      "planner.openWork",
+      "planner.jobScanRecords",
+      "planner.storageLayouts",
+    ]);
   });
 
   it("opens Home with the Customers shortcut for an organization-only customer reader", async () => {

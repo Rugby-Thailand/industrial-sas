@@ -35,6 +35,7 @@ export type IntentKind = (typeof INTENT_KINDS)[number];
 /** Static pages the model may name. The client registry maps each to a route. */
 export const PAGE_KEYS = [
   "planner.finishedGoods",
+  "planner.openWork",
   "planner.newProduct",
   "planner.jobScan",
   "planner.jobScanRecords",

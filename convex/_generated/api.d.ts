@@ -57,6 +57,7 @@ import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLo
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
 import type * as finishedGoods_locationImage from "../finishedGoods/locationImage.js";
 import type * as finishedGoods_moveBuildingMigration from "../finishedGoods/moveBuildingMigration.js";
+import type * as finishedGoods_openWork from "../finishedGoods/openWork.js";
 import type * as finishedGoods_records from "../finishedGoods/records.js";
 import type * as finishedGoods_scanning from "../finishedGoods/scanning.js";
 import type * as finishedGoods_searchIndexBackfill from "../finishedGoods/searchIndexBackfill.js";
@@ -265,6 +266,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
   "finishedGoods/locationImage": typeof finishedGoods_locationImage;
   "finishedGoods/moveBuildingMigration": typeof finishedGoods_moveBuildingMigration;
+  "finishedGoods/openWork": typeof finishedGoods_openWork;
   "finishedGoods/records": typeof finishedGoods_records;
   "finishedGoods/scanning": typeof finishedGoods_scanning;
   "finishedGoods/searchIndexBackfill": typeof finishedGoods_searchIndexBackfill;

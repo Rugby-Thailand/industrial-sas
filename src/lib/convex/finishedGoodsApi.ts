@@ -73,6 +73,7 @@ export const fgRefs = Object.freeze({
   cancelMove: clientRef(api.finishedGoods.workflow.cancelMove),
   returnMove: clientRef(api.finishedGoods.workflow.returnMove),
   reportMoveIssue: clientRef(api.finishedGoods.workflow.reportMoveIssue),
+  openWork: clientRef(api.finishedGoods.openWork.openWork),
   batchIntakeProgress: clientRef(api.finishedGoods.intake.batchIntakeProgress),
 
   saveProduct: clientRef(api.finishedGoods.workflow.saveProduct),
@@ -86,6 +87,8 @@ export const fgRefs = Object.freeze({
 });
 export type Product = NonNullable<RefValue<typeof fgRefs.getProduct>>;
 export type PalletDetail = NonNullable<RefValue<typeof fgRefs.getPallet>>;
+/** The warehouse Open work queue (`finishedGoods/openWork:openWork`). */
+export type OpenWork = RefValue<typeof fgRefs.openWork>;
 export type BatchIntakeProgress = NonNullable<
   RefValue<typeof fgRefs.batchIntakeProgress>
 >;

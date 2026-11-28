@@ -14,6 +14,7 @@ import {
   FileText,
   FileUp,
   History,
+  ListTodo,
   Megaphone,
   ScanLine,
   Settings2,
@@ -32,6 +33,7 @@ import {
 
 const icons: Record<QuickMenuKey, LucideIcon> = {
   "planner.finishedGoods": Box,
+  "planner.openWork": ListTodo,
   "planner.jobScan": ScanLine,
   "planner.jobScanRecords": ClipboardList,
   "planner.storageLayouts": Warehouse,

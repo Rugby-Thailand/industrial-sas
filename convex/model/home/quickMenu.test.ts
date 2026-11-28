@@ -23,7 +23,7 @@ describe("home quick-menu catalog", () => {
     expect(QUICK_MENU_CATALOG.map(({ key }) => key)).toEqual(
       menu.map(({ key }) => key),
     );
-    expect(QUICK_MENU_KEYS).toHaveLength(22);
+    expect(QUICK_MENU_KEYS).toHaveLength(23);
     for (const entry of QUICK_MENU_CATALOG) {
       const destination = menu.find(({ key }) => key === entry.key)!;
       expect(destination.module).toBe(entry.module);
