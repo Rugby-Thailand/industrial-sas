@@ -2583,6 +2583,10 @@ describe("AI usage link and combobox release checks", () => {
       "Confirmed US$ and counts are lower bounds",
     );
     expect(limitNotice).toHaveTextContent("Averages cover only the rows read");
+    expect(limitNotice).toHaveTextContent(
+      "Filters do not reduce the rows read",
+    );
+    expect(limitNotice).toHaveTextContent("A single day can exceed the limit");
     expect(foot().getByText("60")).toBeInTheDocument();
     const pager = screen.getByRole("navigation", {
       name: "Usage breakdown pages",
