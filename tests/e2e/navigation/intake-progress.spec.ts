@@ -81,6 +81,7 @@ for (const locale of ["en", "th"] as const) {
     });
     const add = page.getByRole("button", {
       name: th ? "เพิ่มบรรจุภัณฑ์" : "Add package",
+      exact: true,
     });
     await packageCode.fill("P-002");
     await add.click();
