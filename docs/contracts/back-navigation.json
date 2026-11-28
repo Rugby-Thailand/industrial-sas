@@ -6406,7 +6406,15 @@
         },
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
-          "name": "desktop spot editor docks beside the visible map; Escape closes it before the next Back"
+          "name": "desktop spot editor docks opposite the draft beside the visible map; Escape closes it before the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "phone spot editor keeps the draft's floor context in its own live preview"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "table view spot editor keeps the draft's floor context in its own live preview"
         }
       ]
     },
@@ -6488,7 +6496,15 @@
         },
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
-          "name": "desktop spot editor docks beside the visible map; Escape closes it before the next Back"
+          "name": "desktop spot editor docks opposite the draft beside the visible map; Escape closes it before the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "phone spot editor keeps the draft's floor context in its own live preview"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "table view spot editor keeps the draft's floor context in its own live preview"
         }
       ]
     },

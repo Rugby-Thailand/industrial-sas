@@ -349,6 +349,24 @@ export function StorageZonesPanel({
     widthMm: measuredMillimetres(zoneWidth),
     depthMm: measuredMillimetres(zoneDepth),
   };
+  // The editor docks opposite the draft (UX-122): a spot in the right half
+  // of the floor opens the sheet on the left, so its outline stays visible
+  // on the map. Chosen once per opening, so the sheet never jumps mid-edit.
+  const [dock, setDock] = useState<{
+    readonly open: boolean;
+    readonly side: "left" | "right";
+  }>({ open: false, side: "right" });
+  if (editorOpen !== dock.open) {
+    const center = (measured.xMm ?? 0) + (measured.widthMm ?? 0) / 2;
+    setDock({
+      open: editorOpen,
+      side: editorOpen
+        ? center > floorWidthMm / 2
+          ? "left"
+          : "right"
+        : dock.side,
+    });
+  }
   const draftFootprint =
     editorOpen &&
     measured.xMm !== null &&
@@ -762,12 +780,12 @@ export function StorageZonesPanel({
       {/* A side sheet docked over the floor map (UX-122): at 1024px the map
           stays visible beside the editor, and Back closes the sheet first. */}
       <SheetContent
-        side="right"
+        side={dock.side}
         closeLabel={t("closeDialog")}
         // Still modal (focus and pointer stay in the editor), but the floor
         // beside it, with the draft outlined, stays legible: light scrim, no blur.
         overlayClassName="bg-black/15 supports-backdrop-filter:backdrop-blur-none"
-        className="gap-4 overflow-y-auto p-4 data-[side=right]:w-full sm:p-6 sm:data-[side=right]:w-[min(100vw,34rem)]"
+        className="gap-4 overflow-y-auto p-4 data-[side=left]:w-full data-[side=right]:w-full sm:p-6 sm:data-[side=left]:w-[min(100vw,34rem)] sm:data-[side=right]:w-[min(100vw,34rem)]"
       >
         <SheetHeader className="p-0 pr-10">
           <SheetTitle>

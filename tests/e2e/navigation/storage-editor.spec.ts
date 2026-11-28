@@ -80,7 +80,7 @@ test("mobile spot Cancel retains a dirty draft on Keep and consumes it on Discar
   await expectClosedAndBack(page);
 });
 
-test("desktop spot editor docks beside the visible map; Escape closes it before the next Back", async ({
+test("desktop spot editor docks opposite the draft beside the visible map; Escape closes it before the next Back", async ({
   page,
   isMobile,
 }) => {
@@ -104,16 +104,17 @@ test("desktop spot editor docks beside the visible map; Escape closes it before 
     exact: true,
   });
   await expect(editor).toBeVisible();
-  // Wait for the slide-in to settle, then: docked right, map partly uncovered.
+  // FG-D lies in the right half of the floor, so the sheet docks on the
+  // left (after its slide-in settles) and leaves the draft uncovered.
   await expect
-    .poll(async () => {
-      const box = (await editor.boundingBox())!;
-      return Math.round(box.x + box.width);
-    })
-    .toBe(1024);
+    .poll(async () => Math.round((await editor.boundingBox())!.x))
+    .toBe(0);
   const sheet = (await editor.boundingBox())!;
   expect(sheet.width).toBeLessThanOrEqual(34 * 16 + 1);
-  expect(sheet.x).toBeGreaterThan(canvas.x + 100);
+  expect(canvas.x + canvas.width).toBeGreaterThan(sheet.x + sheet.width + 100);
+  const outline = (await page.locator("[data-draft-zone]").boundingBox())!;
+  expect(outline.x).toBeGreaterThanOrEqual(sheet.x + sheet.width);
+  expect(outline.x + outline.width).toBeLessThanOrEqual(1024);
   await expect(
     editor.getByRole("textbox", { name: "Name", exact: true }),
   ).toBeVisible();
@@ -229,4 +230,70 @@ test("one floor print action in map and table views prints every label in a prin
   expect(await popup.evaluate(() => window.opener)).toBeNull();
   await popup.close();
   await expect(sheet).toBeVisible();
+});
+
+/** The editor's own live preview: the floor with the draft, inside the sheet. */
+async function expectDraftPreviewFollows(
+  editor: ReturnType<Page["getByRole"]>,
+) {
+  const handle = editor.getByRole("button", {
+    name: "Drag storage spot",
+    exact: true,
+  });
+  await expect(handle).toBeVisible();
+  await expect
+    .poll(async () => (await handle.boundingBox())!.y)
+    .toBeLessThan((await editor.boundingBox())!.y + 600);
+  const before = (await handle.boundingBox())!;
+  await editor
+    .getByRole("spinbutton", { name: "Width (m)", exact: true })
+    .fill("3");
+  await expect
+    .poll(async () => Math.round((await handle.boundingBox())!.width))
+    .not.toBe(Math.round(before.width));
+}
+
+test("phone spot editor keeps the draft's floor context in its own live preview", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Phone layout: the sheet covers the map.");
+  const editor = await openSpot(page);
+  await expectDraftPreviewFollows(editor);
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Discard changes", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("table view spot editor keeps the draft's floor context in its own live preview", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Desktop table view.");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/en/previous");
+  await page.getByRole("link", { name: "Open storage workspace" }).click();
+  await page.getByRole("button", { name: "Table view", exact: true }).click();
+  await expect(
+    page.getByRole("group", { name: "Interactive floor map" }),
+  ).toBeHidden();
+  await page.getByRole("button", { name: /FG-D/ }).first().click();
+  await page
+    .getByRole("button", { name: "Edit FG-D · Empty", exact: true })
+    .first()
+    .click();
+  const editor = page.getByRole("dialog", {
+    name: "Edit storage spot",
+    exact: true,
+  });
+  await expect(editor).toBeVisible();
+  await expectDraftPreviewFollows(editor);
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Discard changes", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/panel=list/);
 });
