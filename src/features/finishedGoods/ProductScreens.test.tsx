@@ -220,8 +220,45 @@ it("opens collapsed storage requirements when the write reports an invalid stora
   expect(disclosure).not.toHaveAttribute("open");
   fireEvent.click(screen.getByRole("button", { name: "Next: Packing" }));
   await waitFor(() => expect(disclosure).toHaveAttribute("open"));
+  const condition = screen.getByRole("combobox", { name: "Storage condition" });
+  expect(condition).toHaveAttribute("aria-invalid", "true");
+  expect(condition).toHaveAccessibleDescription(/Enter valid values/);
+  await waitFor(() => expect(condition).toHaveFocus());
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
   expect(screen.getByRole("textbox", { name: "SKU" })).toHaveValue("FG-001");
   expect(mocks.replace).not.toHaveBeenCalled();
+});
+
+it("marks and focuses the linked customer selector the write refused", async () => {
+  mocks.canReadCustomers = true;
+  const fallback = mocks.query.getMockImplementation()!;
+  mocks.query.mockImplementation((name, args) =>
+    name.endsWith(":searchCustomerOptions")
+      ? querySuccess({ items: [], hasMore: false })
+      : fallback(name, args),
+  );
+  mocks.save.mockResolvedValueOnce(writeFailure("FIELD_INVALID", "customerId"));
+  renderProduct("product-a");
+  const disclosure = screen
+    .getByText(/^References \(optional\)/)
+    .closest("details");
+  fireEvent.click(screen.getByRole("button", { name: "Save product details" }));
+  await waitFor(() => expect(disclosure).toHaveAttribute("open"));
+  const customer = screen.getByRole("combobox", { name: "Customer" });
+  expect(customer).toHaveAttribute("aria-invalid", "true");
+  expect(customer).toHaveAccessibleDescription(/Enter valid values/);
+  await waitFor(() => expect(customer).toHaveFocus());
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+});
+
+it("keeps a customer refusal in the form notice when the selector is not available", async () => {
+  mocks.save.mockResolvedValueOnce(writeFailure("FIELD_INVALID", "customerId"));
+  renderProduct("product-a");
+  fireEvent.click(screen.getByRole("button", { name: "Save product details" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /Enter valid values/,
+  );
+  expect(screen.queryByRole("combobox", { name: "Customer" })).toBeNull();
 });
 
 it("reveals catalogue calculation scope without hiding the warehouse totals", () => {
@@ -584,6 +621,35 @@ describe("returning to an existing measurement", () => {
         name: "Updated cartons",
         draft: false,
       }),
+    );
+    expect(mocks.pallet).not.toHaveBeenCalled();
+  });
+
+  it("validates an active product's resumed Save product details before its non-draft write", async () => {
+    renderWithIntl(
+      <ProductScreen productId="product-a" resumePalletId="pallet-original" />,
+      { locale: "en", workspace: false },
+    );
+    const sku = screen.getByRole("textbox", { name: "SKU" });
+    const name = screen.getByRole("textbox", { name: "Product name" });
+    fireEvent.change(sku, { target: { value: "" } });
+    fireEvent.change(name, { target: { value: "" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save product details" }),
+    );
+    expect(screen.getByTestId("error-summary")).toHaveFocus();
+    expect(sku).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(mocks.save).not.toHaveBeenCalled();
+    fireEvent.change(sku, { target: { value: "FG-001" } });
+    fireEvent.change(name, { target: { value: "Updated cartons" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save product details" }),
+    );
+    await waitFor(() =>
+      expect(mocks.save).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Updated cartons", draft: false }),
+      ),
     );
     expect(mocks.pallet).not.toHaveBeenCalled();
   });

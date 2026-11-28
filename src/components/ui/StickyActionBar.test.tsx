@@ -78,3 +78,38 @@ it("reserves no scroll padding while the responsive bar is static", () => {
   );
   expect(document.documentElement.style.scrollPaddingBottom).toBe("");
 });
+
+it("pools bars on one scroller so neither clears the other's inset or the scroller's own", () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const height = this.dataset.bar === "tall" ? 120 : 60;
+      return DOMRect.fromRect({ width: 320, height });
+    },
+  );
+  function Page({ tall, short }: { tall: boolean; short: boolean }) {
+    return (
+      <div
+        data-testid="scroller"
+        style={{ overflowY: "auto", scrollPaddingBottom: "24px" }}
+      >
+        {short ? (
+          <StickyActionBar data-bar="short" style={{ position: "sticky" }} />
+        ) : null}
+        {tall ? (
+          <StickyActionBar data-bar="tall" style={{ position: "sticky" }} />
+        ) : null}
+      </div>
+    );
+  }
+  const view = render(<Page tall short />);
+  const scroller = screen.getByTestId("scroller");
+  // jsdom serializes max(24px, Npx) as calc(Npx); browsers keep max().
+  const inset = () => scroller.style.scrollPaddingBottom;
+  expect(inset()).toMatch(/^(max\(24px, |calc\()128px\)$/);
+  view.rerender(<Page tall={false} short />);
+  expect(inset()).toMatch(/^(max\(24px, |calc\()68px\)$/);
+  view.rerender(<Page tall short={false} />);
+  expect(inset()).toMatch(/^(max\(24px, |calc\()128px\)$/);
+  view.rerender(<Page tall={false} short={false} />);
+  expect(inset()).toBe("24px");
+});

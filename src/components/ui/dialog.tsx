@@ -10,7 +10,7 @@ import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import { DraftForegroundContext } from "@/components/providers/draftGuard";
 import {
   revealFocused,
-  useVisualViewportBox,
+  VisualViewportOwner,
 } from "@/components/ui/visualViewport";
 
 export type DialogCompletionHandle = {
@@ -151,7 +151,6 @@ function DialogContent({
 }) {
   const opener = React.useRef<HTMLElement | null>(null);
   const camera = size === "camera";
-  useVisualViewportBox();
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -195,6 +194,7 @@ function DialogContent({
         )}
         {...props}
       >
+        <VisualViewportOwner />
         {children}
         {showCloseButton ? (
           <DialogPrimitive.Close asChild>

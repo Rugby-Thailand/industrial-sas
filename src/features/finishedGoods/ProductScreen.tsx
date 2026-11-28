@@ -79,13 +79,6 @@ const productFields = [
 type ProductField = (typeof productFields)[number];
 const requiredFields = ["sku", "name", "unit"] as const;
 type RequiredField = (typeof requiredFields)[number];
-/** Fields rendered as a focusable text input. */
-const textInputFields = [
-  ...requiredFields,
-  "notes",
-  "customerReference",
-  "productReference",
-] as const satisfies readonly ProductField[];
 
 function initialDraft(
   product?: Product,
@@ -324,7 +317,7 @@ function ProductForm({
   const inputId = (field: string) => `${inputIds}-${field}`;
   const summary = useRef<HTMLDivElement>(null);
   const [missing, setMissing] = useState<readonly RequiredField[]>([]);
-  // A server refusal naming one of the text inputs is shown at that input.
+  // A server refusal naming a rendered field is shown and focused at it.
   const [refusedField, setRefusedField] = useState<ProductField>();
   const productForm = useForm({
     defaultValues,
@@ -461,10 +454,12 @@ function ProductForm({
           return written(result);
         } catch (error) {
           if (error instanceof WriteOutcomeError && error.field) {
-            const refused = textInputFields.find(
+            const refused = productFields.find(
               (field) => field === error.field,
             );
-            if (refused) setRefusedField(refused);
+            // The customer selector is not rendered without customer read.
+            if (refused && (refused !== "customerId" || canReadCustomers))
+              setRefusedField(refused);
             const disclosure = ["notes", "storageCondition"].includes(
               error.field,
             )
@@ -550,7 +545,13 @@ function ProductForm({
     if (!busy && routedField)
       document.getElementById(`${inputIds}-${routedField}`)?.focus();
   }, [busy, routedField, inputIds]);
-  function save(next: boolean, packing = false, validate = next) {
+  // Anything but a draft write needs the required fields (the server rejects
+  // an empty non-draft save), including an active product's resumed details.
+  function save(
+    next: boolean,
+    packing = false,
+    validate = next || product?.status === "ACTIVE",
+  ) {
     if (validate) {
       const values = productForm.state.values;
       const empty = requiredFields.filter((field) => !values[field].trim());
@@ -680,17 +681,35 @@ function ProductForm({
                 <div className="space-y-4">
                   <productForm.Field name="storageCondition">
                     {(field) => (
-                      <SelectControl
-                        label={t("copy.storage-condition")}
-                        value={form.storageCondition}
-                        onValueChange={(v) => {
-                          op.setError("");
-                          field.handleChange(v);
-                        }}
-                        options={storageConditions}
-                        placeholder=""
-                        emptyLabel=""
-                      />
+                      <div className="grid gap-1">
+                        <SelectControl
+                          id={inputId("storageCondition")}
+                          label={t("copy.storage-condition")}
+                          value={form.storageCondition}
+                          onValueChange={edit(
+                            "storageCondition",
+                            field.handleChange,
+                          )}
+                          options={storageConditions}
+                          placeholder=""
+                          emptyLabel=""
+                          {...(fieldError("storageCondition")
+                            ? {
+                                invalid: true,
+                                describedBy: `${inputId("storageCondition")}-error`,
+                              }
+                            : {})}
+                        />
+                        {fieldError("storageCondition") ? (
+                          <p
+                            id={`${inputId("storageCondition")}-error`}
+                            className="text-xs leading-relaxed text-danger"
+                            role="alert"
+                          >
+                            {fieldError("storageCondition")}
+                          </p>
+                        ) : null}
+                      </div>
                     )}
                   </productForm.Field>
                   <div className="mt-4">
@@ -727,12 +746,11 @@ function ProductForm({
                     {(field) => (
                       <div className="sm:col-span-2">
                         <CustomerPicker
+                          id={inputId("customerId")}
                           label={t("copy.linked-customer")}
                           value={form.customerId}
-                          onChange={(v) => {
-                            op.setError("");
-                            field.handleChange(v);
-                          }}
+                          onChange={edit("customerId", field.handleChange)}
+                          error={fieldError("customerId")}
                           unlinkedLabel={t("copy.no-linked-customer")}
                           searchPlaceholder={t("copy.search-customer")}
                           disabled={!canManage || busy}

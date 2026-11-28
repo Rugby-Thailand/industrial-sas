@@ -4,13 +4,15 @@ import { useEffect } from "react";
 
 /**
  * Chromium's on-screen keyboard shrinks the visual viewport, not the layout
- * viewport that fixed Dialog/Sheet surfaces are sized against. While a
- * foreground is open this publishes the visible box as `--visual-top` and
- * `--visual-height` on the root so the surface fits above the keyboard. The
- * variables are cleared when nothing is covered and during pinch zoom, which
- * keeps the browser's own zoom and panning in charge.
+ * viewport that fixed Dialog/Sheet surfaces are sized against. While any
+ * foreground content is mounted this publishes the visible box as
+ * `--visual-top`, `--visual-height` and `--visual-bottom` on the root (and
+ * `data-visual-keyboard` for bounds that apply only then) so the surface
+ * fits above the keyboard. Nothing is published, and nothing is scrolled, while
+ * the viewport is uncovered or pinch-zoomed, so browser zoom and panning stay
+ * in charge.
  */
-let users = 0;
+let owners = 0;
 let stop: (() => void) | undefined;
 
 const FOREGROUND = '[data-slot="dialog-content"], [data-slot="sheet-content"]';
@@ -21,27 +23,38 @@ export function revealFocused(target: EventTarget | null) {
     target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 }
 
+function keyboardCovers(viewport: VisualViewport) {
+  return (
+    Math.abs(viewport.scale - 1) < 0.01 &&
+    window.innerHeight - viewport.height > 1
+  );
+}
+
 function start() {
   const viewport = window.visualViewport;
   if (!viewport) return undefined;
-  const root = document.documentElement.style;
+  const root = document.documentElement;
   let frame = 0;
+  const clear = () => {
+    root.removeAttribute("data-visual-keyboard");
+    for (const name of ["--visual-top", "--visual-height", "--visual-bottom"])
+      root.style.removeProperty(name);
+  };
   const place = () => {
-    const covered =
-      Math.abs(viewport.scale - 1) < 0.01 &&
-      window.innerHeight - viewport.height > 1;
-    if (covered) {
-      root.setProperty("--visual-top", `${viewport.offsetTop}px`);
-      root.setProperty("--visual-height", `${viewport.height}px`);
-    } else {
-      root.removeProperty("--visual-top");
-      root.removeProperty("--visual-height");
-    }
+    if (!keyboardCovers(viewport)) return clear();
+    const bottom = window.innerHeight - viewport.offsetTop - viewport.height;
+    root.setAttribute("data-visual-keyboard", "");
+    root.style.setProperty("--visual-top", `${viewport.offsetTop}px`);
+    root.style.setProperty("--visual-height", `${viewport.height}px`);
+    root.style.setProperty("--visual-bottom", `${Math.max(0, bottom)}px`);
   };
   const resize = () => {
     place();
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => revealFocused(document.activeElement));
+    // Re-check when the frame runs: a zoom or reset in between must not scroll.
+    frame = requestAnimationFrame(() => {
+      if (keyboardCovers(viewport)) revealFocused(document.activeElement);
+    });
   };
   place();
   viewport.addEventListener("resize", resize);
@@ -51,19 +64,24 @@ function start() {
     cancelAnimationFrame(frame);
     viewport.removeEventListener("resize", resize);
     viewport.removeEventListener("scroll", place);
-    root.removeProperty("--visual-top");
-    root.removeProperty("--visual-height");
+    clear();
   };
 }
 
-export function useVisualViewportBox() {
+/**
+ * Rendered inside Radix Content, so it exists exactly while that foreground is
+ * present (including its exit animation), not while a closed wrapper is kept
+ * mounted by its caller. Overlapping surfaces share one subscription.
+ */
+export function VisualViewportOwner() {
   useEffect(() => {
-    if (users++ === 0) stop = start();
+    if (owners++ === 0) stop = start();
     return () => {
-      if (--users === 0) {
+      if (--owners === 0) {
         stop?.();
         stop = undefined;
       }
     };
   }, []);
+  return null;
 }

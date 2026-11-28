@@ -8294,7 +8294,13 @@
       "policy": "presentation",
       "expectation": "The review remark and its timestamp remain tied to the version the employee opened. The snapshot can change this inline timestamp only. The named editor step owns the foreground.",
       "uses": ["branch"],
-      "render": [{ "shape": "conditional", "truthy": ["time"], "falsy": [] }],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["time"],
+          "falsy": []
+        }
+      ],
       "tests": ["src/features/hr/PolicyLeave.test.tsx"],
       "cases": [
         {
@@ -9041,9 +9047,14 @@
     {
       "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:missing",
       "policy": "presentation",
-      "expectation": "Required-field validation marks each empty input inline and, for two or more, shows an in-form ErrorSummary that only moves focus to its inputs. It keeps entered values, never writes or navigates, and has no foreground entry; editing a field clears its own error.",
+      "expectation": "Required-field validation marks each empty input inline and, for two or more, shows an in-form ErrorSummary that only moves focus to its inputs. It also feeds the same-page storage-condition error text. It keeps entered values, never writes or navigates, and has no foreground entry; editing a field clears its own error.",
       "uses": ["branch"],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": ["src/components/ui/ErrorSummary#ErrorSummary"],
@@ -9055,6 +9066,34 @@
         {
           "file": "src/features/finishedGoods/ProductScreens.test.tsx",
           "name": "summarizes two empty required fields at their inputs and keeps entered values"
+        },
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "validates an active product's resumed Save product details before its non-draft write"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:refusedField",
+      "policy": "presentation",
+      "expectation": "A write refusal naming a rendered product field shows its message as same-page error text at that field and focuses it, instead of the form notice. It never writes, navigates or opens a foreground; the next edit or save clears it.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "opens collapsed storage requirements when the write reports an invalid storage field"
+        },
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "marks and focuses the linked customer selector the write refused"
         }
       ]
     },
