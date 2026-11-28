@@ -70,6 +70,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
     >(),
+  link: vi.fn(),
   purgeScans:
     vi.fn<
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
@@ -102,6 +103,27 @@ vi.mock("convex/react", () => ({
     args: { filter: string; cursor: string | null },
   ) => {
     const name = getFunctionName(ref);
+    if (name.endsWith(":jobScanLinkCandidates"))
+      return querySuccess({
+        version: 1,
+        linked: null,
+        products: [
+          {
+            productId: "product-a",
+            sku: "PRODUCT-A",
+            name: "Tray",
+            batches: [
+              {
+                batchId: "batch-a",
+                lot: "FO001",
+                status: "CREATED",
+                lotMatches: true,
+                linkedElsewhere: false,
+              },
+            ],
+          },
+        ],
+      });
     if (name.endsWith(":searchPage"))
       return mocks.searchLocations
         ? mocks.searchLocations(args as unknown as Record<string, unknown>)
@@ -203,6 +225,8 @@ beforeEach(() => {
   registerTestMutation(fgRefs.archiveJobScans, mocks.archiveScans);
   registerTestMutation(fgRefs.restoreJobScans, mocks.restoreScans);
   registerTestMutation(fgRefs.purgeArchivedJobScans, mocks.purgeScans);
+  registerTestMutation(fgRefs.linkJobScan, mocks.link);
+  mocks.link.mockReset().mockResolvedValue(writeSuccess("scan-a"));
   registerTestMutation(fgRefs.createJobScanLocation, mocks.createLocation);
 
   vi.clearAllMocks();
@@ -1707,6 +1731,77 @@ it("successful location remap consumes review and picker before the next native 
     );
     expect(window.location.search + window.location.hash).toBe(
       "?origin=kept#scanner",
+    );
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+
+it("links a ticket only after an explicit batch choice, and native Back closes the link Dialog before leaving", async () => {
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/finished-goods/scan?origin=kept#scanner",
+  );
+  const stop = trackAppHistory();
+  window.history.pushState(
+    {},
+    "",
+    "/en/finished-goods/scan/records?filter=keep#rows",
+  );
+  const user = userEvent.setup();
+  const view = renderWithIntl(<JobScanRecordsScreen />, {
+    locale: "en",
+    workspace: false,
+  });
+  const open = async () => {
+    await user.click(
+      screen.getByRole("button", { name: "Actions for record FO001" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Link to product or batch" }),
+    );
+    return screen.findByRole("dialog", {
+      name: "Link FO001 to finished goods",
+    });
+  };
+  try {
+    // Back closes the Dialog only; the ledger keeps its query and hash.
+    await open();
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /to finished goods/ }),
+      ).toBeNull(),
+    );
+    expect(window.location.pathname).toBe("/en/finished-goods/scan/records");
+    expect(window.location.hash).toBe("#rows");
+    // Nothing links without a confirmed choice.
+    const dialog = within(await open());
+    expect(dialog.getByRole("button", { name: "Link" })).toBeDisabled();
+    expect(dialog.getByText("Lot matches Job No.")).toBeInTheDocument();
+    await user.click(dialog.getByRole("radio", { name: /Batch of PRODUCT-A/ }));
+    await user.click(dialog.getByRole("button", { name: "Link" }));
+    await waitFor(() =>
+      expect(mocks.link).toHaveBeenCalledWith({
+        warehouseId: "warehouse-a",
+        jobScanId: "scan-a",
+        expectedVersion: 1,
+        productId: "product-a",
+        batchId: "batch-a",
+        requestId: expect.any(String),
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /to finished goods/ }),
+      ).toBeNull(),
+    );
+    // Completion consumed the Dialog entry: the next Back leaves the page.
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(window.location.pathname).toBe("/en/finished-goods/scan"),
     );
   } finally {
     view.unmount();

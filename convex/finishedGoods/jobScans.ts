@@ -1592,6 +1592,268 @@ export const purgeArchivedJobScans = mutationWithOrg({
     }),
 });
 
+/**
+ * Suggested link targets for one ticket: products in the same warehouse whose
+ * SKU equals the ticket's product barcode, and their recent batches (a lot
+ * equal to the Job No. is flagged). Suggestions only; linking is explicit.
+ */
+export const jobScanLinkCandidates = queryWithOrg({
+  args: {
+    warehouseId: v.id("warehouses"),
+    jobScanId: v.id("finishedGoodsJobScans"),
+  },
+  returns: v.any(),
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) => {
+    const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+      TABLE,
+      args.jobScanId,
+    );
+    if (!scan || scan.warehouseId !== args.warehouseId || scan.voided)
+      return null;
+    const sku = scan.productBarcodeText.trim().toUpperCase();
+    const products = sku
+      ? (
+          await ctx.tenantDb
+            .byIndex<Doc<"finishedGoodsProducts">>(
+              "finishedGoodsProducts",
+              "by_orgId_warehouseId_sku",
+              [
+                { field: "warehouseId", value: args.warehouseId },
+                { field: "sku", value: sku },
+              ],
+            )
+            .take(5)
+        ).filter((product) => linkableProduct(product, args.warehouseId))
+      : [];
+    const lot = scan.factoryOrder.trim().toUpperCase();
+    return {
+      version: scan.version ?? 1,
+      linked: await linkView(ctx, scan),
+      products: await Promise.all(
+        products.map(async (product) => {
+          const batches = await ctx.tenantDb
+            .byIndex<Doc<"finishedGoodsBatches">>(
+              "finishedGoodsBatches",
+              "by_orgId_warehouseId_productId_updatedAt",
+              [
+                { field: "warehouseId", value: args.warehouseId },
+                { field: "productId", value: product._id },
+              ],
+            )
+            .take(10, "desc");
+          return {
+            productId: product._id,
+            sku: product.sku,
+            name: product.name,
+            batches: await Promise.all(
+              batches.map(async (batch) => {
+                const owner = await batchTicket(
+                  ctx,
+                  args.warehouseId,
+                  batch._id,
+                );
+                return {
+                  batchId: batch._id,
+                  lot: batch.lot,
+                  status: batch.status,
+                  totalQuantity: batch.totalQuantity,
+                  lotMatches:
+                    Boolean(lot) && batch.lot?.trim().toUpperCase() === lot,
+                  // Another ticket already owns this batch's link.
+                  linkedElsewhere: owner !== null && owner._id !== scan._id,
+                };
+              }),
+            ),
+          };
+        }),
+      ),
+    };
+  },
+});
+
+function linkableProduct(
+  product: Doc<"finishedGoodsProducts">,
+  warehouseId: Id<"warehouses">,
+) {
+  return (
+    product.warehouseId === warehouseId &&
+    product.status === "ACTIVE" &&
+    product.archivedAt === undefined
+  );
+}
+
+async function batchTicket(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  batchId: Id<"finishedGoodsBatches">,
+) {
+  return ctx.tenantDb
+    .byIndex<Doc<"finishedGoodsJobScans">>(
+      TABLE,
+      "by_orgId_warehouseId_linkedBatchId",
+      [
+        { field: "warehouseId", value: warehouseId },
+        { field: "linkedBatchId", value: batchId },
+      ],
+    )
+    .first();
+}
+
+/** The readable link of a ticket; a link whose target left reads as stale. */
+async function linkView(
+  ctx: TenantFunctionContext,
+  scan: Doc<"finishedGoodsJobScans">,
+) {
+  if (!scan.linkedProductId) return null;
+  const [product, batch] = await Promise.all([
+    ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+      "finishedGoodsProducts",
+      scan.linkedProductId,
+    ),
+    scan.linkedBatchId
+      ? ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
+          "finishedGoodsBatches",
+          scan.linkedBatchId,
+        )
+      : Promise.resolve(null),
+  ]);
+  const sameWarehouse = product?.warehouseId === scan.warehouseId;
+  return {
+    productId: scan.linkedProductId,
+    ...(scan.linkedBatchId ? { batchId: scan.linkedBatchId } : {}),
+    ...(sameWarehouse ? { sku: product!.sku, name: product!.name } : {}),
+    ...(batch && batch.warehouseId === scan.warehouseId
+      ? { lot: batch.lot }
+      : {}),
+    available:
+      sameWarehouse &&
+      (!scan.linkedBatchId ||
+        (batch !== null && batch.warehouseId === scan.warehouseId)),
+  };
+}
+
+/**
+ * Explicitly link a reviewed ticket to a same-warehouse product and,
+ * optionally, one of its batches. Idempotent per request; a ticket holds one
+ * link and a batch belongs to at most one ticket. Unlink before relinking.
+ */
+export const linkJobScan = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    jobScanId: v.id("finishedGoodsJobScans"),
+    expectedVersion: v.number(),
+    productId: v.id("finishedGoodsProducts"),
+    batchId: v.optional(v.id("finishedGoodsBatches")),
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.link", TABLE, async () => {
+      const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+        TABLE,
+        args.jobScanId,
+      );
+      if (!scan || scan.warehouseId !== args.warehouseId)
+        return failure("NOT_FOUND");
+      if (scan.voided) return failure("ALREADY_ARCHIVED");
+      if ((scan.version ?? 1) !== args.expectedVersion)
+        return failure("STALE_REVISION");
+      if (scan.linkedProductId) return failure("LINK_EXISTS");
+      const product = await ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+        "finishedGoodsProducts",
+        args.productId,
+      );
+      if (!product || !linkableProduct(product, args.warehouseId))
+        return failure("LINK_TARGET_UNAVAILABLE", "productId");
+      if (args.batchId) {
+        const batch = await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
+          "finishedGoodsBatches",
+          args.batchId,
+        );
+        if (
+          !batch ||
+          batch.warehouseId !== args.warehouseId ||
+          batch.productId !== product._id
+        )
+          return failure("LINK_TARGET_UNAVAILABLE", "batchId");
+        if (await batchTicket(ctx, args.warehouseId, batch._id))
+          return failure("LINK_EXISTS", "batchId");
+      }
+      const now = Date.now();
+      await ctx.tenantDb.patch(TABLE, scan._id, {
+        linkedProductId: product._id,
+        linkedBatchId: args.batchId,
+        linkedAt: now,
+        linkedByUserId: ctx.tenant.actor._id,
+        ...stamp(ctx),
+        version: (scan.version ?? 1) + 1,
+        updatedAt: Math.max(now, scan.updatedAt + 1),
+      });
+      return {
+        documentId: scan._id,
+        changes: [
+          { field: "linkedProductId", to: product._id },
+          ...(args.batchId
+            ? [{ field: "linkedBatchId", to: args.batchId }]
+            : []),
+        ],
+      };
+    }),
+});
+
+/** Remove a ticket's link at the reviewed version; confirmed history stays audited. */
+export const unlinkJobScan = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    jobScanId: v.id("finishedGoodsJobScans"),
+    expectedVersion: v.number(),
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.unlink", TABLE, async () => {
+      const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+        TABLE,
+        args.jobScanId,
+      );
+      if (!scan || scan.warehouseId !== args.warehouseId)
+        return failure("NOT_FOUND");
+      if ((scan.version ?? 1) !== args.expectedVersion)
+        return failure("STALE_REVISION");
+      if (!scan.linkedProductId) return failure("NOT_LINKED");
+      const now = Date.now();
+      await ctx.tenantDb.patch(TABLE, scan._id, {
+        linkedProductId: undefined,
+        linkedBatchId: undefined,
+        linkedAt: undefined,
+        linkedByUserId: undefined,
+        ...stamp(ctx),
+        version: (scan.version ?? 1) + 1,
+        updatedAt: Math.max(now, scan.updatedAt + 1),
+      });
+      return {
+        documentId: scan._id,
+        changes: [
+          { field: "linkedProductId", from: scan.linkedProductId },
+          ...(scan.linkedBatchId
+            ? [{ field: "linkedBatchId", from: scan.linkedBatchId }]
+            : []),
+        ],
+      };
+    }),
+});
+
 export const listJobScans = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
@@ -2102,6 +2364,7 @@ export const listJobScans = queryWithOrg({
         createdAt: scan.createdAt,
         updatedAt: scan.updatedAt,
         version: scan.version ?? 1,
+        ...(scan.linkedProductId ? { link: await linkView(ctx, scan) } : {}),
         ...(scan.voided && archivedView
           ? {
               archivedAt: scan.voidedAt,

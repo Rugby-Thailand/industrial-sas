@@ -46,6 +46,7 @@ import {
 } from "../shared";
 import { JobScanRecordEditor } from "./JobScanRecordEditor";
 import { JobScanRecordAssist } from "./JobScanRecordAssist";
+import { JobScanLinkDialog } from "./JobScanLinkDialog";
 import { JobScanRecordRow } from "./JobScanRecordRow";
 import { JobScanRecordSearch } from "./JobScanRecordSearch";
 import { pickedLocationPayload, type PickedLocation } from "./ticketDraft";
@@ -178,6 +179,9 @@ function Records({
   const finishManualEdit = useRef<
     { settle: () => void; close: () => void } | undefined
   >(undefined);
+  const [linking, setLinking] = useState<RecordPage["items"][number] | null>(
+    null,
+  );
   const [assisting, setAssisting] = useState<
     RecordPage["items"][number] | null
   >(null);
@@ -929,6 +933,9 @@ function Records({
                     onAssist={() => {
                       if (actionable) setAssisting(record);
                     }}
+                    onLink={() => {
+                      if (actionable) setLinking(record);
+                    }}
                   />
                 ))}
               </ul>
@@ -1010,6 +1017,14 @@ function Records({
               setEditing(record);
             }
           }}
+        />
+      )}
+      {linking && (
+        <JobScanLinkDialog
+          key={`link:${linking.id}`}
+          record={linking}
+          warehouseId={warehouseId}
+          onClose={() => setLinking(null)}
         />
       )}
       {editing && (

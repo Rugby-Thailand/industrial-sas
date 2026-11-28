@@ -1453,6 +1453,15 @@ const schema = defineSchema({
       supportPositionId: v.optional(v.id("storagePositions")),
       locationCode: v.optional(v.string()),
       locationName: v.optional(v.string()),
+      /**
+       * Explicit, operator-confirmed link to a finished-goods product (and
+       * optionally one of its batches) in the same warehouse. Older rows have
+       * none and stay readable; one batch links to at most one ticket.
+       */
+      linkedProductId: v.optional(v.id("finishedGoodsProducts")),
+      linkedBatchId: v.optional(v.id("finishedGoodsBatches")),
+      linkedAt: v.optional(v.number()),
+      linkedByUserId: v.optional(v.id("users")),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
       updatedAt: v.number(),
@@ -1460,6 +1469,11 @@ const schema = defineSchema({
     }),
   )
     .index("by_orgId_warehouseId_createdAt", byOrg("warehouseId", "createdAt"))
+    /** Reverse lookup batch → ticket, and its one-ticket-per-batch check. */
+    .index(
+      "by_orgId_warehouseId_linkedBatchId",
+      byOrg("warehouseId", "linkedBatchId"),
+    )
     .index(
       "by_orgId_warehouseId_mapped_createdAt",
       byOrg("warehouseId", "mapped", "createdAt"),

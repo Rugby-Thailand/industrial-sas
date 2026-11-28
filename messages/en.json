@@ -356,7 +356,10 @@
     "FG_VERSION_CONFLICT": "This product changed or its edit version is missing. Your draft is retained. Reload the current product and review your changes before saving.",
     "FG_QUANTITY_INVALID": "Enter positive quantities with the precision allowed for this unit.",
     "FG_ALREADY_ARCHIVED": "One of these records is already archived. Refresh the list and try again.",
-    "FG_NOT_ARCHIVED": "One of these records is no longer archived. Refresh the list and try again."
+    "FG_NOT_ARCHIVED": "One of these records is no longer archived. Refresh the list and try again.",
+    "FG_LINK_EXISTS": "This ticket or batch is already linked. Unlink it before choosing another.",
+    "FG_LINK_TARGET_UNAVAILABLE": "The chosen product or batch is not available in this warehouse.",
+    "FG_NOT_LINKED": "This ticket is not linked."
   },
   "StorageLayouts": {
     "canvasMaxHeight": "Maximum height",
@@ -2150,6 +2153,25 @@
       "storingAgain": "Storing the photo again…",
       "retryAttachment": "Retry attachment",
       "editsKept": "Fields you typed are kept when reading again."
+    },
+    "link": {
+      "menu": "Link to product or batch",
+      "title": "Link {job} to finished goods",
+      "description": "Choose the product or batch this ticket belongs to, in this warehouse. Suggestions match the product barcode to a SKU; nothing is linked until you confirm.",
+      "loading": "Loading suggested products…",
+      "unavailable": "Suggestions could not be loaded.",
+      "current": "Linked to {target}",
+      "targetGone": "The linked product or batch is no longer available here. Unlink to choose again.",
+      "noMatch": "No active product with SKU “{sku}” in this warehouse.",
+      "choose": "Link target",
+      "productOption": "Product {sku} · {name}",
+      "batchOption": "Batch of {sku} · lot {lot}",
+      "noLot": "none",
+      "lotMatches": "Lot matches Job No.",
+      "confirm": "Link",
+      "unlink": "Unlink",
+      "linked": "Linked · {target}",
+      "unavailableTarget": "unavailable"
     }
   },
   "Hr": {

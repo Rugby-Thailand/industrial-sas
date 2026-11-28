@@ -1012,6 +1012,213 @@ describe("finished goods job scans", () => {
     ]);
   });
 
+  it("links a ticket only to an explicitly chosen same-warehouse product or batch, once per batch", async () => {
+    const world = await setup();
+    const seeded = await world.t.run(async (ctx) => {
+      const stamps = {
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+      };
+      const product = (
+        warehouseId: Id<"warehouses">,
+        sku: string,
+        status: "ACTIVE" | "ARCHIVED" = "ACTIVE",
+      ) =>
+        ctx.db.insert("finishedGoodsProducts", {
+          orgId: world.orgA,
+          warehouseId,
+          sku,
+          name: `Product ${sku}`,
+          unit: "pcs",
+          storageFormat: "PALLET",
+          storageCondition: "Dry",
+          status,
+          ...stamps,
+        });
+      const batch = (
+        warehouseId: Id<"warehouses">,
+        productId: Id<"finishedGoodsProducts">,
+        lot: string,
+      ) =>
+        ctx.db.insert("finishedGoodsBatches", {
+          orgId: world.orgA,
+          warehouseId,
+          productId,
+          revision: 1,
+          status: "CREATED",
+          storageFormat: "PALLET",
+          lot,
+          packages: [],
+          ...stamps,
+        });
+      const productId = await product(
+        world.warehouseId,
+        "FBN-BXVMI004-BOX-00F",
+      );
+      const otherProduct = await product(world.warehouseId, "OTHER-SKU");
+      const foreignProduct = await product(
+        world.warehouses.bravoA,
+        "FBN-BXVMI004-BOX-00F",
+      );
+      await product(world.warehouseId, "ARCHIVED-SKU", "ARCHIVED");
+      return {
+        productId,
+        otherProduct,
+        foreignProduct,
+        lotBatch: await batch(world.warehouseId, productId, "FO69070073"),
+        otherBatch: await batch(world.warehouseId, productId, "LOT-2"),
+        foreignBatch: await batch(
+          world.warehouses.bravoA,
+          foreignProduct,
+          "FO69070073",
+        ),
+        wrongProductBatch: await batch(world.warehouseId, otherProduct, "X"),
+      };
+    });
+    id(
+      await call(world, jobScans.saveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "save-link",
+        locationText: "Dock",
+        items: [ticket, { ...ticket, factoryOrder: "FO-SECOND" }],
+      }),
+    );
+    const [second, first] = await list(world, "ALL");
+    // Older/unlinked tickets stay readable without a link.
+    expect(first).not.toHaveProperty("link");
+    const candidates = value(
+      await call(world, jobScans.jobScanLinkCandidates, {
+        warehouseId: world.warehouseId,
+        jobScanId: first!.id,
+      }),
+    ) as unknown as {
+      products: {
+        productId: string;
+        batches: { batchId: string; lotMatches: boolean }[];
+      }[];
+    };
+    // Suggestions: same-warehouse active SKU match only, lot flagged.
+    expect(candidates.products.map((p) => p.productId)).toEqual([
+      seeded.productId,
+    ]);
+    expect(
+      candidates.products[0]!.batches.find(
+        (b) => b.batchId === seeded.lotBatch,
+      ),
+    ).toMatchObject({ lotMatches: true });
+    const base = {
+      warehouseId: world.warehouseId,
+      jobScanId: first!.id,
+      expectedVersion: 1,
+      productId: seeded.productId,
+    };
+    for (const [requestId, extra, code] of [
+      [
+        "link-foreign-product",
+        { productId: seeded.foreignProduct },
+        "LINK_TARGET_UNAVAILABLE",
+      ],
+      [
+        "link-foreign-batch",
+        { batchId: seeded.foreignBatch },
+        "LINK_TARGET_UNAVAILABLE",
+      ],
+      [
+        "link-wrong-batch",
+        { batchId: seeded.wrongProductBatch },
+        "LINK_TARGET_UNAVAILABLE",
+      ],
+      ["link-stale", { expectedVersion: 9 }, "STALE_REVISION"],
+    ] as const)
+      error(
+        await call(world, jobScans.linkJobScan, {
+          ...base,
+          ...extra,
+          requestId,
+        }),
+        code,
+      );
+    const linkArgs = {
+      ...base,
+      batchId: seeded.lotBatch,
+      requestId: "link-ok",
+    };
+    expect(id(await call(world, jobScans.linkJobScan, linkArgs))).toBe(
+      first!.id,
+    );
+    expect(
+      value(await call(world, jobScans.linkJobScan, linkArgs)),
+    ).toMatchObject({
+      written: true,
+      replayed: true,
+    });
+    const linked = (await list(world, "ALL")).find(
+      (row) => row.id === first!.id,
+    ) as unknown as {
+      version: number;
+      link: Record<string, unknown>;
+    };
+    expect(linked.link).toMatchObject({
+      productId: seeded.productId,
+      batchId: seeded.lotBatch,
+      sku: "FBN-BXVMI004-BOX-00F",
+      lot: "FO69070073",
+      available: true,
+    });
+    // One batch belongs to one ticket; a linked ticket must unlink first.
+    error(
+      await call(world, jobScans.linkJobScan, {
+        ...base,
+        jobScanId: second!.id,
+        batchId: seeded.lotBatch,
+        requestId: "link-taken",
+      }),
+      "LINK_EXISTS",
+    );
+    error(
+      await call(world, jobScans.linkJobScan, {
+        ...base,
+        expectedVersion: linked.version,
+        batchId: seeded.otherBatch,
+        requestId: "link-again",
+      }),
+      "LINK_EXISTS",
+    );
+    expect(
+      id(
+        await call(world, jobScans.unlinkJobScan, {
+          warehouseId: world.warehouseId,
+          jobScanId: first!.id,
+          expectedVersion: linked.version,
+          requestId: "unlink",
+        }),
+      ),
+    ).toBe(first!.id);
+    expect(
+      (await list(world, "ALL")).find((row) => row.id === first!.id),
+    ).not.toHaveProperty("link");
+    // Archived tickets cannot be linked.
+    id(
+      await call(world, jobScans.archiveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "archive-second",
+        ids: [second!.id],
+        expectedVersions: [{ id: second!.id, version: 1 }],
+      }),
+    );
+    error(
+      await call(world, jobScans.linkJobScan, {
+        ...base,
+        jobScanId: second!.id,
+        expectedVersion: 2,
+        requestId: "link-archived",
+      }),
+      "ALREADY_ARCHIVED",
+    );
+  });
+
   it("rejects a mixed selection from another warehouse or tenant before deleting anything", async () => {
     const world = await setup();
     const scanId = id(

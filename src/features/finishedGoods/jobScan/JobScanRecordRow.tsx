@@ -11,6 +11,7 @@ import {
   Trash2,
   Pencil,
   Sparkles,
+  Link2,
 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
@@ -36,6 +37,7 @@ export function JobScanRecordRow({
   onEdit,
   onAssist,
   onRestore,
+  onLink,
 }: {
   record: JobScanRecord;
   canManage: boolean;
@@ -48,6 +50,8 @@ export function JobScanRecordRow({
   onAssist?: () => void;
   /** Archived view: the row is read-only; Restore returns it, Delete purges it. */
   onRestore?: () => void;
+  /** Open the explicit product/batch link for this ticket. */
+  onLink?: () => void;
 }) {
   const archived = onRestore !== undefined;
   const t = useTranslations("JobScan");
@@ -208,6 +212,16 @@ export function JobScanRecordRow({
           })}
           {` · ${t(`source.${record.source}`)}`}
         </p>
+        {record.link && (
+          <p className="text-xs text-muted sm:text-sm">
+            {t("link.linked", {
+              target:
+                [record.link.sku, record.link.lot]
+                  .filter(Boolean)
+                  .join(" · ") || t("link.unavailableTarget"),
+            })}
+          </p>
+        )}
         {archived && record.archivedAt !== undefined && (
           <p className="text-xs text-warning sm:text-sm">
             {t("archivedAt", {
@@ -305,6 +319,19 @@ export function JobScanRecordRow({
                       className="size-4 text-accent"
                     />
                     {t("recordTools.aiEdit")}
+                  </DropdownMenu.Item>
+                )}
+                {onLink && (
+                  <DropdownMenu.Item
+                    disabled={disabled}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      handOff(onLink);
+                    }}
+                    className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
+                  >
+                    <Link2 aria-hidden="true" className="size-4" />
+                    {t("link.menu")}
                   </DropdownMenu.Item>
                 )}
                 <DropdownMenu.Item

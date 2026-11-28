@@ -10780,6 +10780,32 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:linking",
+      "policy": "overlay",
+      "expectation": "The selected saved record renders the JobScanLinkDialog, opened from the Back-owned row menu handoff. Back/Cancel close it and keep the ledger route, query and hash; a confirmed link completes through the Dialog entry.",
+      "integration": "delegated-overlay",
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "links a ticket only after an explicit batch choice, and native Back closes the link Dialog before leaving"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "expectation": "Linking a saved ticket to a product or batch is a real shared Dialog: native Back and Cancel close it without writing; a confirmed link or unlink protects its pending write and its completion consumes the Dialog entry before the next Back leaves the ledger.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "links a ticket only after an explicit batch choice, and native Back closes the link Dialog before leaving"
+        }
+      ]
+    },
+    {
       "id": "src/features/hr/CorrectionForm.tsx#CorrectionForm:loadedReturn",
       "policy": "presentation",
       "uses": ["branch", "return"],
@@ -13042,6 +13068,11 @@
     {
       "component": "src/features/finishedGoods/jobScan/JobScanRecordAssist#JobScanRecordAssist",
       "owner": "src/features/finishedGoods/jobScan/JobScanRecordAssist.tsx#JobScanRecordAssist:$overlay:Dialog:controlled",
+      "prop": "record"
+    },
+    {
+      "component": "src/features/finishedGoods/jobScan/JobScanLinkDialog#JobScanLinkDialog",
+      "owner": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:$overlay:Dialog:controlled",
       "prop": "record"
     }
   ],

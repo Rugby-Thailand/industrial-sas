@@ -54,3 +54,14 @@ Deploy the backend first (standard order, see `backend-compatibility.md`), then 
 - Retention-based purge of archived rows (with photo expiry) is a separate scheduled job. It needs the tenant retention policy first.
 - The archived view shows the archive time and reason. The actor is stored and audited but is not resolved to a display name.
 - Legacy compatibility: rows archived before this change don't exist (nothing wrote `voided` before UX-016). Older clients that call `deleteJobScans` keep working.
+
+# Job ticket ↔ finished-goods link (UX-040)
+
+`finishedGoodsJobScans` gains optional `linkedProductId`, `linkedBatchId`, `linkedAt` and `linkedByUserId`, plus the index `by_orgId_warehouseId_linkedBatchId` for the reverse batch → ticket lookup. No backfill: older and unlinked tickets keep reading normally, with no `link` in the list view.
+
+- `jobScanLinkCandidates` (manage) only suggests targets. These are active, unarchived products in the same warehouse whose SKU equals the ticket's product barcode (trimmed, upper-cased, as `findSku` does), plus up to 10 recent batches each. A lot equal to the Job No. is flagged, and batches already linked to another ticket are marked.
+- `linkJobScan` writes a link only for an explicit, confirmed choice at the reviewed ticket version. The product must be active in the same warehouse. The batch must be in the same warehouse and belong to that product. The ticket must be live and not already linked, and the batch must not be linked to another ticket. It is idempotent per request and audited. `unlinkJobScan` removes the link at the reviewed version.
+- The link is stored on the ticket only. Batch documents are not changed, because packing writes rebuild them and would drop a field they don't know. The reverse lookup uses the new index.
+- Creating a batch prefilled from a ticket is not included. That flow belongs to the packing views.
+
+Rollback: hide the "Link to product or batch" menu item. Confirmed links stay on the tickets and in the audit log for reconciliation.
