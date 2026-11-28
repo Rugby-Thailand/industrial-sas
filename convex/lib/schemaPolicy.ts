@@ -266,7 +266,8 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   {
     table: "hrAnnouncementReminderBatches",
     key: ["orgId", "requestedByUserId", "requestId"],
-    condition: ALWAYS,
+    // b426686f batches carry no requestId; every newer batch does.
+    condition: whenPresent("requestId"),
   },
   {
     table: "hrNotifications",
