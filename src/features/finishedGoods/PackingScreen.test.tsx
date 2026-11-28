@@ -1216,14 +1216,14 @@ describe("cross-warehouse packing context", () => {
     expect(mocks.push).toHaveBeenCalledWith(
       "/finished-goods/batches/batch-a?warehouseId=warehouse-b",
     );
-    committed.unmount();
-
     expect(screen.queryByRole("link", { name: /Find storage ·/ })).toBeNull();
     expect(
       screen.getByText(
         "Switch to this batch’s warehouse to continue storing its units.",
       ),
     ).toBeVisible();
+
+    committed.unmount();
 
     // Prepare another batch from a committed batch preserves cross-warehouse packing URL.
     localStorage.clear();
