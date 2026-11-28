@@ -222,6 +222,28 @@ test("one floor print action in map and table views prints every label in a prin
   await expect(popup.locator("[data-label]")).toHaveCount(labels);
   await expect(popup.locator("[data-label] svg")).toHaveCount(labels);
   await expect(popup.locator("script")).toHaveCount(0);
+  // Standalone typography: no app classes or stylesheets, only print CSS.
+  await expect(popup.locator("[class]")).toHaveCount(0);
+  await expect(popup.locator("link")).toHaveCount(0);
+  const printStyle = await popup.evaluate(() => {
+    const code = document.querySelector("[data-label-code]")!;
+    const sheet = document.querySelector("[data-label-sheet]")!;
+    const codeStyle = getComputedStyle(code);
+    return {
+      sheets: document.styleSheets.length,
+      codeDisplay: codeStyle.display,
+      codeFont: codeStyle.fontFamily,
+      codeWeight: codeStyle.fontWeight,
+      sheetDisplay: getComputedStyle(sheet).display,
+      bodyFont: getComputedStyle(document.body).fontFamily,
+    };
+  });
+  expect(printStyle.sheets).toBe(1);
+  expect(printStyle.codeDisplay).toBe("block");
+  expect(printStyle.codeFont).toMatch(/monospace/);
+  expect(printStyle.codeWeight).toBe("600");
+  expect(printStyle.sheetDisplay).toBe("grid");
+  expect(printStyle.bodyFont).toMatch(/sans-serif/);
   expect(
     await popup.evaluate(
       () => (window as unknown as { __printed: number }).__printed,

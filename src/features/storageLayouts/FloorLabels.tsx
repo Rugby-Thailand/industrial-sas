@@ -92,14 +92,23 @@ export function SpotQrButton({
   );
 }
 
+/**
+ * The print window's only stylesheet: every layout and typography rule the
+ * labels need, keyed on data attributes. The copy carries no app classes
+ * (Tailwind is not loaded there), so nothing depends on them.
+ */
 const PRINT_CSS = `
 @page { margin: 10mm; }
-body { margin: 0; font-family: system-ui, sans-serif; color: #000; }
-[data-label-sheet] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
-[data-label] { break-inside: avoid; border: 1px solid #999; border-radius: 2mm; padding: 3mm; text-align: center; }
-[data-label] svg { width: 40mm; height: 40mm; }
-[data-label-code] { font-family: ui-monospace, monospace; font-size: 10pt; font-weight: 600; margin-top: 2mm; word-break: break-all; }
-[data-label-name] { font-size: 9pt; margin-top: 1mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+body { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; font-size: 10pt; line-height: 1.3; }
+[data-label-sheet] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; max-height: none; overflow: visible; }
+[data-label] { margin: 0; break-inside: avoid; border: 1px solid #999; border-radius: 2mm; padding: 3mm; text-align: center; }
+[data-label] > div { display: inline-grid; place-items: center; background: #fff; padding: 2mm; }
+[data-label] svg { display: block; width: 40mm; height: 40mm; }
+figcaption { margin-top: 2mm; }
+[data-label-code] { display: block; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10pt; font-weight: 600; overflow-wrap: anywhere; }
+[data-label-name] { display: block; font-size: 9pt; margin-top: 1mm; overflow-wrap: anywhere; color: #333; }
 `;
 
 /**
@@ -116,7 +125,15 @@ function printSheet(sheet: HTMLElement, title: string): boolean {
   const style = page.createElement("style");
   style.textContent = PRINT_CSS;
   page.head.append(style);
-  page.body.append(page.importNode(sheet, true));
+  const copy = page.importNode(sheet, true) as HTMLElement;
+  // Print styles come only from PRINT_CSS: drop app classes and inline
+  // styles (padding from the on-screen QR frame) from the copy.
+  for (const element of [copy, ...copy.querySelectorAll("*")]) {
+    element.removeAttribute("class");
+    if (element.tagName !== "svg" && !element.closest("svg"))
+      element.removeAttribute("style");
+  }
+  page.body.append(copy);
   target.focus();
   target.print();
   return true;
