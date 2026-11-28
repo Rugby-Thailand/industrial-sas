@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
+
 import {
   Empty,
   EmptyContent,
@@ -64,5 +66,57 @@ export function EmptyState({
         </EmptyContent>
       )}
     </Empty>
+  );
+}
+
+/**
+ * An existing list narrowed to zero rows: one short line anchored where the
+ * rows would be, and the way back to the full list. First-use emptiness (and
+ * any create action, which its own eligibility governs) keeps `EmptyState`.
+ * The message is announced; the reset sits outside the live region so it is
+ * not re-read on every change.
+ */
+export function FilteredEmptyState({
+  title,
+  body,
+  resetLabel,
+  onReset,
+  announce = true,
+  testId,
+}: {
+  readonly title: string;
+  readonly body?: string;
+  readonly resetLabel: string;
+  readonly onReset?: (() => void) | undefined;
+  readonly announce?: boolean;
+  readonly testId?: string;
+}) {
+  return (
+    <div
+      data-slot="filtered-empty"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-y border-border py-2"
+      {...(testId === undefined ? {} : { "data-testid": testId })}
+    >
+      <p
+        role={announce ? "status" : undefined}
+        className="min-w-0 flex-1 text-sm leading-5 [overflow-wrap:anywhere]"
+      >
+        <span className="font-semibold text-text">{title}</span>
+        {body === undefined ? null : (
+          <span className="text-muted"> {body}</span>
+        )}
+      </p>
+      {onReset === undefined ? null : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={onReset}
+        >
+          {resetLabel}
+        </Button>
+      )}
+    </div>
   );
 }

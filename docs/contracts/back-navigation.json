@@ -12779,6 +12779,46 @@
           "falsy": []
         }
       ]
+    },
+    {
+      "id": "src/features/customers/CustomerList.tsx#CatalogueContent:staleEmptyRead",
+      "policy": "presentation",
+      "expectation": "Marks an empty read that arrived before a connection stall as the last result. While it holds, a filtered empty list keeps the unannounced last-result line instead of the filtered-empty row with Clear filters. Clear filters changes only catalogue URL criteria through the existing history writer, so Back restores the narrowed criteria. Nothing opens or closes.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/EmptyState#FilteredEmptyState"],
+          "falsy": [
+            "div",
+            "li",
+            "lucide-react#ChevronRight",
+            "span",
+            "src/components/ui/EmptyState#EmptyState",
+            "src/components/ui/StatusBadge#StatusBadge",
+            "src/components/ui/TableScroller#TableScroller",
+            "src/components/ui/table#Table",
+            "src/components/ui/table#TableBody",
+            "src/components/ui/table#TableCell",
+            "src/components/ui/table#TableHead",
+            "src/components/ui/table#TableHeader",
+            "src/components/ui/table#TableRow",
+            "src/i18n/navigation#Link",
+            "ul"
+          ]
+        }
+      ],
+      "tests": ["src/features/customers/CustomerScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/customers/CustomerScreens.test.tsx",
+          "name": "clears a filtered empty list in one step and returns focus to search"
+        },
+        {
+          "file": "src/features/customers/CustomerScreens.test.tsx",
+          "name": "keeps a view-only queue link and qualifies an empty catalogue during a connection stall"
+        }
+      ]
     }
   ],
   "overlayDelegates": [

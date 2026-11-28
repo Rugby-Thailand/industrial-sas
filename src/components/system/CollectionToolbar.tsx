@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useRef } from "react";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { IconButton } from "@/components/ui/IconButton";
@@ -15,6 +15,7 @@ export function CollectionToolbar({
   actions,
   className,
   searchType = "search",
+  inputRef,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -24,8 +25,11 @@ export function CollectionToolbar({
   actions?: ReactNode;
   className?: string;
   searchType?: "search" | "text";
+  /** Lets a caller return focus to search, e.g. after Clear filters. */
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   const searchInput = useRef<HTMLInputElement>(null);
+  useImperativeHandle(inputRef, () => searchInput.current!, []);
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       <div className="relative min-w-40 flex-1">
