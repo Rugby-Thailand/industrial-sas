@@ -96,6 +96,7 @@ function useSettledText(text: string, composing: boolean): string {
 
 export function SearchDialog({
   completionRef,
+  backRevocationEpoch,
   open,
   mode,
   aiAvailable,
@@ -107,6 +108,8 @@ export function SearchDialog({
 }: {
   /** Consumes this dialog's entry before a chosen destination is pushed. */
   readonly completionRef?: Ref<DialogCompletionHandle>;
+  /** Incremented when search access is revoked so Forward cannot restore an invisible step. */
+  readonly backRevocationEpoch?: number;
   readonly open: boolean;
   readonly mode: SearchMode;
   readonly aiAvailable: boolean;
@@ -133,6 +136,7 @@ export function SearchDialog({
       open={open}
       onOpenChange={onOpenChange}
       {...(completionRef === undefined ? {} : { completionRef })}
+      {...(backRevocationEpoch === undefined ? {} : { backRevocationEpoch })}
     >
       <DialogContent
         size="lg"

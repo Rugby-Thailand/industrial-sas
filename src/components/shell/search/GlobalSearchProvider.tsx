@@ -121,6 +121,17 @@ export function GlobalSearchProvider({
     open: false,
     mode: "SEARCH",
   });
+  // Retire search history entries when access is revoked so Forward cannot
+  // return to an invisible overlay step after sign-out.
+  const [session, setSession] = useState({ enabled, revocationEpoch: 0 });
+  if (session.enabled !== enabled) {
+    setSession({
+      enabled,
+      revocationEpoch: !enabled
+        ? session.revocationEpoch + 1
+        : session.revocationEpoch,
+    });
+  }
   const [pageContext, setPageContext] = useState<PageSearchContext | null>(
     null,
   );
@@ -208,6 +219,7 @@ export function GlobalSearchProvider({
         {children}
         <SearchDialog
           completionRef={completion}
+          backRevocationEpoch={session.revocationEpoch}
           open={enabled && state.open}
           mode={state.mode}
           aiAvailable={aiAvailable}
