@@ -789,7 +789,9 @@ const schema = defineSchema({
     // Idempotent webhook application resolves the organization from the payload
     // first, then the membership within it (`INV-0001-04`).
     .index("by_orgId_clerkMembershipId", byOrg("clerkMembershipId"))
-    .index("by_orgId_status_userId", byOrg("status", "userId")),
+    .index("by_orgId_status_userId", byOrg("status", "userId"))
+    // People: org-wide HR administrators found by scope, not by every grant.
+    .index("by_orgId_status_scopeMode", byOrg("status", "scopeMode")),
   membershipRoles: defineTable(
     tenantFields({
       membershipId: v.id("memberships"),

@@ -252,13 +252,19 @@ export const reviewersNotifiedChanges = (result: ReviewersNotified) => [
 
 /**
  * Active members who hold a role granting HR administration and whose scope
- * covers the employee's site, read through indexes that never visit
- * another site's members: the site's scoped members
- * (`membershipWarehouses` by site), then organization-wide holders of each
- * administering role (`membershipRoles` by role). Each path reads at most
- * `REVIEW_FALLBACK_SCAN` rows; `complete` is false when a bound stopped it.
- * `userMayReview` still verifies each one's live membership, permissions
- * and identity exclusions.
+ * covers the employee's site. Three bounded indexed reads, each at most
+ * `REVIEW_FALLBACK_SCAN` rows in keyset batches:
+ *
+ * 1. every holder of an administering role (`membershipRoles` by role),
+ *    kept when org-wide or scoped to the site; exhaustive in most orgs;
+ * 2. otherwise members scoped to the site (`membershipWarehouses` by site)
+ *    who hold an administering role;
+ * 3. and active org-wide members (`memberships` by status and scope) who
+ *    hold one, so grants scoped to other sites never use up the search.
+ *
+ * The search is complete when (1) read every holder, or (2) and (3) both
+ * read everything they cover. `userMayReview` still verifies each
+ * candidate's live membership, permissions and identity exclusions.
  */
 async function hrAdministratorCandidates(
   ctx: TenantFunctionContext,
@@ -271,88 +277,132 @@ async function hrAdministratorCandidates(
       [{ field: "permissionCode", value: HR_PERMISSION.adminManage }],
     )
     .take(MAX_ADMIN_ROLES + 1);
-  let complete = grants.length <= MAX_ADMIN_ROLES;
+  const rolesComplete = grants.length <= MAX_ADMIN_ROLES;
   const roleIds = new Set<string>(
     grants.slice(0, MAX_ADMIN_ROLES).map((grant) => grant.roleId),
   );
   const users: string[] = [];
-  const add = (membership: Doc<"memberships"> | null) => {
-    if (
-      membership?.status === "ACTIVE" &&
-      !users.includes(membership.userId) &&
-      users.length < REVIEW_FALLBACK_CANDIDATES
-    )
-      users.push(membership.userId);
+  let truncated = false;
+  const full = () => users.length >= REVIEW_FALLBACK_CANDIDATES;
+  const add = (membership: Doc<"memberships">) => {
+    if (users.includes(membership.userId)) return;
+    if (full()) truncated = true;
+    else users.push(membership.userId);
   };
-  // Members scoped to this site who hold an administering role.
-  const sited = await keysetRows(
-    (after) =>
-      ctx.tenantDb.byIndex<Doc<"membershipWarehouses">>(
-        "membershipWarehouses",
-        "by_orgId_warehouseId",
-        [{ field: "warehouseId", value: employee.warehouseId }],
-        after === undefined
-          ? undefined
-          : {
-              field: "_creationTime",
-              lower: { value: after, inclusive: false },
-            },
-      ),
-    REVIEW_FALLBACK_SCAN,
-  );
-  if (sited.more) complete = false;
-  for (const row of sited.rows) {
-    if (users.length >= REVIEW_FALLBACK_CANDIDATES) break;
-    const roles = await ctx.tenantDb
-      .byIndex<Doc<"membershipRoles">>(
-        "membershipRoles",
-        "by_orgId_membershipId_roleId",
-        [{ field: "membershipId", value: row.membershipId }],
-      )
-      .take(32);
-    if (roles.some((grant) => roleIds.has(grant.roleId)))
-      add(
-        await ctx.tenantDb.get<Doc<"memberships">>(
-          "memberships",
-          row.membershipId,
-        ),
-      );
-  }
-  // Organization-wide holders; scoped holders were read by site above.
+  const memberships = new Map<string, Promise<Doc<"memberships"> | null>>();
+  const membershipOf = (id: string) => {
+    let entry = memberships.get(id);
+    if (entry === undefined) {
+      entry = ctx.tenantDb.get<Doc<"memberships">>("memberships", id);
+      memberships.set(id, entry);
+    }
+    return entry;
+  };
+  const holdsAdmin = async (membershipId: string) =>
+    (
+      await ctx.tenantDb
+        .byIndex<Doc<"membershipRoles">>(
+          "membershipRoles",
+          "by_orgId_membershipId_roleId",
+          [{ field: "membershipId", value: membershipId }],
+        )
+        .take(32)
+    ).some((grant) => roleIds.has(grant.roleId));
+  const after = (value: number | undefined) =>
+    value === undefined
+      ? undefined
+      : { field: "_creationTime", lower: { value, inclusive: false } };
+
+  // 1. Holders of each administering role, any scope.
+  let byRole = rolesComplete;
   let budget = REVIEW_FALLBACK_SCAN;
   for (const roleId of roleIds) {
-    if (users.length >= REVIEW_FALLBACK_CANDIDATES) break;
+    if (full()) {
+      truncated = true;
+      break;
+    }
     if (budget === 0) {
-      complete = false;
+      byRole = false;
       break;
     }
     const holders = await keysetRows(
-      (after) =>
+      (from) =>
         ctx.tenantDb.byIndex<Doc<"membershipRoles">>(
           "membershipRoles",
           "by_orgId_roleId",
           [{ field: "roleId", value: roleId }],
-          after === undefined
-            ? undefined
-            : {
-                field: "_creationTime",
-                lower: { value: after, inclusive: false },
-              },
+          after(from),
         ),
       budget,
     );
-    if (holders.more) complete = false;
+    if (holders.more) byRole = false;
     for (const holder of holders.rows) {
-      const membership = await ctx.tenantDb.get<Doc<"memberships">>(
-        "memberships",
-        holder.membershipId,
-      );
-      if (membership?.scopeMode === "ORG_WIDE") add(membership);
+      const membership = await membershipOf(holder.membershipId);
+      if (membership?.status !== "ACTIVE") continue;
+      if (
+        membership.scopeMode === "ORG_WIDE" ||
+        (await ctx.tenantDb
+          .byIndex<Doc<"membershipWarehouses">>(
+            "membershipWarehouses",
+            "by_orgId_membershipId_warehouseId",
+            [
+              { field: "membershipId", value: membership._id },
+              { field: "warehouseId", value: employee.warehouseId },
+            ],
+          )
+          .first()) !== null
+      )
+        add(membership);
     }
     budget -= holders.rows.length;
   }
-  if (users.length >= REVIEW_FALLBACK_CANDIDATES) complete = false;
-  return { users, complete };
+  if (byRole) return { users, complete: !truncated };
+
+  // 2. Members scoped to this site who hold an administering role.
+  const sited = await keysetRows(
+    (from) =>
+      ctx.tenantDb.byIndex<Doc<"membershipWarehouses">>(
+        "membershipWarehouses",
+        "by_orgId_warehouseId",
+        [{ field: "warehouseId", value: employee.warehouseId }],
+        after(from),
+      ),
+    REVIEW_FALLBACK_SCAN,
+  );
+  for (const row of sited.rows) {
+    if (full()) {
+      truncated = true;
+      break;
+    }
+    if (!(await holdsAdmin(row.membershipId))) continue;
+    const membership = await membershipOf(row.membershipId);
+    if (membership?.status === "ACTIVE") add(membership);
+  }
+  // 3. Active organization-wide members who hold an administering role.
+  const orgWide = await keysetRows(
+    (from) =>
+      ctx.tenantDb.byIndex<Doc<"memberships">>(
+        "memberships",
+        "by_orgId_status_scopeMode",
+        [
+          { field: "status", value: "ACTIVE" },
+          { field: "scopeMode", value: "ORG_WIDE" },
+        ],
+        after(from),
+      ),
+    REVIEW_FALLBACK_SCAN,
+  );
+  for (const membership of orgWide.rows) {
+    if (full()) {
+      truncated = true;
+      break;
+    }
+    if (await holdsAdmin(membership._id)) add(membership);
+  }
+  return {
+    users,
+    complete: !truncated && rolesComplete && !sited.more && !orgWide.more,
+  };
 }
 
 /** Unsettled notices one resolution settles; any beyond wait for the next. */
@@ -415,17 +465,79 @@ export async function resolveReviewNotifications(
   return budget > 0 || (await unsettled().first()) === null;
 }
 
+/** Per-read caches: review grants and each request's live state. */
+type NoticeReads = {
+  readonly grants: Map<string, Promise<boolean>>;
+  readonly requests: Map<string, Promise<RequestState>>;
+};
+type RequestState = { readonly open: boolean; readonly closedAt?: number };
+const noticeReads = (): NoticeReads => ({
+  grants: new Map(),
+  requests: new Map(),
+});
+/** The request version a notice was created for (its key's last segment). */
+const noticeVersion = (eventKey: string) => {
+  const match = /:(\d+)$/.exec(eventKey);
+  return match === null ? null : Number(match[1]);
+};
+/**
+ * Whether a notice's request still waits for this notice's review, read
+ * live: the request awaits a decision and is still at the version the
+ * notice was created for. A notice whose request was decided, withdrawn,
+ * adjusted or resubmitted since is treated as settled at once, however many
+ * copies a resolution has yet to write (UX-032).
+ */
+function requestState(
+  ctx: TenantFunctionContext,
+  row: ReviewNotice,
+  reads: NoticeReads,
+): Promise<RequestState> {
+  const version = noticeVersion(row.eventKey);
+  const key = `${row.event}:${row.resourceId}:${version ?? ""}`;
+  let entry = reads.requests.get(key);
+  if (entry === undefined) {
+    entry = (async (): Promise<RequestState> => {
+      const request =
+        row.event === "LEAVE_SUBMITTED"
+          ? await ctx.tenantDb.get<Doc<"hrLeaveRequests">>(
+              "hrLeaveRequests",
+              row.resourceId,
+            )
+          : await ctx.tenantDb.get<Doc<"hrCorrectionRequests">>(
+              "hrCorrectionRequests",
+              row.resourceId,
+            );
+      if (request === null) return { open: false };
+      const awaiting =
+        request.status === "PENDING" ||
+        request.status === "CANCELLATION_REQUESTED";
+      if (awaiting && (version === null || version === request.version))
+        return { open: true };
+      return {
+        open: false,
+        closedAt:
+          "updatedAt" in request
+            ? request.updatedAt
+            : (request.decidedAt ?? request.submittedAt),
+      };
+    })();
+    reads.requests.set(key, entry);
+  }
+  return entry;
+}
+
 /**
  * The actor's view of one of their notices, or null when it is not theirs
  * or they may no longer review its employee (revoked role or site, changed
  * reporting line, the actor's own or former record). Names come from the
- * current employee row, never from a stored copy.
+ * current employee row, never from a stored copy. A notice whose request no
+ * longer waits for it reads as resolved and never unread.
  */
 async function visibleNotice(
   ctx: TenantFunctionContext,
   scope: ReviewScope,
   row: ReviewNotice | null,
-  grants: Map<string, Promise<boolean>>,
+  reads: NoticeReads,
 ) {
   if (row === null || row.recipientUserId !== ctx.tenant.actor._id) return null;
   const employee = await ctx.tenantDb.get<Employee>(
@@ -434,9 +546,13 @@ async function visibleNotice(
   );
   if (
     employee === null ||
-    (await reviewAccess(ctx, scope, employee, grants)) !== null
+    (await reviewAccess(ctx, scope, employee, reads.grants)) !== null
   )
     return null;
+  const state = await requestState(ctx, row, reads);
+  const resolvedAt =
+    row.resolvedAt ??
+    (state.open ? undefined : (state.closedAt ?? row.createdAt));
   return {
     _id: row._id,
     event: row.event,
@@ -446,10 +562,10 @@ async function visibleNotice(
       ? {}
       : { businessDate: row.businessDate }),
     title: `${employee.displayName} · ${employee.code}`,
-    unread: row.unread,
+    unread: row.unread && state.open,
     createdAt: row.createdAt,
     ...(row.readAt === undefined ? {} : { readAt: row.readAt }),
-    ...(row.resolvedAt === undefined ? {} : { resolvedAt: row.resolvedAt }),
+    ...(resolvedAt === undefined ? {} : { resolvedAt }),
   };
 }
 
@@ -459,7 +575,7 @@ async function reviewUnreadCounts(
   capped?: Set<ReviewEvent>,
 ): Promise<Record<ReviewEvent, number>> {
   const scope = await reviewScope(ctx);
-  const grants = new Map<string, Promise<boolean>>();
+  const reads = noticeReads();
   const counts: Record<ReviewEvent, number> = {
     LEAVE_SUBMITTED: 0,
     CORRECTION_SUBMITTED: 0,
@@ -479,7 +595,7 @@ async function reviewUnreadCounts(
     // A capped read may hold more visible rows beyond it.
     if (rows.length >= UNREAD_BADGE_CAP) capped?.add(event);
     for (const row of rows)
-      if ((await visibleNotice(ctx, scope, row, grants)) !== null)
+      if ((await visibleNotice(ctx, scope, row, reads))?.unread)
         counts[event] += 1;
   }
   return counts;
@@ -520,11 +636,13 @@ export const reviewList = queryWithOrg({
         ...(args.cursor ? { cursor: args.cursor } : {}),
       });
     const scope = await reviewScope(ctx);
-    const grants = new Map<string, Promise<boolean>>();
+    const reads = noticeReads();
     const items = [];
     for (const row of page.page) {
-      const notice = await visibleNotice(ctx, scope, row, grants);
-      if (notice !== null) items.push(notice);
+      const notice = await visibleNotice(ctx, scope, row, reads);
+      // The unread view leaves out notices whose request no longer waits.
+      if (notice !== null && (!args.unreadOnly || notice.unread))
+        items.push(notice);
     }
     const capped = new Set<ReviewEvent>();
     const counts = await reviewUnreadCounts(ctx, capped);
@@ -558,8 +676,12 @@ export const reviewMarkOne = mutationWithOrg({
         const row = await ctx.tenantDb.get<ReviewNotice>("hrReviewNotices", id);
         if (
           row === null ||
-          (await visibleNotice(ctx, await reviewScope(ctx), row, new Map())) ===
-            null
+          (await visibleNotice(
+            ctx,
+            await reviewScope(ctx),
+            row,
+            noticeReads(),
+          )) === null
         )
           return fail("NOT_FOUND");
         return { readAt: row.readAt ?? null };
@@ -570,8 +692,12 @@ export const reviewMarkOne = mutationWithOrg({
           args.noticeId,
         );
         if (
-          (await visibleNotice(ctx, await reviewScope(ctx), row, new Map())) ===
-            null ||
+          (await visibleNotice(
+            ctx,
+            await reviewScope(ctx),
+            row,
+            noticeReads(),
+          )) === null ||
           row === null
         )
           return fail("NOT_FOUND");

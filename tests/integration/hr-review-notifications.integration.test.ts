@@ -552,13 +552,13 @@ describe("reviewer notice remediation", () => {
   });
 });
 
-/** Active members of tenant A with one role, scoped to one site, in bulk. */
+/** Active members of tenant A with one role, scoped to one site or org-wide. */
 const bulkMembers = (
   world: ConvexTenantWorld,
   prefix: string,
   count: number,
   roleKey: string,
-  warehouseId: Id<"warehouses">,
+  warehouseId?: Id<"warehouses">,
 ) =>
   world.t.run(async (ctx) => {
     const role = await ctx.db
@@ -579,14 +579,15 @@ const bulkMembers = (
         userId,
         clerkMembershipId: `member_${prefix}_${index}`,
         status: "ACTIVE",
-        scopeMode: "WAREHOUSE_SCOPED",
+        scopeMode: warehouseId === undefined ? "ORG_WIDE" : "WAREHOUSE_SCOPED",
         effectiveFrom: 0,
       });
-      await ctx.db.insert("membershipWarehouses", {
-        orgId: world.orgA,
-        membershipId,
-        warehouseId,
-      });
+      if (warehouseId !== undefined)
+        await ctx.db.insert("membershipWarehouses", {
+          orgId: world.orgA,
+          membershipId,
+          warehouseId,
+        });
       await ctx.db.insert("membershipRoles", {
         orgId: world.orgA,
         membershipId,
@@ -655,18 +656,45 @@ describe("reviewer fallback, resolution and own counts at scale", () => {
     );
   });
 
-  it("records a partial search when nobody is found within its bounds", async () => {
+  it.each([199, 200, 201])(
+    "finds an org-wide HR administrator after %i grants scoped to another site",
+    async (earlier) => {
+      const { world, employeeId, membershipA } = await fixture();
+      await bulkMembers(
+        world,
+        "user_elsewhere",
+        earlier,
+        "HR_ADMIN",
+        world.warehouses.bravoA,
+      );
+      const reviewer = await member(world, "user_org_wide_hr", "HR_ADMIN");
+      await onlyFallback(world, employeeId, membershipA);
+      await submit(world, "ANNUAL", "2026-10-13");
+      expect(await noticesFor(world, reviewer.userId)).toHaveLength(1);
+      const changes = await submitAudit(world);
+      expect(changes).toContainEqual({ field: "reviewersNotified", to: "1" });
+      expect(changes).not.toContainEqual(
+        expect.objectContaining({ field: "reviewerSearchComplete" }),
+      );
+    },
+  );
+
+  it("records a partial search when every path stops at its bound before the reviewer", async () => {
     const { world, employeeId, membershipA } = await fixture();
-    // More scoped members of the site than one search reads, none HR.
+    // More administering grants elsewhere, and more org-wide members, than
+    // one search reads, all before the only eligible administrator.
     await bulkMembers(
       world,
-      "user_alpha_staff",
-      201,
-      "HR_EMPLOYEE",
-      world.warehouses.alphaA,
+      "user_elsewhere",
+      200,
+      "HR_ADMIN",
+      world.warehouses.bravoA,
     );
+    await bulkMembers(world, "user_org_staff", 201, "HR_EMPLOYEE");
+    const reviewer = await member(world, "user_late_org_hr", "HR_ADMIN");
     await onlyFallback(world, employeeId, membershipA);
     await submit(world, "ANNUAL", "2026-10-13");
+    expect(await noticesFor(world, reviewer.userId)).toEqual([]);
     const changes = await submitAudit(world);
     expect(changes).toContainEqual({ field: "reviewersNotified", to: "0" });
     expect(changes).toContainEqual({
@@ -718,6 +746,65 @@ describe("reviewer fallback, resolution and own counts at scale", () => {
     expect(rows.filter((row) => row.unread)).toEqual([]);
     expect(rows.filter((row) => row.resolvedAt === undefined)).toEqual([]);
     expect(await summaryOf(world)).toMatchObject({ reviewTotal: 0 });
+  });
+
+  it("leaves no unread reviewer copy after deciding a request with 501 notices, replay included", async () => {
+    const { world, employeeId } = await fixture();
+    const request = await submit(world, "ANNUAL", "2026-10-13");
+    await world.t.run(async (ctx) => {
+      for (let index = 0; index < 500; index += 1)
+        await ctx.db.insert("hrReviewNotices", {
+          orgId: world.orgA,
+          recipientUserId: world.userA,
+          event: "LEAVE_SUBMITTED",
+          eventKey: `audit-overflow-${index}`,
+          resourceId: request,
+          subjectEmployeeId: employeeId,
+          unread: true,
+          createdAt: index,
+        });
+    });
+    const args = {
+      requestId: rid(),
+      leaveRequestId: request,
+      expectedVersion: 1,
+      decision: "APPROVE",
+    };
+    written(await call(world, leave.decide, args));
+    written(await call(world, leave.decide, args));
+    // One resolution settles 500; the rest read as resolved at once.
+    const rows = await noticesFor(world, world.userA);
+    expect(rows.filter((row) => row.unread)).toHaveLength(1);
+    expect(await summaryOf(world)).toMatchObject({ reviewTotal: 0 });
+    const unread = result(
+      await call(world, notifications.reviewList, { unreadOnly: true }),
+    );
+    expect(unread.items).toEqual([]);
+    expect(unread).toMatchObject({ unreadCount: 0 });
+    const listed = await reviewList(world);
+    expect(listed.items[0]).toMatchObject({
+      unread: false,
+      resolvedAt: expect.any(Number),
+    });
+  });
+
+  it("counts a resubmitted request's notice once, never its earlier version's", async () => {
+    const { world, employeeId } = await fixture();
+    const request = await submit(world, "ANNUAL", "2026-10-13");
+    // A copy left unsettled from an earlier version stays out of counts.
+    await world.t.run((ctx) =>
+      ctx.db.insert("hrReviewNotices", {
+        orgId: world.orgA,
+        recipientUserId: world.userA,
+        event: "LEAVE_SUBMITTED",
+        eventKey: `leave-review:${request}:0`,
+        resourceId: request,
+        subjectEmployeeId: employeeId,
+        unread: true,
+        createdAt: 0,
+      }),
+    );
+    expect(await summaryOf(world)).toMatchObject({ reviewTotal: 1 });
   });
 
   it("counts, badges and marks only the employee's own unread past 501 hidden reviewer rows", async () => {
@@ -949,10 +1036,9 @@ describe("reviewer summary on Today", () => {
       world.t.run(async (ctx) => {
         for (let index = 0; index < 100; index += 1) {
           const day = String(1 + (index % 28)).padStart(2, "0");
+          const { _id, _creationTime, ...fields } = first!;
           await ctx.db.insert("hrCorrectionRequests", {
-            ...first!,
-            _id: undefined as never,
-            _creationTime: undefined as never,
+            ...fields,
             employeeId: employee,
             businessDate: `2026-07-${day}`,
             reason: `${prefix} ${index}`,
