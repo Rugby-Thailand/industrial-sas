@@ -18,7 +18,10 @@ class FakeMediaQueryList {
   constructor(readonly media: string) {}
   get matches() {
     const max = /\(max-width: (\d+)px\)/.exec(this.media)?.[1];
-    return max !== undefined && viewport <= Number(max);
+    const below = /\(width < (\d+)px\)/.exec(this.media)?.[1];
+    return below !== undefined
+      ? viewport < Number(below)
+      : max !== undefined && viewport <= Number(max);
   }
   addEventListener(
     _type: "change",
@@ -137,9 +140,9 @@ describe("media-query wrappers keep their breakpoints", () => {
   });
 
   it.each([
-    [579, true],
-    [580, true],
-    [581, false],
+    [639, true],
+    [639.5, true],
+    [640, false],
   ])("useStorageLayoutMobile at %ipx is %s", (width, expected) => {
     viewport = width;
     expect(renderHook(useStorageLayoutMobile).result.current).toBe(expected);

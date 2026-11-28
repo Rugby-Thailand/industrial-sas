@@ -1,3 +1,4 @@
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import { CustomerNavigationAccessProvider } from "@/components/providers/CustomerNavigationAccessProvider";
 import { useOpenAllMenus } from "./useOpenAllMenus";
 import {
@@ -57,7 +58,7 @@ const state = vi.hoisted(() => ({
 
 // Search queries nothing until text is typed; static page results need none.
 vi.mock("convex/react", () => ({
-  useMutation: () => vi.fn(),
+  useMutation: getTestMutation,
   useQuery: () => undefined,
   useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
   useQuery_experimental: ({ args }: { args: unknown }) =>

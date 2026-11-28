@@ -1,3 +1,4 @@
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import { act, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +19,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("convex/react", () => ({
-  useMutation: () => vi.fn(),
+  useMutation: getTestMutation,
   useQuery: () => undefined,
   useQuery_experimental: () => ({ status: "pending" }),
   useAction: () => vi.fn(),
@@ -204,7 +205,11 @@ describe("shell connection status", () => {
     vi.useFakeTimers();
     state.connected = false;
     const { header, sidebar } = renderShell();
-    expect(within(sidebar).getAllByRole("status")).toHaveLength(2);
+    expect(
+      within(sidebar)
+        .getAllByRole("status")
+        .filter((region) => region.textContent !== ""),
+    ).toHaveLength(2);
     expect(within(header).getByTestId("header-brand-loading")).toHaveClass(
       "animate-pulse",
     );

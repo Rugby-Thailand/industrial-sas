@@ -1,3 +1,4 @@
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import {
   act,
   cleanup,
@@ -100,7 +101,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
   return {
-    useMutation: () => vi.fn(),
+    useMutation: getTestMutation,
     useQuery: () => undefined,
     useQuery_experimental: ({
       query,

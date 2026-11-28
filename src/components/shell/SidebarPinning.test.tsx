@@ -8,11 +8,15 @@ import {
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { staticDestination } from "@/lib/navigation";
-import { QUICK_MENU_COMMAND_EVENT } from "@/features/dashboard/quickMenuCommands";
+import {
+  QUICK_MENU_COMMAND_EVENT,
+  quickMenuSaveRef,
+} from "@/features/dashboard/quickMenuCommands";
 import {
   readQuickMenuCommand,
   storeQuickMenuCommand,
@@ -28,11 +32,14 @@ const state = vi.hoisted(() => ({
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ isLoaded: true, userId: "user-a", orgId: state.orgId }),
 }));
-vi.mock("convex/react", () => ({
-  useMutation: () => state.mutation,
-  useQuery_experimental: ({ args }: { args: unknown }) =>
-    args === "skip" ? { status: "pending" } : state.current,
-}));
+vi.mock("convex/react", async () => {
+  const { getTestMutation } = await import("@tests/fixtures/convex-mutation");
+  return {
+    useMutation: getTestMutation,
+    useQuery_experimental: ({ args }: { args: unknown }) =>
+      args === "skip" ? { status: "pending" } : state.current,
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/dashboard",
   Link: ({
@@ -195,6 +202,7 @@ beforeEach(() => {
   state.orgId = "org-a";
   localStorage.clear();
   state.mutation.mockReset();
+  registerTestMutation(quickMenuSaveRef, state.mutation);
   state.current = snapshot();
 });
 
