@@ -320,6 +320,8 @@ function JobScanWorkflow({
     dirty: tickets.length > 0 || photos.photos.length > 0,
     pending: saving,
     discard: () => {
+      // Discard-and-leave also discards this tab's server draft (fenced).
+      resumable.discardForDeparture();
       tickets.forEach(releasePreview);
       setTickets([]);
       setEditing({});
@@ -542,8 +544,9 @@ function JobScanWorkflow({
       locationText: location.text,
       ...(mappedLocation ? { location: mappedLocation } : {}),
       items: currentTickets.map(toPayload),
-      // The saved group's draft is removed in the same transaction.
-      ...(resumable.enabled ? { clearDraft: true as const } : {}),
+      // This tab's own draft is removed in the same transaction, fenced to
+      // the revision it wrote; another tab's newer draft is kept.
+      ...(resumable.saveFence() ?? {}),
     };
     acquisitionBlocked.current = true;
     closeFieldScan();
@@ -676,8 +679,24 @@ function JobScanWorkflow({
                 resumable.offer.location?.text ??
                 "—",
             })}
-            {...(resumable.offer.photos
-              ? { body: t("draft.photos", { count: resumable.offer.photos }) }
+            {...(resumable.offer.photos ||
+            resumable.offer.discardFailed ||
+            resumable.offer.discardRefused
+              ? {
+                  body: [
+                    resumable.offer.discardFailed
+                      ? t("draft.discardUnfinished")
+                      : "",
+                    resumable.offer.discardRefused
+                      ? t("draft.discardRefused")
+                      : "",
+                    resumable.offer.photos
+                      ? t("draft.photos", { count: resumable.offer.photos })
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" "),
+                }
               : {})}
             action={
               <div className="flex flex-wrap gap-2">
@@ -1101,6 +1120,9 @@ function JobScanWorkflow({
                   }
                   onRetryAttachment={() =>
                     void acquisition.retryAttachment(ticket.key)
+                  }
+                  onAttachPhoto={(file) =>
+                    void acquisition.attachPhoto(ticket.key, file)
                   }
                 />
               );

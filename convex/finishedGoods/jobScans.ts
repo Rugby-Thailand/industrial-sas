@@ -32,7 +32,7 @@ import { normalizeCode } from "../model/identifiers/normalization";
 import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
-import { actorDraft } from "./jobScanDrafts";
+import { deleteDraftAt } from "./jobScanDrafts";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,
@@ -779,8 +779,16 @@ export const saveJobScans = mutationWithOrg({
     locationText: v.string(),
     location: v.optional(mappedLocation),
     items: v.array(ticketItem),
-    /** Remove the caller's resumable draft (UX-014) in this same transaction. */
+    /** Superseded (never released): unfenced clearing is ignored. */
     clearDraft: v.optional(v.literal(true)),
+    /**
+     * Remove the caller's resumable draft (UX-014) in this transaction, only
+     * at the exact version the saving tab observed. A draft another tab
+     * advanced is kept.
+     */
+    clearDraftVersion: v.optional(v.number()),
+    /** The saving tab's draft token (see writeJobScanDraft). */
+    clearDraftTab: v.optional(v.string()),
   },
   returns: writeOutcomeValidator,
   permissionCode: MANAGE,
@@ -931,10 +939,13 @@ export const saveJobScans = mutationWithOrg({
         firstId ||= id;
         savedIds.push(id);
       }
-      if (args.clearDraft) {
-        const draft = await actorDraft(ctx, args.warehouseId);
-        if (draft) await ctx.tenantDb.delete("jobScanDrafts", draft._id);
-      }
+      if (args.clearDraftVersion !== undefined)
+        await deleteDraftAt(
+          ctx,
+          args.warehouseId,
+          args.clearDraftVersion,
+          args.clearDraftTab,
+        );
       // The explicit receipt: exactly these rows, for this request and actor.
       await ctx.tenantDb.insert(RECEIPTS, {
         warehouseId: args.warehouseId,

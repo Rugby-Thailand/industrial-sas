@@ -1,4 +1,6 @@
 import { getFunctionName } from "convex/server";
+import { guardedNavigate } from "@/lib/navigationGuard";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import {
   getTestMutation,
   registerTestMutation,
@@ -444,93 +446,182 @@ it("links the saved receipt to exactly this batch without changing the ledger pr
 });
 
 describe("opt-in resumable draft", () => {
-  const draftQuery = (draft: unknown) =>
+  type Draft = { version: number; [key: string]: unknown } | null;
+  let stored: Draft = null;
+  const write = vi.fn();
+  const discard = vi.fn();
+  beforeEach(() => {
+    stored = null;
+    sessionStorage.clear();
+    write.mockReset().mockResolvedValue(writeSuccess("draft-a"));
+    discard.mockReset().mockResolvedValue(writeSuccess("warehouse-a"));
+    registerTestMutation(fgRefs.writeJobScanDraft, write);
+    registerTestMutation(fgRefs.discardJobScanDraft, discard);
     mocks.customerQuery.mockImplementation((query) =>
       getFunctionName(query as never).endsWith(":readJobScanDraft")
-        ? querySuccess({ enabled: true, draft })
+        ? querySuccess({ enabled: true, draft: stored })
         : undefined,
     );
+  });
+  const restorable = () => ({
+    version: 3,
+    location: JSON.stringify({ text: "DEMO-L01" }),
+    tickets: [
+      {
+        key: "draft-ticket",
+        source: "AI",
+        values: { factoryOrder: "FO-DRAFT", productBarcodeText: "SKU-D" },
+        needsPhoto: true,
+      },
+    ],
+  });
+  const settle = () => act(async () => vi.advanceTimersByTimeAsync(1500));
 
-  it("restores text-only tickets for reselection and clears the draft with the save", async () => {
-    const write = vi.fn().mockResolvedValue(writeSuccess("draft-a"));
-    registerTestMutation(fgRefs.writeJobScanDraft, write);
-    registerTestMutation(fgRefs.discardJobScanDraft, vi.fn());
-    draftQuery({
-      version: 3,
-      location: JSON.stringify({ text: "DEMO-L01" }),
-      tickets: [
-        {
-          key: "draft-ticket",
-          source: "AI",
-          values: { factoryOrder: "FO-DRAFT", productBarcodeText: "SKU-D" },
-          needsPhoto: true,
-        },
-      ],
-    });
+  it("restores text-only tickets, reattaches a photo on its own row and clears the exact revision with the save", async () => {
+    stored = restorable();
     renderWithIntl(<JobScanScreen />, { locale: "en" });
     expect(
       screen.getByText("Resume 1 unsaved ticket at DEMO-L01?"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("1 photo was not kept and needs to be chosen again."),
+      screen.getByText(/1 photo was not kept\. Attach it again/),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(
       await screen.findByText(
-        "Photo not kept. Choose it again if this ticket needs one.",
+        "Photo not kept. Attach it again if this ticket needs one.",
       ),
     ).toBeInTheDocument();
+    const photo = new File(["photo"], "photo.jpg", { type: "image/jpeg" });
+    mocks.resize.mockResolvedValue(photo);
+    mocks.upload.mockResolvedValue([
+      {
+        ufsUrl: "https://files.example/photo.webp",
+        serverData: {
+          url: "https://files.example/photo.webp",
+          assetId: "asset-reattached",
+        },
+      },
+    ]);
+    fireEvent.change(screen.getByLabelText("Attach photo to ticket #1"), {
+      target: { files: [photo] },
+    });
+    // The row keeps its fields: attaching never re-reads it.
+    await waitFor(() => expect(mocks.upload).toHaveBeenCalledOnce());
+    expect(mocks.extract).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Save 1/ })).toBeEnabled(),
+    );
     fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
-    expect(mocks.save.mock.calls[0]![0]).toMatchObject({
-      clearDraft: true,
-      items: [{ factoryOrder: "FO-DRAFT", productBarcodeText: "SKU-D" }],
+    const args = mocks.save.mock.calls[0]![0];
+    expect(args).toMatchObject({
+      items: [
+        {
+          factoryOrder: "FO-DRAFT",
+          productBarcodeText: "SKU-D",
+          imageAssetId: "asset-reattached",
+        },
+      ],
     });
-    // Any autosave carried text only, at the restored version.
-    for (const [args] of write.mock.calls) {
-      expect(args.expectedVersion).toBe(3);
-      expect(JSON.stringify(args)).not.toMatch(
-        /blob:|data:image|imageUrl|aiRaw/,
+    // The fence names the revision this tab restored (or later wrote).
+    expect(args.clearDraftVersion).toBeGreaterThanOrEqual(3);
+    expect(args.clearDraftTab).toEqual(expect.any(String));
+    expect(args).not.toHaveProperty("clearDraft");
+    for (const [call] of write.mock.calls)
+      expect(JSON.stringify(call)).not.toMatch(/blob:|data:image|asset-|aiRaw/);
+  });
+
+  it("keeps autosaving after its own first write echoes back, and queues an edit made while a write is pending", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let finish!: (value: unknown) => void;
+      write.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
       );
+      const view = start(true);
+      addTicket();
+      await settle();
+      expect(write).toHaveBeenCalledOnce();
+      expect(write.mock.calls[0]![0]).toMatchObject({ expectedVersion: 0 });
+      // An edit arrives while the first write is still pending.
+      fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
+        target: { value: "FO-QUEUED" },
+      });
+      await settle();
+      expect(write).toHaveBeenCalledOnce();
+      finish(writeSuccess("draft-a"));
+      // The reactive echo of this tab's own revision is not an offer.
+      stored = { version: 1, tickets: [], location: undefined };
+      view.rerender(<JobScanScreen />);
+      // Let the first write settle, then the queued edit's debounce elapse.
+      await settle();
+      await settle();
+      await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+      expect(write.mock.calls[1]![0]).toMatchObject({
+        expectedVersion: 1,
+        tickets: [{ values: { factoryOrder: "FO-QUEUED" } }],
+      });
+      expect(screen.queryByText(/Resume .* unsaved/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
     }
   });
 
-  it("autosaves text only once enabled, and never writes or sends clearDraft while disabled", async () => {
+  it("persists a fenced discard on the guard's Discard and leave, and retries an unfinished one on return", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const write = vi.fn().mockResolvedValue(writeSuccess("draft-a"));
-    registerTestMutation(fgRefs.writeJobScanDraft, write);
     try {
-      mocks.customerQuery.mockImplementation((query) =>
-        getFunctionName(query as never).endsWith(":readJobScanDraft")
-          ? querySuccess({ enabled: false })
-          : undefined,
+      const leave = vi.fn();
+      const view = renderWithIntl(
+        <NavigationGuardProvider>
+          <JobScanScreen />
+        </NavigationGuardProvider>,
+        { locale: "en" },
       );
-      const view = start();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Choose demo location" }),
+      );
       addTicket();
-      await act(async () => vi.advanceTimersByTimeAsync(1500));
-      expect(write).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
-      await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
-      expect(mocks.save.mock.calls[0]![0]).not.toHaveProperty("clearDraft");
-      view.unmount();
-
-      draftQuery(null);
-      start();
-      addTicket();
-      await act(async () => vi.advanceTimersByTimeAsync(1500));
-      await waitFor(() => expect(write).toHaveBeenCalled());
-      const args = write.mock.calls.at(-1)![0];
-      expect(args).toMatchObject({
+      await settle();
+      await waitFor(() => expect(write).toHaveBeenCalledOnce());
+      // The discard request is lost on the way out.
+      discard.mockRejectedValueOnce(new Error("offline"));
+      act(() => guardedNavigate(leave));
+      fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+      await waitFor(() => expect(leave).toHaveBeenCalled());
+      expect(discard).toHaveBeenCalledWith({
         warehouseId: "warehouse-a",
-        expectedVersion: 0,
-        location: JSON.stringify({ text: "DEMO-L01" }),
-        tickets: [
-          {
-            source: "MANUAL",
-            values: { factoryOrder: "FO69070073" },
-          },
-        ],
+        expectedVersion: 1,
+        tabId: write.mock.calls[0]![0].tabId,
       });
+      view.unmount();
+      expect({ ...sessionStorage }).toEqual({
+        "job-scan-draft-discard:warehouse-a:actor-a": JSON.stringify({ version: 1 }),
+      });
+      // Returning: the server still holds that revision. It is not offered
+      // as current work; the fenced discard is retried first.
+      stored = { ...restorable(), version: 1 };
+      discard.mockRejectedValueOnce(new Error("still offline"));
+      renderWithIntl(<JobScanScreen />, { locale: "en" });
+      await waitFor(() => expect(discard).toHaveBeenCalledTimes(2));
+      expect(discard.mock.calls[1]![0]).toEqual({
+        warehouseId: "warehouse-a",
+        expectedVersion: 1,
+      });
+      // The retry failed too: an actionable offer explains it.
+      expect(
+        await screen.findByText(
+          /An earlier discard of this group did not finish/,
+        ),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+      await waitFor(() => expect(discard).toHaveBeenCalledTimes(3));
+      expect(Object.values({ ...sessionStorage }).join("")).not.toMatch(
+        /FO|SKU|DEMO/,
+      );
     } finally {
       vi.useRealTimers();
     }

@@ -3657,7 +3657,7 @@
         },
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
-          "name": "restores text-only tickets for reselection and clears the draft with the save"
+          "name": "restores text-only tickets, reattaches a photo on its own row and clears the exact revision with the save"
         }
       ],
       "uses": ["branch", "return"],

@@ -54,10 +54,12 @@ const write = (
   world: Awaited<ReturnType<typeof setup>>,
   expectedVersion: number,
   tickets: unknown[] = [ticket],
+  tabId?: string,
 ) =>
   call(world, drafts.writeJobScanDraft, {
     warehouseId: world.warehouseId,
     expectedVersion,
+    ...(tabId ? { tabId } : {}),
     location: JSON.stringify({ text: "Dock" }),
     tickets,
   }).then(value);
@@ -149,7 +151,7 @@ describe("resumable job scan drafts", () => {
       items: [
         { factoryOrder: "FO1", productBarcodeText: "SKU", source: "MANUAL" },
       ],
-      clearDraft: true,
+      clearDraftVersion: 1,
     };
     expect(value(await call(world, jobScans.saveJobScans, args))).toMatchObject(
       {
@@ -172,5 +174,94 @@ describe("resumable job scan drafts", () => {
       ctx.db.get(world.orgA as Id<"organizations">),
     );
     expect(org?.settings).not.toHaveProperty("jobScanDraftRetentionMinutes");
+  });
+
+  it("two tabs: deletes only the revision a tab observed or wrote itself, never another tab's", async () => {
+    const world = await setup();
+    await internal(world, drafts.setJobScanDraftRetention, {
+      orgId: world.orgA,
+      minutes: 60,
+    });
+    const discard = (expectedVersion: number, tabId?: string) =>
+      call(world, drafts.discardJobScanDraftAt, {
+        warehouseId: world.warehouseId,
+        expectedVersion,
+        ...(tabId ? { tabId } : {}),
+      }).then(value);
+    const save = (
+      requestId: string,
+      clearDraftVersion: number,
+      clearDraftTab: string,
+    ) =>
+      call(world, jobScans.saveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId,
+        locationText: "Dock",
+        items: [
+          {
+            factoryOrder: requestId,
+            productBarcodeText: "SKU",
+            source: "MANUAL",
+          },
+        ],
+        clearDraftVersion,
+        clearDraftTab,
+      }).then(value);
+    // Tab A writes v1; tab B restores v1 and writes v2.
+    expect(await write(world, 0, [ticket], "tab-a")).toMatchObject({
+      written: true,
+    });
+    expect(
+      await write(world, 1, [{ ...ticket, key: "b" }], "tab-b"),
+    ).toMatchObject({ written: true });
+    // Tab A's stale discard and save-clear leave tab B's revision.
+    expect(await discard(1, "tab-a")).toMatchObject({
+      error: { code: "STALE_REVISION" },
+    });
+    expect(await save("FO-A", 1, "tab-a")).toMatchObject({ written: true });
+    expect((await read(world))["draft"]).toMatchObject({
+      version: 2,
+      tickets: [{ key: "b" }],
+    });
+    // An unseen version is never deleted, even without a tab token.
+    expect(await discard(5)).toMatchObject({
+      error: { code: "STALE_REVISION" },
+    });
+    // Tab B's own revision clears with its save, at its version.
+    expect(await save("FO-B", 2, "tab-b")).toMatchObject({ written: true });
+    expect(await read(world)).toEqual({ enabled: true, draft: null });
+    // A tab's own pending autosave may land before its save: still cleared.
+    expect(await write(world, 0, [ticket], "tab-a")).toMatchObject({
+      written: true,
+    });
+    expect(await write(world, 1, [ticket], "tab-a")).toMatchObject({
+      written: true,
+    });
+    expect(await save("FO-A2", 1, "tab-a")).toMatchObject({ written: true });
+    expect(await read(world)).toEqual({ enabled: true, draft: null });
+    // Discarding an already-absent draft is a confirmed no-op.
+    expect(await discard(3, "tab-a")).toMatchObject({ written: true });
+    // The superseded unfenced clearDraft flag deletes nothing.
+    expect(await write(world, 0, [ticket], "tab-c")).toMatchObject({
+      written: true,
+    });
+    expect(
+      value(
+        await call(world, jobScans.saveJobScans, {
+          warehouseId: world.warehouseId,
+          requestId: "legacy-flag",
+          locationText: "Dock",
+          items: [
+            {
+              factoryOrder: "FO-L",
+              productBarcodeText: "SKU",
+              source: "MANUAL",
+            },
+          ],
+          clearDraft: true,
+        }),
+      ),
+    ).toMatchObject({ written: true });
+    expect((await read(world))["draft"]).toMatchObject({ version: 1 });
   });
 });

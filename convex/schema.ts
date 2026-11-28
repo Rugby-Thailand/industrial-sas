@@ -1404,6 +1404,8 @@ const schema = defineSchema({
       actorUserId: v.id("users"),
       version: v.number(),
       draftFormat: v.literal(1),
+      /** Random per-tab token of the latest writer (not an identity). */
+      writerTabId: v.optional(v.string()),
       location: v.optional(v.string()),
       tickets: v.array(
         v.object({

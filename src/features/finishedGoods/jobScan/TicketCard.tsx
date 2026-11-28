@@ -121,6 +121,7 @@ export function TicketCard({
   duplicate = false,
   onRetryReading,
   onRetryAttachment,
+  onAttachPhoto,
 }: {
   ticket: TicketDraft;
   customerNameMismatch: boolean;
@@ -135,6 +136,8 @@ export function TicketCard({
   duplicate?: boolean;
   onRetryReading?: () => void;
   onRetryAttachment?: () => void;
+  /** Attach an evidence photo to this ticket, keeping its fields. */
+  onAttachPhoto?: (file: File) => void;
 }) {
   const t = useTranslations("JobScan");
   const errors = useTranslations("WriteError");
@@ -277,6 +280,25 @@ export function TicketCard({
           )}
         </ul>
       )}
+      {onAttachPhoto &&
+        (ticket.notice === "photoReselect" ||
+          (ticket.attachment === "failed" &&
+            !ticket.retryable?.attachment)) && (
+          <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-md border border-input bg-surface px-3 text-sm font-semibold hover:bg-raised has-disabled:cursor-not-allowed has-disabled:text-disabled dense:min-h-control">
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={disabled}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) onAttachPhoto(file);
+              }}
+            />
+            {t("attachPhoto", { number: index + 1 })}
+          </label>
+        )}
       {ticket.notice && !staged && (
         <p
           className={cn(

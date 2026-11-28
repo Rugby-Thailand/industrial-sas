@@ -2175,12 +2175,15 @@
     },
     "draft": {
       "offer": "{count, plural, one {Resume # unsaved ticket at {location}?} other {Resume # unsaved tickets at {location}?}}",
-      "photos": "{count, plural, one {# photo was not kept and needs to be chosen again.} other {# photos were not kept and need to be chosen again.}}",
+      "photos": "{count, plural, one {# photo was not kept. Attach it again on its ticket if needed.} other {# photos were not kept. Attach them again on their tickets if needed.}}",
       "restore": "Restore",
       "discard": "Discard",
-      "conflict": "This group's draft changed in another tab, so this tab stopped saving it. Saving the tickets still works."
+      "conflict": "This group's draft changed in another tab, so this tab stopped saving it. Saving the tickets still works.",
+      "discardUnfinished": "An earlier discard of this group did not finish. Discard it again, or restore it.",
+      "discardRefused": "This draft could not be discarded: it may have changed in another tab. Review it again."
     },
-    "photoReselect": "Photo not kept. Choose it again if this ticket needs one."
+    "photoReselect": "Photo not kept. Attach it again if this ticket needs one.",
+    "attachPhoto": "Attach photo to ticket #{number}"
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

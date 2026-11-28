@@ -109,6 +109,8 @@ export const writeJobScanDraft = mutationWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
     expectedVersion: v.number(),
+    /** The writing tab's random token, so its own later clear is recognized. */
+    tabId: v.optional(v.string()),
     location: v.optional(v.string()),
     tickets: v.array(draftTicket),
   },
@@ -121,6 +123,8 @@ export const writeJobScanDraft = mutationWithOrg({
     if (minutes === null) return failure("DRAFTS_DISABLED");
     if (args.tickets.length > MAX_JOB_SCAN_ITEMS)
       return failure("SCAN_GROUP_SIZE_INVALID");
+    if ((args.tabId?.length ?? 0) > 100)
+      return failure("FIELD_INVALID", "tabId");
     if ((args.location?.length ?? 0) > MAX_LOCATION)
       return failure("FIELD_TOO_LONG", "location");
     for (const ticket of args.tickets) {
@@ -140,6 +144,7 @@ export const writeJobScanDraft = mutationWithOrg({
       actorUserId: ctx.tenant.actor._id,
       version: current + 1,
       draftFormat: 1 as const,
+      writerTabId: args.tabId,
       location: args.location,
       tickets: args.tickets,
       updatedAt: now,
@@ -154,16 +159,67 @@ export const writeJobScanDraft = mutationWithOrg({
   },
 });
 
-/** Discard the caller's own draft for this warehouse. */
+/**
+ * Delete the caller's own draft only at the exact version this tab observed.
+ * A draft another tab advanced (or one this tab never saw) is never removed.
+ */
+export async function deleteDraftAt(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  expectedVersion: number,
+  tabId?: string,
+) {
+  const existing = await actorDraft(ctx, warehouseId);
+  if (!existing) return "ABSENT" as const;
+  // The exact observed version, or a later revision this same tab wrote
+  // (one client's mutations apply in order, so its own pending autosave can
+  // land first). Another tab's revision is never removed.
+  const own = tabId !== undefined && existing.writerTabId === tabId;
+  if (existing.version !== expectedVersion && !own) return "STALE" as const;
+  await ctx.tenantDb.delete(TABLE, existing._id);
+  return "DELETED" as const;
+}
+
+/** Fenced discard: deletes the caller's draft only at the observed version. */
+export const discardJobScanDraftAt = mutationWithOrg({
+  args: {
+    warehouseId: v.id("warehouses"),
+    expectedVersion: v.number(),
+    tabId: v.optional(v.string()),
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) => {
+    const result = await deleteDraftAt(
+      ctx,
+      args.warehouseId,
+      args.expectedVersion,
+      args.tabId,
+    );
+    if (result === "STALE") return failure("STALE_REVISION");
+    // Absent is success: an earlier discard (or save) already removed it.
+    return written({ documentId: args.warehouseId, replayed: false });
+  },
+});
+
+/**
+ * Superseded unfenced discard (never released). Kept for argument/result
+ * compatibility; it deletes only at an `expectedVersion` when one is given.
+ */
 export const discardJobScanDraft = mutationWithOrg({
-  args: { warehouseId: v.id("warehouses") },
+  args: {
+    warehouseId: v.id("warehouses"),
+    expectedVersion: v.optional(v.number()),
+  },
   returns: v.null(),
   permissionCode: MANAGE,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {
-    const existing = await actorDraft(ctx, args.warehouseId);
-    if (existing) await ctx.tenantDb.delete(TABLE, existing._id);
+    if (args.expectedVersion !== undefined)
+      await deleteDraftAt(ctx, args.warehouseId, args.expectedVersion);
     return null;
   },
 });

@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
+import { useDraftKey } from "@/hooks/useDraftKey";
+import { sessionPreferences } from "@/lib/browser/storage";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import {
@@ -35,7 +37,10 @@ export function toDraftTicket(ticket: TicketDraft): DraftTicket {
     source: ticket.source,
     ...(ticket.storageFormat ? { storageFormat: ticket.storageFormat } : {}),
     values,
-    ...(ticket.previewUrl || ticket.imageUrl || ticket.imageAssetId
+    ...(ticket.previewUrl ||
+    ticket.imageUrl ||
+    ticket.imageAssetId ||
+    ticket.notice === "photoReselect"
       ? { needsPhoto: true as const }
       : {}),
   };
@@ -66,11 +71,26 @@ function readLocation(encoded: string | undefined): PickedLocation | undefined {
   }
 }
 
+/** Only a version number is kept per tab: never ticket text or identifiers. */
+type DiscardIntent = { version: number };
+const readIntent = (value: unknown): DiscardIntent | null =>
+  value &&
+  typeof value === "object" &&
+  Number.isSafeInteger((value as { version?: unknown }).version)
+    ? { version: (value as DiscardIntent).version }
+    : null;
+
 /**
  * The opt-in server-side draft of an unsaved group (UX-014). Inactive until
- * the tenant has an approved retention. An existing draft must be restored
- * or discarded before this tab writes, and a newer draft from another tab
- * stops autosave instead of overwriting it.
+ * the tenant has an approved retention.
+ *
+ * - A draft that existed before this tab decided is offered (Restore or
+ *   Discard), never overwritten. This tab's own first write makes it the
+ *   owner, so its reactive echo is not offered back.
+ * - Writes are serialized; an edit arriving while one is pending is queued
+ *   and sent next at the version that write produced.
+ * - Every delete is fenced to the version this tab observed (or a later
+ *   revision this tab wrote), so another tab's newer revision survives.
  */
 export function useJobScanDraft({
   warehouseId,
@@ -85,54 +105,153 @@ export function useJobScanDraft({
 }) {
   const outcome = useQuery(fgRefs.readJobScanDraft, { warehouseId });
   const write = useMutation(fgRefs.writeJobScanDraft);
-  const discardDraft = useMutation(fgRefs.discardJobScanDraft);
+  const discardMutation = useMutation(fgRefs.discardJobScanDraft);
+  const intentKey = useDraftKey(`job-scan-draft-discard:${warehouseId}`);
   const state = outcome?.ok ? outcome.value : undefined;
   const enabled = state?.enabled === true;
+  const loaded = state !== undefined;
   const stored = state?.enabled ? state.draft : null;
-  const [decided, setDecided] = useState(false);
+  const [tabId] = useState(() => crypto.randomUUID());
+  const [owned, setOwned] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [discardFailed, setDiscardFailed] = useState(false);
+  const [discardRefused, setDiscardRefused] = useState(false);
+  const [flushes, setFlushes] = useState(0);
   const version = useRef(0);
-  const writing = useRef(false);
-  // A draft found before this tab decided is offered, never overwritten.
-  const offer = enabled && !decided && stored !== null && stored !== undefined;
-  const active = enabled && !conflict && (decided || stored === null);
-  const snapshot = JSON.stringify([
-    location ?? null,
-    tickets.map(toDraftTicket),
+  const inflight = useRef(false);
+  const persisted = useRef<string>("");
+  const snapshot = JSON.stringify({
+    location: location ?? null,
+    tickets: tickets.map(toDraftTicket),
+  });
+  const latest = useRef(snapshot);
+  useLayoutEffect(() => {
+    latest.current = snapshot;
+  });
+
+  // A departure discard left unfinished by an earlier visit of this tab is
+  // retried at its version, so a discarded group is never offered as if it
+  // were current work. Only an intent found at mount is reconciled here; a
+  // departure from this mount settles through its own request.
+  const [mountIntent, setMountIntent] = useState<number | null | undefined>(
+    undefined,
+  );
+  if (mountIntent === undefined && intentKey)
+    setMountIntent(
+      sessionPreferences.read(intentKey, readIntent, null)?.version ?? null,
+    );
+  const pendingIntent =
+    typeof mountIntent === "number" && stored !== null && stored !== undefined
+      ? stored.version === mountIntent
+      : false;
+  const retried = useRef(false);
+  useEffect(() => {
+    if (!intentKey || !loaded || !enabled) return;
+    if (typeof mountIntent !== "number") return;
+    if (!pendingIntent) {
+      // The draft is gone or another tab advanced it: nothing to finish.
+      sessionPreferences.remove(intentKey);
+      return;
+    }
+    if (retried.current) return;
+    retried.current = true;
+    discardMutation({ warehouseId, expectedVersion: mountIntent })
+      .then((result) => {
+        const failure = writeFailure(result);
+        // Done, or another tab advanced it: nothing left to finish here.
+        if (!failure || failure.code === "STALE_REVISION") {
+          sessionPreferences.remove(intentKey);
+          setMountIntent(null);
+        } else setDiscardFailed(true);
+      })
+      .catch(() => setDiscardFailed(true));
+  }, [
+    intentKey,
+    loaded,
+    enabled,
+    mountIntent,
+    pendingIntent,
+    discardMutation,
+    warehouseId,
   ]);
 
+  const offer =
+    enabled &&
+    !owned &&
+    stored !== null &&
+    stored !== undefined &&
+    (!pendingIntent || discardFailed);
+  const active = enabled && loaded && !conflict && (owned || stored === null);
+
   useEffect(() => {
-    if (!active || saving || writing.current) return;
+    if (!active || saving || inflight.current) return;
+    if (latest.current === persisted.current) return;
     const timer = setTimeout(() => {
-      const [, draftTickets] = JSON.parse(snapshot) as [unknown, DraftTicket[]];
-      writing.current = true;
-      const done = () => {
-        writing.current = false;
+      if (inflight.current) return;
+      const sent = latest.current;
+      if (sent === persisted.current) return;
+      const draft = JSON.parse(sent) as {
+        location: PickedLocation | null;
+        tickets: DraftTicket[];
       };
-      if (!draftTickets.length) {
-        if (version.current === 0) return done();
-        void discardDraft({ warehouseId })
-          .then(() => {
-            version.current = 0;
+      if (!draft.tickets.length && version.current === 0) {
+        // Nothing stored and nothing to store.
+        persisted.current = sent;
+        return;
+      }
+      // Writing from a no-draft state makes this tab the owner, so the
+      // reactive echo of its own first revision is never offered back.
+      setOwned(true);
+      inflight.current = true;
+      const settle = (ok: boolean) => {
+        inflight.current = false;
+        if (ok) {
+          persisted.current = sent;
+          // Send any edit that arrived meanwhile, at the new version.
+          setFlushes((count) => count + 1);
+        }
+      };
+      if (!draft.tickets.length) {
+        void discardMutation({
+          warehouseId,
+          expectedVersion: version.current,
+          tabId,
+        })
+          .then((result) => {
+            const failure = writeFailure(result);
+            if (failure?.code === "STALE_REVISION") setConflict(true);
+            if (!failure) version.current = 0;
+            settle(!failure);
           })
-          .finally(done);
+          .catch(() => settle(false));
         return;
       }
       void write({
         warehouseId,
         expectedVersion: version.current,
-        ...(location ? { location: JSON.stringify(location) } : {}),
-        tickets: draftTickets,
+        tabId,
+        ...(draft.location ? { location: JSON.stringify(draft.location) } : {}),
+        tickets: draft.tickets,
       })
         .then((result) => {
           const failure = writeFailure(result);
           if (failure?.code === "STALE_REVISION") setConflict(true);
-          else if (!failure) version.current += 1;
+          if (!failure) version.current += 1;
+          settle(!failure);
         })
-        .finally(done);
+        .catch(() => settle(false));
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [active, saving, snapshot, warehouseId, write, discardDraft, location]);
+  }, [
+    active,
+    saving,
+    snapshot,
+    flushes,
+    warehouseId,
+    write,
+    discardMutation,
+    tabId,
+  ]);
 
   return {
     enabled,
@@ -144,23 +263,69 @@ export function useJobScanDraft({
           photos: stored.tickets.filter(
             (ticket: DraftTicket) => ticket.needsPhoto,
           ).length,
+          /** An earlier departure discard of this group did not finish. */
+          discardFailed: pendingIntent && discardFailed,
+          /** Discard was refused: another tab changed it, or it failed. */
+          discardRefused,
         }
       : undefined,
     conflict,
+    /** The fence the save uses to remove this tab's own draft. */
+    saveFence(): { clearDraftVersion: number; clearDraftTab: string } | null {
+      return enabled && owned && version.current > 0
+        ? { clearDraftVersion: version.current, clearDraftTab: tabId }
+        : null;
+    },
     restore() {
       if (!stored) return;
       version.current = stored.version;
-      setDecided(true);
+      setOwned(true);
     },
+    /** Discard the offered draft at the version shown; false if it changed. */
     async discard() {
-      setDecided(true);
+      if (!stored) return true;
+      const result = await discardMutation({
+        warehouseId,
+        expectedVersion: stored.version,
+      }).catch(() => null);
+      const ok = result !== null && !writeFailure(result);
+      setDiscardRefused(!ok);
+      if (ok) {
+        if (intentKey) sessionPreferences.remove(intentKey);
+        setMountIntent(null);
+        version.current = 0;
+        persisted.current = "";
+        setDiscardFailed(false);
+        setOwned(true);
+      }
+      return ok;
+    },
+    /**
+     * The guard's Discard-and-leave: persist a fenced discard of this tab's
+     * own draft. Its version is remembered for this tab session (no content)
+     * until the server confirms, so a lost discard is retried on return
+     * instead of silently restoring the discarded group.
+     */
+    discardForDeparture() {
+      if (!enabled || !owned || version.current === 0) return;
+      const expectedVersion = version.current;
+      if (intentKey)
+        sessionPreferences.write(intentKey, { version: expectedVersion });
       version.current = 0;
-      await discardDraft({ warehouseId });
+      void discardMutation({ warehouseId, expectedVersion, tabId })
+        .then((result) => {
+          const failure = writeFailure(result);
+          // Confirmed, or another tab advanced it: nothing left to finish.
+          if (!failure || failure.code === "STALE_REVISION")
+            if (intentKey) sessionPreferences.remove(intentKey);
+        })
+        .catch(() => undefined);
     },
     /** After a successful save (which cleared it on the server). */
     settled() {
       version.current = 0;
-      setDecided(true);
+      persisted.current = "";
+      setOwned(true);
     },
   };
 }

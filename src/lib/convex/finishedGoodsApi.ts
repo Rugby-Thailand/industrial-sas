@@ -45,7 +45,7 @@ export const fgRefs = Object.freeze({
     api.finishedGoods.jobScanDrafts.writeJobScanDraft,
   ),
   discardJobScanDraft: clientRef(
-    api.finishedGoods.jobScanDrafts.discardJobScanDraft,
+    api.finishedGoods.jobScanDrafts.discardJobScanDraftAt,
   ),
   jobScanLinkCandidates: clientRef(
     api.finishedGoods.jobScans.jobScanLinkCandidates,
