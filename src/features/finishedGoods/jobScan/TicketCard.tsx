@@ -2,10 +2,11 @@
 
 import { Spinner } from "@/components/ui/spinner";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
 import { SelectControl } from "@/components/ui/SelectControl";
@@ -20,6 +21,7 @@ import {
   REQUIRED_FIELDS,
   ticketFieldMaxLength,
   ticketFieldError,
+  ticketFieldErrors,
   type TicketDraft,
   type TicketField,
   type TicketCodeField,
@@ -45,7 +47,21 @@ function TicketInput({
   const value = ticket.values[field] ?? "";
   const required = (REQUIRED_FIELDS as readonly string[]).includes(field);
   const codeField = required ? (field as TicketCodeField) : undefined;
-  const invalid = ticketFieldError(ticket)?.field === field;
+  const invalid = ticketFieldErrors(ticket).some(
+    (issue) => issue.field === field,
+  );
+  const provenance =
+    ticket.imageUrl || ticket.previewUrl
+      ? ticket.status === "reading"
+        ? undefined
+        : !value.trim()
+          ? t("fieldAbsent")
+          : ticket.aiFields.includes(field)
+            ? t("fieldExtracted")
+            : ticket.confirmedFields?.includes(field)
+              ? t("fieldReviewed")
+              : undefined
+      : undefined;
   const inputProps = {
     value,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
@@ -55,6 +71,7 @@ function TicketInput({
     autoComplete: "off",
     spellCheck: false,
     maxLength: ticketFieldMaxLength(field),
+    "data-ticket-field": field,
     "aria-invalid": invalid || (required && !value.trim()) ? true : undefined,
     className: cn(
       large && "min-h-12 font-mono text-base font-semibold",
@@ -66,6 +83,7 @@ function TicketInput({
       id={id}
       label={t(field)}
       required={required}
+      hint={provenance}
       className="gap-1"
       labelClassName="text-xs text-muted"
     >
@@ -94,6 +112,8 @@ export function TicketCard({
   onRemove,
   onFormatChange,
   onScan,
+  expanded,
+  onToggle,
   disabled = false,
   duplicate = false,
 }: {
@@ -104,41 +124,92 @@ export function TicketCard({
   onRemove: () => void;
   onFormatChange?: (format: NonNullable<TicketDraft["storageFormat"]>) => void;
   onScan: (field: TicketCodeField, opener: HTMLButtonElement) => void;
+  expanded: boolean;
+  onToggle: () => void;
   disabled?: boolean;
   duplicate?: boolean;
 }) {
   const t = useTranslations("JobScan");
   const errors = useTranslations("WriteError");
+  const editorId = useId();
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const issue = ticketFieldError(ticket);
   const filled = DETAIL_FIELDS.filter((field) =>
     ticket.values[field]?.trim(),
   ).length;
   const image = ticket.imageUrl ?? ticket.previewUrl;
+  const openDetails =
+    detailsOpen ||
+    ticketFieldErrors(ticket).some(({ field }) =>
+      (DETAIL_FIELDS as readonly string[]).includes(field),
+    );
+  const { factoryOrder, productBarcodeText, quantity } = ticket.values;
   return (
-    // The save blocker scrolls to and focuses this row by its key.
     <li
       data-ticket-key={ticket.key}
       tabIndex={-1}
       className="scroll-mt-3 space-y-3 border-b border-border py-3 focus-ring"
     >
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold text-muted">#{index + 1}</span>
-        <StatusBadge tone="muted" label={t(`source.${ticket.source}`)} />
-        {ticket.status === "reading" && (
-          <span className="flex items-center gap-1 text-sm text-pending">
-            <Spinner className="size-4" aria-hidden="true" />
-            {t("reading")}
-          </span>
-        )}
-        <IconButton
-          variant="ghost"
-          className="ml-auto"
-          label={`${t("remove")} #${index + 1}`}
-          onClick={onRemove}
-          disabled={disabled}
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </IconButton>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="font-semibold text-muted">#{index + 1}</span>
+            {factoryOrder && (
+              <span className="font-mono font-semibold wrap-anywhere">
+                {factoryOrder}
+              </span>
+            )}
+            {productBarcodeText && (
+              <span className="font-mono wrap-anywhere">
+                {productBarcodeText}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+            {ticket.storageFormat && (
+              <span>{t(`format.${ticket.storageFormat}`)}</span>
+            )}
+            {quantity && (
+              <span className="wrap-anywhere">
+                {t("ticketSummaryQuantity", { quantity })}
+              </span>
+            )}
+            {expanded && (
+              <StatusBadge tone="muted" label={t(`source.${ticket.source}`)} />
+            )}
+            {ticket.status === "reading" && (
+              <span className="flex items-center gap-1 text-sm text-pending">
+                <Spinner className="size-4" aria-hidden="true" />
+                {t("reading")}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 px-2"
+            aria-label={t(expanded ? "closeTicketEditor" : "editTicket", {
+              number: index + 1,
+            })}
+            aria-controls={editorId}
+            aria-expanded={expanded}
+            onClick={onToggle}
+            disabled={disabled}
+          >
+            {t(expanded ? "collapseTicketShort" : "editTicketShort")}
+          </Button>
+          <IconButton
+            variant="ghost"
+            label={`${t("remove")} #${index + 1}`}
+            onClick={onRemove}
+            disabled={disabled}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </IconButton>
+        </div>
       </div>
       {duplicate && (
         <p className="text-sm text-warning">{t("duplicateTickets")}</p>
@@ -163,60 +234,76 @@ export function TicketCard({
           {t(ticket.notice)}
         </p>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {image && (
-          <JobScanPhotoPreview
-            src={image}
-            thumbnailClassName="h-28 w-20 rounded-md border border-border object-cover"
-          />
-        )}
-        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-          {REQUIRED_FIELDS.map((field) => (
-            <TicketInput
-              key={field}
-              ticket={ticket}
-              field={field}
-              onChange={onChange}
-              onScan={onScan}
-              disabled={disabled}
-              large
-            />
-          ))}
-        </div>
-      </div>
-      <SelectControl
-        label={t("storageFormat")}
-        value={ticket.storageFormat ?? ""}
-        options={(["PALLET", "BOX", "OTHER"] as const).map((value) => ({
-          value,
-          label: t(`format.${value}`),
-        }))}
-        onValueChange={(value) =>
-          onFormatChange?.(value as NonNullable<TicketDraft["storageFormat"]>)
-        }
-        disabled={disabled || ticket.status === "reading"}
-        placeholder={t("formatUnspecified")}
-        emptyLabel={t("formatUnspecified")}
-      />
       {customerNameMismatch && (
         <p className="text-sm text-warning">{t("customerNameMismatch")}</p>
       )}
-      <CollapsibleSection
-        label={t("moreDetails")}
-        badge={t("filledCount", { count: filled })}
-        contentClassName="grid gap-2 sm:grid-cols-2"
-      >
-        {DETAIL_FIELDS.map((field) => (
-          <TicketInput
-            key={field}
-            ticket={ticket}
-            field={field}
-            onChange={onChange}
-            onScan={onScan}
-            disabled={disabled}
-          />
-        ))}
-      </CollapsibleSection>
+      <div id={editorId} hidden={!expanded}>
+        {expanded && (
+          <div className="flex flex-col items-start gap-3 md:flex-row">
+            {image && (
+              <details open className="w-full min-w-0 md:w-1/3">
+                <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-link">
+                  {t("sourcePhoto")}
+                </summary>
+                <JobScanPhotoPreview
+                  src={image}
+                  triggerClassName="block w-full"
+                  thumbnailClassName="max-h-[min(24dvh,10rem)] w-full rounded-md border border-border bg-raised object-contain md:max-h-60"
+                />
+              </details>
+            )}
+            <div className="w-full min-w-0 flex-1 space-y-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {REQUIRED_FIELDS.map((field) => (
+                  <TicketInput
+                    key={field}
+                    ticket={ticket}
+                    field={field}
+                    onChange={onChange}
+                    onScan={onScan}
+                    disabled={disabled}
+                    large
+                  />
+                ))}
+              </div>
+              <SelectControl
+                label={t("storageFormat")}
+                value={ticket.storageFormat ?? ""}
+                options={(["PALLET", "BOX", "OTHER"] as const).map((value) => ({
+                  value,
+                  label: t(`format.${value}`),
+                }))}
+                onValueChange={(value) =>
+                  onFormatChange?.(
+                    value as NonNullable<TicketDraft["storageFormat"]>,
+                  )
+                }
+                disabled={disabled || ticket.status === "reading"}
+                placeholder={t("formatUnspecified")}
+                emptyLabel={t("formatUnspecified")}
+              />
+              <CollapsibleSection
+                label={t("moreDetails")}
+                badge={t("filledCount", { count: filled })}
+                open={openDetails}
+                onToggle={setDetailsOpen}
+                contentClassName="grid gap-2 sm:grid-cols-2"
+              >
+                {DETAIL_FIELDS.map((field) => (
+                  <TicketInput
+                    key={field}
+                    ticket={ticket}
+                    field={field}
+                    onChange={onChange}
+                    onScan={onScan}
+                    disabled={disabled}
+                  />
+                ))}
+              </CollapsibleSection>
+            </div>
+          </div>
+        )}
+      </div>
     </li>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, type DragEvent, type ReactNode } from "react";
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { ImagePlus, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import {
   type StillPhotoCameraHandle,
 } from "./StillPhotoCamera";
 import { usePhotoSelection } from "./usePhotoSelection";
+import { GallerySelection } from "./GallerySelection";
 
 export { MAX_PHOTOS } from "./usePhotoSelection";
 
@@ -34,7 +36,10 @@ export function PhotoCapture({
 }) {
   const t = useTranslations("JobScan");
   const input = useRef<HTMLInputElement>(null);
+  const galleryButton = useRef<HTMLButtonElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
   const camera = useRef<StillPhotoCameraHandle>(null);
+  const [galleryOverflow, setGalleryOverflow] = useState<readonly File[]>();
   const localSelection = usePhotoSelection();
   const { photos, problem, add, remove, clear, getFiles, canCapture, limit } =
     selection ?? localSelection;
@@ -45,9 +50,18 @@ export function PhotoCapture({
     onClose?.();
   }
 
+  function closeGallery() {
+    flushSync(() => setGalleryOverflow(undefined));
+    const target = galleryButton.current?.disabled
+      ? sendButton.current
+      : galleryButton.current;
+    target?.focus();
+  }
+
   function drop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
-    add([...event.dataTransfer.files]);
+    if (!galleryOverflow)
+      setGalleryOverflow(add([...event.dataTransfer.files]));
   }
 
   const full = photos.length >= limit;
@@ -65,8 +79,8 @@ export function PhotoCapture({
         closeLabel={t("closePhotoAi")}
         captureLabel={t("takePhoto")}
         fileName={ticketFileName}
-        canCapture={canCapture}
-        captureDisabled={full}
+        canCapture={() => !galleryOverflow && canCapture()}
+        captureDisabled={full || Boolean(galleryOverflow)}
         presentation="fullscreen"
         dock={(shutter) => (
           <>
@@ -80,7 +94,7 @@ export function PhotoCapture({
               onChange={(event) => {
                 const files = [...(event.target.files ?? [])];
                 event.target.value = "";
-                add(files);
+                setGalleryOverflow(add(files));
               }}
             />
 
@@ -118,7 +132,24 @@ export function PhotoCapture({
               </div>
             )}
 
-            {problem && (
+            {galleryOverflow && (
+              <GallerySelection
+                key={galleryOverflow.map((file) => file.name).join("/")}
+                files={galleryOverflow}
+                remaining={Math.max(0, limit - photos.length)}
+                onCancel={() => {
+                  add([]);
+                  closeGallery();
+                }}
+                onAdd={(files) => {
+                  const overflow = add(files);
+                  if (overflow) return;
+                  closeGallery();
+                }}
+              />
+            )}
+
+            {problem && !galleryOverflow && (
               <Notice
                 tone="warning"
                 role="alert"
@@ -134,10 +165,11 @@ export function PhotoCapture({
             <p className="text-sm text-muted">{t("photoHint")}</p>
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
               <Button
+                ref={galleryButton}
                 type="button"
                 variant="outline"
                 className="min-h-12 whitespace-normal"
-                disabled={full}
+                disabled={full || Boolean(galleryOverflow)}
                 onClick={() => input.current?.click()}
               >
                 <ImagePlus className="size-5" aria-hidden="true" />
@@ -145,9 +177,14 @@ export function PhotoCapture({
               </Button>
               {shutter}
               <Button
+                ref={sendButton}
                 type="button"
                 className="min-h-12 whitespace-normal"
-                disabled={!photos.length || photos.length > limit}
+                disabled={
+                  !photos.length ||
+                  photos.length > limit ||
+                  Boolean(galleryOverflow)
+                }
                 onClick={() => {
                   const files = getFiles();
                   if (!files.length) return;

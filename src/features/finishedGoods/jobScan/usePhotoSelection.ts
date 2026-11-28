@@ -60,11 +60,11 @@ export function usePhotoSelection(capacity = MAX_PHOTOS) {
       else if (!file.size || file.size > MAX_BYTES) found = "imageSize";
       else accepted.push(file);
     }
-    // Keep an oversized gallery/camera acquisition atomic and allocate no
-    // previews until its complete valid set fits the remaining group.
+    // Keep an oversized acquisition atomic. The gallery caller can offer
+    // the valid candidates for an explicit selection against the live limit.
     if (collected.current.length + accepted.length > limit) {
       setProblem("photoLimit");
-      return;
+      return source === "gallery" ? accepted : undefined;
     }
     if (accepted.length)
       commit([

@@ -58,7 +58,8 @@ export function StillPhotoCamera({
   });
   const video = useVideoAspect();
   useImperativeHandle(ref, () => ({ stop }), [stop]);
-  const failed = state === "error" || state === "permission";
+  const failed =
+    state === "error" || state === "permission" || state === "unavailable";
   const status = state === "on" ? "active" : failed ? "error" : "starting";
 
   const shutter = {
@@ -96,18 +97,27 @@ export function StillPhotoCamera({
                 tone="warning"
                 role="alert"
                 title={t(
-                  state === "permission" ? "cameraPermission" : "cameraError",
+                  state === "permission"
+                    ? "cameraPermission"
+                    : state === "unavailable"
+                      ? "cameraUnavailable"
+                      : "cameraError",
                 )}
+                {...(state === "permission"
+                  ? { body: t("cameraPermissionHint") }
+                  : {})}
               />
               <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-12 flex-1"
-                  onClick={retry}
-                >
-                  {t("retryCamera")}
-                </Button>
+                {state === "error" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-12 flex-1"
+                    onClick={retry}
+                  >
+                    {t("retryCamera")}
+                  </Button>
+                )}
                 {errorAction}
               </div>
             </>

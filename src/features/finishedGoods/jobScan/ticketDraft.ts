@@ -75,6 +75,8 @@ export type TicketDraft = {
   values: Partial<Record<TicketField, string>>;
   /** Fields the AI filled that nobody has edited yet. */
   aiFields: TicketField[];
+  /** Draft-only provenance for fields explicitly edited during photo review. */
+  confirmedFields?: TicketField[];
   previewUrl?: string;
   imageUrl?: string;
   imageAssetId?: string;
@@ -104,6 +106,19 @@ export const newTicket = (
 export const isComplete = (ticket: TicketDraft) =>
   REQUIRED_FIELDS.every((field) => ticket.values[field]?.trim());
 
+export function editTicketField(
+  ticket: TicketDraft,
+  field: TicketField,
+  value: string,
+): TicketDraft {
+  return {
+    ...ticket,
+    values: { ...ticket.values, [field]: value },
+    aiFields: ticket.aiFields.filter((name) => name !== field),
+    confirmedFields: [...new Set([...(ticket.confirmedFields ?? []), field])],
+  };
+}
+
 /** Do not silently drop a mistyped optional quantity during serialization. */
 function parseTicketQuantity(value: string): number | undefined {
   // A comma groups three digits; it is never a decimal separator or empty zero.
@@ -125,32 +140,61 @@ export function hasInvalidQuantity(ticket: TicketDraft) {
 
 /** Includes AI-filled values, which bypass input maxLength. */
 export function ticketFieldError(ticket: TicketDraft) {
+  return ticketFieldErrors(ticket)[0] ?? null;
+}
+
+export function ticketFieldErrors(ticket: TicketDraft) {
+  const errors: {
+    code: "FIELD_TOO_LONG" | "FIELD_INVALID";
+    field: TicketField;
+  }[] = [];
   for (const field of [...REQUIRED_FIELDS, ...DETAIL_FIELDS]) {
     const value = ticket.values[field] ?? "";
     const limit = ticketFieldMaxLength(field);
     if (limit !== undefined && value.length > limit)
-      return { code: "FIELD_TOO_LONG" as const, field };
-    if (
+      errors.push({ code: "FIELD_TOO_LONG", field });
+    else if (
       NUMBER_FIELDS.has(field) &&
       value.trim() &&
       parseTicketQuantity(value.trim()) === undefined
     )
-      return { code: "FIELD_INVALID" as const, field };
+      errors.push({ code: "FIELD_INVALID", field });
   }
-  return null;
+  return errors;
 }
 
 /** Repeated identities can be separate pallets; require an explicit review. */
 export function duplicateTicketKeys(tickets: readonly TicketDraft[]): string[] {
-  const groups = new Map<string, string[]>();
-  for (const ticket of tickets) {
+  return duplicateTicketGroups(tickets).flatMap((group) =>
+    group.map(({ ticket }) => ticket.key),
+  );
+}
+
+export function duplicateTicketGroups(tickets: readonly TicketDraft[]) {
+  const groups = new Map<string, { ticket: TicketDraft; number: number }[]>();
+  for (const [index, ticket] of tickets.entries()) {
     if (!isComplete(ticket)) continue;
     const identity = JSON.stringify(
       REQUIRED_FIELDS.map((field) => ticket.values[field]!.trim()),
     );
-    groups.set(identity, [...(groups.get(identity) ?? []), ticket.key]);
+    groups.set(identity, [
+      ...(groups.get(identity) ?? []),
+      { ticket, number: index + 1 },
+    ]);
   }
-  return [...groups.values()].filter((group) => group.length > 1).flat();
+  return [...groups.values()].filter((group) => group.length > 1);
+}
+
+export function duplicateReviewFingerprint(
+  group: ReturnType<typeof duplicateTicketGroups>[number],
+) {
+  return JSON.stringify(
+    group.map(({ ticket }) => [
+      ticket.key,
+      ticket.values,
+      ticket.storageFormat,
+    ]),
+  );
 }
 
 /** Adds AI output without overwriting anything the user already typed. */

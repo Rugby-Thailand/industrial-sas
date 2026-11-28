@@ -31,7 +31,7 @@ for (const locale of ["en", "th"] as const) {
       .click();
     await expect(page.getByRole("alert")).toHaveCount(1);
     const picker = page.getByRole("button", {
-      name: locale === "en" ? "Choose image" : "เลือกภาพ",
+      name: locale === "en" ? "Use photo" : "ใช้รูป",
       exact: true,
     });
     await expect(picker).toBeEnabled();
@@ -109,13 +109,14 @@ test("two distinct barcodes require a choice before applying a value", async ({
   ).toBeEnabled();
   await page.evaluate(() => window.selectGeneratedBarcodePhoto("multiple"));
   await expect(
-    page.getByRole("button", { name: "F2-L28-1", exact: true }),
+    page.getByRole("radio", { name: "F2-L28-1", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "F2-L28-18", exact: true }),
+    page.getByRole("radio", { name: "F2-L28-18", exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel("Decoded codes")).toBeEmpty();
-  await page.getByRole("button", { name: "F2-L28-18", exact: true }).click();
+  await page.getByRole("radio", { name: "F2-L28-18", exact: true }).check();
+  await page.getByRole("button", { name: "Use selected code" }).click();
   await expect(page.getByLabel("Decoded codes")).toHaveText("F2-L28-18");
   await expectNoAxeViolations(page, "main");
 });
@@ -129,13 +130,14 @@ test("two distinct QR locations retain the explicit choice", async ({
   ).toBeEnabled();
   await page.evaluate(() => window.selectGeneratedBarcodePhoto("multiple-qr"));
   await expect(
-    page.getByRole("button", { name: "F1-L3", exact: true }),
+    page.getByRole("radio", { name: "F1-L3", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "F2-L4", exact: true }),
+    page.getByRole("radio", { name: "F2-L4", exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel("Decoded codes")).toBeEmpty();
-  await page.getByRole("button", { name: "F2-L4", exact: true }).click();
+  await page.getByRole("radio", { name: "F2-L4", exact: true }).check();
+  await page.getByRole("button", { name: "Use selected code" }).click();
   await expect(page.getByLabel("Decoded codes")).toHaveText("F2-L4");
 });
 

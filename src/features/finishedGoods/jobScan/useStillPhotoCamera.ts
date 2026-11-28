@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createShutterSound, type ShutterSound } from "./playShutterSound";
 
-export type StillCameraState = "starting" | "on" | "error" | "permission";
+export type StillCameraState =
+  "starting" | "on" | "error" | "permission" | "unavailable";
 
 const MAX_PIXELS = 40_000_000;
 
@@ -59,8 +60,10 @@ export function useStillPhotoCamera({
     const element = videoRef.current;
     const open = async () => {
       try {
-        if (!navigator.mediaDevices?.getUserMedia || !element)
-          throw new Error("UNAVAILABLE");
+        if (!navigator.mediaDevices?.getUserMedia || !element) {
+          setState("unavailable");
+          return;
+        }
         const acquired = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: {
@@ -79,12 +82,21 @@ export function useStillPhotoCamera({
         if (token === generation.current) setState("on");
       } catch (error) {
         if (token !== generation.current) return;
-        const permissionDenied =
+        const name =
           !media.current &&
-          error instanceof DOMException &&
-          (error.name === "NotAllowedError" || error.name === "SecurityError");
+          typeof error === "object" &&
+          error !== null &&
+          "name" in error
+            ? error.name
+            : "";
         stop();
-        setState(permissionDenied ? "permission" : "error");
+        setState(
+          name === "NotAllowedError" || name === "SecurityError"
+            ? "permission"
+            : name === "NotFoundError" || name === "DevicesNotFoundError"
+              ? "unavailable"
+              : "error",
+        );
       }
     };
     void open();

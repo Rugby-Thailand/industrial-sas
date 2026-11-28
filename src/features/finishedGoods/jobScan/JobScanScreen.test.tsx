@@ -198,6 +198,7 @@ vi.mock("./prepareJobTicketPhoto", async (original) => ({
 
 beforeEach(() => {
   registerTestMutation(fgRefs.saveJobScans, mocks.save);
+  localStorage.clear();
 
   mocks.realPhotos = false;
   mocks.canReadCustomers = false;
@@ -231,7 +232,7 @@ function start(preserveProviders = false) {
   return view;
 }
 function addTicket(index = 0) {
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   fireEvent.change(
     screen.getAllByRole("textbox", { name: /Job No\./ })[index]!,
     { target: { value: "FO69070073" } },
@@ -264,7 +265,7 @@ it("waits for a pending customer lookup before creating a manual ticket", () => 
     "/en/finished-goods/scan?customer=customer-a",
   );
   const view = start(true);
-  const manual = screen.getByRole("button", { name: "Manual" });
+  const manual = screen.getByRole("button", { name: "Add manually" });
   expect(manual).toBeDisabled();
   fireEvent.click(manual);
   expect(screen.queryByRole("textbox", { name: /Job No\./ })).toBeNull();
@@ -496,7 +497,7 @@ it("locks editing and prevents a second write while a save is pending", async ()
     "DEMO-BOX",
   );
   expect(screen.getByRole("textbox", { name: /Job No\./ })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Manual" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Add manually" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: /Saving/ }));
   expect(mocks.save).toHaveBeenCalledTimes(1);
   resolve(writeSuccess("scan-a"));
@@ -509,8 +510,8 @@ it("locks editing and prevents a second write while a save is pending", async ()
 
 it("scans into the selected ticket field without choosing a different incomplete ticket", () => {
   start();
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   fireEvent.click(screen.getAllByRole("button", { name: "Scan Job No." })[0]!);
   expect(screen.getByRole("dialog")).toHaveTextContent("Ticket #1");
   act(() => mocks.decode!("DEMO-BOX"));
@@ -697,11 +698,12 @@ it("applies an image JOB/product pair together and saves the decoded identities"
   fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   act(() => mocks.imageCodes!(["FO12345678", "DEMO-PRODUCT"]));
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(screen.getByText("FO12345678")).toBeVisible();
+  expect(screen.getByText("DEMO-PRODUCT")).toBeVisible();
+  expect(screen.queryByRole("textbox", { name: /Job No\./ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Edit ticket #1" }));
   expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
     "FO12345678",
-  );
-  expect(screen.getByRole("textbox", { name: /Product barcode/ })).toHaveValue(
-    "DEMO-PRODUCT",
   );
   expect(mocks.resize).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
@@ -725,18 +727,20 @@ it("requires duplicate review before saving repeated photographed physical units
   const save = screen.getByRole("button", { name: /Save 2/ });
   expect(save).toBeDisabled();
   expect(mocks.save).not.toHaveBeenCalled();
+  const review = screen.getByRole("region", {
+    name: "Review duplicate tickets",
+  });
   expect(
-    screen.getByText(
-      "Tickets 1, 2 repeat the same Job No. and product barcode. Review before saving.",
-    ),
+    within(review).getByRole("heading", { name: "FO12345678 · DEMO-PRODUCT" }),
   ).toBeVisible();
-  Element.prototype.scrollIntoView = vi.fn();
-  fireEvent.click(screen.getByRole("button", { name: "Go to review" }));
-  expect(screen.getByRole("checkbox")).toHaveFocus();
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(
+    within(review).getByRole("button", { name: "Go to ticket #2" }),
+  );
+  expect(screen.getAllByRole("textbox", { name: /Job No\./ })[1]).toHaveFocus();
+  fireEvent.click(within(review).getByRole("checkbox", { name: /Keep both/ }));
   expect(save).toBeEnabled();
   expect(
-    screen.queryByRole("button", { name: "Go to review" }),
+    screen.queryByRole("button", { name: "Duplicates (2)" }),
   ).not.toBeInTheDocument();
   fireEvent.click(save);
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
@@ -766,7 +770,7 @@ it("rejects late image results after closing the camera and editing a ticket", (
 it("shows the selected location with its real status and offers save only once a ticket exists", () => {
   start();
   expect(screen.getByRole("heading", { name: "Scan pallet" })).toBeVisible();
-  const strip = screen.getByRole("region", { name: "Location" });
+  const strip = screen.getByRole("group", { name: "Location" });
   expect(strip).toHaveTextContent("DEMO-L01");
   expect(strip).toHaveTextContent("Needs location");
   expect(
@@ -784,8 +788,10 @@ it.each([
   (choice, code, details) => {
     renderWithIntl(<JobScanScreen />, { locale: "en" });
     fireEvent.click(screen.getByRole("button", { name: choice }));
-    const strip = screen.getByRole("region", { name: "Location" });
+    const strip = screen.getByRole("group", { name: "Location" });
     expect(within(strip).getAllByText(code, { exact: false })).toHaveLength(1);
+    if (details === "North dock")
+      fireEvent.click(within(strip).getByText("Location details"));
     expect(within(strip).getByText(details)).toBeVisible();
   },
 );
@@ -892,10 +898,10 @@ it("switches acquisition modes in one fullscreen dialog and returns to Manual th
   fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   expect(screen.getAllByRole("dialog")).toHaveLength(1);
   expect(screen.getByRole("dialog", { name: "Scan code" })).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Manual" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add manually" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(1);
 });
 
@@ -911,7 +917,7 @@ it("keeps drafts when the location changes and saves them at the new location", 
   fireEvent.click(
     screen.getByRole("button", { name: "Choose mapped location" }),
   );
-  const strip = screen.getByRole("region", { name: "Location" });
+  const strip = screen.getByRole("group", { name: "Location" });
   expect(strip).toHaveTextContent("F1-L1-1");
   expect(strip).toHaveTextContent("Building A · Floor 1");
   expect(strip).toHaveTextContent("Location set");
@@ -939,7 +945,7 @@ it("preserves the photo collection when adding a manual ticket", async () => {
     },
   );
   fireEvent.click(screen.getByRole("button", { name: "Close camera" }));
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
   expect(screen.getByText("1 / 20 photos")).toBeVisible();
   expect(URL.revokeObjectURL).not.toHaveBeenCalled();
@@ -994,6 +1000,10 @@ it("leaves barcode and AI customer values untouched by scan context", async () =
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   submitPhoto();
   await screen.findByText(/name on the ticket differs/);
+  for (const button of screen.queryAllByRole("button", {
+    name: /^Edit ticket/,
+  }))
+    fireEvent.click(button);
   for (const button of screen.getAllByRole("button", { name: /More details/ }))
     fireEvent.click(button);
   const [barcodeCustomer, extractedCustomer] = screen.getAllByRole("textbox", {
@@ -1026,6 +1036,7 @@ it("uploads one resized image, extracts independently, and saves its owned asset
     warehouseId: "warehouse-a",
     imageUrl: "data:image/jpeg;base64,AA",
   });
+  fireEvent.click(screen.getByRole("button", { name: "Edit ticket #1" }));
   expect(container.querySelector("img")).toHaveAttribute("src", storedPhotoUrl);
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
@@ -1309,9 +1320,9 @@ it.each(["warehouse", "actor"] as const)(
         { serverData: { url: storedPhotoUrl, assetId: "old-asset" } },
       ]),
     );
-    expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(
-      1,
-    );
+    expect(
+      screen.getAllByRole("button", { name: /^Edit ticket/ }),
+    ).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     expect(mocks.save.mock.calls[0]![0]).toMatchObject({
@@ -1535,16 +1546,18 @@ it.each([
     Element.prototype.scrollIntoView = scroll;
     start();
     submitPhoto();
-    await screen.findByText(
-      "Ticket 1: fix the highlighted field before saving.",
-    );
+    await screen.findByText("Fix 1 ticket");
     expect(screen.getByRole("button", { name: /Save 1/ })).toBeDisabled();
     expect(screen.getByRole("alert")).toHaveTextContent(label);
-    fireEvent.click(screen.getByRole("button", { name: "Go to ticket #1" }));
-    expect(screen.getByRole("listitem")).toHaveFocus();
-    expect(scroll).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
-    fireEvent.click(screen.getByRole("button", { name: /More details/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^(Quantity|Other fields) \(1\)$/ }),
+    );
     const input = screen.getByRole("textbox", { name: label });
+    expect(input).toHaveFocus();
+    expect(scroll).toHaveBeenCalledWith({
+      behavior: "instant",
+      block: "start",
+    });
     expect(input).toHaveAttribute("aria-invalid", "true");
     if (maxLength !== undefined)
       expect(input).toHaveAttribute("maxlength", String(maxLength));
@@ -1591,4 +1604,105 @@ it("shows translated quota refusal while retaining the independently uploaded ph
     imageAssetId: "asset-owned",
   });
   expect(mocks.save.mock.calls[0]![0].items[0]).not.toHaveProperty("imageUrl");
+});
+
+it("only offers a recently verified location for the current warehouse and requires an explicit Use", async () => {
+  const view = renderWithIntl(<JobScanScreen />, { locale: "en" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Choose mapped location" }),
+  );
+  expect(screen.getByRole("heading", { name: "Scan pallet" })).toBeVisible();
+  view.unmount();
+  window.history.replaceState({ __NA: true }, "", "/en/finished-goods/scan");
+  const verified = {
+    locationId: "location-f1",
+    code: "F1-L1-1",
+    buildingName: "Current building",
+  };
+  let result: unknown;
+  mocks.customerQuery.mockImplementation((query) =>
+    query === fgRefs.resolveJobScanLocation ? result : undefined,
+  );
+  const revisit = renderWithIntl(<JobScanScreen />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  expect(screen.queryByRole("button", { name: "Use location" })).toBeNull();
+  result = querySuccess({ ok: true, location: verified });
+  revisit.rerender(<JobScanScreen />);
+  expect(screen.getByText(/Current building/)).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Where are we?" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+  expect(mocks.customerQuery).toHaveBeenCalledWith(
+    fgRefs.resolveJobScanLocation,
+    {
+      warehouseId: "warehouse-a",
+      code: "ISAS:LOCATION:1:location-f1",
+    },
+  );
+
+  mocks.warehouseId = "warehouse-b";
+  revisit.rerender(<JobScanScreen />);
+  expect(screen.queryByRole("button", { name: "Use location" })).toBeNull();
+  mocks.warehouseId = "warehouse-a";
+  result = querySuccess({ ok: false, error: { code: "LOCATION_UNAVAILABLE" } });
+  revisit.rerender(<JobScanScreen />);
+  expect(screen.queryByRole("button", { name: "Use location" })).toBeNull();
+
+  result = querySuccess({ ok: true, location: verified });
+  revisit.rerender(<JobScanScreen />);
+  fireEvent.click(screen.getByRole("button", { name: "Use location" }));
+  expect(screen.getByRole("heading", { name: "Scan pallet" })).toBeVisible();
+  expect(screen.getByRole("group", { name: "Location" })).toHaveTextContent(
+    "Current building",
+  );
+});
+
+it("keeps the source photo beside the fields and updates only the edited field provenance", async () => {
+  mocks.resize.mockResolvedValue(
+    new File(["photo"], "photo.jpg", { type: "image/jpeg" }),
+  );
+  mocks.extract.mockResolvedValue(successfulExtraction());
+  mocks.upload.mockResolvedValue([
+    {
+      serverData: { url: storedPhotoUrl, assetId: "asset-owned" },
+    },
+  ]);
+  start();
+  fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Submit demo photo" }));
+  const edit = await screen.findByRole("button", { name: "Edit ticket #1" });
+  expect(screen.queryByRole("button", { name: "Open photo" })).toBeNull();
+  fireEvent.click(edit);
+  const job = screen.getByRole("textbox", { name: /Job No\./ });
+  const product = screen.getByRole("textbox", { name: /Product barcode/ });
+  expect(job).toHaveAccessibleDescription("Extracted from photo");
+  expect(product).toHaveAccessibleDescription("Extracted from photo");
+  expect(screen.getByRole("button", { name: "Open photo" })).toBeVisible();
+  fireEvent.change(job, { target: { value: "FO69070074" } });
+  expect(job).toHaveAccessibleDescription("Reviewed by you");
+  expect(product).toHaveAccessibleDescription("Extracted from photo");
+});
+
+it("reopens a collapsed duplicate editor and restores group focus after removing a ticket", () => {
+  start();
+  addTicket();
+  addTicket(1);
+  addTicket(2);
+  fireEvent.click(screen.getByRole("button", { name: "Collapse ticket #1" }));
+  expect(screen.getByRole("button", { name: "Edit ticket #1" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Duplicates (3)" }));
+  expect(screen.getAllByRole("textbox", { name: /Job No\./ })[0]).toHaveFocus();
+  const review = screen.getByRole("region", {
+    name: "Review duplicate tickets",
+  });
+  fireEvent.click(within(review).getByRole("checkbox", { name: /Keep all/ }));
+  fireEvent.click(
+    within(review).getByRole("button", { name: "Remove duplicate ticket #2" }),
+  );
+  expect(within(review).getByRole("heading", { level: 3 })).toHaveFocus();
+  expect(
+    within(review).getByRole("checkbox", { name: /Keep both/ }),
+  ).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Save 2 tickets" })).toBeDisabled();
 });

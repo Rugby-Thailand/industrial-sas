@@ -157,6 +157,7 @@ export function PackageAssignment({
   const [scanner, setScanner] = useState<"PACKAGES" | "LOCATION" | null>(null);
   const scannerRef = useRef<typeof scanner>(null);
   const scannerOpener = useRef<HTMLButtonElement>(null);
+  const manualCodeTarget = useRef<HTMLInputElement | null>(null);
   const lastScanner = useRef<"PACKAGES" | "LOCATION">("PACKAGES");
   const [review, setReview] = useState(restored?.uncertain ?? false);
   const [uncertain, setUncertain] = useState(restored?.uncertain ?? false);
@@ -658,6 +659,13 @@ export function PackageAssignment({
           size="camera"
           closeLabel={tr("Close scanner", "ปิดเครื่องสแกน")}
           onCloseAutoFocus={(event) => {
+            const manualInput = manualCodeTarget.current;
+            manualCodeTarget.current = null;
+            if (manualInput?.isConnected && !manualInput.matches(":disabled")) {
+              event.preventDefault();
+              manualInput.focus();
+              return;
+            }
             const opener = scannerOpener.current;
             if (opener?.isConnected && !opener.disabled) {
               event.preventDefault();
@@ -683,6 +691,14 @@ export function PackageAssignment({
               key={scanner}
               mode={scanner}
               onCode={(raw) => void resolve(raw, scanner, true)}
+              onTypeCode={() => {
+                if (op.busy || receiptId) return;
+                manualCodeTarget.current =
+                  scannerOpener.current?.form?.querySelector<HTMLInputElement>(
+                    "input[type=text]",
+                  ) ?? null;
+                scan(null);
+              }}
               disabled={op.busy}
               presentation="fullscreen"
               guide={scanner === "LOCATION" ? "barcode" : "label"}

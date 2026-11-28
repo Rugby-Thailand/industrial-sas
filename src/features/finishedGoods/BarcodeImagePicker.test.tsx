@@ -6,7 +6,11 @@ import { BarcodeCameraBox } from "./BarcodeCameraBox";
 import { TicketFieldScanner } from "./jobScan/TicketFieldScanner";
 import type { BarcodeImageResult } from "./barcodeImage";
 
-const mocks = vi.hoisted(() => ({ read: vi.fn(), stop: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  read: vi.fn(),
+  stop: vi.fn(),
+  error: null as string | null,
+}));
 vi.mock("./barcodeImage", async (importOriginal) => ({
   ...(await importOriginal<typeof BarcodeImageModule>()),
   readBarcodeImage: mocks.read,
@@ -15,7 +19,7 @@ vi.mock("./useBarcodeCamera", () => ({
   useBarcodeCamera: () => ({
     videoRef: { current: null },
     state: "ERROR",
-    error: "PERMISSION",
+    error: mocks.error,
     torchAvailable: false,
     torchOn: false,
     toggleTorch: vi.fn(),
@@ -29,6 +33,7 @@ const result = (
 ): BarcodeImageResult => ({ codes, reviewRequired, attempts: 1, elapsedMs: 1 });
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.error = null;
   mocks.read.mockResolvedValue(result());
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:label");
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
@@ -40,13 +45,19 @@ function choose(type = "image/jpeg") {
   });
 }
 it("keeps image acquisition usable after camera denial and switches sources without cancelling the owner", async () => {
+  mocks.error = "PERMISSION";
   const onCode = vi.fn(),
     onClose = vi.fn();
   renderWithIntl(
-    <BarcodeCameraBox mode="PACKAGES" onCode={onCode} onClose={onClose} />,
+    <BarcodeCameraBox
+      mode="PACKAGES"
+      preferCameraFallback
+      onCode={onCode}
+      onClose={onClose}
+    />,
     { locale: "en" },
   );
-  expect(screen.getByRole("button", { name: "Choose image" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Use photo" })).toBeEnabled();
   choose();
   await screen.findByRole("button", { name: "Use scanned code(s)" });
   expect(mocks.stop).toHaveBeenCalled();
@@ -97,7 +108,12 @@ it("requires a choice for several distinct location codes", async () => {
   choose();
   await screen.findByText("Several codes found. Choose the one you want.");
   expect(onCode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "ZONE-B" }));
+  expect(screen.getByText("ZONE-B", { exact: true })).toBeVisible();
+  const apply = screen.getByRole("button", { name: "Use selected code" });
+  expect(apply).toBeDisabled();
+  fireEvent.click(screen.getByRole("radio", { name: "ZONE-B" }));
+  expect(onCode).not.toHaveBeenCalled();
+  fireEvent.click(apply);
   expect(onCode).toHaveBeenCalledWith("ZONE-B");
 });
 it("cancels pending reads and ignores a decoder that resolves after cancellation", async () => {
@@ -159,7 +175,7 @@ it("manual crop retries the selected file and still requires acceptance", async 
   expect(
     screen.queryByRole("button", { name: "Use scanned code(s)" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Read image" }));
+  fireEvent.click(screen.getByRole("button", { name: "Read crop" }));
   await screen.findByRole("button", { name: "Use scanned code(s)" });
   expect(mocks.read.mock.calls[1]![3]).toEqual({
     x: 0.1,
@@ -168,6 +184,18 @@ it("manual crop retries the selected file and still requires acceptance", async 
     height: 0.5,
   });
   expect(onCode).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Reset crop" }));
+  expect(
+    screen.queryByRole("button", { name: "Use scanned code(s)" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Read crop" }));
+  await screen.findByRole("button", { name: "Use scanned code(s)" });
+  expect(mocks.read.mock.calls[2]![3]).toEqual({
+    x: 0,
+    y: 0,
+    width: 1,
+    height: 1,
+  });
 });
 
 it("only transfers a selected image to AI after the explicit AI action", async () => {

@@ -129,15 +129,36 @@ it("enforces the 20-photo limit for gallery selections and in-app captures", asy
   expect(sound.prime).toHaveBeenCalledOnce();
 });
 
-it("reports photos beyond the limit without dropping accepted ones", async () => {
-  await setup();
-  gallery(MAX_PHOTOS - 1);
-  gallery(2);
+it("chooses which overflowing gallery photos to add without changing the queued order", async () => {
+  const { onSubmit, shutter } = await setup();
+  gallery(MAX_PHOTOS - 2);
+  gallery(3);
+  expect(screen.getByText("18 / 20 photos")).toBeVisible();
+  expect(screen.getByText("0 selected · 2 slots available")).toBeVisible();
+  expect(shutter).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Add 0 photos" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: "ticket-20.jpg" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "ticket-18.jpg" }));
+  expect(
+    screen.getByRole("checkbox", { name: "ticket-19.jpg" }),
+  ).toBeDisabled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+  expect(screen.getByText("2 selected · 3 slots available")).toBeVisible();
+  expect(screen.getByRole("checkbox", { name: "ticket-19.jpg" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Add 2 photos" }));
+  expect(
+    screen.queryByRole("heading", { name: "Choose which photos to add" }),
+  ).toBeNull();
   expect(screen.getByText("19 / 20 photos")).toBeVisible();
-  expect(URL.createObjectURL).toHaveBeenCalledTimes(19);
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    "You can add up to 20 photos.",
+  fireEvent.click(
+    screen.getByRole("button", { name: "Read 19 photos with AI" }),
   );
+  expect(onSubmit.mock.calls[0]?.[0].map((file: File) => file.name)).toEqual([
+    ...Array.from({ length: 17 }, (_, i) => `ticket-${i + 1}.jpg`),
+    "ticket-18.jpg",
+    "ticket-20.jpg",
+  ]);
 });
 
 it("closes from the single frame control", async () => {
@@ -207,8 +228,8 @@ it("keeps valid photos when a selection also contains invalid or empty files", a
 it.each([
   ["NotAllowedError", "Camera access was denied"],
   ["SecurityError", "Camera access was denied"],
-  ["NotReadableError", "Camera unavailable"],
-  ["NotFoundError", "Camera unavailable"],
+  ["NotReadableError", "The camera could not start"],
+  ["NotFoundError", "No usable camera was found"],
 ])(
   "shows the right camera error for %s and keeps gallery available",
   async (error, message) => {
@@ -220,7 +241,10 @@ it.each([
       locale: "en",
     });
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    expect(screen.getByRole("button", { name: "Retry camera" })).toBeVisible();
+    const retry = screen.queryByRole("button", { name: "Retry camera" });
+    if (error === "NotReadableError") expect(retry).toBeVisible();
+    else expect(retry).toBeNull();
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce();
     gallery(1);
     fireEvent.click(
       screen.getByRole("button", { name: "Read 1 photo with AI" }),

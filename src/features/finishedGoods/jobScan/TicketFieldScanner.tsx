@@ -38,6 +38,7 @@ export function TicketFieldScanner({
   openerRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const t = useTranslations("JobScan");
+  const inputToFocus = useRef<HTMLInputElement | null>(null);
   return (
     <Dialog
       open={target !== null}
@@ -53,6 +54,13 @@ export function TicketFieldScanner({
         size="camera"
         closeLabel={t("cancel")}
         onCloseAutoFocus={(event) => {
+          const input = inputToFocus.current;
+          inputToFocus.current = null;
+          if (input?.isConnected && !input.disabled) {
+            event.preventDefault();
+            input.focus();
+            return;
+          }
           const opener = openerRef?.current;
           if (opener?.isConnected && !opener.disabled) {
             event.preventDefault();
@@ -65,6 +73,15 @@ export function TicketFieldScanner({
             key={`${target.key}:${target.field}`}
             target={target}
             onApply={(code) => onApply(target, code)}
+            onTypeCode={() => {
+              inputToFocus.current =
+                openerRef?.current
+                  ?.closest("li")
+                  ?.querySelector<HTMLInputElement>(
+                    `[data-ticket-field="${target.field}"]`,
+                  ) ?? null;
+              onClose();
+            }}
           />
         )}
       </DialogContent>
@@ -75,9 +92,11 @@ export function TicketFieldScanner({
 function TicketFieldScanSession({
   target: { field, index, value },
   onApply,
+  onTypeCode,
 }: {
   target: FieldTarget;
   onApply: (code: string) => void;
+  onTypeCode: () => void;
 }) {
   const t = useTranslations("JobScan");
   const [candidate, setCandidate] = useState<string>();
@@ -145,6 +164,7 @@ function TicketFieldScanSession({
           mode="PACKAGES"
           imageTarget={field}
           onCode={read}
+          onTypeCode={onTypeCode}
           closeControl={false}
           presentation="fullscreen"
           videoLabel={t("scanField", { field: t(field) })}
