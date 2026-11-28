@@ -447,7 +447,7 @@ describe("filter flags restored with their pages", () => {
     });
     window.history.replaceState(null, "", "/en/hr/announcements");
     const first = renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-    const pinned = () => screen.getByLabelText("Pinned announcements only");
+    const pinned = () => screen.getByRole("radio", { name: "Pinned" });
     fireEvent.click(pinned());
     expect(window.location.search).toBe("?pinned=1");
     expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: true });
@@ -474,8 +474,8 @@ describe("filter flags restored with their pages", () => {
     });
     expect(screen.getByText("Page 2")).toBeInTheDocument();
 
-    // Clearing the flag is a new entry at page 1 ...
-    fireEvent.click(pinned());
+    // Clearing the flag (All) is a new entry at page 1 ...
+    fireEvent.click(screen.getByRole("radio", { name: "All" }));
     expect(window.location.search).toBe("");
     expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: false });
     expect(pinned()).not.toBeChecked();

@@ -7,7 +7,6 @@ import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
@@ -23,6 +22,7 @@ import { HrActionCard } from "./HrActionCard";
 import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
 import { useHrListCriteria } from "./HrListCriteria";
+import { FilterRadios } from "@/components/system/FilterRadios";
 import {
   HrStackFirst,
   useHrCursorStack,
@@ -42,6 +42,9 @@ export interface AnnouncementRow {
   readonly scheduleFailedAt?: number;
   readonly pinned: boolean;
   readonly acknowledgmentRequired: boolean;
+  /** Absent on announcements published before acknowledgments were counted. */
+  readonly acknowledgedCount?: number;
+  readonly recipientCount?: number;
   readonly audience: {
     readonly mode: "ORGANIZATION" | "SITES";
     readonly warehouseIds: readonly string[];
@@ -135,30 +138,45 @@ function AnnouncementsFeed() {
   const t = useTranslations("Hr.announcements");
   // The filter lives in the URL, so Back, reload and returning from an
   // announcement restore it together with its page.
+  // One explicit choice: All, Needs acknowledgment (UX-108) or Pinned. The
+  // older `pinned=1` link keeps meaning Pinned.
   const [criteria, setCriteria, entry] = useHrListCriteria(
-    { pinned: "" },
+    { pinned: "", ack: "" },
     "announcements",
   );
-  const pinnedOnly = criteria.pinned === "1";
+  const needsAcknowledgment = criteria.ack === "1";
+  const pinnedOnly = !needsAcknowledgment && criteria.pinned === "1";
   const [cursors, , nav] = useHrCursorStack("announcements", {
     pinnedOnly,
+    needsAcknowledgment,
     entry,
   });
   const cursor = cursors.at(-1);
   const outcome = useQuery(hrRefs.announcements, {
     limit: 20,
     pinnedOnly,
+    ...(needsAcknowledgment ? { needsAcknowledgment } : {}),
     ...(cursor ? { cursor } : {}),
   });
   return (
     <div className="space-y-section">
       <HrToolbar label={t("filters")}>
-        <CheckboxField
-          label={t("pinnedOnly")}
-          checked={pinnedOnly}
-          onChange={(event) =>
-            setCriteria({ pinned: event.target.checked ? "1" : "" })
+        <FilterRadios
+          id="hr-announcements-view"
+          label={t("view")}
+          value={needsAcknowledgment ? "ack" : pinnedOnly ? "pinned" : "all"}
+          options={[
+            { value: "all", label: t("viewAll") },
+            { value: "ack", label: t("viewNeedsAcknowledgment") },
+            { value: "pinned", label: t("viewPinned") },
+          ]}
+          onChange={(value) =>
+            setCriteria({
+              ack: value === "ack" ? "1" : "",
+              pinned: value === "pinned" ? "1" : "",
+            })
           }
+          wrap
         />
       </HrToolbar>
       <OutcomeGate outcome={outcome}>
@@ -200,25 +218,35 @@ function AnnouncementFeedPage({
                   <>
                     {authorName ?? t("unknownAuthor")} ·{" "}
                     <AnnouncementTime at={announcement.publishedAt} />
+                    {announcement.pinned ? ` · ${t("pinnedMeta")}` : ""}
                   </>
                 }
                 value={
-                  <StatusBadge
-                    tone={
-                      receipt.acknowledgedAt
-                        ? "success"
-                        : receipt.readAt
-                          ? "muted"
-                          : "accent"
-                    }
-                    label={t(
-                      receipt.acknowledgedAt
-                        ? "acknowledged"
-                        : receipt.readAt
-                          ? "read"
-                          : "unread",
-                    )}
-                  />
+                  announcement.acknowledgmentRequired &&
+                  announcement.status === "PUBLISHED" &&
+                  !receipt.acknowledgedAt ? (
+                    <StatusBadge
+                      tone="warning"
+                      label={t("needsAcknowledgment")}
+                    />
+                  ) : (
+                    <StatusBadge
+                      tone={
+                        receipt.acknowledgedAt
+                          ? "success"
+                          : receipt.readAt
+                            ? "muted"
+                            : "accent"
+                      }
+                      label={t(
+                        receipt.acknowledgedAt
+                          ? "acknowledged"
+                          : receipt.readAt
+                            ? "read"
+                            : "unread",
+                      )}
+                    />
+                  )
                 }
               />
             </li>

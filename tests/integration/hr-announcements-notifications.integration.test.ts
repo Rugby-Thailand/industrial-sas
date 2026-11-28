@@ -23,6 +23,8 @@ const refs = {
   detail: ref("query", "hr/announcements:detail"),
   receipt: ref("mutation", "hr/announcements:recordReceipt"),
   list: ref("query", "hr/notifications:list"),
+  receipts: ref("query", "hr/announcements:receipts"),
+  remind: ref("mutation", "hr/announcements:remindPending"),
   one: ref("mutation", "hr/notifications:markOne"),
   all: ref("mutation", "hr/notifications:markAll"),
 };
@@ -627,6 +629,133 @@ describe("announcement publication and durable employee notifications", () => {
 });
 
 afterEach(() => vi.useRealTimers());
+describe("acknowledgment follow-up (UX-108, UX-177)", () => {
+  afterEach(() => vi.useRealTimers());
+  const notices = (
+    world: Awaited<ReturnType<typeof fixture>>["world"],
+    employeeId: Id<"hrEmployees">,
+  ) =>
+    world.t.run((ctx) =>
+      ctx.db
+        .query("hrNotifications")
+        .withIndex("by_orgId_employeeId_createdAt", (q) =>
+          q.eq("orgId", world.orgA).eq("employeeId", employeeId),
+        )
+        .collect(),
+    );
+
+  it("counts acknowledgments, filters who is pending and lists what an employee must acknowledge", async () => {
+    const f = await fixture(),
+      draft = await f.draft(undefined, true);
+    const published = await f.publish(draft.documentId);
+    const receipts = (args: Record<string, unknown> = {}) =>
+      f.admin.query(refs.receipts, {
+        announcementId: draft.documentId,
+        ...args,
+      });
+    expect(value(await receipts())).toMatchObject({
+      recipientCount: 2,
+      acknowledgmentRequired: true,
+      acknowledgedCount: 0,
+      acknowledgedComplete: true,
+    });
+    const needs = async () =>
+      value<{ items: { announcement: { _id: string } }[] }>(
+        await f.employee.query(refs.self, { needsAcknowledgment: true }),
+      ).items.map((item) => item.announcement._id);
+    expect(await needs()).toEqual([draft.documentId]);
+    const ack = {
+      requestId: "acknowledge_once",
+      announcementId: draft.documentId,
+      contentVersion: published.version as number,
+      action: "ACKNOWLEDGE" as const,
+    };
+    value(await f.employee.mutation(refs.receipt, ack));
+    // A replay never counts twice.
+    value(await f.employee.mutation(refs.receipt, ack));
+    value(
+      await f.employee.mutation(refs.receipt, {
+        ...ack,
+        requestId: "acknowledge_again",
+      }),
+    );
+    expect(await needs()).toEqual([]);
+    expect(value(await receipts())).toMatchObject({ acknowledgedCount: 1 });
+    expect(
+      value<{ items: { employeeCode: string }[] }>(
+        await receipts({ pendingOnly: true }),
+      ).items.map((row) => row.employeeCode),
+    ).toEqual(["OWN"]);
+    // The all view still shows both recipients.
+    expect(value<{ items: unknown[] }>(await receipts()).items).toHaveLength(2);
+  });
+
+  it("reminds each pending recipient at most once a day, and again the next day", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-12T03:00:00Z"));
+    const f = await fixture(),
+      draft = await f.draft(undefined, true);
+    await f.publish(draft.documentId);
+    const run = async (requestId: string) =>
+      value(
+        await f.admin.mutation(refs.remind, {
+          requestId,
+          announcementId: draft.documentId,
+        }),
+      );
+    expect(await run("remind_first")).toMatchObject({
+      written: true,
+      reminded: 2,
+      morePending: false,
+    });
+    expect(await run("remind_first")).toMatchObject({ replayed: true });
+    expect(await run("remind_second")).toMatchObject({ reminded: 0 });
+    const reminders = async () =>
+      (await notices(f.world, f.other)).filter((row) =>
+        row.eventKey.startsWith("announcement-reminder:"),
+      ).length;
+    expect(await reminders()).toBe(1);
+    vi.setSystemTime(new Date("2026-10-13T03:00:00Z"));
+    expect(await run("remind_next_day")).toMatchObject({ reminded: 2 });
+    expect(await reminders()).toBe(2);
+  });
+
+  it("counts an older uncounted announcement within a bound, and refuses reminders where none apply", async () => {
+    const f = await fixture(),
+      draft = await f.draft(undefined, true);
+    await f.publish(draft.documentId);
+    await f.world.t.run((ctx) =>
+      ctx.db.patch(draft.documentId, { acknowledgedCount: undefined }),
+    );
+    expect(
+      value(
+        await f.admin.query(refs.receipts, {
+          announcementId: draft.documentId,
+        }),
+      ),
+    ).toMatchObject({ acknowledgedCount: 0, acknowledgedComplete: true });
+    const plain = await f.draft();
+    await f.publish(plain.documentId, 1, "publication_plain");
+    expect(
+      value(
+        await f.admin.mutation(refs.remind, {
+          requestId: "remind_plain",
+          announcementId: plain.documentId,
+        }),
+      ),
+    ).toMatchObject({
+      written: false,
+      error: { code: "ANNOUNCEMENT_ACKNOWLEDGMENT_UNAVAILABLE" },
+    });
+    expect(
+      await f.employee.mutation(refs.remind, {
+        requestId: "remind_forbidden",
+        announcementId: draft.documentId,
+      }),
+    ).toMatchObject({ ok: false });
+  });
+});
+
 describe("durable Bangkok announcement scheduling", () => {
   const now = Date.UTC(2026, 9, 12, 1);
   const publishAt = Date.UTC(2026, 9, 12, 2);

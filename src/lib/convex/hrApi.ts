@@ -48,6 +48,7 @@ export const hrRefs = Object.freeze({
   setAnnouncementPinned: clientRef(api.hr.announcements.setPinned),
   archiveAnnouncement: clientRef(api.hr.announcements.archive),
   recordAnnouncementReceipt: clientRef(api.hr.announcements.recordReceipt),
+  remindAnnouncement: clientRef(api.hr.announcements.remindPending),
   announcementReceipts: clientRef(api.hr.announcements.receipts),
   notifications: clientRef(api.hr.notifications.list),
   markNotification: clientRef(api.hr.notifications.markOne),

@@ -184,6 +184,19 @@ function ManagePage({
                       {row.publishedVersion ?? row.version} ·{" "}
                       <AnnouncementTime at={row.publishedAt} />
                     </p>
+                    {row.acknowledgmentRequired &&
+                    row.status !== "DRAFT" &&
+                    typeof row.acknowledgedCount === "number" ? (
+                      <p
+                        className="text-sm text-text"
+                        data-testid="hr-announcement-ack-summary"
+                      >
+                        {t("acknowledgedOf", {
+                          count: row.acknowledgedCount,
+                          total: row.recipientCount ?? 0,
+                        })}
+                      </p>
+                    ) : null}
                   </div>
                   <AnnouncementState row={row} />
                 </div>
@@ -664,13 +677,17 @@ function AnnouncementReceipts({
   readonly close: () => void;
 }) {
   const t = useTranslations("Hr.announcements");
+  // Not yet acknowledged only (UX-177); a filter of this receipts view.
+  const [pendingOnly, setPendingOnly] = useState(false);
   const [cursors, , nav] = useHrCursorStack("announcement-receipts", {
     announcementId,
+    pendingOnly,
   });
   const cursor = cursors.at(-1);
   const outcome = useQuery(hrRefs.announcementReceipts, {
     announcementId,
     limit: 20,
+    ...(pendingOnly ? { pendingOnly } : {}),
     ...(cursor ? { cursor } : {}),
   });
   return (
@@ -690,7 +707,29 @@ function AnnouncementReceipts({
             <>
               <p className="text-sm text-muted">
                 {t("recipientCount", { count: value.recipientCount })}
+                {value.acknowledgmentRequired &&
+                typeof value.acknowledgedCount === "number"
+                  ? ` · ${t(
+                      value.acknowledgedComplete
+                        ? "acknowledgedOf"
+                        : "acknowledgedOfAtLeast",
+                      {
+                        count: value.acknowledgedCount,
+                        total: value.recipientCount,
+                      },
+                    )}`
+                  : ""}
               </p>
+              {value.acknowledgmentRequired ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <CheckboxField
+                    label={t("pendingOnly")}
+                    checked={pendingOnly}
+                    onChange={(event) => setPendingOnly(event.target.checked)}
+                  />
+                  <RemindPending announcementId={announcementId} />
+                </div>
+              ) : null}
               <ul className="divide-y divide-border">
                 {value.items.map((row: AnnouncementReceiptRow) => (
                   <li key={row._id} className="space-y-2 py-3">
@@ -732,4 +771,49 @@ interface AnnouncementReceiptRow {
   readonly employeeCode: string;
   readonly readAt?: number;
   readonly acknowledgedAt?: number;
+}
+
+/**
+ * Remind everyone who has not acknowledged yet (UX-177): in-app, at most
+ * once per recipient per day; a bounded command reports whether more
+ * pending recipients remain for another run.
+ */
+function RemindPending({
+  announcementId,
+}: {
+  readonly announcementId: string;
+}) {
+  const t = useTranslations("Hr.announcements");
+  const remind = useMutation(hrRefs.remindAnnouncement);
+  const write = useHrWrite<{
+    written: true;
+    reminded: number;
+    morePending: boolean;
+  }>(`announcement-remind:${announcementId}`);
+  usePendingGuard(write.pending);
+  return (
+    <div className="space-y-2">
+      <Button
+        variant="outline"
+        disabled={write.locked}
+        pending={write.pending}
+        onClick={() =>
+          void write.submit((requestId) =>
+            remind({ requestId, announcementId }),
+          )
+        }
+      >
+        {t("remindPending")}
+      </Button>
+      {write.state.kind === "SAVED" ? (
+        <p className="text-sm text-text" role="status">
+          {t(write.state.value.morePending ? "remindedMore" : "reminded", {
+            count: write.state.value.reminded,
+          })}
+        </p>
+      ) : (
+        <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
+      )}
+    </div>
+  );
 }

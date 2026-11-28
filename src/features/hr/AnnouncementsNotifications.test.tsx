@@ -151,7 +151,7 @@ it("pinned filtering resets the server cursor and retains loaded notices when th
     "hr/announcements:self",
     expect.objectContaining({ cursor: "next-page" }),
   );
-  fireEvent.click(screen.getByLabelText("Pinned announcements only"));
+  fireEvent.click(screen.getByRole("radio", { name: "Pinned" }));
   expect(state.query).toHaveBeenLastCalledWith("hr/announcements:self", {
     limit: 20,
     pinnedOnly: true,
@@ -631,4 +631,102 @@ it("nested receipt Back retains the announcement draft, while editor Back still 
   } finally {
     stop();
   }
+});
+
+it("Needs acknowledgment beside All asks the server for outstanding notices and marks them on the row", () => {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [
+        {
+          announcement: { ...announcement(), pinned: true },
+          receipt: { _id: "receipt-1", contentVersion: 2 },
+          authorName: "HR",
+        },
+      ],
+      nextCursor: null,
+      gate: null,
+    }),
+  );
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
+  const row = screen.getByRole("link", { name: /Safety briefing/ });
+  expect(row).toHaveTextContent("Needs acknowledgment");
+  // Pinned stays visible as secondary metadata.
+  expect(row).toHaveTextContent("Pinned");
+  fireEvent.click(screen.getByRole("radio", { name: "Needs acknowledgment" }));
+  expect(state.query).toHaveBeenLastCalledWith("hr/announcements:self", {
+    limit: 20,
+    pinnedOnly: false,
+    needsAcknowledgment: true,
+  });
+  expect(new URLSearchParams(window.location.search).get("ack")).toBe("1");
+});
+
+it("manage shows acknowledged X of Y and receipts filter the pending and remind them", async () => {
+  const remind = vi.fn().mockResolvedValue(
+    envelope({
+      written: true,
+      documentId: "notice-1",
+      replayed: false,
+      reminded: 3,
+      morePending: false,
+    }),
+  );
+  state.mutation.mockImplementation((name: string, args: unknown) =>
+    name === "hr/announcements:remindPending"
+      ? remind(args)
+      : Promise.resolve(envelope({ written: true })),
+  );
+  state.query.mockImplementation(
+    (name: string, args: { pendingOnly?: boolean }) =>
+      name === "hr/announcements:receipts"
+        ? envelope({
+            ok: true,
+            items: args.pendingOnly
+              ? [{ _id: "r2", employeeName: "Malee", employeeCode: "E2" }]
+              : [
+                  {
+                    _id: "r1",
+                    employeeName: "Somchai",
+                    employeeCode: "E1",
+                    acknowledgedAt: 1,
+                  },
+                  { _id: "r2", employeeName: "Malee", employeeCode: "E2" },
+                ],
+            recipientCount: 4,
+            acknowledgmentRequired: true,
+            acknowledgedCount: 1,
+            acknowledgedComplete: true,
+            nextCursor: null,
+          })
+        : envelope(
+            manage([
+              { ...announcement(), acknowledgedCount: 1, recipientCount: 4 },
+            ]),
+          ),
+  );
+  renderWithIntl(
+    <DraftGuardProvider>
+      <HrAnnouncementManageScreen />
+    </DraftGuardProvider>,
+    { locale: "en" },
+  );
+  expect(screen.getByTestId("hr-announcement-ack-summary")).toHaveTextContent(
+    "Acknowledged 1 of 4",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Recipient receipts" }));
+  // The receipts view repeats the summary beside its recipient count.
+  expect(screen.getAllByText(/Acknowledged 1 of 4/)).toHaveLength(2);
+  fireEvent.click(screen.getByLabelText("Not yet acknowledged only"));
+  expect(state.query).toHaveBeenLastCalledWith(
+    "hr/announcements:receipts",
+    expect.objectContaining({ pendingOnly: true }),
+  );
+  expect(screen.queryByText(/Somchai/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Remind again" }));
+  await screen.findByText("Reminded 3 people");
+  expect(remind.mock.calls[0]![0]).toMatchObject({
+    announcementId: "notice-1",
+  });
 });

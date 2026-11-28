@@ -38,6 +38,11 @@ export const hrAnnouncementTables = {
       publishedVersion: v.optional(v.number()),
       policyVersionId: v.optional(v.id("hrPolicyVersions")),
       recipientCount: v.optional(v.number()),
+      /**
+       * Recipients who acknowledged this version, kept with each first
+       * acknowledgment; absent on announcements published before it existed.
+       */
+      acknowledgedCount: v.optional(v.number()),
       archivedAt: v.optional(v.number()),
     }),
   ).index("by_orgId_createdAt", byOrg("createdAt")),

@@ -88,7 +88,12 @@ export const manage = queryWithOrg({
   },
 });
 export const self = queryWithOrg({
-  args: { ...pageArgs, pinnedOnly: v.optional(v.boolean()) },
+  args: {
+    ...pageArgs,
+    pinnedOnly: v.optional(v.boolean()),
+    /** Only published notices still waiting for this employee's acknowledgment. */
+    needsAcknowledgment: v.optional(v.boolean()),
+  },
   returns: v.any(),
   permissionCode: SELF,
   target: { table: "hrAnnouncementRecipients" },
@@ -123,7 +128,11 @@ export const self = queryWithOrg({
         announcement &&
         (announcement.status === "PUBLISHED" ||
           announcement.status === "ARCHIVED") &&
-        announcement.publishedVersion === receipt.contentVersion
+        announcement.publishedVersion === receipt.contentVersion &&
+        (!args.needsAcknowledgment ||
+          (announcement.status === "PUBLISHED" &&
+            announcement.acknowledgmentRequired &&
+            receipt.acknowledgedAt === undefined))
       )
         items.push({
           announcement,
@@ -423,6 +432,7 @@ export async function publishAnnouncement(
     policyVersionId: policy._id,
     recipientCount: recipients.length,
     acknowledgmentRequired,
+    ...(acknowledgmentRequired ? { acknowledgedCount: 0 } : {}),
   });
   return {
     documentId: row._id,
@@ -540,6 +550,15 @@ export const recordReceipt = mutationWithOrg({
           readAt,
           ...(acknowledgedAt === undefined ? {} : { acknowledgedAt }),
         });
+        // Keep the acknowledged X/Y summary exact for counted announcements.
+        if (
+          row.acknowledgedAt === undefined &&
+          acknowledgedAt !== undefined &&
+          typeof announcement.acknowledgedCount === "number"
+        )
+          await ctx.tenantDb.patch("hrAnnouncements", announcement._id, {
+            acknowledgedCount: announcement.acknowledgedCount + 1,
+          });
         return {
           documentId: row._id,
           extra: { readAt, acknowledgedAt: acknowledgedAt ?? null },
@@ -552,8 +571,16 @@ export const recordReceipt = mutationWithOrg({
     });
   },
 });
+/** Recipients an older (uncounted) announcement's summary reads at most. */
+export const MAX_RECEIPT_COUNT_SCAN = 2000;
+
 export const receipts = queryWithOrg({
-  args: { announcementId: v.string(), ...pageArgs },
+  args: {
+    announcementId: v.string(),
+    ...pageArgs,
+    /** Only recipients who have not acknowledged yet (UX-177). */
+    pendingOnly: v.optional(v.boolean()),
+  },
   returns: v.any(),
   permissionCode: ADMIN,
   target: { table: "hrAnnouncementRecipients" },
@@ -574,10 +601,31 @@ export const receipts = queryWithOrg({
         limit: limitOf(args.limit),
         ...(args.cursor ? { cursor: args.cursor } : {}),
       });
+    let acknowledged = announcement.acknowledgedCount;
+    let acknowledgedComplete = true;
+    if (announcement.acknowledgmentRequired && acknowledged === undefined) {
+      // Published before the counter existed: count within a bound.
+      const rows = await ctx.tenantDb
+        .byIndex<Recipient>(
+          "hrAnnouncementRecipients",
+          "by_orgId_announcementId",
+          [{ field: "announcementId", value: announcement._id }],
+        )
+        .take(100);
+      acknowledged = rows.filter((row) => row.acknowledgedAt).length;
+      acknowledgedComplete =
+        rows.length < 100 && rows.length <= MAX_RECEIPT_COUNT_SCAN;
+    }
     return {
       ok: true as const,
-      items: page.page,
+      items: args.pendingOnly
+        ? page.page.filter((row) => row.acknowledgedAt === undefined)
+        : page.page,
       recipientCount: announcement.recipientCount ?? 0,
+      acknowledgmentRequired: announcement.acknowledgmentRequired,
+      ...(announcement.acknowledgmentRequired
+        ? { acknowledgedCount: acknowledged ?? 0, acknowledgedComplete }
+        : {}),
       nextCursor: page.isDone ? null : page.continueCursor,
     };
   },
@@ -784,6 +832,106 @@ export const cancelSchedule = mutationWithOrg({
           documentId: row._id,
           extra: { version },
           changes: [{ field: "status", from: "SCHEDULED", to: "DRAFT" }],
+        };
+      },
+    }),
+});
+
+/** Pending recipients one reminder command notifies at most. */
+export const MAX_REMINDERS_PER_COMMAND = 200;
+
+/**
+ * Remind recipients who have not acknowledged a published announcement
+ * (UX-177): one in-app notification each, at most once per recipient per
+ * organization day (the day is part of its event key, so a repeated or
+ * replayed command adds nothing). Bounded per command; `morePending` says a
+ * further run would reach more people.
+ */
+export const remindPending = mutationWithOrg({
+  args: { requestId: v.string(), announcementId: v.string() },
+  returns: v.any(),
+  permissionCode: ADMIN,
+  target: { table: "hrAnnouncements" },
+  handler: async (ctx, args) =>
+    hrCommand(ctx, {
+      operation: "hr.announcements.remindPending",
+      requestId: args.requestId,
+      payload: args,
+      table: "hrAnnouncements",
+      run: async () => {
+        const clock = orgClock(ctx);
+        if (!clock) return fail("TIMEZONE_UNSUPPORTED");
+        const row = await ctx.tenantDb.get<Announcement>(
+          "hrAnnouncements",
+          args.announcementId,
+        );
+        if (!row || !(await canManageAnnouncement(ctx, row)))
+          return fail("NOT_FOUND");
+        if (row.status !== "PUBLISHED" || !row.acknowledgmentRequired)
+          return fail("ANNOUNCEMENT_ACKNOWLEDGMENT_UNAVAILABLE");
+        const eventKey = (employeeId: string) =>
+          `announcement-reminder:${row._id}:${row.publishedVersion}:${clock.today}:${employeeId}`;
+        let reminded = 0;
+        let morePending = false;
+        // Keyset batches over the recipient index (no paginated reads), so
+        // one command examines at most 20 × 100 recipients.
+        let after: string | undefined;
+        walk: for (let batch = 0; batch < 20; batch += 1) {
+          const rows = await ctx.tenantDb
+            .byIndex<Recipient>(
+              "hrAnnouncementRecipients",
+              "by_orgId_announcementId_employeeId",
+              [{ field: "announcementId", value: row._id }],
+              after === undefined
+                ? undefined
+                : {
+                    field: "employeeId",
+                    lower: { value: after, inclusive: false },
+                  },
+            )
+            .take(100);
+          for (const recipient of rows) {
+            after = recipient.employeeId;
+            if (
+              recipient.acknowledgedAt !== undefined ||
+              recipient.contentVersion !== row.publishedVersion
+            )
+              continue;
+            if (reminded >= MAX_REMINDERS_PER_COMMAND) {
+              morePending = true;
+              break walk;
+            }
+            const key = eventKey(recipient.employeeId);
+            const existing = await ctx.tenantDb
+              .byIndex<Doc<"hrNotifications">>(
+                "hrNotifications",
+                "by_orgId_employeeId_eventKey",
+                [
+                  { field: "employeeId", value: recipient.employeeId },
+                  { field: "eventKey", value: key },
+                ],
+              )
+              .unique();
+            if (existing !== null) continue;
+            await deliverNotification(ctx, {
+              employeeId: recipient.employeeId,
+              announcementId: row._id,
+              event: "ANNOUNCEMENT_PUBLISHED",
+              title: row.title,
+              eventKey: key,
+            });
+            reminded += 1;
+          }
+          if (rows.length < 100) break;
+          if (batch === 19) morePending = true;
+        }
+        return {
+          documentId: row._id,
+          extra: { reminded, morePending },
+          changes: [
+            { field: "reminded", to: String(reminded) },
+            { field: "day", to: clock.today },
+          ],
         };
       },
     }),

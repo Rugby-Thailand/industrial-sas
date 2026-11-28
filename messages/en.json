@@ -3373,7 +3373,19 @@
       "scheduledFor": "Scheduled publication",
       "scheduleFailed": "Scheduled publication did not complete",
       "scheduleFailureHint": "The notice has not been published. Return it to draft, resolve the problem, then publish or schedule again.",
-      "cancelSchedule": "Cancel schedule and return to draft"
+      "cancelSchedule": "Cancel schedule and return to draft",
+      "view": "Show",
+      "viewAll": "All",
+      "viewNeedsAcknowledgment": "Needs acknowledgment",
+      "viewPinned": "Pinned",
+      "pinnedMeta": "Pinned",
+      "needsAcknowledgment": "Needs acknowledgment",
+      "acknowledgedOf": "{count, plural, other {Acknowledged #}} of {total}",
+      "acknowledgedOfAtLeast": "{count, plural, other {Acknowledged at least #}} of {total}",
+      "pendingOnly": "Not yet acknowledged only",
+      "remindPending": "Remind again",
+      "reminded": "{count, plural, =0 {Everyone pending was already reminded today} one {Reminded # person} other {Reminded # people}}",
+      "remindedMore": "{count, plural, other {Reminded # people; more are still pending, remind again to continue}}"
     },
     "notifications": {
       "title": "Notifications",
