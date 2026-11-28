@@ -81,6 +81,7 @@ for (const locale of ["en", "th"] as const) {
     });
     const add = page.getByRole("button", {
       name: th ? "เพิ่มบรรจุภัณฑ์" : "Add package",
+      exact: true,
     });
     await packageCode.fill("P-002");
     await add.click();
@@ -96,10 +97,14 @@ for (const locale of ["en", "th"] as const) {
       })
       .fill("ZONE-02");
     await page
-      .getByRole("button", { name: th ? "ตรวจตำแหน่ง" : "Verify location" })
+      .getByRole("button", {
+        name: th ? "ตรวจตำแหน่ง" : "Verify location",
+        exact: true,
+      })
       .click();
     const review = page.getByRole("button", {
       name: th ? "ตรวจรายการจัดเก็บ" : "Review storage assignment",
+      exact: true,
     });
     await review.click();
     const dialog = page.getByRole("dialog", {
