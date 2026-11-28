@@ -16,6 +16,7 @@ import {
   type ReportRange,
 } from "../model/aiUsage/metrics";
 import { FEATURES, MAX_ATTEMPTS, type Feature } from "../model/aiUsage/usage";
+import { DAY_REVISION_SHARDS } from "./projection";
 import {
   feature,
   reportScopeArgs,
@@ -245,15 +246,16 @@ export const summary = queryWithOrg({
 /** Rows one staged breakdown request reads from one UTC day. */
 export const BREAKDOWN_PAGE_ROWS = 100;
 
+/** The day's revision: the sum of its shards, read in this transaction. */
 async function dayRevision(ctx: TenantFunctionContext, utcDay: number) {
-  const row = await ctx.tenantDb
+  const rows = await ctx.tenantDb
     .byIndex<Doc<"aiUsageDayRevisions">>(
       "aiUsageDayRevisions",
-      "by_orgId_utcDay",
+      "by_orgId_utcDay_shard",
       [{ field: "utcDay", value: utcDay }],
     )
-    .first();
-  return row?.revision ?? 0;
+    .take(DAY_REVISION_SHARDS);
+  return rows.reduce((sum, row) => sum + row.revision, 0);
 }
 
 /**
@@ -315,7 +317,11 @@ export const breakdownPage = queryWithOrg({
       limit: BREAKDOWN_PAGE_ROWS,
       ...(args.cursor ? { cursor: args.cursor } : {}),
     };
-    let page: { isDone: boolean; continueCursor: string };
+    let page: {
+      isDone: boolean;
+      continueCursor: string;
+      pageStatus?: "SplitRecommended" | "SplitRequired" | null;
+    };
     let valid = true;
     if (fullDay) {
       const read = await ctx.tenantDb
@@ -344,6 +350,10 @@ export const breakdownPage = queryWithOrg({
     }
     // A malformed stored aggregate is refused, never shown as a smaller total.
     if (!valid) return { error: "AI_USAGE_AGGREGATE_INVALID" as const };
+    // A page Convex had to cut short is not a complete page of the day: the
+    // read stops as incomplete rather than follow or skip part of it.
+    if (page.pageStatus === "SplitRequired")
+      return { error: "PAGE_INCOMPLETE" as const };
     return {
       timezone: range.timezone,
       utcDay,
@@ -372,7 +382,8 @@ export const breakdownRevisions = queryWithOrg({
     const revisions: number[] = [];
     for (const utcDay of ranged.value.utcDays)
       revisions.push(await dayRevision(ctx, utcDay));
-    return { revisions };
+    // The query's own transaction time: the snapshot is exact as of it.
+    return { revisions, verifiedAt: Date.now() };
   },
 });
 

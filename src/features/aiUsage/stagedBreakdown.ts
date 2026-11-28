@@ -29,7 +29,12 @@ export interface StagedBreakdownSource {
 }
 
 export type StagedBreakdownResult =
-  | { readonly kind: "EXACT"; readonly rows: readonly BreakdownRow[] }
+  | {
+      readonly kind: "EXACT";
+      readonly rows: readonly BreakdownRow[];
+      /** Server transaction time of the final check: exact as of then. */
+      readonly verifiedAt: number;
+    }
   | { readonly kind: "CHANGING" }
   | { readonly kind: "TOO_LARGE" }
   | { readonly kind: "TIMEZONE_CHANGED" }
@@ -143,7 +148,11 @@ export async function readStagedBreakdown(
           if (!sum.ok) return { kind: "FAILED" };
           merged.set(key, { ...existing, metrics: sum.value });
         }
-      return { kind: "EXACT", rows: Array.from(merged.values()) };
+      return {
+        kind: "EXACT",
+        rows: Array.from(merged.values()),
+        verifiedAt: check.value.verifiedAt,
+      };
     }
     return { kind: "CHANGING" };
   } catch {
@@ -154,12 +163,16 @@ export async function readStagedBreakdown(
 export type StagedBreakdownStatus =
   | { readonly kind: "IDLE" }
   | { readonly kind: "READING"; readonly pages: number }
-  | (StagedBreakdownResult & { readonly finishedAt: number });
+  | StagedBreakdownResult;
 
 /**
  * Runs the staged read for one capped report. `key` identifies its scope
- * (criteria, dates, timezone, Clerk scope); a new key or unmount abandons a
- * running read, and nothing from it is shown. Null means no read is needed.
+ * (criteria, answered dates and timezone, live access timezone, Clerk
+ * scope). Every change of key, including a return to an earlier one
+ * (A -> B -> A, or capped -> complete -> capped), starts a new generation:
+ * from that render on, only a result of the new generation's own read can
+ * be shown, so an earlier exact result never reappears. Unmount abandons a
+ * running read. Null means no read is needed.
  */
 export function useStagedBreakdown(
   key: string | null,
@@ -170,7 +183,12 @@ export function useStagedBreakdown(
 ): { status: StagedBreakdownStatus; retry: () => void } {
   const convex = useConvex();
   const [attempt, setAttempt] = useState(0);
-  const runKey = key === null ? null : JSON.stringify([key, attempt]);
+  const [generation, setGeneration] = useState({ key, value: 0 });
+  if (generation.key !== key)
+    setGeneration({ key, value: generation.value + 1 });
+  const current =
+    generation.key === key ? generation.value : generation.value + 1;
+  const runKey = key === null ? null : JSON.stringify([key, attempt, current]);
   const [state, setState] = useState<{
     runKey: string | null;
     status: StagedBreakdownStatus;
@@ -196,7 +214,7 @@ export function useStagedBreakdown(
       },
     ).then((result) => {
       if (live && result.kind !== "CANCELLED")
-        setState({ runKey, status: { ...result, finishedAt: Date.now() } });
+        setState({ runKey, status: result });
     });
     return () => {
       live = false;

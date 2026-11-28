@@ -6774,6 +6774,18 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "shows no exact result from a read that the report scope left behind"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "never shows an earlier exact result when the view goes A to B to A before the new read validates"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "never shows an earlier exact result after the report was complete in between"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "hides an exact result at once when the live access timezone no longer matches the report"
         }
       ],
       "render": [

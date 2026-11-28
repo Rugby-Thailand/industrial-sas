@@ -296,7 +296,7 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   { table: "aiCostSettings", key: ["orgId", "version"], condition: ALWAYS },
   {
     table: "aiUsageDayRevisions",
-    key: ["orgId", "utcDay"],
+    key: ["orgId", "utcDay", "shard"],
     condition: ALWAYS,
   },
   {

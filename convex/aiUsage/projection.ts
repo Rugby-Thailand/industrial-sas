@@ -48,20 +48,37 @@ export async function projectionOf(
   return attempts.length === 0 ? null : unwrap(projectOperation(attempts));
 }
 
+/** Revision shards per organization and UTC day. */
+export const DAY_REVISION_SHARDS = 16;
+
+/** Stable shard of a summary key (FNV-1a). */
+export function revisionShard(key: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash % DAY_REVISION_SHARDS;
+}
+
 /**
- * Advance the day's revision. Called in the same transaction as every write
- * that changes a day's summaries or operation metrics, so an unchanged
- * revision proves that no such write committed in between.
+ * Advance one shard of the day's revision. Called in the same transaction
+ * as every write that changes a day's summaries or operation metrics, so an
+ * unchanged day sum proves that no such write committed in between. The
+ * shard follows the summary key: two concurrent writes contend on a shard
+ * only when their keys share it (writes to one key already contend on its
+ * summary row).
  */
 export async function bumpDayRevision(
   ctx: MutationCtx,
   orgId: Operation["orgId"],
   utcDay: number,
+  shard: number,
 ): Promise<void> {
   const row = await ctx.db
     .query("aiUsageDayRevisions")
-    .withIndex("by_orgId_utcDay", (q) =>
-      q.eq("orgId", orgId).eq("utcDay", utcDay),
+    .withIndex("by_orgId_utcDay_shard", (q) =>
+      q.eq("orgId", orgId).eq("utcDay", utcDay).eq("shard", shard),
     )
     .unique();
   if (row)
@@ -69,7 +86,12 @@ export async function bumpDayRevision(
       revision: row.revision + 1,
     });
   else
-    await ctx.db.insert("aiUsageDayRevisions", { orgId, utcDay, revision: 1 });
+    await ctx.db.insert("aiUsageDayRevisions", {
+      orgId,
+      utcDay,
+      shard,
+      revision: 1,
+    });
 }
 
 /** Replace one operation's contribution to its daily summary row. */
@@ -80,8 +102,13 @@ export async function applySummaryDelta(
 ): Promise<void> {
   const dimensions = after ?? before;
   if (!dimensions) return;
-  await bumpDayRevision(ctx, dimensions.orgId, dimensions.utcDay);
   const key = unwrap(summaryKey(dimensions));
+  await bumpDayRevision(
+    ctx,
+    dimensions.orgId,
+    dimensions.utcDay,
+    revisionShard(key),
+  );
   const existing = await ctx.db
     .query("aiUsageDailySummaries")
     .withIndex("by_orgId_summaryKey", (q) =>

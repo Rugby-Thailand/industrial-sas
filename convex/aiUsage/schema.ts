@@ -87,14 +87,20 @@ export const aiUsageTables = {
     .index("by_orgId_viewKey", byOrg("viewKey"))
     .index("by_orgId_createdByUserId", byOrg("createdByUserId")),
   /**
-   * One monotonic revision per organization and UTC day, advanced in the
-   * same transaction as every write to that day's operations' metrics or
-   * summaries (projection deltas and applied rebuilds). A missing row is
-   * revision 0. Readers use it to validate a staged multi-request read.
+   * Monotonic revisions per organization, UTC day and shard (a hash of the
+   * summary key, so writes to different summary rows rarely share one),
+   * advanced in the same transaction as every write to that day's operation
+   * metrics or summaries (projection deltas and applied rebuilds). A missing
+   * row is revision 0. A day's revision is the sum of its shards, which
+   * rises with every such write; readers use it to validate a staged read.
    */
   aiUsageDayRevisions: defineTable(
-    tenantFields({ utcDay: v.number(), revision: v.number() }),
-  ).index("by_orgId_utcDay", byOrg("utcDay")),
+    tenantFields({
+      utcDay: v.number(),
+      shard: v.number(),
+      revision: v.number(),
+    }),
+  ).index("by_orgId_utcDay_shard", byOrg("utcDay", "shard")),
   aiCostSettings: defineTable(
     tenantFields({
       version: v.number(),

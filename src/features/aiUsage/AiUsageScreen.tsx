@@ -308,8 +308,12 @@ function UsageReport({
   // A capped report's breakdown is read again in bounded, validated pages;
   // only a verified snapshot replaces the partial rows. Pinned answered
   // dates and timezone, so the range cannot move while reading.
+  // The live access timezone must still be the one the report answered in;
+  // otherwise no read runs and no exact result is shown until it refreshes.
   const stagedInput =
-    data && !data.complete
+    data &&
+    !data.complete &&
+    (accessTimezone === undefined || accessTimezone === data.range.timezone)
       ? {
           scope: {
             ...scopedFilter,
@@ -321,7 +325,15 @@ function UsageReport({
         }
       : null;
   const staged = useStagedBreakdown(
-    stagedInput ? JSON.stringify([criteria, data?.range, stagedInput]) : null,
+    stagedInput
+      ? JSON.stringify([
+          criteria,
+          data?.range,
+          stagedInput,
+          accessTimezone ?? null,
+          clerkScope ?? null,
+        ])
+      : null,
     stagedInput,
   );
   const stagedStatus = staged.status;
@@ -727,7 +739,7 @@ function UsageReport({
                     time: new Intl.DateTimeFormat(locale, {
                       timeStyle: "short",
                       timeZone: data.range.timezone,
-                    }).format(stagedStatus.finishedAt),
+                    }).format(stagedStatus.verifiedAt),
                   })}
                 </p>
               ) : stagedStatus.kind === "TIMEZONE_CHANGED" ? (

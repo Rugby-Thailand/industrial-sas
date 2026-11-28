@@ -6,7 +6,11 @@ import {
   addMetrics,
   contribution,
 } from "../../convex/model/aiUsage/metrics";
-import { applySummaryDelta } from "../../convex/aiUsage/projection";
+import {
+  DAY_REVISION_SHARDS,
+  applySummaryDelta,
+  revisionShard,
+} from "../../convex/aiUsage/projection";
 import {
   readStagedBreakdown,
   type StagedBreakdownSource,
@@ -375,17 +379,17 @@ describe("staged exact breakdown beyond the report cap", () => {
   });
 
   it("advances a day's revision on the ingest projection path and on an applied rebuild only", async () => {
+    // The day's revision is the sum of its shards.
     const revision = (utcDay: number) =>
-      world.t.run(
-        async (ctx) =>
-          (
-            await ctx.db
-              .query("aiUsageDayRevisions")
-              .withIndex("by_orgId_utcDay", (q) =>
-                q.eq("orgId", world.orgA).eq("utcDay", utcDay),
-              )
-              .unique()
-          )?.revision ?? 0,
+      world.t.run(async (ctx) =>
+        (
+          await ctx.db
+            .query("aiUsageDayRevisions")
+            .withIndex("by_orgId_utcDay_shard", (q) =>
+              q.eq("orgId", world.orgA).eq("utcDay", utcDay),
+            )
+            .collect()
+        ).reduce((sum, row) => sum + row.revision, 0),
       );
     expect(await revision(firstFull)).toBe(0);
     await world.t.run((ctx) =>
@@ -417,11 +421,62 @@ describe("staged exact breakdown beyond the report cap", () => {
       utcDate,
       apply: true,
     });
-    expect(await revision(firstFull)).toBe(2);
-    // Other tenants' days are untouched.
-    expect(
-      await world.t.run((ctx) => ctx.db.query("aiUsageDayRevisions").collect()),
-    ).toHaveLength(1);
+    // An applied rebuild advances all 16 shards of the day.
+    expect(await revision(firstFull)).toBe(1 + DAY_REVISION_SHARDS);
+    // Only organization A's day has revision rows.
+    const rows = await world.t.run((ctx) =>
+      ctx.db.query("aiUsageDayRevisions").collect(),
+    );
+    expect(new Set(rows.map((row) => row.orgId))).toEqual(
+      new Set([world.orgA]),
+    );
+    expect(rows).toHaveLength(DAY_REVISION_SHARDS);
+  });
+
+  it("spreads revision writes across shards by summary key instead of one row per day", async () => {
+    // 64 distinct summary keys on one day, as concurrent provider writes for
+    // different users and models would produce.
+    await world.t.run(async (ctx) => {
+      for (let n = 0; n < 64; n++)
+        await applySummaryDelta(ctx, null, {
+          orgId: world.orgA,
+          actorUserId: world.userA,
+          feature: "AI_SEARCH",
+          environment: "fixture",
+          operationId: `spread-${n}`,
+          requestedModel: `model-${n}`,
+          utcDay: firstFull,
+          startedAt: firstFull * DAY + n,
+          durationMs: 1,
+          status: "SUCCEEDED",
+          attemptCount: 1,
+          knownCostUsdNano: 1,
+          unknownAttemptCount: 0,
+        });
+    });
+    const rows = await world.t.run((ctx) =>
+      ctx.db.query("aiUsageDayRevisions").collect(),
+    );
+    // Every write advanced exactly one shard, and they are spread out.
+    expect(rows.reduce((sum, row) => sum + row.revision, 0)).toBe(64);
+    expect(rows.length).toBeGreaterThanOrEqual(12);
+    expect(Math.max(...rows.map((row) => row.revision))).toBeLessThanOrEqual(
+      10,
+    );
+    // The shard is a pure function of the summary key.
+    for (let n = 0; n < 50; n++) {
+      const shard = revisionShard(`["k",${n}]`);
+      expect(shard).toBe(revisionShard(`["k",${n}]`));
+      expect(shard).toBeGreaterThanOrEqual(0);
+      expect(shard).toBeLessThan(DAY_REVISION_SHARDS);
+    }
+  });
+
+  it("reports the verification time from the server transaction", async () => {
+    await seed();
+    const result = await readStagedBreakdown(source(), scope, 4, () => true);
+    if (result.kind !== "EXACT") throw new Error(result.kind);
+    expect(result.verifiedAt).toBe(Date.parse("2026-09-10T05:00:00Z"));
   });
 
   it("is refused without report permission and isolated by organization", async () => {

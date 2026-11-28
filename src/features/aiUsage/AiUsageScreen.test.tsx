@@ -3064,7 +3064,7 @@ describe("exact breakdown beyond the report cap", () => {
           continueCursor: null,
         });
       if (name(reference) === "aiUsage/reports:breakdownRevisions")
-        return ok({ revisions: revisions() });
+        return ok({ revisions: revisions(), verifiedAt: LOADED });
       return page([]);
     });
   const groupNames = () =>
@@ -3082,9 +3082,7 @@ describe("exact breakdown beyond the report cap", () => {
     window.history.replaceState(null, "", "/en/ai-usage?group=user");
     renderWithIntl(<AiUsageScreen />, { locale: "en" });
     expect(
-      await screen.findByText(
-        /Groups and totals below are exact for the full period/,
-      ),
+      await screen.findByText(/include every recorded row for the full period/),
     ).toBeVisible();
     // B, missing from the capped rows, is present and ranked first.
     expect(groupNames()).toEqual(["Operator B", "Operator A"]);
@@ -3128,7 +3126,7 @@ describe("exact breakdown beyond the report cap", () => {
         });
       if (name(reference) === "aiUsage/reports:breakdownRevisions") {
         revision += 1;
-        return ok({ revisions: [revision, revision] });
+        return ok({ revisions: [revision, revision], verifiedAt: LOADED });
       }
       return page([]);
     });
@@ -3140,13 +3138,138 @@ describe("exact breakdown beyond the report cap", () => {
       screen.getByText(/stopped at its read limit, so groups/),
     ).toBeVisible();
     expect(screen.queryByText("Operator B")).toBeNull();
-    expect(screen.queryByText(/exact for the full period/)).toBeNull();
+    expect(
+      screen.queryByText(/include every recorded row for the full period/),
+    ).toBeNull();
     serve(() => [9, 9]);
     expect(alert).toBeVisible();
     fireEvent.click(
       screen.getByRole("button", { name: "Read exact groups again" }),
     );
-    expect(await screen.findByText(/exact for the full period/)).toBeVisible();
+    expect(
+      await screen.findByText(/include every recorded row for the full period/),
+    ).toBeVisible();
+  });
+
+  /** Pages wait until `open()`; every new read starts closed. */
+  function gated() {
+    let release: (() => void) | null = null;
+    let gate = new Promise<void>((done) => (release = done));
+    state.query.mockImplementation(async (reference, args) => {
+      const call = args as { dayIndex: number };
+      if (name(reference) === "aiUsage/reports:breakdownPage") {
+        await gate;
+        return ok({
+          timezone: "Asia/Bangkok",
+          utcDay: 20361 + call.dayIndex,
+          revision: 1,
+          rows: [row("user-b", 400_000_000)],
+          continueCursor: null,
+        });
+      }
+      if (name(reference) === "aiUsage/reports:breakdownRevisions")
+        return ok({ revisions: [1, 1], verifiedAt: LOADED });
+      return page([]);
+    });
+    return {
+      open: async () => {
+        await act(async () => release?.());
+      },
+      close: () => {
+        gate = new Promise<void>((done) => (release = done));
+      },
+    };
+  }
+  const exactShown = () =>
+    screen.queryByText(/include every recorded row for the full period/);
+
+  it("states what an exact result covers and when the server verified it", async () => {
+    state.summary = ok(capped);
+    serve(() => [3, 7]);
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    expect(
+      await screen.findByText(
+        /include every recorded row for the full period, verified by the server at .*\. Confirmed US\$ and counts are exact as recorded then; calls without cost data stay unpriced, and later usage is not included\./,
+      ),
+    ).toBeVisible();
+  });
+
+  it("hides an exact result at once when the live access timezone no longer matches the report", async () => {
+    state.summary = ok(capped);
+    state.access = { ...state.access, timezone: "Asia/Bangkok" };
+    serve(() => [3, 7]);
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    await screen.findByText(/include every recorded row/);
+    const reads = state.query.mock.calls.length;
+    state.access = { ...state.access, timezone: "UTC" };
+    view.rerender(<AiUsageScreen />);
+    expect(exactShown()).toBeNull();
+    expect(screen.queryByText("Operator B")).toBeNull();
+    expect(
+      screen.getByText(/stopped at its read limit, so groups/),
+    ).toBeVisible();
+    // No read runs against a timezone the report did not answer in.
+    expect(
+      state.query.mock.calls
+        .slice(reads)
+        .filter(([reference]) =>
+          name(reference).startsWith("aiUsage/reports:breakdown"),
+        ),
+    ).toEqual([]);
+  });
+
+  it("never shows an earlier exact result when the view goes A to B to A before the new read validates", async () => {
+    state.summary = ok(capped);
+    const pages = gated();
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await pages.open();
+    expect(await screen.findByText(/include every recorded row/)).toBeVisible();
+    pages.close();
+    // B: Today, whose first page stays pending.
+    fireEvent.click(screen.getByRole("button", { name: /Report period/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Today" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(window.location.search).toBe("?period=today"));
+    expect(exactShown()).toBeNull();
+    // Back to A: the earlier exact result for A must not reappear.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove Report period" }),
+    );
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(exactShown()).toBeNull();
+    expect(
+      screen.getByText(/Reading every usage row for exact groups/),
+    ).toBeVisible();
+    // Only A's own fresh, validated read shows it again.
+    await pages.open();
+    expect(await screen.findByText(/include every recorded row/)).toBeVisible();
+  });
+
+  it("never shows an earlier exact result after the report was complete in between", async () => {
+    state.summary = ok(capped);
+    const pages = gated();
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    await pages.open();
+    await screen.findByText(/include every recorded row/);
+    pages.close();
+    state.summary = ok({ ...capped, complete: true });
+    view.rerender(<AiUsageScreen />);
+    expect(exactShown()).toBeNull();
+    state.summary = ok(capped);
+    view.rerender(<AiUsageScreen />);
+    expect(exactShown()).toBeNull();
+    expect(
+      screen.getByText(/Reading every usage row for exact groups/),
+    ).toBeVisible();
+    await pages.open();
+    expect(await screen.findByText(/include every recorded row/)).toBeVisible();
   });
 
   it("never reads again for a complete report", async () => {
@@ -3159,7 +3282,9 @@ describe("exact breakdown beyond the report cap", () => {
         name(reference).startsWith("aiUsage/reports:breakdown"),
       ),
     ).toEqual([]);
-    expect(screen.queryByText(/exact for the full period/)).toBeNull();
+    expect(
+      screen.queryByText(/include every recorded row for the full period/),
+    ).toBeNull();
   });
 
   it("shows no exact result from a read that the report scope left behind", async () => {
@@ -3179,7 +3304,7 @@ describe("exact breakdown beyond the report cap", () => {
         });
       }
       if (name(reference) === "aiUsage/reports:breakdownRevisions")
-        return ok({ revisions: [1, 1] });
+        return ok({ revisions: [1, 1], verifiedAt: LOADED });
       return page([]);
     });
     renderWithIntl(<AiUsageScreen />, { locale: "en" });
@@ -3194,7 +3319,9 @@ describe("exact breakdown beyond the report cap", () => {
       expect(state.summaryArgs.at(-1)).toMatchObject({ period: "today" }),
     );
     await act(async () => release());
-    expect(screen.queryByText(/exact for the full period/)).toBeNull();
+    expect(
+      screen.queryByText(/include every recorded row for the full period/),
+    ).toBeNull();
     expect(screen.queryByText("Operator B")).toBeNull();
   });
 });
