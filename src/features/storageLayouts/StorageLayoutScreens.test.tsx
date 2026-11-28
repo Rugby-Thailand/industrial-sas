@@ -649,6 +649,49 @@ describe("BuildingModelWorkspace", () => {
     ).toHaveLength(1);
   });
 
+  it("teaches the map controls in Layout help with the map's own control names (UX-161)", async () => {
+    renderWithIntl(
+      <BuildingModelWorkspace
+        building={building}
+        floors={floors.map((floor, index) => ({
+          ...floor,
+          storageZones: index === 0 ? [occupiedTestZone()] : [],
+        }))}
+      />,
+      { locale: "en", workspace: false },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Layout help" }));
+    const help = await screen.findByRole("dialog");
+    const items = within(within(help).getByTestId("map-controls-help"))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent ?? "");
+    expect(items).toHaveLength(5);
+    fireEvent.keyDown(help, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Every control an instruction names is a real control on this map.
+    expect(items[0]).toContain("Search storage locations");
+    expect(
+      screen.getByRole("searchbox", { name: "Search storage locations" }),
+    ).toBeInTheDocument();
+    for (const name of [
+      "Zoom in",
+      "Zoom out",
+      "Fit floor to view",
+      "Display options",
+    ]) {
+      expect(items[3]).toContain(name);
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(items[4]).toContain("Building floors");
+    expect(
+      screen.getByRole("button", { name: "Building floors" }),
+    ).toBeInTheDocument();
+    expect(items[1]).toContain("Enter or Space");
+    expect(
+      screen.getAllByRole("button", { name: /^Select location / }).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("uses one name for the Storage hub matching sidebar navigation in en and th", () => {
     for (const locale of ["en", "th"] as const) {
       const messages = messagesFor(locale);

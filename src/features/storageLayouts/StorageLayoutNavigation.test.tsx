@@ -1060,7 +1060,9 @@ describe("layout task intent", () => {
     const help = await screen.findByRole("dialog", {
       name: "Set up a storage layout",
     });
-    const items = within(help).getAllByRole("listitem");
+    const items = within(
+      within(help).getByTestId("layout-checklist"),
+    ).getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
       "Building measured and named · Done",
       "Floors match the real building · Done",
