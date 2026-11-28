@@ -1,5 +1,6 @@
 import { createElement, type ComponentProps, type ReactNode } from "react";
 import { getFunctionName } from "convex/server";
+import type { WorkspaceContextValue } from "@/components/providers/WorkspaceProvider";
 
 export function QueryGate({
   children,
@@ -8,8 +9,24 @@ export function QueryGate({
 }) {
   return children("demo-warehouse");
 }
+const workspace: WorkspaceContextValue = {
+  authenticated: true,
+  readiness: { kind: "READY_TO_QUERY" },
+  organization: undefined,
+  warehouses: [{ id: "demo-warehouse", code: "DEMO", name: "Demo warehouse" }],
+  selectedWarehouseId: "demo-warehouse",
+  selectable: true,
+  complete: true,
+  loading: false,
+  failed: false,
+  denied: false,
+  permissionsReady: true,
+  navigationPermissions: [],
+  selectWarehouse: () => {},
+};
+
 export function useWorkspace() {
-  return { navigationPermissions: [] };
+  return workspace;
 }
 export function useDraftKey() {
   return "preview-actor";
@@ -60,7 +77,10 @@ export function useQuery(
   args: { text?: string; code?: string } | "skip",
 ) {
   if (args === "skip") return undefined;
-  if (getFunctionName(reference).includes("resolveJobScanLocation"))
+  const name = getFunctionName(reference);
+  if (name === "finishedGoods/jobScanDrafts:readJobScanDraft")
+    return { ok: true, value: { enabled: false } };
+  if (name.includes("resolveJobScanLocation"))
     return {
       ok: true,
       value: { ok: false, error: { code: "LOCATION_NOT_FOUND" } },
