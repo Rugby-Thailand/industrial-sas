@@ -829,6 +829,105 @@ describe("preparation integrity", () => {
   });
 });
 
+it("rechecks revision, locks and conservation for a draft merged onto a concurrent revision (UX-019)", async () => {
+  const { world, args } = await setup();
+  await call(world, batches.commitBatch, args);
+  const [batch] = await batchRows(world);
+  // Another session repacks first: the stale writer's revision is refused.
+  const concurrent = {
+    ...args,
+    requestId: "other-session",
+    batchId: batch!._id,
+    expectedRevision: 1,
+    packages: [
+      { ...row, quantity: 60 },
+      { ...row, quantity: 40 },
+    ],
+  };
+  expect(await call(world, batches.commitBatch, concurrent)).toMatchObject({
+    ok: true,
+    value: { written: true, revision: 2 },
+  });
+  const merged = {
+    ...concurrent,
+    requestId: "merged",
+    lot: "KEPT",
+    packages: [
+      { ...row, quantity: 60, lengthMm: 1100 },
+      { ...row, quantity: 40 },
+    ],
+  };
+  expect(await call(world, batches.commitBatch, merged)).toMatchObject({
+    ok: true,
+    value: { written: false, error: { code: "STALE_REVISION" } },
+  });
+  // A merge that no longer conserves the locked batch total is refused.
+  expect(
+    await call(world, batches.commitBatch, {
+      ...merged,
+      requestId: "merged-unbalanced",
+      expectedRevision: 2,
+      packages: [
+        { ...row, quantity: 40 },
+        { ...row, quantity: 40 },
+      ],
+    }),
+  ).toMatchObject({ ok: true, value: { written: false } });
+  // Once a current unit is stored, the merged draft cannot touch any unit.
+  const current = await active(world);
+  const before = current.map(({ _id, quantity, status, retiredAt }) => ({
+    _id,
+    quantity,
+    status,
+    retiredAt,
+  }));
+  await world.t.run((ctx) =>
+    ctx.db.patch(current[0]!._id, { status: "STORED" }),
+  );
+  expect(
+    await call(world, batches.commitBatch, {
+      ...merged,
+      requestId: "merged-locked",
+      expectedRevision: 2,
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { written: false, error: { code: "BATCH_NOT_EDITABLE" } },
+  });
+  expect(
+    (await active(world)).map(({ _id, quantity, retiredAt }) => ({
+      _id,
+      quantity,
+      retiredAt,
+    })),
+  ).toEqual(
+    before.map(({ _id, quantity, retiredAt }) => ({
+      _id,
+      quantity,
+      retiredAt,
+    })),
+  );
+  // Released again, the same merged values commit on the authoritative revision.
+  await world.t.run((ctx) =>
+    ctx.db.patch(current[0]!._id, { status: "AWAITING_PLACEMENT" }),
+  );
+  expect(
+    await call(world, batches.commitBatch, {
+      ...merged,
+      requestId: "merged-current",
+      expectedRevision: 2,
+    }),
+  ).toMatchObject({ ok: true, value: { written: true, revision: 3 } });
+  const repacked = (await active(world)).filter(
+    (p) => p.preparationBatchId === batch!._id,
+  );
+  expect(repacked.reduce((sum, p) => sum + p.quantity, 0)).toBe(100);
+  expect(repacked.map((p) => [p.quantity, p.lengthMm, p.lot])).toEqual([
+    [60, 1100, "KEPT"],
+    [40, 1200, "KEPT"],
+  ]);
+});
+
 it("commits unmeasured mixed-size packages with fullness while preserving stock totals", async () => {
   const { world, args } = await setup();
   const simple = {

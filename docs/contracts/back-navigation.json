@@ -4377,7 +4377,7 @@
     {
       "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:draft",
       "policy": "presentation",
-      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. The physical review is a separately owned Dialog, and completion consumes the task.",
+      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. The physical review is a separately owned Dialog, and completion consumes the task.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -4432,6 +4432,13 @@
         {
           "shape": "and",
           "truthy": ["src/components/ui/Notice#Notice"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "src/features/finishedGoods/PackingConflictReview#PackingConflictReview"
+          ],
           "falsy": []
         },
         {
@@ -4562,6 +4569,26 @@
       "uses": ["branch"],
       "expectation": "Server-save feedback is a terminal/inline receipt; Back must not replay a successful mutation.",
       "tests": ["src/features/finishedGoods/PackingScreen.test.tsx"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:merged",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Merge feedback is an inline status after applying a changed-batch review to the local draft; nothing is written and Back must not reopen or replay the review.",
+      "tests": ["src/features/finishedGoods/PackingScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PackingScreen.test.tsx",
+          "name": "keeps unrelated draft edits, takes saved changes to other units and saves on the authoritative revision"
+        }
+      ],
       "render": [
         {
           "shape": "and",
