@@ -409,6 +409,12 @@ export const operations = queryWithOrg({
     from: v.string(),
     to: v.string(),
     cursor: v.optional(v.string()),
+    /**
+     * The timezone the export froze its dates in. Current clients send it on
+     * every page; a different organization timezone would read other rows
+     * under the same dates, so that page answers TIMEZONE_CHANGED instead.
+     */
+    expectedTimezone: v.optional(v.string()),
     ...reportScopeArgs,
     ...filters,
   },
@@ -416,6 +422,11 @@ export const operations = queryWithOrg({
   permissionCode: READ,
   target: { table: "aiUsageOperations" },
   handler: async (ctx, args) => {
+    if (
+      args.expectedTimezone !== undefined &&
+      args.expectedTimezone !== ctx.tenant.organization.settings.timezone
+    )
+      return { error: "TIMEZONE_CHANGED" as const };
     const ranged = rangeOf(ctx, args);
     if (!ranged.ok || !ranged.value.utcDays.includes(args.utcDay))
       throw new Error("DATE_RANGE_INVALID");

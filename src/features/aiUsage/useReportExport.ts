@@ -11,7 +11,7 @@ import {
   type UsageExportScope,
 } from "./usageExport";
 
-type ExportStatus = "pending" | "error" | null;
+type ExportStatus = "pending" | "error" | "timezone" | null;
 
 /** A download is valid only while the answered report that started it is live. */
 export function useReportExport(scopeKey: string | null) {
@@ -60,7 +60,12 @@ export function useReportExport(scopeKey: string | null) {
     if (result.kind !== "READY") {
       setSnapshot({
         scopeKey,
-        status: result.kind === "FAILED" ? "error" : null,
+        status:
+          result.kind !== "FAILED"
+            ? null
+            : result.reason === "TIMEZONE_CHANGED"
+              ? "timezone"
+              : "error",
       });
       return;
     }

@@ -3992,6 +3992,7 @@
     "exportingScope": "Preparing CSV · {from} – {to} ({timezone}) · {count, plural, =0 {no filters} one {# filter} other {# filters}}. Cancel export to stop.",
     "cancelExport": "Cancel export",
     "exportError": "Export failed or exceeded 3,000 operations. Try a shorter period.",
+    "exportTimezoneChanged": "The organization timezone changed during the export, so no file was downloaded. Retry the report, then export again.",
     "denied": "You need AI usage report permission to view this page.",
     "loading": "Loading AI usage…",
     "queryError": "Could not load this report. Check the dates and organization timezone, then try again.",

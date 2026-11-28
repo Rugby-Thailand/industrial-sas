@@ -16,6 +16,8 @@ Deploy the backend first, then the frontend. If the frontend rolls back, leave t
 
 Deploy the backend first, then the frontend. A frontend running before this release ignores the unknown `view` query parameter and opens the standard report. If the frontend rolls back, keep the table and both functions deployed: saved links then open the standard report until the frontend returns, and no stored view is lost. Do not drop the table as an incidental rollback; retiring views needs its own expand/migrate/contract plan and a check for remaining links.
 
+`aiUsage/reports:operations` (the CSV page reader) gains an optional `expectedTimezone`. The current client sends the timezone its export froze; a different organization timezone answers `{ error: "TIMEZONE_CHANGED" }` for that page instead of reinterpreting the dates. Older clients omit it and keep their existing behavior.
+
 ## Home quick menus
 
 Deploy the preference table, the employee unread-event index and the four Home functions on Convex before promoting the frontend. Verify the index is ready, then launch the installed app at `/th/dashboard`, save a different pin order and check it after reload. Mark an employee notification read in another tab and verify the matching tile and inbox count update together.

@@ -361,6 +361,34 @@ describe("AI usage ledger through authorized actions", () => {
     });
     expect(attempts.ok && attempts.value).toEqual([]);
   });
+  it("answers an export page only in the timezone its dates were frozen in", async () => {
+    vi.setSystemTime(new Date("2026-10-02T01:00:00Z"));
+    const timezone = await world.t.run(
+      async (ctx) =>
+        (await ctx.db.get("organizations", world.orgA))!.settings.timezone,
+    );
+    const range = await auth().query(api.aiUsage.reports.summary, {
+      from: "2026-10-01",
+      to: "2026-10-01",
+    });
+    if (!range.ok || "error" in range.value) throw new Error("REPORT");
+    const page = {
+      utcDay: range.value.range.utcDays[0]!,
+      from: "2026-10-01",
+      to: "2026-10-01",
+    };
+    // Old clients omit the timezone; current clients send the frozen one.
+    for (const args of [page, { ...page, expectedTimezone: timezone }])
+      expect(
+        await auth().query(api.aiUsage.reports.operations, args),
+      ).toMatchObject({ ok: true, value: { page: [] } });
+    expect(
+      await auth().query(api.aiUsage.reports.operations, {
+        ...page,
+        expectedTimezone: "UTC",
+      }),
+    ).toMatchObject({ ok: true, value: { error: "TIMEZONE_CHANGED" } });
+  });
   it("does not give reports or FX configuration to warehouse managers", async () => {
     const other = await createConvexTenantWorld(modules);
     await seedConvexAuthorization(other, { roleA: "WAREHOUSE_MANAGER" });

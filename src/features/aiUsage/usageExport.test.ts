@@ -146,12 +146,14 @@ describe("usage CSV export", () => {
         utcDay: 20362,
         from: "2026-10-01",
         to: "2026-10-02",
+        expectedTimezone: "Asia/Bangkok",
         feature: "JOB_TICKET_SCAN",
       },
       {
         utcDay: 20362,
         from: "2026-10-01",
         to: "2026-10-02",
+        expectedTimezone: "Asia/Bangkok",
         feature: "JOB_TICKET_SCAN",
         cursor: "cursor-1",
       },
@@ -159,6 +161,7 @@ describe("usage CSV export", () => {
         utcDay: 20363,
         from: "2026-10-01",
         to: "2026-10-02",
+        expectedTimezone: "Asia/Bangkok",
         feature: "JOB_TICKET_SCAN",
       },
     ]);
@@ -320,6 +323,26 @@ describe("usage CSV export", () => {
       expect(calls.map((c) => c.kind)).toEqual(["operations", "attempts"]);
     },
   );
+
+  it("reads every page in the frozen timezone and stops with no file when it changed", async () => {
+    const scope = usageExportScope(reportOf("A", [20362, 20363]), {}, null);
+    const { source, calls } = scripted(
+      [
+        async () => pageOf([op("a1", "A")], "cursor-1"),
+        // The organization moved to another timezone mid-export.
+        async () => ({ ok: true, value: { error: "TIMEZONE_CHANGED" } }),
+      ],
+      [async () => ({ ok: true, value: [attemptOf(1)] })],
+    );
+    const result = await exportUsage(source, scope, () => true);
+    expect(result).toEqual({ kind: "FAILED", reason: "TIMEZONE_CHANGED" });
+    const pages = calls.filter((call) => call.kind === "operations");
+    expect(pages).toHaveLength(2);
+    for (const page of pages)
+      expect(page.args).toMatchObject({ expectedTimezone: "Asia/Bangkok" });
+    // Nothing after the conflicting page is read.
+    expect(calls.at(-1)?.kind).toBe("operations");
+  });
 
   it("stops between an operation page and its attempts", async () => {
     let current = true;
