@@ -349,7 +349,21 @@ test("Home and its Customize sheet pass axe in light and dark themes", async ({
     .getByRole("button", { name: english.Home.cancel, exact: true })
     .click();
   await expect(editor(page)).toHaveCount(0);
-  await page.getByTestId("theme-toggle").click();
+  // On a phone the theme lives in the drawer's Account & preferences.
+  const headerTheme = page.getByRole("banner").getByTestId("theme-toggle");
+  if (await headerTheme.isVisible()) await headerTheme.click();
+  else {
+    await page
+      .getByRole("button", { name: english.Navigation.openMenu, exact: true })
+      .click();
+    const drawer = page.getByRole("dialog", {
+      name: english.Navigation.primary,
+      exact: true,
+    });
+    await drawer.getByTestId("theme-toggle").click();
+    await page.goBack();
+    await expect(drawer).toHaveCount(0);
+  }
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   expect(await violations()).toEqual([]);
   await customize(page);
@@ -535,4 +549,57 @@ test("an unconfirmed menu pin hands off to Home's receipt check through the menu
   await expect(page).toHaveURL(home);
   await page.goBack();
   await expect(page).toHaveURL(origin);
+});
+
+test("the phone drawer holds account preferences: theme persists, Back returns focus, language keeps the exact URL", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(homeWithQuery);
+  await ready(page);
+  const header = page.getByRole("banner");
+  await expect(header.getByTestId("theme-toggle")).toBeHidden();
+  await expect(
+    header.getByRole("button", { name: /Switch language to/ }),
+  ).toBeVisible();
+
+  const opener = page.getByRole("button", {
+    name: english.Navigation.openMenu,
+    exact: true,
+  });
+  const drawer = page.getByRole("dialog", {
+    name: english.Navigation.primary,
+    exact: true,
+  });
+  await opener.click();
+  const preferences = drawer
+    .getByRole("region", {
+      name: english.Navigation.accountPreferences,
+      exact: true,
+    })
+    .getByRole("group", { name: english.Navigation.preferences, exact: true });
+  const theme = preferences.getByRole("button", {
+    name: english.Navigation.darkTheme,
+    exact: true,
+  });
+  await theme.focus();
+  await page.keyboard.press("Enter");
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.goBack();
+  await expect(drawer).toHaveCount(0);
+  await expect(page).toHaveURL(homeWithQuery);
+  await expect(opener).toBeFocused();
+
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("html")).toHaveClass(/dark/);
+
+  await opener.click();
+  await preferences.getByRole("button", { name: /Switch language to/ }).click();
+  await expect(page).toHaveURL(homeWithQuery.replace("/en/", "/th/"));
+  await expect(drawer).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: thai.Home.title, level: 1 }),
+  ).toBeVisible();
 });

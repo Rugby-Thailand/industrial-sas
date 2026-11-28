@@ -19,7 +19,16 @@ const LANGUAGE_NAMES: Readonly<Record<AppLocale, string>> = {
  * that language's own name (marked with its `lang`) after a hidden
  * "switch language to" in the current one.
  */
-export function LocaleSwitcher() {
+export function LocaleSwitcher({
+  handoff,
+}: {
+  /**
+   * Inside a foreground (the phone drawer): consume its history entry first,
+   * then call `go`. The href is read afterwards, so it never carries the
+   * foreground's own query entry into the other language.
+   */
+  readonly handoff?: (go: () => void) => void;
+} = {}) {
   const t = useTranslations("Locale");
   const locale = useLocale() as AppLocale;
   const next = LOCALES.find((candidate) => candidate !== locale) ?? locale;
@@ -45,8 +54,10 @@ export function LocaleSwitcher() {
     const originPathname = pathname;
     const originWindowPathname = window.location.pathname;
     const href = `${pathname}${window.location.search}${window.location.hash}`;
+    // A handoff's owner outlives this button (the drawer unmounts it while
+    // its entry is consumed); the owner checks its own validity first.
     const isValid = () =>
-      mounted.current &&
+      (handoff !== undefined || mounted.current) &&
       latest.current.locale === originLocale &&
       latest.current.pathname === originPathname &&
       window.location.pathname === originWindowPathname;
@@ -60,13 +71,14 @@ export function LocaleSwitcher() {
       { isValid },
     );
   };
+  const press = () => (handoff === undefined ? choose() : handoff(choose));
 
   return (
     <Button
       type="button"
       variant="ghost"
       pending={isPending}
-      onClick={choose}
+      onClick={press}
       data-testid="locale-select"
       className="shrink-0 px-2 font-medium text-muted hover:text-text sm:px-3"
     >

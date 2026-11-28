@@ -12925,8 +12925,11 @@
     {
       "id": "src/components/shell/LocaleSwitcher.tsx#choose:$navigate:replace:$dynamic",
       "intent": "dispatch",
-      "expectation": "Explicit locale replacement preserves current query/hash intent and is gated by dirty/pending consent without creating a new task predecessor.",
-      "tests": ["src/components/shell/LocaleSwitcher.test.tsx"],
+      "expectation": "Explicit locale replacement preserves current query/hash intent and is gated by dirty/pending consent without creating a new task predecessor. From the phone drawer's Account & preferences, the shell's handoff first consumes the drawer entry; the href is read afterwards, so the drawer's own entry is never carried into the other language.",
+      "tests": [
+        "src/components/shell/DesktopShell.navigation.test.tsx",
+        "src/components/shell/LocaleSwitcher.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/components/shell/LocaleSwitcher.test.tsx",
@@ -12935,6 +12938,10 @@
         {
           "file": "src/components/shell/LocaleSwitcher.test.tsx",
           "name": "asks before a language switch discards unsaved work"
+        },
+        {
+          "file": "src/components/shell/DesktopShell.navigation.test.tsx",
+          "name": "phone drawer language switch consumes the drawer before replacing the exact origin in the other language"
         }
       ]
     },

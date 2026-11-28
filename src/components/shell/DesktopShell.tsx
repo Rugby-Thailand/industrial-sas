@@ -113,8 +113,13 @@ export function DesktopShell({
                       <HeaderBrand />
                       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
                         <HeaderSearchTrigger />
+                        {/* The language shortcut fits at every width; on a
+                            phone the theme lives with the account in the
+                            drawer's Account & preferences. */}
                         <LocaleSwitcher />
-                        <ThemeToggle />
+                        <div className="hidden md:contents">
+                          <ThemeToggle />
+                        </div>
                       </div>
                     </div>
                     <ConnectionNotice focusFallbackId={MAIN_ID} />
@@ -307,13 +312,40 @@ function AppSidebar({
     },
     [router, setOpenMobile],
   );
+  // The drawer has no Radix trigger, so its close would drop focus to the
+  // page body. Unless a Search handoff owns focus, return it to the header's
+  // menu button, the control that opened the drawer.
+  const { onDrawerCloseAutoFocus } = searchHandoff;
+  const closeDrawerFocus = useCallback(
+    (event: Event) => {
+      if (onDrawerCloseAutoFocus(event)) return;
+      const opener = menuOpener.current;
+      if (!opener?.isConnected) return;
+      event.preventDefault();
+      opener.focus();
+    },
+    [onDrawerCloseAutoFocus, menuOpener],
+  );
+  // A language switch from the drawer: consume the drawer entry first, then
+  // replace the restored origin (with its own query and hash) in the other
+  // language. LocaleSwitcher applies the unsaved-work guard itself.
+  const switchFromDrawer = useCallback(
+    (go: () => void) => {
+      drawer.current?.complete(() => {
+        if (!mounted.current) return;
+        setOpenMobile(false);
+        go();
+      });
+    },
+    [setOpenMobile],
+  );
   return (
     <Sidebar
       collapsible="icon"
       {...(!isMobile
         ? { role: "complementary", "aria-label": t("primary") }
         : {
-            onMobileCloseAutoFocus: searchHandoff.onDrawerCloseAutoFocus,
+            onMobileCloseAutoFocus: closeDrawerFocus,
             mobileCompletionRef: drawer,
           })}
       className="absolute h-full border-border"
@@ -351,7 +383,19 @@ function AppSidebar({
         collapsed={collapsed}
         {...(isMobile ? { onNavigate: navigateFromDrawer } : {})}
       />
-      <SidebarAccount collapsed={collapsed} />
+      <SidebarAccount
+        collapsed={collapsed}
+        {...(isMobile
+          ? {
+              preferences: (
+                <>
+                  <LocaleSwitcher handoff={switchFromDrawer} />
+                  <ThemeToggle />
+                </>
+              ),
+            }
+          : {})}
+      />
     </Sidebar>
   );
 }

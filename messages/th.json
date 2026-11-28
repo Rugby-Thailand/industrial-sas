@@ -147,7 +147,9 @@
     "pinFailed": "อัปเดตหน้าแรกสำหรับ {label} ไม่สำเร็จ ลองอีกครั้ง",
     "pinChanged": "เมนูด่วนหน้าแรกถูกเปลี่ยนจากที่อื่น ลอง {label} อีกครั้ง",
     "pinRecovery": "ต้องตรวจสอบการเปลี่ยนเมนูด่วนครั้งก่อนให้เสร็จก่อน",
-    "pinRecoveryAction": "เปิดหน้าแรก"
+    "pinRecoveryAction": "เปิดหน้าแรก",
+    "accountPreferences": "บัญชีและการตั้งค่า",
+    "preferences": "ภาษาและธีม"
   },
   "Access": {
     "organizationChoose": "เลือกองค์กร",

@@ -168,9 +168,6 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
     selectWarehouse: vi.fn(),
   }),
 }));
-vi.mock("@/components/shell/AccountButton", () => ({
-  SidebarAccount: () => null,
-}));
 vi.mock("@/components/shell/HrLandingRedirect", () => ({
   HrLandingRedirect: () => null,
 }));
@@ -791,6 +788,100 @@ it.each(["en", "th"] as const)(
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   },
 );
+
+it("phone drawer language switch consumes the drawer before replacing the exact origin in the other language", async () => {
+  renderWithIntl(
+    <DesktopShell>
+      <Destination />
+    </DesktopShell>,
+    { locale: "en" },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+  const drawer = await screen.findByRole("dialog", {
+    name: "Primary navigation",
+  });
+  const home = within(drawer).getByRole("region", {
+    name: "Account & preferences",
+  });
+  const preferences = within(home).getByRole("group", {
+    name: "Language & theme",
+  });
+  expect(
+    within(preferences).getByRole("button", { name: "Dark theme" }),
+  ).toBeVisible();
+  fireEvent.click(
+    within(preferences).getByRole("button", {
+      name: "Switch language to ไทย",
+    }),
+  );
+  await waitFor(() =>
+    expect(route.replace).toHaveBeenCalledExactlyOnceWith(
+      "/finished-goods/scan?location=wh-1#scanner",
+      { locale: "th" },
+    ),
+  );
+  expect(
+    screen.queryByRole("dialog", { name: "Primary navigation" }),
+  ).not.toBeInTheDocument();
+  expect(
+    window.location.pathname + window.location.search + window.location.hash,
+  ).toBe("/en/finished-goods/scan?location=wh-1#scanner");
+});
+
+it("closing the phone drawer by native Back or Escape returns focus to the menu button", async () => {
+  renderWithIntl(
+    <DesktopShell>
+      <Destination />
+    </DesktopShell>,
+    { locale: "en" },
+  );
+  const opener = screen.getByRole("button", { name: "Open menu" });
+  fireEvent.click(opener);
+  let drawer = await screen.findByRole("dialog", {
+    name: "Primary navigation",
+  });
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Primary navigation" }),
+    ).not.toBeInTheDocument(),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveFocus(),
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+  drawer = await screen.findByRole("dialog", { name: "Primary navigation" });
+  fireEvent.keyDown(drawer, { key: "Escape" });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Primary navigation" }),
+    ).not.toBeInTheDocument(),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Open menu" })).toHaveFocus(),
+  );
+});
+
+it("desktop keeps language and theme in the header, not the sidebar footer", () => {
+  route.mobile = false;
+  renderWithIntl(
+    <DesktopShell>
+      <Destination />
+    </DesktopShell>,
+    { locale: "en" },
+  );
+  expect(
+    screen.queryByRole("group", { name: "Language & theme" }),
+  ).not.toBeInTheDocument();
+  const header = screen.getByRole("banner");
+  expect(
+    within(header).getByRole("button", { name: "Switch language to ไทย" }),
+  ).toBeVisible();
+  expect(
+    within(header).getByRole("button", { name: "Dark theme" }),
+  ).toBeVisible();
+});
 
 it("remounting the mobile shell after navigation does not revive the consumed drawer on Back", async () => {
   const view = renderWithIntl(

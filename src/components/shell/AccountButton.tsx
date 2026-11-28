@@ -1,7 +1,14 @@
 "use client";
 
 import { UserButton, useUser } from "@clerk/nextjs";
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useTranslations } from "next-intl";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,16 +17,26 @@ import { resolveClerkPublishableKey } from "@/lib/clerkConfiguration";
 import { cn } from "@/lib/utils";
 
 /**
- * The sidebar footer: one row with the name of the person signed in that
- * opens their account menu. The organization belongs to the header, so it is
- * not repeated here. Nothing renders without a configured identity provider.
+ * The sidebar footer, the one home for account and preferences: a row with
+ * the name of the person signed in that opens their account menu and, where
+ * the header has no room for them (the phone drawer), the language and theme
+ * controls. The organization belongs to the header, so it is not repeated.
+ * The account row needs a configured identity provider.
  */
-export function SidebarAccount({ collapsed }: { readonly collapsed: boolean }) {
+export function SidebarAccount({
+  collapsed,
+  preferences,
+}: {
+  readonly collapsed: boolean;
+  readonly preferences?: ReactNode;
+}) {
+  const t = useTranslations("Navigation");
   const environment = useAppEnvironment();
   const publishableKey = resolveClerkPublishableKey(
     process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
   );
-  if (!environment.identityConfigured || !publishableKey) return null;
+  const account = environment.identityConfigured && !!publishableKey;
+  if (!account && preferences === undefined) return null;
   return (
     <SidebarFooter
       className={cn(
@@ -27,7 +44,25 @@ export function SidebarAccount({ collapsed }: { readonly collapsed: boolean }) {
         collapsed && "mx-2 p-0 py-2",
       )}
     >
-      <SignedInAccount collapsed={collapsed} />
+      <section
+        aria-label={t("accountPreferences")}
+        className="flex flex-col gap-1"
+        data-testid="sidebar-account-preferences"
+      >
+        {account ? <SignedInAccount collapsed={collapsed} /> : null}
+        {preferences === undefined ? null : (
+          <div
+            role="group"
+            aria-label={t("preferences")}
+            className="flex min-h-touch items-center gap-2 ps-3"
+          >
+            <span aria-hidden="true" className="flex-1 text-sm text-muted">
+              {t("preferences")}
+            </span>
+            {preferences}
+          </div>
+        )}
+      </section>
     </SidebarFooter>
   );
 }
