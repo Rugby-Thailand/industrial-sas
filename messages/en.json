@@ -3905,7 +3905,10 @@
       "reviewEmptyHint": "Requests you may decide appear here when they are submitted.",
       "filterLabel": "Show",
       "filterAll": "All",
-      "pageHidden": "Nothing on this page to show. Continue to the next page."
+      "pageHidden": "Nothing on this page to show. Continue to the next page.",
+      "mineUnlinked": "No personal notifications",
+      "mineUnlinkedHint": "Your account is not linked to an employee record. Requests waiting for your review are under To review.",
+      "lastPageHidden": "Nothing more to show on this page. Earlier pages may still have notices."
     },
     "frozen": {
       "title": "Closed periods",
@@ -4432,7 +4435,9 @@
       "listLabel": "Waiting for approval",
       "empty": "Nothing waiting for your decision",
       "emptyHint": "New requests and open days in your scope appear here.",
-      "pagination": "Approvals pages"
+      "pagination": "Approvals pages",
+      "openDays": "{count, plural, one {# open day} other {# open days}}",
+      "employeeDays": "{name}'s open days"
     }
   },
   "Search": {

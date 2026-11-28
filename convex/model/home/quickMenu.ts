@@ -417,3 +417,19 @@ export function badgeCount(
     return summary.counts.LEAVE_SUBMITTED + summary.counts.CORRECTION_SUBMITTED;
   return summary.counts[badge];
 }
+
+/**
+ * A badged tile's link. The aggregate (Notifications) badge made only of
+ * reviewer work opens To review, where that work is listed.
+ */
+export function badgeHref(
+  href: string,
+  badge: QuickMenuBadge | undefined,
+  summary: Pick<HrUnreadSummary, "total" | "reviewTotal">,
+): string {
+  return badge === "AGGREGATE" &&
+    summary.total === 0 &&
+    (summary.reviewTotal ?? 0) > 0
+    ? `${href}?view=review`
+    : href;
+}

@@ -228,6 +228,39 @@ describe("Dashboard quick menus", () => {
     expect(mocks.openMenus).toHaveBeenCalledOnce();
   });
 
+  it("opens To review from a Notifications badge made only of reviewer work", () => {
+    startAtHome();
+    const summary = (total: number, reviewTotal: number, linked: boolean) => ({
+      status: "success",
+      data: {
+        ok: true,
+        value: {
+          clerkScope,
+          linked,
+          counts: { ...ZERO_UNREAD_COUNTS, LEAVE_SUBMITTED: reviewTotal },
+          total,
+          reviewTotal,
+        },
+      },
+    });
+    // An unlinked supervisor: no own notices, one request to review.
+    mocks.unread = summary(0, 1, false);
+    const view = renderHome();
+    expect(
+      screen.getByRole("link", {
+        name: "Notifications, 1 unread notification",
+      }),
+    ).toHaveAttribute("href", "/hr/notifications?view=review");
+    // Own notices too: the tile opens the default view.
+    mocks.unread = summary(2, 1, true);
+    view.rerender(ui());
+    expect(
+      screen.getByRole("link", {
+        name: "Notifications, 3 unread notifications",
+      }),
+    ).toHaveAttribute("href", "/hr/notifications");
+  });
+
   it("leads with the first pinned shortcut in flat rows and keeps counts as text", () => {
     startAtHome();
     renderHome();

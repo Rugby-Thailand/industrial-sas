@@ -27,6 +27,7 @@ import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import { api } from "../../../convex/_generated/api";
 import {
   badgeCount,
+  badgeHref,
   QUICK_MENU_CATALOG_VERSION,
   MAX_READ_RETRY_ATTEMPT,
   unreadBadgeText,
@@ -620,6 +621,12 @@ export function DashboardLiveContent() {
               : 0
           }
           label={(key) => labels(quickMenuTile(key).labelKey)}
+          href={(key) => {
+            const tile = quickMenuTile(key);
+            return unreadSummary
+              ? badgeHref(tile.href, tile.badge, unreadSummary)
+              : tile.href;
+          }}
         />
         {command && !open ? (
           // A save from this or another surface (a direct menu pin) is
@@ -711,6 +718,7 @@ function QuickMenuOverview({
   pinned,
   count,
   label,
+  href: hrefOf,
 }: {
   readonly denied: boolean;
   readonly readFailed: boolean;
@@ -719,6 +727,7 @@ function QuickMenuOverview({
   readonly pinned: readonly MenuKey[];
   readonly count: (key: MenuKey) => number;
   readonly label: (key: MenuKey) => string;
+  readonly href: (key: MenuKey) => string;
 }) {
   const t = useTranslations("Home");
   if (denied) return <Notice title={t("denied")} />;
@@ -759,7 +768,8 @@ function QuickMenuOverview({
   return (
     <ul className={SHORTCUT_GRID}>
       {pinned.map((key, index) => {
-        const { href, Icon } = quickMenuTile(key);
+        const { Icon } = quickMenuTile(key);
+        const href = hrefOf(key);
         const title = label(key);
         const unread = count(key);
         const pill = unreadBadgeText(unread);
