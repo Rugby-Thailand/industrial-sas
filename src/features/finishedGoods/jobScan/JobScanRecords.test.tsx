@@ -1541,7 +1541,9 @@ it("binds an archive's durable request to its exact reason without storing the r
   await user.click(first.getByRole("button", { name: "Cancel" }));
   await archive("Another reason");
   await waitFor(() => expect(mocks.archiveScans).toHaveBeenCalledTimes(2));
-  const [a, b] = mocks.archiveScans.mock.calls.map(([args]) => args) as {
+  const [a, b] = mocks.archiveScans.mock.calls.map(
+    ([args]) => args,
+  ) as unknown as {
     requestId: string;
     reason: string;
   }[];
