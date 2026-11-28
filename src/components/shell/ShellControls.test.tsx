@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +12,7 @@ const state = vi.hoisted(() => ({
   theme: "light",
   setTheme: vi.fn(),
   workspace: {} as Record<string, unknown>,
+  pathname: "/finished-goods",
 }));
 
 vi.mock("next-themes", () => ({
@@ -19,7 +21,17 @@ vi.mock("next-themes", () => ({
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => state.workspace,
 }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => state.pathname,
+  Link: ({
+    prefetch: _prefetch,
+    onNavigate: _onNavigate,
+    ...props
+  }: ComponentProps<"a"> & { prefetch?: boolean; onNavigate?: unknown }) => (
+    <a {...props} />
+  ),
+}));
 
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -40,6 +52,7 @@ const ready = (overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  state.pathname = "/finished-goods";
   state.theme = "light";
   state.setTheme.mockReset();
   state.workspace = ready();
@@ -83,13 +96,38 @@ describe("WorkspaceContextBar in the sidebar", () => {
       { locale: "en" },
     );
 
-  it("offers warehouse switching on every page", () => {
+  it("offers warehouse switching on a Warehouse hub", () => {
     render();
     expect(screen.getByTestId("warehouse-select")).toHaveTextContent("TG-OPT");
     expect(
       screen.getByRole("combobox", { name: "Current warehouse" }),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["/finished-goods/pallets/p-1/move", "/finished-goods", "Finished goods"],
+    ["/master-data/customers/c-1", "/master-data/customers", "Customers"],
+  ])(
+    "keeps the warehouse read-only on task %s and links to its hub",
+    async (pathname, hub, hubLabel) => {
+      state.pathname = pathname;
+      const view = render();
+      expect(screen.queryByRole("combobox")).toBeNull();
+      expect(screen.getByTestId("sidebar-warehouse-current")).toHaveTextContent(
+        "TG-OPT · Top Gold Optimized Warehouse",
+      );
+      expect(
+        screen.getByRole("link", { name: `Change it in ${hubLabel}` }),
+      ).toHaveAttribute("href", hub);
+      view.unmount();
+      // The collapsed rail only expands to that read-only line.
+      render({ collapsed: true });
+      expect(screen.queryByRole("combobox")).toBeNull();
+      fireEvent.click(screen.getByTestId("sidebar-warehouse-rail"));
+      expect(screen.getByTestId("sidebar-state")).toHaveTextContent("expanded");
+      expect(state.workspace.selectWarehouse).not.toHaveBeenCalled();
+    },
+  );
 
   it("names the selector apart from the Warehouse module heading, in Thai too", () => {
     renderWithIntl(
@@ -167,6 +205,11 @@ describe("WorkspaceContextBar in the sidebar", () => {
         /No organization context|ไม่มีบริบทองค์กร/,
       );
       expect(screen.queryByTestId("warehouse-select")).toBeNull();
+      // The scoped way on: Home lists only what this member may open.
+      expect(screen.getByTestId("sidebar-warehouse-recovery")).toHaveAttribute(
+        "href",
+        "/dashboard",
+      );
     },
   );
 
@@ -184,6 +227,7 @@ describe("WorkspaceContextBar in the sidebar", () => {
   it("asks before a warehouse switch discards unsaved work", async () => {
     vi.spyOn(window.history, "back").mockImplementation(() => {});
     const committed = vi.fn();
+    // Mirrors the provider's store, which guards every warehouse choice.
     const workspace = ready({
       selectWarehouse: vi.fn((id: string) =>
         guardedNavigate(() => committed(id)),

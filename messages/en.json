@@ -172,7 +172,9 @@
     "loading": "Loading warehouses…",
     "warehouseName": "Warehouse name",
     "create": "Create",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "switchAtHub": "Change it in {hub}",
+    "noWarehousesAction": "Open Home"
   },
   "Setup": {
     "configuredTitle": "Setup configured",

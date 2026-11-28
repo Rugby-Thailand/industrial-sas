@@ -43,6 +43,7 @@ vi.mock("@/i18n/navigation", () => ({
     back: () => window.history.back(),
   }),
   Link: (props: ComponentProps<"a">) => <a {...props} />,
+  usePathname: () => window.location.pathname.replace(/^\/(en|th)(?=\/|$)/, ""),
 }));
 let release: () => void;
 let finish: (() => void) | undefined;
@@ -58,7 +59,7 @@ beforeEach(() => {
   window.history.pushState(
     {},
     "",
-    "/th/master-data/storage-layouts/building?floor=2#map",
+    "/th/master-data/storage-layouts?view=map#list",
   );
 });
 afterEach(() => {
@@ -163,7 +164,7 @@ function external(value: string) {
 }
 
 describe("warehouse context departure ownership", () => {
-  it("switches from a detail page in place without adding a Back entry", async () => {
+  it("switches from a Warehouse hub in place without adding a Back entry", async () => {
     renderCaller();
     const href = window.location.href;
     const length = window.history.length;
@@ -179,6 +180,25 @@ describe("warehouse context departure ownership", () => {
           window.location.hash,
       ).toBe("/th/finished-goods?search=box#list"),
     );
+  });
+  it("keeps a record page's warehouse read-only and links to its hub", async () => {
+    window.history.pushState(
+      {},
+      "",
+      "/th/master-data/storage-layouts/building?floor=2#map",
+    );
+    renderCaller();
+    expect(
+      screen.queryByRole("combobox", { name: "Current warehouse" }),
+    ).toBeNull();
+    expect(screen.getByTestId("sidebar-warehouse-current")).toHaveTextContent(
+      "A · Warehouse A",
+    );
+    expect(screen.getByTestId("sidebar-warehouse-hub")).toHaveAttribute(
+      "href",
+      "/master-data/storage-layouts",
+    );
+    expect(screen.getByLabelText("Observed warehouse")).toHaveTextContent("a");
   });
   it("keeps the floor draft and persisted context until a local warehouse switch is approved", async () => {
     renderCaller();
@@ -202,7 +222,7 @@ describe("warehouse context departure ownership", () => {
     expect(screen.getByRole("textbox")).toHaveValue("");
     expect(
       window.location.pathname + window.location.search + window.location.hash,
-    ).toBe("/th/master-data/storage-layouts/building?floor=2#map");
+    ).toBe("/th/master-data/storage-layouts?view=map#list");
   });
   it("guards a warehouse write outside the shell and consumes its buffer before the next Back", async () => {
     renderCaller();

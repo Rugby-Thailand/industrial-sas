@@ -308,16 +308,12 @@ describe("sidebar hierarchy", () => {
   it.each([
     [false, "/finished-goods"],
     [false, "/finished-goods/scan"],
-    [false, "/finished-goods/products/product-1"],
-    [false, "/master-data/storage-layouts/building-1"],
     [false, "/setup"],
     [true, "/finished-goods"],
     [true, "/finished-goods/scan"],
-    [true, "/finished-goods/products/product-1"],
-    [true, "/master-data/storage-layouts/building-1"],
     [true, "/setup"],
   ])(
-    "can choose a warehouse without leaving the page (mobile=%s, route=%s)",
+    "can choose a warehouse on a Warehouse hub without leaving the page (mobile=%s, route=%s)",
     async (mobile, pathname) => {
       state.mobile = mobile;
       state.pathname = pathname;
@@ -337,6 +333,44 @@ describe("sidebar hierarchy", () => {
       expect(state.push).not.toHaveBeenCalled();
       expect(state.replace).not.toHaveBeenCalled();
       expect(state.pathname).toBe(pathname);
+    },
+  );
+
+  it.each([
+    [false, "/finished-goods/products/product-1", "/finished-goods"],
+    [
+      false,
+      "/master-data/storage-layouts/building-1",
+      "/master-data/storage-layouts",
+    ],
+    [true, "/finished-goods/products/product-1", "/finished-goods"],
+    [
+      true,
+      "/master-data/storage-layouts/building-1",
+      "/master-data/storage-layouts",
+    ],
+  ])(
+    "keeps a record page's warehouse read-only and links to its hub (mobile=%s, route=%s)",
+    async (mobile, pathname, hub) => {
+      state.mobile = mobile;
+      state.pathname = pathname;
+      const header = renderShell();
+      if (mobile) await openDrawer(header);
+      expect(
+        screen.queryByRole("combobox", { name: "Current warehouse" }),
+      ).toBeNull();
+      expect(screen.getByTestId("sidebar-warehouse-current")).toHaveTextContent(
+        "WH-1",
+      );
+      expect(screen.getByTestId("sidebar-warehouse-hub")).toHaveAttribute(
+        "href",
+        expect.stringContaining(hub),
+      );
+      // The header still names the scope with the drawer closed.
+      expect(within(header).getByTestId("header-warehouse")).toHaveTextContent(
+        "WH-1",
+      );
+      expect(state.selectWarehouse).not.toHaveBeenCalled();
     },
   );
 

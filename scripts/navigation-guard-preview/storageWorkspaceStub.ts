@@ -1,3 +1,4 @@
+import { useSearchParams } from "next/navigation";
 import { createContext, useContext } from "react";
 import type { WorkspaceContextValue } from "@/components/providers/WorkspaceProvider";
 
@@ -31,6 +32,20 @@ const catalogueWorkspace: WorkspaceContextValue = {
 
 export const CatalogueWorkspaceContext = createContext(false);
 
+/** `?fixture-scope=warehouse`: an organization with two open warehouses. */
+const scopedWorkspace: WorkspaceContextValue = {
+  ...workspace,
+  organization: { id: "fixture-org", name: "Navigation fixture" },
+  warehouses: [
+    { id: "fixture-warehouse", code: "WH-01", name: "Main fixture warehouse" },
+    { id: "fixture-overflow", code: "WH-02", name: "Overflow" },
+  ],
+  selectedWarehouseId: "fixture-warehouse",
+  selectable: true,
+};
+
 export function useWorkspace() {
-  return useContext(CatalogueWorkspaceContext) ? catalogueWorkspace : workspace;
+  const catalogue = useContext(CatalogueWorkspaceContext);
+  const scoped = useSearchParams().get("fixture-scope") === "warehouse";
+  return catalogue ? catalogueWorkspace : scoped ? scopedWorkspace : workspace;
 }

@@ -6,6 +6,8 @@ import { useId } from "react";
 import { flushSync } from "react-dom";
 
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { SidebarNavigationLink } from "@/components/shell/SidebarNavigationLink";
+import { useWarehouseScopeSwitch } from "@/components/shell/warehouseScope";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { SelectControl } from "@/components/ui/SelectControl";
 import {
@@ -14,6 +16,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { ROUTES, STATIC_DESTINATIONS } from "@/lib/navigation";
 import {
   warehouseLabel,
   type WarehouseOption,
@@ -83,13 +86,20 @@ export function HeaderWarehouse() {
  * The warehouse this session works in, under its visible label ("Current
  * warehouse", distinct from the Warehouse module heading) in the sidebar
  * header. Non-HR pages offer it when storage access is available;
- * HR pages choose their own workplace and omit storage context. The collapsed
- * rail opens the warehouse selector directly when choices are available.
+ * HR pages choose their own workplace and omit storage context.
+ *
+ * The warehouse changes only on a Warehouse hub, behind the unsaved-work
+ * guard (see useWarehouseScopeSwitch). A task or record page shows it
+ * read-only with a link to the hub that changes it; there the collapsed rail
+ * only expands the sidebar to that read-only line. `onNavigate` is the
+ * phone drawer's link handoff.
  */
 export function WorkspaceContextBar({
   collapsed = false,
+  onNavigate,
 }: {
   readonly collapsed?: boolean;
+  readonly onNavigate?: ((href: string) => void) | undefined;
 }) {
   const t = useTranslations("Workspace");
   const app = useTranslations("App");
@@ -107,6 +117,23 @@ export function WorkspaceContextBar({
     workspace.selectable && workspace.organization !== undefined;
   const selected = useSelectedWarehouse();
   const selectedLabel = selected ? warehouseLabel(selected) : undefined;
+  const scope = useWarehouseScopeSwitch();
+  const hubLabelKey =
+    scope.hub === ROUTES.dashboard
+      ? "home"
+      : STATIC_DESTINATIONS.find((entry) => entry.href === scope.hub)?.labelKey;
+  const link = (href: string, text: string, testId: string) => (
+    <SidebarNavigationLink
+      href={href}
+      className="font-medium text-link underline-offset-2 focus-ring hover:underline"
+      data-testid={testId}
+      {...(onNavigate === undefined
+        ? {}
+        : { navigate: () => onNavigate(href) })}
+    >
+      {text}
+    </SidebarNavigationLink>
+  );
   const options = workspace.warehouses.map((warehouse) => ({
     value: warehouse.id,
     label: warehouseLabel(warehouse),
@@ -120,16 +147,14 @@ export function WorkspaceContextBar({
       selectedLabel === undefined
         ? fieldLabel
         : `${fieldLabel}: ${selectedLabel}`;
-    if (available && options.length > 0) {
+    if (available && options.length > 0 && scope.atHub) {
       return (
         <SidebarMenu className="pt-2">
           <SidebarMenuItem title={label}>
             <SelectControl
               label={label}
               value={workspace.selectedWarehouseId ?? ""}
-              onValueChange={(warehouse) =>
-                workspace.selectWarehouse(warehouse)
-              }
+              onValueChange={scope.choose}
               placeholder={t("selectWarehouse")}
               emptyLabel={t("noWarehouses")}
               leadingIcon={<WarehouseIcon className="size-4" />}
@@ -201,6 +226,13 @@ export function WorkspaceContextBar({
                   {t("noWarehouses")}
                 </span>
                 <span className="text-muted">{t("noWarehousesHint")}</span>
+                <span>
+                  {link(
+                    ROUTES.dashboard,
+                    t("noWarehousesAction"),
+                    "sidebar-warehouse-recovery",
+                  )}
+                </span>
               </>
             ) : (
               <>
@@ -211,6 +243,28 @@ export function WorkspaceContextBar({
               </>
             )}
           </div>
+        </>
+      ) : !scope.atHub ? (
+        // A task or record keeps the warehouse it opened with.
+        <>
+          <p id={labelId} className={labelClassName}>
+            {fieldLabel}
+          </p>
+          <p
+            className="truncate text-sm font-medium text-text"
+            data-testid="sidebar-warehouse-current"
+          >
+            {selectedLabel ?? t("selectWarehouse")}
+          </p>
+          {scope.hub !== undefined && hubLabelKey !== undefined ? (
+            <p className="mt-0.5 text-xs text-muted">
+              {link(
+                scope.hub,
+                t("switchAtHub", { hub: navigation(hubLabelKey) }),
+                "sidebar-warehouse-hub",
+              )}
+            </p>
+          ) : null}
         </>
       ) : (
         <>
@@ -226,7 +280,7 @@ export function WorkspaceContextBar({
           <SelectControl
             id={warehouseId}
             value={workspace.selectedWarehouseId ?? ""}
-            onValueChange={(warehouse) => workspace.selectWarehouse(warehouse)}
+            onValueChange={scope.choose}
             placeholder={t("selectWarehouse")}
             emptyLabel={t("noWarehouses")}
             size="compact"

@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -15,6 +16,11 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { QueryGate } from "./QueryGate";
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), query: vi.fn() }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, ...props }: ComponentProps<"a">) => (
+    <a href={href} {...props} />
+  ),
+}));
 vi.mock("convex/react", () => ({
   useConvexAuth: mocks.auth,
   useQuery_experimental: mocks.query,
@@ -250,5 +256,9 @@ it.each([
     expect(screen.queryByTestId("panel-WAREHOUSE_MISSING")).toBeNull();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.queryByTestId("query-content")).not.toBeInTheDocument();
+    expect(screen.getByTestId("warehouse-unavailable-home")).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
   },
 );

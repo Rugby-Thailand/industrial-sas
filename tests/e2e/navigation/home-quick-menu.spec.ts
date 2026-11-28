@@ -603,3 +603,43 @@ test("the phone drawer holds account preferences: theme persists, Back returns f
     page.getByRole("heading", { name: thai.Home.title, level: 1 }),
   ).toBeVisible();
 });
+
+test("at 320px the active warehouse stays visible with the drawer closed and changes only at a hub", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const scoped = "/en/dashboard?fixture-scope=warehouse#quick-menu-heading";
+  await page.goto(scoped);
+  await ready(page);
+  const drawer = page.getByRole("dialog", {
+    name: english.Navigation.primary,
+    exact: true,
+  });
+  await expect(drawer).toHaveCount(0);
+  const identity = page.getByRole("banner").getByTestId("header-warehouse");
+  await expect(identity).toBeVisible();
+  await expect(identity).toContainText("WH-01");
+  // Read in full by assistive technology even where only the code fits.
+  await expect(identity).toContainText(
+    `${english.Navigation.currentWarehouse}: WH-01 · Main fixture warehouse`,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
+  // Home is a hub: the drawer offers the switcher there.
+  await page
+    .getByRole("button", { name: english.Navigation.openMenu, exact: true })
+    .click();
+  await expect(
+    drawer.getByRole("combobox", {
+      name: english.Navigation.currentWarehouse,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(drawer).toHaveCount(0);
+  await expect(page).toHaveURL(scoped);
+});

@@ -5,6 +5,9 @@ import { useId, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
+import { ROUTES } from "@/lib/navigation";
 import type { ReadScope } from "@/lib/convex/ledgerState";
 import { warehouseLabel } from "@/lib/workspace/workspace";
 import { LedgerPanelStatus } from "./LedgerPanelStatus";
@@ -46,9 +49,13 @@ export function QueryGate({
   return <>{children(workspace.selectedWarehouseId, false)}</>;
 }
 
-/** The member's organization has no active warehouse they may open. */
+/**
+ * The member's organization has no active warehouse they may open. Home is
+ * the scoped way on: it lists only the destinations this member may use.
+ */
 function NoWarehouseAccess() {
   const t = useTranslations("Panel");
+  const workspace = useTranslations("Workspace");
   return (
     <Notice
       tone="neutral"
@@ -56,6 +63,16 @@ function NoWarehouseAccess() {
       title={t("warehouseUnavailable")}
       body={t("warehouseUnavailableHint")}
       testId="panel-WAREHOUSE_UNAVAILABLE"
+      action={
+        <Button asChild variant="outline">
+          <Link
+            href={ROUTES.dashboard}
+            data-testid="warehouse-unavailable-home"
+          >
+            {workspace("noWarehousesAction")}
+          </Link>
+        </Button>
+      }
     />
   );
 }

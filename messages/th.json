@@ -172,7 +172,9 @@
     "loading": "กำลังโหลดคลังสินค้า…",
     "warehouseName": "ชื่อคลังสินค้า",
     "create": "สร้างคลัง",
-    "cancel": "ยกเลิก"
+    "cancel": "ยกเลิก",
+    "switchAtHub": "เปลี่ยนได้ที่ {hub}",
+    "noWarehousesAction": "ไปหน้าแรก"
   },
   "Setup": {
     "configuredTitle": "ตั้งค่าครบแล้ว",
