@@ -1554,15 +1554,26 @@ export const restoreJobScans = mutationWithOrg({
         true,
       );
       if (!Array.isArray(scans)) return scans;
-      for (const scan of scans)
+      // The same destination check as a save: a legacy zone-only mapping
+      // resolves through its zone (and support position), like a fresh save.
+      for (const scan of scans) {
+        const destination = scan.locationId
+          ? { locationId: scan.locationId }
+          : scan.zoneId
+            ? {
+                zoneId: scan.zoneId,
+                ...(scan.supportPositionId
+                  ? { supportPositionId: scan.supportPositionId }
+                  : {}),
+              }
+            : null;
         if (
           scan.mapped &&
-          scan.locationId &&
-          !(await mapLocation(ctx, args.warehouseId, {
-            locationId: scan.locationId,
-          }))
+          destination &&
+          !(await mapLocation(ctx, args.warehouseId, destination))
         )
           return failure("LOCATION_UNAVAILABLE");
+      }
       const now = Date.now();
       for (const scan of scans) {
         const restored = { ...scan, voided: undefined };
