@@ -9035,7 +9035,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back.",
+      "expectation": "Successful assignment replaces command fields (including the in-page prerequisite checklist and its sticky Review action, which only focus inputs and add no history) with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back.",
       "uses": ["branch"],
       "render": [
         {
@@ -9048,6 +9048,7 @@
             "src/i18n/navigation#Link"
           ],
           "falsy": [
+            "AssignmentChecklist",
             "div",
             "fieldset",
             "form",
@@ -9061,6 +9062,7 @@
             "p[role=status]",
             "span",
             "src/components/ui/CheckboxControl#CheckboxControl",
+            "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button",
             "src/features/finishedGoods/shared#ErrorNotice",
             "src/features/finishedGoods/shared#Field"

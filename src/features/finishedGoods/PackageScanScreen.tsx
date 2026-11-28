@@ -2,9 +2,22 @@
 
 import { drafts } from "@/lib/browser/storage";
 import { useDraftKey } from "@/hooks/useDraftKey";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  CircleDashed,
+} from "lucide-react";
+import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { useTranslations } from "next-intl";
 import { QueryGate } from "@/components/system/QueryGate";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
@@ -72,8 +85,11 @@ export function PackageAssignment({
   unitId,
   batchId,
 }: Context & { warehouseId: string; scope: string }) {
-  const { tr } = useFGText();
+  const { tr, t: fgT } = useFGText();
   const scanT = useTranslations("JobScan");
+  const packageForm = useRef<HTMLFormElement>(null);
+  const locationForm = useRef<HTMLFormElement>(null);
+  const unitList = useRef<HTMLOListElement>(null);
   const canManage = useCanManage();
   const convex = useConvex();
   const key = `${scope}:${warehouseId}:${unitId ?? ""}:${batchId ?? ""}`;
@@ -337,15 +353,13 @@ export function PackageAssignment({
     );
   }
 
-  const valid =
-    units.length > 0 &&
-    Boolean(location) &&
-    units.every(
-      (unit) =>
-        Number.isInteger(Number(unit.fill)) &&
-        Number(unit.fill) >= 1 &&
-        Number(unit.fill) <= 100,
-    );
+  const validFill = (fill: string) =>
+    fill.trim() !== "" &&
+    Number.isInteger(Number(fill)) &&
+    Number(fill) >= 1 &&
+    Number(fill) <= 100;
+  const invalidFill = units.find((unit) => !validFill(unit.fill));
+  const valid = units.length > 0 && Boolean(location) && !invalidFill;
   async function confirm() {
     if (!valid || !physical || !location || !canManage) return;
     const args = {
@@ -452,6 +466,7 @@ export function PackageAssignment({
           )}
           <fieldset disabled={op.busy || uncertain} className="space-y-3">
             <form
+              ref={packageForm}
               onSubmit={(event) => {
                 event.preventDefault();
                 void resolve(code, "PACKAGES");
@@ -482,10 +497,11 @@ export function PackageAssignment({
                 {tr("Scan packages", "สแกนบรรจุภัณฑ์")}
               </Button>
             </form>
-            <ol className="divide-y divide-border">
+            <ol ref={unitList} className="divide-y divide-border">
               {units.map((unit, index) => (
                 <li
                   key={unit.id}
+                  data-unit-id={unit.id}
                   className="flex flex-wrap items-end gap-x-3 gap-y-2 py-3"
                 >
                   <p className="min-w-0 basis-full break-words sm:flex-1">
@@ -588,6 +604,7 @@ export function PackageAssignment({
               )}
             </label>
             <form
+              ref={locationForm}
               onSubmit={(event) => {
                 event.preventDefault();
                 void resolve(locationCode, "LOCATION");
@@ -625,15 +642,53 @@ export function PackageAssignment({
                 {location.code} · {location.name}
               </p>
             )}
-            <Button
-              disabled={!valid}
-              onClick={() => {
-                scan(null);
-                setReview(true);
-              }}
-            >
-              {tr("Review storage assignment", "ตรวจรายการจัดเก็บ")}
-            </Button>
+            <StickyActionBar className="space-y-3">
+              <AssignmentChecklist
+                count={units.length}
+                invalidFill={invalidFill?.code}
+                location={location?.code}
+                labels={{
+                  title: fgT("packageScan.checklistTitle"),
+                  packages: fgT("packageScan.packagesReady", {
+                    count: units.length,
+                  }),
+                  packagesMissing: fgT("packageScan.packagesMissing"),
+                  fillReady: fgT("packageScan.fillReady"),
+                  fillMissing: fgT("packageScan.fillMissing", {
+                    code: invalidFill?.code ?? "",
+                  }),
+                  location: fgT("packageScan.locationReady", {
+                    code: location?.code ?? "",
+                  }),
+                  locationMissing: fgT("packageScan.locationPending"),
+                }}
+                onFix={(item) => {
+                  const target =
+                    item === "packages"
+                      ? packageForm.current
+                      : item === "location"
+                        ? locationForm.current
+                        : unitList.current?.querySelector(
+                            `[data-unit-id="${CSS.escape(invalidFill?.id ?? "")}"]`,
+                          );
+                  target?.querySelector<HTMLInputElement>("input")?.focus();
+                }}
+              />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Button
+                  disabled={!valid}
+                  onClick={() => {
+                    scan(null);
+                    setReview(true);
+                  }}
+                >
+                  {tr("Review storage assignment", "ตรวจรายการจัดเก็บ")}
+                </Button>
+                <p className="text-sm text-muted">
+                  {fgT("packageScan.physicalNext")}
+                </p>
+              </div>
+            </StickyActionBar>
           </fieldset>
           <ErrorNotice message={op.error} />
           {storageWarning && (
@@ -803,5 +858,94 @@ export function PackageAssignment({
         </DialogContent>
       </Dialog>
     </PageContainer>
+  );
+}
+
+type ChecklistItem = "packages" | "fill" | "location";
+
+/**
+ * Each unmet prerequisite of the review links to the input that resolves it.
+ * The physical placement is still confirmed once, in the review itself.
+ */
+function AssignmentChecklist({
+  count,
+  invalidFill,
+  location,
+  labels,
+  onFix,
+}: {
+  readonly count: number;
+  readonly invalidFill: string | undefined;
+  readonly location: string | undefined;
+  readonly labels: Readonly<
+    Record<
+      | "title"
+      | "packages"
+      | "packagesMissing"
+      | "fillReady"
+      | "fillMissing"
+      | "location"
+      | "locationMissing",
+      string
+    >
+  >;
+  readonly onFix: (item: ChecklistItem) => void;
+}) {
+  const titleId = useId();
+  const items: { id: ChecklistItem; done: boolean; label: string }[] = [
+    {
+      id: "packages",
+      done: count > 0,
+      label: count > 0 ? labels.packages : labels.packagesMissing,
+    },
+    ...(count > 0
+      ? [
+          {
+            id: "fill" as const,
+            done: !invalidFill,
+            label: invalidFill ? labels.fillMissing : labels.fillReady,
+          },
+        ]
+      : []),
+    {
+      id: "location",
+      done: Boolean(location),
+      label: location ? labels.location : labels.locationMissing,
+    },
+  ];
+  return (
+    <div>
+      <h2 id={titleId} className="text-sm font-semibold">
+        {labels.title}
+      </h2>
+      <ul aria-labelledby={titleId} className="mt-1 space-y-1 text-sm">
+        {items.map((item) => (
+          <li key={item.id} className="flex items-center gap-2">
+            {item.done ? (
+              <CheckCircle2
+                aria-hidden="true"
+                className="size-4 shrink-0 text-success"
+              />
+            ) : (
+              <CircleDashed
+                aria-hidden="true"
+                className="size-4 shrink-0 text-warning"
+              />
+            )}
+            {item.done ? (
+              <span>{item.label}</span>
+            ) : (
+              <button
+                type="button"
+                className="min-h-touch text-start text-link underline-offset-4 hover:underline dense:min-h-control"
+                onClick={() => onFix(item.id)}
+              >
+                {item.label}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

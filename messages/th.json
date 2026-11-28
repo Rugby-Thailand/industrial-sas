@@ -1691,6 +1691,16 @@
       "otherPage": "จากหน้าอื่น",
       "retry": "ลองอีกครั้ง",
       "continue": "โหลดต่อ"
+    },
+    "packageScan": {
+      "checklistTitle": "ก่อนตรวจรายการ",
+      "packagesReady": "สแกนแล้ว {count} บรรจุภัณฑ์",
+      "packagesMissing": "เพิ่มบรรจุภัณฑ์อย่างน้อย 1 รายการ",
+      "fillReady": "กำหนดความเต็มครบทุกบรรจุภัณฑ์",
+      "fillMissing": "กำหนดความเต็ม 1–100% ของ {code}",
+      "locationReady": "ตำแหน่ง {code} · ตรวจแล้ว",
+      "locationPending": "ตำแหน่ง: รอตรวจ → ตรวจตำแหน่ง",
+      "physicalNext": "คุณจะยืนยันการจัดเก็บจริงในขั้นตรวจรายการ"
     }
   },
   "JobScan": {

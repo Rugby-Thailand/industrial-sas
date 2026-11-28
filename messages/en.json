@@ -1691,6 +1691,16 @@
       "otherPage": "From another page",
       "retry": "Try again",
       "continue": "Continue loading"
+    },
+    "packageScan": {
+      "checklistTitle": "Before review",
+      "packagesReady": "{count, plural, one {# package scanned} other {# packages scanned}}",
+      "packagesMissing": "Add at least one package",
+      "fillReady": "Fullness set for every package",
+      "fillMissing": "Set fullness 1–100% for {code}",
+      "locationReady": "Location {code} · verified",
+      "locationPending": "Location: pending → Verify",
+      "physicalNext": "You confirm the physical placement in the review."
     }
   },
   "JobScan": {

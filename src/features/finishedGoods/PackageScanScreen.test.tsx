@@ -392,6 +392,66 @@ it("ignores a previously persisted completed-assignment draft", () => {
   expect(screen.queryByRole("spinbutton", { name: "Fullness (%)" })).toBeNull();
 });
 
+it("links each unmet assignment prerequisite to its input and keeps one physical confirmation", async () => {
+  show();
+  const checklist = within(screen.getByRole("list", { name: "Before review" }));
+  // Nothing scanned and no verified destination: both link to their inputs.
+  fireEvent.click(
+    checklist.getByRole("button", { name: "Add at least one package" }),
+  );
+  expect(screen.getByRole("textbox", { name: "Package code" })).toHaveFocus();
+  await add();
+  expect(checklist.getByText("1 package scanned")).toBeInTheDocument();
+  expect(
+    checklist.getByText("Fullness set for every package"),
+  ).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Fullness (%)" }), {
+    target: { value: "0" },
+  });
+  fireEvent.click(
+    checklist.getByRole("button", { name: "Set fullness 1–100% for P-A" }),
+  );
+  expect(
+    screen.getByRole("spinbutton", { name: "Fullness (%)" }),
+  ).toHaveFocus();
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Fullness (%)" }), {
+    target: { value: "80" },
+  });
+  fireEvent.click(
+    checklist.getByRole("button", { name: "Location: pending → Verify" }),
+  );
+  expect(
+    screen.getByRole("textbox", { name: "Storage location code" }),
+  ).toHaveFocus();
+  await verify();
+  expect(
+    checklist.getByText(`Location ${location.code} · verified`),
+  ).toBeInTheDocument();
+  // Editing the destination resets verification and blocks review again.
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Storage location code" }),
+    { target: { value: "OTHER" } },
+  );
+  expect(
+    checklist.getByRole("button", { name: "Location: pending → Verify" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  ).toBeDisabled();
+  await verify();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  );
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Confirm package storage" }),
+  );
+  // The irreversible step still needs the physical placement confirmation.
+  expect(dialog.getByRole("checkbox")).not.toBeChecked();
+  expect(
+    dialog.getByRole("button", { name: "Confirm stored" }),
+  ).toBeDisabled();
+});
+
 it("ignores a location verification that resolves after the typed destination changes", async () => {
   show();
   await add();
@@ -572,7 +632,10 @@ it("reorders scanned packages without another lookup and requires renewed physic
   await add();
   await addAnotherPackage("P-B", "pallet-b");
   await addAnotherPackage("P-C", "pallet-c");
-  const queue = screen.getByRole("list");
+  // The scanned queue, not the review checklist.
+  const queue = screen
+    .getAllByRole("list")
+    .find((list) => !list.hasAttribute("aria-labelledby"))!;
   fireEvent.change(
     within(queue).getAllByRole("spinbutton", { name: "Fullness (%)" })[2]!,
     { target: { value: "62" } },
