@@ -5,7 +5,7 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useMutation, useQuery } from "convex/react";
 import { Megaphone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import {
   useDraftGuard,
@@ -41,6 +41,7 @@ import {
 import { useHrWrite } from "./useHrWrite";
 import { useHrCursorStack, type HrCursorNav } from "./HrPagedList";
 import { HrSiteChecklist } from "./HrSiteSelect";
+import { businessDateIn } from "./format";
 
 interface AnnouncementPolicy {
   readonly config: {
@@ -110,6 +111,7 @@ function ManagePage({
   const t = useTranslations("Hr.announcements");
   const [editor, setEditor] = useState<Draft | null>(null);
   const [receiptsId, setReceiptsId] = useState<string | null>(null);
+  const followUpCounts = useFollowUpCounts(result.items);
   const editorStep = useWorkflowStep(
     "announcementEdit",
     "hr-announcement-edit",
@@ -231,7 +233,10 @@ function ManagePage({
                 ) : null}
                 {row.acknowledgmentRequired &&
                 (row.status === "PUBLISHED" || row.status === "ARCHIVED") ? (
-                  <AcknowledgmentFollowUp row={row} />
+                  <AcknowledgmentFollowUp
+                    row={row}
+                    counts={followUpCounts.get(row._id)}
+                  />
                 ) : null}
               </Panel>
             </li>
@@ -660,74 +665,203 @@ function PublishedActions({ row }: { readonly row: AnnouncementRow }) {
     </>
   );
 }
-/** Manager follow-up: live X/Y counts and an at-most-daily in-app reminder. */
-function AcknowledgmentFollowUp({ row }: { readonly row: AnnouncementRow }) {
+type FollowUpCounts =
+  | { readonly announcementId: string; readonly status: "UNAVAILABLE" }
+  | {
+      readonly announcementId: string;
+      readonly status: "UNCOUNTED";
+      readonly remindable: boolean;
+    }
+  | {
+      readonly announcementId?: string;
+      readonly status: "COUNTED";
+      readonly recipientCount: number;
+      readonly acknowledged: number;
+      readonly pending: number;
+      readonly remindable: boolean;
+      readonly lastReminderDate: string | null;
+    };
+interface ReminderResult {
+  readonly localDate: string;
+  readonly pending: number;
+  readonly sent: number;
+  readonly alreadyReminded: number;
+  readonly notEmployed: number;
+  readonly outOfScope: number;
+}
+interface ReminderPayload {
+  readonly announcementId: string;
+  readonly contentVersion: number;
+}
+const needsFollowUp = (row: AnnouncementRow) =>
+  row.acknowledgmentRequired &&
+  (row.status === "PUBLISHED" || row.status === "ARCHIVED");
+
+/** One bounded counts read for the whole manage page. */
+function useFollowUpCounts(rows: readonly AnnouncementRow[]) {
+  const ids = rows.filter(needsFollowUp).map((row) => row._id);
+  const outcome = useQuery(
+    hrRefs.announcementAcknowledgmentCounts,
+    ids.length ? { announcementIds: ids } : "skip",
+  );
+  const byId = new Map<string, FollowUpCounts>();
+  if (outcome?.ok && outcome.value.ok)
+    for (const item of outcome.value.items as FollowUpCounts[])
+      if (item.announcementId) byId.set(item.announcementId, item);
+  return byId;
+}
+
+/**
+ * The organization-local date, refreshed when it rolls over, so a reminder
+ * sent yesterday re-enables Remind again without a reload.
+ */
+function useLocalToday(timeZone: string) {
+  const [today, setToday] = useState(() =>
+    businessDateIn(Date.now(), timeZone),
+  );
+  useEffect(() => {
+    const check = () => setToday(businessDateIn(Date.now(), timeZone));
+    check();
+    const timer = window.setInterval(check, 60_000);
+    return () => window.clearInterval(timer);
+  }, [timeZone]);
+  return today;
+}
+
+/** Manager follow-up: X/Y counts and an at-most-daily in-app reminder. */
+function AcknowledgmentFollowUp({
+  row,
+  counts,
+}: {
+  readonly row: AnnouncementRow;
+  readonly counts: FollowUpCounts | undefined;
+}) {
   const t = useTranslations("Hr.announcements");
-  const outcome = useQuery(hrRefs.announcementAcknowledgmentSummary, {
+  const [countRequested, setCountRequested] = useState(false);
+  if (counts === undefined || counts.status === "UNAVAILABLE") return null;
+  if (counts.status === "COUNTED")
+    return <FollowUpSummary row={row} counts={counts} />;
+  return countRequested ? (
+    <OnDemandCounts row={row} />
+  ) : (
+    <Button variant="outline" onClick={() => setCountRequested(true)}>
+      {t("countAcknowledgments")}
+    </Button>
+  );
+}
+function OnDemandCounts({ row }: { readonly row: AnnouncementRow }) {
+  const outcome = useQuery(hrRefs.announcementCountOnDemand, {
     announcementId: row._id,
   });
-  const remind = useMutation(hrRefs.remindAnnouncementAcknowledgments);
-  const write = useHrWrite<{ reminded?: number; alreadyReminded?: number }>(
-    `announcement-remind:${row._id}`,
-  );
-  usePendingGuard(write.pending);
-  const saved = write.state.kind === "SAVED" ? write.state.value : undefined;
   return (
     <OutcomeGate outcome={outcome}>
       {({ value }) =>
         value.ok ? (
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <StatusBadge
-                tone={value.pending === 0 ? "success" : "accent"}
-                label={t("acknowledgedCount", {
-                  acknowledged: value.acknowledged,
-                  total: value.recipientCount,
-                })}
-              />
-              {value.remindable && value.pending > 0 ? (
-                <Button
-                  variant="outline"
-                  disabled={
-                    write.locked || value.remindedToday >= value.pending
-                  }
-                  pending={write.pending}
-                  onClick={() =>
-                    void write.submit(
-                      (requestId) =>
-                        remind({ requestId, announcementId: row._id }),
-                      undefined,
-                      "hr.announcements.remindPending",
-                    )
-                  }
-                >
-                  {t("remindPending")}
-                </Button>
-              ) : null}
-            </div>
-            {value.remindable &&
-            value.pending > 0 &&
-            value.remindedToday >= value.pending &&
-            write.state.kind === "IDLE" ? (
-              <p className="text-sm text-muted">{t("remindedToday")}</p>
-            ) : null}
-            <WriteFeedback
-              state={write.state}
-              saved={
-                <p role="status" className="text-sm font-semibold text-success">
-                  {typeof saved?.reminded === "number"
-                    ? t("remindSent", { count: saved.reminded })
-                    : t("remindedToday")}
-                </p>
-              }
-              onRetry={() => void write.retry()}
-            />
-          </div>
+          <FollowUpSummary
+            row={row}
+            counts={value as Extract<FollowUpCounts, { status: "COUNTED" }>}
+          />
         ) : (
           <HrInlineError code={value.code} />
         )
       }
     </OutcomeGate>
+  );
+}
+function FollowUpSummary({
+  row,
+  counts,
+}: {
+  readonly row: AnnouncementRow;
+  readonly counts: Extract<FollowUpCounts, { status: "COUNTED" }>;
+}) {
+  const t = useTranslations("Hr.announcements");
+  const access = useHrAccess();
+  const today = useLocalToday(access.timezone ?? "Asia/Bangkok");
+  const remind = useMutation(hrRefs.remindAnnouncementAcknowledgments);
+  const recovery = useMemo(
+    () => ({
+      decode: (payload: unknown): ReminderPayload | undefined => {
+        const value = payload as Partial<ReminderPayload> | null;
+        return value &&
+          typeof value.announcementId === "string" &&
+          Number.isSafeInteger(value.contentVersion)
+          ? {
+              announcementId: value.announcementId,
+              contentVersion: value.contentVersion!,
+            }
+          : undefined;
+      },
+      send: (payload: ReminderPayload, requestId: string) =>
+        remind({ requestId, ...payload }),
+    }),
+    [remind],
+  );
+  // The request and its payload survive a reload, so an uncertain reminder
+  // is retried verbatim and answers with the original run's counts.
+  const write = useHrWrite<ReminderResult, ReminderPayload>(
+    `announcement-remind:${row._id}`,
+    recovery,
+  );
+  usePendingGuard(write.pending);
+  const saved = write.state.kind === "SAVED" ? write.state.value : undefined;
+  const remindedToday = counts.lastReminderDate === today;
+  const canRemind = counts.remindable && counts.pending > 0;
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <StatusBadge
+          tone={counts.pending === 0 ? "success" : "accent"}
+          label={t("acknowledgedCount", {
+            acknowledged: counts.acknowledged,
+            total: counts.recipientCount,
+          })}
+        />
+        {canRemind ? (
+          <Button
+            variant="outline"
+            disabled={write.locked || remindedToday}
+            pending={write.pending}
+            onClick={() =>
+              row.publishedVersion === undefined
+                ? undefined
+                : void write.submitCommand({
+                    announcementId: row._id,
+                    contentVersion: row.publishedVersion,
+                  })
+            }
+          >
+            {t("remindPending")}
+          </Button>
+        ) : null}
+      </div>
+      {canRemind && remindedToday && write.state.kind === "IDLE" ? (
+        <p className="text-sm text-muted">{t("remindedToday")}</p>
+      ) : null}
+      <WriteFeedback
+        state={write.state}
+        saved={
+          saved ? (
+            <div role="status" className="space-y-1 text-sm">
+              <p className="font-semibold text-success">
+                {t("remindSent", { count: saved.sent })}
+              </p>
+              {saved.alreadyReminded + saved.notEmployed + saved.outOfScope >
+              0 ? (
+                <p className="text-muted">
+                  {t("remindSkipped", {
+                    alreadyReminded: saved.alreadyReminded,
+                    notEmployed: saved.notEmployed,
+                    outOfScope: saved.outOfScope,
+                  })}
+                </p>
+              ) : null}
+            </div>
+          ) : undefined
+        }
+        onRetry={() => void write.retry()}
+      />
+    </div>
   );
 }
 function AnnouncementReceipts({

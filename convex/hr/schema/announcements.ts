@@ -60,6 +60,8 @@ export const hrAnnouncementTables = {
        * `hr/announcementAcknowledgmentBackfill:backfill`.
        */
       acknowledgmentDue: v.optional(v.boolean()),
+      /** Organization-local date of this recipient's latest reminder. */
+      lastReminderDate: v.optional(v.string()),
     }),
   )
     .index(
@@ -83,6 +85,41 @@ export const hrAnnouncementTables = {
       "by_orgId_announcementId_acknowledgedAt",
       byOrg("announcementId", "acknowledgedAt"),
     ),
+  /**
+   * One row per published notice that requires acknowledgment, maintained in
+   * the same transactions as its recipient rows: publication creates it,
+   * a first acknowledgment increments it. Notices published before it existed
+   * get one from `hr/announcementAcknowledgmentCounts:backfill` or the first
+   * reminder; until then managers count on demand.
+   */
+  hrAnnouncementAcknowledgmentCounts: defineTable(
+    tenantFields({
+      announcementId: v.id("hrAnnouncements"),
+      contentVersion: v.number(),
+      recipientCount: v.number(),
+      acknowledgedCount: v.number(),
+      lastReminderDate: v.optional(v.string()),
+      lastReminderAt: v.optional(v.number()),
+    }),
+  ).index("by_orgId_announcementId", byOrg("announcementId")),
+  /** The exact audited result of one reminder request, read back on replay. */
+  hrAnnouncementReminderBatches: defineTable(
+    tenantFields({
+      announcementId: v.id("hrAnnouncements"),
+      contentVersion: v.number(),
+      localDate: v.string(),
+      requestedByUserId: v.id("users"),
+      createdAt: v.number(),
+      pending: v.number(),
+      sent: v.number(),
+      alreadyReminded: v.number(),
+      notEmployed: v.number(),
+      outOfScope: v.number(),
+    }),
+  ).index(
+    "by_orgId_announcementId_createdAt",
+    byOrg("announcementId", "createdAt"),
+  ),
   hrNotifications: defineTable(
     tenantFields({
       employeeId: v.id("hrEmployees"),

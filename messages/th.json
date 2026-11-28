@@ -3665,12 +3665,14 @@
       "emptyDueHint": "ประกาศที่ต้องยืนยันรับทราบจะแสดงที่นี่",
       "acknowledgedCount": "รับทราบแล้ว {acknowledged}/{total}",
       "remindPending": "เตือนอีกครั้ง",
-      "remindSent": "{count, plural, =0 {วันนี้เตือนผู้ที่ยังไม่รับทราบครบแล้ว} other {ส่งการเตือนถึง # คน}}",
+      "remindSent": "{count, plural, =0 {ไม่มีผู้ที่ต้องเตือนเพิ่ม} other {ส่งการเตือนถึง # คน}}",
       "remindedToday": "วันนี้เตือนผู้ที่ยังไม่รับทราบครบแล้ว",
       "receiptFilters": "ตัวกรองบันทึกของผู้รับ",
       "receiptsAll": "ผู้รับทั้งหมด",
       "receiptsPending": "ยังไม่รับทราบ",
-      "receiptsPendingEmpty": "ทุกคนยืนยันรับทราบแล้ว"
+      "receiptsPendingEmpty": "ทุกคนยืนยันรับทราบแล้ว",
+      "countAcknowledgments": "นับการยืนยันรับทราบ",
+      "remindSkipped": "ไม่ได้ส่ง: เตือนแล้ววันนี้ {alreadyReminded} คน ไม่ได้อยู่ในสถานะจ้างงานวันนี้ {notEmployed} คน อยู่นอกสถานที่ทำงานในสิทธิ์ของคุณ {outOfScope} คน"
     },
     "notifications": {
       "title": "การแจ้งเตือน",

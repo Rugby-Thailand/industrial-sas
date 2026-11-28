@@ -21909,7 +21909,186 @@
       }
     }
   },
-  "hr/announcements:acknowledgmentSummary": {
+  "hr/announcementFollowUp:acknowledgmentCounts": {
+    "kind": "query",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "announcementIds": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "string"
+            }
+          },
+          "optional": false
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "any"
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "hr/announcementFollowUp:backfillCounts": {
+    "kind": "mutation",
+    "visibility": "internal",
+    "args": {
+      "type": "object",
+      "value": {
+        "cursor": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "batchSize": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "dryRun": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "object",
+      "value": {
+        "announcements": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "missing": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "written": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "oversized": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "string"
+            }
+          },
+          "optional": false
+        },
+        "isDone": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": false
+        },
+        "continueCursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        }
+      }
+    }
+  },
+  "hr/announcementFollowUp:countOnDemand": {
     "kind": "query",
     "visibility": "public",
     "args": {
@@ -21918,6 +22097,115 @@
         "announcementId": {
           "fieldType": {
             "type": "string"
+          },
+          "optional": false
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "any"
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "hr/announcementFollowUp:remind": {
+    "kind": "mutation",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "requestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "announcementId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "contentVersion": {
+          "fieldType": {
+            "type": "number"
           },
           "optional": false
         }
@@ -22685,109 +22973,6 @@
                 "value": "ACKNOWLEDGE"
               }
             ]
-          },
-          "optional": false
-        }
-      }
-    },
-    "returns": {
-      "type": "union",
-      "value": [
-        {
-          "type": "object",
-          "value": {
-            "ok": {
-              "fieldType": {
-                "type": "literal",
-                "value": true
-              },
-              "optional": false
-            },
-            "requestId": {
-              "fieldType": {
-                "type": "string"
-              },
-              "optional": false
-            },
-            "value": {
-              "fieldType": {
-                "type": "any"
-              },
-              "optional": false
-            }
-          }
-        },
-        {
-          "type": "object",
-          "value": {
-            "ok": {
-              "fieldType": {
-                "type": "literal",
-                "value": false
-              },
-              "optional": false
-            },
-            "requestId": {
-              "fieldType": {
-                "type": "string"
-              },
-              "optional": false
-            },
-            "denial": {
-              "fieldType": {
-                "type": "object",
-                "value": {
-                  "kind": {
-                    "fieldType": {
-                      "type": "literal",
-                      "value": "AUTHORIZATION_DENIED"
-                    },
-                    "optional": false
-                  },
-                  "code": {
-                    "fieldType": {
-                      "type": "literal",
-                      "value": "AUTHORIZATION_DENIED"
-                    },
-                    "optional": false
-                  },
-                  "requestId": {
-                    "fieldType": {
-                      "type": "string"
-                    },
-                    "optional": false
-                  },
-                  "message": {
-                    "fieldType": {
-                      "type": "literal",
-                      "value": "This request was denied. Quote the request ID when asking for help."
-                    },
-                    "optional": false
-                  }
-                }
-              },
-              "optional": false
-            }
-          }
-        }
-      ]
-    }
-  },
-  "hr/announcements:remindPendingAcknowledgments": {
-    "kind": "mutation",
-    "visibility": "public",
-    "args": {
-      "type": "object",
-      "value": {
-        "requestId": {
-          "fieldType": {
-            "type": "string"
-          },
-          "optional": false
-        },
-        "announcementId": {
-          "fieldType": {
-            "type": "string"
           },
           "optional": false
         }

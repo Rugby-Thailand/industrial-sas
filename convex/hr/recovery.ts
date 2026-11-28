@@ -53,6 +53,7 @@ const OPERATIONS = new Map([
   ["hr.announcements.schedule", HR_PERMISSION.adminManage],
   ["hr.announcements.cancelSchedule", HR_PERMISSION.adminManage],
   ["hr.announcements.recordReceipt", HR_PERMISSION.selfAccess],
+  ["hr.announcements.remindPending", HR_PERMISSION.adminManage],
   ["hr.notifications.markOne", HR_PERMISSION.selfAccess],
   ["hr.notifications.markAll", HR_PERMISSION.selfAccess],
 ]);

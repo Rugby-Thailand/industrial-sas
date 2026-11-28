@@ -289,6 +289,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   })),
   example("hr/leave:self", "query", () => ({})),
   example("hr/announcements:self", "query", () => ({})),
+  example("hr/announcementFollowUp:acknowledgmentCounts", "query", () => ({
+    announcementIds: [],
+  })),
   example("hr/notifications:list", "query", () => ({})),
   example("hr/notifications:unreadSummary", "query", () => ({})),
   example("hr/payslips:list", "query", () => ({})),

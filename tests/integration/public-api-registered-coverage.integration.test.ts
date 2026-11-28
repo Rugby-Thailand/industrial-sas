@@ -105,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(49);
+    expect(coveredModules).toHaveLength(50);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -126,9 +126,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 58 representative functions, not every public export
+    // The inventory covers 59 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(58);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(59);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -306,6 +306,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/policies:current": { ok: false, code: "POLICY_ORG_SCOPE_REQUIRED" },
       "hr/leave:self": { ok: false, code: "HR_NOT_LINKED" },
       "hr/announcements:self": { ok: false, code: "HR_NOT_LINKED" },
+      "hr/announcementFollowUp:acknowledgmentCounts": { ok: true, items: [] },
       "hr/notifications:list": { ok: false, code: "HR_NOT_LINKED" },
       "hr/notifications:unreadSummary": {
         clerkScope: {

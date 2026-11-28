@@ -1,5 +1,5 @@
 import { makeFunctionReference } from "convex/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import { thailandDefaults } from "../../convex/model/hr/policy";
 import {
@@ -15,13 +15,6 @@ const refs = {
   archive: makeFunctionReference<"mutation">("hr/announcements:archive"),
   self: makeFunctionReference<"query">("hr/announcements:self"),
   receipt: makeFunctionReference<"mutation">("hr/announcements:recordReceipt"),
-  receipts: makeFunctionReference<"query">("hr/announcements:receipts"),
-  summary: makeFunctionReference<"query">(
-    "hr/announcements:acknowledgmentSummary",
-  ),
-  remind: makeFunctionReference<"mutation">(
-    "hr/announcements:remindPendingAcknowledgments",
-  ),
   backfill: makeFunctionReference<"mutation">(
     "hr/announcementAcknowledgmentBackfill:backfill",
   ),
@@ -122,7 +115,7 @@ async function fixture() {
     value<Feed>(
       await employee.query(refs.self, { acknowledgmentDueOnly: true }),
     ).items.map((item) => item.announcement._id);
-  return { world, admin, employee, published, due, authorization };
+  return { world, admin, employee, published, due };
 }
 
 describe("Needs acknowledgment view (UX-108)", () => {
@@ -236,155 +229,5 @@ describe("Needs acknowledgment view (UX-108)", () => {
     expect(await pass(false)).toEqual({ missing: 4, written: 4 });
     expect(await pass(true)).toEqual({ missing: 0, written: 0 });
     expect(await f.due()).toEqual([legacy]);
-  });
-});
-
-afterEach(() => vi.useRealTimers());
-describe("acknowledgment follow-up for managers (UX-177)", () => {
-  const reminders = (f: Awaited<ReturnType<typeof fixture>>) =>
-    f.world.t.run(async (ctx) =>
-      (await ctx.db.query("hrNotifications").collect()).filter((row) =>
-        row.eventKey.startsWith("announcement-reminder:"),
-      ),
-    );
-  it("counts acknowledged and pending recipients from the receipt rows and filters pending receipts", async () => {
-    const f = await fixture();
-    const id = await f.published(true);
-    value(
-      await f.employee.mutation(refs.receipt, {
-        requestId: "ack_counted",
-        announcementId: id,
-        contentVersion: 2,
-        action: "ACKNOWLEDGE",
-      }),
-    );
-    expect(
-      value(await f.admin.query(refs.summary, { announcementId: id })),
-    ).toEqual({
-      ok: true,
-      recipientCount: 2,
-      acknowledged: 1,
-      pending: 1,
-      remindable: true,
-      remindedToday: 0,
-    });
-    const pending = value<{ items: { employeeCode: string }[] }>(
-      await f.admin.query(refs.receipts, {
-        announcementId: id,
-        pendingOnly: true,
-      }),
-    );
-    expect(pending.items.map((row) => row.employeeCode)).toEqual(["OWN"]);
-    // Employees cannot read manager counts.
-    expect(
-      await f.employee.query(refs.summary, { announcementId: id }),
-    ).toMatchObject({ ok: false });
-  });
-
-  it("reminds each pending recipient at most once per local day, audited and replay-safe", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(Date.UTC(2026, 10, 2, 3));
-    const f = await fixture();
-    const id = await f.published(true);
-    value(
-      await f.employee.mutation(refs.receipt, {
-        requestId: "ack_before_remind",
-        announcementId: id,
-        contentVersion: 2,
-        action: "ACKNOWLEDGE",
-      }),
-    );
-    const remind = (requestId: string) =>
-      f.admin.mutation(refs.remind, { requestId, announcementId: id });
-    expect(value(await remind("remind_first_today"))).toMatchObject({
-      written: true,
-      replayed: false,
-      pending: 1,
-      reminded: 1,
-      alreadyReminded: 0,
-    });
-    expect(value(await remind("remind_first_today"))).toMatchObject({
-      written: true,
-      replayed: true,
-    });
-    expect(value(await remind("remind_second_today"))).toMatchObject({
-      written: true,
-      reminded: 0,
-      alreadyReminded: 1,
-    });
-    expect(await reminders(f)).toHaveLength(1);
-    expect(
-      value(await f.admin.query(refs.summary, { announcementId: id })),
-    ).toMatchObject({ pending: 1, remindedToday: 1 });
-    // The next Bangkok day allows one more.
-    vi.setSystemTime(Date.UTC(2026, 10, 3, 3));
-    expect(value(await remind("remind_next_day"))).toMatchObject({
-      reminded: 1,
-    });
-    expect(await reminders(f)).toHaveLength(2);
-    const audits = await f.world.t.run(async (ctx) =>
-      (await ctx.db.query("auditEvents").collect()).filter(
-        (row) => row.action === "hr.announcements.remindPending",
-      ),
-    );
-    expect(audits.map((row) => row.outcome)).toEqual([
-      "ALLOWED",
-      "ALLOWED",
-      "ALLOWED",
-    ]);
-  });
-
-  it("hides counts and reminders from a manager whose site scope no longer covers the audience", async () => {
-    const f = await fixture();
-    const id = await f.published(true);
-    await f.world.t.run((ctx) =>
-      ctx.db.patch(f.authorization.identities.membershipA, {
-        scopeMode: "WAREHOUSE_SCOPED",
-      }),
-    );
-    expect(
-      value(await f.admin.query(refs.summary, { announcementId: id })),
-    ).toEqual({ ok: false, code: "NOT_FOUND" });
-    expect(
-      value(
-        await f.admin.mutation(refs.remind, {
-          requestId: "scoped_remind_refused",
-          announcementId: id,
-        }),
-      ),
-    ).toMatchObject({ written: false, error: { code: "NOT_FOUND" } });
-    expect(await reminders(f)).toEqual([]);
-  });
-
-  it("refuses reminders for employees, archived notices and notices without acknowledgment", async () => {
-    const f = await fixture();
-    const info = await f.published(false);
-    const archived = await f.published(true);
-    value(
-      await f.admin.mutation(refs.archive, {
-        requestId: "archive_before_remind",
-        announcementId: archived,
-        expectedVersion: 2,
-      }),
-    );
-    for (const [announcementId, requestId] of [
-      [info, "remind_info_notice"],
-      [archived, "remind_archived_notice"],
-    ] as const)
-      expect(
-        value(
-          await f.admin.mutation(refs.remind, { requestId, announcementId }),
-        ),
-      ).toMatchObject({
-        written: false,
-        error: { code: "ANNOUNCEMENT_ACKNOWLEDGMENT_UNAVAILABLE" },
-      });
-    expect(
-      await f.employee.mutation(refs.remind, {
-        requestId: "employee_remind_denied",
-        announcementId: archived,
-      }),
-    ).toMatchObject({ ok: false });
-    expect(await reminders(f)).toEqual([]);
   });
 });

@@ -90,6 +90,8 @@ export const TENANT_TABLES = [
   "hrLeaveDayClaims",
   "hrAnnouncements",
   "hrAnnouncementRecipients",
+  "hrAnnouncementAcknowledgmentCounts",
+  "hrAnnouncementReminderBatches",
   "hrNotifications",
   "hrNotificationBatches",
   "hrPayslipImports",
@@ -254,6 +256,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   {
     table: "hrAnnouncementRecipients",
     key: ["orgId", "announcementId", "employeeId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrAnnouncementAcknowledgmentCounts",
+    key: ["orgId", "announcementId"],
     condition: ALWAYS,
   },
   {

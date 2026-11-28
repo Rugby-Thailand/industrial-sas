@@ -3665,12 +3665,14 @@
       "emptyDueHint": "Notices that need your formal acknowledgment appear here.",
       "acknowledgedCount": "Acknowledged {acknowledged}/{total}",
       "remindPending": "Remind again",
-      "remindSent": "{count, plural, =0 {Everyone pending was already reminded today} one {Reminder sent to # recipient} other {Reminder sent to # recipients}}",
+      "remindSent": "{count, plural, =0 {No new reminders were needed} one {Reminder sent to # recipient} other {Reminder sent to # recipients}}",
       "remindedToday": "Pending recipients were already reminded today.",
       "receiptFilters": "Receipt filters",
       "receiptsAll": "All recipients",
       "receiptsPending": "Not yet acknowledged",
-      "receiptsPendingEmpty": "Everyone has acknowledged."
+      "receiptsPendingEmpty": "Everyone has acknowledged.",
+      "countAcknowledgments": "Count acknowledgments",
+      "remindSkipped": "Not sent: {alreadyReminded} already reminded today, {notEmployed} not employed today, {outOfScope} outside your sites."
     },
     "notifications": {
       "title": "Notifications",

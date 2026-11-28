@@ -212,6 +212,7 @@ function operationFor(intent: string): string | undefined {
     ["leave-adjust:", "hr.leave.adjust"],
     ["announcement-cancel-schedule:", "hr.announcements.cancelSchedule"],
     ["announcement-receipt:", "hr.announcements.recordReceipt"],
+    ["announcement-remind:", "hr.announcements.remindPending"],
     ["notifications-mark-all", "hr.notifications.markAll"],
     ["notification-read:", "hr.notifications.markOne"],
     ["payslip-import-stage", "hr.payslip.stage"],
