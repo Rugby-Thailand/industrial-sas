@@ -192,13 +192,11 @@ export function BarcodeCameraBox({
     readerDraining.current = true;
     const session = readerSession.current;
     try {
-      for (
-        let next = readerQueue.current.shift();
-        next;
-        next = readerQueue.current.shift()
-      ) {
-        // Codes queued in an exited reader session never reach the intake.
+      while (readerQueue.current.length > 0) {
+        // Check the session before shifting so scans queued in a newer session stay intact.
         if (session !== readerSession.current) break;
+        const next = readerQueue.current.shift();
+        if (!next) break;
         const accepted = await Promise.resolve(
           latestReceive.current(next.code),
         ).catch(() => true);
@@ -226,6 +224,7 @@ export function BarcodeCameraBox({
     queueMicrotask(() => readerOpener.current?.focus());
   }
   function close() {
+    retireReaderQueue();
     setReader(false);
     stop();
     setCamera(false);
