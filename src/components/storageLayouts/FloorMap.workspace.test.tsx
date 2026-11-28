@@ -247,7 +247,7 @@ describe("canvas first workspace", () => {
     const original = window.matchMedia;
     const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
       ...original(query),
-      matches: query === "(max-width: 1023px)",
+      matches: query === "(width < 1024px)",
     }));
     try {
       show();
@@ -327,15 +327,21 @@ describe("canvas first workspace", () => {
   });
 });
 
+function phoneMatches(query: string, viewport = 390) {
+  const max = /max-width: (\d+)px/.exec(query)?.[1];
+  const below = /width < (\d+)px/.exec(query)?.[1];
+  return (
+    (max !== undefined && viewport <= Number(max)) ||
+    (below !== undefined && viewport < Number(below))
+  );
+}
 describe("phone workspace (<640px)", () => {
   const phone = () => {
     const original = window.matchMedia;
     return vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
       ...original(query),
-      // Every max-width breakpoint at or above the phone width matches.
-      matches: /max-width: (\d+)px/.test(query)
-        ? Number(/max-width: (\d+)px/.exec(query)![1]) >= 580
-        : false,
+      // A 390px phone: every max-width or width-below edge above it matches.
+      matches: phoneMatches(query),
     }));
   };
   const stagingArea = {
@@ -507,9 +513,7 @@ describe("fallback location identity", () => {
         .spyOn(window, "matchMedia")
         .mockImplementation((query) => ({
           ...original(query),
-          matches: /max-width: (\d+)px/.test(query)
-            ? Number(/max-width: (\d+)px/.exec(query)![1]) >= 580
-            : false,
+          matches: phoneMatches(query),
         }));
       try {
         renderWithIntl(<FloorMap {...sameNameDemo(locale === "th")} />, {

@@ -184,7 +184,7 @@
   color: var(--plan-muted);
   font-size: 11px;
 }
-@media (max-width: 1023px) {
+@media (width < 1024px) {
   .pageButton {
     height: 44px;
     width: 44px;
