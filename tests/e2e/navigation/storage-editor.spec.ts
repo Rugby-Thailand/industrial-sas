@@ -117,8 +117,31 @@ test("desktop spot editor docks beside the visible map; Escape closes it before 
   await expect(
     editor.getByRole("textbox", { name: "Name", exact: true }),
   ).toBeVisible();
+  // The draft footprint is outlined on the real floor map beside the sheet,
+  // and follows the editor's fields.
+  const draft = page.locator("[data-draft-zone]");
+  await expect(draft).toHaveCount(1);
+  const before = await draft.getAttribute("points");
+  await editor
+    .getByRole("spinbutton", { name: "Width (m)", exact: true })
+    .fill("4");
+  await expect.poll(() => draft.getAttribute("points")).not.toBe(before);
+  // A light, unblurred scrim keeps that floor context legible; still modal.
+  const scrim = await page
+    .locator('[data-slot="sheet-overlay"]')
+    .evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, blur: style.backdropFilter };
+    });
+  expect(scrim.background).toMatch(/0\.15\)$/);
+  expect(["none", ""]).toContain(scrim.blur);
   await page.keyboard.press("Escape");
+  // The width change made the draft dirty: Escape asks before discarding.
+  await page
+    .getByRole("button", { name: "Discard changes", exact: true })
+    .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(draft).toHaveCount(0);
   await expect(page).toHaveURL(
     /\/en\/storage\?floor=1&view=storage&kept=yes#map$/,
   );

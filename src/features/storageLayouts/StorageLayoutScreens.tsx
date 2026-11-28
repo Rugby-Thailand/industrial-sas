@@ -15,7 +15,10 @@ import {
   millimetres,
   squareMetres,
 } from "./storageLayoutShared";
-import { StorageZonesPanel } from "./StorageZonesPanel";
+import {
+  StorageZonesPanel,
+  type StorageDraftFootprint,
+} from "./StorageZonesPanel";
 import type { EditableBlock } from "./types";
 import { useFloorSelection } from "./useFloorSelection";
 import { useWorkspaceQuery, workspaceStateEvent } from "./useWorkspaceQuery";
@@ -2179,6 +2182,9 @@ function FloorForm({
   const { baseline, geometryContext, width, depth, height, blocks } = draft;
   const [areaEditorOpen, setAreaEditorOpen] = useState(false);
   const [zoneEditorOpen, setZoneEditorOpen] = useState(false);
+  const [draftFootprint, setDraftFootprint] = useState<
+    StorageDraftFootprint | undefined
+  >(undefined);
   const [zonePending, setZonePending] = useState(false);
   const [zoneReceiptHost, setZoneReceiptHost] = useState<HTMLDivElement | null>(
     null,
@@ -2387,6 +2393,7 @@ function FloorForm({
       compact={workspace !== undefined}
       selectedZoneId={selectedZoneId}
       onEditorOpenChange={setZoneEditorOpen}
+      onDraftChange={setDraftFootprint}
       onSavingChange={setZonePending}
       receiptHost={zoneReceiptHost}
       editRequest={mapEditRequest}
@@ -2416,6 +2423,7 @@ function FloorForm({
             buildingCode={detail.building.code}
             floorSelector={floorSelector}
             buildingViewSwitch={buildingViewSwitch}
+            draftZone={draftFootprint}
             locationInspector={workspace ? locationInspector : undefined}
             locationActions={
               workspace ? (
@@ -2700,6 +2708,7 @@ export function FloorPlan(
   props: Parameters<typeof FloorOffsetPlan>[0] & {
     readonly floorSelector?: ReactNode;
     readonly buildingViewSwitch?: ReactNode;
+    readonly draftZone?: StorageDraftFootprint | undefined;
     readonly buildingCode?: string;
     readonly locationActions?: ReactNode;
     readonly locationInspector?: ReactNode;

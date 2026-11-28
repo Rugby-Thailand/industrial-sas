@@ -104,6 +104,15 @@ export interface FloorMapProps {
   readonly locationInspector?: ReactNode;
   readonly floorSelector?: ReactNode;
   readonly buildingViewSwitch?: ReactNode;
+  /** An open spot editor's footprint, outlined on the plan (not interactive). */
+  readonly draftZone?:
+    | {
+        readonly xMm: number;
+        readonly yMm: number;
+        readonly widthMm: number;
+        readonly depthMm: number;
+      }
+    | undefined;
   readonly previewOnly?: boolean;
   readonly selectedZoneId?: string | undefined;
   readonly onSelectionChange?: ((id: string | undefined) => void) | undefined;
@@ -884,6 +893,7 @@ export function FloorMap(props: FloorMapProps) {
                   baseLabel={props.baseLabel}
                   zones={props.zones}
                   blocks={props.blocks}
+                  draftZone={props.draftZone}
                   view={view}
                   rotation={rotation}
                   zoom={zoom}

@@ -64,6 +64,7 @@ function SceneDrawing({
   | "baseLabel"
   | "zones"
   | "blocks"
+  | "draftZone"
 > & {
   view: "3d" | "plan";
   rotation: number;
@@ -911,6 +912,29 @@ function SceneDrawing({
               </g>
             );
           })}
+          {props.draftZone ? (
+            // The open editor's footprint on the real floor (UX-122); the
+            // editor stays modal, so this outline is not interactive.
+            <polygon
+              data-draft-zone
+              aria-hidden="true"
+              pointerEvents="none"
+              points={pts(
+                rect(
+                  props.draftZone.xMm,
+                  props.draftZone.yMm,
+                  props.draftZone.widthMm,
+                  props.draftZone.depthMm,
+                ),
+              )}
+              fill="var(--plan-selected-border)"
+              fillOpacity={0.14}
+              stroke="var(--plan-selected-border)"
+              strokeWidth={2.5}
+              strokeDasharray="6 4"
+              vectorEffect="non-scaling-stroke"
+            />
+          ) : null}
           {[...(view === "3d" || showPackages ? boxes : [])]
             .sort(
               (a, b) =>

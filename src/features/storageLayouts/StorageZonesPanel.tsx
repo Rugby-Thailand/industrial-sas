@@ -87,6 +87,13 @@ import type { StorageAreaMode } from "@/lib/convex/storageLayoutApi";
 import type { EditableBlock } from "./types";
 import { PlacementStatusBadge } from "@/features/storageKit/PlacementStatusBadge";
 
+export type StorageDraftFootprint = {
+  readonly xMm: number;
+  readonly yMm: number;
+  readonly widthMm: number;
+  readonly depthMm: number;
+};
+
 export function StorageZonesPanel({
   panelRef,
   onSelectionClose,
@@ -104,6 +111,7 @@ export function StorageZonesPanel({
   layoutStatus = "DRAFT",
   blocked = false,
   onEditorOpenChange,
+  onDraftChange,
   onSavingChange,
   receiptHost,
 }: {
@@ -126,6 +134,8 @@ export function StorageZonesPanel({
   readonly layoutStatus?: StorageLayoutStatus;
   readonly blocked?: boolean;
   readonly onEditorOpenChange?: (open: boolean) => void;
+  /** The open editor's measured footprint, drawn on the floor map (UX-122). */
+  readonly onDraftChange?: (draft: StorageDraftFootprint | undefined) => void;
   readonly onSavingChange?: (saving: boolean) => void;
   /** Where a compact panel shows a receipt that no location details carry. */
   readonly receiptHost?: HTMLElement | null;
@@ -339,6 +349,29 @@ export function StorageZonesPanel({
     widthMm: measuredMillimetres(zoneWidth),
     depthMm: measuredMillimetres(zoneDepth),
   };
+  const draftFootprint =
+    editorOpen &&
+    measured.xMm !== null &&
+    measured.yMm !== null &&
+    measured.widthMm !== null &&
+    measured.depthMm !== null
+      ? `${measured.xMm}:${measured.yMm}:${measured.widthMm}:${measured.depthMm}`
+      : "";
+  useLayoutEffect(() => {
+    if (!onDraftChange) return;
+    if (!draftFootprint) {
+      onDraftChange(undefined);
+      return;
+    }
+    const [xMm, yMm, widthMm, depthMm] = draftFootprint.split(":").map(Number);
+    onDraftChange({
+      xMm: xMm!,
+      yMm: yMm!,
+      widthMm: widthMm!,
+      depthMm: depthMm!,
+    });
+  }, [draftFootprint, onDraftChange]);
+  useLayoutEffect(() => () => onDraftChange?.(undefined), [onDraftChange]);
   const zoneDraft = {
     xMm: measured.xMm ?? Number.NaN,
     yMm: measured.yMm ?? Number.NaN,
@@ -731,6 +764,9 @@ export function StorageZonesPanel({
       <SheetContent
         side="right"
         closeLabel={t("closeDialog")}
+        // Still modal (focus and pointer stay in the editor), but the floor
+        // beside it, with the draft outlined, stays legible: light scrim, no blur.
+        overlayClassName="bg-black/15 supports-backdrop-filter:backdrop-blur-none"
         className="gap-4 overflow-y-auto p-4 data-[side=right]:w-full sm:p-6 sm:data-[side=right]:w-[min(100vw,34rem)]"
       >
         <SheetHeader className="p-0 pr-10">

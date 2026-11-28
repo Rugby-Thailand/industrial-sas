@@ -180,6 +180,7 @@ function SheetContent({
   showCloseButton = true,
   closeLabel = "Close",
   size = "md",
+  overlayClassName,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
@@ -187,10 +188,16 @@ function SheetContent({
 
   closeLabel?: string;
   size?: "sm" | "md" | "lg" | "wide";
+  /** Tune the modal scrim, e.g. keep context beside a docked editor legible. */
+  overlayClassName?: string;
 }) {
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay
+        {...(overlayClassName === undefined
+          ? {}
+          : { className: overlayClassName })}
+      />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         data-side={side}
