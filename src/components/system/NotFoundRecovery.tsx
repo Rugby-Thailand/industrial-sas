@@ -1,0 +1,48 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
+import { START_HREF } from "@/components/shell/pageRecovery";
+import { Button } from "@/components/ui/button";
+import { Link, usePathname } from "@/i18n/navigation";
+import { retiredRouteReplacement } from "@/lib/navigation";
+
+/**
+ * The way out of an unknown address. A retired address with an audited
+ * successor leads to that hub (which applies its own access check); every
+ * other address offers the neutral start page. Nothing about the address
+ * itself is shown, and nothing is read for it.
+ */
+export function NotFoundRecovery() {
+  const t = useTranslations("NotFound");
+  const labels = useTranslations("Navigation");
+  const replacement = retiredRouteReplacement(usePathname());
+  return (
+    <div className="flex flex-wrap gap-2">
+      {replacement ? (
+        <>
+          <p
+            className="w-full text-sm text-muted"
+            data-testid="not-found-moved"
+          >
+            {t("moved", { label: labels(replacement.labelKey) })}
+          </p>
+          <Button asChild className="w-fit">
+            <Link href={replacement.href} data-testid="not-found-replacement">
+              {t("movedAction", { label: labels(replacement.labelKey) })}
+            </Link>
+          </Button>
+        </>
+      ) : null}
+      <Button
+        asChild
+        variant={replacement ? "outline" : "default"}
+        className="w-fit"
+      >
+        <Link href={START_HREF} data-testid="not-found-action">
+          {t("action")}
+        </Link>
+      </Button>
+    </div>
+  );
+}

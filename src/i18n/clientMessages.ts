@@ -8,6 +8,8 @@ export const SHELL_NAMESPACES = [
   "Error",
   "Locale",
   "Navigation",
+  // The unknown-address recovery is a client island outside every route group.
+  "NotFound",
   "Panel",
   "Search",
   "Workspace",
