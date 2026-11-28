@@ -39,17 +39,16 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { type DialogCompletionHandle } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  type DialogCompletionHandle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
@@ -676,7 +675,7 @@ export function StorageZonesPanel({
   };
 
   const editorDialog = (
-    <Dialog
+    <Sheet
       open={editorOpen}
       draftScope={editorScope}
       completionRef={editorDialogRef}
@@ -712,7 +711,7 @@ export function StorageZonesPanel({
       }}
     >
       {!compact ? (
-        <DialogTrigger asChild>
+        <SheetTrigger asChild>
           <Button
             type="button"
             variant="outline"
@@ -725,26 +724,32 @@ export function StorageZonesPanel({
             <Plus className="size-4" />
             <span className="hidden sm:inline">{t("addStorageZone")}</span>
           </Button>
-        </DialogTrigger>
+        </SheetTrigger>
       ) : null}
-      <DialogContent closeLabel={t("closeDialog")} className="max-w-5xl">
-        <DialogHeader>
-          <DialogTitle>
+      {/* A side sheet docked over the floor map (UX-122): at 1024px the map
+          stays visible beside the editor, and Back closes the sheet first. */}
+      <SheetContent
+        side="right"
+        closeLabel={t("closeDialog")}
+        className="gap-4 overflow-y-auto p-4 data-[side=right]:w-full sm:p-6 sm:data-[side=right]:w-[min(100vw,34rem)]"
+      >
+        <SheetHeader className="p-0 pr-10">
+          <SheetTitle>
             {t(
               editingZone === undefined
                 ? "addStorageZoneTitle"
                 : "editStorageZoneTitle",
             )}
-          </DialogTitle>
-          <DialogDescription>
+          </SheetTitle>
+          <SheetDescription>
             {t(
               editingZone === undefined
                 ? "addStorageZoneDescription"
                 : "editStorageZoneDescription",
             )}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(19rem,0.95fr)]">
+          </SheetDescription>
+        </SheetHeader>
+        <div className="grid gap-5">
           <StorageZoneDraftPreview
             floorWidthMm={floorWidthMm}
             floorDepthMm={floorDepthMm}
@@ -999,12 +1004,12 @@ export function StorageZonesPanel({
             onBack={() => setConfirmingImpact(false)}
           />
         ) : null}
-        <DialogFooter>
-          <DialogClose asChild>
+        <div className="mt-auto flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+          <SheetClose asChild>
             <Button type="button" variant="outline">
               {t("cancel")}
             </Button>
-          </DialogClose>
+          </SheetClose>
           {confirmingImpact ? null : (
             <Button
               type="button"
@@ -1035,9 +1040,9 @@ export function StorageZonesPanel({
                       )}
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 
   const locationDetails = (

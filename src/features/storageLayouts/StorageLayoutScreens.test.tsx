@@ -3216,7 +3216,13 @@ describe("mobile storage workspace", () => {
     );
     await screen.findByRole("dialog", { name: "Edit storage spot" });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(document.querySelector('[data-slot="sheet-overlay"]')).toBeNull();
+    // The location sheet closed first; the only sheet left is the editor's.
+    expect(
+      screen.queryByRole("dialog", { name: "Location details" }),
+    ).toBeNull();
+    expect(
+      document.querySelectorAll('[data-slot="sheet-overlay"]'),
+    ).toHaveLength(1);
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
       "Occupied FG",
     );

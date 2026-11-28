@@ -79,3 +79,49 @@ test("mobile spot Cancel retains a dirty draft on Keep and consumes it on Discar
     .click();
   await expectClosedAndBack(page);
 });
+
+test("desktop spot editor docks beside the visible map; Escape closes it before the next Back", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Desktop layout: the editor docks beside the map.");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/en/previous");
+  await page.getByRole("link", { name: "Open storage workspace" }).click();
+  const map = page.getByRole("group", { name: "Interactive floor map" });
+  await expect(map).toBeVisible();
+  // Measured before the modal sheet hides the page from assistive tech.
+  const canvas = (await map.boundingBox())!;
+  await page
+    .getByRole("button", { name: "Select location FG-D · Empty", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Edit FG-D · Empty", exact: true })
+    .first()
+    .click();
+  const editor = page.getByRole("dialog", {
+    name: "Edit storage spot",
+    exact: true,
+  });
+  await expect(editor).toBeVisible();
+  // Wait for the slide-in to settle, then: docked right, map partly uncovered.
+  await expect
+    .poll(async () => {
+      const box = (await editor.boundingBox())!;
+      return Math.round(box.x + box.width);
+    })
+    .toBe(1024);
+  const sheet = (await editor.boundingBox())!;
+  expect(sheet.width).toBeLessThanOrEqual(34 * 16 + 1);
+  expect(sheet.x).toBeGreaterThan(canvas.x + 100);
+  await expect(
+    editor.getByRole("textbox", { name: "Name", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(
+    /\/en\/storage\?floor=1&view=storage&kept=yes#map$/,
+  );
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/previous$/);
+});

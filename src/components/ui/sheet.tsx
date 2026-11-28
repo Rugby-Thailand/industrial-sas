@@ -100,11 +100,14 @@ function Sheet({
   backPending = false,
   backRevocationEpoch,
   completionRef,
+  draftScope,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Root> & {
   backPending?: boolean;
   backRevocationEpoch?: number;
   completionRef?: React.Ref<SheetCompletionHandle>;
+  /** Shares a guarded draft's scope with its foreground, as Dialog does. */
+  draftScope?: string;
 }) {
   const [local, setLocal] = React.useState(defaultOpen);
   const disclosure = useBackDisclosure(
@@ -118,6 +121,7 @@ function Sheet({
       ...(backRevocationEpoch === undefined
         ? {}
         : { revocationEpoch: backRevocationEpoch }),
+      ...(draftScope ? { draftScope } : {}),
     },
   );
   useCompletionHandle(

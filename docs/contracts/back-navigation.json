@@ -6342,10 +6342,10 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:$overlay:Dialog:createDialogOpen",
+      "id": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:$overlay:Sheet:createDialogOpen",
       "policy": "overlay",
-      "expectation": "The actual spot editor Dialog protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
-      "integration": "dialog",
+      "expectation": "The actual spot editor side Sheet (docked over the floor map, UX-122) protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
+      "integration": "sheet",
       "tests": [
         "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
         "src/features/storageLayouts/useWorkspaceQuery.test.tsx",
@@ -6403,14 +6403,18 @@
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
           "name": "mobile spot Cancel retains a dirty draft on Keep and consumes it on Discard before the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "desktop spot editor docks beside the visible map; Escape closes it before the next Back"
         }
       ]
     },
     {
       "id": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:createDialogOpen",
       "policy": "overlay",
-      "expectation": "The actual spot editor Dialog protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
-      "integration": "dialog",
+      "expectation": "The actual spot editor side Sheet (docked over the floor map, UX-122) protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
+      "integration": "sheet",
       "tests": [
         "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
         "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
@@ -6481,6 +6485,10 @@
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
           "name": "mobile spot Cancel retains a dirty draft on Keep and consumes it on Discard before the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "desktop spot editor docks beside the visible map; Escape closes it before the next Back"
         }
       ]
     },
