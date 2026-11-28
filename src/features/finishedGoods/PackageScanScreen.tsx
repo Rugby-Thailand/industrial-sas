@@ -462,7 +462,9 @@ export function PackageAssignment({
             />
           ) : null}
           <Button asChild variant="outline">
-            <Link href={parent}>{tr("View inventory", "ดูสินค้าคงคลัง")}</Link>
+            <Link href={parent} replace>
+              {tr("View inventory", "ดูสินค้าคงคลัง")}
+            </Link>
           </Button>
         </section>
       ) : (

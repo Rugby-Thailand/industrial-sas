@@ -36,8 +36,14 @@ vi.mock("@/components/system/QueryGate", () => ({
     children("warehouse-a"),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, ...props }: ComponentProps<"a">) => (
-    <a {...props}>{children}</a>
+  Link: ({
+    children,
+    replace,
+    ...props
+  }: ComponentProps<"a"> & { replace?: boolean }) => (
+    <a data-history={replace ? "replace" : "push"} {...props}>
+      {children}
+    </a>
   ),
   useRouter: () => ({ replace: mocks.replace, push: mocks.replace }),
 }));
@@ -406,6 +412,11 @@ it("shows the correct batch and next package on a confirmed scoped scan receipt"
     "/finished-goods/packages/scan?unitId=pallet-c&batchId=batch-a",
   );
   expect(screen.getByText("Stored 2/6")).toBeVisible();
+  expect(next).toHaveAttribute("data-history", "replace");
+  expect(screen.getByRole("link", { name: "View inventory" })).toHaveAttribute(
+    "data-history",
+    "replace",
+  );
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(window.location.search).toBe("?batchId=batch-a");
   expect(window.location.hash).toBe("#queue");

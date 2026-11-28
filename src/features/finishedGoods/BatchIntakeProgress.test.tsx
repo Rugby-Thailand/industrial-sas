@@ -28,8 +28,14 @@ vi.mock("convex/react", () => ({
     mocks.query(getFunctionName(ref), args),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, ...props }: ComponentProps<"a">) => (
-    <a {...props}>{children}</a>
+  Link: ({
+    children,
+    replace,
+    ...props
+  }: ComponentProps<"a"> & { replace?: boolean }) => (
+    <a data-history={replace ? "replace" : "push"} {...props}>
+      {children}
+    </a>
   ),
 }));
 
@@ -55,7 +61,11 @@ const sixUnits: Progress = {
     needsDimensions: false,
   },
 } as Progress;
-function show(progress: Progress | null, locale = "th") {
+function show(
+  progress: Progress | null,
+  locale = "th",
+  replaceReceipt = false,
+) {
   mocks.query.mockImplementation(() => querySuccess(progress));
   return render(
     <NextIntlClientProvider
@@ -67,6 +77,7 @@ function show(progress: Progress | null, locale = "th") {
         warehouseId="warehouse-a"
         palletId="pallet-b"
         storageFormat="PALLET"
+        replaceReceipt={replaceReceipt}
       />
     </NextIntlClientProvider>,
   );
@@ -113,6 +124,13 @@ describe("batch intake handoff", () => {
       "href",
       "/finished-goods/packages/scan?unitId=pallet-c&batchId=batch-a",
     );
+  });
+
+  it("replaces a completed scanner receipt when opening a fully stored batch", () => {
+    show({ ...sixUnits, stored: 6, next: null }, "en", true);
+    expect(
+      screen.getByRole("link", { name: "Open preparation batch" }),
+    ).toHaveAttribute("data-history", "replace");
   });
 
   it("links a completed batch back to its preparation batch and offers no next unit to read-only users", () => {

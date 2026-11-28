@@ -72,7 +72,7 @@ export function BatchIntakeProgress({
             </Button>
           ) : (
             <Button asChild variant="link" size="sm" className="px-0">
-              <Link href={batchPath(progress.batchId)}>
+              <Link href={batchPath(progress.batchId)} replace={replaceReceipt}>
                 {t("copy.batch-intake-open-batch")}
               </Link>
             </Button>
