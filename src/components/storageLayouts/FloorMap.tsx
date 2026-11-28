@@ -144,6 +144,7 @@ function saveLocationLabels(value: boolean) {
 export function FloorMap(props: FloorMapProps) {
   const t = useTranslations("StorageLayouts");
   const inspectorId = useId();
+  const areaLegendHeadingId = useId();
   const locationEntryId = `${inspectorId}-location-entry`;
   const mobile = useStorageLayoutMobile();
   const {
@@ -642,12 +643,20 @@ export function FloorMap(props: FloorMapProps) {
       onLocationLabelsChange={saveLocationLabels}
     >
       {legendAreas.length > 6 ? (
-        <details className="mt-3 rounded-lg border border-border bg-background">
-          <summary className="cursor-pointer px-3 py-2 text-sm font-medium marker:text-muted">
+        // One level deep (UX-164): grouped counts inline, names on demand.
+        <section
+          className="mt-3 rounded-lg border border-border bg-background"
+          aria-labelledby={areaLegendHeadingId}
+          data-testid="floor-area-legend"
+        >
+          <h3
+            id={areaLegendHeadingId}
+            className="px-3 py-2 text-sm font-medium"
+          >
             {t("floorMapAreas", {
               count: legendAreas.length,
             })}
-          </summary>
+          </h3>
           <div className="border-t border-border px-2 py-1">
             <ReservedAreaLegend
               areas={areaGroups.map((group) => ({
@@ -658,18 +667,18 @@ export function FloorMap(props: FloorMapProps) {
                 }),
               }))}
             />
-            <details className="border-t border-border text-xs text-muted">
-              <summary className="cursor-pointer px-3 py-2">
-                {t("floorAllAreaNames", {
-                  count: legendAreas.length,
-                })}
-              </summary>
-              <div className="max-h-40 overflow-y-auto">
-                <ReservedAreaLegend areas={legendAreas} />
-              </div>
-            </details>
           </div>
-        </details>
+          <details className="border-t border-border text-xs text-muted">
+            <summary className="flex min-h-touch cursor-pointer items-center px-3">
+              {t("floorAllAreaNames", {
+                count: legendAreas.length,
+              })}
+            </summary>
+            <div className="max-h-40 overflow-y-auto px-2 pb-1">
+              <ReservedAreaLegend areas={legendAreas} />
+            </div>
+          </details>
+        </section>
       ) : (
         <ReservedAreaLegend areas={legendAreas} />
       )}

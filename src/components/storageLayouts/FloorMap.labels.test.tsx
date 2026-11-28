@@ -234,17 +234,18 @@ describe("floor location labels", () => {
     expect(map.querySelectorAll("[data-unavailable-area] text")).toHaveLength(
       0,
     );
+    // UX-164: grouped counts inline, every name one disclosure away (2 steps).
     fireEvent.click(screen.getByRole("button", { name: "Display options" }));
-    const areas = screen.getByText("Map areas (36)").closest("details");
-    expect(areas).not.toHaveAttribute("open");
-    fireEvent.click(screen.getByText("Map areas (36)"));
-    expect(screen.getByText("Door · 36 areas")).toBeVisible();
-    fireEvent.click(screen.getByText("All area names (36)"));
+    const legend = screen.getByTestId("floor-area-legend");
     expect(
-      screen
-        .getAllByText("Door 36")
-        .some((element) => element.closest("details")),
-    ).toBe(true);
+      within(legend).getByRole("heading", { name: "Map areas (36)" }),
+    ).toBeVisible();
+    expect(within(legend).getByText("Door · 36 areas")).toBeVisible();
+    expect(legend.querySelectorAll("details")).toHaveLength(1);
+    expect(legend.querySelector("details details")).toBeNull();
+    fireEvent.click(within(legend).getByText("All area names (36)"));
+    expect(legend.querySelector("details")).toHaveAttribute("open");
+    expect(within(legend).getByText("Door 36")).toBeVisible();
   });
 
   it.each(["PD", "F1", "F2", "SB"])(
