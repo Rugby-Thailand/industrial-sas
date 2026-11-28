@@ -2380,7 +2380,14 @@
     "mergeKeepYours": "Keep yours: {value}",
     "mergeSave": "Save merged",
     "mergeEmpty": "(empty)",
-    "mergeYourCustomer": "your selected customer"
+    "mergeYourCustomer": "your selected customer",
+    "stage": {
+      "readingAgain": "Reading the photo again…",
+      "retryReading": "Retry reading",
+      "storingAgain": "Storing the photo again…",
+      "retryAttachment": "Retry attachment",
+      "editsKept": "Fields you typed are kept when reading again."
+    }
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

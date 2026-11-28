@@ -119,6 +119,8 @@ export function TicketCard({
   onToggle,
   disabled = false,
   duplicate = false,
+  onRetryReading,
+  onRetryAttachment,
 }: {
   ticket: TicketDraft;
   customerNameMismatch: boolean;
@@ -131,9 +133,13 @@ export function TicketCard({
   onToggle: () => void;
   disabled?: boolean;
   duplicate?: boolean;
+  onRetryReading?: () => void;
+  onRetryAttachment?: () => void;
 }) {
   const t = useTranslations("JobScan");
   const errors = useTranslations("WriteError");
+  // Stage-specific recovery replaces the single combined failure notice.
+  const staged = Boolean(ticket.reading || ticket.attachment);
   const editorId = useId();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const issue = ticketFieldError(ticket);
@@ -225,7 +231,53 @@ export function TicketCard({
             : errors(`FG_${issue.code}`)}
         </p>
       )}
-      {ticket.notice && (
+      {staged && (
+        <ul className="space-y-1 text-xs">
+          {ticket.reading && (
+            <StageStatus
+              tone={ticket.reading === "retrying" ? "pending" : "danger"}
+              label={
+                ticket.reading === "retrying"
+                  ? t("stage.readingAgain")
+                  : t(
+                      ticket.reading === "rateLimited"
+                        ? "aiRateLimited"
+                        : "aiFailed",
+                    )
+              }
+              {...(ticket.reading !== "retrying" &&
+              ticket.retryable?.reading &&
+              onRetryReading
+                ? { action: t("stage.retryReading"), onAction: onRetryReading }
+                : {})}
+              disabled={disabled}
+            />
+          )}
+          {ticket.attachment && (
+            <StageStatus
+              tone={ticket.attachment === "retrying" ? "pending" : "danger"}
+              label={
+                ticket.attachment === "retrying"
+                  ? t("stage.storingAgain")
+                  : t("uploadFailed")
+              }
+              {...(ticket.attachment !== "retrying" &&
+              ticket.retryable?.attachment &&
+              onRetryAttachment
+                ? {
+                    action: t("stage.retryAttachment"),
+                    onAction: onRetryAttachment,
+                  }
+                : {})}
+              disabled={disabled}
+            />
+          )}
+          {ticket.reading && ticket.retryable?.reading && (
+            <li className="text-muted">{t("stage.editsKept")}</li>
+          )}
+        </ul>
+      )}
+      {ticket.notice && !staged && (
         <p
           className={cn(
             "rounded-md px-2 py-1 text-xs",
@@ -308,6 +360,48 @@ export function TicketCard({
           </div>
         )}
       </div>
+    </li>
+  );
+}
+
+function StageStatus({
+  tone,
+  label,
+  action,
+  onAction,
+  disabled,
+}: {
+  readonly tone: "pending" | "danger";
+  readonly label: string;
+  readonly action?: string;
+  readonly onAction?: () => void;
+  readonly disabled: boolean;
+}) {
+  return (
+    <li
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn(
+        "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-2 py-1",
+        tone === "danger"
+          ? "bg-danger-surface text-danger"
+          : "bg-pending-surface text-pending",
+      )}
+    >
+      {tone === "pending" && (
+        <Spinner className="size-3.5" aria-hidden="true" />
+      )}
+      <span className="min-w-0 flex-1">{label}</span>
+      {action && onAction && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          onClick={onAction}
+        >
+          {action}
+        </Button>
+      )}
     </li>
   );
 }
