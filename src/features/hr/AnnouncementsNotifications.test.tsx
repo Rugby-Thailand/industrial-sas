@@ -712,3 +712,75 @@ it("keeps the outstanding acknowledgment beside the notice through pending and r
   ).not.toBeInTheDocument();
   expect(screen.getByText(announcement().body)).toBeInTheDocument();
 });
+it("shows manager acknowledgment counts, filters pending receipts and sends one reminder request", async () => {
+  state.query.mockImplementation((name: string, args: unknown) => {
+    if (name === "hr/announcements:manage")
+      return envelope(manage([announcement()]));
+    if (name === "hr/announcements:acknowledgmentSummary")
+      return envelope({
+        ok: true,
+        recipientCount: 3,
+        acknowledged: 1,
+        pending: 2,
+        remindable: true,
+        remindedToday: 0,
+      });
+    if (name === "hr/announcements:receipts")
+      return envelope({
+        ok: true,
+        recipientCount: 3,
+        nextCursor: null,
+        items: (args as { pendingOnly?: boolean }).pendingOnly
+          ? [{ _id: "r-2", employeeCode: "E2", employeeName: "Pending" }]
+          : [],
+      });
+    return undefined;
+  });
+  state.mutation.mockResolvedValue(
+    envelope({
+      written: true,
+      documentId: "notice-1",
+      replayed: false,
+      reminded: 2,
+      alreadyReminded: 0,
+    }),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  expect(screen.getByText("Acknowledged 1/3")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Remind again" }));
+  await screen.findByText("Reminder sent to 2 recipients");
+  expect(state.mutation).toHaveBeenCalledTimes(1);
+  expect(state.mutation.mock.calls[0]).toEqual([
+    "hr/announcements:remindPendingAcknowledgments",
+    expect.objectContaining({ announcementId: "notice-1" }),
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "Recipient receipts" }));
+  fireEvent.click(screen.getByRole("button", { name: "Not yet acknowledged" }));
+  expect(state.query).toHaveBeenLastCalledWith("hr/announcements:receipts", {
+    announcementId: "notice-1",
+    limit: 20,
+    pendingOnly: true,
+  });
+  expect(screen.getByText("E2 · Pending")).toBeInTheDocument();
+});
+it("disables Remind again once every pending recipient was reminded today", () => {
+  state.query.mockImplementation((name: string) =>
+    name === "hr/announcements:manage"
+      ? envelope(manage([announcement()]))
+      : name === "hr/announcements:acknowledgmentSummary"
+        ? envelope({
+            ok: true,
+            recipientCount: 2,
+            acknowledged: 0,
+            pending: 2,
+            remindable: true,
+            remindedToday: 2,
+          })
+        : undefined,
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  expect(screen.getByRole("button", { name: "Remind again" })).toBeDisabled();
+  expect(
+    screen.getByText("Pending recipients were already reminded today."),
+  ).toBeInTheDocument();
+});

@@ -78,6 +78,10 @@ export const hrAnnouncementTables = {
     .index(
       "by_orgId_employeeId_acknowledgmentDue_publishedAt",
       byOrg("employeeId", "acknowledgmentDue", "publishedAt"),
+    )
+    .index(
+      "by_orgId_announcementId_acknowledgedAt",
+      byOrg("announcementId", "acknowledgedAt"),
     ),
   hrNotifications: defineTable(
     tenantFields({

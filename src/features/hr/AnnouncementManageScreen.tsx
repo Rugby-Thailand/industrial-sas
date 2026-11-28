@@ -229,6 +229,10 @@ function ManagePage({
                 {row.status === "PUBLISHED" ? (
                   <PublishedActions row={row} />
                 ) : null}
+                {row.acknowledgmentRequired &&
+                (row.status === "PUBLISHED" || row.status === "ARCHIVED") ? (
+                  <AcknowledgmentFollowUp row={row} />
+                ) : null}
               </Panel>
             </li>
           ))}
@@ -656,6 +660,76 @@ function PublishedActions({ row }: { readonly row: AnnouncementRow }) {
     </>
   );
 }
+/** Manager follow-up: live X/Y counts and an at-most-daily in-app reminder. */
+function AcknowledgmentFollowUp({ row }: { readonly row: AnnouncementRow }) {
+  const t = useTranslations("Hr.announcements");
+  const outcome = useQuery(hrRefs.announcementAcknowledgmentSummary, {
+    announcementId: row._id,
+  });
+  const remind = useMutation(hrRefs.remindAnnouncementAcknowledgments);
+  const write = useHrWrite<{ reminded?: number; alreadyReminded?: number }>(
+    `announcement-remind:${row._id}`,
+  );
+  usePendingGuard(write.pending);
+  const saved = write.state.kind === "SAVED" ? write.state.value : undefined;
+  return (
+    <OutcomeGate outcome={outcome}>
+      {({ value }) =>
+        value.ok ? (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusBadge
+                tone={value.pending === 0 ? "success" : "accent"}
+                label={t("acknowledgedCount", {
+                  acknowledged: value.acknowledged,
+                  total: value.recipientCount,
+                })}
+              />
+              {value.remindable && value.pending > 0 ? (
+                <Button
+                  variant="outline"
+                  disabled={
+                    write.locked || value.remindedToday >= value.pending
+                  }
+                  pending={write.pending}
+                  onClick={() =>
+                    void write.submit(
+                      (requestId) =>
+                        remind({ requestId, announcementId: row._id }),
+                      undefined,
+                      "hr.announcements.remindPending",
+                    )
+                  }
+                >
+                  {t("remindPending")}
+                </Button>
+              ) : null}
+            </div>
+            {value.remindable &&
+            value.pending > 0 &&
+            value.remindedToday >= value.pending &&
+            write.state.kind === "IDLE" ? (
+              <p className="text-sm text-muted">{t("remindedToday")}</p>
+            ) : null}
+            <WriteFeedback
+              state={write.state}
+              saved={
+                <p role="status" className="text-sm font-semibold text-success">
+                  {typeof saved?.reminded === "number"
+                    ? t("remindSent", { count: saved.reminded })
+                    : t("remindedToday")}
+                </p>
+              }
+              onRetry={() => void write.retry()}
+            />
+          </div>
+        ) : (
+          <HrInlineError code={value.code} />
+        )
+      }
+    </OutcomeGate>
+  );
+}
 function AnnouncementReceipts({
   announcementId,
   close,
@@ -664,13 +738,16 @@ function AnnouncementReceipts({
   readonly close: () => void;
 }) {
   const t = useTranslations("Hr.announcements");
+  const [pendingOnly, setPendingOnly] = useState(false);
   const [cursors, , nav] = useHrCursorStack("announcement-receipts", {
     announcementId,
+    pendingOnly,
   });
   const cursor = cursors.at(-1);
   const outcome = useQuery(hrRefs.announcementReceipts, {
     announcementId,
     limit: 20,
+    ...(pendingOnly ? { pendingOnly } : {}),
     ...(cursor ? { cursor } : {}),
   });
   return (
@@ -684,6 +761,23 @@ function AnnouncementReceipts({
           </Button>
         }
       />
+      <div
+        role="group"
+        aria-label={t("receiptFilters")}
+        className="flex flex-wrap gap-2"
+      >
+        {([false, true] as const).map((value) => (
+          <Button
+            key={String(value)}
+            type="button"
+            variant={pendingOnly === value ? "active" : "ghost"}
+            aria-pressed={pendingOnly === value}
+            onClick={() => setPendingOnly(value)}
+          >
+            {t(value ? "receiptsPending" : "receiptsAll")}
+          </Button>
+        ))}
+      </div>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
@@ -691,6 +785,11 @@ function AnnouncementReceipts({
               <p className="text-sm text-muted">
                 {t("recipientCount", { count: value.recipientCount })}
               </p>
+              {pendingOnly && value.items.length === 0 ? (
+                <p className="text-sm text-muted">
+                  {t("receiptsPendingEmpty")}
+                </p>
+              ) : null}
               <ul className="divide-y divide-border">
                 {value.items.map((row: AnnouncementReceiptRow) => (
                   <li key={row._id} className="space-y-2 py-3">

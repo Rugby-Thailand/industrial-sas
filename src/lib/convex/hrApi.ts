@@ -48,6 +48,12 @@ export const hrRefs = Object.freeze({
   archiveAnnouncement: clientRef(api.hr.announcements.archive),
   recordAnnouncementReceipt: clientRef(api.hr.announcements.recordReceipt),
   announcementReceipts: clientRef(api.hr.announcements.receipts),
+  announcementAcknowledgmentSummary: clientRef(
+    api.hr.announcements.acknowledgmentSummary,
+  ),
+  remindAnnouncementAcknowledgments: clientRef(
+    api.hr.announcements.remindPendingAcknowledgments,
+  ),
   notifications: clientRef(api.hr.notifications.list),
   markNotification: clientRef(api.hr.notifications.markOne),
   markAllNotifications: clientRef(api.hr.notifications.markAll),

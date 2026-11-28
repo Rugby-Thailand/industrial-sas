@@ -9216,6 +9216,26 @@
       ]
     },
     {
+      "id": "src/features/hr/AnnouncementManageScreen.tsx#AnnouncementReceipts:pendingOnly",
+      "policy": "presentation",
+      "expectation": "The Not yet acknowledged toggle filters the receipts list in place inside the owned receipts foreground and resets its cursor; Back still consumes the receipts foreground first.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/AnnouncementsNotifications.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "shows manager acknowledgment counts, filters pending receipts and sends one reminder request"
+        }
+      ]
+    },
+    {
       "id": "src/features/hr/LeaveDetailScreen.tsx#ReturnedEdit:editor",
       "policy": "workflow",
       "expectation": "The named leave editor stays mounted through a live status change while its original request revision and submission are pending. Successful completion settles the guard, consumes the editor entry and retires it. Cancel and Back keep the earlier detail/list and protect unsent leave work.",

@@ -3662,7 +3662,15 @@
       "viewPinned": "Pinned",
       "pinnedTag": "Pinned",
       "emptyDue": "Nothing to acknowledge",
-      "emptyDueHint": "Notices that need your formal acknowledgment appear here."
+      "emptyDueHint": "Notices that need your formal acknowledgment appear here.",
+      "acknowledgedCount": "Acknowledged {acknowledged}/{total}",
+      "remindPending": "Remind again",
+      "remindSent": "{count, plural, =0 {Everyone pending was already reminded today} one {Reminder sent to # recipient} other {Reminder sent to # recipients}}",
+      "remindedToday": "Pending recipients were already reminded today.",
+      "receiptFilters": "Receipt filters",
+      "receiptsAll": "All recipients",
+      "receiptsPending": "Not yet acknowledged",
+      "receiptsPendingEmpty": "Everyone has acknowledged."
     },
     "notifications": {
       "title": "Notifications",
