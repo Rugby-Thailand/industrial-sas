@@ -57,6 +57,23 @@ export function failureCodeOf(failure: unknown): string {
 const isAnonymousFailure = (failure: unknown): boolean =>
   failureCodeOf(failure) === "ANONYMOUS";
 
+const organizationAccessDenials = new Set([
+  "ANONYMOUS",
+  "IDENTITY_MALFORMED",
+  "ACTIVE_ORGANIZATION_MISSING",
+  "ACTIVE_ORGANIZATION_MALFORMED",
+  "USER_UNKNOWN",
+  "USER_INACTIVE",
+  "ORGANIZATION_UNKNOWN",
+  "ORGANIZATION_INACTIVE",
+  "MEMBERSHIP_MISSING",
+  "MEMBERSHIP_INACTIVE",
+]);
+
+export function isOrganizationAccessDenial(code: string): boolean {
+  return organizationAccessDenials.has(code);
+}
+
 export type LedgerGate =
   | { readonly kind: "BACKEND_MISSING" }
   | { readonly kind: "SIGN_IN_REQUIRED" }

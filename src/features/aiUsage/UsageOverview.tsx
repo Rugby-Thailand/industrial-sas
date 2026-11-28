@@ -138,13 +138,15 @@ function StatementColumn({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-1.5 px-2 first:pl-0 last:pr-0 min-[480px]:gap-2 sm:items-center sm:gap-4 sm:px-5 lg:px-8">
-      <IconDisc icon={icon} tone={tone} />
-      <div className="min-w-0 flex-1">
-        <div className="text-[0.6875rem] leading-snug text-muted min-[480px]:text-xs sm:text-sm">
+    <div className="flex min-w-0 items-baseline gap-2 py-2 sm:items-center sm:gap-4 sm:px-5 sm:py-0 sm:first:pl-0 sm:last:pr-0 lg:px-8">
+      <span className="hidden sm:block">
+        <IconDisc icon={icon} tone={tone} />
+      </span>
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-3 sm:block">
+        <div className="text-xs leading-snug wrap-anywhere text-muted sm:text-sm">
           {label}
         </div>
-        {children}
+        <div className="min-w-0">{children}</div>
       </div>
     </div>
   );
@@ -188,7 +190,7 @@ export function UsageStatement({
   return (
     <section
       aria-label={t("statement")}
-      className="grid grid-cols-3 divide-x divide-border border-b border-border pb-5 sm:pb-6"
+      className="grid divide-y divide-border border-b border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:pb-6"
     >
       <StatementColumn icon={DollarSign} tone="accent" label={t("cost")}>
         <p className={VALUE}>

@@ -3,7 +3,6 @@
 import { useQuery_experimental } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download } from "lucide-react";
 
 import { FEATURES, type Feature } from "../../../convex/model/aiUsage/usage";
 import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
@@ -26,7 +25,10 @@ import {
   type Report,
   type UsageCriteria,
 } from "./report";
-import { failureCodeOf } from "@/lib/convex/ledgerState";
+import {
+  failureCodeOf,
+  isOrganizationAccessDenial,
+} from "@/lib/convex/ledgerState";
 import { useEstimateRefresh } from "./useEstimateRefresh";
 import { UsageBreakdown } from "./UsageBreakdown";
 import { FeatureStrip, UsageStatement } from "./UsageOverview";
@@ -215,18 +217,21 @@ function UsageReport({
       void exportJob.run(usageExportScope(data, scopedFilter, estimate));
   };
   const authFailure =
-    query.status === "error" ? failureCodeOf(query.error) : undefined;
+    query.status === "error" ? failureCodeOf(query.error) : "";
   if (
     outcome?.ok === false ||
-    authFailure === "ANONYMOUS" ||
-    authFailure === "ACTIVE_ORGANIZATION_MISSING" ||
+    isOrganizationAccessDenial(authFailure) ||
     authFailure === "TENANT_SCOPE_MISMATCH"
   ) {
     return <Notice tone="danger" role="alert" title={t("denied")} />;
   }
   const failed = query.status === "error" || (outcome !== undefined && !data);
   return (
-    <div ref={reportContent} tabIndex={-1} className="min-w-0 space-y-8">
+    <div
+      ref={reportContent}
+      tabIndex={-1}
+      className="min-w-0 space-y-5 sm:space-y-8"
+    >
       <UsageToolbar
         period={period}
         dates={dates}
@@ -241,10 +246,10 @@ function UsageReport({
           data ? (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               aria-label={
                 activeExport === "pending"
-                  ? t("exporting")
+                  ? t("cancelExport")
                   : t(
                       activeConditionCount(period, filters) > 0
                         ? "exportScopeFiltered"
@@ -256,11 +261,12 @@ function UsageReport({
                       },
                     )
               }
-              disabled={!estimate || activeExport === "pending"}
-              onClick={() => void exportCsv()}
+              disabled={!estimate && activeExport !== "pending"}
+              onClick={
+                activeExport === "pending" ? exportJob.cancel : exportCsv
+              }
             >
-              <Download aria-hidden="true" className="size-4" />
-              {t(activeExport === "pending" ? "exporting" : "exportShort")}
+              {t(activeExport === "pending" ? "cancelExport" : "exportShort")}
             </Button>
           ) : null
         }

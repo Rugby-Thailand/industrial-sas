@@ -47,6 +47,7 @@ function ProfileContent() {
           );
         const employee = profile.employee;
         const schedule = employee.schedule;
+        const workDays = schedule ? workDayRuns(schedule.workDays, locale) : "";
         const active = employee.status === "ACTIVE" && profile.employed;
         return (
           <div className="max-w-3xl space-y-6">
@@ -129,9 +130,15 @@ function ProfileContent() {
                   className="text-base leading-6 text-text"
                   data-testid="hr-profile-shift"
                 >
-                  {workDayRuns(schedule.workDays, locale) ?? t("everyDay")}
-                  {" · "}
-                  <PlanText plan={{ kind: "SCHEDULED", ...schedule }} />
+                  {workDays === "" ? (
+                    t("noWorkDays")
+                  ) : (
+                    <>
+                      {workDays ?? t("everyDay")}
+                      {" · "}
+                      <PlanText plan={{ kind: "SCHEDULED", ...schedule }} />
+                    </>
+                  )}
                 </p>
               )}
             </Panel>

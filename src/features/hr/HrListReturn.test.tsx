@@ -440,7 +440,11 @@ describe("History keeps its period and status filter across a day visit", () => 
       screen.getByRole("button", { name: /Needs review/ }),
     ).toHaveAttribute("aria-pressed", "true");
     view.unmount();
-    window.history.pushState({}, "", "/en/hr/time?from=bad&to=2026-09-30");
+    window.history.pushState(
+      {},
+      "",
+      "/en/hr/time?from=2026-13-01&to=2026-13-02",
+    );
     renderWithIntl(<App list={() => <HrHistoryScreen />} />, {
       locale: "en",
       workspace: false,
@@ -449,6 +453,11 @@ describe("History keeps its period and status filter across a day visit", () => 
     expect(lastArgs(historyName)).toMatchObject({
       from: "2026-10-01",
       to: "2026-10-15",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
+    expect(lastArgs(historyName)).toMatchObject({
+      from: "2026-09-01",
+      to: "2026-09-30",
     });
   });
 });

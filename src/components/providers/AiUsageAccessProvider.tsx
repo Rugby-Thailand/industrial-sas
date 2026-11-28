@@ -4,7 +4,10 @@ import { useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useQuery_experimental } from "convex/react";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import { failureCodeOf } from "@/lib/convex/ledgerState";
+import {
+  failureCodeOf,
+  isOrganizationAccessDenial,
+} from "@/lib/convex/ledgerState";
 import { api } from "../../../convex/_generated/api";
 import type { UsageClerkScope } from "../../../convex/aiUsage/validators";
 import { clientRef } from "@/lib/convex/clientRef";
@@ -66,7 +69,7 @@ export function AiUsageAccessProvider({
       const code = failureCodeOf(queryError);
       if (code === "TENANT_SCOPE_MISMATCH")
         return { ...UNAVAILABLE, status: "LOADING" };
-      if (code === "ACTIVE_ORGANIZATION_MISSING" || code === "ANONYMOUS")
+      if (isOrganizationAccessDenial(code))
         return { ...UNAVAILABLE, status: "NONE" };
       if (allowPartialAccess) return UNAVAILABLE;
       throw queryError;

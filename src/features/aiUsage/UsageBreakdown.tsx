@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { PaginationFooter } from "@/components/system/PaginationFooter";
 import {
@@ -77,9 +77,18 @@ export function UsageBreakdown({
   const columns = [
     { key: "user", label: t("colUser") },
     { key: "usd", label: t("colCostUsd"), numeric: true },
-    { key: "thb", label: t("colCostThb"), numeric: true },
-    { key: "warehouse", label: t("warehouse") },
-    { key: "model", label: t("colModel") },
+    {
+      key: "thb",
+      label: t("colCostThb"),
+      numeric: true,
+      className: "hidden sm:table-cell",
+    },
+    {
+      key: "warehouse",
+      label: t("warehouse"),
+      className: "hidden sm:table-cell",
+    },
+    { key: "model", label: t("colModel"), className: "hidden sm:table-cell" },
     { key: "calls", label: t("colCalls"), numeric: true },
   ];
   return (
@@ -100,73 +109,125 @@ export function UsageBreakdown({
       <UsageTable
         label={t("breakdown")}
         columns={columns}
-        minWidth="min-w-[600px] sm:min-w-[720px]"
+        minWidth="min-w-0 sm:min-w-[720px]"
         {...(report.breakdown.length ? {} : { empty: t("breakdownEmpty") })}
       >
         {rows.map((row, i) => {
           const unconfirmed = costState(row.metrics) === "UNCONFIRMED";
           const m = row.metrics;
+          const user = userName(row.actorUserId);
+          const warehouse = row.warehouseId
+            ? warehouseName(row.warehouseId)
+            : t("noWarehouse");
+          const estimate = unconfirmed ? "—" : (thb(m.knownCostUsdNano) ?? "—");
           return (
-            <tr
-              key={first + i}
-              className="border-b border-border last:border-b-0"
-            >
-              <th scope="row" className={`${CELL} text-left font-medium`}>
-                <span className="block break-words">
-                  {userName(row.actorUserId)}
-                </span>
-                <span className="block text-xs font-normal text-muted">
-                  {featureLabel(row.feature)}
-                </span>
-              </th>
-              <td className={`${CELL} ${NUMERIC} wrap-anywhere`}>
-                {unconfirmed ? (
-                  <span className="text-warning">{t("costUnconfirmed")}</span>
-                ) : (
-                  <span className="whitespace-nowrap">
-                    {usd(m.knownCostUsdNano)}
+            <Fragment key={first + i}>
+              <tr className="border-border sm:border-b">
+                <th scope="row" className={`${CELL} text-left font-medium`}>
+                  <span className="block wrap-anywhere">{user}</span>
+                  <span className="block text-xs font-normal text-muted">
+                    {featureLabel(row.feature)}
                   </span>
-                )}
-                {m.unknownAttemptCount ? (
-                  <span className="mt-1 block text-xs text-warning">
-                    {t("unknown", { count: m.unknownAttemptCount })}
+                </th>
+                <td className={`${CELL} ${NUMERIC} wrap-anywhere`}>
+                  {unconfirmed ? (
+                    <span className="text-warning">{t("costUnconfirmed")}</span>
+                  ) : (
+                    <span className="whitespace-nowrap">
+                      {usd(m.knownCostUsdNano)}
+                    </span>
+                  )}
+                  {m.unknownAttemptCount ? (
+                    <span className="mt-1 block text-xs text-warning">
+                      {t("unknown", { count: m.unknownAttemptCount })}
+                    </span>
+                  ) : null}
+                </td>
+                <td
+                  className={`${CELL} ${NUMERIC} hidden text-muted sm:table-cell`}
+                >
+                  {estimate}
+                </td>
+                <td className={`${CELL} hidden break-words sm:table-cell`}>
+                  {warehouse}
+                </td>
+                <td className={`${CELL} hidden max-w-56 sm:table-cell`}>
+                  <span className="block break-words">
+                    {row.requestedModel}
                   </span>
-                ) : null}
-              </td>
-              <td className={`${CELL} ${NUMERIC} text-muted`}>
-                {unconfirmed ? "—" : (thb(m.knownCostUsdNano) ?? "—")}
-              </td>
-              <td className={`${CELL} break-words`}>
-                {row.warehouseId === undefined
-                  ? t("noWarehouse")
-                  : warehouseName(row.warehouseId)}
-              </td>
-              <td className={`${CELL} max-w-56`}>
-                <span className="block break-words">{row.requestedModel}</span>
-                <span className="block text-xs text-muted">
-                  {row.environment}
-                </span>
-              </td>
-              <td className={`${CELL} ${NUMERIC}`}>
-                <span className="block">{num(m.attemptCount)}</span>
-                <span className="block text-xs text-muted">
-                  {t("operationsSuccess", {
-                    operations: m.operationCount,
-                    success: m.successCount,
-                  })}
-                </span>
-                <span className="block text-xs text-muted">
-                  {m.finishedOperationCount
-                    ? t("averageDuration", {
-                        seconds: num(
-                          m.totalDurationMs / m.finishedOperationCount / 1000,
-                          1,
-                        ),
-                      })
-                    : null}
-                </span>
-              </td>
-            </tr>
+                  <span className="block text-xs text-muted">
+                    {row.environment}
+                  </span>
+                </td>
+                <td className={`${CELL} ${NUMERIC}`}>
+                  <span className="block">{num(m.attemptCount)}</span>
+                  <span className="hidden text-xs text-muted sm:block">
+                    {t("operationsSuccess", {
+                      operations: m.operationCount,
+                      success: m.successCount,
+                    })}
+                  </span>
+                  <span className="hidden text-xs text-muted sm:block">
+                    {m.finishedOperationCount
+                      ? t("averageDuration", {
+                          seconds: num(
+                            m.totalDurationMs / m.finishedOperationCount / 1000,
+                            1,
+                          ),
+                        })
+                      : null}
+                  </span>
+                </td>
+              </tr>
+              <tr className="border-b border-border last:border-b-0 sm:hidden">
+                <td colSpan={3} className="px-1.5 pb-1 text-xs">
+                  <details>
+                    <summary
+                      className="min-h-8 cursor-pointer content-center text-link"
+                      aria-label={t("breakdownDetailsFor", { user })}
+                    >
+                      {t("breakdownDetails")}
+                    </summary>
+                    <dl className="grid grid-cols-2 gap-2 pb-2 wrap-anywhere text-muted">
+                      <div>
+                        <dt>{t("colCostThb")}</dt>
+                        <dd className="text-text tabular-nums">{estimate}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("warehouse")}</dt>
+                        <dd className="text-text">{warehouse}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("colModel")}</dt>
+                        <dd className="text-text">{row.requestedModel}</dd>
+                        <dd>{row.environment}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("colCalls")}</dt>
+                        <dd className="text-text">
+                          {t("operationsSuccess", {
+                            operations: m.operationCount,
+                            success: m.successCount,
+                          })}
+                        </dd>
+                        {m.finishedOperationCount ? (
+                          <dd>
+                            {t("averageDuration", {
+                              seconds: num(
+                                m.totalDurationMs /
+                                  m.finishedOperationCount /
+                                  1000,
+                                1,
+                              ),
+                            })}
+                          </dd>
+                        ) : null}
+                      </div>
+                    </dl>
+                  </details>
+                </td>
+              </tr>
+            </Fragment>
           );
         })}
       </UsageTable>

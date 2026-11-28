@@ -104,7 +104,7 @@ export function workDayRuns(
   isoWeekdays: readonly number[],
   locale: string,
 ): string | null {
-  const days = [...new Set(isoWeekdays)]
+  const days = [...new Set(isoWeekdays.map((day) => (day === 0 ? 7 : day)))]
     .filter((day) => day >= 1 && day <= 7)
     .sort((a, b) => a - b);
   if (days.length === 7) return null;

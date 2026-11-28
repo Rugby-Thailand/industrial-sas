@@ -529,6 +529,8 @@ describe("own profile (HR-012)", () => {
     ["th", [1, 2, 3, 4, 5], shift, /^(จันทร์–ศุกร์|จ\.–ศ\.) · 08:00.*17:00/],
     ["en", [1, 3, 5], shift, /^Mon, Wed, Fri · /],
     ["en", [6, 7, 1], shift, /^Sat–Mon · /],
+    ["en", [6, 0, 1], shift, /^Sat–Mon · /],
+    ["en", [], shift, /^No working days scheduled$/],
     ["en", [1, 2, 3, 4, 5, 6, 7], shift, /^Every day · /],
     ["th", [1, 2, 3, 4, 5, 6, 7], shift, /^ทุกวัน · /],
     [

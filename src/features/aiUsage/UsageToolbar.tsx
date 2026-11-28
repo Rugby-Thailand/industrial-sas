@@ -509,7 +509,7 @@ export function UsageToolbar({
             aria-label={
               period !== "month"
                 ? t("editFilter", { field: t("period"), value: periodLabel })
-                : undefined
+                : `${t("period")} · ${periodLabel}`
             }
             aria-haspopup="dialog"
             onClick={(event) => openEditor("period", event.currentTarget)}
@@ -520,7 +520,8 @@ export function UsageToolbar({
               className="size-4 shrink-0 text-muted"
             />
             <span className="truncate">
-              {t("period")} · {periodLabel}
+              <span className="hidden sm:inline">{t("period")} · </span>
+              {periodLabel}
             </span>
           </Button>
           {period !== "month" && (

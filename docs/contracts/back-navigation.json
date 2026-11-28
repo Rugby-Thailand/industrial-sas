@@ -5554,20 +5554,9 @@
     {
       "id": "src/features/hr/HistoryScreen.tsx#HistoryContent:fields",
       "policy": "presentation",
-      "expectation": "The History From/To field values while one bound is cleared or incomplete. They are inline filter inputs on the same hub, keyed to the URL criteria entry: only a complete range is written to the URL (one typing entry), and a month pick, Back/Forward to another entry or a remount restores both fields from the URL, so no unfinished edit is resurrected or replaces its counterpart. Whether the fields span a whole month only toggles the inline month stepper's custom-dates note and its Whole month button on the same hub; each stepper month is a pushed URL entry that native Back steps back through.",
-      "uses": ["branch", "url-state"],
-      "render": [
-        {
-          "shape": "conditional",
-          "truthy": [],
-          "falsy": ["span"]
-        },
-        {
-          "shape": "conditional",
-          "truthy": [],
-          "falsy": ["src/components/ui/button#Button"]
-        }
-      ],
+      "expectation": "The History From/To fields retain incomplete edits inside the same hub. Only a complete valid range is written to the URL. The month stepper reads the committed range; picks, native Back/Forward and remount restore the fields from the active URL entry.",
+      "uses": ["url-state"],
+      "render": [],
       "tests": ["src/features/hr/HrListReturn.test.tsx"],
       "cases": [
         {
@@ -5581,6 +5570,10 @@
         {
           "file": "src/features/hr/HrListReturn.test.tsx",
           "name": "%s History month stepper writes each month to the URL and native Back steps back through months"
+        },
+        {
+          "file": "src/features/hr/HrListReturn.test.tsx",
+          "name": "a direct History link opens its period and filter; a malformed range falls back to the current month"
         }
       ]
     },
@@ -6772,14 +6765,6 @@
         },
         {
           "shape": "conditional",
-          "truthy": [
-            "lucide-react#Download",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
           "truthy": ["p"],
           "falsy": []
         },
@@ -6815,6 +6800,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
@@ -6852,14 +6842,6 @@
         },
         {
           "shape": "conditional",
-          "truthy": [
-            "lucide-react#Download",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
           "truthy": ["p"],
           "falsy": []
         },
@@ -6895,6 +6877,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
@@ -6939,14 +6926,6 @@
         },
         {
           "shape": "conditional",
-          "truthy": [
-            "lucide-react#Download",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
           "truthy": ["p"],
           "falsy": []
         },
@@ -6982,6 +6961,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
@@ -7037,14 +7021,6 @@
         },
         {
           "shape": "conditional",
-          "truthy": [
-            "lucide-react#Download",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
           "truthy": ["p"],
           "falsy": []
         },
@@ -7080,6 +7056,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
@@ -8268,13 +8249,31 @@
     {
       "id": "src/features/hr/LeaveDetailScreen.tsx#ReturnedEdit:editor",
       "policy": "workflow",
-      "expectation": "The named leave foreground dismisses before route departure, retaining its earlier detail/list and protecting unsent leave work.",
+      "expectation": "The named leave editor stays mounted through a live status change while its original request revision and submission are pending. Successful completion settles the guard, consumes the editor entry and retires it. Cancel and Back keep the earlier detail/list and protect unsent leave work.",
       "integration": "useWorkflowStep",
       "tests": ["src/features/hr/PolicyLeave.test.tsx"],
       "cases": [
         {
           "file": "src/features/hr/PolicyLeave.test.tsx",
           "name": "native Back protects returned-leave editing and consumes it after explicit discard before restoring the caller"
+        },
+        {
+          "file": "src/features/hr/PolicyLeave.test.tsx",
+          "name": "a successful returned edit consumes its Back step when the live record updates first"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/LeaveDetailScreen.tsx#ReturnedEdit:opened",
+      "policy": "presentation",
+      "expectation": "The review remark and its timestamp remain tied to the version the employee opened. The snapshot can change this inline timestamp only. The named editor step owns the foreground.",
+      "uses": ["branch"],
+      "render": [{ "shape": "conditional", "truthy": ["time"], "falsy": [] }],
+      "tests": ["src/features/hr/PolicyLeave.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/PolicyLeave.test.tsx",
+          "name": "a successful returned edit consumes its Back step when the live record updates first"
         }
       ]
     },
@@ -12664,14 +12663,6 @@
         },
         {
           "shape": "conditional",
-          "truthy": [
-            "lucide-react#Download",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
           "truthy": ["p"],
           "falsy": []
         },
@@ -12707,6 +12698,11 @@
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {

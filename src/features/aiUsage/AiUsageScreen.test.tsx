@@ -550,7 +550,7 @@ describe("AiUsageScreen statement and feature strip", () => {
       renderWithIntl(<AiUsageScreen estimate={estimateOf(40, 5)} />, {
         locale: "en",
       });
-      expect(await breakdown().findByText(baht)).toBeInTheDocument();
+      expect(await breakdown().findAllByText(baht)).toHaveLength(2);
       expect(breakdown().getByText(usd)).toBeInTheDocument();
       expect(breakdown().queryByText("Cost unavailable")).toBeNull();
       const unknown = breakdown().queryByText("1 call without cost data");
@@ -633,7 +633,7 @@ describe("AiUsageScreen statement and feature strip", () => {
     fireEvent.click(entry("AI_SEARCH"));
     expect(
       controls.getByRole("button", {
-        name: "Export filtered CSV, 2026-10-01 – 2026-10-15 (Asia/Bangkok)",
+        name: "Export CSV (filtered), 2026-10-01 – 2026-10-15 (Asia/Bangkok)",
       }),
     ).toBeVisible();
   });
@@ -1047,7 +1047,7 @@ describe("AiUsageScreen CSV export lifecycle", () => {
     const button = screen.getByRole("button", { name: EXPORT_NAME });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
-    expect(screen.getByRole("button", { name: "Exporting…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel export" })).toBeEnabled();
     const answered = state.summary;
     state.summary = Error("temporary report failure");
     view.rerender(<AiUsageScreen />);
@@ -1083,7 +1083,7 @@ describe("AiUsageScreen CSV export lifecycle", () => {
     );
     fireEvent.click(screen.getByTestId("usage-feature-AI_SEARCH"));
     const narrowed = screen.getByRole("button", {
-      name: /^Export filtered CSV/,
+      name: /^Export CSV \(filtered\)/,
     });
     expect(narrowed).toBeEnabled();
     await act(async () => previous.resolve(opsPage([exportOp("obsolete")])));
@@ -1129,10 +1129,7 @@ describe("AiUsageScreen CSV export lifecycle", () => {
         ],
       ]),
     );
-    // While busy the one trigger reports progress and cannot start again.
-    const busy = screen.getByRole("button", { name: "Exporting…" });
-    expect(busy).toBeDisabled();
-    fireEvent.click(busy);
+    expect(screen.getByRole("button", { name: "Cancel export" })).toBeEnabled();
     const before = exportCalls().length;
     // Convex may still report authenticated while it exchanges JWTs.
     state.summary = undefined;
@@ -1149,10 +1146,28 @@ describe("AiUsageScreen CSV export lifecycle", () => {
           : { ok: true, value: [exportAttempt] },
       ),
     );
+
     await act(async () => new Promise((done) => setTimeout(done, 0)));
     expect(exportCalls()).toHaveLength(before);
     expect(blobs).toHaveLength(0);
     expect(clicks).toHaveLength(0);
+  });
+
+  it("cancels a slow export immediately and keeps focus for another attempt", async () => {
+    const previous = deferred<unknown>();
+    route({ "aiUsage/reports:operations": () => previous.promise });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    const exportButton = screen.getByRole("button", { name: EXPORT_NAME });
+    await waitFor(() => expect(exportButton).toBeEnabled());
+    exportButton.focus();
+    fireEvent.click(exportButton);
+    const cancelButton = screen.getByRole("button", { name: "Cancel export" });
+    expect(cancelButton).toHaveFocus();
+    fireEvent.click(cancelButton);
+    expect(screen.getByRole("button", { name: EXPORT_NAME })).toHaveFocus();
+    await act(async () => previous.resolve(opsPage([exportOp("cancelled")])));
+    expect(clicks).toHaveLength(0);
+    expect(exportCalls()).toEqual(["aiUsage/reports:operations"]);
   });
 });
 
@@ -1643,9 +1658,7 @@ describe("AiUsageScreen filter workflows", () => {
       to: "2026-10-08",
     });
     expect(screen.getByRole("button", { name: "Filters (1)" })).toBeVisible();
-    expect(
-      screen.getAllByText("Report period · Oct 1, 2026 – Oct 8, 2026"),
-    ).toHaveLength(1);
+    expect(screen.getAllByText("Oct 1, 2026 – Oct 8, 2026")).toHaveLength(1);
     expect(
       screen.getByRole("button", {
         name: "Edit Report period: Oct 1, 2026 – Oct 8, 2026",

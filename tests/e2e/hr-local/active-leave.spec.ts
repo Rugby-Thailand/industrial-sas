@@ -152,16 +152,9 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   await page.getByLabel(/^Start date/).fill(date);
   await page.getByLabel(/^End date/).fill(date);
   await page.getByLabel(/^Reason/).fill(reason);
-  await page
-    .getByRole("button", { name: "Preview leave charges", exact: true })
-    .click();
-  await expect(page.getByTestId("hr-leave-preview")).toContainText(date);
-  await page
-    .getByRole("checkbox", {
-      name: "I checked the charged dates and pay.",
-      exact: true,
-    })
-    .check();
+  await expect(
+    page.getByTestId("hr-leave-preview").locator("time"),
+  ).toHaveAttribute("datetime", date);
   await page
     .getByRole("button", { name: "Submit request", exact: true })
     .click();

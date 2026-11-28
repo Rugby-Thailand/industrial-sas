@@ -186,12 +186,18 @@ export function LeaveForm({
   types,
   retained,
   reasonRef,
+  reasonDescriptionId,
+  sourceChanged = false,
+  onSaved,
 }: {
   readonly employeeId: string;
   readonly types: SelfLeave["types"];
   readonly retained?: LeaveRequest;
   /** Lets the returned editor focus the reason it asks to correct. */
   readonly reasonRef?: Ref<HTMLTextAreaElement>;
+  readonly reasonDescriptionId?: string;
+  readonly sourceChanged?: boolean;
+  readonly onSaved?: () => void;
 }) {
   const t = useTranslations("Hr.leave");
   const writeCopy = useTranslations("Hr.write");
@@ -202,8 +208,10 @@ export function LeaveForm({
   const resubmit = useMutation(hrRefs.resubmitLeave);
   const write = useHrWrite(
     retained
-      ? `leave-resubmit:${employeeId}:${retained._id}:${retained.version}`
+      ? `leave-resubmit:${employeeId}:${retained._id}`
       : `leave-submit:${employeeId}`,
+    undefined,
+    retained?.version,
   );
   // Each review is bound to the normalized draft it was requested for; only
   // a review whose key equals the current draft can be submitted.
@@ -218,14 +226,15 @@ export function LeaveForm({
   const [previewing, setPreviewing] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const generation = useRef(0);
-  const [draft, setDraft] = useState({
+  const baseline = {
     type: retained?.type ?? ("ANNUAL" as LeaveType),
     from: retained?.from ?? "",
     to: retained?.to ?? "",
     reason: retained?.reason ?? "",
     evidence: retained?.evidence ?? "",
     eventDate: retained?.eventDate ?? "",
-  });
+  };
+  const [draft, setDraft] = useState(baseline);
   const change = (key: keyof typeof draft, value: string) => {
     if (write.state.kind !== "IDLE") write.reset();
     setDraft((previous) => ({ ...previous, [key]: value }));
@@ -235,22 +244,10 @@ export function LeaveForm({
     setPreview(null);
     setPreviewError(null);
     setPreviewing(false);
-    setDraft({
-      type: retained?.type ?? "ANNUAL",
-      from: retained?.from ?? "",
-      to: retained?.to ?? "",
-      reason: retained?.reason ?? "",
-      evidence: retained?.evidence ?? "",
-      eventDate: retained?.eventDate ?? "",
-    });
+    setDraft(baseline);
   };
-  useDraftGuard(
-    !write.locked &&
-      (draft.from !== "" ||
-        draft.to !== "" ||
-        draft.reason !== "" ||
-        draft.evidence !== "" ||
-        draft.eventDate !== ""),
+  const guard = useDraftGuard(
+    !write.locked && JSON.stringify(draft) !== JSON.stringify(baseline),
     reset,
     write.pending,
     retained ? undefined : `hr-leave-history:${employeeId}`,
@@ -272,9 +269,16 @@ export function LeaveForm({
       : {}),
   };
   const key = JSON.stringify(reviewArgs);
+  const [reviewKey, setReviewKey] = useState(key);
+  if (reviewKey !== key) {
+    setReviewKey(key);
+    setPreview(null);
+    setPreviewError(null);
+  }
   const reversed =
     draft.from !== "" && draft.to !== "" && draft.to < draft.from;
   const ready =
+    !sourceChanged &&
     draft.from !== "" &&
     draft.to !== "" &&
     !reversed &&
@@ -323,12 +327,13 @@ export function LeaveForm({
     readonly kind: string;
     readonly code?: string;
   }) => {
-    if (result.kind === "SAVED") reset();
-    if (result.kind === "REFUSED") {
+    if (result.kind === "SAVED") {
+      reset();
+      guard.settle(onSaved);
+    }
+    if (result.kind === "REFUSED" && result.code === "LEAVE_PREVIEW_STALE") {
       setPreview(null);
-      if (result.code === "LEAVE_PREVIEW_STALE") {
-        setPreviewError({ key, code: "LEAVE_PREVIEW_STALE" });
-      }
+      setPreviewError({ key, code: "LEAVE_PREVIEW_STALE" });
     }
   };
   const finish = async () => {
@@ -402,6 +407,9 @@ export function LeaveForm({
               })}
               disabled={write.locked}
               {...(reasonRef === undefined ? {} : { inputRef: reasonRef })}
+              {...(reasonDescriptionId === undefined
+                ? {}
+                : { descriptionId: reasonDescriptionId })}
               onChange={(value) => change("reason", value)}
             />
           </div>
@@ -469,7 +477,10 @@ export function LeaveForm({
               type="button"
               variant="outline"
               disabled={write.locked || previewing}
-              onClick={() => setAttempt((value) => value + 1)}
+              onClick={() => {
+                setPreviewError(null);
+                setAttempt((value) => value + 1);
+              }}
             >
               {t("previewRetry")}
             </Button>

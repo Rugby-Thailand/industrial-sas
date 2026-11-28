@@ -34,6 +34,7 @@ export function ReasonField({
   inputRef,
   max = REASON_MAX,
   hint,
+  descriptionId,
 }: {
   readonly label: string;
   readonly value: string;
@@ -48,6 +49,7 @@ export function ReasonField({
   readonly max?: number;
   /** Replaces the default length hint. */
   readonly hint?: string;
+  readonly descriptionId?: string;
 }) {
   const t = useTranslations("Hr.form");
   const id = useId();
@@ -62,6 +64,11 @@ export function ReasonField({
       {(field) => (
         <textarea
           {...field}
+          aria-describedby={
+            [field["aria-describedby"], descriptionId]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
           ref={inputRef}
           value={value}
           maxLength={max}

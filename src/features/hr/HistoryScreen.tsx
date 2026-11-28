@@ -123,7 +123,6 @@ export function DateRangeFields({
 /** Period and status filter in the URL, so Day → Back keeps the view. */
 const LIST_DEFAULTS = { from: "", to: "", status: "" } as const;
 const FILTERS = ["ALL", "READY", "EXCEPTION", "IN_PROGRESS"] as const;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function HistoryContent() {
   const t = useTranslations("Hr.historySummary");
@@ -137,7 +136,9 @@ function HistoryContent() {
   // A malformed or partial URL range falls back to the current month; the
   // server still validates the bounds and length of any chosen range.
   const range =
-    ISO_DATE.test(criteria.from) && ISO_DATE.test(criteria.to)
+    criteria.from &&
+    criteria.to &&
+    filterRangeIssue(criteria, today) === undefined
       ? { from: criteria.from, to: criteria.to }
       : (monthRange(today.slice(0, 7), today) ?? {
           from: addDays(today, -13),
@@ -166,22 +167,24 @@ function HistoryContent() {
     : "ALL";
   const setFilter = (next: string) =>
     setCriteria({ status: next === "ALL" ? "" : next });
-  const selected = monthRange(fields.from.slice(0, 7), today);
-  const month =
-    selected?.from === fields.from && selected.to === fields.to
-      ? fields.from.slice(0, 7)
-      : "";
+  const calendarMonth = (span: FilterRange) => {
+    const month = span.from.slice(0, 7);
+    const bounds = monthRange(month, today);
+    return bounds?.from === span.from && bounds.to === span.to ? month : "";
+  };
+  const fieldMonth = calendarMonth(fields);
+  const committedMonth = calendarMonth(range);
   const outcome = useHrQuery(hrRefs.history, range);
   return (
     <div className="space-y-4">
       <HistoryMonthStepper
-        month={month || fields.from.slice(0, 7)}
-        whole={month !== ""}
+        month={range.from.slice(0, 7)}
+        whole={committedMonth !== ""}
         today={today}
         onChange={setRange}
       />
       {/* A month is the usual lookup; a custom range stays one tap away. */}
-      <HrDisclosure label={t("customRange")} defaultOpen={month === ""}>
+      <HrDisclosure label={t("customRange")} defaultOpen={fieldMonth === ""}>
         <HrToolbar className="items-start">
           <HrFilterRange
             id={`${id}-range`}
@@ -193,7 +196,7 @@ function HistoryContent() {
           <HistoryMonthFilter
             id={id}
             label={t("month")}
-            value={month}
+            value={fieldMonth}
             today={today}
             onChange={setRange}
           />
@@ -217,6 +220,7 @@ function HistoryContent() {
 /** Shifts a YYYY-MM month by whole months. */
 function shiftMonth(month: string, delta: number) {
   const date = new Date(`${month}-01T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "";
   date.setUTCMonth(date.getUTCMonth() + delta, 1);
   return date.toISOString().slice(0, 7);
 }
@@ -236,20 +240,25 @@ function HistoryMonthStepper({
 }) {
   const t = useTranslations("Hr.historySummary");
   const locale = useLocale();
-  const current = /^\d{4}-\d{2}$/.test(month) ? month : today.slice(0, 7);
+  const current = month || today.slice(0, 7);
   const go = (target: string) => {
     const next = monthRange(target, today);
-    if (next) onChange(next);
+    if (next && filterRangeIssue(next, today) === undefined) onChange(next);
   };
   const latest = today.slice(0, 7);
+  const previous = shiftMonth(current, -1);
   return (
-    <div className="flex items-center gap-2" data-testid="hr-history-month">
+    <div
+      className="flex flex-wrap items-center gap-2"
+      data-testid="hr-history-month"
+    >
       <Button
         type="button"
         variant="outline"
         size="icon"
         aria-label={t("previousMonth")}
-        onClick={() => go(shiftMonth(current, -1))}
+        disabled={!monthRange(previous, today)}
+        onClick={() => go(previous)}
       >
         <ChevronLeft aria-hidden="true" />
       </Button>

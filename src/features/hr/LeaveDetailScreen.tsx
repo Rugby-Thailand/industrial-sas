@@ -4,7 +4,7 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
 import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
@@ -51,12 +51,7 @@ function LeaveDetail({ requestId }: { readonly requestId: string }) {
         outcome?.ok ? (
           outcome.value.ok ? (
             <div className="space-y-6">
-              {outcome.value.item.status === "RETURNED" ? (
-                <ReturnedEdit
-                  key={`${outcome.value.item._id}:${outcome.value.item.version}`}
-                  request={outcome.value.item}
-                />
-              ) : null}
+              <ReturnedEdit request={outcome.value.item} />
               {/* A returned request keeps its submitted receipt below the correction. */}
               <LeaveRequestCard
                 request={outcome.value.item}
@@ -105,29 +100,44 @@ function ReturnedEdit({ request }: { readonly request: LeaveRequest }) {
   const t = useTranslations("Hr.leave");
   const locale = useLocale();
   const timezone = useHrAccess().timezone ?? "Asia/Bangkok";
+  const [opened, setOpened] = useState<LeaveRequest | null>(null);
+  const [retirement, retire] = useState(0);
+  const remarkId = useId();
+  const editButton = useRef<HTMLButtonElement>(null);
+  const returnedStatus = request.status === "RETURNED";
   const editor = useWorkflowStep(
     "leaveReturnedEdit",
     `hr-leave-returned:${request._id}`,
-    true,
+    returnedStatus || opened !== null,
+    () => {
+      setOpened(null);
+      editButton.current?.focus();
+    },
+    { revocationEpoch: retirement },
   );
   const editing = editor.active;
+  const baseline = opened ?? request;
+  if (editing && opened === null) setOpened(request);
+  const changed = !returnedStatus || baseline.version !== request.version;
   const reason = useRef<HTMLTextAreaElement>(null);
   // The reviewer's latest return explains what to change before resubmitting.
-  const returned = [...request.history]
+  const returned = [...baseline.history]
     .reverse()
     .find((entry) => entry.action === "RETURNED");
   useEffect(() => {
     if (editing) reason.current?.focus();
   }, [editing]);
+  if (!returnedStatus && !editing) return null;
   return (
     <div className="space-y-4">
       <Notice
         tone="warning"
         layout="panel"
-        title={t("returnedTitle")}
+        title={t(changed ? "returnedChanged" : "returnedTitle")}
         testId="hr-leave-returned"
         action={
           <Button
+            ref={editButton}
             variant={editing ? "outline" : "default"}
             onClick={() => {
               if (editing) editor.back();
@@ -141,7 +151,10 @@ function ReturnedEdit({ request }: { readonly request: LeaveRequest }) {
         <p className="text-xs font-semibold text-muted">
           {t("returnedRemark")}
         </p>
-        <p className="text-sm wrap-anywhere whitespace-pre-wrap text-text">
+        <p
+          id={remarkId}
+          className="text-sm wrap-anywhere whitespace-pre-wrap text-text"
+        >
           {returned?.reason ?? t("returnedNoRemark")}
         </p>
         {returned ? (
@@ -155,9 +168,14 @@ function ReturnedEdit({ request }: { readonly request: LeaveRequest }) {
       </Notice>
       {editing ? (
         <LeaveForm
-          employeeId={request.employeeId}
-          retained={request}
+          employeeId={baseline.employeeId}
+          retained={baseline}
           reasonRef={reason}
+          reasonDescriptionId={remarkId}
+          sourceChanged={changed}
+          onSaved={() =>
+            editor.complete(() => retire((current) => current + 1))
+          }
           types={[
             "ANNUAL",
             "SICK",

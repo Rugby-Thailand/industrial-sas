@@ -309,7 +309,11 @@ describe("desktop page error reference", () => {
       within(screen.getByTestId("route-error-reference")).getByRole("status"),
     ).toHaveTextContent("คัดลอกแล้ว");
     act(() => vi.advanceTimersByTime(2000));
-    expect(screen.getByRole("button", { name: "คัดลอก" })).toBeVisible();
+    expect(
+      screen.getByRole("button", {
+        name: "คัดลอกเลขอ้างอิงเพื่อขอความช่วยเหลือ",
+      }),
+    ).toBeVisible();
   });
 
   it("shows a running retry briefly and keeps focus on it, so a retry that fails again is not a dead button", () => {

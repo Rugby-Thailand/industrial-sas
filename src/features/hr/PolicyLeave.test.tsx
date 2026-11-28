@@ -530,6 +530,33 @@ it("ignores a late preview for an older draft", async () => {
     ),
   );
 });
+it("requires a fresh review when edits return to an earlier draft", async () => {
+  openLeave();
+  await previewAndConfirm();
+  const reason = screen.getByLabelText(/Reason/);
+  let resolveLatest!: (value: unknown) => void;
+  state.preview.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveLatest = resolve;
+      }),
+  );
+  fireEvent.change(reason, { target: { value: "Changed appointment" } });
+  fireEvent.change(reason, { target: { value: "Family appointment" } });
+  expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
+  expect(screen.queryByTestId("hr-leave-preview")).toBeNull();
+  await waitFor(() => expect(state.preview).toHaveBeenCalledTimes(2));
+  await act(async () =>
+    resolveLatest(envelope(chargePreview({ previewHash: "preview-fresh" }))),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/leave:submit",
+      expect.objectContaining({ expectedPreviewHash: "preview-fresh" }),
+    ),
+  );
+});
 it("keeps a review pending while the draft changes and preserves inputs after a network failure", async () => {
   state.preview.mockRejectedValueOnce(new Error("offline"));
   openLeave();
@@ -809,13 +836,16 @@ it("native Back protects returned-leave editing and consumes it after explicit d
       screen.getByRole("button", { name: "Edit returned request" }),
     );
     expect(screen.getByLabelText(/Reason/)).toHaveValue("Family appointment");
+    fireEvent.change(screen.getByLabelText(/Reason/), {
+      target: { value: "A changed reason" },
+    });
     await act(async () => {
       window.history.back();
     });
     fireEvent.click(
       await screen.findByRole("button", { name: "Keep editing" }),
     );
-    expect(screen.getByLabelText(/Reason/)).toHaveValue("Family appointment");
+    expect(screen.getByLabelText(/Reason/)).toHaveValue("A changed reason");
     await act(async () => {
       window.history.back();
     });
@@ -835,6 +865,73 @@ it("native Back protects returned-leave editing and consumes it after explicit d
           window.location.search +
           window.location.hash,
       ).toBe("/th/hr/leave?status=returned#list"),
+    );
+  } finally {
+    stop();
+  }
+});
+
+it("a successful returned edit consumes its Back step when the live record updates first", async () => {
+  const record = (status: "RETURNED" | "PENDING", version: number) =>
+    envelope({
+      ok: true,
+      item: { ...request(), status, version },
+      today: "2026-10-12",
+      revisions: [],
+    });
+  state.query.mockReturnValue(record("RETURNED", 4));
+  let finish!: (value: unknown) => void;
+  state.mutation.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/th/hr/leave?status=returned#list",
+  );
+  const stop = trackAppHistory();
+  try {
+    window.history.pushState({}, "", "/en/hr/leave/request-1?kept=yes#request");
+    const tree = () => (
+      <NavigationGuardProvider>
+        <HrLeaveDetailScreen requestId="request-1" />
+      </NavigationGuardProvider>
+    );
+    const view = renderWithIntl(tree(), {
+      locale: "en",
+      preserveProviders: true,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit returned request" }),
+    );
+    expect(screen.getByLabelText(/Reason/)).toHaveAccessibleDescription(
+      /Requested correction|No reviewer remark|characters left/i,
+    );
+    fireEvent.change(screen.getByLabelText(/Reason/), {
+      target: { value: "Updated reason" },
+    });
+    await previewAndConfirm();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resubmit returned request" }),
+    );
+    await waitFor(() => expect(state.mutation).toHaveBeenCalledOnce());
+    state.query.mockReturnValue(record("PENDING", 5));
+    view.rerender(tree());
+    expect(screen.getByLabelText(/Reason/)).toHaveValue("Updated reason");
+    expect(screen.getByLabelText(/Reason/)).toBeDisabled();
+    await act(async () => finish(envelope({ written: true })));
+    await waitFor(() => expect(screen.queryByLabelText(/Reason/)).toBeNull());
+    expect(`${location.pathname}${location.search}${location.hash}`).toBe(
+      "/en/hr/leave/request-1?kept=yes#request",
+    );
+    await act(async () => window.history.back());
+    await waitFor(() =>
+      expect(`${location.pathname}${location.search}${location.hash}`).toBe(
+        "/th/hr/leave?status=returned#list",
+      ),
     );
   } finally {
     stop();
