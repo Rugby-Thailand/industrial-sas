@@ -10,6 +10,10 @@ import {
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
 import { XIcon } from "lucide-react";
+import {
+  revealFocused,
+  VisualViewportOwner,
+} from "@/components/ui/visualViewport";
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import { DraftForegroundContext } from "@/components/providers/draftGuard";
 
@@ -169,6 +173,14 @@ function SheetOverlay({
   );
 }
 
+/**
+ * Side sheets span the visible viewport height and a bottom sheet sits above
+ * an on-screen keyboard (its caller's cap becomes the visible height). Only
+ * while the keyboard covers the viewport, every sheet scrolls as one block:
+ * a caller's fixed header and footer, or a nested flex form with its own
+ * scroller, can be taller than what the keyboard leaves visible. Desktop and
+ * uncovered mobile keep the caller's layout and pinned footer.
+ */
 function SheetContent({
   className,
   children,
@@ -176,6 +188,7 @@ function SheetContent({
   showCloseButton = true,
   closeLabel = "Close",
   size = "md",
+  onFocus,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
@@ -190,8 +203,12 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         data-side={side}
+        onFocus={(event) => {
+          onFocus?.(event);
+          revealFocused(event.target);
+        }}
         className={cn(
-          "fixed z-50 flex flex-col gap-4 border-border bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10",
+          "fixed z-50 flex flex-col gap-4 border-border bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-[var(--visual-bottom,0px)] data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:top-[var(--visual-top,0px)] data-[side=left]:left-0 data-[side=left]:h-[var(--visual-height,100%)] data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:top-[var(--visual-top,0px)] data-[side=right]:right-0 data-[side=right]:h-[var(--visual-height,100%)] data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10 [:root[data-visual-keyboard]_&]:block [:root[data-visual-keyboard]_&]:overflow-y-auto [:root[data-visual-keyboard]_&]:overscroll-contain data-[side=bottom]:[:root[data-visual-keyboard]_&]:max-h-[var(--visual-height)]",
           {
             "data-[side=left]:w-1/2 data-[side=right]:w-1/2": size === "sm",
             "data-[side=left]:w-3/4 data-[side=right]:w-3/4": size === "md",
@@ -203,6 +220,7 @@ function SheetContent({
         )}
         {...props}
       >
+        <VisualViewportOwner />
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
