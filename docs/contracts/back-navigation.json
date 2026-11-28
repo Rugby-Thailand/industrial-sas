@@ -859,13 +859,20 @@
       "file": "src/app/[locale]/(desktop)/hr/review/page.tsx",
       "policy": "hub",
       "targets": ["src/features/hr/ReviewScreen#HrReviewScreen"],
-      "expectation": "A direct module hub has no synthetic parent; actual-origin and foreground Back remain available. Selected query editors return to their retained list without dropping query/hash intent.",
-      "tests": ["src/features/hr/HrBack.test.tsx"],
+      "expectation": "A direct module hub has no synthetic parent; actual-origin and foreground Back remain available. The mobile Back to the list button traverses to an adjacent tracked Approvals origin with its locale, query and hash. Review-owned selections consume their own entry; direct detail links clear only the selection.",
+      "tests": [
+        "src/features/hr/HrBack.test.tsx",
+        "src/features/hr/ApprovalsScreen.test.tsx"
+      ],
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
       "cases": [
         {
           "file": "src/features/hr/HrBack.test.tsx",
           "name": "%s returns through app history when there is a previous page"
+        },
+        {
+          "file": "src/features/hr/ApprovalsScreen.test.tsx",
+          "name": "Review's mobile Back to the list restores the filtered Approvals origin"
         }
       ]
     },
@@ -1789,12 +1796,16 @@
       "policy": "hub",
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
       "targets": ["src/features/hr/ApprovalsScreen#HrApprovalsScreen"],
-      "expectation": "The unified Approvals inbox is a direct module hub: no synthetic parent on direct entry, while the actual origin and foreground Back remain available. Its type, site, search and range live in the URL with the list position in history metadata, so opening a request on its existing detail route (leave review record or the Review day) and native Back restore the same filtered list with its locale, query and hash; Forward returns to the record.",
+      "expectation": "The unified Approvals inbox is a direct module hub: no synthetic parent on direct entry, while the actual origin and foreground Back remain available. Its type, site, search and range live in the URL with the list position in history metadata. Native Back from a request and the Review day's mobile Back to the list return to the filtered Approvals origin with its locale, query and hash. Forward returns to the record.",
       "tests": ["src/features/hr/ApprovalsScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/hr/ApprovalsScreen.test.tsx",
           "name": "Approvals type filter -> record -> native Back restores the %s filtered list"
+        },
+        {
+          "file": "src/features/hr/ApprovalsScreen.test.tsx",
+          "name": "Review's mobile Back to the list restores the filtered Approvals origin"
         }
       ]
     }
@@ -6798,9 +6809,16 @@
       "id": "src/features/hr/ReviewScreen.tsx#ReviewContent:selected",
       "policy": "workflow",
       "integration": "useUrlBackedState",
-      "expectation": "Back restores the predecessor owned by ReviewContent.selected, preserving route intent and retained drafts; pending writes remain protected.",
-      "tests": ["src/features/hr/HrBackNavigation.test.tsx"],
+      "expectation": "Back restores the predecessor owned by ReviewContent.selected, preserving route intent and retained drafts; pending writes remain protected. The mobile return action traverses to an adjacent tracked Approvals origin when it opened the selection.",
+      "tests": [
+        "src/features/hr/HrBackNavigation.test.tsx",
+        "src/features/hr/ApprovalsScreen.test.tsx"
+      ],
       "cases": [
+        {
+          "file": "src/features/hr/ApprovalsScreen.test.tsx",
+          "name": "Review's mobile Back to the list restores the filtered Approvals origin"
+        },
         {
           "file": "src/features/hr/HrBackNavigation.test.tsx",
           "name": "Review Back to list followed by header Back does not reopen closed detail"
