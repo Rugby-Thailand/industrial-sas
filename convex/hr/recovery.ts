@@ -4,7 +4,20 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { HR_PERMISSION } from "../lib/permissions";
 import { mutationWithOrg } from "../lib/tenantFunctions";
+import { reminderBatchFor } from "./announcementFollowUp";
 import { holds, hrRequestFenceOperation, validHrRequestId } from "./shared";
+
+/**
+ * Commands whose committed result is also stored outside the idempotency
+ * ledger, so they stay COMMITTED after the ledger record expires.
+ */
+const DURABLE_RESULTS = new Map([
+  [
+    "hr.announcements.remindPending",
+    async (ctx: Parameters<typeof reminderBatchFor>[0], requestId: string) =>
+      (await reminderBatchFor(ctx, requestId)) !== null,
+  ],
+]);
 
 const OPERATIONS = new Map([
   ["hr.attendance.clockIn", HR_PERMISSION.selfAccess],
@@ -72,6 +85,8 @@ export const reconcileRequest = mutationWithOrg({
     if (!validHrRequestId(args.requestId))
       return { resolved: false as const, code: "REQUEST_IDENTITY_INVALID" };
     const actorUserId = ctx.tenant.actor._id;
+    if (await DURABLE_RESULTS.get(args.operation)?.(ctx, args.requestId))
+      return { resolved: true as const, status: "COMMITTED" as const };
     const existing = await ctx.tenantDb
       .byIndex<Doc<"idempotencyRecords">>(
         "idempotencyRecords",

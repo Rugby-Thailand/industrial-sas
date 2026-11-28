@@ -22040,6 +22040,26 @@
             "type": "boolean"
           },
           "optional": true
+        },
+        "mode": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "missing"
+              },
+              {
+                "type": "literal",
+                "value": "verify"
+              },
+              {
+                "type": "literal",
+                "value": "repair"
+              }
+            ]
+          },
+          "optional": true
         }
       }
     },
@@ -22055,6 +22075,15 @@
         "missing": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": false
+        },
+        "mismatched": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "string"
+            }
           },
           "optional": false
         },

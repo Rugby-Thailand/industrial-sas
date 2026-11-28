@@ -610,6 +610,12 @@ export const receipts = queryWithOrg({
     );
     if (!announcement || !(await canManageAnnouncement(ctx, announcement)))
       return { ok: false as const, code: "NOT_FOUND" };
+    // "Not yet acknowledged" exists only for notices that ask for it.
+    if (args.pendingOnly && !announcement.acknowledgmentRequired)
+      return {
+        ok: false as const,
+        code: "ANNOUNCEMENT_ACKNOWLEDGMENT_UNAVAILABLE",
+      };
     const page = await ctx.tenantDb
       .byIndex<Recipient>(
         "hrAnnouncementRecipients",

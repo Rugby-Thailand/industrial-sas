@@ -18,7 +18,14 @@
  *   recipient transferred to a site the manager cannot see is skipped and
  *   counted, never named);
  * - at most one reminder per recipient per organization-local date, keyed on
- *   the recipient row and on the notification event key;
+ *   the recipient row and on the notification event key; only notifications
+ *   actually created count as sent;
+ * - the 500-recipient audience limit applies to the whole frozen audience, on
+ *   every path (counting and reminding alike).
+ *
+ * Reminder state is per recipient. The manage screen disables Remind again
+ * only from the caller's own latest run for today under the same site scope,
+ * never from another manager's (possibly partial) run.
  * - in-app notification only; nothing leaves the system.
  */
 import { v } from "convex/values";
@@ -32,10 +39,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { isEmployedOn } from "../model/hr/schedule";
-import {
-  acknowledgmentCountsOf,
-  startAcknowledgmentCounts,
-} from "./announcementCounts";
+import { acknowledgmentCountsOf } from "./announcementCounts";
 import { activePolicy } from "./policies";
 import { completeRows500, deliverNotification } from "./notifications";
 import {
@@ -91,10 +95,55 @@ async function followUpTarget(
 const remindable = (announcement: Announcement) =>
   announcement.status === "PUBLISHED";
 
+/** A stable name for the caller's site scope; "PARTIAL" never matches. */
+function scopeKeyOf(scope: SiteScope) {
+  if (scope.all) return "ALL";
+  if (!scope.complete) return "PARTIAL";
+  return `SITES:${[...scope.ids].sort().join(",")}`;
+}
+/** The whole frozen audience, or null above the shared 500 limit. */
+async function audienceOf(ctx: TenantFunctionContext, announcementId: string) {
+  return await completeRows500(
+    ctx.tenantDb.byIndex<Recipient>(
+      "hrAnnouncementRecipients",
+      "by_orgId_announcementId",
+      [{ field: "announcementId", value: announcementId }],
+    ),
+  );
+}
+/**
+ * The local date of the caller's latest run on this notice, when it ran under
+ * the caller's current scope; after it, every recipient this caller can
+ * remind has been reminded that day.
+ */
+async function remindedByCallerOn(
+  ctx: TenantFunctionContext,
+  announcement: Announcement,
+  scopeKey: string,
+) {
+  if (scopeKey === "PARTIAL") return null;
+  const latest = await ctx.tenantDb
+    .byIndex<Batch>(
+      "hrAnnouncementReminderBatches",
+      "by_orgId_announcementId_requestedByUserId_createdAt",
+      [
+        { field: "announcementId", value: announcement._id },
+        { field: "requestedByUserId", value: ctx.tenant.actor._id },
+      ],
+    )
+    .page({ limit: 1, order: "desc" });
+  const batch = latest.page[0];
+  return batch &&
+    batch.scopeKey === scopeKey &&
+    batch.contentVersion === announcement.publishedVersion
+    ? batch.localDate
+    : null;
+}
+
 /**
  * Counts for one manage page in a single bounded read: at most
- * `MAX_COUNT_IDS` notices, one counter row each, no recipient scans.
- * `UNCOUNTED` marks a notice published before counters existed; the client
+ * `MAX_COUNT_IDS` notices, one counter row and one batch row each, no
+ * recipient scans. `UNCOUNTED` marks a notice without a counter; the client
  * may then ask `countOnDemand` for it explicitly.
  */
 export const acknowledgmentCounts = queryWithOrg({
@@ -107,6 +156,7 @@ export const acknowledgmentCounts = queryWithOrg({
     if (ids.length > MAX_COUNT_IDS)
       return { ok: false as const, code: "VALIDATION_FAILED" };
     const scope = await siteScope(ctx),
+      scopeKey = scopeKeyOf(scope),
       cache = new Map<string, Promise<boolean>>();
     const items = [];
     for (const announcementId of ids) {
@@ -121,6 +171,7 @@ export const acknowledgmentCounts = queryWithOrg({
         continue;
       }
       const counts = await acknowledgmentCountsOf(ctx, announcement._id);
+      const remindedOn = await remindedByCallerOn(ctx, announcement, scopeKey);
       items.push(
         counts && counts.contentVersion === announcement.publishedVersion
           ? {
@@ -130,7 +181,7 @@ export const acknowledgmentCounts = queryWithOrg({
               acknowledged: counts.acknowledgedCount,
               pending: counts.recipientCount - counts.acknowledgedCount,
               remindable: remindable(announcement),
-              lastReminderDate: counts.lastReminderDate ?? null,
+              remindedByYouOn: remindedOn,
             }
           : {
               announcementId,
@@ -143,47 +194,40 @@ export const acknowledgmentCounts = queryWithOrg({
   },
 });
 
-/** Opt-in exact count for one legacy notice (reads up to 500 recipients). */
+/** Opt-in exact count for one notice without a counter (up to 500 rows). */
 export const countOnDemand = queryWithOrg({
   args: { announcementId: v.string() },
   returns: v.any(),
   permissionCode: ADMIN,
   target: { table: "hrAnnouncementRecipients" },
   handler: async (ctx, args) => {
+    const scope = await siteScope(ctx);
     const announcement = await followUpTarget(
       ctx,
-      await siteScope(ctx),
+      scope,
       args.announcementId,
       new Map(),
     );
     if (!announcement) return { ok: false as const, code: "NOT_FOUND" };
-    const recipients = await completeRows500(
-      ctx.tenantDb.byIndex<Recipient>(
-        "hrAnnouncementRecipients",
-        "by_orgId_announcementId",
-        [{ field: "announcementId", value: announcement._id }],
-      ),
-    );
+    const recipients = await audienceOf(ctx, announcement._id);
     if (!recipients)
       return { ok: false as const, code: "ANNOUNCEMENT_AUDIENCE_LIMIT" };
     const acknowledged = recipients.filter(
       (row) => row.acknowledgedAt !== undefined,
     ).length;
-    const latest = await ctx.tenantDb
-      .byIndex<Batch>(
-        "hrAnnouncementReminderBatches",
-        "by_orgId_announcementId_createdAt",
-        [{ field: "announcementId", value: announcement._id }],
-      )
-      .page({ limit: 1, order: "desc" });
     return {
       ok: true as const,
+      announcementId: announcement._id,
       status: "COUNTED" as const,
       recipientCount: recipients.length,
       acknowledged,
       pending: recipients.length - acknowledged,
       remindable: remindable(announcement),
-      lastReminderDate: latest.page[0]?.localDate ?? null,
+      remindedByYouOn: await remindedByCallerOn(
+        ctx,
+        announcement,
+        scopeKeyOf(scope),
+      ),
     };
   },
 });
@@ -198,6 +242,31 @@ const batchResult = (batch: Batch) => ({
   notEmployed: batch.notEmployed,
   outOfScope: batch.outOfScope,
 });
+/** The stored run for this actor's request ID, if it ever committed. */
+export async function reminderBatchFor(
+  ctx: TenantFunctionContext,
+  requestId: string,
+) {
+  return await ctx.tenantDb
+    .byIndex<Batch>(
+      "hrAnnouncementReminderBatches",
+      "by_orgId_requestedByUserId_requestId",
+      [
+        { field: "requestedByUserId", value: ctx.tenant.actor._id },
+        { field: "requestId", value: requestId },
+      ],
+    )
+    .unique();
+}
+async function replayBatch(ctx: TenantFunctionContext, batch: Batch) {
+  const announcement = await followUpTarget(
+    ctx,
+    await siteScope(ctx),
+    batch.announcementId,
+    new Map(),
+  );
+  return announcement ? batchResult(batch) : null;
+}
 
 export const remind = mutationWithOrg({
   args: {
@@ -208,8 +277,26 @@ export const remind = mutationWithOrg({
   returns: v.any(),
   permissionCode: ADMIN,
   target: { table: "hrAnnouncementReminderBatches" },
-  handler: async (ctx, args) =>
-    hrCommand(ctx, {
+  handler: async (ctx, args) => {
+    // The stored batch is the durable answer for this request ID; it outlives
+    // the idempotency ledger's retention, so an old retry never sends again.
+    const stored = await reminderBatchFor(ctx, args.requestId);
+    if (stored) {
+      if (
+        stored.announcementId !== args.announcementId ||
+        stored.contentVersion !== args.contentVersion
+      )
+        return fail("REQUEST_ARGUMENT_CONFLICT", "requestId");
+      const result = await replayBatch(ctx, stored);
+      if (!result) return fail("REPLAY_RESULT_UNAVAILABLE");
+      return {
+        written: true as const,
+        documentId: stored._id,
+        replayed: true,
+        ...result,
+      };
+    }
+    return await hrCommand(ctx, {
       operation: "hr.announcements.remindPending",
       requestId: args.requestId,
       payload: args,
@@ -221,14 +308,7 @@ export const remind = mutationWithOrg({
           "hrAnnouncementReminderBatches",
           id,
         );
-        if (!batch) return null;
-        const announcement = await followUpTarget(
-          ctx,
-          await siteScope(ctx),
-          batch.announcementId,
-          new Map(),
-        );
-        return announcement ? batchResult(batch) : null;
+        return batch ? await replayBatch(ctx, batch) : null;
       },
       run: async () => {
         const scope = await siteScope(ctx),
@@ -248,21 +328,20 @@ export const remind = mutationWithOrg({
         if (!clock) return fail("TIMEZONE_UNSUPPORTED");
         if (!(await activePolicy(ctx, "ANNOUNCEMENTS", clock.today)))
           return fail("POLICY_NOT_ACTIVE");
-        const pending = await completeRows500(
-          ctx.tenantDb.byIndex<Recipient>(
-            "hrAnnouncementRecipients",
-            "by_orgId_announcementId_acknowledgedAt",
-            [
-              { field: "announcementId", value: announcement._id },
-              { field: "acknowledgedAt", value: undefined, missing: true },
-            ],
-          ),
+        // The same cap rule as counting: the whole audience, not just pending.
+        const audience = await audienceOf(ctx, announcement._id);
+        if (!audience) return fail("ANNOUNCEMENT_AUDIENCE_LIMIT");
+        const pending = audience.filter(
+          (row) => row.acknowledgedAt === undefined,
         );
-        if (!pending) return fail("ANNOUNCEMENT_AUDIENCE_LIMIT");
         const today = clock.today,
           key = reminderKey(announcement, today);
-        const tally = { sent: 0, alreadyReminded: 0, notEmployed: 0 };
-        let outOfScope = 0;
+        const tally = {
+          sent: 0,
+          alreadyReminded: 0,
+          notEmployed: 0,
+          outOfScope: 0,
+        };
         for (const recipient of pending) {
           if (recipient.lastReminderDate === today) {
             tally.alreadyReminded += 1;
@@ -281,45 +360,46 @@ export const remind = mutationWithOrg({
             continue;
           }
           if (!(await siteAllowed(ctx, scope, employee.warehouseId, cache))) {
-            outOfScope += 1;
+            tally.outOfScope += 1;
             continue;
           }
-          await deliverNotification(ctx, {
-            employeeId: recipient.employeeId,
-            announcementId: announcement._id,
-            event: "ANNOUNCEMENT_PUBLISHED",
-            title: announcement.title,
-            eventKey: key,
-          });
+          // Only a notification created now counts as sent; an existing one
+          // for today's key (for example after a timezone change) does not.
+          const existing = await ctx.tenantDb
+            .byIndex<Doc<"hrNotifications">>(
+              "hrNotifications",
+              "by_orgId_employeeId_eventKey",
+              [
+                { field: "employeeId", value: recipient.employeeId },
+                { field: "eventKey", value: key },
+              ],
+            )
+            .unique();
+          if (existing) tally.alreadyReminded += 1;
+          else {
+            await deliverNotification(ctx, {
+              employeeId: recipient.employeeId,
+              announcementId: announcement._id,
+              event: "ANNOUNCEMENT_PUBLISHED",
+              title: announcement.title,
+              eventKey: key,
+            });
+            tally.sent += 1;
+          }
           await ctx.tenantDb.patch("hrAnnouncementRecipients", recipient._id, {
             lastReminderDate: today,
           });
-          tally.sent += 1;
         }
-        const counts =
-          (await acknowledgmentCountsOf(ctx, announcement._id)) ??
-          (await startAcknowledgmentCounts(
-            ctx,
-            announcement._id,
-            announcement.publishedVersion!,
-            announcement.recipientCount ?? pending.length,
-            (announcement.recipientCount ?? pending.length) - pending.length,
-          ));
-        if (counts)
-          await ctx.tenantDb.patch(
-            "hrAnnouncementAcknowledgmentCounts",
-            counts._id,
-            { lastReminderDate: today, lastReminderAt: clock.now },
-          );
         const batch = {
           announcementId: announcement._id,
           contentVersion: announcement.publishedVersion!,
           localDate: today,
           requestedByUserId: ctx.tenant.actor._id,
+          requestId: args.requestId,
+          scopeKey: scopeKeyOf(scope),
           createdAt: clock.now,
           pending: pending.length,
           ...tally,
-          outOfScope,
         };
         const documentId = await ctx.tenantDb.insert(
           "hrAnnouncementReminderBatches",
@@ -339,13 +419,19 @@ export const remind = mutationWithOrg({
           ],
         };
       },
-    }),
+    });
+  },
 });
 
 /**
- * Operator-run, resumable creation of counters for notices published before
- * they existed. At most `MAX_BATCH` notices (each at most 500 recipients) per
- * call; a notice that already has a counter is never changed.
+ * Operator-run, resumable counter maintenance, at most `MAX_BATCH` notices
+ * (each at most 500 recipients) per call:
+ * - `missing` (default) creates counters for notices that have none;
+ * - `verify` also compares existing counters with the recipient rows and
+ *   reports every mismatch, writing nothing;
+ * - `repair` creates missing counters and rewrites mismatched ones.
+ * Run `repair` after redeploying over a rollback (acknowledgments recorded by
+ * older code do not move counters), then a `verify` pass must report none.
  */
 export const MAX_BATCH = 4;
 export const backfillCounts = internalMutation({
@@ -353,10 +439,14 @@ export const backfillCounts = internalMutation({
     cursor: v.optional(v.union(v.string(), v.null())),
     batchSize: v.optional(v.number()),
     dryRun: v.optional(v.boolean()),
+    mode: v.optional(
+      v.union(v.literal("missing"), v.literal("verify"), v.literal("repair")),
+    ),
   },
   returns: v.object({
     announcements: v.number(),
     missing: v.number(),
+    mismatched: v.array(v.string()),
     written: v.number(),
     oversized: v.array(v.string()),
     isDone: v.boolean(),
@@ -366,12 +456,15 @@ export const backfillCounts = internalMutation({
     const batchSize = args.batchSize ?? MAX_BATCH;
     if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > MAX_BATCH)
       throw new Error(`batchSize must be an integer from 1 to ${MAX_BATCH}`);
+    const mode = args.mode ?? "missing";
+    const write = args.dryRun !== true && mode !== "verify";
     const page = await ctx.db
       .query("hrAnnouncements")
       .paginate({ cursor: args.cursor ?? null, numItems: batchSize });
     const report = {
       announcements: page.page.length,
       missing: 0,
+      mismatched: [] as string[],
       written: 0,
       oversized: [] as string[],
     };
@@ -391,7 +484,7 @@ export const backfillCounts = internalMutation({
             .eq("announcementId", announcement._id),
         )
         .unique();
-      if (existing) continue;
+      if (existing && mode === "missing") continue;
       const recipients = await ctx.db
         .query("hrAnnouncementRecipients")
         .withIndex("by_orgId_announcementId", (q) =>
@@ -404,17 +497,33 @@ export const backfillCounts = internalMutation({
         report.oversized.push(announcement._id);
         continue;
       }
-      report.missing += 1;
-      if (args.dryRun === true) continue;
-      await ctx.db.insert("hrAnnouncementAcknowledgmentCounts", {
-        orgId: announcement.orgId,
-        announcementId: announcement._id as Id<"hrAnnouncements">,
+      const expected = {
         contentVersion: announcement.publishedVersion,
         recipientCount: recipients.length,
         acknowledgedCount: recipients.filter(
           (row) => row.acknowledgedAt !== undefined,
         ).length,
-      });
+      };
+      if (!existing) {
+        report.missing += 1;
+        if (!write) continue;
+        await ctx.db.insert("hrAnnouncementAcknowledgmentCounts", {
+          orgId: announcement.orgId,
+          announcementId: announcement._id as Id<"hrAnnouncements">,
+          ...expected,
+        });
+        report.written += 1;
+        continue;
+      }
+      if (
+        existing.contentVersion === expected.contentVersion &&
+        existing.recipientCount === expected.recipientCount &&
+        existing.acknowledgedCount === expected.acknowledgedCount
+      )
+        continue;
+      report.mismatched.push(announcement._id);
+      if (!write) continue;
+      await ctx.db.patch(existing._id, expected);
       report.written += 1;
     }
     return {

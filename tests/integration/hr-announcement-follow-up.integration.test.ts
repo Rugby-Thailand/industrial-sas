@@ -18,6 +18,7 @@ const refs = {
   archive: ref("mutation", "hr/announcements:archive"),
   receipt: ref("mutation", "hr/announcements:recordReceipt"),
   receipts: ref("query", "hr/announcements:receipts"),
+  self: ref("query", "hr/announcements:self"),
   detail: ref("query", "hr/announcements:detail"),
   counts: ref("query", "hr/announcementFollowUp:acknowledgmentCounts"),
   onDemand: ref("query", "hr/announcementFollowUp:countOnDemand"),
@@ -154,6 +155,7 @@ async function fixture(extraEmployees = 0) {
     );
   return {
     world,
+    secondUserId: second.userId,
     authorization,
     admin,
     employee,
@@ -193,7 +195,7 @@ describe("acknowledgment counts (UX-177)", () => {
         acknowledged,
         pending: rows.length - acknowledged,
         remindable: true,
-        lastReminderDate: null,
+        remindedByYouOn: null,
       },
       { announcementId: info, status: "UNAVAILABLE" },
       { announcementId: "missing-notice", status: "UNAVAILABLE" },
@@ -309,7 +311,7 @@ describe("acknowledgment reminders (UX-177)", () => {
     });
     expect(await f.reminders()).toHaveLength(3);
     expect(await f.counts([id])).toMatchObject([
-      { lastReminderDate: "2026-11-02" },
+      { remindedByYouOn: "2026-11-02" },
     ]);
     vi.setSystemTime(DAY_2);
     expect(value(await f.remind(id, "followup_remind_next"))).toMatchObject({
@@ -318,7 +320,7 @@ describe("acknowledgment reminders (UX-177)", () => {
     });
     expect(await f.reminders()).toHaveLength(6);
     expect(await f.counts([id])).toMatchObject([
-      { lastReminderDate: "2026-11-03" },
+      { remindedByYouOn: "2026-11-03" },
     ]);
   });
 
@@ -509,7 +511,11 @@ describe("500-recipient cap (UX-177)", () => {
       void _id;
       void _creationTime;
       void lastReminderDate;
-      await ctx.db.insert("hrAnnouncementRecipients", row);
+      // Acknowledged, so pending stays at 500: the cap is on the audience.
+      await ctx.db.insert("hrAnnouncementRecipients", {
+        ...row,
+        acknowledgedAt: DAY_1,
+      });
     });
     vi.setSystemTime(DAY_2);
     expect(value(await f.remind(id, "followup_cap_over"))).toMatchObject({
@@ -521,4 +527,230 @@ describe("500-recipient cap (UX-177)", () => {
       value(await f.admin.query(refs.onDemand, { announcementId: id })),
     ).toEqual({ ok: false, code: "ANNOUNCEMENT_AUDIENCE_LIMIT" });
   }, 120_000);
+});
+
+describe("review fixes (UX-177)", () => {
+  type Report = {
+    missing: number;
+    mismatched: string[];
+    written: number;
+    isDone: boolean;
+    continueCursor: string;
+  };
+  const fullPass = async (
+    f: Awaited<ReturnType<typeof fixture>>,
+    mode: "missing" | "verify" | "repair",
+  ) => {
+    let cursor: string | null = null;
+    const total = { missing: 0, mismatched: [] as string[], written: 0 };
+    for (;;) {
+      const report: Report = await f.world.t.mutation(refs.backfillCounts, {
+        cursor,
+        batchSize: 2,
+        mode,
+      });
+      total.missing += report.missing;
+      total.mismatched.push(...report.mismatched);
+      total.written += report.written;
+      if (report.isDone) return total;
+      cursor = report.continueCursor;
+    }
+  };
+
+  it("keeps Remind again available to a manager whose scope reaches recipients another run skipped", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DAY_1);
+    const f = await fixture();
+    const id = await f.published();
+    await f.world.t.run(async (ctx) => {
+      await ctx.db.patch(f.ids.mover, {
+        warehouseId: f.world.warehouses.bravoA,
+      });
+      await ctx.db.patch(f.authorization.identities.membershipA, {
+        scopeMode: "WAREHOUSE_SCOPED",
+      });
+    });
+    expect(value(await f.remind(id, "fix1_site_run"))).toMatchObject({
+      sent: 3,
+      outOfScope: 1,
+    });
+    // Another manager's run never marks this manager as done.
+    await f.world.t.run((ctx) =>
+      ctx.db.insert("hrAnnouncementReminderBatches", {
+        orgId: f.world.orgA,
+        announcementId: id,
+        contentVersion: 2,
+        localDate: "2026-11-02",
+        requestedByUserId: f.secondUserId,
+        requestId: "fix1_other_manager",
+        scopeKey: "ALL",
+        createdAt: DAY_1 + 1,
+        pending: 4,
+        sent: 0,
+        alreadyReminded: 4,
+        notEmployed: 0,
+        outOfScope: 0,
+      }),
+    );
+    expect(await f.counts([id])).toMatchObject([
+      { remindedByYouOn: "2026-11-02" },
+    ]);
+    // With an organization-wide scope the same manager is not done yet ...
+    await f.world.t.run((ctx) =>
+      ctx.db.patch(f.authorization.identities.membershipA, {
+        scopeMode: "ORG_WIDE",
+      }),
+    );
+    expect(await f.counts([id])).toMatchObject([{ remindedByYouOn: null }]);
+    // ... and reaches the transferred recipient the site run skipped.
+    expect(value(await f.remind(id, "fix1_org_run"))).toMatchObject({
+      sent: 1,
+      alreadyReminded: 3,
+      outOfScope: 0,
+    });
+    expect(await f.counts([id])).toMatchObject([
+      { remindedByYouOn: "2026-11-02" },
+    ]);
+  });
+
+  it("replays a stored reminder after the idempotency ledger expired, without a second send", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DAY_1);
+    const f = await fixture();
+    const id = await f.published();
+    const original = value<Record<string, unknown>>(
+      await f.remind(id, "fix2_retained"),
+    );
+    await f.world.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("idempotencyRecords").collect())
+        if (row.requestId === "fix2_retained")
+          await ctx.db.patch(row._id, { expiresAt: 1 });
+    });
+    vi.setSystemTime(DAY_2);
+    expect(value(await f.remind(id, "fix2_retained"))).toEqual({
+      ...original,
+      replayed: true,
+    });
+    expect(await f.reminders()).toHaveLength(4);
+    expect(
+      await f.world.t.run(
+        async (ctx) =>
+          (await ctx.db.query("hrAnnouncementReminderBatches").collect())
+            .length,
+      ),
+    ).toBe(1);
+    expect(
+      value(
+        await f.admin.mutation(refs.reconcile, {
+          operation: "hr.announcements.remindPending",
+          requestId: "fix2_retained",
+        }),
+      ),
+    ).toEqual({ resolved: true, status: "COMMITTED" });
+    // The stored request ID cannot be reused for other arguments.
+    expect(value(await f.remind(id, "fix2_retained", 3))).toMatchObject({
+      written: false,
+      error: { code: "REQUEST_ARGUMENT_CONFLICT" },
+    });
+  });
+
+  it("leaves a legacy notice without recipientCount uncounted after a reminder", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DAY_1);
+    const f = await fixture();
+    const id = await f.published();
+    value(await f.acknowledge(id, "fix3_ack_legacy"));
+    await f.world.t.run(async (ctx) => {
+      for (const row of await ctx.db
+        .query("hrAnnouncementAcknowledgmentCounts")
+        .collect())
+        await ctx.db.delete(row._id);
+      await ctx.db.patch(id, { recipientCount: undefined });
+    });
+    value(await f.remind(id, "fix3_remind_legacy"));
+    expect(await f.counts([id])).toEqual([
+      { announcementId: id, status: "UNCOUNTED", remindable: true },
+    ]);
+    expect(
+      value(await f.admin.query(refs.onDemand, { announcementId: id })),
+    ).toMatchObject({ recipientCount: 4, acknowledged: 1, pending: 3 });
+  });
+
+  it("verifies and repairs counters left stale by acknowledgments recorded during a rollback", async () => {
+    const f = await fixture();
+    const id = await f.published();
+    value(await f.acknowledge(id, "fix4_ack_rolled_back"));
+    // Older code recorded this acknowledgment without moving the counter.
+    await f.world.t.run(async (ctx) => {
+      for (const row of await ctx.db
+        .query("hrAnnouncementAcknowledgmentCounts")
+        .collect())
+        await ctx.db.patch(row._id, { acknowledgedCount: 0 });
+    });
+    expect(await fullPass(f, "missing")).toEqual({
+      missing: 0,
+      mismatched: [],
+      written: 0,
+    });
+    expect(await fullPass(f, "verify")).toEqual({
+      missing: 0,
+      mismatched: [id],
+      written: 0,
+    });
+    expect(await fullPass(f, "repair")).toEqual({
+      missing: 0,
+      mismatched: [id],
+      written: 1,
+    });
+    expect(await fullPass(f, "verify")).toEqual({
+      missing: 0,
+      mismatched: [],
+      written: 0,
+    });
+    expect(await f.counts([id])).toMatchObject([
+      { acknowledged: 1, pending: 3 },
+    ]);
+  });
+
+  it("refuses the Not yet acknowledged filter for a notice that does not require acknowledgment", async () => {
+    const f = await fixture();
+    const info = await f.published(false);
+    expect(
+      value(
+        await f.admin.query(refs.receipts, {
+          announcementId: info,
+          pendingOnly: true,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "ANNOUNCEMENT_ACKNOWLEDGMENT_UNAVAILABLE" });
+    expect(
+      value(await f.admin.query(refs.receipts, { announcementId: info })),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("counts only reminders actually created when today's key already exists", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DAY_1);
+    const f = await fixture();
+    const id = await f.published();
+    value(await f.remind(id, "fix9_first"));
+    // As after a timezone change: the row's date differs, today's key exists.
+    await f.world.t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("hrAnnouncementRecipients")
+        .withIndex("by_orgId_announcementId_employeeId", (q) =>
+          q
+            .eq("orgId", f.world.orgA)
+            .eq("announcementId", id)
+            .eq("employeeId", f.ids.own),
+        )
+        .unique();
+      await ctx.db.patch(row!._id, { lastReminderDate: "2026-11-01" });
+    });
+    expect(value(await f.remind(id, "fix9_second"))).toMatchObject({
+      sent: 0,
+      alreadyReminded: 4,
+    });
+    expect(await f.reminders()).toHaveLength(4);
+  });
 });

@@ -98,17 +98,22 @@ export const hrAnnouncementTables = {
       contentVersion: v.number(),
       recipientCount: v.number(),
       acknowledgedCount: v.number(),
-      lastReminderDate: v.optional(v.string()),
-      lastReminderAt: v.optional(v.number()),
     }),
   ).index("by_orgId_announcementId", byOrg("announcementId")),
-  /** The exact audited result of one reminder request, read back on replay. */
+  /**
+   * The exact audited result of one reminder request. A retry of the same
+   * request ID by the same actor returns it, independent of the idempotency
+   * ledger's retention.
+   */
   hrAnnouncementReminderBatches: defineTable(
     tenantFields({
       announcementId: v.id("hrAnnouncements"),
       contentVersion: v.number(),
       localDate: v.string(),
       requestedByUserId: v.id("users"),
+      requestId: v.string(),
+      /** The requester's site scope when it ran ("ALL", sites, or "PARTIAL"). */
+      scopeKey: v.string(),
       createdAt: v.number(),
       pending: v.number(),
       sent: v.number(),
@@ -116,10 +121,19 @@ export const hrAnnouncementTables = {
       notEmployed: v.number(),
       outOfScope: v.number(),
     }),
-  ).index(
-    "by_orgId_announcementId_createdAt",
-    byOrg("announcementId", "createdAt"),
-  ),
+  )
+    .index(
+      "by_orgId_announcementId_createdAt",
+      byOrg("announcementId", "createdAt"),
+    )
+    .index(
+      "by_orgId_announcementId_requestedByUserId_createdAt",
+      byOrg("announcementId", "requestedByUserId", "createdAt"),
+    )
+    .index(
+      "by_orgId_requestedByUserId_requestId",
+      byOrg("requestedByUserId", "requestId"),
+    ),
   hrNotifications: defineTable(
     tenantFields({
       employeeId: v.id("hrEmployees"),

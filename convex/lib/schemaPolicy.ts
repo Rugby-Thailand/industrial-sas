@@ -264,6 +264,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   {
+    table: "hrAnnouncementReminderBatches",
+    key: ["orgId", "requestedByUserId", "requestId"],
+    condition: ALWAYS,
+  },
+  {
     table: "hrNotifications",
     key: ["orgId", "employeeId", "eventKey"],
     condition: ALWAYS,
