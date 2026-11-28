@@ -1,26 +1,24 @@
 /* Map states use the same blue selection and readable neutral surfaces as the app. */
 .theme {
-  --plan-background: #f6f7f9;
-  --plan-dot: #cbd5e1;
-  --plan-floor: #edf1f5;
-  --plan-wall: #64748b;
-  --plan-grid: #cbd5e1;
-  --plan-empty: #f8fafc;
-  --plan-occupied: #e3f3ea;
-  --plan-occupied-border: #166534;
-  --plan-selected: #eff6ff;
-  --plan-selected-border: #1d4ed8;
-  --plan-selected-text: #17212f;
-  --plan-text: #17212f;
-  --plan-muted: #475569;
-  --plan-panel: #ffffff;
-  --plan-panel-raised: #f1f5f9;
-  --plan-border: #cbd5e1;
-  --plan-link: #1d4ed8;
-  --plan-accent: #1d4ed8;
-  --plan-accent-contrast: #ffffff;
-  --plan-accent-hover: #1e40af;
-  --plan-success-contrast: #ffffff;
+  --plan-background: var(--map-background);
+  --plan-dot: var(--map-dot);
+  --plan-floor: var(--map-floor);
+  --plan-wall: var(--map-wall);
+  --plan-grid: var(--map-grid);
+  --plan-empty: var(--map-empty);
+  --plan-occupied: var(--map-occupied);
+  --plan-occupied-border: var(--map-occupied-border);
+  --plan-selected-border: var(--map-selected-border);
+  --plan-text: var(--map-text);
+  --plan-muted: var(--map-muted);
+  --plan-panel: var(--map-panel);
+  --plan-panel-raised: var(--map-panel-raised);
+  --plan-border: var(--map-border);
+  --plan-link: var(--map-link);
+  --plan-accent: var(--map-accent);
+  --plan-accent-contrast: var(--map-accent-contrast);
+  --plan-accent-hover: var(--map-accent-hover);
+  --plan-success-contrast: var(--map-success-contrast);
   --scene-floor: var(--plan-floor);
   --scene-boundary: var(--plan-wall);
   --scene-dimension: var(--plan-muted);
@@ -52,28 +50,7 @@
   --muted-foreground: var(--plan-muted);
   color: var(--plan-text);
 }
-:global(.dark) .theme {
-  --plan-background: #111820;
-  --plan-dot: #364557;
-  --plan-floor: #192330;
-  --plan-wall: #94a3b8;
-  --plan-grid: #3e4e61;
-  --plan-empty: #243243;
-  --plan-occupied: #164e46;
-  --plan-occupied-border: #5eead4;
-  --plan-selected: #eff6ff;
-  --plan-selected-border: #a9baff;
-  --plan-text: #f1f5f9;
-  --plan-muted: #c0ccda;
-  --plan-panel: #18212c;
-  --plan-panel-raised: #263442;
-  --plan-border: #3e4e61;
-  --plan-link: #a9baff;
-  --plan-accent: #1d4ed8;
-  --plan-accent-contrast: #ffffff;
-  --plan-accent-hover: #1e40af;
-  --plan-success-contrast: #042f2e;
-}
+
 .canvas {
   background-color: var(--plan-background);
   background-image: radial-gradient(var(--plan-dot) 1px, transparent 1px);
@@ -370,7 +347,7 @@
   border: 1px solid var(--plan-border);
   border-radius: 8px;
   background: var(--plan-panel);
-  box-shadow: 0 8px 24px #0003;
+  box-shadow: 0 8px 24px var(--map-shadow);
 }
 .inlineDetails {
   padding: 12px;

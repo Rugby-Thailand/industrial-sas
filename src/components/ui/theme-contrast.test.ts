@@ -129,5 +129,61 @@ for (const [mode, palette] of Object.entries(themes)) {
         verify("--token-primary-border", surface, 3);
       }
     });
+
+    it("keeps the storage floor map legible: text, stored state and selection (UX-162/163)", () => {
+      for (const surface of ["--map-panel", "--map-panel-raised"]) {
+        verify("--map-text", surface, 4.5);
+        verify("--map-muted", surface, 4.5);
+        verify("--map-link", surface, 4.5);
+      }
+      verify("--map-text", "--map-occupied", 4.5);
+      verify("--map-text", "--map-empty", 4.5);
+      verify("--map-accent-contrast", "--map-accent", 4.5);
+      verify("--map-success-contrast", "--map-occupied-border", 4.5);
+      // Non-text boundaries: stored border, walls and the selection stroke.
+      for (const surface of ["--map-floor", "--map-background"]) {
+        verify("--map-occupied-border", surface, 3);
+        verify("--map-selected-border", surface, 3);
+      }
+      verify("--map-selected-border", "--map-occupied", 3);
+      verify("--map-selected-border", "--map-empty", 3);
+    });
   });
 }
+
+describe("storage floor map palette across themes", () => {
+  const hue = (token: string, palette: Record<string, string>) => {
+    const value = palette[token]!;
+    const [r, g, b] = [1, 3, 5].map(
+      (i) => parseInt(value.slice(i, i + 2), 16) / 255,
+    ) as [number, number, number];
+    const max = Math.max(r, g, b);
+    const delta = max - Math.min(r, g, b);
+    if (delta === 0) return 0;
+    const raw =
+      max === r
+        ? ((g - b) / delta) % 6
+        : max === g
+          ? (b - r) / delta + 2
+          : (r - g) / delta + 4;
+    return (raw * 60 + 360) % 360;
+  };
+  it("keeps the stored colour in one hue family in light and dark (UX-163)", () => {
+    for (const token of ["--map-occupied", "--map-occupied-border"]) {
+      const difference = Math.abs(
+        hue(token, themes.light) - hue(token, themes.dark),
+      );
+      expect(
+        Math.min(difference, 360 - difference),
+        `${token} hue drift`,
+      ).toBeLessThanOrEqual(15);
+    }
+  });
+  it("keeps FloorMap free of local colour literals (UX-162)", () => {
+    const floorMapCss = readFileSync(
+      "src/components/storageLayouts/FloorMap.module.css",
+      "utf8",
+    );
+    expect(floorMapCss.match(/#[0-9a-f]{3,8}\b/gi) ?? []).toEqual([]);
+  });
+});

@@ -134,6 +134,27 @@
 }
 
 :root {
+  /* Storage floor map palette (UX-162); FloorMap maps --plan-* onto these. */
+  --map-background: #f6f7f9;
+  --map-dot: #cbd5e1;
+  --map-floor: #edf1f5;
+  --map-wall: #64748b;
+  --map-grid: #cbd5e1;
+  --map-empty: #f8fafc;
+  --map-occupied: #e3f3ea;
+  --map-occupied-border: #166534;
+  --map-selected-border: #1d4ed8;
+  --map-text: #17212f;
+  --map-muted: #475569;
+  --map-panel: #ffffff;
+  --map-panel-raised: #f1f5f9;
+  --map-border: #cbd5e1;
+  --map-link: #1d4ed8;
+  --map-accent: #1d4ed8;
+  --map-accent-contrast: #ffffff;
+  --map-accent-hover: #1e40af;
+  --map-success-contrast: #ffffff;
+  --map-shadow: #00000033;
   color-scheme: light;
 
   --token-canvas: var(--background);
@@ -329,6 +350,27 @@ body {
 }
 
 .dark {
+  /* Storage floor map, dark: stored stays in the green hue family (UX-163). */
+  --map-background: #111820;
+  --map-dot: #364557;
+  --map-floor: #192330;
+  --map-wall: #94a3b8;
+  --map-grid: #3e4e61;
+  --map-empty: #243243;
+  --map-occupied: #14532d;
+  --map-occupied-border: #4ade80;
+  --map-selected-border: #a9baff;
+  --map-text: #f1f5f9;
+  --map-muted: #c0ccda;
+  --map-panel: #18212c;
+  --map-panel-raised: #263442;
+  --map-border: #3e4e61;
+  --map-link: #a9baff;
+  --map-accent: #1d4ed8;
+  --map-accent-contrast: #ffffff;
+  --map-accent-hover: #1e40af;
+  --map-success-contrast: #052e16;
+  --map-shadow: #00000033;
   color-scheme: dark;
   --token-border-strong: #858585;
   --token-link: #a9baff;
