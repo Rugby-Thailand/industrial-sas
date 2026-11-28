@@ -1,5 +1,8 @@
 import { floorMapDemo } from "@tests/fixtures/storage-floor-demo-data";
-import type { StorageBuildingRow } from "@/lib/convex/storageLayoutApi";
+import type {
+  StorageBuildingRow,
+  StorageFloorRow,
+} from "@/lib/convex/storageLayoutApi";
 
 const demo = floorMapDemo(false, false);
 export const fixtureBuilding: StorageBuildingRow = {
@@ -18,3 +21,19 @@ export const fixtureBuilding: StorageBuildingRow = {
   status: "DRAFT",
   version: 1,
 };
+
+export const fixtureFloors: readonly StorageFloorRow[] = [
+  {
+    floorId: "fixture-floor",
+    floorNumber: 1,
+    grossAreaSqMm: fixtureBuilding.grossAreaSqMm,
+    reservedAreaSqMm: 0,
+    usableAreaSqMm: fixtureBuilding.usableAreaSqMm,
+    version: 1,
+    storageZones: demo.zones,
+    reservedBlocks: demo.blocks.map((block, index) => ({
+      ...block,
+      blockId: `fixture-block-${index}`,
+    })),
+  },
+];

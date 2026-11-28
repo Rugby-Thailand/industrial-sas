@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { getFunctionName } from "convex/server";
-import { fixtureBuilding } from "./storageFixtureData";
+import { fixtureBuilding, fixtureFloors } from "./storageFixtureData";
 
 import type {
   HrUnreadSummary,
@@ -104,6 +104,20 @@ const catalogueReads = {
   "storageLayouts/catalogue:buildingOccupancy": loaded({
     ...fixtureBuilding,
     blocked: false,
+  }),
+  "storageLayouts/catalogue:buildingStatusControl": loaded({
+    status: fixtureBuilding.status,
+    version: fixtureBuilding.version,
+    blocked: false,
+  }),
+  "storageLayouts/catalogue:getStorageBuildingLayout": loaded({
+    found: true,
+    building: fixtureBuilding,
+    floors: fixtureFloors,
+  }),
+  "storageLayouts/catalogue:getStorageBuildingInventory": loaded({
+    found: true,
+    zones: [],
   }),
   "storageLayouts/writes:buildingLifecycleImpact": loaded({
     found: true,

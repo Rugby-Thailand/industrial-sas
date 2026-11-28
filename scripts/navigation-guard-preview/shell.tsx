@@ -28,7 +28,8 @@ export function Shell({ children }: { readonly children: ReactNode }) {
   );
   if (
     pathname === "/dashboard" ||
-    pathname === "/master-data/storage-layouts"
+    pathname === "/master-data/storage-layouts" ||
+    pathname === "/master-data/storage-layouts/fixture-building"
   ) {
     return (
       <HomeFixtureShell>
