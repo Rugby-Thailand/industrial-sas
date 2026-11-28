@@ -70,13 +70,28 @@ export function HrFilterSheet({
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
             {children}
           </div>
-          <div className="flex shrink-0 justify-end gap-2 border-t border-border p-4">
+          {/* Narrow or enlarged text keeps the actions side by side in two
+              equal columns, in reading order (Cancel, then Apply), wrapping
+              their labels instead of pushing Cancel past the left edge or
+              doubling the footer's height; wider sheets end-align them. */}
+          <div
+            className="grid shrink-0 grid-cols-2 gap-2 border-t border-border p-4 sm:flex sm:flex-wrap sm:justify-end"
+            data-testid="hr-filter-sheet-actions"
+          >
             <SheetClose asChild>
-              <Button type="button" variant="ghost">
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full min-w-0 px-2 break-words whitespace-normal sm:w-auto sm:px-4"
+              >
                 {t("cancel")}
               </Button>
             </SheetClose>
-            <Button type="submit" disabled={applyDisabled}>
+            <Button
+              type="submit"
+              disabled={applyDisabled}
+              className="w-full min-w-0 px-2 break-words whitespace-normal sm:w-auto sm:px-4"
+            >
               {t("apply")}
             </Button>
           </div>
