@@ -327,8 +327,8 @@
       "parent": "trackAppHistory",
       "functions": ["consumeRetiredOverlays"],
       "capabilities": ["history-traversal"],
-      "reason": "After the mounted-controller registry gives same-key React commit re-registration a grace, coalesced cleanup consumes one retired foreground traversal at a time. The 404 search opts into retiring entries present at mount because its dialog starts closed even if React reuses the overlay key.",
-      "expectation": "Retired foreground cleanup consumes invisible entries, preserves actual query and hash, and coalesces nested retirement without overshooting. The first mount frame includes controller registrations. Outside the 404's initially closed search, a live StrictMode controller retains ownership.",
+      "reason": "After the mounted-controller registry gives same-key React commit re-registration a grace, coalesced cleanup consumes one retired foreground traversal at a time. Retirement is owned by the shared useWorkflowStep controller registration (registerWorkflowController): a step whose controller unmounted on its page, or an app overlay entry present at the first mount frame with no live controller, is retired for every caller, the 404 search included, with no per-page opt-in.",
+      "expectation": "Retired foreground cleanup consumes invisible entries, preserves actual query and hash, and coalesces nested retirement without overshooting. The first mount frame includes controller registrations, so a live controller, including a StrictMode remount of the same key, retains ownership of its own entries.",
       "tests": [
         "src/lib/taskNavigation.test.tsx",
         "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
