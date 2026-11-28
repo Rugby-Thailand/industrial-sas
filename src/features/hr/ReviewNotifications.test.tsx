@@ -16,6 +16,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 const state = vi.hoisted(() => ({
   query: vi.fn(),
   permissions: ["hr.self.access", "hr.team.review"],
+  linked: true,
 }));
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
@@ -30,14 +31,20 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
     timezoneSupported: true,
     identityKey: "org:reviewer",
     sites: [],
+    ...(state.linked
+      ? { employee: { id: "self", code: "R1", displayName: "Reviewer" } }
+      : {}),
   }),
   useHrCan: (code: string) => state.permissions.includes(code),
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/hr/notifications",
-  Link: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
+  Link: ({
+    children,
+    ...props
+  }: { children: ReactNode; href: string } & Record<string, unknown>) => (
+    <a {...props}>{children}</a>
   ),
 }));
 import { hrRefs } from "@/lib/convex/hrApi";
@@ -48,6 +55,7 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/en/hr/notifications");
   state.query.mockReset();
   state.permissions = ["hr.self.access", "hr.team.review"];
+  state.linked = true;
   sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -141,11 +149,15 @@ it.each([
     expect(new URLSearchParams(window.location.search).get("view")).toBe(
       "review",
     );
-    expect(screen.getByRole("heading", { name: event })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: `${event} Somchai · E1` }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Somchai · E1")).toBeInTheDocument();
     expect(screen.getByText(new RegExp(resolved))).toBeInTheDocument();
     // Only the still-unread notice offers Mark read.
-    const marks = screen.getAllByRole("button", { name: markLabel });
+    const marks = screen.getAllByRole("button", {
+      name: new RegExp(`^${markLabel}`),
+    });
     expect(marks).toHaveLength(1);
     fireEvent.click(marks[0]!);
     await waitFor(() => expect(mark).toHaveBeenCalledTimes(1));
@@ -261,4 +273,103 @@ it("says a filtered page holds nothing to show instead of claiming the list is e
   // The capped count stays "at least".
   expect(screen.getByText("0+ new requests to review")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+});
+
+const reviewName = getFunctionName(hrRefs.reviewNotices);
+const ownName = getFunctionName(hrRefs.notifications);
+const notice = (id: string, title: string, unread = true) => ({
+  _id: id,
+  title,
+  createdAt: 1,
+  unread,
+  event: "LEAVE_SUBMITTED",
+  resourceId: `leave-${id}`,
+  subjectEmployeeId: `employee-${id}`,
+});
+const reviewPage = (items: unknown[], nextCursor: string | null, hidden = 0) =>
+  envelope({
+    ok: true,
+    items,
+    nextCursor,
+    hiddenOnPage: hidden,
+    unreadCount: items.length,
+    unreadCountComplete: true,
+  });
+
+it("an unlinked reviewer opens To review by default and Mine says calmly there is nothing of their own", () => {
+  state.linked = false;
+  state.query.mockImplementation((name: string) =>
+    name === reviewName
+      ? reviewPage([notice("1", "Somchai · E1")], null)
+      : envelope({ ok: false, code: "HR_NOT_LINKED" }),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  expect(screen.getByRole("radio", { name: "To review" })).toBeChecked();
+  expect(
+    screen.getByRole("link", { name: /Leave request to review/ }),
+  ).toHaveAttribute("href", "/hr/leave/review/leave-1");
+  expect(state.query.mock.calls.some(([name]) => name === ownName)).toBe(false);
+  fireEvent.click(screen.getByRole("radio", { name: "My notifications" }));
+  expect(new URLSearchParams(window.location.search).get("view")).toBe("mine");
+  expect(screen.getByText("No personal notifications")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(
+    state.query.mock.calls.some(
+      ([name, args]) => name === ownName && args !== "skip",
+    ),
+  ).toBe(false);
+  // Back to the default view leaves no view in the URL.
+  fireEvent.click(screen.getByRole("radio", { name: "To review" }));
+  expect(new URLSearchParams(window.location.search).has("view")).toBe(false);
+});
+
+it.each([
+  ["en", "To review", "Leave request to review", "Mark read"],
+  ["th", "รอตรวจ", "มีคำขอลารอตรวจ", "บันทึกว่าอ่านแล้ว"],
+] as const)(
+  "each %s reviewer notice link and Mark read names its employee",
+  (locale, view, event, markLabel) => {
+    state.query.mockImplementation((name: string) =>
+      name === reviewName
+        ? reviewPage(
+            [notice("1", "Somchai · E1"), notice("2", "Malee · E2")],
+            null,
+          )
+        : reviewPage([], null),
+    );
+    renderWithIntl(<HrNotificationsScreen />, { locale });
+    fireEvent.click(screen.getByRole("radio", { name: view }));
+    for (const employee of ["Somchai · E1", "Malee · E2"]) {
+      expect(
+        screen.getByRole("link", { name: `${event} ${employee}` }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: `${markLabel} ${event} ${employee}`,
+        }),
+      ).toBeInTheDocument();
+    }
+  },
+);
+
+it("a fully hidden last page says earlier pages may still hold notices and returns to page 1", async () => {
+  state.query.mockImplementation((name: string, args: { cursor?: string }) =>
+    name !== reviewName
+      ? undefined
+      : args.cursor === "page-2"
+        ? reviewPage([], null, 20)
+        : reviewPage([notice("1", "Somchai · E1")], "page-2"),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("radio", { name: "To review" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(
+    await screen.findByTestId("hr-notifications-last-page-hidden"),
+  ).toHaveTextContent("Earlier pages may still have notices.");
+  expect(screen.queryByText("Nothing waiting for your review")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "First page" }));
+  expect(
+    await screen.findByRole("link", { name: /Somchai · E1/ }),
+  ).toBeInTheDocument();
+  expect(screen.queryByTestId("hr-notifications-last-page-hidden")).toBeNull();
 });

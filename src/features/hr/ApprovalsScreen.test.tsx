@@ -4,6 +4,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import {
@@ -11,7 +12,15 @@ import {
   type ComponentProps,
   type MouseEvent,
 } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
@@ -21,7 +30,11 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
  * URL, so opening a request on its existing detail route and native Back
  * restore the same filtered list; Forward returns to the record.
  */
-const state = vi.hoisted(() => ({ query: vi.fn(), revoked: false }));
+const state = vi.hoisted(() => ({
+  query: vi.fn(),
+  revoked: false,
+  dense: false,
+}));
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
   return {
@@ -87,6 +100,7 @@ vi.mock("@/i18n/navigation", () => {
 import { hrRefs } from "@/lib/convex/hrApi";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { HrApprovalsScreen } from "./ApprovalsScreen";
+import { formatBusinessDate } from "./format";
 import { HrReviewScreen } from "./ReviewScreen";
 
 const envelope = (value: unknown) => ({ ok: true, value });
@@ -120,6 +134,23 @@ const days = {
   ],
 };
 
+// A full page: 20 employees, each with 22 open days of a month.
+const denseGroups = Array.from({ length: 20 }, (_, employee) => ({
+  kind: "DAYS",
+  employeeId: `e${employee}`,
+  employeeName: `Worker ${employee}`,
+  employeeCode: `W-${employee}`,
+  siteCode: "HQ",
+  items: Array.from({ length: 22 }, (_, day) => ({
+    businessDate: `2026-09-${String(30 - day).padStart(2, "0")}`,
+    status: "EXCEPTION",
+    issue: "MISSING_END",
+    disposition: null,
+    revision: 1,
+    certified: false,
+  })),
+}));
+
 function App() {
   const path = useSyncExternalStore(subscribe, () => window.location.pathname);
   return /^\/(en|th)\/hr\/approvals$/.test(path) ? (
@@ -152,6 +183,7 @@ async function nativeHistory(step: "back" | "forward") {
 
 beforeEach(() => {
   state.revoked = false;
+  state.dense = false;
   state.query.mockReset();
   window.sessionStorage.clear();
   window.history.replaceState({}, "", "/en/hr/today");
@@ -179,8 +211,9 @@ beforeEach(() => {
         continueCursor: "",
         scanned: 1,
         today: "2026-10-12",
-        page:
-          args.type === "LEAVE"
+        page: state.dense
+          ? denseGroups
+          : args.type === "LEAVE"
             ? [leave("l1", "LEAVE", "2026-10-13")]
             : [
                 leave("l1", "LEAVE", "2026-10-13"),
@@ -258,6 +291,56 @@ describe("approvals inbox", () => {
     } finally {
       release();
     }
+  });
+
+  it("Approvals shows one row per employee on a full page and opens each day with Back to the filtered list", async () => {
+    state.dense = true;
+    const release = trackAppHistory();
+    onTestFinished(release);
+    const origin =
+      "/en/hr/approvals?type=OPEN_DAY&q=worker&from=2026-09-01&to=2026-09-30#inbox";
+    window.history.pushState({}, "", origin);
+    renderWithIntl(<App />, { locale: "en", workspace: false });
+    const list = screen.getByRole("list", { name: "Waiting for approval" });
+    // The page size bounds the rows: 20 employees, not 440 day cards.
+    expect(list.children).toHaveLength(20);
+    const row = within(list).getByText("Worker 3 · W-3");
+    expect(row.closest("details")).not.toHaveAttribute("open");
+    expect(
+      within(row.closest("summary")!).getByText(
+        `22 open days · ${formatBusinessDate("2026-09-09", "en", { short: true })} – ${formatBusinessDate("2026-09-30", "en", { short: true })}`,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(row);
+    expect(row.closest("details")).toHaveAttribute("open");
+    const days = screen.getByRole("list", { name: "Worker 3's open days" });
+    const links = within(days).getAllByRole("link");
+    expect(links).toHaveLength(22);
+    expect(links[0]).toHaveAccessibleName(/^Worker 3 ·/);
+    const day = links.find(
+      (link) =>
+        link.getAttribute("href") ===
+        "/hr/review?employee=e3&date=2026-09-20&focus=decision",
+    )!;
+    const address = () =>
+      window.location.pathname + window.location.search + window.location.hash;
+    act(() => day.click());
+    expect(address()).toBe(
+      "/en/hr/review?employee=e3&date=2026-09-20&focus=decision",
+    );
+    // Review's mobile Back to the list, then native Forward and Back.
+    fireEvent.click(screen.getByRole("button", { name: "Back to the list" }));
+    await waitFor(() => expect(address()).toBe(origin));
+    await nativeHistory("forward");
+    expect(window.location.pathname).toBe("/en/hr/review");
+    await nativeHistory("back");
+    expect(address()).toBe(origin);
+    expect(lastArgs()).toMatchObject({
+      type: "OPEN_DAY",
+      search: "worker",
+      from: "2026-09-01",
+      to: "2026-09-30",
+    });
   });
 
   it("lists every kind of waiting work behind plain type chips", () => {

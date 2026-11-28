@@ -1,6 +1,12 @@
 "use client";
 
-import { CalendarCheck, CalendarX, ClipboardCheck, Clock } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarX,
+  ChevronDown,
+  ClipboardCheck,
+  Clock,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 
@@ -9,6 +15,8 @@ import { FilterRadios } from "@/components/system/FilterRadios";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { panelClassName } from "@/components/ui/Panel";
+import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { useUrlBackedState } from "@/lib/deepLink";
 import { HR_CODES, ROUTES, hrReviewPath } from "@/lib/navigation";
@@ -170,18 +178,22 @@ function ApprovalsContent() {
               aria-label={t("listLabel")}
               aria-busy={busy || undefined}
             >
-              {(rows as unknown as readonly ApprovalRow[]).flatMap((row) =>
+              {/* One row per paged record: an employee's open days stay
+                  inside their row, so the page size bounds the list. */}
+              {(rows as unknown as readonly ApprovalRow[]).map((row) =>
                 row.kind === "DAYS" ? (
-                  row.items.map((item) => (
-                    <li key={`${row.employeeId}:${item.businessDate}`}>
+                  <li key={row.employeeId}>
+                    {row.items.length === 1 ? (
                       <DayRow
                         employeeId={row.employeeId}
                         name={row.employeeName}
                         code={row.employeeCode}
-                        item={item}
+                        item={row.items[0]!}
                       />
-                    </li>
-                  ))
+                    ) : (
+                      <EmployeeDays row={row} />
+                    )}
+                  </li>
                 ) : (
                   <li key={row._id}>
                     <LeaveRow row={row} />
@@ -285,5 +297,68 @@ function DayRow({
         />
       }
     />
+  );
+}
+
+/** An employee's several open days: one row that expands to each day. */
+function EmployeeDays({ row }: { readonly row: DaysRowValue }) {
+  const t = useTranslations("Hr.approvals");
+  const locale = useLocale();
+  const dates = row.items.map((item) => item.businessDate).sort();
+  const short = (date: string) =>
+    formatBusinessDate(date, locale, { short: true });
+  return (
+    <details className={`group ${panelClassName({ padding: "compact" })}`}>
+      <summary className="flex min-h-touch cursor-pointer list-none items-center gap-3 rounded-lg focus-ring [&::-webkit-details-marker]:hidden">
+        <span
+          aria-hidden="true"
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-raised text-link"
+        >
+          <Clock className="size-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-text">
+            {`${row.employeeName} · ${row.employeeCode}`}
+          </span>
+          <span className="block text-xs leading-relaxed wrap-anywhere text-muted">
+            {`${t("openDays", { count: row.items.length })} · ${short(dates[0]!)} – ${short(dates.at(-1)!)}`}
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <ul
+        aria-label={t("employeeDays", { name: row.employeeName })}
+        className="mt-2 divide-y divide-border border-t border-border"
+      >
+        {row.items.map((item) => (
+          <li key={item.businessDate}>
+            <Link
+              href={hrReviewPath({
+                employeeId: row.employeeId,
+                date: item.businessDate,
+                focus: "decision",
+              })}
+              className="flex min-h-touch items-center justify-between gap-3 rounded-sm px-1 text-sm text-text focus-ring hover:bg-raised"
+            >
+              <span>
+                <span className="sr-only">{`${row.employeeName} · `}</span>
+                {formatBusinessDate(item.businessDate, locale, {
+                  weekday: true,
+                  short: true,
+                })}
+              </span>
+              <DayStatusBadge
+                status={item.status}
+                issue={item.issue}
+                disposition={item.disposition}
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

@@ -93,7 +93,14 @@ function NotificationsContent() {
     "notifications",
   );
   const unreadOnly = criteria.unread === "1";
-  const reviewing = canReview && criteria.view === "review";
+  // A reviewer without an employee record has no own notices: their
+  // default view is To review, and Mine says so calmly instead of erroring.
+  const linked = access.employee !== undefined;
+  const defaultView = canReview && !linked ? "review" : "mine";
+  const reviewing =
+    canReview &&
+    (criteria.view === "review" ||
+      (criteria.view === "" && defaultView === "review"));
   const [cursors, , nav] = useHrCursorStack(
     reviewing ? "review-notices" : "notifications",
     {
@@ -104,11 +111,13 @@ function NotificationsContent() {
   const cursor = cursors.at(-1);
   const outcome = useQuery(
     reviewing ? hrRefs.reviewNotices : hrRefs.notifications,
-    {
-      limit: 20,
-      unreadOnly,
-      ...(cursor ? { cursor } : {}),
-    },
+    !reviewing && !linked && canReview
+      ? "skip"
+      : {
+          limit: 20,
+          unreadOnly,
+          ...(cursor ? { cursor } : {}),
+        },
   );
   const viewRef = useRef<HTMLButtonElement>(null);
   return (
@@ -123,7 +132,7 @@ function NotificationsContent() {
             { value: "review", label: t("viewReview") },
           ]}
           onChange={(value) =>
-            setCriteria({ view: value === "review" ? "review" : "" })
+            setCriteria({ view: value === defaultView ? "" : value })
           }
           wrap
         />
@@ -151,21 +160,29 @@ function NotificationsContent() {
           );
         })}
       </div>
-      <OutcomeGate outcome={outcome}>
-        {({ value }) =>
-          value.ok ? (
-            <NotificationsPage
-              key={reviewing ? "review" : "mine"}
-              review={reviewing}
-              result={value}
-              nav={nav}
-              fallbackFocus={viewRef}
-            />
-          ) : (
-            <HrInlineError code={value.code} />
-          )
-        }
-      </OutcomeGate>
+      {!reviewing && !linked && canReview ? (
+        <EmptyState
+          icon={<Bell />}
+          title={t("mineUnlinked")}
+          body={t("mineUnlinkedHint")}
+        />
+      ) : (
+        <OutcomeGate outcome={outcome}>
+          {({ value }) =>
+            value.ok ? (
+              <NotificationsPage
+                key={reviewing ? "review" : "mine"}
+                review={reviewing}
+                result={value}
+                nav={nav}
+                fallbackFocus={viewRef}
+              />
+            ) : (
+              <HrInlineError code={value.code} />
+            )
+          }
+        </OutcomeGate>
+      )}
     </div>
   );
 }
@@ -187,6 +204,7 @@ function NotificationsPage({
   readonly fallbackFocus: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations("Hr.notifications");
+  const tp = useTranslations("Hr.pager");
   const all = useMutation(hrRefs.markAllNotifications);
   const write = useHrWrite<{ written: true; moreUnread: boolean }>(
     "notifications-mark-all",
@@ -274,6 +292,18 @@ function NotificationsPage({
           title={t("pageHidden")}
           testId="hr-notifications-page-hidden"
         />
+      ) : nav.page > 1 ? (
+        // A later page with nothing left to show: earlier pages may still.
+        <Notice
+          tone="neutral"
+          title={t("lastPageHidden")}
+          testId="hr-notifications-last-page-hidden"
+          action={
+            <Button variant="outline" size="sm" onClick={nav.first}>
+              {tp("first")}
+            </Button>
+          }
+        />
       ) : (
         <EmptyState
           icon={<Bell />}
@@ -300,6 +330,10 @@ function NotificationItem({
   const write = useHrWrite(`notification-read:${row._id}`);
   usePendingGuard(write.pending);
   const titleId = useId();
+  const subjectId = useId();
+  const markId = useId();
+  // Reviewer notices share a generic title: each control names the employee.
+  const subject = REVIEW_EVENTS.has(row.event);
   const rowRef = useRef<HTMLDivElement>(null);
   const armed = useRef(false);
   const settled = write.state.kind !== "PENDING";
@@ -342,6 +376,9 @@ function NotificationItem({
               <Link
                 id={titleId}
                 href={href}
+                aria-labelledby={
+                  subject ? `${titleId} ${subjectId}` : undefined
+                }
                 data-notification-title
                 className="rounded-sm font-semibold wrap-anywhere text-link underline-offset-4 focus-ring hover:underline"
               >
@@ -366,15 +403,20 @@ function NotificationItem({
             <AnnouncementTime at={row.createdAt} />
             {row.resolvedAt === undefined ? "" : ` · ${t("resolved")}`}
           </span>
-          {REVIEW_EVENTS.has(row.event) ? (
-            <p className="wrap-anywhere text-text">{row.title}</p>
+          {subject ? (
+            <p id={subjectId} className="wrap-anywhere text-text">
+              {row.title}
+            </p>
           ) : null}
         </div>
         {row.unread ? (
           <Button
             variant="ghost"
             size="sm"
-            aria-describedby={titleId}
+            id={markId}
+            {...(subject
+              ? { "aria-labelledby": `${markId} ${titleId} ${subjectId}` }
+              : { "aria-describedby": titleId })}
             disabled={write.locked}
             pending={write.pending}
             onClick={() => {

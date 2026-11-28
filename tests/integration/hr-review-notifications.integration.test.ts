@@ -476,6 +476,40 @@ describe("reviewer notice remediation", () => {
     });
   });
 
+  it("counts a new reviewable notice behind more than a hundred older hidden ones", async () => {
+    const { world, employeeId } = await fixture();
+    await world.t.run(async (ctx) => {
+      const other = await ctx.db.insert("hrEmployees", {
+        ...(await ctx.db.get(employeeId))!,
+        _id: undefined as never,
+        _creationTime: undefined as never,
+        code: "GONE",
+        userId: undefined,
+        reviewExcludedUserIds: [world.userA],
+      } as never);
+      for (let index = 0; index < 101; index += 1)
+        await ctx.db.insert("hrReviewNotices", {
+          orgId: world.orgA,
+          recipientUserId: world.userA,
+          event: "LEAVE_SUBMITTED",
+          eventKey: `old-hidden-${index}`,
+          resourceId: `old-hidden-${index}`,
+          subjectEmployeeId: other,
+          unread: true,
+          createdAt: index,
+        });
+    });
+    await submit(world, "ANNUAL", "2026-10-13");
+    expect(await summaryOf(world)).toMatchObject({
+      counts: { LEAVE_SUBMITTED: 1 },
+      reviewTotal: 1,
+    });
+    expect(await reviewList(world)).toMatchObject({
+      unreadCount: 1,
+      unreadCountComplete: false,
+    });
+  });
+
   it("reaches an HR administrator beyond the first hundred members through role grants", async () => {
     const { world, employeeId, membershipA } = await fixture();
     for (let index = 0; index < 105; index += 1)

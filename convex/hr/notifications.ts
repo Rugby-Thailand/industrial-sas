@@ -591,7 +591,9 @@ async function reviewUnreadCounts(
           { field: "event", value: event },
         ],
       )
-      .take(UNREAD_BADGE_CAP);
+      // Newest first: old rows the reviewer can no longer see must not
+      // fill the cap ahead of new work.
+      .take(UNREAD_BADGE_CAP, "desc");
     // A capped read may hold more visible rows beyond it.
     if (rows.length >= UNREAD_BADGE_CAP) capped?.add(event);
     for (const row of rows)
