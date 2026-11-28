@@ -22,6 +22,7 @@ import {
   Trash2,
   ArrowUpRight,
   LockKeyhole,
+  Ruler,
 } from "lucide-react";
 import {
   Dialog,
@@ -69,9 +70,13 @@ import {
   type PackingRow,
 } from "./packingRows";
 import { PackingDimensionFields } from "./PackingDimensionFields";
+import {
+  BatchMeasurementDefaults,
+  needsDimensions,
+} from "./BatchMeasurementDefaults";
 
-type Mode = "view" | "edit";
-type EditorState = { dirty: boolean; busy: boolean };
+type Mode = "view" | "edit" | "measure";
+type EditorState = { dirty: boolean; busy: boolean; reviewing?: boolean };
 export function BatchManager({
   warehouseId,
   batchId,
@@ -86,14 +91,43 @@ export function BatchManager({
   onClose: () => void;
 }) {
   const { t } = useFGText();
+  const tMeasure = useTranslations("FinishedGoods.batchMeasure");
   const canManage = useCanManage();
   const router = useRouter();
   const [mode, setMode] = useState(initialMode);
   const [hasEdited, setHasEdited] = useState(initialMode === "edit");
-  const [editorState, setEditorState] = useState<EditorState>({
+  const [repackState, setRepackState] = useState<EditorState>({
     dirty: false,
     busy: false,
   });
+  const [measureState, setMeasureState] = useState<EditorState>({
+    dirty: false,
+    busy: false,
+  });
+  const editorState = {
+    dirty: repackState.dirty || measureState.dirty,
+    busy: repackState.busy || measureState.busy,
+  };
+  // An owned review step stays visible until it is confirmed or dismissed:
+  // switching tabs would hide the entry the next native Back consumes.
+  const tabsLocked =
+    editorState.busy || !!repackState.reviewing || !!measureState.reviewing;
+  // Both forms rewrite the same batch revision, so only one may hold a draft:
+  // settling one form can then never complete over the other's unsaved work.
+  const repackLocked = tabsLocked || measureState.dirty;
+  const measureLocked = tabsLocked || repackState.dirty;
+  const lockId = useId();
+  const lockMessage = editorState.busy
+    ? null
+    : repackState.reviewing || measureState.reviewing
+      ? tMeasure("lock-review")
+      : measureState.dirty
+        ? tMeasure("lock-measure")
+        : repackState.dirty
+          ? tMeasure("lock-repack")
+          : null;
+  const lockedBy = (locked: boolean) =>
+    locked && lockMessage ? { "aria-describedby": lockId } : {};
   const [discardOpen, setDiscardOpen] = useState(false);
   const draftScope = useId();
   const completion = useRef<DialogCompletionHandle>(null);
@@ -107,15 +141,26 @@ export function BatchManager({
   };
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   useUnsavedWarning(editorState.dirty || editorState.busy);
+  // Each form owns its own registration, so settling one never clears the other.
   const guard = useNavigationDraft({
     foregroundScope: draftScope,
     workflowScope: `batch-repack:${warehouseId}:${batchId}`,
-    dirty: editorState.dirty,
-    pending: editorState.busy,
-    discard: () => setEditorState({ dirty: false, busy: false }),
+    dirty: repackState.dirty,
+    pending: repackState.busy,
+    discard: () => setRepackState({ dirty: false, busy: false }),
+  });
+  const measureGuard = useNavigationDraft({
+    foregroundScope: draftScope,
+    workflowScope: `batch-repack:${warehouseId}:${batchId}`,
+    dirty: measureState.dirty,
+    pending: measureState.busy,
+    discard: () => setMeasureState({ dirty: false, busy: false }),
   });
   const reportEditorState = useCallback((next: EditorState) => {
-    setEditorState(next);
+    setRepackState(next);
+  }, []);
+  const reportMeasureState = useCallback((next: EditorState) => {
+    setMeasureState(next);
   }, []);
   const requestClose = () => {
     if (editorState.busy || closing.current) return;
@@ -184,7 +229,8 @@ export function BatchManager({
         >
           <Button
             variant={mode === "view" ? "active" : "ghost"}
-            disabled={editorState.busy}
+            disabled={tabsLocked}
+            {...lockedBy(tabsLocked)}
             onClick={() => setMode("view")}
             aria-pressed={mode === "view"}
           >
@@ -194,7 +240,8 @@ export function BatchManager({
           {canManage && (
             <Button
               variant={mode === "edit" ? "active" : "ghost"}
-              disabled={editorState.busy}
+              disabled={repackLocked}
+              {...lockedBy(repackLocked)}
               onClick={() => {
                 setHasEdited(true);
                 setMode("edit");
@@ -208,6 +255,23 @@ export function BatchManager({
                   : t("copy.edit-available-units")}
               </span>
             </Button>
+          )}
+          {canManage && (
+            <Button
+              variant={mode === "measure" ? "active" : "ghost"}
+              disabled={measureLocked}
+              {...lockedBy(measureLocked)}
+              onClick={() => setMode("measure")}
+              aria-pressed={mode === "measure"}
+            >
+              <Ruler className="size-4" />
+              <span className="text-sm">{tMeasure("tab")}</span>
+            </Button>
+          )}
+          {lockMessage && (
+            <p id={lockId} className="w-full text-xs text-muted">
+              {lockMessage}
+            </p>
           )}
         </div>
         {!result ? (
@@ -225,8 +289,23 @@ export function BatchManager({
                 warehouseId={warehouseId}
                 initialUnitId={unitId}
                 onNavigate={guardNavigation}
+                onMeasure={canManage ? () => setMode("measure") : undefined}
+                measureLock={measureLocked ? (lockMessage ?? "") : null}
               />
             </div>
+            {canManage && (
+              <div hidden={mode !== "measure"}>
+                <BatchMeasurementDefaults
+                  key={batchId}
+                  data={result.value}
+                  warehouseId={warehouseId}
+                  focusUnitId={unitId}
+                  visible={mode === "measure"}
+                  onStateChange={reportMeasureState}
+                  onSaved={measureGuard.settle}
+                />
+              </div>
+            )}
             {hasEdited && (
               <div hidden={mode !== "edit"}>
                 <AvailableEditor
@@ -264,11 +343,13 @@ export function BatchManager({
                 onClick={() => {
                   closing.current = true;
                   guard.settle(() =>
-                    discardCompletion.current?.complete(() =>
-                      completion.current?.complete(() => {
-                        finishClose();
-                        if (pendingHref) router.push(pendingHref);
-                      }),
+                    measureGuard.settle(() =>
+                      discardCompletion.current?.complete(() =>
+                        completion.current?.complete(() => {
+                          finishClose();
+                          if (pendingHref) router.push(pendingHref);
+                        }),
+                      ),
                     ),
                   );
                 }}
@@ -287,13 +368,20 @@ function StorageView({
   warehouseId,
   initialUnitId,
   onNavigate,
+  onMeasure,
+  measureLock = null,
 }: {
   data: ManagedBatch;
   warehouseId: string;
   initialUnitId?: string | undefined;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
+  onMeasure?: (() => void) | undefined;
+  /** Why the same-size action is unavailable now; null when it is available. */
+  measureLock?: string | null;
 }) {
   const { t, locale } = useFGText();
+  const tMeasure = useTranslations("FinishedGoods.batchMeasure");
+  const measureLockId = useId();
   const canManage = useCanManage();
   const [selected, setSelected] = useState(
     initialUnitId ?? data.units[0]?._id ?? "",
@@ -490,6 +578,25 @@ function StorageView({
               </p>
             )}
             <div className="flex flex-wrap justify-end gap-2">
+              {onMeasure && needsDimensions(unit) && (
+                <span className="inline-flex flex-col items-end gap-1">
+                  <Button
+                    variant="outline"
+                    disabled={measureLock !== null}
+                    {...(measureLock
+                      ? { "aria-describedby": measureLockId }
+                      : {})}
+                    onClick={onMeasure}
+                  >
+                    {tMeasure("measure-action")}
+                  </Button>
+                  {measureLock && (
+                    <span id={measureLockId} className="text-xs text-muted">
+                      {measureLock}
+                    </span>
+                  )}
+                </span>
+              )}
               <Button variant="ghost" asChild>
                 <Link
                   href={palletPath(unit._id)}
@@ -592,8 +699,8 @@ function AvailableEditor({
   // The modal's Close action must observe the same clean/pending state as the
   // editor it displays; a passive report leaves one painted frame of stale guard.
   useLayoutEffect(() => {
-    onStateChange({ dirty, busy: op.busy });
-  }, [dirty, op.busy, onStateChange]);
+    onStateChange({ dirty, busy: op.busy, reviewing: review });
+  }, [dirty, op.busy, review, onStateChange]);
   const stale =
     data.batch.revision !== base.revision ||
     base.ids.some((id) => !data.units.some((u) => u._id === id && u.editable));

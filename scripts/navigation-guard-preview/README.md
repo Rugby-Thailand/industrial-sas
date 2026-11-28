@@ -55,3 +55,11 @@ substitutes. Only the Home preference mutation accepts a write. It posts to
 the synthetic response and updates tab-local fixture data so a reload can
 verify readback. This browser suite tests application behavior with those
 boundaries. Trusted staging tests exercise Clerk and Convex directly.
+
+`/finished-goods/batch-measure` opens the real `BatchManager` same-size panel after an
+operator click, not during hydration. It
+runs against a tab-local synthetic batch backend (`batchMeasureServer.ts`). That
+backend replays the first receipt for an exact request ID and, when the test sets
+its lose-next flag, applies a write and then drops the response. The spec reloads
+the page and checks that only an explicit review replays the identical pinned
+request. No real backend is contacted.

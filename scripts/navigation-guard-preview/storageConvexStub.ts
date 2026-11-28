@@ -8,6 +8,12 @@ import {
 } from "react";
 import { getFunctionName } from "convex/server";
 import { fixtureBuilding, fixtureFloors } from "./storageFixtureData";
+import {
+  applyMeasurementDefault,
+  managedBatch,
+  readMeasureState,
+  subscribeMeasure,
+} from "./batchMeasureServer";
 
 import type {
   HrUnreadSummary,
@@ -115,6 +121,8 @@ export function useMutation(reference: Reference) {
       return repack(args);
     };
   }
+  if (name === "finishedGoods/batchManagement:applyMeasurementDefault")
+    return applyMeasurementDefault;
   if (name === "storageLayouts/writes:activateStorageBuilding") {
     return async (args: unknown) => {
       const response = await fetch("/fixture-save?write=activate-building", {
@@ -239,11 +247,19 @@ export function useQueries(
 export function useQuery(reference: Reference, args: unknown) {
   const packingBatch = useContext(PackingBatchFixtureContext);
   const packingRead = useContext(PackingReadFixtureContext);
+  const measure = useSyncExternalStore(
+    subscribeMeasure,
+    readMeasureState,
+    () => null,
+  );
   if (args === "skip") return undefined;
   const name = getFunctionName(reference);
   if (name === "finishedGoods/batches:getBatch") return packingBatch;
   const synthetic = packingRead?.(name, args);
   if (synthetic !== undefined) return synthetic;
+  if (name === "finishedGoods/batchManagement:get")
+    return measure ? managedBatch(measure) : undefined;
+  if (name === "finishedGoods/workflow:getPallet") return loaded(null);
   return catalogueReads[name as keyof typeof catalogueReads];
 }
 
