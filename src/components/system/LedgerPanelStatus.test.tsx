@@ -6,7 +6,7 @@ import {
   unconfiguredEnvironment,
 } from "../../../tests/fixtures/intl-render";
 
-import { LedgerPanelStatus } from "./LedgerPanelStatus";
+import { LedgerPanelStatus, TableRowsPlaceholder } from "./LedgerPanelStatus";
 
 const render = (state: Parameters<typeof LedgerPanelStatus>[0]["state"]) =>
   renderWithIntl(<LedgerPanelStatus state={state} />, {
@@ -14,6 +14,33 @@ const render = (state: Parameters<typeof LedgerPanelStatus>[0]["state"]) =>
   });
 
 describe("LedgerPanelStatus", () => {
+  it("shapes loading like the work ahead: caller rows or one inline line", () => {
+    const shaped = renderWithIntl(
+      <LedgerPanelStatus
+        state={{ kind: "LOADING" }}
+        label="Loading customers…"
+        placeholder={<TableRowsPlaceholder rows={4} columns={2} />}
+      />,
+      { environment: unconfiguredEnvironment },
+    );
+    const panel = shaped.getByTestId("panel-LOADING");
+    expect(panel).toHaveAttribute("role", "status");
+    expect(panel).toHaveTextContent("Loading customers…");
+    // The caller's four rows plus its header line replace the generic bars.
+    expect(panel.querySelectorAll("[data-slot=skeleton]")).toHaveLength(10);
+    expect(panel).not.toHaveClass("border");
+    shaped.unmount();
+
+    const inline = renderWithIntl(
+      <LedgerPanelStatus state={{ kind: "LOADING" }} layout="inline" />,
+      { environment: unconfiguredEnvironment },
+    );
+    const line = inline.getByTestId("panel-LOADING");
+    expect(line).toHaveAttribute("data-layout", "inline");
+    expect(line).toHaveAttribute("role", "status");
+    expect(line.querySelector("[data-slot=skeleton]")).toBeNull();
+  });
+
   it("names each state in the DOM so tests do not assert on prose", () => {
     render({ kind: "BACKEND_MISSING" });
     expect(screen.getByTestId("panel-BACKEND_MISSING")).toBeInTheDocument();
