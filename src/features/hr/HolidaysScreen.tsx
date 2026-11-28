@@ -1,6 +1,7 @@
 "use client";
 
 import { useHrQuery } from "@/hooks/useHrQuery";
+import { useQuery } from "convex/react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -8,13 +9,14 @@ import {
   Download,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/input";
+import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -74,10 +76,17 @@ function HolidaysContent() {
   const wholeYear = !thisYear || criteria.view === "all";
   // Upcoming runs twelve months from today, so in December it continues
   // into next year's calendar from the same site-scoped query.
-  const following = useHrQuery(
+  const needsFollowing = !wholeYear && year >= MIN_YEAR && year < MAX_YEAR;
+  const [followingClock, setFollowingClock] = useState(0);
+  const following = useQuery(
     hrRefs.holidays,
-    !wholeYear && year < MAX_YEAR ? { year: year + 1 } : "skip",
+    needsFollowing ? { year: year + 1, clockRefresh: followingClock } : "skip",
   );
+  const yearHeading = useRef<HTMLHeadingElement>(null);
+  const retryFollowing = () => {
+    yearHeading.current?.focus();
+    setFollowingClock((clock) => Math.max(clock + 1, Date.now()));
+  };
   const go = (next: number) =>
     setCriteria({ year: next === currentYear ? "" : String(next), view: "" });
   const jumpId = useId();
@@ -95,6 +104,8 @@ function HolidaysContent() {
             <ChevronLeft aria-hidden="true" />
           </Button>
           <h2
+            ref={yearHeading}
+            tabIndex={-1}
             className="min-w-24 text-center text-lg font-semibold text-text"
             aria-live="polite"
             data-testid="hr-holidays-year"
@@ -164,15 +175,7 @@ function HolidaysContent() {
           />
         ) : null}
       </HrToolbar>
-      {/* Upcoming waits for next year's part too; if that is refused, the
-          rest of this year still shows. */}
-      <OutcomeGate
-        outcome={
-          !wholeYear && year < MAX_YEAR && following === undefined
-            ? undefined
-            : outcome
-        }
-      >
+      <OutcomeGate outcome={outcome}>
         {({ value }) => (
           <HolidayList
             result={value}
@@ -180,6 +183,8 @@ function HolidaysContent() {
             following={
               following?.ok && following.value.ok ? following.value : null
             }
+            followingLoading={needsFollowing && following === undefined}
+            retryFollowing={needsFollowing ? retryFollowing : undefined}
             onNextYear={year < MAX_YEAR ? () => go(year + 1) : undefined}
           />
         )}
@@ -193,20 +198,33 @@ type Calendar = Extract<RefValue<typeof hrRefs.holidays>, { ok: true }>;
 function HolidayList({
   result,
   from,
-  following = null,
+  following,
+  followingLoading,
+  retryFollowing,
   onNextYear,
 }: {
   readonly result: RefValue<typeof hrRefs.holidays>;
   /** Upcoming only: holidays from this day through the next twelve months. */
   readonly from?: string | undefined;
   /** Upcoming only: next year's calendar, read for the same site. */
-  readonly following?: Calendar | null;
+  readonly following: Calendar | null;
+  readonly followingLoading: boolean;
+  readonly retryFollowing?: (() => void) | undefined;
   readonly onNextYear?: (() => void) | undefined;
 }) {
   const t = useTranslations("Hr.holidays");
   const locale = useLocale();
   if (!result.ok) return <HrInlineError code={result.code} />;
   const site = result.employee.site?.name ?? "—";
+  const followingCalendar =
+    following?.year === result.year + 1 &&
+    following.employee.id === result.employee.id &&
+    following.employee.site?.id === result.employee.site?.id &&
+    following.timezone === result.timezone
+      ? following
+      : null;
+  const partial =
+    from !== undefined && (!result.complete || !followingCalendar?.complete);
   const until =
     from === undefined
       ? undefined
@@ -216,11 +234,12 @@ function HolidayList({
       ? result.holidays
       : [
           ...result.holidays.filter((holiday) => holiday.date >= from),
-          ...(following?.holidays ?? []).filter(
+          ...(followingCalendar?.holidays ?? []).filter(
             (holiday) => holiday.date >= from && holiday.date < until,
           ),
         ];
-  const nextId = (result.nextHoliday ?? following?.nextHoliday ?? null)?.id;
+  const nextId = (result.nextHoliday ?? followingCalendar?.nextHoliday ?? null)
+    ?.id;
   const groups = new Map<string, typeof result.holidays>();
   for (const holiday of shown) {
     const month = holiday.date.slice(0, 7);
@@ -245,7 +264,9 @@ function HolidayList({
         description={
           from === undefined
             ? t("count", { count: result.holidays.length })
-            : t("upcomingCount", { count: shown.length, past })
+            : partial
+              ? undefined
+              : t("upcomingCount", { count: shown.length, past })
         }
         actions={
           <Button
@@ -260,27 +281,47 @@ function HolidayList({
           </Button>
         }
       />
-      {shown.length === 0 ? (
-        <EmptyState
-          icon={<CalendarDays />}
+      {partial && (
+        <Notice
+          layout="inline"
+          tone={followingLoading ? "neutral" : "warning"}
+          role={followingLoading ? "status" : "alert"}
           title={t(
-            from !== undefined && result.holidays.length > 0
-              ? "emptyUpcoming"
-              : "empty",
+            followingLoading ? "followingLoading" : "followingUnavailable",
           )}
-          body={t(
-            from !== undefined && result.holidays.length > 0
-              ? "emptyUpcomingHint"
-              : "emptyHint",
-          )}
+          body={t("followingPartial")}
           action={
-            from !== undefined && onNextYear ? (
-              <Button variant="outline" onClick={onNextYear}>
-                {t("showNextYear")}
+            !followingLoading && retryFollowing ? (
+              <Button variant="outline" size="sm" onClick={retryFollowing}>
+                {t("followingRetry")}
               </Button>
             ) : undefined
           }
         />
+      )}
+      {shown.length === 0 ? (
+        partial ? null : (
+          <EmptyState
+            icon={<CalendarDays />}
+            title={t(
+              from !== undefined && result.holidays.length > 0
+                ? "emptyUpcoming"
+                : "empty",
+            )}
+            body={t(
+              from !== undefined && result.holidays.length > 0
+                ? "emptyUpcomingHint"
+                : "emptyHint",
+            )}
+            action={
+              from !== undefined && onNextYear ? (
+                <Button variant="outline" onClick={onNextYear}>
+                  {t("showNextYear")}
+                </Button>
+              ) : undefined
+            }
+          />
+        )
       ) : (
         <Panel className="divide-y divide-border py-0">
           {[...groups].map(([month, holidays]) => (

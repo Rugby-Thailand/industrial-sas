@@ -167,6 +167,73 @@ it("defaults to upcoming holidays, keeps the whole year reachable and offers nex
   state.access.today = "2026-12-31";
 });
 
+it("keeps the selected-year holidays and CSV available while retrying the next year", async () => {
+  window.history.replaceState({}, "", "/en/hr/holidays");
+  let next: unknown;
+  let firstClock: number | undefined;
+  state.query.mockImplementation(
+    (_ref, args: { year: number; clockRefresh?: number }) => {
+      if (args.year === 2026) return envelope(calendar);
+      if (next !== undefined && args.clockRefresh !== firstClock) return next;
+      return { ok: false, reason: "ACCESS_DENIED" };
+    },
+  );
+  renderWithIntl(<HrHolidaysScreen />, { locale: "en" });
+  firstClock = state.query.mock.calls.find(
+    ([, args]) => args.year === 2027,
+  )?.[1].clockRefresh;
+  expect(screen.getByText("Year end")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Download all of 2026 (CSV)" }),
+  ).toBeEnabled();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Could not load next year's holidays",
+  );
+  expect(screen.queryByText(/in the next 12 months/)).toBeNull();
+  next = envelope({
+    ...calendar,
+    year: 2027,
+    holidays: [{ id: "new-year", date: "2027-01-01", name: "New year" }],
+    nextHoliday: { id: "new-year", date: "2027-01-01", name: "New year" },
+  });
+  const historyLength = window.history.length;
+  fireEvent.click(screen.getByRole("button", { name: "Retry next year" }));
+  expect(await screen.findByText("New year")).toBeVisible();
+  expect(window.history.length).toBe(historyLength);
+  expect(window.location.pathname + window.location.search).toBe(
+    "/en/hr/holidays",
+  );
+  expect(screen.getByTestId("hr-holidays-year")).toHaveFocus();
+  expect(screen.getByText(/2 holidays in the next 12 months/)).toBeVisible();
+});
+
+it("does not mix a newer workplace calendar with the previous workplace", () => {
+  window.history.replaceState({}, "", "/en/hr/holidays");
+  state.query.mockImplementation((_ref, args: { year: number }) =>
+    args.year === 2026
+      ? envelope({ ...calendar, holidays: [] })
+      : envelope({
+          ...calendar,
+          year: args.year,
+          employee: {
+            ...employee,
+            site: { id: "other", name: "Other workplace" },
+          },
+          holidays: [
+            {
+              id: "other-holiday",
+              date: "2027-01-01",
+              name: "Other calendar holiday",
+            },
+          ],
+        }),
+  );
+  renderWithIntl(<HrHolidaysScreen />, { locale: "en" });
+  expect(screen.queryByText("Other calendar holiday")).toBeNull();
+  expect(screen.queryByText("No holidays in the next 12 months")).toBeNull();
+  expect(screen.getByRole("button", { name: "Retry next year" })).toBeEnabled();
+});
+
 it("shows next January only after the next-year calendar finishes loading", () => {
   let next: unknown;
   state.query.mockImplementation((_ref, args: { year: number }) =>

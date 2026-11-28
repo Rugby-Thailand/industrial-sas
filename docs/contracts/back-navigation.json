@@ -1718,6 +1718,71 @@
   ],
   "states": [
     {
+      "id": "src/features/hr/HolidaysScreen.tsx#HolidaysContent:followingClock",
+      "policy": "presentation",
+      "expectation": "Retries only the next-year holidays read. Its inline notice and button, combined count, empty state, holiday rows and next badge update on the existing calendar page. The year and view in the URL, the selected-year export and native history remain unchanged.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#CalendarDays",
+            "src/components/ui/EmptyState#EmptyState",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": [
+            "div",
+            "h3",
+            "li",
+            "p",
+            "section",
+            "src/components/ui/Panel#Panel",
+            "src/components/ui/StatusBadge#StatusBadge",
+            "time",
+            "ul"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/StatusBadge#StatusBadge"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": [
+            "lucide-react#CalendarDays",
+            "src/components/ui/EmptyState#EmptyState",
+            "src/components/ui/button#Button"
+          ]
+        }
+      ],
+      "tests": ["src/features/hr/SelfService.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/SelfService.test.tsx",
+          "name": "keeps the selected-year holidays and CSV available while retrying the next year"
+        },
+        {
+          "file": "src/features/hr/SelfService.test.tsx",
+          "name": "does not mix a newer workplace calendar with the previous workplace"
+        }
+      ]
+    },
+    {
       "id": "src/features/dashboard/DashboardLiveContent.tsx#DashboardLiveContent:open",
       "policy": "overlay",
       "integration": "sheet",
