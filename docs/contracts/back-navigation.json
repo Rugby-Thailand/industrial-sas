@@ -9252,7 +9252,7 @@
     {
       "id": "src/features/hr/AnnouncementManageScreen.tsx#AcknowledgmentFollowUp:countRequested",
       "policy": "presentation",
-      "expectation": "Count acknowledgments replaces the opt-in count button, inside the same announcement row, with one focused polite status region that reports loading, a refusal or the counts (on-demand or live), plus the row's Remind again control; it opens no foreground and adds no history entry.",
+      "expectation": "Count acknowledgments replaces the opt-in count button, inside the same announcement row, with one focused polite status region that reports loading, a refusal or the counts (on-demand or live), plus the row's Remind again control; it opens no foreground and adds no history entry. The manage screen (not the row) owns follow-up pending work: while a reminder or an on-demand count is unresolved, paging is disabled so the row cannot unmount, and an unresolved reminder holds guarded navigation and native Back until its result is known.",
       "uses": ["branch"],
       "render": [
         {
@@ -9304,6 +9304,10 @@
         {
           "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
           "name": "keeps focus on the same status region from loading until a live counter arrives"
+        },
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "a pending reminder holds Next, guarded navigation and native Back until it settles, then the next Back leaves"
         }
       ]
     },

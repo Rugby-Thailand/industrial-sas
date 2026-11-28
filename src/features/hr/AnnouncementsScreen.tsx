@@ -63,18 +63,21 @@ interface AnnouncementItem {
 export function AnnouncementPager({
   nav,
   nextCursor,
+  disabled = false,
 }: {
   readonly nav: HrCursorNav;
   readonly nextCursor: string | null;
+  /** Holds paging while a row's write or count is unresolved. */
+  readonly disabled?: boolean;
 }) {
   const t = useTranslations("Hr.announcements");
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap gap-2">
-        <HrStackFirst nav={nav} />
+        {disabled ? null : <HrStackFirst nav={nav} />}
         <Button
           variant="outline"
-          disabled={!nav.canPrevious}
+          disabled={disabled || !nav.canPrevious}
           onClick={nav.previous}
         >
           <ArrowLeft aria-hidden="true" />
@@ -84,7 +87,7 @@ export function AnnouncementPager({
       <p className="text-sm text-muted">{t("page", { page: nav.page })}</p>
       <Button
         variant="outline"
-        disabled={!nextCursor}
+        disabled={disabled || !nextCursor}
         onClick={() => {
           if (nextCursor) nav.next(nextCursor);
         }}

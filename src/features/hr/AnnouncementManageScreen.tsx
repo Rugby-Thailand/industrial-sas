@@ -5,7 +5,17 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useMutation, useQuery } from "convex/react";
 import { Megaphone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import {
   useDraftGuard,
@@ -77,6 +87,11 @@ export function HrAnnouncementManageScreen() {
     </>
   );
 }
+/** Which rows have an unresolved reminder write or on-demand count. */
+type FollowUpBusy = "WRITE" | "COUNT";
+const FollowUpBusyContext = createContext<
+  (announcementId: string, busy: FollowUpBusy | null) => void
+>(() => undefined);
 function ManageContent() {
   const [cursors, , nav] = useHrCursorStack("announcement-manage");
   const cursor = cursors.at(-1);
@@ -84,21 +99,42 @@ function ManageContent() {
     limit: 20,
     ...(cursor ? { cursor } : {}),
   });
+  // The screen, not the row, owns pending follow-up work: paging remounts
+  // the list (and its rows), so a row-held guard would be released while a
+  // reminder is still unresolved.
+  const [busy, setBusy] = useState<ReadonlyMap<string, FollowUpBusy>>(
+    () => new Map(),
+  );
+  const report = useCallback(
+    (announcementId: string, next: FollowUpBusy | null) =>
+      setBusy((current) => {
+        if ((current.get(announcementId) ?? null) === next) return current;
+        const updated = new Map(current);
+        if (next) updated.set(announcementId, next);
+        else updated.delete(announcementId);
+        return updated;
+      }),
+    [],
+  );
+  usePendingGuard([...busy.values()].includes("WRITE"));
   return (
-    <OutcomeGate outcome={outcome}>
-      {({ value }) =>
-        value.ok ? (
-          <ManagePage result={value} nav={nav} />
-        ) : (
-          <HrInlineError code={value.code} />
-        )
-      }
-    </OutcomeGate>
+    <FollowUpBusyContext.Provider value={report}>
+      <OutcomeGate outcome={outcome}>
+        {({ value }) =>
+          value.ok ? (
+            <ManagePage result={value} nav={nav} pagingLocked={busy.size > 0} />
+          ) : (
+            <HrInlineError code={value.code} />
+          )
+        }
+      </OutcomeGate>
+    </FollowUpBusyContext.Provider>
   );
 }
 function ManagePage({
   result,
   nav,
+  pagingLocked,
 }: {
   readonly result: {
     readonly items: readonly AnnouncementRow[];
@@ -106,11 +142,12 @@ function ManagePage({
     readonly policy: AnnouncementPolicy | null;
   };
   readonly nav: HrCursorNav;
+  readonly pagingLocked: boolean;
 }) {
   const t = useTranslations("Hr.announcements");
   const [editor, setEditor] = useState<Draft | null>(null);
   const [receiptsId, setReceiptsId] = useState<string | null>(null);
-  const followUpCounts = useFollowUpCounts(result.items);
+  const [countsAttempt, setCountsAttempt] = useState(0);
   const editorStep = useWorkflowStep(
     "announcementEdit",
     "hr-announcement-edit",
@@ -170,86 +207,112 @@ function ManagePage({
           close={editorStep.back}
         />
       ) : null}
-      {result.items.length ? (
-        <ul className="space-y-3">
-          {result.items.map((row) => (
-            <li key={row._id}>
-              <Panel className="space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="font-semibold wrap-anywhere text-text">
-                      {row.title}
-                    </h2>
-                    <p className="text-xs text-muted">
-                      {t("contentVersion")}:{" "}
-                      {row.publishedVersion ?? row.version} ·{" "}
-                      <AnnouncementTime at={row.publishedAt} />
-                    </p>
-                  </div>
-                  <AnnouncementState row={row} />
-                </div>
-                {row.status === "SCHEDULED" ? (
-                  <ScheduledActions row={row} />
-                ) : (
-                  <div className="flex flex-wrap gap-3">
-                    <Button
-                      variant="outline"
-                      disabled={editor !== null}
-                      onClick={() =>
-                        openEditor(
-                          row.status === "DRAFT"
-                            ? row
-                            : {
-                                title: row.title,
-                                body: row.body,
-                                pinned: row.pinned,
-                                audience: row.audience,
-                                acknowledgmentRequired:
-                                  row.acknowledgmentRequired,
-                                version: 0,
-                                replacesId: row._id,
-                              },
-                        )
-                      }
-                    >
-                      {t(row.status === "DRAFT" ? "editDraft" : "revise")}
-                    </Button>
-                    {row.status !== "DRAFT" ? (
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setReceiptsId(row._id);
-                          receiptsStep.enter();
-                        }}
-                      >
-                        {t("receipts")}
-                      </Button>
-                    ) : null}
-                  </div>
-                )}
-                {row.status === "PUBLISHED" ? (
-                  <PublishedActions row={row} />
-                ) : null}
-                {row.acknowledgmentRequired &&
-                (row.status === "PUBLISHED" || row.status === "ARCHIVED") ? (
-                  <AcknowledgmentFollowUp
-                    row={row}
-                    counts={followUpCounts.get(row._id)}
-                  />
-                ) : null}
-              </Panel>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          icon={<Megaphone />}
-          title={t("emptyManage")}
-          body={t("emptyManageHint")}
-        />
-      )}
+      <FollowUpCountsScope key={countsAttempt} rows={result.items}>
+        {(followUpCounts, countsFailed) => (
+          <>
+            {countsFailed ? (
+              <Notice
+                tone="warning"
+                title={t("countsUnavailable")}
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => setCountsAttempt((value) => value + 1)}
+                  >
+                    {t("countsRetry")}
+                  </Button>
+                }
+                testId="announcement-counts-failed"
+              />
+            ) : null}
+            {result.items.length ? (
+              <ul className="space-y-3">
+                {result.items.map((row) => (
+                  <li key={row._id}>
+                    <Panel className="space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="font-semibold wrap-anywhere text-text">
+                            {row.title}
+                          </h2>
+                          <p className="text-xs text-muted">
+                            {t("contentVersion")}:{" "}
+                            {row.publishedVersion ?? row.version} ·{" "}
+                            <AnnouncementTime at={row.publishedAt} />
+                          </p>
+                        </div>
+                        <AnnouncementState row={row} />
+                      </div>
+                      {row.status === "SCHEDULED" ? (
+                        <ScheduledActions row={row} />
+                      ) : (
+                        <div className="flex flex-wrap gap-3">
+                          <Button
+                            variant="outline"
+                            disabled={editor !== null}
+                            onClick={() =>
+                              openEditor(
+                                row.status === "DRAFT"
+                                  ? row
+                                  : {
+                                      title: row.title,
+                                      body: row.body,
+                                      pinned: row.pinned,
+                                      audience: row.audience,
+                                      acknowledgmentRequired:
+                                        row.acknowledgmentRequired,
+                                      version: 0,
+                                      replacesId: row._id,
+                                    },
+                              )
+                            }
+                          >
+                            {t(row.status === "DRAFT" ? "editDraft" : "revise")}
+                          </Button>
+                          {row.status !== "DRAFT" ? (
+                            <Button
+                              variant="outline"
+                              onClick={() => {
+                                setReceiptsId(row._id);
+                                receiptsStep.enter();
+                              }}
+                            >
+                              {t("receipts")}
+                            </Button>
+                          ) : null}
+                        </div>
+                      )}
+                      {row.status === "PUBLISHED" ? (
+                        <PublishedActions row={row} />
+                      ) : null}
+                      {row.acknowledgmentRequired &&
+                      (row.status === "PUBLISHED" ||
+                        row.status === "ARCHIVED") ? (
+                        <AcknowledgmentFollowUp
+                          row={row}
+                          counts={followUpCounts.get(row._id)}
+                        />
+                      ) : null}
+                    </Panel>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={<Megaphone />}
+                title={t("emptyManage")}
+                body={t("emptyManageHint")}
+              />
+            )}
+          </>
+        )}
+      </FollowUpCountsScope>
       {editor ? null : (
-        <AnnouncementPager nav={nav} nextCursor={result.nextCursor} />
+        <AnnouncementPager
+          nav={nav}
+          nextCursor={result.nextCursor}
+          disabled={pagingLocked}
+        />
       )}
       {receiptsId ? (
         <AnnouncementReceipts
@@ -676,6 +739,8 @@ interface CountedFollowUp {
   readonly remindable: boolean;
   /** The caller's own latest run under the same scope, if any. */
   readonly remindedByYouOn: string | null;
+  /** How many reminders that run actually sent. */
+  readonly remindedByYouSent: number | null;
 }
 type FollowUpCounts =
   | { readonly announcementId: string; readonly status: "UNAVAILABLE" }
@@ -701,8 +766,20 @@ const needsFollowUp = (row: AnnouncementRow) =>
   row.acknowledgmentRequired &&
   (row.status === "PUBLISHED" || row.status === "ARCHIVED");
 
-/** One bounded counts read for the whole manage page. */
-function useFollowUpCounts(rows: readonly AnnouncementRow[]) {
+/**
+ * One bounded counts read for the whole manage page. Remounting it (Try
+ * again) drops and re-subscribes the query.
+ */
+function FollowUpCountsScope({
+  rows,
+  children,
+}: {
+  readonly rows: readonly AnnouncementRow[];
+  readonly children: (
+    counts: ReadonlyMap<string, FollowUpCounts>,
+    failed: boolean,
+  ) => ReactNode;
+}) {
   const ids = rows.filter(needsFollowUp).map((row) => row._id);
   const outcome = useQuery(
     hrRefs.announcementAcknowledgmentCounts,
@@ -712,7 +789,8 @@ function useFollowUpCounts(rows: readonly AnnouncementRow[]) {
   if (outcome?.ok && outcome.value.ok)
     for (const item of outcome.value.items as FollowUpCounts[])
       if (item.announcementId) byId.set(item.announcementId, item);
-  return byId;
+  const failed = outcome !== undefined && (!outcome.ok || !outcome.value.ok);
+  return <>{children(byId, failed)}</>;
 }
 
 /**
@@ -755,7 +833,6 @@ function AcknowledgmentFollowUp({
     `announcement-remind:${row._id}`,
     recovery,
   );
-  usePendingGuard(write.pending);
   const onDemand = useQuery(
     hrRefs.announcementCountOnDemand,
     countRequested && counts?.status === "UNCOUNTED"
@@ -769,6 +846,14 @@ function AcknowledgmentFollowUp({
   useEffect(() => {
     if (countRequested) regionRef.current?.focus();
   }, [countRequested]);
+  const report = useContext(FollowUpBusyContext);
+  const busy: FollowUpBusy | null = write.pending
+    ? "WRITE"
+    : countRequested && counts?.status === "UNCOUNTED" && onDemand === undefined
+      ? "COUNT"
+      : null;
+  useEffect(() => report(row._id, busy), [busy, report, row._id]);
+  useEffect(() => () => report(row._id, null), [report, row._id]);
   if (counts === undefined || counts.status === "UNAVAILABLE") return null;
   const live = counts.status === "COUNTED" ? counts : undefined;
   const fromDemand =
@@ -884,7 +969,13 @@ function RemindControl({
         {t("remindPending")}
       </Button>
       {remindedToday && idle ? (
-        <p className="w-full text-sm text-muted">{t("remindedToday")}</p>
+        <p className="w-full text-sm text-muted">
+          {t(
+            counts.remindedByYouSent === 0
+              ? "remindedTodayNone"
+              : "remindedToday",
+          )}
+        </p>
       ) : null}
     </>
   );

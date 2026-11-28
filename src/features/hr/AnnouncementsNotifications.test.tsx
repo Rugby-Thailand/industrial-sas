@@ -1020,3 +1020,112 @@ it("describes a completed reminder run accurately in Thai", () => {
     screen.getByText("ส่งการเตือนของวันนี้แล้ว เตือนอีกครั้งได้พรุ่งนี้"),
   ).toBeInTheDocument();
 });
+it("a pending reminder holds Next, guarded navigation and native Back until it settles, then the next Back leaves", async () => {
+  const stop = trackAppHistory();
+  try {
+    window.history.pushState({}, "", "/en/hr/announcements/manage");
+    state.query.mockImplementation((name: string, args: unknown) =>
+      name === "hr/announcements:manage"
+        ? envelope({ ...manage([announcement()]), nextCursor: "manage-2" })
+        : followUpQueries(counted())(name, args),
+    );
+    let settle: (value: unknown) => void = () => undefined;
+    state.mutation.mockReturnValueOnce(
+      new Promise((resolve) => {
+        settle = resolve;
+      }),
+    );
+    renderWithIntl(
+      <DraftGuardProvider>
+        <HrAnnouncementManageScreen />
+      </DraftGuardProvider>,
+      { locale: "en", preserveProviders: true },
+    );
+    const next = () => screen.getAllByRole("button", { name: "Next" }).at(-1)!;
+    expect(next()).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Remind again" }));
+    await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+    // Paging would unmount the row while its reminder is unresolved.
+    expect(next()).toBeDisabled();
+    const navigate = vi.fn();
+    act(() => guardedNavigate(navigate));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("navigation-guard-pending")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await act(async () => {
+      window.history.back();
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    });
+    // Native Back is held on this page with the same pending notice.
+    expect(window.location.pathname).toBe("/en/hr/announcements/manage");
+    expect(await screen.findByTestId("navigation-guard-pending")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.getByRole("button", { name: "Remind again" })).toBeDisabled();
+    expect(next()).toBeDisabled();
+    await act(async () => {
+      settle(envelope(reminderResult));
+    });
+    await screen.findByText("Reminder sent to 2 recipients");
+    expect(next()).toBeEnabled();
+    act(() => guardedNavigate(navigate));
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      window.history.back();
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    });
+    expect(window.location.pathname).toBe("/en/hr/leave");
+  } finally {
+    stop();
+  }
+});
+it("shows a compact retryable failure when the bulk counts read fails", () => {
+  let failCounts = true;
+  state.query.mockImplementation((name: string, args: unknown) =>
+    name === "hr/announcementFollowUp:acknowledgmentCounts" && failCounts
+      ? { ok: false, requestId: "counts-failed" }
+      : followUpQueries(counted())(name, args),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  expect(screen.getByTestId("announcement-counts-failed")).toHaveTextContent(
+    "Acknowledgment counts could not be loaded.",
+  );
+  expect(screen.getByText("Safety briefing")).toBeInTheDocument();
+  failCounts = false;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(screen.queryByTestId("announcement-counts-failed")).toBeNull();
+  expect(screen.getByText("Acknowledged 1/3")).toBeInTheDocument();
+});
+it("shows the counts failure in Thai", () => {
+  state.query.mockImplementation((name: string, args: unknown) =>
+    name === "hr/announcementFollowUp:acknowledgmentCounts"
+      ? { ok: false, requestId: "counts-failed" }
+      : followUpQueries(counted())(name, args),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "th" });
+  expect(screen.getByTestId("announcement-counts-failed")).toHaveTextContent(
+    "โหลดจำนวนการยืนยันรับทราบไม่สำเร็จ",
+  );
+  expect(screen.getByRole("button", { name: "ลองอีกครั้ง" })).toBeVisible();
+});
+it.each([
+  [
+    "en",
+    "Nobody you can reach was waiting for a reminder today. You can remind again tomorrow.",
+  ],
+  [
+    "th",
+    "วันนี้ไม่มีผู้ที่ยังไม่รับทราบในขอบเขตของคุณที่ต้องเตือน เตือนอีกครั้งได้พรุ่งนี้",
+  ],
+] as const)(
+  "describes today's zero-send run from its stored counts after a reload (%s)",
+  (locale, text) => {
+    (state.access as { today?: string }).today = "2026-11-02";
+    state.query.mockImplementation(
+      followUpQueries(
+        counted({ remindedByYouOn: "2026-11-02", remindedByYouSent: 0 }),
+      ),
+    );
+    renderWithIntl(<HrAnnouncementManageScreen />, { locale });
+    expect(screen.getByText(text)).toBeInTheDocument();
+  },
+);

@@ -3675,7 +3675,10 @@
       "remindSkipped": "Not sent: {alreadyReminded} already reminded today, {notEmployed} not employed today, {outOfScope} outside your sites.",
       "countingAcknowledgments": "Counting acknowledgments…",
       "receiptsPageEmpty": "No one on this page still needs to acknowledge. Earlier pages may still list people who have not.",
-      "receiptsFirstPage": "Back to first page"
+      "receiptsFirstPage": "Back to first page",
+      "countsUnavailable": "Acknowledgment counts could not be loaded.",
+      "countsRetry": "Try again",
+      "remindedTodayNone": "Nobody you can reach was waiting for a reminder today. You can remind again tomorrow."
     },
     "notifications": {
       "title": "Notifications",
