@@ -100,6 +100,8 @@ type FieldScanTarget = {
 
 type TicketIssue = { key: string; field?: TicketField };
 type IssueKind = "missing" | "quantity" | "invalid" | "duplicates";
+/** Server answers meaning the caller's own pinned group already committed. */
+const ALREADY_SAVED = new Set(["DRAFT_ALREADY_SAVED"]);
 
 export const JOB_SCAN_PATH = "/finished-goods/scan";
 export const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
@@ -266,6 +268,8 @@ function JobScanWorkflow({
     warehouseId: string;
     /** The save's request ID: the ledger lists exactly this receipt. */
     receipt: string;
+    /** This group had already committed under `receipt`; nothing new was saved. */
+    alreadySaved?: boolean;
   }>();
   const saving = operation.busy;
   // A dispatched save whose outcome this tab has not seen may have committed:
@@ -606,15 +610,27 @@ function JobScanWorkflow({
     const result = await operation.run(
       async () => {
         try {
-          return requireWritten(await save(command));
+          requireWritten(await save(command));
+          return { receipt: requestId, alreadySaved: false };
         } catch (error) {
+          // This group already committed: another tab saved the same draft
+          // generation. That is a definite "saved" answer: the group stays
+          // closed.
+          if (
+            error instanceof WriteOutcomeError &&
+            ALREADY_SAVED.has(error.code)
+          )
+            return {
+              receipt: error.requestId ?? requestId,
+              alreadySaved: true,
+            };
           // A definite refusal wrote nothing: autosave and editing resume.
           // Only an unknown outcome (no answer) keeps the group held.
           if (error instanceof WriteOutcomeError) setUnconfirmedSave(false);
           throw error;
         }
       },
-      () => {
+      ({ receipt, alreadySaved }) => {
         // Current completion only: a stale or unmounted save changes nothing.
         operation.clearRequests();
         pinnedSave.current = null;
@@ -628,7 +644,8 @@ function JobScanWorkflow({
           count: currentTickets.length,
           location,
           warehouseId: command.warehouseId,
-          receipt: requestId,
+          receipt,
+          alreadySaved,
         });
         changePanel(null);
         operation.complete(() => {
@@ -655,8 +672,13 @@ function JobScanWorkflow({
             aria-hidden="true"
           />
           <h1 className="text-2xl font-semibold">
-            {t("saved", { count: saved.count })}
+            {saved.alreadySaved
+              ? t("alreadySaved")
+              : t("saved", { count: saved.count })}
           </h1>
+          {saved.alreadySaved && (
+            <p className="text-muted">{t("alreadySavedBody")}</p>
+          )}
           <p className="text-muted">
             {t("savedAt", {
               location: saved.location.code ?? saved.location.text,
@@ -686,7 +708,9 @@ function JobScanWorkflow({
             </Button>
             <Button asChild variant="outline" className="min-h-12">
               <Link href={jobScanRecordsPath(saved.warehouseId, saved.receipt)}>
-                {t("viewSavedRecords", { count: saved.count })}
+                {saved.alreadySaved
+                  ? t("viewAlreadySavedRecords")
+                  : t("viewSavedRecords", { count: saved.count })}
               </Link>
             </Button>
             {scanCustomer && (

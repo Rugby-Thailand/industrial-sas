@@ -383,6 +383,7 @@
     "FG_LINK_EXISTS": "This ticket or batch is already linked. Unlink it before choosing another.",
     "FG_LINK_TARGET_UNAVAILABLE": "The chosen product or batch is not available in this warehouse.",
     "FG_NOT_LINKED": "This ticket is not linked.",
+    "FG_DRAFT_ALREADY_SAVED": "This group was already saved. Open its saved records.",
     "FG_REQUEST_IDENTITY_REUSED": "This request reference was already used for an earlier save. Start a new save."
   },
   "StorageLayouts": {
@@ -2179,6 +2180,9 @@
     "waitReading": "Wait for the AI to finish reading.",
     "saved": "Saved {count, plural, one {# ticket} other {# tickets}}",
     "savedAt": "at {location}",
+    "alreadySaved": "Already saved",
+    "alreadySavedBody": "This group was saved earlier, so nothing was saved twice.",
+    "viewAlreadySavedRecords": "View the saved records",
     "scanMore": "Keep scanning at {location}",
     "viewRecords": "View records",
     "all": "All",

@@ -29,10 +29,10 @@ import {
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { normalizeCode } from "../model/identifiers/normalization";
-import { writeOutcomeValidator } from "../lib/writeEnvelope";
+import { refusal, writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
-import { deleteDraftAt } from "./jobScanDrafts";
+import { consumeDraftGeneration, validGeneration } from "./jobScanDrafts";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,
@@ -781,15 +781,17 @@ export const saveJobScans = mutationWithOrg({
     items: v.array(ticketItem),
     /** Superseded (never released): unfenced clearing is ignored. */
     clearDraft: v.optional(v.literal(true)),
-    /**
-     * Remove the caller's resumable draft (UX-014) in this transaction, only
-     * at the exact version the saving tab observed. A draft another tab
-     * advanced is kept.
-     */
+    /** The observed draft version; kept for argument compatibility. */
     clearDraftVersion: v.optional(v.number()),
-    /** The saving tab's draft token (see writeJobScanDraft). */
+    /** The saving tab's draft token; kept for argument compatibility. */
     clearDraftTab: v.optional(v.string()),
-    /** The draft generation; without it nothing is cleared (fails closed). */
+    /**
+     * The resumable draft generation (UX-014) this group was built from. The
+     * save consumes it in this transaction: the caller's draft of that
+     * generation is retired at any version, and a later save of the same
+     * generation is refused with DRAFT_ALREADY_SAVED and the original
+     * receipt. Without it nothing is cleared (fails closed).
+     */
     clearDraftGeneration: v.optional(v.string()),
   },
   returns: writeOutcomeValidator,
@@ -803,19 +805,41 @@ export const saveJobScans = mutationWithOrg({
       // A receipt outlives the generic dedupe window: a request ID reused
       // after its idempotency record expired can never insert a second
       // receipt (or rows) under the same identity.
-      if (
-        await ctx.tenantDb
+      const reused = await ctx.tenantDb
+        .byIndex<Doc<"finishedGoodsJobScanReceipts">>(
+          RECEIPTS,
+          "by_orgId_warehouseId_requestId",
+          [
+            { field: "warehouseId", value: args.warehouseId },
+            { field: "requestId", value: args.requestId },
+          ],
+        )
+        .first();
+      if (reused) return failure("REQUEST_IDENTITY_REUSED", "requestId");
+      // A draft generation is consumed by exactly one committed save. Any
+      // later save of the same generation (another tab's restored copy, a
+      // fresh request ID after a lost response) is the same group again.
+      const draftGeneration = validGeneration(args.clearDraftGeneration)
+        ? args.clearDraftGeneration
+        : undefined;
+      if (draftGeneration !== undefined) {
+        const consumed = await ctx.tenantDb
           .byIndex<Doc<"finishedGoodsJobScanReceipts">>(
             RECEIPTS,
-            "by_orgId_warehouseId_requestId",
+            "by_orgId_warehouseId_draftGeneration",
             [
               { field: "warehouseId", value: args.warehouseId },
-              { field: "requestId", value: args.requestId },
+              { field: "draftGeneration", value: draftGeneration },
             ],
           )
-          .first()
-      )
-        return failure("REQUEST_IDENTITY_REUSED", "requestId");
+          .first();
+        if (consumed && consumed.actorUserId === ctx.tenant.actor._id)
+          return refusal({
+            code: "DRAFT_ALREADY_SAVED",
+            field: "clearDraftGeneration",
+            requestId: consumed.requestId,
+          });
+      }
       for (const item of args.items) {
         const error = jobTicketError(item);
         if (error) return failure(error);
@@ -957,18 +981,15 @@ export const saveJobScans = mutationWithOrg({
         firstId ||= id;
         savedIds.push(id);
       }
-      if (args.clearDraftVersion !== undefined)
-        await deleteDraftAt(ctx, args.warehouseId, {
-          generation: args.clearDraftGeneration,
-          expectedVersion: args.clearDraftVersion,
-          tabId: args.clearDraftTab,
-        });
+      if (draftGeneration !== undefined)
+        await consumeDraftGeneration(ctx, args.warehouseId, draftGeneration);
       // The explicit receipt: exactly these rows, for this request and actor.
       await ctx.tenantDb.insert(RECEIPTS, {
         warehouseId: args.warehouseId,
         requestId: args.requestId,
         actorUserId: ctx.tenant.actor._id,
         scanIds: savedIds,
+        ...(draftGeneration === undefined ? {} : { draftGeneration }),
         createdAt: stamps.createdAt,
       });
       return { documentId: firstId };

@@ -3,7 +3,7 @@ import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import type { ComponentProps } from "react";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { api, internal } from "../../../../convex/_generated/api";
 import {
   createConvexTenantWorld,
@@ -68,6 +68,12 @@ vi.mock("@/i18n/navigation", () => ({
 
 const identity = { subject: "user_fixture_a", org_id: "org_fixture_a" };
 
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState({ __NA: true }, "", "/en/finished-goods/scan");
+});
+
 async function connect(options: { loseFirstResponse: boolean }) {
   const world: ConvexTenantWorld = await createConvexTenantWorld({
     "../convex/finishedGoods/jobScans.ts": () =>
@@ -107,7 +113,9 @@ async function connect(options: { loseFirstResponse: boolean }) {
     return result;
   });
   const saves: unknown[] = [];
+  const commands: { requestId: string }[] = [];
   registerTestMutation(fgRefs.saveJobScans, async (args: never) => {
+    commands.push(args);
     const result = await actor.mutation(
       api.finishedGoods.jobScans.saveJobScans,
       args,
@@ -121,7 +129,7 @@ async function connect(options: { loseFirstResponse: boolean }) {
   await refresh();
   const scans = () =>
     world.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect());
-  return { world, saves, scans };
+  return { world, actor, saves, commands, scans, refresh };
 }
 
 function addManualTicket() {
@@ -214,4 +222,60 @@ it("a definitely refused save releases the autosave hold, so its unsaved tickets
   expect(
     await screen.findByText(/1 unsaved ticket/, { exact: false }),
   ).toBeVisible();
+}, 40_000);
+
+const receiptOf = (link: HTMLElement) =>
+  JSON.parse(
+    new URL(link.getAttribute("href")!, "http://x").searchParams.get("scans")!,
+  ).receipt;
+
+it("two tabs: a restored draft another tab already saved shows as saved, never a second row", async () => {
+  live.location = { text: "Dock" };
+  const { actor, world, saves, scans, refresh } = await connect({
+    loseFirstResponse: false,
+  });
+  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  addManualTicket();
+  await waitFor(
+    () =>
+      expect(live.draft).toMatchObject({
+        value: {
+          draft: { tickets: [{ values: { factoryOrder: "FO77001" } }] },
+        },
+      }),
+    { timeout: 5_000 },
+  );
+  const stored = (live.draft as { value: { draft: Record<string, unknown> } })
+    .value.draft;
+  // The other tab restored the same generation and committed it.
+  await actor.mutation(api.finishedGoods.jobScans.saveJobScans, {
+    warehouseId: world.warehouses.alphaA,
+    requestId: "other-tab-save",
+    locationText: "Dock",
+    items: [
+      {
+        factoryOrder: "FO77001",
+        productBarcodeText: "PRODUCT-77",
+        source: "MANUAL",
+      },
+    ],
+    clearDraftGeneration: stored["generation"] as string,
+    clearDraftVersion: stored["version"] as number,
+    clearDraftTab: "other-tab",
+  });
+  await refresh();
+  fireEvent.click(saveButton());
+  expect(
+    await screen.findByRole("heading", { name: "Already saved" }),
+  ).toBeVisible();
+  expect(saves[0]).toMatchObject({
+    value: { written: false, error: { code: "DRAFT_ALREADY_SAVED" } },
+  });
+  const link = screen.getByRole("link", { name: "View the saved records" });
+  expect(receiptOf(link)).toBe("other-tab-save");
+  // Closed: nothing to edit or save again.
+  expect(
+    screen.queryByRole("textbox", { name: /Product barcode/ }),
+  ).not.toBeInTheDocument();
+  expect(await scans()).toHaveLength(1);
 }, 40_000);

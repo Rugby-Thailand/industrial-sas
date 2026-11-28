@@ -180,7 +180,7 @@ describe("resumable job scan drafts", () => {
     expect(org?.settings).not.toHaveProperty("jobScanDraftRetentionMinutes");
   });
 
-  it("two tabs: deletes only the generation and revision a tab observed or wrote itself", async () => {
+  it("two tabs: a save consumes its generation; discard deletes only the revision a tab observed or wrote itself", async () => {
     const world = await setup();
     await internal(world, drafts.setJobScanDraftRetention, {
       orgId: world.orgA,
@@ -240,23 +240,23 @@ describe("resumable job scan drafts", () => {
         clearDraftTab: "tab-a",
       }),
     ).toMatchObject({ written: true });
-    expect(await draft()).toMatchObject({
-      version: 2,
-      generation: GEN_A,
-      tickets: [{ key: "b" }],
-    });
-    // An update must continue the stored generation.
-    expect(await write(world, 2, [ticket], "tab-c", GEN_B)).toMatchObject({
+    // The save consumed generation A: B's advanced revision is retired with
+    // it, B cannot continue it, and B's save of the same group is already
+    // saved under A's receipt.
+    expect(await draft()).toBeNull();
+    expect(await write(world, 2, [ticket], "tab-b", GEN_A)).toMatchObject({
       error: { code: "STALE_REVISION" },
     });
-    // B's own revision clears with its save.
     expect(
       await save("FO-B", {
         clearDraftGeneration: GEN_A,
         clearDraftVersion: 2,
         clearDraftTab: "tab-b",
       }),
-    ).toMatchObject({ written: true });
+    ).toMatchObject({
+      written: false,
+      error: { code: "DRAFT_ALREADY_SAVED", requestId: "FO-A" },
+    });
     expect(await draft()).toBeNull();
 
     // Delete and recreate: versions restart at 1 under a new generation, and

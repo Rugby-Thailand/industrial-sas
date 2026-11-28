@@ -7,8 +7,9 @@
  *   output, attachments and request IDs never enter a draft. A photo ticket
  *   is restored with `needsPhoto` so the operator reselects it.
  * - Optimistic `version` concurrency: a second tab cannot silently overwrite.
- * - `saveJobScans { clearDraft: true }` removes it in the save transaction, so
- *   a saved group never reappears.
+ * - A fenced save consumes the draft generation in its transaction: the draft
+ *   is retired and the generation can never be saved again (its receipt
+ *   answers DRAFT_ALREADY_SAVED), so a saved group never reappears.
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
@@ -41,7 +42,7 @@ const FIELDS = new Set([
 ]);
 
 /** A generation is an opaque random token; anything else fails closed. */
-const validGeneration = (value: string | undefined): value is string =>
+export const validGeneration = (value: string | undefined): value is string =>
   value !== undefined && /^[A-Za-z0-9-]{16,100}$/.test(value);
 
 const draftTicket = v.object({
@@ -235,7 +236,29 @@ export async function deleteDraftAt(
   const own = fence.tabId !== undefined && existing.writerTabId === fence.tabId;
   if (existing.version !== fence.expectedVersion && !own)
     return "STALE" as const;
-  // Keep a text-free tombstone until retention expiry instead of deleting.
+  await retire(ctx, existing);
+  return "DELETED" as const;
+}
+
+/**
+ * A committed save consumes its draft generation: the caller's live draft of
+ * that generation is retired at any version (every tab holding it holds the
+ * saved group), so it is never offered, continued or saved again.
+ */
+export async function consumeDraftGeneration(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  generation: string,
+) {
+  const existing = liveDraft(await actorDraft(ctx, warehouseId));
+  if (existing?.generation === generation) await retire(ctx, existing);
+}
+
+/** Keep a text-free tombstone until retention expiry instead of deleting. */
+async function retire(
+  ctx: TenantFunctionContext,
+  existing: Doc<"jobScanDrafts">,
+) {
   const minutes = draftRetentionMinutes(ctx.tenant.organization.settings);
   await ctx.tenantDb.patch(TABLE, existing._id, {
     retired: true,
@@ -253,7 +276,6 @@ export async function deleteDraftAt(
       Date.now() + (minutes ?? JOB_SCAN_DRAFT_RETENTION_BOUNDS.min) * 60_000,
     ),
   });
-  return "DELETED" as const;
 }
 
 /** Fenced discard: deletes the caller's draft only at the observed version. */

@@ -383,6 +383,7 @@
     "FG_LINK_EXISTS": "ใบงานหรือล็อตนี้เชื่อมไว้แล้ว ยกเลิกการเชื่อมก่อนเลือกใหม่",
     "FG_LINK_TARGET_UNAVAILABLE": "สินค้าหรือล็อตที่เลือกไม่มีในคลังนี้",
     "FG_NOT_LINKED": "ใบงานนี้ยังไม่ได้เชื่อม",
+    "FG_DRAFT_ALREADY_SAVED": "กลุ่มนี้บันทึกไว้แล้ว เปิดดูรายการที่บันทึกไว้",
     "FG_REQUEST_IDENTITY_REUSED": "เลขอ้างอิงคำขอนี้ถูกใช้กับการบันทึกก่อนหน้าแล้ว เริ่มการบันทึกใหม่"
   },
   "StorageLayouts": {
@@ -2179,6 +2180,9 @@
     "waitReading": "รอให้ AI อ่านเสร็จก่อน",
     "saved": "บันทึกแล้ว {count} ใบ",
     "savedAt": "ที่ {location}",
+    "alreadySaved": "บันทึกไว้แล้ว",
+    "alreadySavedBody": "กลุ่มนี้บันทึกไว้ก่อนหน้าแล้ว จึงไม่มีการบันทึกซ้ำ",
+    "viewAlreadySavedRecords": "ดูรายการที่บันทึกไว้",
     "scanMore": "สแกนต่อที่ {location}",
     "viewRecords": "ดูรายการ",
     "all": "ทั้งหมด",

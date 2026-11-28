@@ -1510,9 +1510,16 @@ const schema = defineSchema({
       requestId: v.string(),
       actorUserId: v.id("users"),
       scanIds: v.array(v.id("finishedGoodsJobScans")),
+      /** The resumable draft generation this save consumed, if fenced. */
+      draftGeneration: v.optional(v.string()),
       createdAt: v.number(),
     }),
-  ).index("by_orgId_warehouseId_requestId", byOrg("warehouseId", "requestId")),
+  )
+    .index("by_orgId_warehouseId_requestId", byOrg("warehouseId", "requestId"))
+    .index(
+      "by_orgId_warehouseId_draftGeneration",
+      byOrg("warehouseId", "draftGeneration"),
+    ),
   finishedGoodsJobScans: defineTable(
     tenantFields({
       version: v.optional(v.number()),
