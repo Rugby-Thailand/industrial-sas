@@ -2898,7 +2898,8 @@
       "PERIOD_CLOSE_NOT_IN_PROGRESS": "ไม่มีการปิดงวดนี้ที่กำลังดำเนินอยู่",
       "PERIOD_CLOSE_UNAVAILABLE": "อ่านการปิดงวดที่กำลังดำเนินอยู่ไม่ได้ โปรดติดต่อผู้ดูแลระบบ",
       "PERIOD_PREVIEW_INCOMPLETE": "งวดนี้ใหญ่เกินกว่าจะตรวจในครั้งเดียว โปรดปิดจากมุมมองแบบแบ่งหน้า",
-      "PERIOD_NOT_DRAFT": "งวดนี้ไม่ใช่ฉบับร่างแล้ว"
+      "PERIOD_NOT_DRAFT": "งวดนี้ไม่ใช่ฉบับร่างแล้ว",
+      "LEAVE_TYPE_INVALID": "ไม่มีประเภทการลานี้"
     },
     "selfService": {
       "title": "งานของคุณ",
@@ -3227,7 +3228,21 @@
       "reasonRemaining": "เหลือ {remaining} ตัวอักษร",
       "returnedTitle": "ส่งกลับ · ต้องแก้ไข",
       "returnedRemark": "สิ่งที่ผู้ตรวจขอให้แก้ไข",
-      "returnedNoRemark": "ผู้ตรวจไม่ได้ระบุหมายเหตุ ตรวจสอบวันที่และเหตุผล แล้วส่งอีกครั้ง"
+      "returnedNoRemark": "ผู้ตรวจไม่ได้ระบุหมายเหตุ ตรวจสอบวันที่และเหตุผล แล้วส่งอีกครั้ง",
+      "reviewFilters": "กรองคำขอลา",
+      "allTypes": "ทุกประเภทการลา",
+      "startsToday": "เริ่มวันนี้",
+      "startsIn": "{days, plural, one {เริ่มพรุ่งนี้} other {เริ่มในอีก # วัน}}",
+      "startedAgo": "{days, plural, one {เริ่มไปแล้วเมื่อวาน} other {เริ่มไปแล้ว # วัน}}",
+      "balanceLabel": "สิทธิ์คงเหลือ",
+      "balanceAfterApproval": "คงเหลือหลังอนุมัติ {remaining} จาก {granted} วัน",
+      "balanceAfterCancel": "คงเหลือหลังยกเลิก {remaining} จาก {granted} วัน",
+      "balanceOtherPending": "รวมคำขออื่นที่รออนุมัติ {days} วันแล้ว",
+      "overlapLabel": "คนที่ลาวันเดียวกัน",
+      "overlapNone": "ไม่มีคนอื่นในสถานที่ทำงานนี้ลาวันเดียวกัน",
+      "overlapUnknown": "นับคนที่ลาวันเดียวกันได้ไม่ครบ",
+      "overlap": "ลาวันเดียวกัน {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
+      "overlapAtLeast": "ลาวันเดียวกันอย่างน้อย {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})"
     },
     "announcements": {
       "title": "ประกาศ",

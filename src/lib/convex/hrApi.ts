@@ -26,6 +26,7 @@ export const hrRefs = Object.freeze({
   leaveHistory: clientRef(api.hr.leave.history),
   leaveQueue: clientRef(api.hr.leave.queue),
   leaveQueuePage: clientRef(api.hr.leave.queuePage),
+  leaveReviewContext: clientRef(api.hr.leave.reviewContext),
   previewLeave: clientRef(api.hr.leave.preview),
   resubmitLeave: clientRef(api.hr.leave.resubmit),
   submitLeave: clientRef(api.hr.leave.submit),

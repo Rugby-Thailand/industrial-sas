@@ -138,6 +138,20 @@ export type LeaveType =
   | "STERILIZATION"
   | "MILITARY"
   | "TRAINING";
+/** Every leave type, in the order forms and filters list them. */
+export const LEAVE_TYPES: readonly LeaveType[] = Object.freeze([
+  "ANNUAL",
+  "SICK",
+  "PERSONAL",
+  "MATERNITY",
+  "SPOUSE",
+  "NEWBORN_CARE",
+  "STERILIZATION",
+  "MILITARY",
+  "TRAINING",
+]);
+export const isLeaveType = (value: unknown): value is LeaveType =>
+  typeof value === "string" && LEAVE_TYPES.includes(value as LeaveType);
 export const ACCOUNT_TYPES = [
   "ANNUAL",
   "SICK",

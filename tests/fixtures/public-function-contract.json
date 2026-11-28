@@ -5,6 +5,26 @@
     "args": {
       "type": "object",
       "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
         "search": {
           "fieldType": {
             "type": "string"
@@ -72,6 +92,26 @@
             }
           },
           "optional": false
+        },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
         }
       }
     },
@@ -85,6 +125,26 @@
     "args": {
       "type": "object",
       "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
         "search": {
           "fieldType": {
             "type": "string"
@@ -875,7 +935,28 @@
     "visibility": "public",
     "args": {
       "type": "object",
-      "value": {}
+      "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        }
+      }
     },
     "returns": {
       "type": "any"
@@ -892,6 +973,26 @@
             "type": "string"
           },
           "optional": false
+        },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
         }
       }
     },
@@ -959,6 +1060,26 @@
           },
           "optional": true
         },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
         "feature": {
           "fieldType": {
             "type": "union",
@@ -1020,6 +1141,26 @@
         "refreshKey": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
           },
           "optional": true
         },
@@ -1118,6 +1259,32 @@
         "refreshKey": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "retryKey": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
           },
           "optional": true
         },
@@ -24105,6 +24272,24 @@
             "type": "number"
           },
           "optional": true
+        },
+        "warehouseId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "type": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "search": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
         }
       }
     },
@@ -24391,6 +24576,103 @@
             "type": "string"
           },
           "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "any"
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "hr/leave:reviewContext": {
+    "kind": "query",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "leaveRequestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
         }
       }
     },

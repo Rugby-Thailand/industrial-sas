@@ -2898,7 +2898,8 @@
       "PERIOD_CLOSE_NOT_IN_PROGRESS": "No close is in progress for this period",
       "PERIOD_CLOSE_UNAVAILABLE": "The close in progress cannot be read. Contact the administrator",
       "PERIOD_PREVIEW_INCOMPLETE": "This period is too large for a single review. Close it from the paged view",
-      "PERIOD_NOT_DRAFT": "This period is no longer a draft"
+      "PERIOD_NOT_DRAFT": "This period is no longer a draft",
+      "LEAVE_TYPE_INVALID": "This leave type is not available"
     },
     "selfService": {
       "title": "Your tasks",
@@ -3227,7 +3228,21 @@
       "reasonRemaining": "{remaining, plural, one {# character left} other {# characters left}}",
       "returnedTitle": "Returned · action needed",
       "returnedRemark": "Requested correction",
-      "returnedNoRemark": "The reviewer did not add a note. Check the dates and reason, then resubmit."
+      "returnedNoRemark": "The reviewer did not add a note. Check the dates and reason, then resubmit.",
+      "reviewFilters": "Filter leave requests",
+      "allTypes": "All leave types",
+      "startsToday": "Starts today",
+      "startsIn": "{days, plural, one {Starts tomorrow} other {Starts in # days}}",
+      "startedAgo": "{days, plural, one {Started yesterday} other {Started # days ago}}",
+      "balanceLabel": "Balance",
+      "balanceAfterApproval": "{remaining} of {granted} days left after approval",
+      "balanceAfterCancel": "{remaining} of {granted} days left after cancellation",
+      "balanceOtherPending": "Already excludes {days} days held by other pending requests",
+      "overlapLabel": "Others off on these dates",
+      "overlapNone": "Nobody else at this workplace is off on these dates",
+      "overlapUnknown": "Others off on these dates could not be fully counted",
+      "overlap": "{count, plural, one {# other person} other {# other people}} off on these dates ({approved} approved · {pending} pending)",
+      "overlapAtLeast": "{count, plural, other {At least # other people}} off on these dates ({approved} approved · {pending} pending)"
     },
     "announcements": {
       "title": "Announcements",

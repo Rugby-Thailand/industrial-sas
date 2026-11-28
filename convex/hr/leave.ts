@@ -19,6 +19,8 @@ import {
   ACCOUNT_TYPES,
   accountPeriod,
   grantFor,
+  isLeaveType,
+  LEAVE_TYPES as MODEL_LEAVE_TYPES,
   type AccountType,
   type LeaveType,
 } from "../model/hr/policy";
@@ -26,7 +28,12 @@ import { isEmployedOn } from "../model/hr/schedule";
 import { activePolicy, leaveAccount } from "./policies";
 import { leaveTypeValidator } from "./schema/policy";
 import { deliverNotification } from "./notifications";
-import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
+import {
+  containsSearch,
+  hrListInput,
+  hrPageArgs,
+  hrScanPage,
+} from "./pagination";
 import {
   periodLockReader,
   dayOf,
@@ -43,22 +50,13 @@ import {
   reviewBlocker,
   reviewScope,
   retainReviewer,
+  siteOf,
   type Employee,
 } from "./shared";
 const SELF = HR_PERMISSION.selfAccess,
   REVIEW = HR_PERMISSION.teamReview;
 type Request = Doc<"hrLeaveRequests">;
-export const LEAVE_TYPES: LeaveType[] = [
-  "ANNUAL",
-  "SICK",
-  "PERSONAL",
-  "MATERNITY",
-  "SPOUSE",
-  "NEWBORN_CARE",
-  "STERILIZATION",
-  "MILITARY",
-  "TRAINING",
-];
+export const LEAVE_TYPES: LeaveType[] = [...MODEL_LEAVE_TYPES];
 const activeStatus = (status: Request["status"]) =>
   status === "PENDING" ||
   status === "APPROVED" ||
@@ -238,18 +236,34 @@ export const queue = queryWithOrg({
 });
 /**
  * The leave review queue a page at a time: pending requests, then
- * cancellation requests, newest submission first within each. Requests the
- * actor may not review are skipped before paging, so no total cap applies.
+ * cancellation requests, each soonest leave start first (so the request
+ * whose absence is nearest, or already overdue, is decided first).
+ * Optional site, leave type and employee search filters narrow the whole
+ * authorized set; requests the actor may not review are skipped before
+ * paging, so no total cap applies.
  */
 export const queuePage = queryWithOrg({
-  args: { ...hrPageArgs },
+  args: {
+    ...hrPageArgs,
+    // Strings, so a stale or edited URL answers a refusal instead of throwing.
+    warehouseId: v.optional(v.string()),
+    type: v.optional(v.string()),
+    search: v.optional(v.string()),
+  },
   returns: v.any(),
   permissionCode: REVIEW,
   target: { table: "hrLeaveRequests" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
     if (!input.ok) return input;
+    if (args.type !== undefined && !isLeaveType(args.type))
+      return { ok: false as const, code: "LEAVE_TYPE_INVALID" };
     const scope = await reviewScope(ctx);
+    if (
+      args.warehouseId !== undefined &&
+      (await siteOf(ctx, scope.sites, args.warehouseId)) === null
+    )
+      return { ok: false as const, code: "SITE_UNAVAILABLE" };
     // Exact site authorization: requests at sites beyond the preloaded scope
     // bound stay reachable, and a revoked site's requests disappear.
     const grants = new Map<string, Promise<boolean>>();
@@ -265,26 +279,50 @@ export const queuePage = queryWithOrg({
     let identitiesComplete = true;
     const page = await hrScanPage(ctx, {
       surface: "leave-queue",
-      criteria: {},
+      criteria: {
+        order: "from",
+        site: args.warehouseId ?? null,
+        type: args.type ?? null,
+        search: input.search,
+      },
       pageSize: input.pageSize,
       cursor: args.cursor,
       scanCursor: args.scanCursor,
       table: "hrLeaveRequests",
-      lanes: (["PENDING", "CANCELLATION_REQUESTED"] as const).map((status) => ({
-        key: status,
-        index: "by_orgId_status_submittedAt",
-        equality: [{ field: "status", value: status }],
-        order: "desc" as const,
-      })),
+      lanes: (["PENDING", "CANCELLATION_REQUESTED"] as const).map((status) =>
+        args.warehouseId === undefined
+          ? {
+              key: status,
+              index: "by_orgId_status_from",
+              equality: [{ field: "status", value: status }],
+              order: "asc" as const,
+            }
+          : {
+              key: status,
+              index: "by_orgId_warehouseId_status_from",
+              equality: [
+                { field: "warehouseId", value: args.warehouseId },
+                { field: "status", value: status },
+              ],
+              order: "asc" as const,
+            },
+      ),
       chunk: input.pageSize,
       match: async (request: Request) => {
         if (
-          request.status !== "PENDING" &&
-          request.status !== "CANCELLATION_REQUESTED"
+          (request.status !== "PENDING" &&
+            request.status !== "CANCELLATION_REQUESTED") ||
+          (args.warehouseId !== undefined &&
+            request.warehouseId !== args.warehouseId) ||
+          (args.type !== undefined && request.type !== args.type)
         )
           return false;
         const employee = await employeeOf(request.employeeId);
-        if (employee === null) return false;
+        if (
+          employee === null ||
+          !containsSearch(input.search, employee.code, employee.displayName)
+        )
+          return false;
         const blocker = await reviewAccess(ctx, scope, employee, grants);
         if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
         return blocker === null;
@@ -303,6 +341,118 @@ export const queuePage = queryWithOrg({
     if (!identitiesComplete)
       return { ok: false as const, code: "LIMIT_EXCEEDED" };
     return { ok: true as const, ...page };
+  },
+});
+/** Dates of one request whose same-site overlap a review checks. */
+export const MAX_OVERLAP_DATES = 31;
+/** Leave claims read per date; more means the count is a lower bound. */
+export const MAX_OVERLAP_CLAIMS_PER_DATE = 50;
+/**
+ * What a reviewer weighs before deciding one request: the balance left once
+ * it is approved (or restored once its cancellation is confirmed) and how
+ * many other people at the same site are already off or asking to be off
+ * on any of its dates. Overlap counts only employees the reviewer may
+ * review (and the reviewer's own leave), so it reveals nobody else's leave.
+ * Read-only: deciding still goes through `decide` and its own checks.
+ */
+export const reviewContext = queryWithOrg({
+  args: { leaveRequestId: v.string() },
+  returns: v.any(),
+  permissionCode: REVIEW,
+  target: { table: "hrLeaveRequests" },
+  handler: async (ctx, args) => {
+    const request = await ctx.tenantDb.get<Request>(
+      "hrLeaveRequests",
+      args.leaveRequestId,
+    );
+    if (!request) return { ok: false as const, code: "NOT_FOUND" };
+    const scope = await reviewScope(ctx);
+    const grants = new Map<string, Promise<boolean>>();
+    const employee = await ctx.tenantDb.get<Employee>(
+      "hrEmployees",
+      request.employeeId,
+    );
+    if (
+      !employee ||
+      (await reviewAccess(ctx, scope, employee, grants)) !== null
+    )
+      return { ok: false as const, code: "NOT_FOUND" };
+    const clock = orgClock(ctx);
+    if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const account = request.accountId
+      ? await ctx.tenantDb.get<Doc<"hrLeaveAccounts">>(
+          "hrLeaveAccounts",
+          request.accountId,
+        )
+      : null;
+    const requests = new Map<string, Promise<Request | null>>();
+    const people = new Map<string, Promise<boolean>>();
+    const counted = (row: Request) => {
+      let entry = people.get(row.employeeId);
+      if (entry === undefined) {
+        entry = (async () => {
+          const other = await ctx.tenantDb.get<Employee>(
+            "hrEmployees",
+            row.employeeId,
+          );
+          if (other === null) return false;
+          const blocker = await reviewAccess(ctx, scope, other, grants);
+          return blocker === null || blocker === "SELF_REVIEW";
+        })();
+        people.set(row.employeeId, entry);
+      }
+      return entry;
+    };
+    const approved = new Set<string>();
+    const pending = new Set<string>();
+    let complete = request.dates.length <= MAX_OVERLAP_DATES;
+    for (const date of request.dates.slice(0, MAX_OVERLAP_DATES)) {
+      const claims = await ctx.tenantDb
+        .byIndex<Doc<"hrLeaveDayClaims">>(
+          "hrLeaveDayClaims",
+          "by_orgId_businessDate",
+          [{ field: "businessDate", value: date }],
+        )
+        .take(MAX_OVERLAP_CLAIMS_PER_DATE + 1);
+      if (claims.length > MAX_OVERLAP_CLAIMS_PER_DATE) complete = false;
+      for (const claim of claims.slice(0, MAX_OVERLAP_CLAIMS_PER_DATE)) {
+        if (claim.employeeId === request.employeeId) continue;
+        let entry = requests.get(claim.leaveRequestId);
+        if (entry === undefined) {
+          entry = ctx.tenantDb.get<Request>(
+            "hrLeaveRequests",
+            claim.leaveRequestId,
+          );
+          requests.set(claim.leaveRequestId, entry);
+        }
+        const other = await entry;
+        if (
+          other === null ||
+          other.warehouseId !== request.warehouseId ||
+          !activeStatus(other.status) ||
+          !other.dates.includes(date) ||
+          !(await counted(other))
+        )
+          continue;
+        (other.status === "PENDING" ? pending : approved).add(other.employeeId);
+      }
+    }
+    for (const id of approved) pending.delete(id);
+    return {
+      ok: true as const,
+      today: clock.today,
+      balance:
+        account === null
+          ? null
+          : {
+              type: account.type,
+              granted: account.granted,
+              used: account.used,
+              reserved: account.reserved,
+              periodEnd: account.periodEnd,
+            },
+      overlap: { approved: approved.size, pending: pending.size, complete },
+    };
   },
 });
 async function charge(
