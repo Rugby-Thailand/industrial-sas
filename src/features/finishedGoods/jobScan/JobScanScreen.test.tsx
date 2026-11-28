@@ -1255,6 +1255,76 @@ it("retains a successful upload when extraction fails and allows manual completi
   });
 });
 
+it("offers Retry reading and Retry attachment separately, keeping typed values and blocking save while a retry runs", async () => {
+  mocks.resize.mockResolvedValue(
+    new File(["photo"], "photo.jpg", { type: "image/jpeg" }),
+  );
+  mocks.upload.mockRejectedValueOnce(new Error("upload failed"));
+  mocks.extract.mockRejectedValueOnce(new Error("AI unavailable"));
+  start();
+  submitPhoto();
+  const retryReading = await screen.findByRole("button", {
+    name: "Retry reading",
+  });
+  expect(
+    screen.getByText("Photo not stored (upload failed). Check the fields."),
+  ).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
+    target: { value: "TYPED-1" },
+  });
+  // The re-read is still pending: saving waits for it.
+  let finishReading!: (value: unknown) => void;
+  mocks.extract.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishReading = resolve;
+      }),
+  );
+  fireEvent.click(retryReading);
+  expect(
+    await screen.findByText("Reading the photo again…"),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Save 1/ })).toBeDisabled();
+  finishReading(
+    querySuccess({
+      ok: true,
+      mock: false,
+      fields: { factoryOrder: "FROM-AI", productBarcodeText: "AI-SKU" },
+      raw: "{}",
+      aiUsageOperationId: "usage-retry",
+    }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("textbox", { name: /Product barcode/ }),
+    ).toHaveValue("AI-SKU"),
+  );
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
+    "TYPED-1",
+  );
+  expect(screen.queryByRole("button", { name: "Retry reading" })).toBeNull();
+  mocks.upload.mockResolvedValueOnce([
+    {
+      ufsUrl: storedPhotoUrl,
+      serverData: { url: storedPhotoUrl, assetId: "asset-retried" },
+    },
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "Retry attachment" }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Retry attachment" }),
+    ).toBeNull(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0].items[0]).toMatchObject({
+    factoryOrder: "TYPED-1",
+    productBarcodeText: "AI-SKU",
+    imageAssetId: "asset-retried",
+    aiUsageOperationId: "usage-retry",
+  });
+});
+
 it.each(["remove", "unmount"])(
   "releases the ticket preview on %s while upload is still pending",
   async (action) => {

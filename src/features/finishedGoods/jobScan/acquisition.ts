@@ -40,7 +40,15 @@ export type AcquisitionPorts = {
 export class JobScanAcquisition {
   private readonly photos = new Map<
     string,
-    { controller: AbortController; previewUrl: string }
+    {
+      controller: AbortController;
+      previewUrl: string;
+      /** Retained inputs for stage retries, released with the ticket. */
+      aiInput?: { imageUrl: string; images: TicketImages };
+      upload?: File;
+      /** Each retry supersedes older responses of the same stage. */
+      generation: { reading: number; attachment: number };
+    }
   >();
   private disposed = false;
 
@@ -59,7 +67,17 @@ export class JobScanAcquisition {
       status: "reading" as const,
       previewUrl,
     };
-    const photo = { controller: new AbortController(), previewUrl };
+    const photo: {
+      controller: AbortController;
+      previewUrl: string;
+      aiInput?: { imageUrl: string; images: TicketImages };
+      upload?: File;
+      generation: { reading: number; attachment: number };
+    } = {
+      controller: new AbortController(),
+      previewUrl,
+      generation: { reading: 0, attachment: 0 },
+    };
     this.photos.set(ticket.key, photo);
     // release() and dispose() remove the entry, so membership is the only check.
     const current = () => this.photos.get(ticket.key) === photo;
@@ -96,24 +114,18 @@ export class JobScanAcquisition {
               images[output] = url;
               imageBytes += url.length;
             }
-            reading = (
-              Object.keys(images).length
-                ? this.ports.extract(imageUrl, images)
-                : this.ports.extract(imageUrl)
-            ).catch(() => undefined);
+            photo.aiInput = { imageUrl, images };
+            reading = this.read(photo.aiInput);
           } catch {
             // AI input failure must not prevent storing the photo.
           }
         },
       });
       if (!current()) return;
+      const storable = image.size <= MAX_JOB_TICKET_UPLOAD_BYTES;
+      if (storable) photo.upload = image;
       const [attachment, outcome] = await Promise.all([
-        image.size <= MAX_JOB_TICKET_UPLOAD_BYTES
-          ? this.ports.upload(image).catch((error: unknown) => {
-              this.ports.onUploadError(error);
-              return undefined;
-            })
-          : undefined,
+        storable ? this.store(image) : undefined,
         reading,
       ]);
       if (!current()) return;
@@ -148,6 +160,19 @@ export class JobScanAcquisition {
             : result.mock
               ? "aiMock"
               : "aiFilled",
+        ...(result?.ok
+          ? {}
+          : {
+              reading:
+                result?.error.code === "RATE_LIMITED"
+                  ? ("rateLimited" as const)
+                  : ("failed" as const),
+            }),
+        ...(imageUrl ? {} : { attachment: "failed" as const }),
+        retryable: {
+          ...(photo.aiInput && !result?.ok ? { reading: true as const } : {}),
+          ...(photo.upload && !imageUrl ? { attachment: true as const } : {}),
+        },
       }));
     } catch {
       if (current())
@@ -157,6 +182,99 @@ export class JobScanAcquisition {
           notice: "photoProcessingFailed",
         }));
     }
+  }
+
+  private read(input: { imageUrl: string; images: TicketImages }) {
+    return (
+      Object.keys(input.images).length
+        ? this.ports.extract(input.imageUrl, input.images)
+        : this.ports.extract(input.imageUrl)
+    ).catch(() => undefined);
+  }
+
+  private store(image: File) {
+    return this.ports.upload(image).catch((error: unknown) => {
+      this.ports.onUploadError(error);
+      return undefined;
+    });
+  }
+
+  /**
+   * Re-read only the AI stage from the retained input. Extracted values fill
+   * empty fields only, so values typed meanwhile are kept; a response older
+   * than the latest retry, or for a released ticket, changes nothing.
+   */
+  async retryReading(key: string): Promise<void> {
+    const photo = this.photos.get(key);
+    if (!photo?.aiInput || this.disposed) return;
+    const generation = ++photo.generation.reading;
+    const current = () =>
+      this.photos.get(key) === photo && photo.generation.reading === generation;
+    this.ports.updateTicket(key, (row) => ({ ...row, reading: "retrying" }));
+    const outcome = await this.read(photo.aiInput);
+    if (!current()) return;
+    const result = outcome?.ok ? outcome.value : undefined;
+    this.ports.updateTicket(key, (row) => {
+      if (!result?.ok)
+        return {
+          ...row,
+          reading:
+            result?.error.code === "RATE_LIMITED" ? "rateLimited" : "failed",
+          notice:
+            result?.error.code === "RATE_LIMITED"
+              ? "aiRateLimited"
+              : "aiFailed",
+        };
+      const { reading: _reading, ...rest } = mergeExtracted(row, result.fields);
+      return {
+        ...rest,
+        aiRaw: result.raw,
+        ...(result.mock
+          ? {}
+          : { aiUsageOperationId: result.aiUsageOperationId }),
+        retryable: {
+          ...(row.retryable?.attachment ? { attachment: true as const } : {}),
+        },
+        notice: row.attachment
+          ? "uploadFailed"
+          : result.mock
+            ? "aiMock"
+            : "aiFilled",
+      };
+    });
+  }
+
+  /** Store the retained photo again; the save waits until this settles. */
+  async retryAttachment(key: string): Promise<void> {
+    const photo = this.photos.get(key);
+    if (!photo?.upload || this.disposed) return;
+    const generation = ++photo.generation.attachment;
+    const current = () =>
+      this.photos.get(key) === photo &&
+      photo.generation.attachment === generation;
+    this.ports.updateTicket(key, (row) => ({ ...row, attachment: "retrying" }));
+    const attachment = await this.store(photo.upload);
+    if (!current()) return;
+    this.ports.updateTicket(key, (row) => {
+      if (!attachment?.url || !attachment.assetId)
+        return { ...row, attachment: "failed" };
+      const { attachment: _attachment, notice: _notice, ...rest } = row;
+      const notice =
+        row.reading === "failed"
+          ? ("aiFailed" as const)
+          : row.reading === "rateLimited"
+            ? ("aiRateLimited" as const)
+            : row.aiRaw
+              ? ("aiFilled" as const)
+              : undefined;
+      return {
+        ...rest,
+        imageUrl: attachment.url,
+        imageAssetId: attachment.assetId,
+        retryable: row.retryable?.reading ? { reading: true as const } : {},
+        ...(notice ? { notice } : {}),
+      };
+    });
   }
 
   /** Cancel local preparation and reject late transport results; server actions may still finish. */
