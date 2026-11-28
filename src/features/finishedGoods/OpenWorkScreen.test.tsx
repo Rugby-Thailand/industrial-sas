@@ -275,6 +275,20 @@ describe("open work queue", () => {
     ).toBe(true);
   });
 
+  it("styles the all/mine choice as a view switch, not a primary action", () => {
+    renderWork();
+    const group = screen.getByRole("group", { name: "Show work" });
+    const all = within(group).getByRole("button", { name: "All work" });
+    const mine = within(group).getByRole("button", { name: "My work" });
+    // The pressed view uses the shared quiet "active" style, never bg-primary.
+    expect(all).toHaveClass("bg-accent-surface");
+    expect(all).not.toHaveClass("bg-primary");
+    expect(mine).not.toHaveClass("bg-primary");
+    fireEvent.click(mine);
+    expect(mine).toHaveClass("bg-accent-surface");
+    expect(all).not.toHaveClass("bg-accent-surface");
+  });
+
   it("filters to my work and to one building without changing the query", () => {
     renderWork();
     fireEvent.click(screen.getByRole("button", { name: "My work" }));

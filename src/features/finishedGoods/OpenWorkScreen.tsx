@@ -170,15 +170,18 @@ function OpenWorkLoader({ warehouseId }: { warehouseId: string }) {
     <>
       {heading}
       <div className="mb-5 flex flex-wrap items-end gap-4">
+        {/* A view switch, styled like the Notifications All/Unread switch:
+            the filled primary style is kept for actions, not filters. */}
         <div
           role="group"
           aria-label={t("copy.open-work-show")}
-          className="flex gap-2"
+          className="inline-flex rounded-lg border border-border bg-surface p-1"
         >
           {(["all", "mine"] as const).map((value) => (
             <Button
               key={value}
-              variant={scope === value ? "default" : "outline"}
+              size="sm"
+              variant={scope === value ? "active" : "ghost"}
               aria-pressed={scope === value}
               onClick={() => setScope(value)}
             >
