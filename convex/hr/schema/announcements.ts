@@ -88,9 +88,10 @@ export const hrAnnouncementTables = {
   /**
    * One row per published notice that requires acknowledgment, maintained in
    * the same transactions as its recipient rows: publication creates it,
-   * a first acknowledgment increments it. Notices published before it existed
-   * get one from `hr/announcementAcknowledgmentCounts:backfill` or the first
-   * reminder; until then managers count on demand.
+   * a first acknowledgment increments it. Reminders never create one. Notices
+   * published without one get it from the operator-run
+   * `hr/announcementFollowUp:backfillCounts`; until then managers count on
+   * demand (`countOnDemand`).
    */
   hrAnnouncementAcknowledgmentCounts: defineTable(
     tenantFields({
@@ -127,8 +128,8 @@ export const hrAnnouncementTables = {
       byOrg("announcementId", "createdAt"),
     )
     .index(
-      "by_orgId_announcementId_requestedByUserId_createdAt",
-      byOrg("announcementId", "requestedByUserId", "createdAt"),
+      "by_orgId_announcementId_requestedByUserId_scopeKey_createdAt",
+      byOrg("announcementId", "requestedByUserId", "scopeKey", "createdAt"),
     )
     .index(
       "by_orgId_requestedByUserId_requestId",

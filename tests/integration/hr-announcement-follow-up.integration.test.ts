@@ -886,3 +886,38 @@ describe("caller's stored run outcome (UX-177)", () => {
     ).toMatchObject({ remindedByYouOn: "2026-11-02", remindedByYouSent: 0 });
   });
 });
+
+describe("caller's run per scope (UX-177)", () => {
+  it("finds each scope's own same-day run when moving site → organization-wide → site", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DAY_1);
+    const f = await fixture();
+    const id = await f.published();
+    const scope = (scopeMode: "WAREHOUSE_SCOPED" | "ORG_WIDE") =>
+      f.world.t.run((ctx) =>
+        ctx.db.patch(f.authorization.identities.membershipA, { scopeMode }),
+      );
+    await f.world.t.run((ctx) =>
+      ctx.db.patch(f.ids.mover, { warehouseId: f.world.warehouses.bravoA }),
+    );
+    await scope("WAREHOUSE_SCOPED");
+    expect(value(await f.remind(id, "scopes_site_run"))).toMatchObject({
+      sent: 3,
+      outOfScope: 1,
+    });
+    await scope("ORG_WIDE");
+    expect(await f.counts([id])).toMatchObject([
+      { remindedByYouOn: null, remindedByYouSent: null },
+    ]);
+    expect(value(await f.remind(id, "scopes_org_run"))).toMatchObject({
+      sent: 1,
+    });
+    expect(await f.counts([id])).toMatchObject([
+      { remindedByYouOn: "2026-11-02", remindedByYouSent: 1 },
+    ]);
+    await scope("WAREHOUSE_SCOPED");
+    expect(await f.counts([id])).toMatchObject([
+      { remindedByYouOn: "2026-11-02", remindedByYouSent: 3 },
+    ]);
+  });
+});

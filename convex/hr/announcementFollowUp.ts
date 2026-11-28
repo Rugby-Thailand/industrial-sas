@@ -128,16 +128,17 @@ async function callerLastRun(
   const [batch] = await ctx.tenantDb
     .byIndex<Batch>(
       "hrAnnouncementReminderBatches",
-      "by_orgId_announcementId_requestedByUserId_createdAt",
+      "by_orgId_announcementId_requestedByUserId_scopeKey_createdAt",
+      // The latest run under the caller's current scope, so returning to an
+      // earlier scope finds that scope's own run for today.
       [
         { field: "announcementId", value: announcement._id },
         { field: "requestedByUserId", value: ctx.tenant.actor._id },
+        { field: "scopeKey", value: scopeKey },
       ],
     )
     .take(1, "desc");
-  return batch &&
-    batch.scopeKey === scopeKey &&
-    batch.contentVersion === announcement.publishedVersion
+  return batch && batch.contentVersion === announcement.publishedVersion
     ? { remindedByYouOn: batch.localDate, remindedByYouSent: batch.sent }
     : none;
 }
