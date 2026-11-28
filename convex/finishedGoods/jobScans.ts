@@ -804,7 +804,8 @@ export const saveJobScans = mutationWithOrg({
         return failure("SCAN_GROUP_SIZE_INVALID");
       // A receipt outlives the generic dedupe window: a request ID reused
       // after its idempotency record expired can never insert a second
-      // receipt (or rows) under the same identity.
+      // receipt (or rows) under the same identity. For the actor's own
+      // receipt this is a definite "already committed" answer.
       const reused = await ctx.tenantDb
         .byIndex<Doc<"finishedGoodsJobScanReceipts">>(
           RECEIPTS,
@@ -815,7 +816,14 @@ export const saveJobScans = mutationWithOrg({
           ],
         )
         .first();
-      if (reused) return failure("REQUEST_IDENTITY_REUSED", "requestId");
+      if (reused)
+        return reused.actorUserId === ctx.tenant.actor._id
+          ? refusal({
+              code: "REQUEST_IDENTITY_REUSED",
+              field: "requestId",
+              requestId: reused.requestId,
+            })
+          : failure("REQUEST_ARGUMENT_CONFLICT", "requestId");
       // A draft generation is consumed by exactly one committed save. Any
       // later save of the same generation (another tab's restored copy, a
       // fresh request ID after a lost response) is the same group again.

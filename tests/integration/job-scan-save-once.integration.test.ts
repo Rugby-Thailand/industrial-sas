@@ -143,4 +143,29 @@ describe("a job scan group saves once", () => {
       }),
     ).toMatchObject({ value: { error: { code: "STALE_REVISION" } } });
   });
+
+  it("an exact retry after the replay window answers the caller's own receipt", async () => {
+    const world = await setup();
+    const args = group(world, "save-expired");
+    expect(await call(world, jobScans.saveJobScans, args)).toMatchObject({
+      value: { written: true },
+    });
+    await world.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("idempotencyRecords").collect())
+        if (row.requestId === "save-expired")
+          await ctx.db.patch(row._id, { expiresAt: 1 });
+    });
+    expect(await call(world, jobScans.saveJobScans, args)).toMatchObject({
+      ok: true,
+      value: {
+        written: false,
+        error: {
+          code: "REQUEST_IDENTITY_REUSED",
+          field: "requestId",
+          requestId: "save-expired",
+        },
+      },
+    });
+    expect(await rows(world)).toEqual({ scans: 1, receipts: 1 });
+  });
 });

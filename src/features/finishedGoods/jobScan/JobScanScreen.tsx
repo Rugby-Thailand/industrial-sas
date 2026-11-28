@@ -101,7 +101,10 @@ type FieldScanTarget = {
 type TicketIssue = { key: string; field?: TicketField };
 type IssueKind = "missing" | "quantity" | "invalid" | "duplicates";
 /** Server answers meaning the caller's own pinned group already committed. */
-const ALREADY_SAVED = new Set(["DRAFT_ALREADY_SAVED"]);
+const ALREADY_SAVED = new Set([
+  "DRAFT_ALREADY_SAVED",
+  "REQUEST_IDENTITY_REUSED",
+]);
 
 export const JOB_SCAN_PATH = "/finished-goods/scan";
 export const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
@@ -614,8 +617,8 @@ function JobScanWorkflow({
           return { receipt: requestId, alreadySaved: false };
         } catch (error) {
           // This group already committed: another tab saved the same draft
-          // generation. That is a definite "saved" answer: the group stays
-          // closed.
+          // generation, or an exact retry outlived the replay window. That
+          // is a definite "saved" answer: the group stays closed.
           if (
             error instanceof WriteOutcomeError &&
             ALREADY_SAVED.has(error.code)

@@ -279,3 +279,35 @@ it("two tabs: a restored draft another tab already saved shows as saved, never a
   ).not.toBeInTheDocument();
   expect(await scans()).toHaveLength(1);
 }, 40_000);
+
+it("an exact retry after the replay window keeps the committed group closed", async () => {
+  live.location = { text: "Dock" };
+  const { world, saves, commands, scans } = await connect({
+    loseFirstResponse: true,
+  });
+  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  addManualTicket();
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(saves).toHaveLength(1));
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  // The 30-day replay record expires; only the durable receipt remains.
+  await world.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("idempotencyRecords").collect())
+      await ctx.db.patch(row._id, { expiresAt: 1 });
+  });
+  fireEvent.click(saveButton());
+  expect(
+    await screen.findByRole("heading", { name: "Already saved" }),
+  ).toBeVisible();
+  expect(saves[1]).toMatchObject({
+    value: { written: false, error: { code: "REQUEST_IDENTITY_REUSED" } },
+  });
+  expect(commands[1]!.requestId).toBe(commands[0]!.requestId);
+  expect(
+    receiptOf(screen.getByRole("link", { name: "View the saved records" })),
+  ).toBe(commands[0]!.requestId);
+  expect(
+    screen.queryByRole("textbox", { name: /Product barcode/ }),
+  ).not.toBeInTheDocument();
+  expect(await scans()).toHaveLength(1);
+}, 40_000);
