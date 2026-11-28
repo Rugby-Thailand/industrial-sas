@@ -378,3 +378,58 @@ it("a fully hidden last page says earlier pages may still hold notices and retur
   expect(document.activeElement).not.toBe(document.body);
   expect(screen.getByRole("button", { name: "Unread" })).toHaveFocus();
 });
+
+it("a reviewer's lost mark read checks the reviewer notice operation after a reload", async () => {
+  registerTestMutation(hrRefs.markReviewNotice, () =>
+    Promise.reject(new Error("connection lost")),
+  );
+  const reconcile = vi.fn().mockResolvedValue({
+    ok: true,
+    value: { resolved: true, status: "FENCED" },
+  });
+  registerTestMutation(hrRefs.reconcileRequest, reconcile);
+  state.query.mockImplementation((name: string) =>
+    name === getFunctionName(hrRefs.reviewNotices)
+      ? envelope({
+          ok: true,
+          items: [
+            {
+              _id: "notice-1",
+              title: "Somchai · E1",
+              createdAt: 1,
+              unread: true,
+              event: "LEAVE_SUBMITTED",
+              resourceId: "leave-1",
+            },
+          ],
+          hiddenOnPage: 0,
+          nextCursor: null,
+          unreadCount: 1,
+          unreadCountComplete: true,
+        })
+      : envelope({
+          ok: true,
+          items: [],
+          nextCursor: null,
+          unreadCount: 0,
+          unreadCountComplete: true,
+        }),
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("radio", { name: "To review" }));
+  fireEvent.click(screen.getByRole("button", { name: /Mark read/ }));
+  await screen.findByRole("button", { name: "Try again safely" });
+  cleanup();
+  // A reload keeps only the stored request: no pinned command to retry.
+  vi.resetModules();
+  const fresh = await import("./NotificationsScreen");
+  renderWithIntl(<fresh.HrNotificationsScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("radio", { name: "To review" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Check previous write" }),
+  );
+  await waitFor(() => expect(reconcile).toHaveBeenCalledTimes(1));
+  expect(reconcile.mock.calls[0]![0]).toMatchObject({
+    operation: "hr.reviewNotices.markOne",
+  });
+});

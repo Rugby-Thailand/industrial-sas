@@ -55,6 +55,7 @@ const OPERATIONS = new Map([
   ["hr.announcements.recordReceipt", HR_PERMISSION.selfAccess],
   ["hr.notifications.markOne", HR_PERMISSION.selfAccess],
   ["hr.notifications.markAll", HR_PERMISSION.selfAccess],
+  ["hr.reviewNotices.markOne", HR_PERMISSION.teamReview],
 ]);
 
 export const reconcileRequest = mutationWithOrg({

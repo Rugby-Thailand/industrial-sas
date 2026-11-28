@@ -335,7 +335,10 @@ function NotificationItem({
   const t = useTranslations("Hr.notifications");
   const mark = useMutation(hrRefs.markNotification);
   const markReview = useMutation(hrRefs.markReviewNotice);
-  const write = useHrWrite(`notification-read:${row._id}`);
+  // Reviewer notices are a separate command: recovery checks its operation.
+  const write = useHrWrite(
+    `${review ? "review-notice-read" : "notification-read"}:${row._id}`,
+  );
   usePendingGuard(write.pending);
   const titleId = useId();
   const subjectId = useId();

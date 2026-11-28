@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import * as leave from "../../convex/hr/leave";
 import * as notifications from "../../convex/hr/notifications";
 import * as policies from "../../convex/hr/policies";
+import * as recovery from "../../convex/hr/recovery";
 import * as review from "../../convex/hr/review";
 import * as self from "../../convex/hr/self";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -19,6 +20,7 @@ const MODULES = {
   "hr/leave": leave,
   "hr/notifications": notifications,
   "hr/policies": policies,
+  "hr/recovery": recovery,
   "hr/review": review,
   "hr/self": self,
 };
@@ -65,6 +67,7 @@ export async function fixture() {
       "hr/leave": () => import("../../convex/hr/leave"),
       "hr/notifications": () => import("../../convex/hr/notifications"),
       "hr/policies": () => import("../../convex/hr/policies"),
+      "hr/recovery": () => import("../../convex/hr/recovery"),
       "hr/review": () => import("../../convex/hr/review"),
       "hr/self": () => import("../../convex/hr/self"),
     }),
