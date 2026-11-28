@@ -760,6 +760,33 @@ it("keeps employee pagination usable through an empty unpublished page and resto
   expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
 });
 
+it("keeps long Thai statement labels wrappable inside the focusable table scroller", async () => {
+  const label = "ค่าตอบแทนพิเศษ".repeat(5);
+  state.httpMutation.mockReturnValue(
+    envelope({
+      ...detail(),
+      lineItems: [{ kind: "EARNING", label, amount: 2900000 }],
+    }),
+  );
+  render(<HrPayslipsScreen />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Verify and show amounts" }),
+  );
+  const table = await screen.findByTestId("hr-payslip-lines-earning");
+  const scroller = table.parentElement;
+  expect(scroller).toHaveAttribute("role", "region");
+  expect(scroller).toHaveClass("overflow-x-auto");
+  scroller?.focus();
+  expect(scroller).toHaveFocus();
+  expect(screen.getByRole("cell", { name: label })).toHaveClass(
+    "whitespace-normal",
+    "wrap-anywhere",
+  );
+  expect(screen.getByRole("cell", { name: /29,000.00/ })).toHaveClass(
+    "whitespace-nowrap",
+  );
+});
+
 it("shows organization line items only after the verified reveal and keeps older statements on totals", async () => {
   state.httpMutation.mockReturnValue(
     envelope({
