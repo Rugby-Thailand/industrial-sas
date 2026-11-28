@@ -322,7 +322,13 @@ export const applyMeasurementDefault = mutationWithOrg({
           if (reason) skipped.push({ unitId, reason });
           else applied.push(unitId);
         }
-        if (!applied.length) return failure("NO_ELIGIBLE_UNITS");
+        // Nothing is written; the refusal still names every unit's reason.
+        if (!applied.length)
+          return failure(
+            "NO_ELIGIBLE_UNITS",
+            "unitIds",
+            JSON.stringify(skipped),
+          );
         const revision = batch.revision + 1;
         const chosen = new Set<string>(applied);
         const next = units.map((unit) =>

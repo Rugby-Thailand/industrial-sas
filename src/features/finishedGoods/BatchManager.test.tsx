@@ -860,13 +860,20 @@ it("undo restores measured correction rows after splitting them", () => {
   expect(screen.getByLabelText("Quantity · 1")).toHaveValue(50);
 });
 
-function OwnedManager({ mode }: { mode: "view" | "edit" }) {
+function OwnedManager({
+  mode,
+  unitId,
+}: {
+  mode: "view" | "edit";
+  unitId?: string;
+}) {
   const [open, setOpen] = useState(true);
   return open ? (
     <BatchManager
       warehouseId="warehouse-a"
       batchId="batch-a"
       mode={mode}
+      unitId={unitId}
       onClose={() => {
         mocks.close();
         setOpen(false);
@@ -876,7 +883,16 @@ function OwnedManager({ mode }: { mode: "view" | "edit" }) {
     <p>Manager closed</p>
   );
 }
-function showOwned(mode: "view" | "edit") {
+function ownedTree(mode: "view" | "edit", unitId?: string) {
+  return (
+    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+      <NavigationGuardProvider>
+        <OwnedManager mode={mode} {...(unitId ? { unitId } : {})} />
+      </NavigationGuardProvider>
+    </NextIntlClientProvider>
+  );
+}
+function showOwned(mode: "view" | "edit", unitId?: string) {
   window.history.replaceState(
     { appNavigationIndex: 0 },
     "",
@@ -888,13 +904,7 @@ function showOwned(mode: "view" | "edit") {
     "",
     "/en/finished-goods/products/product-a?filter=kept#batches",
   );
-  const view = render(
-    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
-      <NavigationGuardProvider>
-        <OwnedManager mode={mode} />
-      </NavigationGuardProvider>
-    </NextIntlClientProvider>,
-  );
+  const view = render(ownedTree(mode, unitId));
   return { view, stop };
 }
 it("native Back closes an untouched batch modal before leaving its product page", async () => {
@@ -1035,13 +1045,13 @@ function sameSizeBatch() {
 function fillSameSize() {
   fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
   fireEvent.click(screen.getByRole("button", { name: "Select all 3 units" }));
-  fireEvent.change(screen.getByLabelText(/^Length \(m\)/), {
+  fireEvent.change(screen.getByLabelText(/^Length \(m\)(?! ·)/), {
     target: { value: "1.2" },
   });
-  fireEvent.change(screen.getByLabelText(/^Width \(m\)/), {
+  fireEvent.change(screen.getByLabelText(/^Width \(m\)(?! ·)/), {
     target: { value: "1" },
   });
-  fireEvent.change(screen.getByLabelText(/^Height \(m\)/), {
+  fireEvent.change(screen.getByLabelText(/^Height \(m\)(?! ·)/), {
     target: { value: "0.9" },
   });
 }
@@ -1151,10 +1161,12 @@ it("keeps a failed same-size measurement for an exact retry", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Apply to 3 units" }),
+      screen.getByRole("button", { name: "Retry confirmed request" }),
     ).toBeEnabled(),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry confirmed request" }),
+  );
   await screen.findByText("Dimensions applied to 2 units");
   expect(mocks.write.mock.calls[0]![1]).toEqual(mocks.write.mock.calls[1]![1]);
 });
@@ -1188,7 +1200,7 @@ it("native Back dismisses same-size measurement review and retains its selection
         screen.queryByRole("region", { name: "Confirm same-size dimensions" }),
       ).toBeNull(),
     );
-    expect(screen.getByLabelText(/^Length \(m\)/)).toHaveValue(1.2);
+    expect(screen.getByLabelText(/^Length \(m\)(?! ·)/)).toHaveValue(1.2);
     expect(screen.getByRole("checkbox", { name: /P-101/ })).toBeChecked();
     expect(screen.getByRole("dialog", { name: "Batch details" })).toBeVisible();
     expect(mocks.write).not.toHaveBeenCalled();
@@ -1242,9 +1254,330 @@ it("native Back protects a dirty same-size draft when leaving is canceled", asyn
         screen.queryByRole("dialog", { name: "Discard changes?" }),
       ).toBeNull(),
     );
-    expect(screen.getByLabelText(/^Length \(m\)/)).toHaveValue(1.2);
+    expect(screen.getByLabelText(/^Length \(m\)(?! ·)/)).toHaveValue(1.2);
     expect(mocks.close).not.toHaveBeenCalled();
     expect(mocks.write).not.toHaveBeenCalled();
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+
+function confirmSameSize() {
+  fireEvent.click(screen.getByRole("checkbox", { name: /All selected units/ }));
+}
+function measureLive(
+  ids: string[],
+  extra: Partial<ManagedBatch["units"][number]> = {},
+) {
+  data = {
+    ...data,
+    batch: { ...data.batch, revision: data.batch.revision + 1 },
+    units: data.units.map((unit) =>
+      ids.includes(unit._id)
+        ? { ...unit, lengthMm: 1200, widthMm: 1000, heightMm: 900, ...extra }
+        : unit,
+    ),
+  };
+}
+it("replays the exact pinned request after a lost response and a live update, then consumes Back", async () => {
+  sameSizeBatch();
+  mocks.write
+    .mockRejectedValueOnce(new Error("OFFLINE"))
+    .mockResolvedValueOnce(sameSizeReceipt);
+  const { view, stop } = showOwned("view");
+  try {
+    fillSameSize();
+    confirmSameSize();
+    fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+    await screen.findByRole("button", { name: "Retry confirmed request" });
+    // The write landed: the live batch now shows a new revision and measured units.
+    measureLive(["u-1", "u-2"]);
+    view.rerender(ownedTree("view"));
+    act(() => window.history.back());
+    const pending = await screen.findByRole("region", {
+      name: "A confirmed request may already be saved",
+    });
+    expect(screen.getByLabelText(/^Length \(m\)(?! ·)/)).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Review dimensions" }),
+    ).toBeNull();
+    fireEvent.click(
+      within(pending).getByRole("button", { name: "Review confirmed request" }),
+    );
+    const region = screen.getByRole("region", {
+      name: "Confirm same-size dimensions",
+    });
+    expect(
+      within(region).getByText("Units: P-101, P-102, P-103"),
+    ).toBeVisible();
+    fireEvent.click(
+      within(region).getByRole("button", { name: "Retry confirmed request" }),
+    );
+    await screen.findByText("Dimensions applied to 2 units");
+    expect(mocks.write).toHaveBeenCalledTimes(2);
+    const [first, second] = mocks.write.mock.calls.map((call) => call[1]);
+    expect(second).toEqual(first);
+    expect(first).toMatchObject({
+      expectedRevision: 1,
+      unitIds: ["u-1", "u-2", "u-3"],
+    });
+    expect(screen.getByText("P-101, P-102")).toBeVisible();
+    expect(screen.getByText("P-103 · Has an active move")).toBeVisible();
+    expect(
+      new URLSearchParams(window.location.search).has("batchMeasureReview"),
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await screen.findByText("Manager closed");
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(window.location.pathname).toBe("/en/finished-goods"),
+    );
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+it("sends the exact reviewed units even when one becomes held before confirmation", async () => {
+  sameSizeBatch();
+  mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+  const view = render(component());
+  fillSameSize();
+  confirmSameSize();
+  fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+  data = {
+    ...data,
+    units: data.units.map((unit) =>
+      unit._id === "u-3"
+        ? {
+            ...unit,
+            status: "RESERVED",
+            editable: false,
+            lockReason: "RESERVED",
+          }
+        : unit,
+    ),
+  };
+  view.rerender(component());
+  expect(screen.getByRole("checkbox", { name: /P-103/ })).toBeChecked();
+  expect(screen.getByText("Units: P-101, P-102, P-103")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+  await screen.findByText("Dimensions applied to 2 units");
+  expect(mocks.write.mock.calls[0]![1]).toMatchObject({
+    unitIds: ["u-1", "u-2", "u-3"],
+  });
+});
+it("reports an all-skipped refusal per unit with its reviewed label and writes nothing", async () => {
+  sameSizeBatch();
+  mocks.write.mockResolvedValueOnce({
+    ok: true,
+    requestId: "test-write",
+    value: {
+      written: false,
+      error: {
+        code: "NO_ELIGIBLE_UNITS",
+        field: "unitIds",
+        reason: JSON.stringify([
+          { unitId: "u-1", reason: "MOVING" },
+          { unitId: "u-2", reason: "NOT_CURRENT" },
+        ]),
+      },
+    },
+  });
+  const view = render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /P-101/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /P-102/ }));
+  fireEvent.change(screen.getByLabelText(/^Length \(m\)(?! ·)/), {
+    target: { value: "1.2" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Width \(m\)(?! ·)/), {
+    target: { value: "1" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Height \(m\)(?! ·)/), {
+    target: { value: "0.9" },
+  });
+  confirmSameSize();
+  fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+  // P-102 leaves the batch before the operator confirms.
+  data = { ...data, units: data.units.filter((unit) => unit._id !== "u-2") };
+  view.rerender(component());
+  fireEvent.click(screen.getByRole("button", { name: "Apply to 2 units" }));
+  await screen.findByText("No unit was changed");
+  expect(screen.getByText("P-101 · Has an active move")).toBeVisible();
+  expect(
+    screen.getByText("P-102 · No longer part of this batch"),
+  ).toBeVisible();
+  expect(screen.queryByText(/Dimensions applied/)).toBeNull();
+});
+it("requires the dimension confirmation again after the units or dimensions change", () => {
+  sameSizeBatch();
+  render(component());
+  fillSameSize();
+  const confirm = screen.getByRole("checkbox", { name: /All selected units/ });
+  fireEvent.click(confirm);
+  expect(confirm).toBeChecked();
+  fireEvent.change(screen.getByLabelText(/^Height \(m\)(?! ·)/), {
+    target: { value: "0.95" },
+  });
+  expect(confirm).not.toBeChecked();
+  fireEvent.click(confirm);
+  fireEvent.click(screen.getByRole("checkbox", { name: /P-103/ }));
+  expect(confirm).not.toBeChecked();
+  expect(
+    screen.getByRole("button", { name: "Review dimensions" }),
+  ).toBeDisabled();
+});
+it("keeps an open same-size review visible by locking the batch tabs", () => {
+  sameSizeBatch();
+  render(component());
+  fillSameSize();
+  confirmSameSize();
+  fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+  expect(screen.getByRole("button", { name: "Storage" })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Edit available units" }),
+  ).toBeDisabled();
+  expect(
+    screen.getByRole("region", { name: "Confirm same-size dimensions" }),
+  ).toBeVisible();
+});
+it("reaches same-size dimensions from a direct unit entry without preselecting the unit", async () => {
+  sameSizeBatch();
+  const { view, stop } = showOwned("view", "u-1");
+  try {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Measure same-size units" }),
+    );
+    const row = screen.getByRole("checkbox", { name: /P-101/ });
+    expect(row).not.toBeChecked();
+    expect(screen.getByText("Opened unit")).toBeVisible();
+    fireEvent.click(row);
+    fireEvent.change(screen.getByLabelText(/^Length \(m\)(?! ·)/), {
+      target: { value: "1.2" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Width \(m\)(?! ·)/), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Height \(m\)(?! ·)/), {
+      target: { value: "0.9" },
+    });
+    confirmSameSize();
+    fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+    expect(screen.getByText("Units: P-101")).toBeVisible();
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: "Confirm same-size dimensions" }),
+      ).toBeNull(),
+    );
+    expect(screen.getByRole("checkbox", { name: /P-101/ })).toBeChecked();
+    expect(mocks.write).not.toHaveBeenCalled();
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+it("locks same-size dimensions while repack corrections are dirty and native Back still protects them", async () => {
+  const { view, stop } = showOwned("edit");
+  try {
+    fireEvent.change(screen.getByLabelText("Quantity per unit"), {
+      target: { value: "5" },
+    });
+    expect(
+      screen.getByRole("button", { name: "Same-size dimensions" }),
+    ).toBeDisabled();
+    act(() => window.history.back());
+    await screen.findByRole("dialog", { name: "Discard changes?" });
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Discard changes?" }),
+      ).toBeNull(),
+    );
+    expect(screen.getByLabelText("Quantity per unit")).toHaveValue(5);
+    expect(mocks.close).not.toHaveBeenCalled();
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+it("locks repack editing while a same-size draft is dirty and unlocks it once the measurement settles", async () => {
+  sameSizeBatch();
+  mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+  const { view, stop } = showOwned("view");
+  try {
+    fillSameSize();
+    const repack = screen.getByRole("button", { name: "Edit available units" });
+    expect(repack).toBeDisabled();
+    act(() => window.history.back());
+    await screen.findByRole("dialog", { name: "Discard changes?" });
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Discard changes?" }),
+      ).toBeNull(),
+    );
+    expect(screen.getByLabelText(/^Length \(m\)(?! ·)/)).toHaveValue(1.2);
+    confirmSameSize();
+    fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+    await screen.findByText("Dimensions applied to 2 units");
+    expect(
+      screen.getByRole("button", { name: "Edit available units" }),
+    ).toBeEnabled();
+    // The settled measurement leaves nothing to protect: Close does not prompt.
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await screen.findByText("Manager closed");
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+it("never opens an empty or hidden same-size review from a direct marker, remount or Forward", async () => {
+  sameSizeBatch();
+  window.history.replaceState(
+    null,
+    "",
+    "/en/finished-goods/products/product-a?batchMeasureReview=1",
+  );
+  const direct = render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  expect(
+    screen.queryByRole("region", { name: "Confirm same-size dimensions" }),
+  ).toBeNull();
+  direct.unmount();
+  const { view, stop } = showOwned("view");
+  try {
+    fillSameSize();
+    confirmSameSize();
+    fireEvent.click(screen.getByRole("button", { name: "Review dimensions" }));
+    expect(
+      screen.getByRole("region", { name: "Confirm same-size dimensions" }),
+    ).toBeVisible();
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: "Confirm same-size dimensions" }),
+      ).toBeNull(),
+    );
+    act(() => window.history.forward());
+    await waitFor(() =>
+      expect(
+        new URLSearchParams(window.location.search).has("batchMeasureReview"),
+      ).toBe(true),
+    );
+    // Dismissal unfroze the unsent snapshot: Forward cannot restore a stale review.
+    expect(
+      screen.queryByRole("region", { name: "Confirm same-size dimensions" }),
+    ).toBeNull();
+    expect(mocks.write).not.toHaveBeenCalled();
+    view.rerender(<p>remounting</p>);
+    view.rerender(ownedTree("view"));
+    expect(
+      screen.queryByRole("region", { name: "Confirm same-size dimensions" }),
+    ).toBeNull();
   } finally {
     view.unmount();
     stop();

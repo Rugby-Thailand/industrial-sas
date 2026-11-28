@@ -70,10 +70,13 @@ import {
   type PackingRow,
 } from "./packingRows";
 import { PackingDimensionFields } from "./PackingDimensionFields";
-import { BatchMeasurementDefaults } from "./BatchMeasurementDefaults";
+import {
+  BatchMeasurementDefaults,
+  needsDimensions,
+} from "./BatchMeasurementDefaults";
 
 type Mode = "view" | "edit" | "measure";
-type EditorState = { dirty: boolean; busy: boolean };
+type EditorState = { dirty: boolean; busy: boolean; reviewing?: boolean };
 export function BatchManager({
   warehouseId,
   batchId,
@@ -105,6 +108,14 @@ export function BatchManager({
     dirty: repackState.dirty || measureState.dirty,
     busy: repackState.busy || measureState.busy,
   };
+  // An owned review step stays visible until it is confirmed or dismissed:
+  // switching tabs would hide the entry the next native Back consumes.
+  const tabsLocked =
+    editorState.busy || !!repackState.reviewing || !!measureState.reviewing;
+  // Both forms rewrite the same batch revision, so only one may hold a draft:
+  // settling one form can then never complete over the other's unsaved work.
+  const repackLocked = tabsLocked || measureState.dirty;
+  const measureLocked = tabsLocked || repackState.dirty;
   const [discardOpen, setDiscardOpen] = useState(false);
   const draftScope = useId();
   const completion = useRef<DialogCompletionHandle>(null);
@@ -118,15 +129,20 @@ export function BatchManager({
   };
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   useUnsavedWarning(editorState.dirty || editorState.busy);
+  // Each form owns its own registration, so settling one never clears the other.
   const guard = useNavigationDraft({
     foregroundScope: draftScope,
     workflowScope: `batch-repack:${warehouseId}:${batchId}`,
-    dirty: editorState.dirty,
-    pending: editorState.busy,
-    discard: () => {
-      setRepackState({ dirty: false, busy: false });
-      setMeasureState({ dirty: false, busy: false });
-    },
+    dirty: repackState.dirty,
+    pending: repackState.busy,
+    discard: () => setRepackState({ dirty: false, busy: false }),
+  });
+  const measureGuard = useNavigationDraft({
+    foregroundScope: draftScope,
+    workflowScope: `batch-repack:${warehouseId}:${batchId}`,
+    dirty: measureState.dirty,
+    pending: measureState.busy,
+    discard: () => setMeasureState({ dirty: false, busy: false }),
   });
   const reportEditorState = useCallback((next: EditorState) => {
     setRepackState(next);
@@ -201,7 +217,7 @@ export function BatchManager({
         >
           <Button
             variant={mode === "view" ? "active" : "ghost"}
-            disabled={editorState.busy}
+            disabled={tabsLocked}
             onClick={() => setMode("view")}
             aria-pressed={mode === "view"}
           >
@@ -211,7 +227,7 @@ export function BatchManager({
           {canManage && (
             <Button
               variant={mode === "edit" ? "active" : "ghost"}
-              disabled={editorState.busy}
+              disabled={repackLocked}
               onClick={() => {
                 setHasEdited(true);
                 setMode("edit");
@@ -226,10 +242,10 @@ export function BatchManager({
               </span>
             </Button>
           )}
-          {canManage && unitId === undefined && (
+          {canManage && (
             <Button
               variant={mode === "measure" ? "active" : "ghost"}
-              disabled={editorState.busy}
+              disabled={measureLocked}
               onClick={() => setMode("measure")}
               aria-pressed={mode === "measure"}
             >
@@ -253,16 +269,23 @@ export function BatchManager({
                 warehouseId={warehouseId}
                 initialUnitId={unitId}
                 onNavigate={guardNavigation}
+                onMeasure={
+                  canManage && !measureLocked
+                    ? () => setMode("measure")
+                    : undefined
+                }
               />
             </div>
-            {canManage && unitId === undefined && (
+            {canManage && (
               <div hidden={mode !== "measure"}>
                 <BatchMeasurementDefaults
                   key={batchId}
                   data={result.value}
                   warehouseId={warehouseId}
+                  focusUnitId={unitId}
+                  visible={mode === "measure"}
                   onStateChange={reportMeasureState}
-                  onSaved={guard.settle}
+                  onSaved={measureGuard.settle}
                 />
               </div>
             )}
@@ -303,11 +326,13 @@ export function BatchManager({
                 onClick={() => {
                   closing.current = true;
                   guard.settle(() =>
-                    discardCompletion.current?.complete(() =>
-                      completion.current?.complete(() => {
-                        finishClose();
-                        if (pendingHref) router.push(pendingHref);
-                      }),
+                    measureGuard.settle(() =>
+                      discardCompletion.current?.complete(() =>
+                        completion.current?.complete(() => {
+                          finishClose();
+                          if (pendingHref) router.push(pendingHref);
+                        }),
+                      ),
                     ),
                   );
                 }}
@@ -326,13 +351,16 @@ function StorageView({
   warehouseId,
   initialUnitId,
   onNavigate,
+  onMeasure,
 }: {
   data: ManagedBatch;
   warehouseId: string;
   initialUnitId?: string | undefined;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
+  onMeasure?: (() => void) | undefined;
 }) {
   const { t, locale } = useFGText();
+  const tMeasure = useTranslations("FinishedGoods.batchMeasure");
   const canManage = useCanManage();
   const [selected, setSelected] = useState(
     initialUnitId ?? data.units[0]?._id ?? "",
@@ -529,6 +557,11 @@ function StorageView({
               </p>
             )}
             <div className="flex flex-wrap justify-end gap-2">
+              {onMeasure && needsDimensions(unit) && (
+                <Button variant="outline" onClick={onMeasure}>
+                  {tMeasure("measure-action")}
+                </Button>
+              )}
               <Button variant="ghost" asChild>
                 <Link
                   href={palletPath(unit._id)}
@@ -631,8 +664,8 @@ function AvailableEditor({
   // The modal's Close action must observe the same clean/pending state as the
   // editor it displays; a passive report leaves one painted frame of stale guard.
   useLayoutEffect(() => {
-    onStateChange({ dirty, busy: op.busy });
-  }, [dirty, op.busy, onStateChange]);
+    onStateChange({ dirty, busy: op.busy, reviewing: review });
+  }, [dirty, op.busy, review, onStateChange]);
   const stale =
     data.batch.revision !== base.revision ||
     base.ids.some((id) => !data.units.some((u) => u._id === id && u.editable));
