@@ -801,77 +801,56 @@ describe("manage page counts with several notices (UX-177)", () => {
   });
 });
 
-describe("upgrade paths into the final schema (UX-177)", () => {
-  it("accepts and serves the documents a UX-108 deploy and a b426686f deploy leave behind", async () => {
+describe("upgrade path into the final schema (UX-177)", () => {
+  it("serves notices a UX-108 deploy leaves behind and stores only request-keyed batches", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(DAY_1);
     const f = await fixture();
     // From UX-108: a notice with recipients but no counter, no batches and
     // no recipient reminder dates.
     const fromUx108 = await f.published();
-    // From b426686f: a counter carrying the old notice-wide reminder fields
-    // and a batch without requestId/scopeKey.
-    const fromB426 = await f.published();
-    const original = value<Record<string, unknown>>(
-      await f.remind(fromB426, "path_b426_request"),
-    );
     await f.world.t.run(async (ctx) => {
       for (const row of await ctx.db
         .query("hrAnnouncementAcknowledgmentCounts")
         .collect())
-        if (row.announcementId === fromUx108) await ctx.db.delete(row._id);
-        else
-          await ctx.db.patch(row._id, {
-            lastReminderDate: "2026-11-02",
-            lastReminderAt: DAY_1,
-          });
-      for (const row of await ctx.db
-        .query("hrAnnouncementReminderBatches")
-        .collect())
-        await ctx.db.patch(row._id, {
-          requestId: undefined,
-          scopeKey: undefined,
-        });
+        await ctx.db.delete(row._id);
     });
-    // Both kinds of notice are served; a legacy batch never disables Remind.
-    expect(await f.counts([fromUx108, fromB426])).toEqual([
+    expect(await f.counts([fromUx108])).toEqual([
       { announcementId: fromUx108, status: "UNCOUNTED", remindable: true },
-      expect.objectContaining({
-        announcementId: fromB426,
-        status: "COUNTED",
-        remindedByYouOn: null,
-      }),
     ]);
-    // A retry of the b426686f request still replays through the ledger.
-    expect(value(await f.remind(fromB426, "path_b426_request"))).toEqual({
-      ...original,
-      replayed: true,
-    });
-    // The UX-108 notice can be reminded; its recipients gain the new field.
     expect(value(await f.remind(fromUx108, "path_ux108_first"))).toMatchObject({
       sent: 4,
     });
-    // Cleanup removes the deprecated counter fields, once.
-    expect(
-      await f.world.t.mutation(refs.cleanupLegacy, { dryRun: true }),
-    ).toMatchObject({ legacy: 1, written: 0, isDone: true });
-    expect(await f.world.t.mutation(refs.cleanupLegacy, {})).toMatchObject({
-      legacy: 1,
-      written: 1,
-    });
-    expect(await f.world.t.mutation(refs.cleanupLegacy, {})).toMatchObject({
-      legacy: 0,
-      written: 0,
-    });
-    const counters = await f.world.t.run((ctx) =>
-      ctx.db.query("hrAnnouncementAcknowledgmentCounts").collect(),
+    const batches = await f.world.t.run((ctx) =>
+      ctx.db.query("hrAnnouncementReminderBatches").collect(),
     );
-    expect(
-      counters.some(
-        (row) =>
-          row.lastReminderDate !== undefined ||
-          row.lastReminderAt !== undefined,
+    expect(batches).toEqual([
+      expect.objectContaining({
+        requestId: "path_ux108_first",
+        scopeKey: "ALL",
+      }),
+    ]);
+  });
+
+  it("rejects a reminder batch without a request ID, so durable replay covers every retry", async () => {
+    const f = await fixture();
+    const id = await f.published();
+    await expect(
+      f.world.t.run((ctx) =>
+        ctx.db.insert("hrAnnouncementReminderBatches", {
+          orgId: f.world.orgA,
+          announcementId: id,
+          contentVersion: 2,
+          localDate: "2026-11-02",
+          requestedByUserId: f.world.userA,
+          createdAt: DAY_1,
+          pending: 4,
+          sent: 4,
+          alreadyReminded: 0,
+          notEmployed: 0,
+          outOfScope: 0,
+        } as never),
       ),
-    ).toBe(false);
+    ).rejects.toThrow(/requestId/);
   });
 });

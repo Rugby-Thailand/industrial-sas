@@ -65,38 +65,25 @@ today.
 
 ## Deploy paths
 
-Convex validates every stored document against the deployed schema, so the
-schema in this release must accept what each earlier deploy left behind.
-It does:
-
-- Recipient `lastReminderDate`, both new tables and every batch/counter field
-  added after b426686f are optional or new.
-- Counter `lastReminderDate`/`lastReminderAt` (written only by b426686f) stay
-  as optional, deprecated, never-written fields.
-- Batch `requestId`/`scopeKey` are optional because b426686f batches lack
-  them. Those batches still replay through the idempotency ledger (30 days)
-  and never disable **Remind again**.
+Convex validates every stored document against the deployed schema. The
+only earlier deployed state is UX-108 (212b8b03): the intermediate UX-177
+commits (b8dcd84d, b426686f, de00d22c and later) were never pushed or
+deployed, so no environment holds their data and the schema keeps no
+compatibility fields for them. Every reminder batch has a `requestId` and a
+`scopeKey`, so a retry is always answered from its stored batch, even after
+the idempotency ledger expires.
 
 `tests/integration/hr-announcement-follow-up.integration.test.ts` ("upgrade
-paths into the final schema") stores each path's documents and checks they
-are served.
+path into the final schema") serves a UX-108 notice and checks that a batch
+without a request ID is rejected.
 
 ### Forward from UX-108 (212b8b03)
 
-1. Deploy this release (schema and functions together). Neither new table
-   exists yet; both are created empty.
+1. Deploy this release (schema and functions together). Both new tables are
+   created empty; recipient `lastReminderDate` is optional, so UX-108 rows
+   stay valid.
 2. Optionally run `backfillCounts` (default `missing` mode) so older notices
    show counts without **Count acknowledgments**.
-
-### Forward from a b426686f deploy
-
-1. Deploy this release.
-2. Run `backfillCounts` with `{"mode": "repair"}` over a full pass, then a
-   `{"mode": "verify"}` pass that must report no `mismatched`, `missing` or
-   `oversized`.
-3. Run `cleanupLegacyFields` (`{"dryRun": true}` first) until `isDone`; a
-   rerun must report `legacy: 0`. The deprecated counter fields can then be
-   dropped from the schema in a later release.
 
 ### Rollback
 
@@ -104,11 +91,9 @@ Roll back **functions only**. Keep this release's schema
 (`convex/hr/schema/announcements.ts` and the two table entries in
 `convex/lib/schemaPolicy.ts`) and deploy the earlier function code with it.
 
-Never redeploy the UX-108 or b426686f schema once this release has run:
-
-- after any reminder, recipient rows carry `lastReminderDate`, which the
-  UX-108 schema rejects;
-- the new tables hold rows, and their batch fields differ from b426686f's.
+Never redeploy the UX-108 schema once this release has run: after any
+reminder, recipient rows carry `lastReminderDate`, which it rejects, and the
+new tables hold rows.
 
 Reminder notifications use the existing `ANNOUNCEMENT_PUBLISHED` event, so
 they stay readable and keep linking to the notice under earlier code.
