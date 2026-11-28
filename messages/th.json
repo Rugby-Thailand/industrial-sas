@@ -1176,7 +1176,10 @@
       "deliveryAddress": "ข้อความยาวเกินไป ย่อให้สั้นลง",
       "contact": "ตรวจค่านี้อีกครั้ง อีเมลต้องมี @",
       "notes": "ไม่เกิน 2,000 ตัวอักษร"
-    }
+    },
+    "filterStatus": "สถานะ: {value}",
+    "removeFilter": "เอา {label} ออก",
+    "filtersCount": "ตัวกรอง · {count}"
   },
   "FinishedGoods": {
     "title": "สินค้าสำเร็จรูป",

@@ -159,6 +159,9 @@ function CatalogueContent() {
   const filtered = settled.trim() !== "" || filters.status !== "ACTIVE";
   const statusGroup = useId();
   const searchInput = useRef<HTMLInputElement>(null);
+  const statusFilterLabel = t("filterStatus", {
+    value: t(filters.status === "ARCHIVED" ? "statusArchived" : "statusAll"),
+  });
   const canViewWarehouseData = Boolean(
     review?.ok && review.value.canViewWarehouseData,
   );
@@ -186,6 +189,25 @@ function CatalogueContent() {
         searchLabel={t("search")}
         clearLabel={t("clearSearch")}
         inputRef={searchInput}
+        activeFilters={
+          filters.status === "ACTIVE"
+            ? undefined
+            : {
+                conditions: [
+                  {
+                    id: "status",
+                    label: statusFilterLabel,
+                    removeLabel: t("removeFilter", {
+                      label: statusFilterLabel,
+                    }),
+                    onRemove: () => update({ status: "ACTIVE" }),
+                  },
+                ],
+                summaryLabel: t("filtersCount", { count: 1 }),
+                clearAllLabel: t("clearFilters"),
+                onClearAll: () => update({ status: "ACTIVE" }),
+              }
+        }
         actions={
           // Full width on phones wraps status and Add below a full-width
           // search, so the placeholder is never clipped.

@@ -1176,7 +1176,10 @@
       "deliveryAddress": "Shorten this value.",
       "contact": "Check this value. An email needs an @.",
       "notes": "Up to 2,000 characters."
-    }
+    },
+    "filterStatus": "Status: {value}",
+    "removeFilter": "Remove {label}",
+    "filtersCount": "{count, plural, one {Filter · #} other {Filters · #}}"
   },
   "FinishedGoods": {
     "title": "Finished goods",
