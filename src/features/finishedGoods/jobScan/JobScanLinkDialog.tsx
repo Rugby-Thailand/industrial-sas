@@ -171,7 +171,7 @@ export function JobScanLinkDialog({
             <Notice tone="danger" role="alert" title={t("link.unavailable")} />
           )
         ) : candidates.linked ? (
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-sm wrap-anywhere">
             <p>
               {t("link.current", {
                 target: [
@@ -188,11 +188,13 @@ export function JobScanLinkDialog({
             )}
           </div>
         ) : candidates.products.length === 0 ? (
-          <p className="text-sm text-muted">
+          <p className="text-sm wrap-anywhere text-muted">
             {t("link.noMatch", { sku: record.productBarcodeText })}
           </p>
         ) : (
-          <fieldset className="space-y-3 text-sm" disabled={op.busy}>
+          // A fieldset's min-content width would let a long unbroken SKU or
+          // lot widen the whole dialog past a phone screen.
+          <fieldset className="min-w-0 space-y-3 text-sm" disabled={op.busy}>
             <legend className="font-medium">{t("link.choose")}</legend>
             {candidates.products.map((product) => (
               <div key={product.productId} className="space-y-1">
@@ -223,7 +225,7 @@ export function JobScanLinkDialog({
                       }
                       onChange={() => setChoice(choiceOf(option))}
                     />
-                    <span>
+                    <span className="min-w-0 wrap-anywhere">
                       {option.batch
                         ? t("link.batchOption", {
                             sku: product.sku,
