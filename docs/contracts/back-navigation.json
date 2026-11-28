@@ -3021,6 +3021,81 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:receipt",
+      "policy": "presentation",
+      "expectation": "A successful same-size measurement replaces the editable form with its terminal applied/skipped receipt inside the retained batch Dialog after the review entry is consumed; Apply another size only resets the local form and cannot replay the command.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["div", "li", "p", "ul"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["div", "li", "p", "src/components/ui/button#Button", "ul"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "applies one verified same-size measurement to the selected unmeasured units in one write"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:reviewStep",
+      "policy": "workflow",
+      "expectation": "Named same-size measurement review Back returns to the same retained selection and dimensions; live success consumes review before the containing Dialog closes.",
+      "integration": "useWorkflowStep",
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "native Back dismisses same-size measurement review and retains its selection and size"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "successful same-size measurement consumes review before Close and the next native Back"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:revision",
+      "policy": "presentation",
+      "expectation": "The batch revision observed when the form opened controls only an inline stale-batch notice in the same form; the server also refuses a stale revision.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["src/features/finishedGoods/shared#ErrorNotice"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:withWeight",
+      "policy": "presentation",
+      "expectation": "The weight opt-in toggles an inline weight field versus the kept-weight hint inside the same same-size form; it is not a predecessor.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/features/finishedGoods/shared#Field"],
+          "falsy": ["p"]
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "sends a same-size weight only when the operator opts into it"
+        }
+      ]
+    },
+    {
       "id": "src/features/finishedGoods/BatchManager.tsx#AvailableEditor:base",
       "policy": "presentation",
       "expectation": "The authoritative correction baseline controls inline conflict/loading headings and the same retained row editor. Its review has a separate connected workflow owner.",
@@ -3160,7 +3235,7 @@
       "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:mode",
       "policy": "presentation",
       "uses": ["hidden"],
-      "expectation": "Storage/Edit tabs share one mounted batch dialog and retain editor memory; the outer shared Dialog governs dismissal.",
+      "expectation": "Storage/Edit/Same-size dimensions tabs share one mounted batch dialog and retain editor memory; the outer shared Dialog governs dismissal and protects either dirty form.",
       "render": [
         {
           "shape": "prop:hidden",
@@ -3176,6 +3251,10 @@
         {
           "file": "src/features/finishedGoods/BatchManager.test.tsx",
           "name": "preserves dirty packing through storage tabs and still protects closing there"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "native Back protects a dirty same-size draft when leaving is canceled"
         }
       ],
       "tests": ["src/features/finishedGoods/BatchManager.test.tsx"]
