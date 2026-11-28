@@ -156,8 +156,13 @@
     "currentWarehouse": "Current warehouse"
   },
   "Access": {
-    "organizationRequiredTitle": "Organization access required",
-    "organizationRequiredBody": "Your account is signed in but has no active organization. Ask an administrator to add or activate your membership."
+    "organizationChoose": "Choose an organization",
+    "organizationInvitation": "Can't find your organization?",
+    "organizationInvitationHelp": "Open the invitation sent to the email address you signed in with. If you don't have one, ask your organization administrator to send it again.",
+    "returnPeople": "Continue to People",
+    "returnAiUsage": "Continue to AI usage",
+    "returnHome": "Continue to Home",
+    "returnWarehouse": "Continue to Warehouse"
   },
   "Workspace": {
     "organization": "Organization",
@@ -251,6 +256,7 @@
     "goToStart": "Go to start page",
     "reference": "Reference",
     "copyReference": "Copy",
+    "copySupportReference": "Copy support reference",
     "referenceCopied": "Copied"
   },
   "WriteError": {
@@ -1708,10 +1714,10 @@
     "fixTickets": "Fix {count, plural, one {# ticket} other {# tickets}}",
     "ticketIssues": "Ticket issues",
     "issues": {
-      "missing": "Missing ({count})",
-      "quantity": "Quantity ({count})",
-      "invalid": "Other fields ({count})",
-      "duplicates": "Duplicates ({count})"
+      "missing": "Missing ({count, number})",
+      "quantity": "Quantity ({count, number})",
+      "invalid": "Other fields ({count, number})",
+      "duplicates": "Duplicates ({count, number})"
     },
     "nextIssue": "Next issue",
     "scanProgressRemaining": "Still needed: {fields}",

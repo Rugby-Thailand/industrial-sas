@@ -73,6 +73,7 @@ export function FailureReference({
         variant="ghost"
         size="sm"
         onClick={() => void copy()}
+        aria-label={copied ? t("referenceCopied") : t("copySupportReference")}
         className="text-muted hover:text-text"
         data-testid="route-error-reference-copy"
       >

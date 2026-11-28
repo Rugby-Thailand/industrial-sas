@@ -267,7 +267,9 @@ describe("desktop page error reference", () => {
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Copy support reference" }),
+      );
     });
     expect(writeText).toHaveBeenCalledExactlyOnceWith(
       `Reference 2338461745 · Finished goods · /finished-goods/products/[id] · ${time("en")}`,
@@ -292,7 +294,11 @@ describe("desktop page error reference", () => {
     const code = screen.getByTestId("route-error-reference-code").textContent;
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "คัดลอก" }));
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "คัดลอกเลขอ้างอิงเพื่อขอความช่วยเหลือ",
+        }),
+      );
     });
 
     expect(writeText).toHaveBeenCalledExactlyOnceWith(

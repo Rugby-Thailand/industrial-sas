@@ -156,8 +156,13 @@
     "currentWarehouse": "คลังที่ใช้งาน"
   },
   "Access": {
-    "organizationRequiredTitle": "ต้องมีสิทธิ์องค์กร",
-    "organizationRequiredBody": "บัญชีเข้าสู่ระบบแล้ว แต่ยังไม่มีองค์กรที่ใช้งาน โปรดติดต่อผู้ดูแลเพื่อเพิ่มหรือเปิดใช้งานสมาชิก"
+    "organizationChoose": "เลือกองค์กร",
+    "organizationInvitation": "ไม่พบองค์กรของคุณ?",
+    "organizationInvitationHelp": "เปิดคำเชิญที่ส่งไปยังอีเมลที่คุณใช้เข้าสู่ระบบ หากไม่ได้รับคำเชิญ ให้ขอให้ผู้ดูแลองค์กรส่งให้อีกครั้ง",
+    "returnPeople": "ไปยังบุคลากร",
+    "returnAiUsage": "ไปยังการใช้งาน AI",
+    "returnHome": "ไปยังหน้าแรก",
+    "returnWarehouse": "ไปยังคลังสินค้า"
   },
   "Workspace": {
     "organization": "องค์กร",
@@ -251,6 +256,7 @@
     "goToStart": "ไปหน้าเริ่มต้น",
     "reference": "รหัสอ้างอิง",
     "copyReference": "คัดลอก",
+    "copySupportReference": "คัดลอกเลขอ้างอิงเพื่อขอความช่วยเหลือ",
     "referenceCopied": "คัดลอกแล้ว"
   },
   "WriteError": {

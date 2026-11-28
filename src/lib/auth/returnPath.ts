@@ -1,4 +1,4 @@
-import { HR_ROOT, ROUTES } from "@/lib/navigation";
+import { HR_ROOT, isHrPath, ROUTES } from "@/lib/navigation";
 
 const RETURN_PATH_ROOTS = [
   HR_ROOT,
@@ -36,3 +36,23 @@ export function plannerReturnPath(
 }
 
 export const RETURN_PATH_HEADER = "x-planner-return-path";
+
+/** Use a module label only. Private record identities and query values stay hidden. */
+export function returnDestinationLabel(
+  returnTo: string | undefined,
+  locale: string,
+) {
+  const path = plannerReturnPath(returnTo, locale);
+  if (!path) return null;
+  const pathname = path.split(/[?#]/, 1)[0]!.slice(locale.length + 1);
+  if (isHrPath(pathname)) return "returnPeople";
+  if (pathname === ROUTES.aiUsage) return "returnAiUsage";
+  if (pathname === ROUTES.dashboard) return "returnHome";
+  if (
+    [ROUTES.finishedGoods, ROUTES.storageLayouts, ROUTES.customers].some(
+      (root) => pathname === root || pathname.startsWith(`${root}/`),
+    )
+  )
+    return "returnWarehouse";
+  return null;
+}

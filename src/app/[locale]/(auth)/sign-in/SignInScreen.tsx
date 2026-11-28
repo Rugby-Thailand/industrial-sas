@@ -5,24 +5,11 @@ import { PublicInfoNav } from "@/components/system/PublicInfoNav";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { clerkIdentityConfigured } from "@/lib/auth/appAccess";
-import { isHrPath, ROUTES } from "@/lib/navigation";
-import { plannerReturnPath } from "@/lib/auth/returnPath";
-
-/** A sign-in reminder can name a module, but never a record or query value. */
-function destinationLabel(returnTo: string | undefined, locale: string) {
-  if (!returnTo) return null;
-  const pathname = returnTo.split(/[?#]/, 1)[0]!.slice(locale.length + 1);
-  if (isHrPath(pathname)) return "returnPeople";
-  if (pathname === ROUTES.aiUsage) return "returnAiUsage";
-  if (pathname === ROUTES.dashboard) return "returnHome";
-  if (
-    [ROUTES.finishedGoods, ROUTES.storageLayouts, ROUTES.customers].some(
-      (root) => pathname === root || pathname.startsWith(`${root}/`),
-    )
-  )
-    return "returnWarehouse";
-  return null;
-}
+import { ROUTES } from "@/lib/navigation";
+import {
+  plannerReturnPath,
+  returnDestinationLabel,
+} from "@/lib/auth/returnPath";
 
 export default async function SignInScreen({
   params,
@@ -36,7 +23,7 @@ export default async function SignInScreen({
   setRequestLocale(locale);
   const t = await getTranslations("SignIn");
   if (clerkIdentityConfigured()) {
-    const destination = destinationLabel(returnTo, locale);
+    const destination = returnDestinationLabel(returnTo, locale);
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 py-8">
         {destination ? (

@@ -12,6 +12,7 @@ vi.mock("next/headers", () => ({
   headers: () => new Headers({ [RETURN_PATH_HEADER]: request.returnTo }),
 }));
 vi.mock("next-intl/server", () => ({
+  getLocale: () => "en",
   setRequestLocale: () => {},
   getTranslations: () => (key: string) => key,
 }));
@@ -91,12 +92,23 @@ it("preserves the exact private destination while the member selects an organiza
   const result = await DesktopLayout({ params, children: null });
   expect(result.type).toBe(OrganizationRequired);
   render(await OrganizationRequired(result.props));
+  expect(screen.getByTestId("organization-required")).toBeVisible();
+  expect(screen.getByText("organizationInvitation")).toBeVisible();
   for (const name of ["Select organization", "Create organization"]) {
     expect(screen.getByRole("link", { name })).toHaveAttribute(
       "href",
       request.returnTo,
     );
   }
+});
+it("keeps the organization chooser on a localized safe destination when the intent is invalid", async () => {
+  render(await OrganizationRequired({ returnTo: "//elsewhere.example" }));
+  expect(
+    screen.getByRole("link", { name: "Select organization" }),
+  ).toHaveAttribute("href", "/en/dashboard");
+  expect(
+    screen.getByRole("link", { name: "Create organization" }),
+  ).toHaveAttribute("href", "/en/dashboard");
 });
 it("sends a signed-out app launch back to the same localized Home after sign-in", async () => {
   vi.mocked(readAppAccess).mockResolvedValue("SIGN_IN");

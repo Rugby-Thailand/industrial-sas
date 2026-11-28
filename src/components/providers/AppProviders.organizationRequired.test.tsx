@@ -34,6 +34,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ isLoaded: true, userId: "user_fixture_a", orgId: null }),
   OrganizationList: () => <button>Choose organization</button>,
 }));
 // These sibling exports of AppProviders are outside the provider under test.

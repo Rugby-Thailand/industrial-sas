@@ -1288,8 +1288,11 @@
     {
       "file": "src/app/[locale]/error.tsx",
       "policy": "error",
-      "targets": ["src/components/shell/PageFailure#PageFailure"],
-      "expectation": "Error recovery links to the validated start route, named neutrally because access is unknown outside the shell, unless that page is the one that failed, and retries the failed boundary; native browser history remains available without inventing an unsafe parent.",
+      "targets": [
+        "src/components/shell/FailureReference#FailureReference",
+        "src/components/shell/PageFailure#PageFailure"
+      ],
+      "expectation": "Error recovery links to the validated start route, named neutrally because access is unknown outside the shell, unless that page is the one that failed. It retries the failed boundary and exposes an opaque support reference and static route pattern. Native browser history remains available without inventing a parent.",
       "tests": ["src/app/[locale]/error.test.tsx"],
       "cases": [
         {
@@ -1298,7 +1301,11 @@
         },
         {
           "file": "src/app/[locale]/error.test.tsx",
-          "name": "offers retry alone when the start page itself failed"
+          "name": "offers no self-link when the start page itself failed"
+        },
+        {
+          "file": "src/app/[locale]/error.test.tsx",
+          "name": "copies a safe support reference when a private route keeps failing"
         }
       ]
     },

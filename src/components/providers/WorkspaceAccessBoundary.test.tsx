@@ -10,7 +10,7 @@ import {
 import { WorkspaceAccessBoundary } from "./WorkspaceAccessBoundary";
 
 const boundaryMocks = vi.hoisted(() => ({
-  pathname: "/en/storage-layouts",
+  pathname: "/en/master-data/storage-layouts",
   failed: false,
   record: vi.fn(),
 }));
@@ -33,7 +33,7 @@ function DeniedWorkspace(): never {
 }
 
 beforeEach(() => {
-  boundaryMocks.pathname = "/en/storage-layouts";
+  boundaryMocks.pathname = "/en/master-data/storage-layouts";
   boundaryMocks.failed = false;
   boundaryMocks.record.mockReset();
 });
@@ -132,7 +132,25 @@ describe("WorkspaceAccessBoundary", () => {
     );
     expect(screen.queryByText("Storage page")).toBeNull();
     expect(screen.getByTestId("workspace-query-error")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to start page" }),
+    ).toHaveAttribute("href", "/dashboard");
   });
+
+  it.each(["/en/ai-usage", "/th/hr/leave", "/en/setup"])(
+    "keeps independently authorized content mounted on %s during a warehouse read failure",
+    (pathname) => {
+      boundaryMocks.pathname = pathname;
+      boundaryMocks.failed = true;
+      renderWithIntl(
+        <WorkspaceAccessBoundary>
+          <span>Independent content</span>
+        </WorkspaceAccessBoundary>,
+        { workspace: false },
+      );
+      expect(screen.getByText("Independent content")).toBeVisible();
+    },
+  );
 
   it("reports failures and resets when the warehouse route changes", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -154,7 +172,7 @@ describe("WorkspaceAccessBoundary", () => {
         code: "workspace.query.failed",
         severity: "error",
         dimensions: expect.objectContaining({
-          route: "en.storage-layouts",
+          route: "en.master-data.storage-layouts",
         }),
       }),
     );

@@ -8,15 +8,18 @@ import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { START_HREF } from "@/components/shell/pageRecovery";
+import { Link } from "@/i18n/navigation";
 
 import { isHomePath } from "./isHomePath";
 import { useWorkspace } from "./WorkspaceProvider";
 import { useObservability } from "./ObservabilityProvider";
 import { observabilityEvent } from "@/lib/observability/event";
-import { isOrganizationRecordPath } from "@/lib/navigation";
+import { isActivePath, PLANNER_PATHS } from "@/lib/navigation";
 
-function QueryFailure() {
+function QueryFailure({ showStart }: { readonly showStart: boolean }) {
   const t = useTranslations("Panel");
+  const error = useTranslations("Error");
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 p-6">
@@ -27,9 +30,16 @@ function QueryFailure() {
         title={t("errorHint")}
         testId="workspace-query-error"
         action={
-          <Button type="button" onClick={() => window.location.reload()}>
-            {t("retry")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" onClick={() => window.location.reload()}>
+              {t("retry")}
+            </Button>
+            {showStart ? (
+              <Button variant="outline" asChild>
+                <Link href={START_HREF}>{error("goToStart")}</Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
     </main>
@@ -45,15 +55,13 @@ export function WorkspaceAccessBoundary({
   const pathname = usePathname();
   const observability = useObservability();
   const resetKey = `${workspace.selectedWarehouseId ?? "none"}:${pathname}`;
+  const localeFreePath = pathname.replace(/^\/(?:th|en)(?=\/|$)/u, "");
+  const warehousePage = PLANNER_PATHS.some((path) =>
+    isActivePath(localeFreePath, path),
+  );
 
-  // Home and organization records authorize their own reads. Keep their
-  // content and drafts mounted during a warehouse read failure.
-  if (
-    workspace.failed &&
-    !isHomePath(pathname) &&
-    !isOrganizationRecordPath(pathname)
-  )
-    return <QueryFailure />;
+  // Pages with their own access checks keep their content and drafts mounted.
+  if (workspace.failed && warehousePage) return <QueryFailure showStart />;
 
   return (
     <QueryErrorBoundary
@@ -71,7 +79,7 @@ export function WorkspaceAccessBoundary({
           }),
         )
       }
-      fallback={() => <QueryFailure />}
+      fallback={() => <QueryFailure showStart={!isHomePath(pathname)} />}
     >
       {children}
     </QueryErrorBoundary>

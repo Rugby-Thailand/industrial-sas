@@ -1,6 +1,6 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useObservability } from "@/components/providers/ObservabilityProvider";
 import type { ObservabilityEvent } from "@/lib/observability/event";
@@ -31,6 +31,7 @@ const recordingPort = (): ObservabilityPort & {
 };
 
 describe("locale error boundary", () => {
+  afterEach(() => vi.unstubAllGlobals());
   it("renders Thai recovery copy, retries, and reports no error text", () => {
     navigation.pathname = "/finished-goods";
     const port = recordingPort();
@@ -72,7 +73,7 @@ describe("locale error boundary", () => {
     expect(JSON.stringify(port.events)).not.toContain("tenant secret");
   });
 
-  it("offers retry alone when the start page itself failed", () => {
+  it("offers no self-link when the start page itself failed", () => {
     navigation.pathname = "/dashboard";
     vi.mocked(useObservability).mockReturnValue(recordingPort());
     renderWithIntl(<LocaleError error={new Error("boom")} retry={vi.fn()} />, {
@@ -84,5 +85,33 @@ describe("locale error boundary", () => {
       "data-variant",
       "default",
     );
+  });
+
+  it("copies a safe support reference when a private route keeps failing", async () => {
+    navigation.pathname = "/finished-goods/batches/private-customer";
+    const port = recordingPort();
+    vi.mocked(useObservability).mockReturnValue(port);
+    const retry = vi.fn();
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    renderWithIntl(
+      <LocaleError error={new Error("private record data")} retry={retry} />,
+      { locale: "en" },
+    );
+    const again = screen.getByRole("button", { name: "Try again" });
+    again.focus();
+    fireEvent.click(again);
+    expect(again).toHaveFocus();
+    expect(retry).toHaveBeenCalledOnce();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy support reference" }),
+    );
+    await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+    const copied = String(writeText.mock.calls[0]);
+    expect(copied).toContain("/finished-goods/batches/[id]");
+    expect(copied).not.toMatch(/private|record data/);
+    expect(port.events[0]?.dimensions).toMatchObject({
+      route: "finished-goods.batches.[id]",
+    });
   });
 });
