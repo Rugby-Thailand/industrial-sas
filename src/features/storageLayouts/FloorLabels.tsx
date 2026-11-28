@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import {
   Dialog,
   DialogContent,
@@ -128,9 +129,12 @@ function printSheet(sheet: HTMLElement, title: string): boolean {
 export function PrintFloorLabels({
   floorNumber,
   zones,
+  iconOnly = false,
 }: {
   readonly floorNumber: number;
   readonly zones: readonly StorageZoneRow[];
+  /** A map-toolbar action: icon with tooltip and the same accessible name. */
+  readonly iconOnly?: boolean;
 }) {
   const t = useTranslations("StorageLayouts");
   const sheet = useRef<HTMLDivElement>(null);
@@ -141,19 +145,30 @@ export function PrintFloorLabels({
   return (
     <Dialog onOpenChange={() => setBlocked(false)}>
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="shrink-0 px-3"
-          aria-label={t("layoutActions.labels.printFloor", {
-            floor: floorNumber,
-          })}
-        >
-          <Printer aria-hidden="true" className="size-4" />
-          <span className="hidden sm:inline">
-            {t("layoutActions.labels.printShort")}
-          </span>
-        </Button>
+        {iconOnly ? (
+          <IconButton
+            label={t("layoutActions.labels.printFloor", {
+              floor: floorNumber,
+            })}
+            tooltip={t("layoutActions.labels.printShort")}
+          >
+            <Printer aria-hidden="true" className="size-4" />
+          </IconButton>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0 px-3"
+            aria-label={t("layoutActions.labels.printFloor", {
+              floor: floorNumber,
+            })}
+          >
+            <Printer aria-hidden="true" className="size-4" />
+            <span className="hidden sm:inline">
+              {t("layoutActions.labels.printShort")}
+            </span>
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent size="lg" closeLabel={t("closeDialog")}>
         <DialogHeader>

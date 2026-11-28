@@ -10594,7 +10594,10 @@
       "policy": "overlay",
       "integration": "dialog",
       "expectation": "The floor QR label sheet is a shared Back-aware Dialog: native Back closes it before page departure and the next Back restores the real origin locale/query/hash. Printing opens a separate print-only window and writes nothing.",
-      "tests": ["src/features/storageLayouts/FloorLabels.test.tsx"],
+      "tests": [
+        "src/features/storageLayouts/FloorLabels.test.tsx",
+        "tests/e2e/navigation/storage-editor.spec.ts"
+      ],
       "cases": [
         {
           "file": "src/features/storageLayouts/FloorLabels.test.tsx",
@@ -10603,6 +10606,10 @@
         {
           "file": "src/features/storageLayouts/FloorLabels.test.tsx",
           "name": "prints every label of a 20-spot floor in three actions without writing"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "the map toolbar prints floor QR labels from the production workspace, and Back closes the sheet first"
         }
       ]
     },

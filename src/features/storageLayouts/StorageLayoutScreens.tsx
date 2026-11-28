@@ -42,6 +42,7 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { BuildingSetupProgress, LayoutTaskBar } from "./LayoutTaskBar";
+import { PrintFloorLabels } from "./FloorLabels";
 import {
   BlockedImpact,
   layoutFailure,
@@ -2417,21 +2418,32 @@ function FloorForm({
             buildingViewSwitch={buildingViewSwitch}
             locationInspector={workspace ? locationInspector : undefined}
             locationActions={
-              // Adding is an editing task; viewing stays read-only (F28).
-              workspace && editable && showEditing ? (
-                <IconButton
-                  label={t("addStorageZone")}
-                  tooltip={t("addStorageZone")}
-                  disabled={
-                    !editable ||
-                    hasUnsavedFloorChanges ||
-                    pending ||
-                    zonePending
-                  }
-                  onClick={() => zonePanelRef.current?.create()}
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                </IconButton>
+              workspace ? (
+                <>
+                  {/* Printing labels is read-only, so it is offered in view
+                      and edit modes alike (UX-124). */}
+                  <PrintFloorLabels
+                    floorNumber={floor.floorNumber}
+                    zones={floor.storageZones}
+                    iconOnly
+                  />
+                  {/* Adding is an editing task; viewing stays read-only (F28). */}
+                  {editable && showEditing ? (
+                    <IconButton
+                      label={t("addStorageZone")}
+                      tooltip={t("addStorageZone")}
+                      disabled={
+                        !editable ||
+                        hasUnsavedFloorChanges ||
+                        pending ||
+                        zonePending
+                      }
+                      onClick={() => zonePanelRef.current?.create()}
+                    >
+                      <Plus aria-hidden="true" className="size-4" />
+                    </IconButton>
+                  ) : null}
+                </>
               ) : undefined
             }
             selectedZoneId={selectedZoneId}

@@ -649,6 +649,34 @@ describe("BuildingModelWorkspace", () => {
     ).toHaveLength(1);
   });
 
+  it("offers floor label printing in the production map workspace, in view mode (UX-124)", async () => {
+    renderWithIntl(
+      <BuildingModelWorkspace
+        building={building}
+        floors={floors.map((floor, index) => ({
+          ...floor,
+          storageZones: index === 0 ? [occupiedTestZone()] : [],
+        }))}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const toolbar = document.querySelector<HTMLElement>(
+      "[data-workspace-toolbar]",
+    )!;
+    const floorNumber = floors[0]!.floorNumber;
+    fireEvent.click(
+      within(toolbar).getByRole("button", {
+        name: `Print QR labels for floor ${floorNumber}`,
+      }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: `QR labels · Floor ${floorNumber}`,
+    });
+    expect(within(sheet).getByTestId("floor-label-sheet")).toHaveTextContent(
+      occupiedTestZone().code,
+    );
+  });
+
   it("teaches the map controls in Layout help with the map's own control names (UX-161)", async () => {
     renderWithIntl(
       <BuildingModelWorkspace

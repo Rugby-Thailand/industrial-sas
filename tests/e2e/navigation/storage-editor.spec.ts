@@ -125,3 +125,33 @@ test("desktop spot editor docks beside the visible map; Escape closes it before 
   await page.goBack();
   await expect(page).toHaveURL(/\/en\/previous$/);
 });
+
+test("the map toolbar prints floor QR labels from the production workspace, and Back closes the sheet first", async ({
+  page,
+}) => {
+  await page.goto("/en/previous");
+  await page.getByRole("link", { name: "Open storage workspace" }).click();
+  const toolbar = page.locator("[data-workspace-toolbar]");
+  await toolbar
+    .getByRole("button", { name: "Print QR labels for floor 1", exact: true })
+    .click();
+  const sheet = page.getByRole("dialog", {
+    name: "QR labels · Floor 1",
+    exact: true,
+  });
+  await expect(sheet).toBeVisible();
+  await expect(
+    sheet.getByTestId("floor-label-sheet").locator("figure"),
+  ).not.toHaveCount(0);
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(
+    /\/en\/storage\?floor=1&view=storage&kept=yes#map$/,
+  );
+  await expect(page.getByTestId("navigation-ready")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/previous$/);
+});
