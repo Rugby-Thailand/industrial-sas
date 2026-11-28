@@ -4,9 +4,16 @@ import { useHrQuery } from "@/hooks/useHrQuery";
 import { ArrowLeft, CalendarCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import { appHistoryIndex } from "@/lib/browser/appHistory";
+import {
+  appHistoryIndex,
+  APP_ROUTE_ORIGIN_KEY,
+} from "@/lib/browser/appHistory";
 import { updateBrowserQuery } from "@/lib/browser/history";
-import { guardedNavigate, traverseBack } from "@/lib/navigationGuard";
+import {
+  guardedNavigate,
+  safeInternalReturnHref,
+  traverseBack,
+} from "@/lib/navigationGuard";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
@@ -85,6 +92,26 @@ export function rangeFor(today: string, date: string | undefined) {
 }
 
 const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/** A correction opened from Approvals is a cross-route selection. */
+function hasAdjacentApprovalsOrigin(): boolean {
+  const origin = window.history.state?.[APP_ROUTE_ORIGIN_KEY];
+  const index = appHistoryIndex();
+  if (
+    index === undefined ||
+    index === 0 ||
+    origin?.index !== index - 1 ||
+    typeof origin.href !== "string"
+  )
+    return false;
+  const href = safeInternalReturnHref(origin.href, "");
+  return (
+    new URL(href, window.location.origin).pathname.replace(
+      /^\/(en|th)(?=\/|$)/,
+      "",
+    ) === ROUTES.hrApprovals
+  );
+}
 
 function ReviewContent() {
   const t = useTranslations("Hr.review");
@@ -375,7 +402,10 @@ function ReviewContent() {
                 type="button"
                 variant="outline"
                 className="@3xl:hidden"
-                onClick={() => select(undefined)}
+                onClick={() => {
+                  if (hasAdjacentApprovalsOrigin()) traverseBack();
+                  else select(undefined);
+                }}
               >
                 <ArrowLeft aria-hidden="true" />
                 {t("backToList")}

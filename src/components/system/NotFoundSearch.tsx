@@ -20,8 +20,8 @@ import { Button } from "@/components/ui/button";
  *
  * The providers stay mounted while identity is configured, so a sign-out
  * closes an open dialog through its own Back entry instead of orphaning it.
- * The history tracker is the shell's, so a refreshed or restored dialog entry
- * is retired like anywhere else in the app.
+ * Search starts closed on a fresh mount. Retire history entries left by the
+ * earlier document, even if the search control reuses its overlay key.
  */
 export function NotFoundSearch() {
   const environment = useAppEnvironment();
@@ -29,7 +29,7 @@ export function NotFoundSearch() {
   if (!environment.backendConfigured || !environment.identityConfigured)
     return null;
   return (
-    <NavigationProgressProvider>
+    <NavigationProgressProvider retireInitialOverlays>
       <GlobalSearchProvider enabled={authenticated}>
         <NotFoundSearchTrigger />
       </GlobalSearchProvider>

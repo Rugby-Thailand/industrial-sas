@@ -85,7 +85,9 @@ vi.mock("@/i18n/navigation", () => {
 });
 
 import { hrRefs } from "@/lib/convex/hrApi";
+import { trackAppHistory } from "@/lib/browser/appHistory";
 import { HrApprovalsScreen } from "./ApprovalsScreen";
+import { HrReviewScreen } from "./ReviewScreen";
 
 const envelope = (value: unknown) => ({ ok: true, value });
 const pageName = getFunctionName(hrRefs.approvalsPage);
@@ -126,7 +128,11 @@ function App() {
     </main>
   ) : (
     <main key={path}>
-      <p>Detail {path}</p>
+      {/\/(en|th)\/hr\/review$/.test(path) ? (
+        <HrReviewScreen />
+      ) : (
+        <p>Detail {path}</p>
+      )}
     </main>
   );
 }
@@ -191,6 +197,69 @@ afterEach(() => {
 });
 
 describe("approvals inbox", () => {
+  it("keeps a partial date draft until both Approvals bounds are valid", async () => {
+    window.history.pushState(
+      {},
+      "",
+      "/en/hr/approvals?type=CORRECTION&q=som&from=2026-10-08&to=2026-10-10#inbox",
+    );
+    renderWithIntl(<App />, { locale: "en", workspace: false });
+    const from = screen.getByRole("textbox", { name: "From" });
+    const to = screen.getByRole("textbox", { name: "To" });
+    fireEvent.change(to, { target: { value: "2026-10-0" } });
+    expect(to).toHaveValue("2026-10-0");
+    fireEvent.change(to, { target: { value: "2026-10-02" } });
+    fireEvent.blur(to);
+    expect(to).toHaveValue("2026-10-02");
+    expect(lastArgs()).toMatchObject({ from: "2026-10-08", to: "2026-10-10" });
+    fireEvent.change(from, { target: { value: "2026-09-29" } });
+    await waitFor(() =>
+      expect(lastArgs()).toMatchObject({
+        type: "CORRECTION",
+        search: "som",
+        from: "2026-09-29",
+        to: "2026-10-02",
+      }),
+    );
+    expect(window.location.hash).toBe("#inbox");
+    await nativeHistory("back");
+    expect(from).toHaveValue("2026-10-08");
+    expect(to).toHaveValue("2026-10-10");
+  });
+
+  it("Review's mobile Back to the list restores the filtered Approvals origin", async () => {
+    const release = trackAppHistory();
+    const origin =
+      "/th/hr/approvals?type=CORRECTION&site=w1&q=som&from=2026-10-08&to=2026-10-10#inbox";
+    const address = () =>
+      window.location.pathname + window.location.search + window.location.hash;
+    try {
+      window.history.pushState({}, "", origin);
+      renderWithIntl(<App />, { locale: "en", workspace: false });
+      fireEvent.click(screen.getByRole("link", { name: /Somsak/ }));
+      expect(address()).toBe(
+        "/th/hr/review?employee=e7&date=2026-10-09&focus=decision",
+      );
+      const close = () =>
+        fireEvent.click(
+          screen.getByRole("button", { name: "Back to the list" }),
+        );
+      close();
+      await waitFor(() => expect(address()).toBe(origin));
+      expect(lastArgs()).toMatchObject({
+        type: "CORRECTION",
+        warehouseId: "w1",
+      });
+      await nativeHistory("forward");
+      await nativeHistory("back");
+      expect(address()).toBe(origin);
+      await nativeHistory("back");
+      expect(address()).toBe("/en/hr/today");
+    } finally {
+      release();
+    }
+  });
+
   it("lists every kind of waiting work behind plain type chips", () => {
     window.history.pushState({}, "", "/en/hr/approvals");
     renderWithIntl(<App />, { locale: "en", workspace: false });

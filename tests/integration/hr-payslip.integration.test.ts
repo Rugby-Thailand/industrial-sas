@@ -695,7 +695,7 @@ describe("signed-session salary reveal and short private download grants", () =>
   });
 });
 
-it("records deliberate excluded source rows and publishes only the validated included set", async () => {
+it("ignores malformed statement lines for excluded employees when staging and publishing", async () => {
   const { world } = await fixture();
   const args = await source();
   args.csv += "\nUNKNOWN,2026-10-01,2026-10-31,2026-10-30,,1000,0";
@@ -711,6 +711,8 @@ it("records deliberate excluded source rows and publishes only the validated inc
   const staged = written(
     await call(world, payslips.stage, {
       ...args,
+      lineItemsCsv:
+        "employee_code,kind,label,amount\nUNKNOWN,earning,Salary,broken\nE1,earning,Salary,30000.00\nE1,deduction,Deduction,1000.00",
       requestId: rid(),
       exclusions: [
         {
@@ -739,7 +741,7 @@ it("records deliberate excluded source rows and publishes only the validated inc
           reason: "Source amounts missing; payroll must correct",
         },
       ],
-      rows: [{ employeeCode: "E1", net: 2900000 }],
+      rows: [{ employeeCode: "E1", net: 2900000, lineItemCount: 2 }],
     },
   ]);
   const saved = await world.t.run((ctx) =>

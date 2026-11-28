@@ -382,7 +382,7 @@ export const MAX_OVERLAP_CLAIMS_PER_DATE = 50;
  * Read-only: deciding still goes through `decide` and its own checks.
  */
 export const reviewContext = queryWithOrg({
-  args: { leaveRequestId: v.string() },
+  args: { leaveRequestId: v.string(), clockRefresh: v.optional(v.number()) },
   returns: v.any(),
   permissionCode: REVIEW,
   target: { table: "hrLeaveRequests" },

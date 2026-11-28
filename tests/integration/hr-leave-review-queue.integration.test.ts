@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as leave from "../../convex/hr/leave";
+import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { ConvexTenantWorld } from "../fixtures/convex-tenant-world";
 import {
+  ADMIN,
   call,
   EMPLOYEE,
   fixture,
@@ -167,6 +169,25 @@ describe("leave review queue order and filters", () => {
 });
 
 describe("leave review context", () => {
+  it.each(["PENDING", "CANCELLATION_REQUESTED"] as const)(
+    "loads %s decision context from the registered clock-refresh query",
+    async (status) => {
+      const { world } = await fixture();
+      const request = await submit(world, "ANNUAL", "2026-10-13");
+      await world.t.run((ctx) => ctx.db.patch(request, { status }));
+      const args = { leaveRequestId: request, clockRefresh: -1 };
+      const context = await world.t
+        .withIdentity(ADMIN)
+        .query(api.hr.leave.reviewContext, args);
+      expect(result(context)).toMatchObject({
+        ok: true,
+        today,
+        balance: { type: "ANNUAL", granted: 6 },
+        overlap: { approved: 0, pending: 0, complete: true },
+      });
+    },
+  );
+
   it("shows the account balance and same-site overlap within scope", async () => {
     const { world } = await fixture();
     const request = await submit(world, "ANNUAL", "2026-10-13", "2026-10-14");

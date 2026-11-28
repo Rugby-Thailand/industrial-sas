@@ -641,7 +641,10 @@ function StatementLines({
         const title = t(kind === "EARNING" ? "gross" : "deductions");
         return lines.length ? (
           <TableScroller key={kind} label={title}>
-            <Table data-testid={`hr-payslip-lines-${kind.toLowerCase()}`}>
+            <Table
+              scroll={false}
+              data-testid={`hr-payslip-lines-${kind.toLowerCase()}`}
+            >
               <TableHeader>
                 <TableRow>
                   <TableHead>{title}</TableHead>
@@ -651,7 +654,7 @@ function StatementLines({
               <TableBody>
                 {lines.map((item, index) => (
                   <TableRow key={index}>
-                    <TableCell className="wrap-anywhere">
+                    <TableCell className="wrap-anywhere whitespace-normal">
                       {item.label}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
