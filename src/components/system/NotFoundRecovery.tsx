@@ -6,6 +6,7 @@ import { lazy, Suspense, useState, type ComponentType } from "react";
 import { useAppEnvironment } from "@/components/providers/EnvironmentProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { START_HREF } from "@/components/shell/pageRecovery";
+import { NavigationProgressProvider } from "@/components/system/NavigationProgress";
 import { Button } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
 import { retiredRouteReplacement } from "@/lib/navigation";
@@ -43,37 +44,42 @@ export function NotFoundRecovery() {
   // a sign-out closes an open dialog through its own entry.
   const [searchable, setSearchable] = useState(false);
   if (configured && authenticated && !searchable) setSearchable(true);
+  // The shared history tracker mounts with the page, not with the optional
+  // search chunk, so a way out taken before search loads keeps app depth and
+  // the destination's header Back.
   return (
-    <div className="flex flex-wrap gap-2">
-      {replacement ? (
-        <>
-          <p
-            className="w-full text-sm text-muted"
-            data-testid="not-found-moved"
-          >
-            {t("moved", { label: labels(replacement.labelKey) })}
-          </p>
-          <Button asChild className="w-fit">
-            <Link href={replacement.href} data-testid="not-found-replacement">
-              {t("movedAction", { label: labels(replacement.labelKey) })}
-            </Link>
-          </Button>
-        </>
-      ) : null}
-      <Button
-        asChild
-        variant={replacement ? "outline" : "default"}
-        className="w-fit"
-      >
-        <Link href={START_HREF} data-testid="not-found-action">
-          {t("action")}
-        </Link>
-      </Button>
-      {searchable ? (
-        <Suspense fallback={null}>
-          <NotFoundSearch />
-        </Suspense>
-      ) : null}
-    </div>
+    <NavigationProgressProvider>
+      <div className="flex flex-wrap gap-2">
+        {replacement ? (
+          <>
+            <p
+              className="w-full text-sm text-muted"
+              data-testid="not-found-moved"
+            >
+              {t("moved", { label: labels(replacement.labelKey) })}
+            </p>
+            <Button asChild className="w-fit">
+              <Link href={replacement.href} data-testid="not-found-replacement">
+                {t("movedAction", { label: labels(replacement.labelKey) })}
+              </Link>
+            </Button>
+          </>
+        ) : null}
+        <Button
+          asChild
+          variant={replacement ? "outline" : "default"}
+          className="w-fit"
+        >
+          <Link href={START_HREF} data-testid="not-found-action">
+            {t("action")}
+          </Link>
+        </Button>
+        {searchable ? (
+          <Suspense fallback={null}>
+            <NotFoundSearch />
+          </Suspense>
+        ) : null}
+      </div>
+    </NavigationProgressProvider>
   );
 }

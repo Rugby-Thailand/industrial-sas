@@ -1431,10 +1431,11 @@
         "src/components/ui/PageHeader#PageHeader",
         "src/components/ui/theme-toggle#ThemeToggle"
       ],
-      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark. A retired address with an audited successor offers one plain link to that hub (its own gate decides access; no record identity is carried), with the start page as the secondary link; every other address offers only the start route, named neutrally as the start page. A signed-in member of a configured app also gets the shell's own global search (NotFoundSearch mounts the shared history tracker and GlobalSearchProvider; nothing is read for the address and it is never put in the query). Opening it adds the search Dialog's own foreground entry; Back dismisses it to the same unknown path with its locale, query and hash, and the next Back returns to the real origin. Reload starts with search closed; the tracker consumes the stale foreground entry so the first Back leaves the 404. A permitted result consumes that entry before its guarded push. Signing out disables the provider, which closes an open dialog through its own entry and stops the shortcut; signed out or unconfigured, only the public ways out remain. The footer's public About/Privacy/Terms links are plain pushes that add a normal history entry, so Back returns to this page. The wordmark's language button replaces the entry with the same path, query and hash in the other locale, adding no history entry. The header theme toggle is a visual preference and creates no history entry.",
+      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark. A retired address with an audited successor offers one plain link to that hub (its own gate decides access; no record identity is carried), with the start page as the secondary link; every other address offers only the start route, named neutrally as the start page. A signed-in member of a configured app also gets the shell's own global search (NotFoundRecovery mounts the shared history tracker with the page, so a way out taken before the lazy search chunk loads keeps app depth; NotFoundSearch mounts GlobalSearchProvider; nothing is read for the address and it is never put in the query). Opening it adds the search Dialog's own foreground entry; Back dismisses it to the same unknown path with its locale, query and hash, and the next Back returns to the real origin. Reload starts with search closed; the tracker consumes the stale foreground entry so the first Back leaves the 404. A permitted result consumes that entry before its guarded push. Signing out disables the provider, which closes an open dialog through its own entry and stops the shortcut; signed out or unconfigured, only the public ways out remain. The footer's public About/Privacy/Terms links are plain pushes that add a normal history entry, so Back returns to this page. The wordmark's language button replaces the entry with the same path, query and hash in the other locale, adding no history entry. The header theme toggle is a visual preference and creates no history entry.",
       "tests": [
         "src/app/[locale]/not-found.test.tsx",
-        "tests/e2e/navigation/not-found-search.spec.ts"
+        "tests/e2e/navigation/not-found-search.spec.ts",
+        "src/components/system/NotFoundRecovery.history.test.tsx"
       ],
       "cases": [
         {
@@ -1488,6 +1489,10 @@
         {
           "file": "src/app/[locale]/not-found.test.tsx",
           "name": "closes search through its own entry when the reader signs out"
+        },
+        {
+          "file": "src/components/system/NotFoundRecovery.history.test.tsx",
+          "name": "records app depth for the start page link taken before search loads"
         }
       ]
     },

@@ -8,7 +8,6 @@ import {
   GlobalSearchProvider,
   useSearchControls,
 } from "@/components/shell/search/GlobalSearchProvider";
-import { NavigationProgressProvider } from "@/components/system/NavigationProgress";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -25,11 +24,9 @@ import { Button } from "@/components/ui/button";
 export function NotFoundSearch() {
   const { authenticated } = useWorkspace();
   return (
-    <NavigationProgressProvider>
-      <GlobalSearchProvider enabled={authenticated}>
-        <NotFoundSearchTrigger />
-      </GlobalSearchProvider>
-    </NavigationProgressProvider>
+    <GlobalSearchProvider enabled={authenticated}>
+      <NotFoundSearchTrigger />
+    </GlobalSearchProvider>
   );
 }
 
