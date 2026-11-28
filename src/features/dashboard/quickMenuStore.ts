@@ -18,14 +18,28 @@ export type QuickMenuRecoveryState =
   | { readonly status: "invalid"; readonly key: string }
   | { readonly status: "unavailable" };
 
-const PREFIX = "yongkit.home.quickMenu.v1:";
-const commandPrefix = (scope: QuickMenuClerkScope, actorUserId: string) =>
-  `${PREFIX}${JSON.stringify([scope.clerkOrgId, scope.clerkUserId, actorUserId])}:`;
+// Older Home builds read only the v1 prefix and drop `catalog`, so a command
+// that carries a catalog lives under its own prefix: an older tab never retries
+// it as a v1 command. Commands already stored under v1 are still recovered.
+const LEGACY_PREFIX = "yongkit.home.quickMenu.v1:";
+const CATALOG_PREFIX = "yongkit.home.quickMenu.v2:";
+const PREFIXES = [LEGACY_PREFIX, CATALOG_PREFIX];
+const commandPrefix = (
+  scope: QuickMenuClerkScope,
+  actorUserId: string,
+  prefix = LEGACY_PREFIX,
+) =>
+  `${prefix}${JSON.stringify([scope.clerkOrgId, scope.clerkUserId, actorUserId])}:`;
+const commandPrefixes = (scope: QuickMenuClerkScope, actorUserId: string) =>
+  PREFIXES.map((prefix) => commandPrefix(scope, actorUserId, prefix));
 
 function commandKey(command: QuickMenuCommand) {
   return (
-    commandPrefix(command.expectedClerkScope, command.expectedActorUserId) +
-    command.requestId
+    commandPrefix(
+      command.expectedClerkScope,
+      command.expectedActorUserId,
+      command.catalog === undefined ? LEGACY_PREFIX : CATALOG_PREFIX,
+    ) + command.requestId
   );
 }
 
@@ -79,7 +93,9 @@ function parseQuickMenuCommand(
       (typeof catalog !== "number" ||
         !Number.isSafeInteger(catalog) ||
         catalog < 1)) ||
-    key !== commandPrefix(scope, actorUserId) + requestId
+    !commandPrefixes(scope, actorUserId).some(
+      (prefix) => key === prefix + requestId,
+    )
   )
     return null;
   return {
@@ -116,8 +132,12 @@ export function removeInvalidQuickMenuCommand(
   actorUserId: string,
   key: string,
 ) {
-  const prefix = commandPrefix(scope, actorUserId);
-  if (!key.startsWith(prefix)) return false;
+  if (
+    !commandPrefixes(scope, actorUserId).some((prefix) =>
+      key.startsWith(prefix),
+    )
+  )
+    return false;
   const raw = localStorage.getItem(key);
   if (raw === null) return false;
   if (parseQuickMenuCommand(key, raw, scope, actorUserId) !== null)
@@ -130,10 +150,10 @@ function scanQuickMenuCommand(
   scope: QuickMenuClerkScope,
   actorUserId: string,
 ): Exclude<QuickMenuRecoveryState, { readonly status: "unavailable" }> {
-  const prefix = commandPrefix(scope, actorUserId);
+  const prefixes = commandPrefixes(scope, actorUserId);
   for (let index = 0; index < localStorage.length; index += 1) {
     const key = localStorage.key(index);
-    if (!key?.startsWith(prefix)) continue;
+    if (!key || !prefixes.some((prefix) => key.startsWith(prefix))) continue;
     const raw = localStorage.getItem(key);
     if (raw === null) continue;
     const command = parseQuickMenuCommand(key, raw, scope, actorUserId);
