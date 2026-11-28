@@ -10,6 +10,8 @@ export interface UsageColumn {
   readonly label: ReactNode;
   readonly numeric?: boolean;
   readonly className?: string;
+  /** Set on a sortable column; its label is then the sort button. */
+  readonly sort?: "descending" | "none";
 }
 
 export const CELL = "px-3 py-3 align-top first:pl-2 last:pr-2 sm:px-4";
@@ -26,6 +28,7 @@ export function UsageTable({
   minWidth,
   empty,
   status,
+  footer,
   children,
 }: {
   readonly label: string;
@@ -36,6 +39,8 @@ export function UsageTable({
   readonly empty?: ReactNode;
   /** A loading message shown as one row instead of data. */
   readonly status?: ReactNode;
+  /** Table-wide totals, shown after the rows. */
+  readonly footer?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const t = useTranslations("AiUsage");
@@ -54,7 +59,8 @@ export function UsageTable({
               <th
                 key={column.key}
                 scope="col"
-                className={`${CELL} py-2.5 font-normal whitespace-nowrap ${
+                {...(column.sort ? { "aria-sort": column.sort } : {})}
+                className={`${CELL.replace("align-top", "align-bottom")} py-2.5 font-normal whitespace-nowrap ${
                   column.numeric ? "text-right" : ""
                 } ${column.className ?? ""}`}
               >
@@ -83,6 +89,9 @@ export function UsageTable({
             children
           )}
         </tbody>
+        {footer !== undefined && status === undefined && empty === undefined ? (
+          <tfoot className="border-t border-border">{footer}</tfoot>
+        ) : null}
       </table>
     </div>
   );

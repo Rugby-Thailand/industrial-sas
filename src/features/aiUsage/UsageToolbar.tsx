@@ -21,6 +21,7 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
+  type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { DimensionFilter, useDimensionLabels } from "./DimensionFilter";
 import {
@@ -284,6 +285,7 @@ export function UsageToolbar({
   >({});
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const completion = useRef<SheetCompletionHandle | null>(null);
 
   const conditionCount = activeConditionCount(period, filters);
 
@@ -390,13 +392,17 @@ export function UsageToolbar({
     if (applyDisabled) return;
     const from = draft.from.trim(),
       to = draft.to.trim();
-    const nextDates = draft.period === "custom" ? { from, to } : null;
-    onApply({
+    const next = {
       period: draft.period,
-      dates: nextDates,
+      dates: draft.period === "custom" ? { from, to } : null,
       filters: draft.filters,
+    };
+    // The applied view is written to the page's own entry, so it waits until
+    // the sheet's Back entry is consumed.
+    completion.current?.complete(() => {
+      setOpen(false);
+      onApply(next);
     });
-    setOpen(false);
   }
 
   function clearCondition(key: ConditionKey) {
@@ -599,10 +605,22 @@ export function UsageToolbar({
         </div>
       ) : null}
 
-      <Sheet open={open} onOpenChange={handleOpenChange}>
+      <Sheet
+        open={open}
+        onOpenChange={handleOpenChange}
+        completionRef={completion}
+      >
         <SheetContent
           closeLabel={t("filtersClose")}
           className="w-full gap-0 p-0 data-[side=right]:w-full sm:max-w-md"
+          onEscapeKeyDown={(event) => {
+            // Escape in a combobox with typed text clears that search only.
+            if (
+              event.target instanceof HTMLElement &&
+              event.target.dataset["escapeClears"]
+            )
+              event.preventDefault();
+          }}
           onCloseAutoFocus={(event) => {
             const target = returnFocusRef.current;
             returnFocusRef.current = null;
