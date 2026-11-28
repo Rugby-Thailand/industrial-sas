@@ -261,7 +261,9 @@ export function UsageBreakdown({
           footer={
             <tr className="font-medium">
               <th scope="row" className={`${CELL} text-left`}>
-                {t("breakdownTotal")}
+                {t(
+                  report.complete ? "breakdownTotal" : "breakdownTotalPartial",
+                )}
                 <span className="block text-xs font-normal text-muted">
                   {totalState === "NONE"
                     ? t("noCalls")

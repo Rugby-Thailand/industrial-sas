@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
     status: string;
     permissions: string[];
     clerkScope?: { clerkOrgId: string; clerkUserId: string };
+    timezone?: string;
   },
   summary: undefined as unknown,
   summaryArgs: [] as unknown[],
@@ -2153,5 +2154,251 @@ describe("AI usage grouping and reproducible links", () => {
         "มีข้อมูลค่าใช้จ่าย 8 จาก 14 การเรียก",
       ),
     ).toBeVisible();
+  });
+});
+
+describe("AI usage link and combobox release checks", () => {
+  const ok = (value: unknown) => ({ ok: true, requestId: "q", value });
+  afterEach(() => {
+    state.dimension = () => undefined;
+  });
+
+  it("queries a fresh Last 7 days link in the organization timezone from access", async () => {
+    state.access = { ...state.access, timezone: "Asia/Bangkok" };
+    window.history.replaceState(null, "", "/en/ai-usage?period=week");
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    // LOADED is 2026-10-11 14:00 in Bangkok: the six days before plus today.
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        from: "2026-10-05",
+        to: "2026-10-11",
+      }),
+    );
+    expect(state.summaryArgs).not.toContainEqual(
+      expect.objectContaining({ period: "month" }),
+    );
+  });
+
+  it("learns the timezone for a week link without showing the month answer", async () => {
+    window.history.replaceState(null, "", "/en/ai-usage?period=week");
+    state.summary = undefined;
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    // Only the bootstrap read is issued while no timezone is known.
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({ period: "month" }),
+    );
+    expect(screen.queryByTestId("usage-estimate")).toBeNull();
+    state.summary = ok(report);
+    view.rerender(<AiUsageScreen />);
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({
+        from: "2026-10-05",
+        to: "2026-10-11",
+      }),
+    );
+  });
+
+  it("queries fresh week deep link", async () => {
+    window.history.replaceState(null, "", "/en/ai-usage?period=week");
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await waitFor(() => expect(state.summaryArgs).not.toHaveLength(0), {
+      timeout: 250,
+    });
+  });
+
+  it("drops prior accumulated pages during debounce", async () => {
+    state.dimension = (name, args) => {
+      if (name.endsWith(":labels")) return ok({ users: [], warehouses: [] });
+      return args["search"]
+        ? undefined
+        : ok({
+            status: "ready",
+            items: [
+              {
+                id: args["cursor"] ? "second" : "first",
+                name: args["cursor"] ? "Second warehouse" : "First warehouse",
+              },
+            ],
+            isDone: Boolean(args["cursor"]),
+            continueCursor: "page-2",
+            scanned: 1,
+          });
+    };
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
+    const dialog = await screen.findByRole("dialog");
+    const group = within(
+      within(dialog).getByRole("group", { name: "Warehouse" }),
+    );
+    const box = group.getByRole("combobox", { name: "Warehouse" });
+    fireEvent.click(group.getByRole("button", { name: "More results" }));
+    expect(
+      group.getByRole("option", { name: "Second warehouse" }),
+    ).toBeVisible();
+    fireEvent.click(group.getByRole("option", { name: "Second warehouse" }));
+    fireEvent.change(box, { target: { value: "brand new" } });
+    // Immediately, before the debounce settles: only All and the selection.
+    expect(group.queryByRole("option", { name: "First warehouse" })).toBeNull();
+    expect(
+      group.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["All", "Second warehouse"]);
+    expect(
+      group.getByRole("option", { name: "Second warehouse" }),
+    ).toHaveAttribute("aria-selected", "true");
+    const active = box.getAttribute("aria-activedescendant");
+    expect(active && document.getElementById(active)).toHaveTextContent("All");
+    // Arrow keys cannot reach a withdrawn result.
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(
+      group.getByRole("option", { name: "Second warehouse" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  it.each([
+    "?period=custom&from=%202026-10-02&to=2026-10-05",
+    "?period=custom&from=2026-10-02&to=2026-10-05%20",
+    "?period=custom&from=2026-1-02&to=2026-10-05",
+  ])("rejects non-canonical custom dates %s", async (search) => {
+    window.history.replaceState(null, "", `/en/ai-usage${search}`);
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByText(/were not valid/, {}, { timeout: 250 });
+    expect(state.summaryArgs.at(-1)).toMatchObject({ period: "month" });
+    expect(state.summaryArgs.at(-1)).not.toHaveProperty("from");
+  });
+
+  it.each([
+    "?period=today&period=not-a-period",
+    "?period=today&period=today",
+    "?group=user&group=model",
+    "?period=custom&from=2026-10-02&from=2026-10-03&to=2026-10-05",
+  ])("rejects duplicate report settings %s", async (search) => {
+    window.history.replaceState(null, "", `/en/ai-usage${search}`);
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByText(/were not valid/, {}, { timeout: 250 });
+    expect(state.summaryArgs.at(-1)).toMatchObject({ period: "month" });
+  });
+
+  it("does not use composing Enter to clear a previously selected value", async () => {
+    state.dimension = (name) => {
+      if (name.endsWith(":labels")) return ok({ users: [], warehouses: [] });
+      return ok({
+        status: "ready",
+        items: [{ id: "thai", name: "Thailand warehouse" }],
+        isDone: true,
+        continueCursor: "",
+        scanned: 1,
+      });
+    };
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
+    const dialog = await screen.findByRole("dialog");
+    const group = within(
+      within(dialog).getByRole("group", { name: "Warehouse" }),
+    );
+    const box = group.getByRole("combobox", { name: "Warehouse" });
+    fireEvent.click(group.getByRole("option", { name: "Thailand warehouse" }));
+    fireEvent.change(box, { target: { value: "New edited text" } });
+    fireEvent.keyDown(box, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(box, { key: "Enter", keyCode: 229 });
+    expect(
+      group.getByRole("option", { name: "Thailand warehouse" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("copies a link with only the allowlisted view keys", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    window.history.replaceState(
+      null,
+      "",
+      "/en/ai-usage?tab=x&session=abc&group=warehouse&feature=AI_SEARCH#private",
+    );
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Copy link to this period, feature and grouping",
+      }),
+    );
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        `${window.location.origin}/en/ai-usage?feature=AI_SEARCH&group=warehouse`,
+      ),
+    );
+    expect(
+      await screen.findByText(
+        "Link copied. It includes the period, feature and grouping only.",
+      ),
+    ).toBeVisible();
+    // The address bar itself is untouched.
+    expect(window.location.hash).toBe("#private");
+  });
+
+  it("shows the link to copy by hand when the clipboard is refused", async () => {
+    const writeText = vi.fn(async () => {
+      throw new Error("denied");
+    });
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    window.history.replaceState(null, "", "/en/ai-usage?period=today");
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Copy link to this period, feature and grouping",
+      }),
+    );
+    expect(
+      await screen.findByText(
+        `Copy is unavailable. Select and copy this link: ${window.location.origin}/en/ai-usage?period=today`,
+      ),
+    ).toBeVisible();
+  });
+
+  it("pages grouped rows with a constant total and labels a capped report", async () => {
+    const users = Array.from({ length: 30 }, (_, n) => ({
+      id: `user-${n}`,
+      name: `Operator ${String(n).padStart(2, "0")}`,
+    }));
+    state.summary = ok({
+      ...report,
+      complete: false,
+      users,
+      breakdown: users.flatMap((user, n) =>
+        ["model-a", "model-b"].map((requestedModel) => ({
+          feature: "JOB_TICKET_SCAN",
+          actorUserId: user.id,
+          requestedModel,
+          environment: "local",
+          metrics: metrics({
+            operationCount: 1,
+            attemptCount: 1,
+            knownCostUsdNano: (n + 1) * 10_000_000,
+          }),
+        })),
+      ),
+    });
+    window.history.replaceState(null, "", "/en/ai-usage?group=user");
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    const foot = () => within(document.querySelector("tfoot")!);
+    expect(screen.getByText("1–25 of 30 groups")).toBeInTheDocument();
+    expect(
+      foot().getByText("Total of rows read · report incomplete"),
+    ).toBeVisible();
+    expect(foot().getByText("60")).toBeInTheDocument();
+    const pager = screen.getByRole("navigation", {
+      name: "Usage breakdown pages",
+    });
+    fireEvent.click(within(pager).getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("26–30 of 30 groups")).toBeInTheDocument();
+    expect(foot().getByText("60")).toBeInTheDocument();
+    // Highest confirmed cost first across pages: the last page ends lowest.
+    const rows = within(document.querySelector("tbody")!).getAllByRole(
+      "rowheader",
+    );
+    expect(rows.at(-1)).toHaveTextContent("Operator 00");
   });
 });

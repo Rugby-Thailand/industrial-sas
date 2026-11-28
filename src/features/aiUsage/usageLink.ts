@@ -1,4 +1,5 @@
 import { FEATURES, type Feature } from "../../../convex/model/aiUsage/usage";
+import { isIsoDate } from "../../../convex/model/hr/calendar";
 import { validateDateRange, type DateRange, type Period } from "./report";
 
 /**
@@ -55,18 +56,30 @@ const pick = <T extends string>(
 
 export function readUsageLink(search: string): UsageLink {
   const query = new URLSearchParams(search);
-  const period = pick(PERIODS, query.get("period"), "month");
-  const feature = pick<"" | Feature>(FEATURES, query.get("feature"), "");
-  const group = pick(GROUPS, query.get("group"), "detail");
-  const sort = pick(SORTS, query.get("sort"), "usd");
-  const from = query.get("from"),
-    to = query.get("to");
+  // A repeated owned key is ambiguous: it is refused, never first-wins.
+  const repeated = new Set(
+    LINK_KEYS.filter((key) => query.getAll(key).length > 1),
+  );
+  const get = (key: (typeof LINK_KEYS)[number]) =>
+    repeated.has(key) ? null : query.get(key);
+  const period = pick(PERIODS, get("period"), "month");
+  const feature = pick<"" | Feature>(FEATURES, get("feature"), "");
+  const group = pick(GROUPS, get("group"), "detail");
+  const sort = pick(SORTS, get("sort"), "usd");
+  const from = get("from"),
+    to = get("to");
   let invalid =
-    period.invalid || feature.invalid || group.invalid || sort.invalid;
+    repeated.size > 0 ||
+    period.invalid ||
+    feature.invalid ||
+    group.invalid ||
+    sort.invalid;
   let resolved: Period = period.value,
     dates: DateRange | null = null;
   if (resolved === "custom") {
-    if (from !== null && to !== null && !validateDateRange(from, to))
+    // Exact YYYY-MM-DD only: padded or otherwise non-canonical text is
+    // refused rather than normalized, so the server reads what was checked.
+    if (isIsoDate(from) && isIsoDate(to) && !validateDateRange(from, to))
       dates = { from, to };
     else {
       invalid = true;
@@ -81,6 +94,20 @@ export function readUsageLink(search: string): UsageLink {
     sort: sort.value,
     invalid,
   };
+}
+
+/**
+ * A shareable link to this view: the current path with only the allowlisted
+ * keys, without other query parameters or the hash.
+ */
+export function usageViewHref(
+  location: Pick<Location, "origin" | "pathname">,
+  view: Omit<UsageLink, "invalid">,
+): string {
+  const query = new URLSearchParams();
+  writeUsageLink(query, view);
+  const search = query.toString();
+  return `${location.origin}${location.pathname}${search ? `?${search}` : ""}`;
 }
 
 /** Writes exactly the allowlist; defaults are omitted to keep links short. */

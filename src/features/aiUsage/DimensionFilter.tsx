@@ -163,12 +163,15 @@ export function DimensionFilter({
   });
   const page = outcome?.ok ? outcome.value : null;
   const ready = page?.status === "ready" ? page : null;
+  // While newer text debounces, no page answers it: earlier pages of the
+  // previous search are withdrawn at once, leaving All and the selection.
+  const answering = args !== "skip";
   const items: readonly Labelled[] = [
     ...new Map(
-      [...earlier.flat(), ...(ready?.items ?? [])].map((option) => [
-        option.id,
-        option,
-      ]),
+      [
+        ...(answering ? earlier.flat() : []),
+        ...(answering ? (ready?.items ?? []) : []),
+      ].map((option) => [option.id, option]),
     ).values(),
   ];
   const label = (option: Labelled) =>
@@ -243,6 +246,8 @@ export function DimensionFilter({
       ?.scrollIntoView?.({ block: "nearest" });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Keys confirming an input method composition (Thai, CJK) are not choices.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     const last = options.length - 1;
     if (event.key === "ArrowDown") scrollTo(Math.min(activeIndex + 1, last));
     else if (event.key === "ArrowUp") scrollTo(Math.max(activeIndex - 1, 0));

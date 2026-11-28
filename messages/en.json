@@ -4129,15 +4129,20 @@
     "clearSearch": "Clear search",
     "optionsLoading": "Loading choices…",
     "groupBy": "Group by",
-    "groupDetail": "User and model",
+    "groupDetail": "All dimensions",
     "sortUsdRule": "Sorted by confirmed US$, highest first. Groups without any cost data are listed last.",
     "sortCallsRule": "Sorted by provider calls, most first.",
     "groupsInvalid": "These groups could not be totaled. Retry the report.",
     "breakdownTotal": "Total",
+    "breakdownTotalPartial": "Total of rows read · report incomplete",
     "breakdownCoverage": "Cost data for {known} of {total} calls",
     "breakdownGroupDetailsFor": "Details for {group}",
     "linkInvalid": "Some report settings in this link were not valid, so This month or the default view is shown.",
-    "linkPrivate": "The page link keeps the period, feature and grouping. User, warehouse, model and environment filters are not included."
+    "linkPrivate": "The page link keeps the period, feature and grouping. User, warehouse, model and environment filters are not included.",
+    "copyViewLink": "Copy link",
+    "copyViewLinkLabel": "Copy link to this period, feature and grouping",
+    "viewLinkCopied": "Link copied. It includes the period, feature and grouping only.",
+    "viewLinkCopyFallback": "Copy is unavailable. Select and copy this link: {href}"
   },
   "CustomerLine": {
     "inboxTitle": "LINE groups",

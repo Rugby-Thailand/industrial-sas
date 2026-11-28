@@ -34,6 +34,7 @@ import {
 import {
   LINK_EVENT,
   readUsageLink,
+  usageViewHref,
   writeUsageLink,
   type UsageLink,
 } from "./usageLink";
@@ -123,7 +124,7 @@ function UsageReport({
 }) {
   const t = useTranslations("AiUsage"),
     locale = useLocale();
-  const { clerkScope } = useAiUsageAccess();
+  const { clerkScope, timezone: accessTimezone } = useAiUsageAccess();
   // Convex queries do not invalidate with time alone. Re-key at half-hour
   // boundaries, including midnight in every supported organization timezone.
   const [refreshKey, setRefreshKey] = useState(() =>
@@ -181,12 +182,19 @@ function UsageReport({
     ...(clerkScope ? { expectedClerkScope: clerkScope } : {}),
   };
   const now = refreshKey * 1800000;
-  const knownTimezone = options?.range.timezone ?? null;
+  // Before any report answers (a fresh Last 7 days link), the organization
+  // timezone authorized by the access query computes the preset dates.
+  const knownTimezone = options?.range.timezone ?? accessTimezone ?? null;
   const weekRange =
     period === "week" ? presetDateRange("week", knownTimezone, now) : null;
-  const criteriaArgs =
-    !hydrated || (period === "week" && !weekRange)
-      ? null
+  // Without any known timezone, Last 7 days first reads This month only to
+  // learn the organization timezone. That answer is never shown, exported
+  // or retained as the week's report.
+  const bootstrapping = hydrated && period === "week" && !weekRange;
+  const criteriaArgs = !hydrated
+    ? null
+    : bootstrapping
+      ? { ...scopedFilter, period: "month" as const }
       : {
           ...scopedFilter,
           ...(period === "custom" && dates
@@ -222,9 +230,10 @@ function UsageReport({
     (query.status === "pending" && retained.answerKey === answerKey
       ? retained.answer
       : undefined);
-  const data =
+  const answered =
     outcome?.ok && !("error" in outcome.value) ? outcome.value : null;
-  if (data && data !== options) setOptions(data);
+  if (answered && answered !== options) setOptions(answered);
+  const data = bootstrapping ? null : answered;
   const loadedEstimate = useEstimate(source);
   useEstimateRefresh(loadedEstimate);
   // A page left open past a source's refresh window shows it as stale; the
@@ -318,6 +327,15 @@ function UsageReport({
               {t(activeExport === "pending" ? "cancelExport" : "exportShort")}
             </Button>
           ) : null
+        }
+        viewLink={() =>
+          usageViewHref(window.location, {
+            period: link.period,
+            dates: link.dates,
+            feature: link.feature,
+            group: link.group,
+            sort: link.sort,
+          })
         }
       />
       {privateFilterActive ? (
