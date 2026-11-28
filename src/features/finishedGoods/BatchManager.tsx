@@ -22,6 +22,7 @@ import {
   Trash2,
   ArrowUpRight,
   LockKeyhole,
+  Ruler,
 } from "lucide-react";
 import {
   Dialog,
@@ -69,8 +70,9 @@ import {
   type PackingRow,
 } from "./packingRows";
 import { PackingDimensionFields } from "./PackingDimensionFields";
+import { BatchMeasurementDefaults } from "./BatchMeasurementDefaults";
 
-type Mode = "view" | "edit";
+type Mode = "view" | "edit" | "measure";
 type EditorState = { dirty: boolean; busy: boolean };
 export function BatchManager({
   warehouseId,
@@ -86,14 +88,23 @@ export function BatchManager({
   onClose: () => void;
 }) {
   const { t } = useFGText();
+  const tMeasure = useTranslations("FinishedGoods.batchMeasure");
   const canManage = useCanManage();
   const router = useRouter();
   const [mode, setMode] = useState(initialMode);
   const [hasEdited, setHasEdited] = useState(initialMode === "edit");
-  const [editorState, setEditorState] = useState<EditorState>({
+  const [repackState, setRepackState] = useState<EditorState>({
     dirty: false,
     busy: false,
   });
+  const [measureState, setMeasureState] = useState<EditorState>({
+    dirty: false,
+    busy: false,
+  });
+  const editorState = {
+    dirty: repackState.dirty || measureState.dirty,
+    busy: repackState.busy || measureState.busy,
+  };
   const [discardOpen, setDiscardOpen] = useState(false);
   const draftScope = useId();
   const completion = useRef<DialogCompletionHandle>(null);
@@ -112,10 +123,16 @@ export function BatchManager({
     workflowScope: `batch-repack:${warehouseId}:${batchId}`,
     dirty: editorState.dirty,
     pending: editorState.busy,
-    discard: () => setEditorState({ dirty: false, busy: false }),
+    discard: () => {
+      setRepackState({ dirty: false, busy: false });
+      setMeasureState({ dirty: false, busy: false });
+    },
   });
   const reportEditorState = useCallback((next: EditorState) => {
-    setEditorState(next);
+    setRepackState(next);
+  }, []);
+  const reportMeasureState = useCallback((next: EditorState) => {
+    setMeasureState(next);
   }, []);
   const requestClose = () => {
     if (editorState.busy || closing.current) return;
@@ -209,6 +226,17 @@ export function BatchManager({
               </span>
             </Button>
           )}
+          {canManage && unitId === undefined && (
+            <Button
+              variant={mode === "measure" ? "active" : "ghost"}
+              disabled={editorState.busy}
+              onClick={() => setMode("measure")}
+              aria-pressed={mode === "measure"}
+            >
+              <Ruler className="size-4" />
+              <span className="text-sm">{tMeasure("tab")}</span>
+            </Button>
+          )}
         </div>
         {!result ? (
           <Loading />
@@ -227,6 +255,17 @@ export function BatchManager({
                 onNavigate={guardNavigation}
               />
             </div>
+            {canManage && unitId === undefined && (
+              <div hidden={mode !== "measure"}>
+                <BatchMeasurementDefaults
+                  key={batchId}
+                  data={result.value}
+                  warehouseId={warehouseId}
+                  onStateChange={reportMeasureState}
+                  onSaved={guard.settle}
+                />
+              </div>
+            )}
             {hasEdited && (
               <div hidden={mode !== "edit"}>
                 <AvailableEditor
