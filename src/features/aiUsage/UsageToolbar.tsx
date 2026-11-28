@@ -606,7 +606,7 @@ export function UsageToolbar({
       {/* Feedback belongs to the link it copied: once the applied view
           changes, an older link is never offered. */}
       {copied && viewLink && copied.href === viewLink() ? (
-        <p role="status" className="text-xs break-all text-muted">
+        <p role="status" className="text-xs wrap-anywhere text-muted">
           {copied.ok
             ? t("viewLinkCopied")
             : t("viewLinkCopyFallback", { href: copied.href })}

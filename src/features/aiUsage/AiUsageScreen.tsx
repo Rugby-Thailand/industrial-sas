@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery_experimental } from "convex/react";
+import { useMutation, useQuery_experimental } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -36,8 +36,14 @@ import {
   readUsageLink,
   usageViewHref,
   writeUsageLink,
-  type UsageLink,
+  writeViewKey,
+  type PublicUsageView,
 } from "./usageLink";
+import { api } from "../../../convex/_generated/api";
+import { clientRef } from "@/lib/convex/clientRef";
+
+export const viewRef = clientRef(api.aiUsage.views.get);
+export const createViewRef = clientRef(api.aiUsage.views.create);
 import {
   failureCodeOf,
   isOrganizationAccessDenial,
@@ -147,18 +153,65 @@ function UsageReport({
   const link = useMemo(() => readUsageLink(snapshot.search), [snapshot]);
   const [privateFilters, setPrivateFilters] =
     useState<Omit<UsageFilters, "feature">>(NO_FILTERS);
+  // A saved view (`?view=` alone) is resolved by the server within this
+  // organization and the reader's report permission. Until it answers no
+  // report is read; if it is unavailable the standard view is shown.
+  const viewQuery = useQuery_experimental({
+    query: viewRef,
+    args:
+      hydrated && link.viewKey
+        ? {
+            viewKey: link.viewKey,
+            ...(clerkScope ? { expectedClerkScope: clerkScope } : {}),
+          }
+        : "skip",
+  });
+  const viewAnswer =
+    viewQuery.status === "success" ? viewQuery.data : undefined;
+  const savedView =
+    link.viewKey && viewAnswer?.ok && viewAnswer.value.ok
+      ? viewAnswer.value.view
+      : null;
+  const viewFailure = !link.viewKey
+    ? null
+    : viewQuery.status === "error" || (viewAnswer && !viewAnswer.ok)
+      ? ("VIEW_UNAVAILABLE" as const)
+      : viewAnswer?.ok && !viewAnswer.value.ok
+        ? viewAnswer.value.code
+        : null;
+  const viewPending = Boolean(link.viewKey) && !savedView && !viewFailure;
   const applied: UsageCriteria = useMemo(
-    () => ({
-      period: link.period,
-      dates: link.dates,
-      filters: { ...NO_FILTERS, ...privateFilters, feature: link.feature },
-    }),
-    [link, privateFilters],
+    () =>
+      savedView
+        ? {
+            period: "custom",
+            dates: { from: savedView.from, to: savedView.to },
+            filters: {
+              feature: savedView.feature ?? "",
+              actorUserId: savedView.actorUserId ?? "",
+              warehouseId: savedView.warehouseId ?? "",
+              requestedModel: savedView.requestedModel ?? "",
+              environment: savedView.environment ?? "",
+            },
+          }
+        : {
+            period: link.period,
+            dates: link.dates,
+            filters: {
+              ...NO_FILTERS,
+              ...privateFilters,
+              feature: link.feature,
+            },
+          },
+    [link, privateFilters, savedView],
   );
   const { period, dates, filters } = applied;
+  const group = savedView?.group ?? link.group,
+    sort = savedView?.sort ?? link.sort;
   // Replacing the entry keeps Back on its earlier destination: the link
-  // records the view, it is not a workflow step.
-  const writeLink = (view: Omit<UsageLink, "invalid">) =>
+  // records the view, it is not a workflow step. Writing the public keys
+  // also leaves a saved view, whose filters then stay in memory.
+  const writeLink = (view: PublicUsageView) =>
     updateBrowserQuery((query) => writeUsageLink(query, view), {
       mode: "replace",
       event: LINK_EVENT,
@@ -191,23 +244,24 @@ function UsageReport({
   // learn the organization timezone. That answer is never shown, exported
   // or retained as the week's report.
   const bootstrapping = hydrated && period === "week" && !weekRange;
-  const criteriaArgs = !hydrated
-    ? null
-    : bootstrapping
-      ? { ...scopedFilter, period: "month" as const }
-      : {
-          ...scopedFilter,
-          ...(period === "custom" && dates
-            ? dates
-            : period === "week" && weekRange
-              ? weekRange
-              : {
-                  period:
-                    period === "today"
-                      ? ("today" as const)
-                      : ("month" as const),
-                }),
-        };
+  const criteriaArgs =
+    !hydrated || viewPending
+      ? null
+      : bootstrapping
+        ? { ...scopedFilter, period: "month" as const }
+        : {
+            ...scopedFilter,
+            ...(period === "custom" && dates
+              ? dates
+              : period === "week" && weekRange
+                ? weekRange
+                : {
+                    period:
+                      period === "today"
+                        ? ("today" as const)
+                        : ("month" as const),
+                  }),
+          };
   const criteria = JSON.stringify(criteriaArgs);
   const query = useQuery_experimental({
     query: summaryRef,
@@ -264,11 +318,64 @@ function UsageReport({
       period: next.period,
       dates: next.dates,
       feature: nextFeature,
-      group: link.group,
-      sort: link.sort,
+      group,
+      sort,
     });
   };
-  const privateFilterActive = Object.values(privateFilters).some(Boolean);
+  const privateFilterActive = Boolean(
+    actorUserId || warehouseId || requestedModel || environment,
+  );
+  // Saving is explicit: only this action stores the private filters.
+  const createView = useMutation(createViewRef);
+  const [saved, setSaved] = useState<
+    | { status: "saving" | "failed"; criteria: string }
+    | { status: "saved"; viewKey: string; href: string; copied: boolean }
+    | null
+  >(null);
+  const viewIdentity = JSON.stringify([criteria, group, sort]);
+  const latestCriteria = useRef(viewIdentity);
+  useEffect(() => {
+    latestCriteria.current = viewIdentity;
+  }, [viewIdentity]);
+  async function saveView() {
+    if (!data || saved?.status === "saving") return;
+    const startedWith = latestCriteria.current;
+    setSaved({ status: "saving", criteria: startedWith });
+    let result;
+    try {
+      result = await createView({
+        ...(clerkScope ? { expectedClerkScope: clerkScope } : {}),
+        from: data.range.from,
+        to: data.range.to,
+        ...filter,
+        group,
+        sort,
+      });
+    } catch {
+      result = null;
+    }
+    // A save that finishes after the view changed must not replace it.
+    if (latestCriteria.current !== startedWith) return setSaved(null);
+    if (!result?.ok || !result.value.ok)
+      return setSaved({ status: "failed", criteria: startedWith });
+    const viewKey = result.value.viewKey;
+    updateBrowserQuery((query) => writeViewKey(query, viewKey), {
+      mode: "replace",
+      event: LINK_EVENT,
+    });
+    const href = `${window.location.origin}${window.location.pathname}?view=${viewKey}`;
+    let copied = true;
+    try {
+      await navigator.clipboard.writeText(href);
+    } catch {
+      copied = false;
+    }
+    setSaved({ status: "saved", viewKey, href, copied });
+  }
+  const savedHere =
+    saved?.status === "saved" && saved.viewKey === link.viewKey ? saved : null;
+  const saveFailed =
+    saved?.status === "failed" && saved.criteria === viewIdentity;
   const exportCsv = () => {
     if (data && estimate)
       void exportJob.run(usageExportScope(data, scopedFilter, estimate));
@@ -290,6 +397,17 @@ function UsageReport({
       className="min-w-0 space-y-5 sm:space-y-8"
     >
       {link.invalid ? <Notice tone="warning" title={t("linkInvalid")} /> : null}
+      {viewFailure ? (
+        <Notice
+          tone="warning"
+          role="alert"
+          title={t(
+            viewFailure === "VIEW_TIMEZONE_CHANGED"
+              ? "viewTimezoneChanged"
+              : "viewUnavailable",
+          )}
+        />
+      ) : null}
       <UsageToolbar
         period={period}
         dates={dates}
@@ -330,16 +448,47 @@ function UsageReport({
         }
         viewLink={() =>
           usageViewHref(window.location, {
-            period: link.period,
-            dates: link.dates,
-            feature: link.feature,
-            group: link.group,
-            sort: link.sort,
+            period,
+            dates,
+            feature,
+            group,
+            sort,
           })
         }
       />
-      {privateFilterActive ? (
-        <p className="-mt-3 text-xs text-muted sm:-mt-6">{t("linkPrivate")}</p>
+      {savedView || privateFilterActive ? (
+        <div className="-mt-3 space-y-1 text-xs text-muted sm:-mt-6">
+          {savedView ? (
+            <p>{t("viewActive", { timezone: savedView.timezone })}</p>
+          ) : (
+            <p className="flex flex-wrap items-center gap-x-2">
+              <span>{t("linkPrivate")}</span>
+              {data ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto min-h-touch px-0 text-xs"
+                  disabled={saved?.status === "saving"}
+                  onClick={() => void saveView()}
+                >
+                  {t(saved?.status === "saving" ? "viewSaving" : "viewSave")}
+                </Button>
+              ) : null}
+            </p>
+          )}
+          {savedHere ? (
+            <p role="status" className="wrap-anywhere">
+              {savedHere.copied
+                ? t("viewSavedCopied")
+                : t("viewSavedFallback", { href: savedHere.href })}
+            </p>
+          ) : saveFailed ? (
+            <p role="alert" className="text-danger">
+              {t("viewSaveFailed")}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       <span role="status" className="sr-only">
         {activeExport === "pending" ? t("exporting") : ""}
@@ -445,16 +594,18 @@ function UsageReport({
             criteria={criteria}
             featureLabel={label}
             format={format}
-            group={link.group}
-            sort={link.sort}
-            onViewChange={(view) =>
-              writeLink({
-                period: link.period,
-                dates: link.dates,
-                feature: link.feature,
-                ...view,
-              })
-            }
+            group={group}
+            sort={sort}
+            onViewChange={(view) => {
+              // Leaving a saved view keeps its filters in memory.
+              setPrivateFilters({
+                actorUserId,
+                warehouseId,
+                requestedModel,
+                environment,
+              });
+              writeLink({ period, dates, feature, ...view });
+            }}
           />
           <RecentActivity
             args={{ ...scopedFilter, from: data.range.from, to: data.range.to }}
