@@ -1,9 +1,36 @@
 "use client";
 import { updateHistoryMetadata } from "@/lib/browser/history";
+import { preferences } from "@/lib/browser/storage";
 
 import { useEffect, useState } from "react";
 
 export type PageSize = 20 | 50 | 100;
+const PAGE_SIZES: readonly PageSize[] = [20, 50, 100];
+const DEFAULT_PAGE_SIZE: PageSize = 20;
+
+/**
+ * A remembered page size is a per-list, per-viewport-class convenience: a
+ * phone and a wide screen keep their own choice. Only a supported size is
+ * honored, so a stale or foreign value falls back to the default.
+ */
+function sizePreferenceKey(list: string) {
+  const wide =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(min-width: 768px)").matches;
+  return `yongkit.pageSize.v1:${list}:${wide ? "wide" : "compact"}`;
+}
+function rememberedSize(list: string | undefined): PageSize {
+  if (list === undefined || typeof window === "undefined")
+    return DEFAULT_PAGE_SIZE;
+  return preferences.read(
+    sizePreferenceKey(list),
+    (value) =>
+      PAGE_SIZES.includes(value as PageSize)
+        ? (value as PageSize)
+        : DEFAULT_PAGE_SIZE,
+    DEFAULT_PAGE_SIZE,
+  );
+}
 type Position = {
   criteria: string;
   size: PageSize;
@@ -61,11 +88,11 @@ function historyPosition(scope: string) {
         .reverse()
         .find((entry) => entry.scope === scope)?.value;
 }
-function remembered(scope: string, criteria: string) {
+function remembered(scope: string, criteria: string, size: PageSize) {
   const saved = historyPosition(scope) ?? positions.get(scope);
   return validPosition(saved) && saved.criteria === criteria
     ? saved
-    : initial(criteria);
+    : initial(criteria, size);
 }
 function savePosition(scope: string, next: Position) {
   positions.delete(scope);
@@ -86,14 +113,21 @@ function savePosition(scope: string, next: Position) {
 export function useCursorPagination({
   scope,
   criteria,
+  rememberSizeAs,
 }: {
   scope: string;
   criteria: unknown;
+  /**
+   * Opt-in: a stable list identity including the member's scope (never a
+   * record ID). The chosen size is kept for this list on this viewport class;
+   * cursors are never stored there.
+   */
+  rememberSizeAs?: string;
 }) {
   const fingerprint = JSON.stringify(criteria);
   const [stored, setStored] = useState(() => ({
     scope,
-    value: remembered(scope, fingerprint),
+    value: remembered(scope, fingerprint, rememberedSize(rememberSizeAs)),
   }));
   let value = stored.value;
   if (stored.scope !== scope || value.criteria !== fingerprint) {
@@ -101,7 +135,12 @@ export function useCursorPagination({
     value =
       history?.criteria === fingerprint
         ? history
-        : initial(fingerprint, stored.scope === scope ? value.size : 20);
+        : initial(
+            fingerprint,
+            stored.scope === scope
+              ? value.size
+              : rememberedSize(rememberSizeAs),
+          );
     setStored({ scope, value });
   }
   useEffect(() => {
@@ -110,11 +149,14 @@ export function useCursorPagination({
       // The URL owner may publish restored criteria after this listener. Leave
       // that entry intact until render can adopt its matching position.
       if (history && history.criteria !== fingerprint) return;
-      setStored({ scope, value: remembered(scope, fingerprint) });
+      setStored({
+        scope,
+        value: remembered(scope, fingerprint, rememberedSize(rememberSizeAs)),
+      });
     };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [scope, fingerprint]);
+  }, [scope, fingerprint, rememberSizeAs]);
   // Replace copied criteria for this scope, even for an unpaged filter choice,
   // without adding untouched pagers mounted by an editor to its history entry.
   useEffect(() => {
@@ -147,7 +189,11 @@ export function useCursorPagination({
       });
     },
     reset: () => save(initial(fingerprint, value.size)),
-    setPageSize: (size: PageSize) => save(initial(fingerprint, size)),
+    setPageSize: (size: PageSize) => {
+      if (rememberSizeAs !== undefined)
+        preferences.write(sizePreferenceKey(rememberSizeAs), size);
+      save(initial(fingerprint, size));
+    },
   };
 }
 
