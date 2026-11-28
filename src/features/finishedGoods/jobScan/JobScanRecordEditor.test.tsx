@@ -316,3 +316,85 @@ it("keeps normal new correction writes blocked on a newer revision after a known
   expect(screen.queryByRole("button", { name: "Retry correction" })).toBeNull();
   expect(mocks.save).toHaveBeenCalledOnce();
 });
+
+function rerenderWith(
+  view: ReturnType<typeof show>,
+  current: Record<string, unknown>,
+) {
+  mocks.history = { complete: true, items: [], current };
+  view.rerender(
+    <NavigationGuardProvider>
+      <JobScanRecordEditor
+        record={record}
+        warehouseId="warehouse-a"
+        onClose={mocks.close}
+      />
+    </NavigationGuardProvider>,
+  );
+}
+
+it("merges untouched fields from a newer version, asks only about collisions and saves with the latest version", async () => {
+  const view = show();
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Quantity" }), {
+    target: { value: "120" },
+  });
+  // Another session changed the same quantity and an untouched barcode.
+  rerenderWith(view, {
+    ...record,
+    version: 4,
+    quantity: 108,
+    productBarcodeText: "SERVER-SKU",
+  });
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(
+    "1 field merged automatically. Choose a value for 1 field you both changed.",
+  );
+  const saveMerged = screen.getByRole("button", { name: "Save merged" });
+  expect(saveMerged).toBeDisabled();
+  fireEvent.click(screen.getByRole("radio", { name: "Keep yours: 120" }));
+  // A further concurrent write re-asks instead of reusing the old choice.
+  rerenderWith(view, {
+    ...record,
+    version: 5,
+    quantity: 110,
+    productBarcodeText: "SERVER-SKU",
+  });
+  expect(
+    screen.getByRole("radio", { name: "Keep saved: 110" }),
+  ).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Save merged" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("radio", { name: "Keep yours: 120" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save merged" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+    expectedVersion: 5,
+    fields: {
+      factoryOrder: "FO12345",
+      productBarcodeText: "SERVER-SKU",
+      quantity: 120,
+    },
+  });
+  await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
+});
+
+it("saves a non-overlapping correction after a newer version without any choice", async () => {
+  const view = show();
+  fireEvent.change(screen.getByRole("textbox", { name: "Job No." }), {
+    target: { value: "FO99999" },
+  });
+  rerenderWith(view, {
+    ...record,
+    version: 4,
+    productBarcodeText: "SERVER-SKU",
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Your changes do not overlap. 1 saved field was merged automatically.",
+  );
+  expect(screen.queryByRole("radio")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save merged" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+    expectedVersion: 4,
+    fields: { factoryOrder: "FO99999", productBarcodeText: "SERVER-SKU" },
+  });
+});
