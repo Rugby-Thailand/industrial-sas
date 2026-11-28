@@ -26,7 +26,7 @@ export type DuplicateLookup =
  */
 export function useDuplicateCheck(enabled: boolean, name: string) {
   const convex = useConvex();
-  const settledName = useDebouncedSearch(name, 400);
+  const settledName = useDebouncedSearch(name);
   const currentName = name.trim();
   // The live hint answers with an Error instead of throwing: a failed hint
   // must not take the form, and its draft, down with it.

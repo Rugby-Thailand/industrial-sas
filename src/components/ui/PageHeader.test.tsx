@@ -61,6 +61,26 @@ describe("PageHeader", () => {
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
+  it("keeps record metadata next to the title and out of its accessible name", () => {
+    const { container } = renderWithIntl(
+      <PageHeader
+        title="กล่องสยาม"
+        meta={
+          <>
+            <span>C-042</span>
+            <span>ใช้งานอยู่</span>
+          </>
+        }
+      />,
+    );
+    const header = within(container.querySelector("header")!);
+    expect(header.getAllByRole("heading")).toEqual([
+      header.getByRole("heading", { level: 1, name: "กล่องสยาม" }),
+    ]);
+    expect(header.getByText("C-042")).toBeVisible();
+    expect(header.getByText("ใช้งานอยู่")).toBeVisible();
+  });
+
   it("renders no toggle when there is no description", () => {
     renderWithIntl(<PageHeader title="งานคลัง" />);
 

@@ -74,19 +74,25 @@ it.each([
 ] as const)(
   "keeps the %s task through public articles and the header sign-in link",
   async (locale, returnTo, configured) => {
+    navigation.locale = locale;
     vi.stubEnv(
       "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
       `pk_test_${btoa("clerk.example.com$")}`,
     );
     vi.stubEnv("CLERK_SECRET_KEY", configured ? "sk_test_configured" : "");
     const view = render(await SignInScreen(request(locale, returnTo)));
-    const signInLinks = internalLinks(view.container);
+    const signInLinks = internalLinks(view.getByRole("navigation"));
     expect(signInLinks.map((link) => link.pathname)).toEqual([
       "/about",
       "/privacy",
       "/terms",
     ]);
-    navigation.locale = locale;
+    if (!configured) {
+      expect(view.getByRole("link", { name: "retry" })).toHaveAttribute(
+        "href",
+        `/${locale}/sign-in?returnTo=${encodeURIComponent(returnTo)}`,
+      );
+    }
     let next: string = returnTo;
     for (const link of signInLinks) {
       expect(new URL(link.href).searchParams.getAll("returnTo")).toEqual([
