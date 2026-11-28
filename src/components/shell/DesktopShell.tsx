@@ -43,7 +43,10 @@ import {
   HeaderSearchTrigger,
   SidebarSearchTriggers,
 } from "@/components/shell/search/SearchTriggers";
-import { SidebarNavigation } from "@/components/shell/SidebarNavigation";
+import {
+  SidebarNavigation,
+  SidebarPinFeedback,
+} from "@/components/shell/SidebarNavigation";
 import { useDrawerSearchHandoff } from "@/components/shell/useDrawerSearchHandoff";
 import { useOrganizationName } from "@/components/shell/useOrganizationName";
 import {
@@ -362,6 +365,10 @@ function AppSidebar({
           </p>
           <NavigationDisclosure />
         </div>
+        <SidebarPinFeedback
+          collapsed={collapsed}
+          onNavigate={isMobile ? navigateFromDrawer : undefined}
+        />
         {storageContext ? <WorkspaceContextBar collapsed={collapsed} /> : null}
         <SidebarSearchTriggers
           collapsed={collapsed}

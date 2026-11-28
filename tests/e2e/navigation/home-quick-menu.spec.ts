@@ -447,16 +447,13 @@ test("unpins a permitted destination from its menu row by keyboard, keeps focus,
   await page.keyboard.press("Enter");
   await expect(pin).toHaveAttribute("aria-pressed", "false");
   await expect(pin).toBeFocused();
-  await expect(
-    navigation.getByText(
-      english.Navigation.unpinnedFromHome.replace(
-        "{label}",
-        english.Navigation.hrRequests,
-      ),
-      { exact: true },
+  await expect(page.getByTestId("pin-undo")).toContainText(
+    english.Navigation.unpinnedFromHome.replace(
+      "{label}",
+      english.Navigation.hrRequests,
     ),
-  ).toBeAttached();
-  await expect(navigation.getByTestId("sidebar-pin-notice")).toHaveCount(0);
+  );
+  await expect(page.getByTestId("sidebar-pin-notice")).toHaveCount(0);
   // The phone drawer is a history entry of its own: Back closes it on Home.
   const drawer = page.getByRole("dialog", {
     name: english.Navigation.primary,
@@ -494,7 +491,7 @@ test("an unconfirmed menu pin hands off to Home's receipt check through the menu
       exact: true,
     })
     .click();
-  const notice = navigation.getByTestId("sidebar-pin-notice");
+  const notice = page.getByTestId("sidebar-pin-notice");
   await expect(notice).toContainText(english.Navigation.pinRecovery);
   // No second command while the first is unresolved.
   let sends = 0;
@@ -553,7 +550,7 @@ test("a menu pin change offers a timed Undo, and Back during a pending undo keep
       exact: true,
     })
     .click();
-  const inline = navigation.getByTestId("pin-undo");
+  const inline = page.getByTestId("pin-undo");
   await expect(inline).toContainText(
     english.Navigation.unpinnedFromHome.replace(
       "{label}",
@@ -612,13 +609,21 @@ test("Home pin feedback leaves the customer form save reachable at 320px and 200
   await page.addStyleTag({ content: "html { font-size: 200% !important }" });
   await openMenuIfDrawer(page);
   const navigation = primaryNavigation(page);
-  await navigation
-    .getByRole("button", {
-      name: pinLabel(english.Navigation.hrRequests),
-      exact: true,
-    })
-    .click();
-  await expect(navigation.getByTestId("pin-undo")).toBeVisible();
+  const pin = navigation.getByRole("button", {
+    name: pinLabel(english.Navigation.hrRequests),
+    exact: true,
+  });
+  await pin.scrollIntoViewIfNeeded();
+  const menuContent = navigation.locator('[data-slot="sidebar-content"]');
+  await expect
+    .poll(() => menuContent.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  await pin.click();
+  const inlineUndo = page.getByTestId("pin-undo").getByRole("button", {
+    name: english.Navigation.undo,
+    exact: true,
+  });
+  await expect(inlineUndo).toBeInViewport({ ratio: 1 });
 
   await page.goBack();
   await expect(page).toHaveURL(customerForm);

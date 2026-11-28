@@ -265,7 +265,7 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
             );
             return;
           }
-          setUndoState(null);
+          if (stored.status === "command" || stale) setUndoState(null);
           if (stored.status === "command") report({ kind: "recovery" });
           else report({ kind: stale ? "changed" : "failed", key });
         },

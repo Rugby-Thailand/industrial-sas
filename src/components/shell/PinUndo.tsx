@@ -26,21 +26,34 @@ export function PinUndo({
   const messageId = useId();
   const actionButton = useRef<HTMLButtonElement>(null);
   const undo = pins.undo;
-  if (undo === null) return null;
-  const label = t(staticDestination(undo.key).labelKey);
-  const message = {
-    ready: t(undo.kind === "pinned" ? "pinnedToHome" : "unpinnedFromHome", {
-      label,
-    }),
-    pending: t("undoing"),
-    unconfirmed: t("undoUnconfirmed"),
-    changed: t("undoChanged"),
-    failed: t("undoFailed"),
-    limit: t("undoLimit"),
-  }[undo.phase];
+  const message = undo
+    ? {
+        ready: t(undo.kind === "pinned" ? "pinnedToHome" : "unpinnedFromHome", {
+          label: t(staticDestination(undo.key).labelKey),
+        }),
+        pending: t("undoing"),
+        unconfirmed: t("undoUnconfirmed"),
+        changed: t("undoChanged"),
+        failed: t("undoFailed"),
+        limit: t("undoLimit"),
+      }[undo.phase]
+    : "";
+  const announcement = (
+    <p
+      role="status"
+      aria-atomic="true"
+      className="sr-only"
+      data-testid="pin-undo-announcement"
+    >
+      {message}
+    </p>
+  );
+  if (undo === null) return <>{announcement}</>;
   const dismiss = () => {
     if (document.activeElement === actionButton.current) {
-      const nav = actionButton.current?.closest("nav");
+      const nav = actionButton.current
+        ?.closest('[data-slot="sidebar"]')
+        ?.querySelector<HTMLElement>("nav");
       const previousPin = nav?.querySelector<HTMLButtonElement>(
         `[data-home-pin="${undo.key}"]`,
       );
@@ -55,33 +68,35 @@ export function PinUndo({
         ? [t("retryUndo"), pins.retryUndo]
         : [t("dismiss"), dismiss];
   return (
-    <div
-      data-pin-undo=""
-      data-phase={undo.phase}
-      data-testid={variant === "bar" ? "pin-undo-bar" : "pin-undo"}
-      className={cn(
-        "flex items-center gap-2 text-sm",
-        variant === "inline" ? "-mt-1 px-3 text-xs" : "py-0.5",
-      )}
-    >
-      <p
-        id={messageId}
-        role="status"
-        className="min-w-0 flex-1 leading-5 [overflow-wrap:anywhere]"
+    <>
+      {announcement}
+      <div
+        data-pin-undo=""
+        data-phase={undo.phase}
+        data-testid={variant === "bar" ? "pin-undo-bar" : "pin-undo"}
+        className={cn(
+          "flex items-center gap-2 text-sm",
+          variant === "inline" ? "text-xs" : "py-0.5",
+        )}
       >
-        {message}
-      </p>
-      <button
-        ref={actionButton}
-        type="button"
-        aria-describedby={messageId}
-        aria-disabled={undo.phase === "pending" ? true : undefined}
-        onClick={action}
-        className="inline-flex min-h-touch shrink-0 items-center rounded-md px-2 font-semibold text-link focus-ring hover:bg-raised aria-disabled:cursor-default aria-disabled:text-muted pointer-fine:min-h-8"
-      >
-        {actionLabel}
-      </button>
-    </div>
+        <p
+          id={messageId}
+          className="min-w-0 flex-1 leading-5 [overflow-wrap:anywhere]"
+        >
+          {message}
+        </p>
+        <button
+          ref={actionButton}
+          type="button"
+          aria-describedby={messageId}
+          aria-disabled={pins.pending !== null ? true : undefined}
+          onClick={pins.pending === null ? action : undefined}
+          className="inline-flex min-h-touch shrink-0 items-center rounded-md px-2 font-semibold text-link focus-ring hover:bg-raised aria-disabled:cursor-default aria-disabled:text-muted pointer-fine:min-h-8"
+        >
+          {actionLabel}
+        </button>
+      </div>
+    </>
   );
 }
 

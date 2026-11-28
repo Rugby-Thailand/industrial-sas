@@ -130,7 +130,6 @@ export function SidebarNavigation({
             />
           </SidebarMenu>
         )}
-        {pins ? <PinNotice pins={pins} onNavigate={onNavigate} /> : null}
         {navigationLoading ? (
           <p
             key={waiting ? "waiting" : "loading"}
@@ -353,17 +352,20 @@ function NavigationLeaf({
  * The outcome of a direct pin: the committed change with its timed Undo, or
  * a failure or an unresolved earlier save with its next step.
  */
-function PinNotice({
-  pins,
+export function SidebarPinFeedback({
+  collapsed,
   onNavigate,
 }: {
-  readonly pins: QuickMenuPinning;
-  readonly onNavigate: RowProps["onNavigate"];
+  readonly collapsed: boolean;
+  readonly onNavigate?: RowProps["onNavigate"];
 }) {
   const t = useTranslations("Navigation");
-  const { notice, pending } = pins;
-  // The open menu shows the change and its Undo where the person acted.
+  const pinning = useQuickMenuPins();
+  const pins = collapsed ? null : pinning;
+  // Keep the countdown action visible even when the destination list scrolls.
   useUndoHost(pins);
+  if (!pins) return null;
+  const { notice, pending } = pins;
   const label = (key: Parameters<QuickMenuPinning["toggle"]>[0]) =>
     t(staticDestination(key).labelKey);
   // A committed change is announced by its Undo status below.

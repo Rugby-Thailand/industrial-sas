@@ -71,7 +71,7 @@ vi.mock("@/components/shell/useVisibleNavigation", () => ({
   }),
 }));
 
-import { SidebarNavigation } from "./SidebarNavigation";
+import { SidebarNavigation, SidebarPinFeedback } from "./SidebarNavigation";
 import { PinUndoBar } from "./PinUndo";
 import {
   PIN_UNDO_WINDOW_MS,
@@ -113,7 +113,13 @@ function Shell({
       <QuickMenuPinningProvider enabled>
         <SidebarProvider>
           {menu ? (
-            <SidebarNavigation id="primary-navigation" collapsed={collapsed} />
+            <div data-slot="sidebar">
+              <SidebarPinFeedback collapsed={collapsed} />
+              <SidebarNavigation
+                id="primary-navigation"
+                collapsed={collapsed}
+              />
+            </div>
           ) : null}
           <PinUndoBar />
         </SidebarProvider>
@@ -236,9 +242,9 @@ describe("direct Home pinning from the menu", () => {
       }),
     );
     expect(readQuickMenuCommand(clerkScope, actorUserId)).toBeNull();
-    expect(
-      await screen.findByText("Pinned Customers to Home."),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId("pin-undo")).toHaveTextContent(
+      "Pinned Customers to Home.",
+    );
     expect(screen.queryByTestId("sidebar-pin-notice")).not.toBeInTheDocument();
   });
 
@@ -266,9 +272,9 @@ describe("direct Home pinning from the menu", () => {
     expect(state.mutation.mock.calls[0]![0].pinnedKeys).toEqual([
       "planner.customers",
     ]);
-    expect(
-      await screen.findByText("Removed Finished goods from Home."),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId("pin-undo")).toHaveTextContent(
+      "Removed Finished goods from Home.",
+    );
   });
 
   it("leaves an unconfirmed direct pin for Home's receipt check", async () => {
@@ -357,8 +363,8 @@ describe("timed Undo for a direct pin change", () => {
     serve();
     renderMenu();
     fireEvent.click(pinButton("Customers"));
-    const undo = await screen.findByTestId("pin-undo");
-    expect(within(undo).getByRole("status")).toHaveTextContent(
+    await screen.findByTestId("pin-undo");
+    expect(screen.getByTestId("pin-undo-announcement")).toHaveTextContent(
       "Pinned Customers to Home.",
     );
     const button = undoButton();
@@ -395,6 +401,34 @@ describe("timed Undo for a direct pin change", () => {
       ),
     );
     expect(state.mutation).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps the last committed Undo when a subsequent pin change is refused", async () => {
+    serve();
+    renderMenu();
+    const announcement = screen.getByTestId("pin-undo-announcement");
+    fireEvent.click(pinButton("Customers"));
+    await screen.findByTestId("pin-undo");
+    expect(announcement).toHaveTextContent("Pinned Customers to Home.");
+
+    state.mutation.mockResolvedValueOnce({
+      ok: true,
+      requestId: "save",
+      value: { ok: false, code: "PIN_NOT_AVAILABLE" },
+    });
+    fireEvent.click(pinButton("Finished goods"));
+    expect(undoButton()).toHaveAttribute("aria-disabled", "true");
+    await screen.findByTestId("sidebar-pin-notice");
+    expect(undoButton()).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByTestId("pin-undo-announcement")).toBe(announcement);
+
+    fireEvent.click(undoButton());
+    await waitFor(() =>
+      expect(screen.getByTestId("pin-undo")).toHaveTextContent(
+        "Removed Customers from Home.",
+      ),
+    );
+    expect(sentAt(2).pinnedKeys).toEqual(["planner.finishedGoods"]);
   });
 
   it("refuses Undo after an intervening edit and never overwrites it", async () => {
