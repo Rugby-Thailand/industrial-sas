@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   warehouseId: "warehouse-a",
   extraWarehouses: [] as { id: string; code: string; name: string }[],
   selectWarehouse: vi.fn(),
+  replace: vi.fn(),
   paginated: false,
   denied: false,
   records: [
@@ -222,7 +223,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
     <a {...props}>{children}</a>
   ),
-  useRouter: () => ({ back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ back: vi.fn(), replace: mocks.replace }),
 }));
 
 beforeEach(() => {
@@ -2871,16 +2872,46 @@ it("keeps a linked warehouse with the ledger state, through criteria changes and
       ),
     ).toEqual([]);
     expect(mocks.selectWarehouse).not.toHaveBeenCalled();
-    // Back leaves the ledger for the exact linked origin.
+    // Clearing search creates a query history entry within the ledger.
     act(() => window.history.back());
     await waitFor(() =>
-      expect(window.location.pathname + window.location.search).toMatch(
-        /warehouseId=warehouse-b/,
+      expect(mocks.listCalls.at(-1)).toMatchObject({
+        warehouseId: "warehouse-b",
+        search: "FO00",
+      }),
+    );
+    // The next Back leaves for the exact linked origin.
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe(
+        "/en/finished-goods/scan?warehouseId=warehouse-b",
       ),
     );
   } finally {
     stop();
   }
+});
+
+it("header Back from a direct ledger link keeps the linked scanner warehouse", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/finished-goods/scan/records?warehouseId=warehouse-b",
+  );
+  mocks.extraWarehouses = [
+    { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+  ];
+  mocks.replace.mockClear();
+  renderWithIntl(<JobScanRecordsScreen requestedWarehouseId="warehouse-b" />, {
+    locale: "en",
+    workspace: false,
+  });
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(mocks.replace).toHaveBeenCalledWith(
+    "/finished-goods/scan?warehouseId=warehouse-b",
+  );
+  expect(mocks.selectWarehouse).not.toHaveBeenCalled();
 });
 
 it("refuses linked job scan records for a warehouse the member cannot open", () => {

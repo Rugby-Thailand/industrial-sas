@@ -35,7 +35,7 @@ import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
-import { jobScanRecordsPath } from "@/lib/navigation";
+import { jobScanPath, jobScanRecordsPath } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { cn } from "@/lib/utils";
 import {
@@ -98,7 +98,7 @@ export function JobScanRecordsScreen({
   return (
     <PageContainer size="wide" actionInset="responsive">
       <Heading
-        backFallbackHref="/finished-goods/scan"
+        backFallbackHref={jobScanPath(requestedWarehouseId)}
         title={t("records")}
         helpText={t("recordsSubtitle")}
         description={t("locationNotStock")}

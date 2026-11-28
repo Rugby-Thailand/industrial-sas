@@ -44,6 +44,7 @@
     "storageFloorPath",
     "customerPath",
     "customerEditPath",
+    "jobScanPath",
     "customerJobScanPath",
     "hrDayPath",
     "hrPeriodPath",
@@ -708,12 +709,16 @@
       "targets": [
         "src/features/finishedGoods/jobScan/JobScanRecords#JobScanRecordsScreen"
       ],
-      "expectation": "Assignment Back restores retained records before page departure; direct records links use the job scanning parent, and actual origins retain locale/query/hash.",
+      "expectation": "Assignment Back restores retained records before page departure. A direct ledger link uses the job scanner in the linked warehouse. Actual origins retain locale/query/hash.",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
         "src/features/finishedGoods/HubLoadingHeader.test.tsx"
       ],
       "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "header Back from a direct ledger link keeps the linked scanner warehouse"
+        },
         {
           "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
           "name": "keeps linked job scan records in their warehouse, URL and Back/Forward when the shared selection changes"
