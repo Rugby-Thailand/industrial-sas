@@ -1,9 +1,10 @@
 import { trackDocumentReads } from "../fixtures/document-reads";
-import type { GenericMutationCtx } from "convex/server";
-import { describe, expect, it } from "vitest";
+import { makeFunctionReference, type GenericMutationCtx } from "convex/server";
+import { describe, expect, it, vi } from "vitest";
 import * as batches from "../../convex/finishedGoods/batches";
 import * as management from "../../convex/finishedGoods/batchManagement";
 import * as scanning from "../../convex/finishedGoods/scanning";
+import * as workflow from "../../convex/finishedGoods/workflow";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import {
@@ -54,7 +55,10 @@ const row = {
   dimensionsChecked: true,
 };
 async function setup(roleA: "ORG_ADMIN" | "SUPERVISOR" = "ORG_ADMIN") {
-  const world = await createConvexTenantWorld();
+  // Registered functions let tests also call through the public validators.
+  const world = await createConvexTenantWorld({
+    "../convex/finishedGoods/batchManagement.ts": async () => management,
+  });
   await seedConvexAuthorization(world, { roleA });
   const warehouseId = world.warehouses.alphaA;
   // Set up the product directly so authorization tests also exercise readers.
@@ -1193,4 +1197,229 @@ describe("batch same-size measurement default (UX-148)", () => {
       value: { written: false, error: { field: "expectedUnitVersions" } },
     });
   });
+});
+
+it("replays a recorded override refusal after a real reserve and cancel in the same millisecond", async () => {
+  const { world, request, original } = await partialWorld();
+  const unit = original[1]!;
+  const { zoneId } = await storageFixture(world);
+  const now = vi.spyOn(Date, "now").mockReturnValue(unit.updatedAt);
+  try {
+    const scoped = { warehouseId: request.warehouseId, palletId: unit._id };
+    const reservation = await call(world, workflow.reserve, {
+      ...scoped,
+      requestId: "audit-reserve",
+      zoneId,
+      xMm: 0,
+      yMm: 0,
+      rotation: 0,
+      expectedMeasurementUpdatedAt: unit.updatedAt,
+    });
+    expect(reservation).toMatchObject({ ok: true, value: { written: true } });
+    const override = {
+      warehouseId: scoped.warehouseId,
+      batchId: request.batchId,
+      unitId: unit._id,
+      requestId: "audit-old-override",
+      expectedRevision: 1,
+      expectedUnitVersion: unit.updatedAt,
+      lengthMm: 1300,
+      widthMm: 1000,
+      heightMm: 900,
+      dimensionsChecked: true,
+      contractVersion: 1,
+    };
+    expect(
+      await call(world, management.overrideUnitMeasurement, override),
+    ).toMatchObject({
+      value: { written: false, error: { code: "BATCH_NOT_EDITABLE" } },
+    });
+    expect(
+      await call(world, workflow.cancelReservation, {
+        ...scoped,
+        requestId: "audit-cancel",
+      }),
+    ).toMatchObject({ ok: true, value: { written: true } });
+    const before = await pallets(world);
+    expect(
+      await call(world, management.overrideUnitMeasurement, override),
+    ).toMatchObject({
+      value: {
+        written: false,
+        error: {
+          code: "BATCH_NOT_EDITABLE",
+          field: "unitId",
+          reason: "RESERVED",
+        },
+      },
+    });
+    expect(await pallets(world)).toEqual(before);
+    // A new request for the same reviewed state is evaluated afresh.
+    expect(
+      await call(world, management.overrideUnitMeasurement, {
+        ...override,
+        requestId: "audit-new-override",
+      }),
+    ).toMatchObject({ value: { written: true } });
+  } finally {
+    now.mockRestore();
+  }
+});
+
+it("replays a recorded all-skipped refusal after a real cancel releases a legacy unmeasured unit in the same millisecond", async () => {
+  const { world, request, original } = await partialWorld();
+  const unit = original[1]!;
+  const { zoneId } = await storageFixture(world);
+  const now = vi.spyOn(Date, "now").mockReturnValue(unit.updatedAt);
+  try {
+    const scoped = { warehouseId: request.warehouseId, palletId: unit._id };
+    expect(
+      await call(world, workflow.reserve, {
+        ...scoped,
+        requestId: "audit-reserve-legacy",
+        zoneId,
+        xMm: 0,
+        yMm: 0,
+        rotation: 0,
+        expectedMeasurementUpdatedAt: unit.updatedAt,
+      }),
+    ).toMatchObject({ ok: true, value: { written: true } });
+    // Simulate a legacy held unit with incomplete saved dimensions.
+    await world.t.run((ctx) => ctx.db.patch(unit._id, { heightMm: undefined }));
+    const command = {
+      warehouseId: scoped.warehouseId,
+      batchId: request.batchId,
+      unitIds: [unit._id],
+      expectedUnitVersions: [{ unitId: unit._id, updatedAt: unit.updatedAt }],
+      requestId: "audit-old-default",
+      expectedRevision: 1,
+      lengthMm: 1300,
+      widthMm: 1000,
+      heightMm: 900,
+      dimensionsChecked: true,
+    };
+    expect(
+      await call(world, management.applyMeasurementDefault, command),
+    ).toMatchObject({
+      value: {
+        written: false,
+        error: {
+          code: "NO_ELIGIBLE_UNITS",
+          reason: JSON.stringify([{ unitId: unit._id, reason: "RESERVED" }]),
+        },
+      },
+    });
+    expect(
+      await call(world, workflow.cancelReservation, {
+        ...scoped,
+        requestId: "audit-cancel-legacy",
+      }),
+    ).toMatchObject({ ok: true, value: { written: true } });
+    const before = await pallets(world);
+    expect(
+      await call(world, management.applyMeasurementDefault, command),
+    ).toMatchObject({
+      value: {
+        written: false,
+        error: {
+          code: "NO_ELIGIBLE_UNITS",
+          reason: JSON.stringify([{ unitId: unit._id, reason: "RESERVED" }]),
+        },
+      },
+    });
+    expect(await pallets(world)).toEqual(before);
+    const batch = await world.t.run((ctx) => ctx.db.get(request.batchId));
+    expect(batch!.revision).toBe(1);
+  } finally {
+    now.mockRestore();
+  }
+});
+
+it("keeps the unversioned registered default compatible for older clients and rejects unknown arguments", async () => {
+  const { world, request, original } = await partialWorld();
+  const unit = original[1]!;
+  await world.t.run((ctx) => ctx.db.patch(unit._id, { heightMm: undefined }));
+  const ref = makeFunctionReference<"mutation">(
+    "finishedGoods/batchManagement:applyMeasurementDefault",
+  );
+  const auth = world.t.withIdentity({
+    subject: "user_fixture_a",
+    org_id: "org_fixture_a",
+  });
+  const args = {
+    warehouseId: request.warehouseId,
+    batchId: request.batchId,
+    unitIds: [unit._id],
+    requestId: "audit-unversioned",
+    expectedRevision: 1,
+    lengthMm: 1300,
+    widthMm: 1000,
+    heightMm: 900,
+    dimensionsChecked: true,
+  };
+  await expect(
+    auth.mutation(ref, { ...args, removedArgumentFromUnknownVersion: false }),
+  ).rejects.toThrow(/Unexpected field/);
+  await expect(auth.mutation(ref, args)).resolves.toMatchObject({
+    value: { written: true, applied: [unit._id] },
+  });
+  await expect(auth.mutation(ref, args)).resolves.toMatchObject({
+    value: { written: true, replayed: true, applied: [unit._id] },
+  });
+});
+
+it("keeps a recorded refusal bound to its exact arguments and caller scope", async () => {
+  const { world, request, original } = await partialWorld();
+  const unit = original[1]!;
+  const refused = {
+    warehouseId: request.warehouseId,
+    batchId: request.batchId,
+    unitId: unit._id,
+    requestId: "scoped-refusal",
+    expectedRevision: 0,
+    expectedUnitVersion: unit.updatedAt,
+    lengthMm: 1300,
+    widthMm: 1000,
+    heightMm: 900,
+    dimensionsChecked: true,
+    contractVersion: 1 as const,
+  };
+  expect(
+    await call(world, management.overrideUnitMeasurement, refused),
+  ).toMatchObject({
+    value: { written: false, error: { code: "STALE_REVISION" } },
+  });
+  // Changed arguments under the same request ID are a conflict, not a replay.
+  expect(
+    await call(world, management.overrideUnitMeasurement, {
+      ...refused,
+      expectedRevision: 1,
+    }),
+  ).toMatchObject({ ok: true, value: { written: false } });
+  expect(
+    (
+      (await call(world, management.overrideUnitMeasurement, {
+        ...refused,
+        expectedRevision: 1,
+      })) as { value: { error: { code: string } } }
+    ).value.error.code,
+  ).not.toBe("STALE_REVISION");
+  // Another tenant never sees this tenant's recorded answer.
+  await expect(
+    world.t
+      .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_b" })
+      .run((ctx) =>
+        (
+          management.overrideUnitMeasurement as unknown as RuntimeFunction
+        )._handler(ctx as GenericMutationCtx<DataModel>, {
+          ...refused,
+          warehouseId: world.warehouses.alphaB,
+        }),
+      ),
+  ).resolves.toMatchObject({
+    value: { written: false, error: { code: "NOT_FOUND" } },
+  });
+  await expect(
+    call(world, management.overrideUnitMeasurement, refused, false),
+  ).rejects.toThrow("ANONYMOUS");
 });
