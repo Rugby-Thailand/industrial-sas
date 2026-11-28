@@ -33,6 +33,27 @@ describe("storage breakpoints", () => {
     ).toContain('"(width < 640px)"');
   });
 
+  it("uses no arbitrary viewport utilities (min-[…]/max-[…]) in production Storage JSX", () => {
+    const sources = [
+      "src/components/storageLayouts",
+      "src/features/storageLayouts",
+    ].flatMap((dir) =>
+      readdirSync(dir)
+        .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
+        .map((name) => ({
+          name: join(dir, name),
+          text: readFileSync(join(dir, name), "utf8"),
+        })),
+    );
+    expect(sources.length).toBeGreaterThan(10);
+    const arbitrary = sources.flatMap(({ name, text }) =>
+      [...text.matchAll(/\b(?:min|max)-\[[\d.]+(?:px|rem|em)\]:/g)].map(
+        (match) => `${name}: ${match[0]}`,
+      ),
+    );
+    expect(arbitrary).toEqual([]);
+  });
+
   it("labels every container rule as an intentional workspace measurement", () => {
     for (const { name, css } of modules) {
       const rules = [...css.matchAll(/^@container floor-workspace/gm)];
