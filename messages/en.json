@@ -1772,7 +1772,18 @@
       "awaiting-placement": "Awaiting placement",
       "reserved-awaiting-storage": "Reserved · Awaiting storage",
       "replace-retired-package-labels-before-storage": "Replace retired package labels before storage.",
-      "labels-map-to-replacement-group": "Retired labels map to this complete replacement group. Quantities may be split or combined."
+      "labels-map-to-replacement-group": "Retired labels map to this complete replacement group. Quantities may be split or combined.",
+      "intake-product": "Product",
+      "intake-packing": "Pack units",
+      "intake-labels": "Labels",
+      "intake-measure": "Measure",
+      "intake-storage": "Store",
+      "batch-intake-progress": "Batch progress",
+      "batch-intake-row": "Pallet {row} of {total} in this batch",
+      "batch-intake-measured": "Measured {done}/{total}",
+      "batch-intake-stored": "Stored {done}/{total}",
+      "batch-intake-next": "Next: {code} · row {row}",
+      "batch-intake-open-batch": "Open preparation batch"
     },
     "paging": {
       "historyPages": "Movement history pages",

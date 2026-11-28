@@ -4418,7 +4418,7 @@
     {
       "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:draft",
       "policy": "presentation",
-      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. A locked created batch shows an inline PackingEligibleReapply section (available and locked edited units, a scoped batch-management link for locked units, export), and an accepted partial repack shows an inline receipt that waits for the saved revision, lists its labels only while that revision is current, and otherwise guides to an explicit review of the current batch. The physical review is a separately owned Dialog, and completion consumes the task.",
+      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. A locked created batch shows an inline PackingEligibleReapply section (available and locked edited units, a scoped batch-management link for locked units, export), and an accepted partial repack shows an inline receipt that waits for the saved revision, lists its labels only while that revision is current, and otherwise guides to an explicit review of the current batch. The physical review is a separately owned Dialog, and completion consumes the task. The inline IntakeStages list labels the current packing or label step and owns no actions or history.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -4619,6 +4619,7 @@
         {
           "shape": "early-return",
           "truthy": [
+            "src/features/finishedGoods/IntakeStages#IntakeStages",
             "src/features/finishedGoods/PackingCompletion#PackingCompletion",
             "src/features/finishedGoods/shared#Heading"
           ],

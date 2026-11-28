@@ -1,3 +1,4 @@
+import { batchIntakeProgress } from "../../convex/finishedGoods/intake";
 import * as management from "../../convex/finishedGoods/batchManagement";
 import { measured } from "../fixtures/query-read-stats";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -1352,4 +1353,71 @@ it("rejects incomplete measured packing and invalid simple fullness or quantity 
     });
   }
   expect(await active(world)).toHaveLength(0);
+});
+
+describe("batch-intake progress", () => {
+  it("counts a six-unit batch, hands off after storage, and refuses out-of-scope or retired units", async () => {
+    const { world, args } = await setup();
+    const committed = (await call(world, batches.commitBatch, {
+      ...args,
+      totalQuantity: 300,
+      sameSize: true,
+      packages: Array.from({ length: 6 }, () => ({ ...row, quantity: 50 })),
+    })) as { value: { palletIds: Id<"finishedGoodsPallets">[] } };
+    const [first, second, third] = committed.value.palletIds;
+    if (!first || !second || !third) throw new Error("Missing fixture units");
+
+    const progress = (id: Id<"finishedGoodsPallets">) =>
+      call(world, batchIntakeProgress, {
+        warehouseId: args.warehouseId,
+        palletId: id,
+      });
+    expect(await progress(second)).toMatchObject({
+      ok: true,
+      value: {
+        total: 6,
+        row: 2,
+        measured: 6,
+        currentStored: false,
+        stored: 0,
+        simplePacking: false,
+        next: null,
+      },
+    });
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(first, { status: "STORED" });
+      await ctx.db.patch(second, { status: "STORED" });
+    });
+    expect(await progress(second)).toMatchObject({
+      ok: true,
+      value: {
+        total: 6,
+        row: 2,
+        currentStored: true,
+        stored: 2,
+        next: {
+          palletId: third,
+          row: 3,
+          status: "AWAITING_PLACEMENT",
+          needsDimensions: false,
+        },
+      },
+    });
+    await expect(
+      call(world, batchIntakeProgress, {
+        warehouseId: world.warehouses.bravoA,
+        palletId: second,
+      }),
+    ).rejects.toThrow("WAREHOUSE_OUT_OF_SCOPE");
+    await expect(
+      call(
+        world,
+        batchIntakeProgress,
+        { warehouseId: args.warehouseId, palletId: second },
+        false,
+      ),
+    ).rejects.toThrow("ANONYMOUS");
+    await world.t.run((ctx) => ctx.db.patch(second, { retiredAt: Date.now() }));
+    expect(await progress(second)).toMatchObject({ ok: true, value: null });
+  });
 });

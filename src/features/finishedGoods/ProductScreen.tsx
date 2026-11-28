@@ -25,6 +25,7 @@ import {
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { IntakeStages } from "./IntakeStages";
 import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { WriteOutcomeError } from "@/lib/convex/mutationOutcome";
@@ -602,6 +603,11 @@ function ProductForm({
         />
       )}
       {resumePalletId && canManage && <Steps step={1} />}
+      {canManage &&
+      !resumePalletId &&
+      (!product || product.status === "DRAFT") ? (
+        <IntakeStages stage="product" />
+      ) : null}
       {!canManage && (
         <div className="mb-5">
           <ViewOnlyNotice />

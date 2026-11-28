@@ -154,7 +154,12 @@ beforeEach(() => {
     .mockImplementation((name) =>
       name.endsWith(":getPallet")
         ? querySuccess(currentDetail)
-        : querySuccess({ candidates: [finishedGoodDestination], reasons: [] }),
+        : name.endsWith(":batchIntakeProgress")
+          ? querySuccess(null)
+          : querySuccess({
+              candidates: [finishedGoodDestination],
+              reasons: [],
+            }),
     );
 });
 

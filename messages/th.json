@@ -1772,7 +1772,18 @@
       "awaiting-placement": "รอเลือกจุดจัดเก็บ",
       "reserved-awaiting-storage": "จองแล้ว · รอจัดเก็บ",
       "replace-retired-package-labels-before-storage": "เปลี่ยนฉลากบรรจุภัณฑ์ที่เลิกใช้ก่อนจัดเก็บ",
-      "labels-map-to-replacement-group": "ฉลากเก่าถูกแทนที่ด้วยกลุ่มฉลากใหม่นี้ จำนวนอาจถูกแบ่งหรือรวม"
+      "labels-map-to-replacement-group": "ฉลากเก่าถูกแทนที่ด้วยกลุ่มฉลากใหม่นี้ จำนวนอาจถูกแบ่งหรือรวม",
+      "intake-product": "สินค้า",
+      "intake-packing": "แบ่งหน่วย",
+      "intake-labels": "ติดฉลาก",
+      "intake-measure": "วัดขนาด",
+      "intake-storage": "จัดเก็บ",
+      "batch-intake-progress": "ความคืบหน้าของชุด",
+      "batch-intake-row": "พาเลทที่ {row} จาก {total} ในชุดนี้",
+      "batch-intake-measured": "วัดขนาด {done}/{total}",
+      "batch-intake-stored": "จัดเก็บ {done}/{total}",
+      "batch-intake-next": "ต่อ: {code} · แถว {row}",
+      "batch-intake-open-batch": "เปิดชุดจัดเตรียมสินค้า"
     },
     "paging": {
       "historyPages": "หน้าประวัติการย้าย",

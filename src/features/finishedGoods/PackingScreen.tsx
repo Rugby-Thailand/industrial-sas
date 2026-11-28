@@ -93,6 +93,7 @@ import {
   type ReapplyUnit,
 } from "./PackingEligibleReapply";
 import { PackingCompletion } from "./PackingCompletion";
+import { IntakeStages } from "./IntakeStages";
 import { batchLabelsPath } from "@/lib/navigation";
 
 type Format = "PALLET" | "BOX" | "OTHER";
@@ -1375,6 +1376,7 @@ function PackingForm({
           title={t("copy.storage-units-created")}
           description={`${product.sku} · ${product.name}`}
         />
+        <IntakeStages stage="labels" simplePacking={draft.simplePacking} />
         <PackingCompletion
           summary={`${draft.total} ${product.unit} · ${draft.completed.length} ${plural}`}
           {...(draft.batchId ? { batchId: draft.batchId } : {})}
@@ -1436,6 +1438,7 @@ function PackingForm({
         description={`${product.sku} · ${product.name} · ${product.unit}`}
         breadcrumbs={crumbs}
       />
+      <IntakeStages stage="packing" simplePacking={draft.simplePacking} />
       <div className="space-y-5">
         {!review && <ErrorNotice message={localError || op.error} />}
         {product.status !== "ACTIVE" && (

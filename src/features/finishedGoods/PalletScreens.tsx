@@ -27,6 +27,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { BatchIntakeProgress } from "./BatchIntakeProgress";
 import { completeTask } from "@/lib/taskNavigation";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -130,7 +131,7 @@ function PalletLoader({
     detail.pallet.preparationBatchId &&
     detail.placement?.mode !== "LOCATION_ONLY"
   )
-    return <BatchMeasurementLink detail={detail} />;
+    return <BatchMeasurementLink detail={detail} warehouseId={warehouseId} />;
   if (
     canManage &&
     view === "measure" &&
@@ -172,7 +173,13 @@ function PackageScanLink({ detail }: { detail: PalletDetail }) {
     </Button>
   );
 }
-function BatchMeasurementLink({ detail }: { detail: PalletDetail }) {
+function BatchMeasurementLink({
+  detail,
+  warehouseId,
+}: {
+  detail: PalletDetail;
+  warehouseId: string;
+}) {
   const crumbs = usePalletTrail(detail);
   const canManage = useCanManage();
   const { tr } = useUnitText(
@@ -183,6 +190,11 @@ function BatchMeasurementLink({ detail }: { detail: PalletDetail }) {
       <Heading
         title={tr("Packing and dimensions", "การบรรจุและขนาด")}
         breadcrumbs={crumbs}
+      />
+      <BatchIntakeProgress
+        warehouseId={warehouseId}
+        palletId={detail.pallet._id}
+        stage="measure"
       />
       <Summary detail={detail} />
       <Notice
@@ -726,6 +738,15 @@ function Recommendations({
           "ตำแหน่งที่พอดีกับขนาดหน่วยจัดเก็บตามข้อมูลพื้นที่ในระบบ การดูตัวอย่างยังไม่จองพื้นที่หรือยืนยันจัดเก็บ",
         )}
       />
+      {detail.pallet.preparationBatchId ? (
+        <BatchIntakeProgress
+          warehouseId={warehouseId}
+          palletId={detail.pallet._id}
+          storageFormat={
+            detail.pallet.storageFormat ?? detail.product?.storageFormat
+          }
+        />
+      ) : null}
       <Summary detail={detail} />
       <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
         {(detail.pallet.storageFormat ?? detail.product?.storageFormat) ===
@@ -1010,6 +1031,13 @@ function PalletDetailScreen({
           </Button>
         ) : null}
       </Heading>
+      {pallet.preparationBatchId && !pallet.retiredAt && !activeMove ? (
+        <BatchIntakeProgress
+          warehouseId={warehouseId}
+          palletId={pallet._id}
+          storageFormat={pallet.storageFormat ?? detail.product?.storageFormat}
+        />
+      ) : null}
       <Summary detail={detail} />
       {!canManage ? (
         <div className="mb-5">

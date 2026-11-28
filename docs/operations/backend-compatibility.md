@@ -2,6 +2,12 @@
 
 The production workflow installs the Convex backend before promoting the frontend. Tabs with an older frontend can remain open after either step. Public validator compatibility is checked by `tests/integration/public-function-contract.integration.test.ts`; passing that check does not prove that a runtime behavior change is compatible.
 
+## Preparation batch intake progress
+
+Deploy `finishedGoods/intake:batchIntakeProgress` before promoting the frontend. The query reads only current units of one authorized warehouse batch and requires the existing Storage read capability. Unit handoff still uses the existing measurement, package scanning, and storage routes.
+
+There is no data backfill. A frontend rollback removes the progress display and keeps all in-progress units accessible through their existing routes. Keep the additive query deployed while tabs with the newer frontend remain open.
+
 ## AI usage and leave review reads
 
 AI usage access, reports, and dimension lookups accept an optional `expectedClerkScope` containing the Clerk organization and user IDs the frontend last observed. The backend compares both with the authenticated session before reading report data. A scope mismatch stops the read. `aiUsage/reports:summary` also accepts a retry key so an explicit retry can issue a fresh read. Old tabs may omit both arguments and keep their existing authorization checks.

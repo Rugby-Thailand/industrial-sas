@@ -21,6 +21,8 @@ import {
   useUnitText,
 } from "./shared";
 
+import { IntakeStages } from "./IntakeStages";
+
 type Sheet = "a4" | "thermal";
 const subscribeNever = () => () => {};
 type Unit = BatchDetail["units"][number];
@@ -176,6 +178,7 @@ function BatchLabelLoader({
           ]}
           backFallbackHref={batchPath(batch._id, requestedWarehouseId)}
         />
+        <IntakeStages stage="labels" simplePacking={batch.simplePacking} />
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <div
             role="group"
