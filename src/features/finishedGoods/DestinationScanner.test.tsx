@@ -470,6 +470,66 @@ it("blocks dismissal during scan verification and ignores late frames", async ()
   expect(screen.getByRole("button", { name: "Start camera" })).toBeEnabled();
 });
 
+it("consumes the camera entry when verification finishes while Back is being restored", async () => {
+  const origin = "/th/finished-goods?queue=work#selection";
+  const page = "/en/finished-goods/pallets/pallet-a?position=north#verify";
+  window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
+  releaseHistory = trackAppHistory();
+  window.history.pushState({}, "", page);
+  const address = () =>
+    window.location.pathname + window.location.search + window.location.hash;
+  const stop = vi.fn();
+  scanner.decode.mockResolvedValue({ stop });
+  let finish!: () => void;
+  const accepted = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const verify = vi.fn(() => accepted);
+  renderIntl(<DestinationScanner onCode={verify} expectedLocation="FG-1" />);
+  await startCamera();
+  emitCode("ACCEPTED", stop);
+  expect(
+    within(screen.getByRole("dialog")).getByRole("status"),
+  ).toHaveTextContent("Verifying");
+
+  let restoring!: () => void;
+  const restoreRequested = new Promise<void>((resolve) => {
+    restoring = resolve;
+  });
+  const holdForward = vi
+    .spyOn(window.history, "forward")
+    .mockImplementation(restoring);
+  try {
+    await act(async () => {
+      window.history.back();
+      await restoreRequested;
+    });
+    expect(address()).toBe(page);
+    await act(async () => finish());
+  } finally {
+    holdForward.mockRestore();
+  }
+  await act(async () => {
+    const restored = new Promise<void>((resolve) => {
+      window.addEventListener("popstate", () => resolve(), { once: true });
+    });
+    window.history.forward();
+    await restored;
+  });
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(address()).toBe(page));
+  expect(verify).toHaveBeenCalledOnce();
+  await act(async () => {
+    const left = new Promise<void>((resolve) => {
+      window.addEventListener("popstate", () => resolve(), { once: true });
+    });
+    window.history.back();
+    await left;
+  });
+  expect(address()).toBe(origin);
+});
+
 it("retries denied camera access through the camera box's Retry camera action", async () => {
   const media = vi.mocked(navigator.mediaDevices.getUserMedia);
   media.mockRejectedValueOnce(new DOMException("Denied", "NotAllowedError"));

@@ -6677,12 +6677,19 @@
       "id": "src/hooks/useBackDisclosure.ts#useBackDisclosure:step",
       "policy": "workflow",
       "integration": "useWorkflowStep",
-      "expectation": "Back restores the predecessor owned by useBackDisclosure.step, preserving route intent and retained drafts; pending writes remain protected.",
-      "tests": ["src/components/ui/ForegroundOrdering.test.tsx"],
+      "expectation": "Back restores the predecessor owned by useBackDisclosure.step, preserving route intent and retained drafts; pending writes remain protected. If an operation completes during a blocked Back reversal, completion waits for the original foreground entry to return, consumes it once, and preserves the next Back destination.",
+      "tests": [
+        "src/components/ui/ForegroundOrdering.test.tsx",
+        "src/features/finishedGoods/DestinationScanner.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/components/ui/ForegroundOrdering.test.tsx",
           "name": "real PageBackButton in foreground dismisses the topmost and next Back dismisses remaining root"
+        },
+        {
+          "file": "src/features/finishedGoods/DestinationScanner.test.tsx",
+          "name": "consumes the camera entry when verification finishes while Back is being restored"
         }
       ]
     },
