@@ -805,6 +805,8 @@ describe("new customer", () => {
 
   it("checks for a likely duplicate when Save is pressed before the hint appears", async () => {
     const create = mutationFor(CREATE);
+    // The subscription is still waiting on the network when Save is pressed.
+    mocks.queries.delete(SIMILAR);
     mocks.convexQuery.mockResolvedValue({
       ok: true,
       value: [
@@ -821,6 +823,7 @@ describe("new customer", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
     });
+    expect(mocks.convexQuery).toHaveBeenCalledOnce();
     expect(create).not.toHaveBeenCalled();
     expect(await screen.findByTestId("customer-similar")).toHaveTextContent(
       "C-0007",
@@ -830,6 +833,7 @@ describe("new customer", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
     });
     expect(create).toHaveBeenCalledOnce();
+    expect(mocks.convexQuery).toHaveBeenCalledOnce();
   });
 
   it("a failing code suggestion keeps the form and falls back to the generic hint", () => {
