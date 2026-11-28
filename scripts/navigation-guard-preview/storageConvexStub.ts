@@ -22,11 +22,17 @@ const scope = {
   clerkOrgId: "fixture-clerk-org",
   clerkUserId: "fixture-clerk-user",
 };
-const availableKeys = [
+const defaultAvailableKeys = [
   "planner.storageLayouts",
   "planner.jobScan",
   "hr.notifications",
 ] satisfies QuickMenuKey[];
+// A test may seed extra grants (e.g. a top-level menu row for direct pinning)
+// for its own tab; the default fixture keeps the keys above.
+const extraKeysKey = "navigation-fixture-home-extra-keys";
+function readExtraKeys() {
+  return sessionStorage.getItem(extraKeysKey) ?? "[]";
+}
 const preferenceKey = "navigation-fixture-home-preferences";
 const preferenceChanged = "navigation-fixture-home-preferences-change";
 const initialPreferences = JSON.stringify({
@@ -253,6 +259,8 @@ export function useQuery_experimental({
     readPreferences,
     () => initialPreferences,
   );
+  // Read like the preferences: the server and hydrating render see defaults.
+  const extraKeys = useSyncExternalStore(subscribe, readExtraKeys, () => "[]");
   const skip = args === "skip";
   return useMemo(() => {
     if (skip) return { status: "pending" };
@@ -268,7 +276,10 @@ export function useQuery_experimental({
               clerkScope: scope,
               maxVersion: 10,
               customized: preferences !== initialPreferences,
-              availableKeys,
+              availableKeys: [
+                ...defaultAvailableKeys,
+                ...(JSON.parse(extraKeys) as QuickMenuKey[]),
+              ],
             } satisfies QuickMenuCurrent,
           },
         };
@@ -312,5 +323,5 @@ export function useQuery_experimental({
     }
     // The stub represents Convex's stable subscription result. Callers may create
     // a fresh argument object on every render.
-  }, [query, skip, preferences]);
+  }, [query, skip, preferences, extraKeys]);
 }
