@@ -2542,7 +2542,7 @@ describe("AI usage link and combobox release checks", () => {
     // The groups themselves are never presented as exact.
     expect(
       screen.getByText(
-        "This report stopped at its read limit, so groups may be missing or ranked differently than for the full period. For each group shown, the confirmed US$ and the counts are lower bounds; averages cover only the rows read. Narrower dates or filters read fewer rows, but a single day can also exceed the limit.",
+        "This report stopped at its read limit, so groups may be missing or ranked differently than for the full period. For each group shown, the confirmed US$ and the counts are lower bounds; averages cover only the rows read. Try a shorter period. Filters do not reduce the rows read, and a single day can also exceed the limit.",
       ),
     ).toBeVisible();
     expect(foot().getByText("60")).toBeInTheDocument();
