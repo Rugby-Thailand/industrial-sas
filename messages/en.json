@@ -154,6 +154,7 @@
     "undoUnconfirmed": "The undo couldn’t be confirmed.",
     "undoChanged": "Home shortcuts changed since, so nothing was undone.",
     "undoFailed": "Couldn’t undo this change.",
+    "undoLimit": "Home shortcuts were saved. This version cannot be changed again.",
     "dismiss": "Dismiss"
   },
   "Access": {

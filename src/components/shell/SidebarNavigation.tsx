@@ -320,6 +320,7 @@ function NavigationLeaf({
         <button
           type="button"
           data-sidebar="menu-action"
+          data-home-pin={pinKey}
           aria-label={t("pinToHome", { label })}
           aria-pressed={pinState === "pinned"}
           // Not `disabled`: that would drop keyboard focus mid-save. The

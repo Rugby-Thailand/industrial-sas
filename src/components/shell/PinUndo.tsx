@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useRef } from "react";
 
 import {
   useQuickMenuPins,
@@ -24,6 +24,7 @@ export function PinUndo({
 }) {
   const t = useTranslations("Navigation");
   const messageId = useId();
+  const actionButton = useRef<HTMLButtonElement>(null);
   const undo = pins.undo;
   if (undo === null) return null;
   const label = t(staticDestination(undo.key).labelKey);
@@ -35,13 +36,24 @@ export function PinUndo({
     unconfirmed: t("undoUnconfirmed"),
     changed: t("undoChanged"),
     failed: t("undoFailed"),
+    limit: t("undoLimit"),
   }[undo.phase];
+  const dismiss = () => {
+    if (document.activeElement === actionButton.current) {
+      const nav = actionButton.current?.closest("nav");
+      const previousPin = nav?.querySelector<HTMLButtonElement>(
+        `[data-home-pin="${undo.key}"]`,
+      );
+      (previousPin ?? nav ?? document.getElementById("main-content"))?.focus();
+    }
+    pins.dismissUndo();
+  };
   const [actionLabel, action] =
     undo.phase === "ready" || undo.phase === "pending"
       ? [t("undo"), pins.undoLast]
       : undo.phase === "unconfirmed"
         ? [t("retryUndo"), pins.retryUndo]
-        : [t("dismiss"), pins.dismissUndo];
+        : [t("dismiss"), dismiss];
   return (
     <div
       data-pin-undo=""
@@ -49,9 +61,7 @@ export function PinUndo({
       data-testid={variant === "bar" ? "pin-undo-bar" : "pin-undo"}
       className={cn(
         "flex items-center gap-2 text-sm",
-        variant === "inline"
-          ? "-mt-1 px-3 text-xs"
-          : "rounded-lg border border-border-strong bg-surface px-3 py-2 shadow-lg",
+        variant === "inline" ? "-mt-1 px-3 text-xs" : "py-0.5",
       )}
     >
       <p
@@ -62,6 +72,7 @@ export function PinUndo({
         {message}
       </p>
       <button
+        ref={actionButton}
         type="button"
         aria-describedby={messageId}
         aria-disabled={undo.phase === "pending" ? true : undefined}
@@ -82,10 +93,8 @@ export function PinUndoBar() {
   const pins = useQuickMenuPins();
   if (pins === null || pins.undoHosted || pins.undo === null) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center md:inset-x-auto md:end-6">
-      <div className="pointer-events-auto w-full max-w-sm">
-        <PinUndo pins={pins} variant="bar" />
-      </div>
+    <div className="shrink-0 border-b border-border bg-surface px-3 py-1 lg:px-6">
+      <PinUndo pins={pins} variant="bar" />
     </div>
   );
 }

@@ -126,6 +126,7 @@ export function DesktopShell({
                       </div>
                       <ConnectionNotice focusFallbackId={MAIN_ID} />
                     </header>
+                    <PinUndoBar />
                     <main
                       id={MAIN_ID}
                       tabIndex={0}
@@ -138,7 +139,6 @@ export function DesktopShell({
                     >
                       <NavigationContent>{children}</NavigationContent>
                     </main>
-                    <PinUndoBar />
                   </SidebarInset>
                 </SidebarProvider>
               </ShellPinning>

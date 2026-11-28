@@ -87,7 +87,7 @@ export interface QuickMenuPinUndo {
    * undo's answer was lost; Retry resends the same command. changed: another
    * edit came first, so nothing was undone. failed: the undo was refused.
    */
-  readonly phase: UndoState["phase"];
+  readonly phase: UndoState["phase"] | "limit";
   /** The change being undone. */
   readonly kind: ChangeKind;
   readonly key: QuickMenuKey;
@@ -145,8 +145,7 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
     active &&
     current.status === "success" &&
     current.data.ok &&
-    sameClerkScope(current.data.value.clerkScope, active) &&
-    current.data.value.version < current.data.value.maxVersion
+    sameClerkScope(current.data.value.clerkScope, active)
       ? current.data.value
       : null;
   const [pending, setPending] = useState<QuickMenuKey | null>(null);
@@ -195,7 +194,13 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
   }, [ownUndo?.phase, ownUndo?.change]);
 
   function state(key: QuickMenuKey) {
-    if (!snapshot || !snapshot.availableKeys.includes(key)) return undefined;
+    // A new menu change needs one version for the write and one for its Undo.
+    if (
+      !snapshot ||
+      snapshot.version >= snapshot.maxVersion - 1 ||
+      !snapshot.availableKeys.includes(key)
+    )
+      return undefined;
     return pinned.includes(key) ? "pinned" : "unpinned";
   }
 
@@ -303,15 +308,18 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
       setUndoState({ phase: "changed", change });
       return;
     }
+    if (change.version >= snapshot.maxVersion) return;
+    if (change.before.some((key) => !snapshot.availableKeys.includes(key))) {
+      setUndoState({ phase: "failed", change });
+      return;
+    }
     send(
       {
         requestId: crypto.randomUUID(),
         expectedClerkScope: snapshot.clerkScope,
         expectedActorUserId: snapshot.actorUserId,
         expectedVersion: change.version,
-        pinnedKeys: change.before.filter((key) =>
-          snapshot.availableKeys.includes(key),
-        ),
+        pinnedKeys: change.before,
       },
       change.key,
       reverse(change.kind),
@@ -349,7 +357,13 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
       ownUndo === null
         ? null
         : {
-            phase: overtaken ? "changed" : ownUndo.phase,
+            phase: overtaken
+              ? "changed"
+              : ownUndo.phase === "ready" &&
+                  snapshot &&
+                  ownUndo.change.version >= snapshot.maxVersion
+                ? "limit"
+                : ownUndo.phase,
             kind: ownUndo.change.kind,
             key: ownUndo.change.key,
           },

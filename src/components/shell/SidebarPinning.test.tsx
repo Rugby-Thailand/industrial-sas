@@ -483,6 +483,53 @@ describe("timed Undo for a direct pin change", () => {
     );
   });
 
+  it("refuses Undo when a grant change hides one of the pins it would restore", async () => {
+    serve();
+    const view = renderMenu();
+    fireEvent.click(pinButton("Customers"));
+    await screen.findByTestId("pin-undo");
+    state.current = snapshot({
+      version: 4,
+      availableKeys: ["planner.customers"],
+      pinnedKeys: ["planner.customers"],
+    });
+    view.rerender(<Shell />);
+
+    fireEvent.click(undoButton());
+    expect(screen.getByTestId("pin-undo")).toHaveTextContent(
+      "Couldn’t undo this change.",
+    );
+    expect(state.mutation).toHaveBeenCalledOnce();
+    undoButton().focus();
+    fireEvent.click(undoButton());
+    expect(pinButton("Customers")).toHaveFocus();
+  });
+
+  it("keeps exact Undo recovery at the version cap without offering a fresh write", async () => {
+    serve();
+    state.current = snapshot({ version: MAX_QUICK_MENU_VERSION - 2 });
+    renderMenu();
+    fireEvent.click(pinButton("Customers"));
+    await screen.findByTestId("pin-undo");
+    expect(screen.queryByRole("button", { name: /to Home$/ })).toBeNull();
+
+    const commit = state.mutation.getMockImplementation()!;
+    state.mutation.mockImplementationOnce(async (command: Command) => {
+      await commit(command);
+      throw new Error("Connection lost");
+    });
+    fireEvent.click(undoButton());
+    await waitFor(() => expect(undoButton()).toHaveTextContent("Retry undo"));
+    expect(sentAt(1).expectedVersion).toBe(MAX_QUICK_MENU_VERSION - 1);
+    fireEvent.click(undoButton());
+    expect(sentAt(2)).toEqual(sentAt(1));
+    await waitFor(() => expect(undoButton()).toHaveTextContent("Dismiss"));
+    expect(screen.getByTestId("pin-undo")).toHaveTextContent(
+      "Home shortcuts were saved. This version cannot be changed again.",
+    );
+    expect(readQuickMenuCommand(clerkScope, actorUserId)).toBeNull();
+  });
+
   it("expires after its window, but not while its button has focus", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     serve();
