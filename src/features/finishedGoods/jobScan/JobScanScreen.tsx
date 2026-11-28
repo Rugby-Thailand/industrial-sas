@@ -39,7 +39,10 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { useJobScanDraft } from "./useJobScanDraft";
 import { Notice } from "@/components/ui/Notice";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
-import { requireWritten } from "@/lib/convex/mutationOutcome";
+import {
+  requireWritten,
+  WriteOutcomeError,
+} from "@/lib/convex/mutationOutcome";
 import { useUploadThing } from "@/lib/uploadthing";
 import {
   ErrorNotice,
@@ -601,7 +604,16 @@ function JobScanWorkflow({
     const requestId = command.requestId;
     setUnconfirmedSave(true);
     const result = await operation.run(
-      async () => requireWritten(await save(command)),
+      async () => {
+        try {
+          return requireWritten(await save(command));
+        } catch (error) {
+          // A definite refusal wrote nothing: autosave and editing resume.
+          // Only an unknown outcome (no answer) keeps the group held.
+          if (error instanceof WriteOutcomeError) setUnconfirmedSave(false);
+          throw error;
+        }
+      },
       () => {
         // Current completion only: a stale or unmounted save changes nothing.
         operation.clearRequests();

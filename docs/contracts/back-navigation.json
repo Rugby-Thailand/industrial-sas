@@ -4551,6 +4551,10 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.saveOutcome.test.tsx",
           "name": "a save with a lost response locks its group until the exact retry, so an edit cannot save the ticket twice"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.saveOutcome.test.tsx",
+          "name": "a definitely refused save releases the autosave hold, so its unsaved tickets survive a remount"
         }
       ]
     },

@@ -168,3 +168,50 @@ it("a save with a lost response locks its group until the exact retry, so an edi
   });
   expect(await scans()).toHaveLength(1);
 }, 40_000);
+
+it("a definitely refused save releases the autosave hold, so its unsaved tickets survive a remount", async () => {
+  const { world, saves, scans } = await connect({ loseFirstResponse: false });
+  const locationId = await world.t.run(async (ctx) => {
+    const id = await ctx.db.insert("locations", {
+      orgId: world.orgA,
+      warehouseId: world.warehouses.alphaA,
+      code: "GONE-01",
+      locationType: "FLOOR_BLOCK",
+      status: "ACTIVE",
+    });
+    // Removed after the operator picked it: the save is refused.
+    await ctx.db.delete(id);
+    return id;
+  });
+  live.location = { text: "GONE-01", code: "GONE-01", locationId };
+  const view = renderWithIntl(<JobScanScreen />, { locale: "en" });
+  addManualTicket();
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(saves).toHaveLength(1));
+  expect(saves[0]).toMatchObject({
+    ok: true,
+    value: { written: false, error: { code: "LOCATION_UNAVAILABLE" } },
+  });
+  expect(await scans()).toHaveLength(0);
+  // The answer is definite: the group is editable and autosave resumes.
+  await waitFor(() =>
+    expect(
+      screen.getByRole("textbox", { name: /Product barcode/ }),
+    ).toBeEnabled(),
+  );
+  await waitFor(
+    () =>
+      expect(live.draft).toMatchObject({
+        ok: true,
+        value: {
+          draft: { tickets: [{ values: { factoryOrder: "FO77001" } }] },
+        },
+      }),
+    { timeout: 5_000 },
+  );
+  view.unmount();
+  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  expect(
+    await screen.findByText(/1 unsaved ticket/, { exact: false }),
+  ).toBeVisible();
+}, 40_000);
