@@ -209,7 +209,7 @@
   position: sticky;
   bottom: -18px;
 }
-@media (max-width: 639px) {
+@media (width < 640px) {
   .metrics {
     gap: 18px;
   }
@@ -366,7 +366,7 @@
   top: 80px;
   z-index: 20;
 }
-@media (max-width: 1023px) {
+@media (width < 1024px) {
   .workspaceToolbar {
     padding: 4px 8px;
   }

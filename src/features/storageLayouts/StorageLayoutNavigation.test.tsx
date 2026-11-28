@@ -1084,8 +1084,8 @@ describe("storage foreground caller regressions", () => {
       .mockImplementation((query) => ({
         ...original(query),
         matches: [
-          "(max-width: 639px)",
-          "(max-width: 1023px)",
+          "(width < 640px)",
+          "(width < 1024px)",
           "(max-width: 1099px)",
           "(max-width: 1399px)",
         ].includes(query),

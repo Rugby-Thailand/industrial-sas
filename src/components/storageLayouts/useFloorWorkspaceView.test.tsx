@@ -74,9 +74,12 @@ describe("workspace presentation query", () => {
     beforeEach(() => {
       vi.spyOn(window, "matchMedia").mockImplementation((query) => {
         const max = /\(max-width: (\d+)px\)/.exec(query)?.[1];
+        const below = /\(width < (\d+)px\)/.exec(query)?.[1];
         return {
           media: query,
-          matches: max !== undefined && viewport <= Number(max),
+          matches:
+            (max !== undefined && viewport <= Number(max)) ||
+            (below !== undefined && viewport < Number(below)),
           addEventListener: () => {},
           removeEventListener: () => {},
         } as unknown as MediaQueryList;
