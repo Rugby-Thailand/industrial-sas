@@ -161,6 +161,9 @@ export function UsageBreakdown({
                 </td>
                 <td className={`${CELL} ${NUMERIC}`}>
                   <span className="block">{num(m.attemptCount)}</span>
+                  <span className="block text-xs text-muted sm:hidden">
+                    {t("breakdownOperations", { count: m.operationCount })}
+                  </span>
                   <span className="hidden text-xs text-muted sm:block">
                     {t("operationsSuccess", {
                       operations: m.operationCount,
@@ -183,8 +186,12 @@ export function UsageBreakdown({
                 <td colSpan={3} className="px-1.5 pb-1 text-xs">
                   <details>
                     <summary
-                      className="min-h-8 cursor-pointer content-center text-link"
-                      aria-label={t("breakdownDetailsFor", { user })}
+                      className="min-h-11 cursor-pointer content-center text-link"
+                      aria-label={t("breakdownDetailsFor", {
+                        user,
+                        feature: featureLabel(row.feature),
+                        model: row.requestedModel,
+                      })}
                     >
                       {t("breakdownDetails")}
                     </summary>

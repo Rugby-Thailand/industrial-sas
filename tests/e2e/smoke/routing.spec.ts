@@ -66,6 +66,24 @@ test.describe("locale routing", () => {
     await expect(page).toHaveURL(/\/th\/about$/);
   });
 
+  test("retries unavailable sign-in with the validated locale and return intent", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/th/sign-in?returnTo=%2Fth%2Fhr%2Fleave%3Fstatus%3Dopen%23requests",
+    );
+    const retry = page.getByRole("link", { name: "ลองใหม่", exact: true });
+    await expect(retry).toHaveAttribute(
+      "href",
+      "/th/sign-in?returnTo=%2Fth%2Fhr%2Fleave%3Fstatus%3Dopen%23requests",
+    );
+    await retry.click();
+    await expect(
+      page.getByText(SIGN_IN.th.unavailable, { exact: true }),
+    ).toBeVisible();
+    await expect(retry).toBeVisible();
+  });
+
   test("reads legal sections with the keyboard and keeps the section when switching languages", async ({
     page,
   }) => {

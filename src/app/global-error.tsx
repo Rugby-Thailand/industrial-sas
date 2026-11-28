@@ -22,6 +22,7 @@ export default function GlobalError({
   return (
     <html lang="th" style={{ colorScheme: "light dark" }}>
       <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <style>{`
           :root {
             --global-error-canvas: #f3f5f7;
@@ -61,6 +62,8 @@ export default function GlobalError({
           aria-labelledby="global-error-title"
           style={{
             width: "min(100%, 560px)",
+            boxSizing: "border-box",
+            overflowWrap: "anywhere",
             padding: "24px",
             border: "1px solid var(--global-error-danger)",
             borderLeftWidth: "4px",

@@ -128,29 +128,29 @@ export function FinishedGoodsMobileList({
                   </p>
                 </div>
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-xs text-muted">
-                    <span>
+                  <p className="flex min-w-0 items-baseline gap-x-1 text-xs text-muted">
+                    <span className="shrink-0">
                       {unitNoun(
                         pallet.storageFormat ?? product?.storageFormat,
                         tr,
                       )}
                     </span>
-                    {sku && (
-                      <>
-                        {" "}
-                        ·{" "}
-                        <span className="font-mono" title={sku}>
-                          {sku}
-                        </span>
-                      </>
-                    )}
                     {!measured ? (
-                      <> · {t("copy.not-measured")}</>
+                      <span className="shrink-0">
+                        · {t("copy.not-measured")}
+                      </span>
                     ) : pallet.lot ? (
-                      <>
-                        {" "}
-                        · <span title={pallet.lot}>{pallet.lot}</span>
-                      </>
+                      <span
+                        className="max-w-1/2 shrink-0 truncate"
+                        title={pallet.lot}
+                      >
+                        · {pallet.lot}
+                      </span>
+                    ) : null}
+                    {sku ? (
+                      <span className="min-w-0 truncate font-mono" title={sku}>
+                        · {sku}
+                      </span>
                     ) : null}
                   </p>
                   <Button

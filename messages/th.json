@@ -204,7 +204,8 @@
   "SignIn": {
     "title": "เข้าสู่ระบบ",
     "unavailableTitle": "ยังเข้าสู่ระบบไม่ได้",
-    "unavailableBody": "ลองใหม่ภายหลัง หรือติดต่อผู้ดูแลองค์กรหากยังเข้าสู่ระบบไม่ได้",
+    "unavailableBody": "หากยังเข้าสู่ระบบไม่ได้ โปรดติดต่อผู้ดูแลองค์กร",
+    "retry": "ลองใหม่",
     "backHome": "กลับไปแดชบอร์ด",
     "returnPeople": "เข้าสู่ระบบเพื่อไปยังบุคลากร",
     "returnAiUsage": "เข้าสู่ระบบเพื่อดูการใช้งาน AI",
@@ -257,6 +258,7 @@
     "reference": "รหัสอ้างอิง",
     "copyReference": "คัดลอก",
     "copySupportReference": "คัดลอกเลขอ้างอิงเพื่อขอความช่วยเหลือ",
+    "copyRequestManually": "เลือกเลขอ้างอิงเพื่อคัดลอกด้วยตนเอง",
     "referenceCopied": "คัดลอกแล้ว"
   },
   "WriteError": {
@@ -3978,7 +3980,8 @@
     "pending": "รอผล {count} รายการ",
     "breakdown": "รายละเอียดการใช้งาน",
     "breakdownDetails": "รายละเอียด",
-    "breakdownDetailsFor": "รายละเอียดของ {user}",
+    "breakdownDetailsFor": "รายละเอียดของ {user} {feature} {model}",
+    "breakdownOperations": "{count} รายการ",
     "started": "เริ่มเก็บข้อมูล {date} ไม่รวมการใช้งานก่อนหน้านี้",
     "partial": "ช่วงนี้มีข้อมูลเกินขีดจำกัดรายงาน ยอดที่แสดงยังไม่ครบ กรุณาเลือกช่วงสั้นลงหรือส่งออก ledger",
     "export": "ส่งออก CSV",

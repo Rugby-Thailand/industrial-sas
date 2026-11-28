@@ -423,6 +423,7 @@ it("reviews the exact draft live and submits its server hash in one step", async
     from: "2026-10-20",
     to: "2026-10-20",
     reason: "Family appointment",
+    reviewAttempt: expect.any(String),
   });
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   // Charged dates are readable business dates, not raw ISO strings.
@@ -556,6 +557,30 @@ it("requires a fresh review when edits return to an earlier draft", async () => 
       expect.objectContaining({ expectedPreviewHash: "preview-fresh" }),
     ),
   );
+});
+it("gives a restored draft a new Convex subscription while its previous read is pending", async () => {
+  const pending: ((value: unknown) => void)[] = [];
+  state.preview.mockImplementation(
+    () => new Promise((resolve) => pending.push(resolve)),
+  );
+  openLeave();
+  await waitFor(() => expect(pending).toHaveLength(1));
+  const reason = screen.getByLabelText(/Reason/);
+  fireEvent.change(reason, { target: { value: "Different appointment" } });
+  fireEvent.change(reason, { target: { value: "Family appointment" } });
+  await waitFor(() => expect(pending).toHaveLength(2));
+  const first = state.preview.mock.calls[0]?.[1];
+  const latest = state.preview.mock.calls[1]?.[1];
+  expect(latest).toEqual({ ...first, reviewAttempt: expect.any(String) });
+  expect(latest.reviewAttempt).not.toBe(first.reviewAttempt);
+  await act(async () =>
+    pending[0]!(envelope(chargePreview({ previewHash: "retired" }))),
+  );
+  expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
+  await act(async () =>
+    pending[1]!(envelope(chargePreview({ previewHash: "fresh" }))),
+  );
+  expect(screen.getByRole("button", { name: "Submit request" })).toBeEnabled();
 });
 it("keeps a review pending while the draft changes and preserves inputs after a network failure", async () => {
   state.preview.mockRejectedValueOnce(new Error("offline"));

@@ -428,7 +428,12 @@ function Catalogue({
             ) : (
               <Button
                 className="mt-5"
-                onClick={() => updateState({ tab: "products" })}
+                onClick={() =>
+                  updateState({
+                    tab: "products",
+                    products: clearConditions(state.products),
+                  })
+                }
               >
                 {tr("Prepare from a product", "จัดเตรียมจากสินค้า")}
               </Button>

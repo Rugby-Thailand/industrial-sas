@@ -685,6 +685,35 @@ describe("read-only product access", () => {
     expect(mocks.save).not.toHaveBeenCalled();
     expect(mocks.pallet).not.toHaveBeenCalled();
   });
+  it("updates read-only product fields when the saved version changes", () => {
+    const product = <ProductScreen productId="product-a" />;
+    const view = renderWithIntl(product, {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    expect(screen.getByRole("textbox", { name: "Product name" })).toHaveValue(
+      finishedGoodProduct.name,
+    );
+    const original = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation((endpoint, args) =>
+      endpoint.endsWith(":getProduct")
+        ? querySuccess({
+            ...finishedGoodProduct,
+            name: "Updated product",
+            updatedAt: finishedGoodProduct.updatedAt + 1,
+          })
+        : original(endpoint, args),
+    );
+    view.rerender(<ProductScreen productId="product-a" />);
+    expect(screen.getByRole("textbox", { name: "Product name" })).toHaveValue(
+      "Updated product",
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Product name" }),
+    ).toBeDisabled();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
 });
 
 describe("product async save safety", () => {
@@ -945,11 +974,15 @@ describe("finished goods catalogue", () => {
     ).toBeVisible();
   });
 
-  it("opens existing products from the empty storage units tab", () => {
+  it("opens existing products from the empty storage units tab even with a previous product filter", async () => {
     mocks.query.mockReturnValue(
       querySuccess({ ...finishedGoodsList, pallets: [] }),
     );
     renderCatalogue();
+    await chooseStatus("Draft");
+    expect(
+      screen.getByRole("heading", { name: "No matching records" }),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Storage units" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Prepare from a product" }),

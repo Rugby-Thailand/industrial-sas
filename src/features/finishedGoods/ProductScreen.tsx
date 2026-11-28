@@ -225,6 +225,7 @@ function ProductLoader({
   productId: string;
   resumePalletId?: string;
 }) {
+  const canManage = useCanManage();
   const result = useQuery(fgRefs.getProduct, { warehouseId, productId });
   const resume = useQuery(
     fgRefs.getPallet,
@@ -263,7 +264,7 @@ function ProductLoader({
   }
   return (
     <ProductForm
-      key={`${draftScope}:${warehouseId}:${productId}:${resumePalletId ?? "new-pallet"}`}
+      key={`${draftScope}:${warehouseId}:${productId}:${resumePalletId ?? "new-pallet"}:${canManage ? "edit" : result.value.updatedAt}`}
       draftScope={draftScope}
       warehouseId={warehouseId}
       {...(crossWarehouseId ? { crossWarehouseId } : {})}

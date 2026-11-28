@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import {
@@ -18,6 +19,11 @@ const mocks = vi.hoisted(() => ({ auth: vi.fn(), query: vi.fn() }));
 vi.mock("convex/react", () => ({
   useConvexAuth: mocks.auth,
   useQuery_experimental: mocks.query,
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children }: { href: string; children: ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 
 const data = {
@@ -93,6 +99,9 @@ it("preserves workspace denial request IDs instead of showing a missing warehous
     { locale: "en", workspace: false },
   );
   expect(screen.getByRole("alert")).toHaveTextContent("denied-workspace");
+  expect(
+    screen.getByRole("link", { name: "Go to start page" }),
+  ).toHaveAttribute("href", "/dashboard");
   expect(screen.queryByTestId("query-content")).not.toBeInTheDocument();
 });
 

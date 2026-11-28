@@ -4,9 +4,12 @@ import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Notice } from "@/components/ui/Notice";
+import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import type { ReadScope } from "@/lib/convex/ledgerState";
 import { warehouseLabel } from "@/lib/workspace/workspace";
+import { Link } from "@/i18n/navigation";
+import { START_HREF } from "@/components/shell/pageRecovery";
 import { LedgerPanelStatus } from "./LedgerPanelStatus";
 
 /**
@@ -29,6 +32,9 @@ export function QueryGate({
       <LedgerPanelStatus
         state={workspace.readiness}
         {...(loadingLabel === undefined ? {} : { label: loadingLabel })}
+        {...(workspace.readiness.kind === "DENIED"
+          ? { action: <WarehouseStartLink /> }
+          : {})}
       />
     );
   }
@@ -56,7 +62,17 @@ function NoWarehouseAccess() {
       title={t("warehouseUnavailable")}
       body={t("warehouseUnavailableHint")}
       testId="panel-WAREHOUSE_UNAVAILABLE"
+      action={<WarehouseStartLink />}
     />
+  );
+}
+
+function WarehouseStartLink() {
+  const t = useTranslations("Error");
+  return (
+    <Button asChild variant="outline">
+      <Link href={START_HREF}>{t("goToStart")}</Link>
+    </Button>
   );
 }
 

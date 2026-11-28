@@ -204,7 +204,8 @@
   "SignIn": {
     "title": "Sign in",
     "unavailableTitle": "Sign-in unavailable",
-    "unavailableBody": "Try again later or contact your organization administrator if you cannot sign in.",
+    "unavailableBody": "If the problem continues, contact your organization administrator.",
+    "retry": "Try again",
     "backHome": "Back to the dashboard",
     "returnPeople": "Sign in to continue to People",
     "returnAiUsage": "Sign in to continue to AI usage",
@@ -257,6 +258,7 @@
     "reference": "Reference",
     "copyReference": "Copy",
     "copySupportReference": "Copy support reference",
+    "copyRequestManually": "Select the request reference to copy it.",
     "referenceCopied": "Copied"
   },
   "WriteError": {
@@ -3978,7 +3980,8 @@
     "pending": "{count, plural, one {# operation pending} other {# operations pending}}",
     "breakdown": "Usage breakdown",
     "breakdownDetails": "Details",
-    "breakdownDetailsFor": "Details for {user}",
+    "breakdownDetailsFor": "Details for {user}, {feature}, {model}",
+    "breakdownOperations": "{count, plural, one {# operation} other {# operations}}",
     "started": "Tracking began {date}. Earlier usage is not included.",
     "partial": "This range exceeds the report limit. These totals are incomplete; select a shorter range or export the ledger.",
     "export": "Export CSV",

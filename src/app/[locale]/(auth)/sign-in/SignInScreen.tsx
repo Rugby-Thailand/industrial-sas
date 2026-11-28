@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PublicInfoNav } from "@/components/system/PublicInfoNav";
 import { Notice } from "@/components/ui/Notice";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { clerkIdentityConfigured } from "@/lib/auth/appAccess";
 import { ROUTES } from "@/lib/navigation";
@@ -76,6 +77,15 @@ export default async function SignInScreen({
         tone="accent"
         title={t("unavailableTitle")}
         body={t("unavailableBody")}
+        action={
+          <Button asChild variant="outline">
+            <a
+              href={`/${locale}/sign-in${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`}
+            >
+              {t("retry")}
+            </a>
+          </Button>
+        }
       />
       <PublicInfoNav returnTo={returnTo ?? null} />
     </main>

@@ -669,6 +669,8 @@ export const preview = queryWithOrg({
     ...leaveDraftArgs,
     leaveRequestId: v.optional(v.string()),
     expectedVersion: v.optional(v.number()),
+    // Distinguishes an explicit fresh read from an older identical subscription.
+    reviewAttempt: v.optional(v.string()),
   },
   returns: v.any(),
   permissionCode: SELF,

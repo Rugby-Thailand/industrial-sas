@@ -322,10 +322,10 @@ export function RecentActivity({
                       aria-expanded={open}
                       aria-controls={detailsId}
                       onClick={() => toggle(item.operationId)}
-                      className="inline-flex min-h-6 items-center gap-1 rounded text-left text-xs underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      className="inline-flex min-h-8 flex-wrap items-center gap-1 rounded text-left text-xs underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       {status(item)}
-                      <span className="sr-only"> · {disclosureLabel}</span>
+                      <span className="text-link"> · {disclosureLabel}</span>
                       <ChevronDown
                         aria-hidden="true"
                         className={`size-3 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}

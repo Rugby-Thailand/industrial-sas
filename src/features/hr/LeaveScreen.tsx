@@ -292,7 +292,10 @@ export function LeaveForm({
     const timer = setTimeout(() => {
       setPreviewing(true);
       void client
-        .query(hrRefs.previewLeave, args)
+        .query(hrRefs.previewLeave, {
+          ...args,
+          reviewAttempt: crypto.randomUUID(),
+        })
         .then((outcome) => {
           if (generation.current !== current) return;
           if (!outcome.ok) setPreviewError({ key, code: "ACCESS_DENIED" });
@@ -478,6 +481,7 @@ export function LeaveForm({
               variant="outline"
               disabled={write.locked || previewing}
               onClick={() => {
+                write.reset();
                 setPreviewError(null);
                 setAttempt((value) => value + 1);
               }}
@@ -530,10 +534,13 @@ export function LeaveForm({
             ? t("submitting")
             : t(retained ? "resubmit" : "submit")}
         </Button>
-        <WriteFeedback
-          state={write.state}
-          onRetry={() => void write.retry().then(complete)}
-        />
+        {write.state.kind === "REFUSED" &&
+        write.state.code === "LEAVE_PREVIEW_STALE" ? null : (
+          <WriteFeedback
+            state={write.state}
+            onRetry={() => void write.retry().then(complete)}
+          />
+        )}
       </form>
     </Panel>
   );
