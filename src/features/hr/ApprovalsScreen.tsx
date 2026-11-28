@@ -23,7 +23,8 @@ import {
   HrSearchField,
   useHrPagedQuery,
 } from "./HrPagedList";
-import { DayStatusBadge, HrGate, HrInlineError, useHrBack } from "./HrShared";
+import { DayStatusBadge, HrGate, useHrBack } from "./HrShared";
+import { HrSiteRefusal } from "./HrSiteRecovery";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrStateChip, HrToolbar } from "./HrUi";
 import { daysUntil } from "./LeaveReviewScreen";
@@ -167,7 +168,13 @@ function ApprovalsContent() {
       </HrToolbar>
       <HrPagedState
         view={view}
-        refused={(code) => <HrInlineError code={code} />}
+        refused={(code) => (
+          <HrSiteRefusal
+            code={code}
+            site={criteria.site}
+            onClearSite={() => setCriteria({ site: "" })}
+          />
+        )}
       >
         {(_value, rows, { busy }) =>
           rows.length === 0 ? (

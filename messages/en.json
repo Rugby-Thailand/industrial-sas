@@ -3610,7 +3610,10 @@
       "searchHint": "Workplace code or name",
       "noMatches": "No workplaces found. Try a different code or name.",
       "pagination": "Workplace choices",
-      "chosenElsewhere": "Chosen workplaces not on this page"
+      "chosenElsewhere": "Chosen workplaces not on this page",
+      "unavailableFilter": "This link is filtered to a workplace you can no longer use",
+      "unavailableFilterHint": "Your access to that workplace changed or it is closed. Show all your workplaces instead; your other filters stay.",
+      "showAllSites": "Show all workplaces"
     },
     "org": {
       "general": "Company details",

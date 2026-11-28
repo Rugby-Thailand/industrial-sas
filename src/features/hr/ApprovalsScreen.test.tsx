@@ -21,7 +21,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
  * URL, so opening a request on its existing detail route and native Back
  * restore the same filtered list; Forward returns to the record.
  */
-const state = vi.hoisted(() => ({ query: vi.fn() }));
+const state = vi.hoisted(() => ({ query: vi.fn(), revoked: false }));
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
   return {
@@ -145,6 +145,7 @@ async function nativeHistory(step: "back" | "forward") {
 }
 
 beforeEach(() => {
+  state.revoked = false;
   state.query.mockReset();
   window.sessionStorage.clear();
   window.history.replaceState({}, "", "/en/hr/today");
@@ -158,6 +159,12 @@ beforeEach(() => {
         corrections: 1,
         complete: true,
       });
+    if (
+      name === pageName &&
+      state.revoked &&
+      (args as { warehouseId?: string }).warehouseId !== undefined
+    )
+      return envelope({ ok: false, code: "SITE_UNAVAILABLE" });
     if (name === pageName)
       return envelope({
         ok: true,
@@ -240,4 +247,37 @@ describe("approvals inbox", () => {
       expect(window.location.pathname).toBe(`/${locale}/hr/leave/review/l1`);
     },
   );
+
+  it("Approvals with a revoked workplace in the URL shows all workplaces on request, keeping other filters and real Back", async () => {
+    const stale = "/en/hr/approvals?site=w-gone&type=LEAVE&q=som#inbox";
+    window.history.pushState({}, "", stale);
+    const view = renderWithIntl(<App />, {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    expect(lastArgs()).toMatchObject({ warehouseId: "w-gone", type: "LEAVE" });
+    expect(screen.queryByTestId("hr-site-refusal")).toBeNull();
+    // The grant is revoked while the list is open.
+    state.revoked = true;
+    view.rerender(<App />);
+    // Only one workplace: there is no site picker to change it.
+    expect(screen.queryByLabelText("Workplace")).toBeNull();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Show all workplaces" }),
+    );
+    expect(
+      Object.fromEntries(new URLSearchParams(window.location.search)),
+    ).toEqual({ type: "LEAVE", q: "som" });
+    expect(window.location.hash).toBe("#inbox");
+    await waitFor(() => expect(lastArgs()).not.toHaveProperty("warehouseId"));
+    expect(lastArgs()).toMatchObject({ type: "LEAVE", search: "som" });
+    expect(screen.queryByTestId("hr-site-refusal")).toBeNull();
+    // Real Back returns to the link as it was.
+    await nativeHistory("back");
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe(stale);
+    expect(await screen.findByTestId("hr-site-refusal")).toBeInTheDocument();
+  });
 });

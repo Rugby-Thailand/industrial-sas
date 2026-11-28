@@ -42,6 +42,7 @@ import {
   useHrPagedQuery,
   type HrPageRow,
 } from "./HrPagedList";
+import { HrSiteRefusal } from "./HrSiteRecovery";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrToolbar } from "./HrUi";
 import { LeaveRequestCard, type LeaveRequest } from "./LeaveScreen";
@@ -135,7 +136,13 @@ function ReviewContent() {
       </HrToolbar>
       <HrPagedState
         view={view}
-        refused={(code) => <HrInlineError code={code} />}
+        refused={(code) => (
+          <HrSiteRefusal
+            code={code}
+            site={criteria.site}
+            onClearSite={() => setCriteria({ site: "" })}
+          />
+        )}
       >
         {(_value, items) =>
           items.length === 0 ? (
