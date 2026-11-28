@@ -2694,7 +2694,7 @@
       "clockMethod": "Clock method",
       "clockMethodValue": "Online through the signed-in account with server time; physical presence is not verified.",
       "limits": "Limits",
-      "limitsValue": "Up to 50 employees and 31 days per period",
+      "limitsValue": "Up to 31 days per period. Larger rosters are reviewed in pages.",
       "reverification": "Re-verification",
       "reverificationValue": "Not wired; the pilot relies on signed-in HR permissions.",
       "csv": "CSV v1 columns",
