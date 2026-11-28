@@ -79,7 +79,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function openLifecycleAction(
+/** The menu consumes its own Back entry before the confirmation opens. */
+async function openLifecycleAction(
   action: "Activate building" | "Return building to Draft",
 ) {
   const trigger = screen.getByRole("button", {
@@ -87,6 +88,7 @@ function openLifecycleAction(
   });
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
   fireEvent.click(screen.getByRole("menuitem", { name: action }));
+  await screen.findByRole("dialog");
 }
 
 it.each([false, true])(
@@ -117,7 +119,7 @@ it.each([false, true])(
       workspace: false,
       preserveProviders: true,
     });
-    openLifecycleAction("Activate building");
+    await openLifecycleAction("Activate building");
     const button = within(
       screen.getByRole("dialog", { name: "Activate MAIN?" }),
     ).getByRole("button", { name: "Activate building" });
@@ -170,7 +172,7 @@ it.each(["DRAFT", "ACTIVE"] as const)(
       workspace: false,
       preserveProviders: true,
     });
-    openLifecycleAction(
+    await openLifecycleAction(
       status === "ACTIVE" ? "Return building to Draft" : "Activate building",
     );
     const button = within(screen.getByRole("dialog")).getByRole("button", {
@@ -226,7 +228,7 @@ it.each(["Cancel", "native Back", "header Back"])(
         workspace: false,
         preserveProviders: true,
       });
-      openLifecycleAction("Activate building");
+      await openLifecycleAction("Activate building");
       state.status = "ACTIVE";
       state.version = 8;
       view.rerender(toggle());
@@ -294,7 +296,7 @@ it("Forward reopens a status confirmation for a fresh review after native Back",
       workspace: false,
       preserveProviders: true,
     });
-    openLifecycleAction("Activate building");
+    await openLifecycleAction("Activate building");
     expect(
       screen.getByRole("dialog", { name: "Activate MAIN?" }),
     ).toBeVisible();

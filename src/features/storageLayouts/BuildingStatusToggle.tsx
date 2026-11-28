@@ -6,8 +6,9 @@ import { useMutation, useQuery } from "convex/react";
 import { MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DropdownMenu } from "radix-ui";
-import { useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { IconButton } from "@/components/ui/IconButton";
@@ -16,7 +17,8 @@ import { StatusReason } from "@/components/ui/StatusReason";
 import { storageWriteMessage } from "./layoutActions";
 import { storageReviewPath } from "@/lib/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Link } from "@/i18n/navigation";
+import type { DialogCompletionHandle } from "@/components/ui/dialog";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Notice } from "@/components/ui/Notice";
 import {
   storageLayoutRefs,
@@ -69,7 +71,22 @@ export function BuildingStatusToggle({
   readonly triggerVariant?: "ghost" | "outline";
 }) {
   const t = useTranslations("StorageLayouts");
+  const router = useRouter();
   const workspace = useWorkspace();
+  // The overflow menu is a Back-owned foreground: native Back dismisses it
+  // before leaving the page, and its items consume that entry before their
+  // successor (confirmation or Review route) runs.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Raised after losing the right to change status: retires the menu's and
+  // confirmation's history entries so Forward cannot reopen them on regrant.
+  const [revocation, setRevocation] = useState(0);
+  const retirePending = useRef(false);
+  const menu = useBackDisclosure(menuOpen, setMenuOpen, {
+    revocationEpoch: revocation,
+  });
+  const trigger = useRef<HTMLButtonElement>(null);
+  const modifiedReviewClick = useRef(false);
+  const focusHost = useRef<HTMLElement | null>(null);
   const canChange =
     workspace.permissionsReady &&
     workspace.navigationPermissions.includes(
@@ -125,6 +142,9 @@ export function BuildingStatusToggle({
     ? !sharedControl.loaded
     : result === undefined;
   const current = control?.status ?? status;
+  // Activation withdrawn, or the building archived elsewhere: no lifecycle UI.
+  const readOnly = !canChange || current === "ARCHIVED";
+  const reviewHref = storageReviewPath(buildingId);
   const active = current === "ACTIVE";
   const label = t(
     current === "ARCHIVED" ? "archived" : active ? "active" : "draft",
@@ -140,6 +160,7 @@ export function BuildingStatusToggle({
 
   async function change() {
     if (
+      readOnly ||
       !confirming ||
       !reviewCurrent ||
       !control ||
@@ -207,13 +228,121 @@ export function BuildingStatusToggle({
     );
   }
 
-  if (!canChange || current === "ARCHIVED") {
-    if (!showBadge) return null;
+  const fallbackFocus = () => {
+    // The trigger left (permission or status change): use the row or page
+    // heading rather than dropping focus to the document body.
+    const host = focusHost.current?.isConnected
+      ? focusHost.current
+      : document.querySelector<HTMLElement>("main");
+    // A catalogue row's name link, a card's heading, or the page heading.
     return (
-      <StatusBadge
-        tone={active ? "success" : current === "DRAFT" ? "pending" : "muted"}
-        label={label}
-      />
+      host?.querySelector<HTMLElement>("[role=rowheader] a, h1, h2") ?? null
+    );
+  };
+  const focusTarget = (target: HTMLElement | null) => {
+    if (!target) return;
+    if (target.tagName === "H1" || target.tagName === "H2")
+      target.tabIndex = -1;
+    target.focus();
+  };
+  // Losing the right to change status retires this control's foregrounds
+  // through their own Back owners, so a later regrant cannot resurrect them.
+  // A write already sent keeps its confirmation until the server answers.
+  const retiringMenu = readOnly && menuOpen;
+  const retiringConfirmation =
+    readOnly && confirming !== null && !operation.busy;
+  useEffect(() => {
+    if (!retiringMenu && !retiringConfirmation) return;
+    if (retiringMenu) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- an external grant/status change retires the menu through its Back owner
+      setMenuOpen(false);
+      requestAnimationFrame(() => {
+        const focused = document.activeElement;
+        if (!focused || focused === document.body || !focused.isConnected)
+          focusTarget(fallbackFocus());
+      });
+    }
+    if (retiringConfirmation) setConfirming(null);
+    retirePending.current = true;
+    // Only the retirement transitions matter; helpers read refs at call time.
+  }, [retiringMenu, retiringConfirmation]);
+  // Every transition into read-only retires this control's entries, also
+  // ones already closed by Back that wait in Forward history, so a regrant
+  // can never revive an old menu or confirmation.
+  const wasReadOnly = useRef(readOnly);
+  useEffect(() => {
+    if (readOnly && !wasReadOnly.current) retirePending.current = true;
+    wasReadOnly.current = readOnly;
+  }, [readOnly]);
+  // Once the open foregrounds have consumed their entries (Back), retire
+  // them, so the now-Forward entries stay closed after a regrant.
+  const retired = readOnly && !menuOpen && confirming === null;
+  useEffect(() => {
+    if (!retired || !retirePending.current) return;
+    retirePending.current = false;
+    setRevocation((epoch) => epoch + 1);
+  }, [retired]);
+
+  const confirmation = (
+    <StatusConfirmation
+      revocation={revocation}
+      returnFocus={() =>
+        trigger.current?.isConnected ? trigger.current : fallbackFocus()
+      }
+      focusTarget={focusTarget}
+      onReview={(complete) => complete(() => router.push(reviewHref))}
+      open={confirming !== null}
+      onOpenChange={(open) => {
+        setConfirming(
+          open && control && !readOnly
+            ? {
+                warehouseId,
+                buildingId,
+                status: current,
+                version: control.version,
+              }
+            : null,
+        );
+      }}
+      active={reviewedActive}
+      code={code}
+      buildingId={buildingId}
+      pending={operation.busy}
+      onConfirm={() => void change()}
+      stale={confirming !== null && !reviewCurrent}
+      impact={impact?.ok ? impact.value : undefined}
+      impactLoading={confirming !== null && impact === undefined}
+      ready={
+        !reviewCurrent
+          ? false
+          : reviewedActive
+            ? true
+            : readiness?.ok
+              ? readiness.value.found === true &&
+                readiness.value.ready === true &&
+                readiness.value.version === control?.version
+              : undefined
+      }
+    />
+  );
+
+  const badge = showBadge ? (
+    <StatusBadge
+      tone={active ? "success" : current === "DRAFT" ? "pending" : "muted"}
+      label={label}
+    />
+  ) : null;
+  if (readOnly) {
+    // Same element tree as the editable control (badge, menu slot, reason
+    // slot, confirmation), so the confirmation is never remounted: its Back
+    // entry and pending protection survive losing the right to change status.
+    return (
+      <div className="contents" aria-busy={operation.busy}>
+        {badge}
+        {null}
+        {null}
+        {confirmation}
+      </div>
     );
   }
   // A newer authoritative status makes the previous attempt's error obsolete.
@@ -249,20 +378,64 @@ export function BuildingStatusToggle({
             ? t("statusUnavailable")
             : undefined;
   const actionDisabled = operation.busy || !control || control.blocked;
+  const openConfirmation = () => {
+    if (!control || control.blocked || operation.busy) return;
+    const review = {
+      warehouseId,
+      buildingId,
+      status: current,
+      version: control.version,
+    };
+    menu.complete(() => {
+      // The confirmation's opener is the stable trigger, not the removed item.
+      trigger.current?.focus();
+      focusHost.current =
+        trigger.current?.closest<HTMLElement>(
+          "article, [role=row], header, main",
+        ) ?? null;
+      setConfirming(review);
+    });
+  };
+  const openReview = (event: MouseEvent<HTMLAnchorElement>) => {
+    // New-tab and download clicks keep browser behavior; the menu just closes.
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    )
+      return;
+    event.preventDefault();
+    menu.complete(() => router.push(reviewHref));
+  };
   return (
     <div
       className="relative z-10 flex min-h-touch items-center gap-2"
       aria-busy={operation.busy}
     >
-      {showBadge ? (
-        <StatusBadge tone={active ? "success" : "pending"} label={label} />
-      ) : null}
-      <DropdownMenu.Root>
+      {badge}
+      <DropdownMenu.Root
+        open={menuOpen}
+        onOpenChange={(next) => {
+          // A pending write keeps its confirmation as the only foreground.
+          if (next && operation.busy) return;
+          if (next)
+            focusHost.current =
+              trigger.current?.closest<HTMLElement>(
+                "article, [role=row], header, main",
+              ) ?? null;
+          menu.onOpenChange(next);
+        }}
+      >
         <DropdownMenu.Trigger asChild>
+          {/* Never natively disabled: it must take focus back when a
+              confirmation settles, while its items refuse duplicate writes. */}
           <IconButton
+            ref={trigger}
+            aria-disabled={operation.busy || undefined}
             variant={triggerVariant}
             label={t("layoutActions.buildingActions", { code })}
-            disabled={operation.busy}
             className="text-muted hover:text-text"
           >
             <MoreHorizontal aria-hidden="true" className="size-4" />
@@ -276,14 +449,10 @@ export function BuildingStatusToggle({
           >
             <DropdownMenu.Item
               disabled={actionDisabled}
-              onSelect={() => {
-                if (control && !control.blocked)
-                  setConfirming({
-                    warehouseId,
-                    buildingId,
-                    status: current,
-                    version: control.version,
-                  });
+              onSelect={(event) => {
+                // The disclosure, not Radix, closes the menu (one Back entry).
+                event.preventDefault();
+                openConfirmation();
               }}
               className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised data-disabled:cursor-not-allowed data-disabled:text-disabled"
             >
@@ -292,9 +461,24 @@ export function BuildingStatusToggle({
                 : t("layoutActions.statusConfirmActivate")}
             </DropdownMenu.Item>
             {!active ? (
-              <DropdownMenu.Item asChild>
+              <DropdownMenu.Item
+                asChild
+                onSelect={(event) => {
+                  if (!modifiedReviewClick.current) event.preventDefault();
+                  modifiedReviewClick.current = false;
+                }}
+              >
                 <Link
-                  href={storageReviewPath(buildingId)}
+                  href={reviewHref}
+                  onClickCapture={(event) => {
+                    modifiedReviewClick.current =
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey ||
+                      event.button !== 0;
+                  }}
+                  onClick={openReview}
                   className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
                 >
                   {t("review")}
@@ -330,45 +514,16 @@ export function BuildingStatusToggle({
           announce={!!failure}
         />
       ) : null}
-      <StatusConfirmation
-        open={confirming !== null}
-        onOpenChange={(open) => {
-          setConfirming(
-            open && control
-              ? {
-                  warehouseId,
-                  buildingId,
-                  status: current,
-                  version: control.version,
-                }
-              : null,
-          );
-        }}
-        active={reviewedActive}
-        code={code}
-        buildingId={buildingId}
-        pending={operation.busy}
-        onConfirm={() => void change()}
-        stale={confirming !== null && !reviewCurrent}
-        impact={impact?.ok ? impact.value : undefined}
-        impactLoading={confirming !== null && impact === undefined}
-        ready={
-          !reviewCurrent
-            ? false
-            : reviewedActive
-              ? true
-              : readiness?.ok
-                ? readiness.value.found === true &&
-                  readiness.value.ready === true &&
-                  readiness.value.version === control?.version
-                : undefined
-        }
-      />
+      {confirmation}
     </div>
   );
 }
 
 function StatusConfirmation({
+  revocation,
+  returnFocus,
+  focusTarget,
+  onReview,
   open,
   onOpenChange,
   active,
@@ -393,12 +548,28 @@ function StatusConfirmation({
   readonly ready: boolean | undefined;
   /** The building changed in another session after this review opened. */
   readonly stale: boolean;
+  readonly revocation: number;
+  /** Where focus goes once the confirmation has closed. */
+  readonly returnFocus: () => HTMLElement | null;
+  readonly focusTarget: (target: HTMLElement | null) => void;
+  /** Leaves for Review after this confirmation's own entry is consumed. */
+  readonly onReview: (complete: DialogCompletionHandle["complete"]) => void;
 }) {
   const t = useTranslations("StorageLayouts");
+  const completion = useRef<DialogCompletionHandle>(null);
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
+      completionRef={completion}
+      backRevocationEpoch={revocation}
+      keepFocusWhilePending
+      onCloseAutoFocus={(event) => {
+        const target = returnFocus();
+        if (!target) return;
+        event.preventDefault();
+        focusTarget(target);
+      }}
       title={t(
         active
           ? "layoutActions.statusConfirmDraftTitle"
@@ -464,6 +635,19 @@ function StatusConfirmation({
           action={
             <Link
               href={storageReviewPath(buildingId)}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey ||
+                  event.button !== 0 ||
+                  !completion.current
+                )
+                  return;
+                event.preventDefault();
+                onReview(completion.current.complete);
+              }}
               className="inline-flex min-h-touch min-w-touch items-center text-sm text-link underline-offset-4 hover:underline"
             >
               {t("review")}

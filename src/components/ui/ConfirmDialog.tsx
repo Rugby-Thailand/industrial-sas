@@ -1,10 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
+  type DialogCompletionHandle,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -41,6 +43,10 @@ export function ConfirmDialog({
   onConfirm,
   size = "sm",
   testId,
+  onCloseAutoFocus,
+  completionRef,
+  keepFocusWhilePending = false,
+  backRevocationEpoch,
 }: {
   readonly open: boolean;
   /** Called with `false` for a dismissal; never while pending. */
@@ -62,18 +68,36 @@ export function ConfirmDialog({
   readonly onConfirm: () => void;
   readonly size?: "sm" | "md";
   readonly testId?: string;
+  /** Override focus return when the opener may be gone (e.g. a menu item). */
+  readonly onCloseAutoFocus?: (event: Event) => void;
+  /** Consume this confirmation's Back entry before a successor (a route) runs. */
+  readonly completionRef?: Ref<DialogCompletionHandle>;
+  /**
+   * While pending, the confirm action stays focusable (aria-disabled, inert)
+   * so keyboard focus remains inside the dialog instead of falling to body.
+   */
+  readonly keepFocusWhilePending?: boolean;
+  /** Raising it retires this confirmation's history entries (Back and Forward). */
+  readonly backRevocationEpoch?: number;
 }) {
   const dismiss = (next: boolean) => {
     if (!next && pending) return;
     onOpenChange(next);
   };
   return (
-    <Dialog open={open} onOpenChange={dismiss} backPending={pending}>
+    <Dialog
+      open={open}
+      onOpenChange={dismiss}
+      backPending={pending}
+      {...(completionRef === undefined ? {} : { completionRef })}
+      {...(backRevocationEpoch === undefined ? {} : { backRevocationEpoch })}
+    >
       <DialogContent
         size={size}
         closeLabel={closeLabel ?? cancelLabel}
         showCloseButton={closeLabel !== undefined && !pending}
         {...(testId === undefined ? {} : { "data-testid": testId })}
+        {...(onCloseAutoFocus === undefined ? {} : { onCloseAutoFocus })}
       >
         <DialogHeader className={closeLabel === undefined ? "pr-0" : ""}>
           <DialogTitle>{title}</DialogTitle>
@@ -92,17 +116,31 @@ export function ConfirmDialog({
           >
             {cancelLabel}
           </Button>
-          <Button
-            type="button"
-            variant={tone === "destructive" ? "destructive" : "default"}
-            pending={pending}
-            pendingLabel={pendingLabel}
-            disabled={confirmDisabled}
-            onClick={onConfirm}
-          >
-            {confirmIcon}
-            {confirmLabel}
-          </Button>
+          {pending && keepFocusWhilePending ? (
+            <Button
+              type="button"
+              variant={tone === "destructive" ? "destructive" : "default"}
+              aria-disabled="true"
+              aria-busy="true"
+              onClick={(event) => event.preventDefault()}
+              className="aria-disabled:cursor-progress"
+            >
+              <Spinner aria-hidden="true" />
+              {pendingLabel}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant={tone === "destructive" ? "destructive" : "default"}
+              pending={pending}
+              pendingLabel={pendingLabel}
+              disabled={confirmDisabled}
+              onClick={onConfirm}
+            >
+              {confirmIcon}
+              {confirmLabel}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

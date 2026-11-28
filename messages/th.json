@@ -414,6 +414,8 @@
     "height": "ความสูงต่อชั้น (ม.)",
     "floors": "จำนวนชั้น",
     "floorList": "ชั้น",
+    "catalogueOccupancy": "การใช้พื้นที่",
+    "catalogueUpdated": "อัปเดตข้อมูลอาคาร",
     "create": "สร้างอาคาร",
     "creating": "กำลังสร้าง…",
     "saveBuilding": "บันทึกอาคาร",

@@ -9574,7 +9574,8 @@
       "integration": "confirmation",
       "tests": [
         "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
-        "src/features/storageLayouts/BuildingStatusToggle.confirmation.test.tsx"
+        "src/features/storageLayouts/BuildingStatusToggle.confirmation.test.tsx",
+        "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx"
       ],
       "cases": [
         {
@@ -9588,17 +9589,31 @@
         {
           "file": "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
           "name": "protects pending %s lifecycle writes and consumes completion before the next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a building archived elsewhere closes the open confirmation through its own entry and does not return"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a pending write keeps its confirmation when activation is withdrawn, until the server answers"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "keyboard Confirm keeps focus inside the confirmation while pending without a second write"
         }
       ]
     },
     {
       "id": "src/features/storageLayouts/BuildingStatusToggle.tsx#StatusConfirmation:$overlay:ConfirmDialog:confirming",
       "policy": "overlay",
-      "expectation": "The shared lifecycle confirmation captures the reviewed command and version, refuses stale reviews without reversing direction, protects the in-flight write, and consumes cancellation or completion before the next Back restores the real origin locale/query/hash.",
+      "expectation": "The shared lifecycle confirmation captures the reviewed command and version, refuses stale reviews without reversing direction, protects the in-flight write, and consumes cancellation or completion before the next Back restores the real origin locale/query/hash. It survives catalogue breakpoint changes (one row tree at every width), and losing activation retires its entries so Forward cannot reopen it after a regrant.",
       "integration": "confirmation",
       "tests": [
         "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
-        "src/features/storageLayouts/BuildingStatusToggle.confirmation.test.tsx"
+        "src/features/storageLayouts/BuildingStatusToggle.confirmation.test.tsx",
+        "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+        "tests/e2e/navigation/storage-catalogue-status.spec.ts"
       ],
       "cases": [
         {
@@ -9612,6 +9627,86 @@
         {
           "file": "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
           "name": "protects pending %s lifecycle writes and consumes completion before the next Back"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a building archived elsewhere closes the open confirmation through its own entry and does not return"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a pending write keeps its confirmation when activation is withdrawn, until the server answers"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "keyboard Confirm keeps focus inside the confirmation while pending without a second write"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "keyboard Confirm keeps focus inside the confirmation while pending; native Back waits for the result"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "a pending activation confirmation survives resizing across the 1024px edge"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "a clean activation confirmation survives resizing across the 1024px edge"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a confirmation cancelled before the building is archived cannot revive on Forward after it returns"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/BuildingStatusToggle.tsx#BuildingStatusToggle:menuOpen",
+      "policy": "overlay",
+      "expectation": "The building actions overflow menu is a Back-owned foreground (useBackDisclosure): native Back dismisses it before page departure and Forward reopens it. Activate and Review consume the menu entry before their successor runs, so the confirmation or Review route never sits over a stale menu entry; Cancel, native Back and accepted or rejected settlement return focus to the stable trigger, falling back to the row or page heading when the trigger is gone. The next Back restores the real origin locale/query/hash. Losing activation or the building being archived retires the open menu through its own entry and moves focus to the heading; a regrant does not reopen it. Its retired entry stays closed on Forward after a regrant (revocation epoch).",
+      "integration": "useBackDisclosure",
+      "tests": [
+        "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+        "tests/e2e/navigation/storage-catalogue-status.spec.ts"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "native Back dismisses the building actions menu before the next Back restores the actual origin"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "Forward reopens the building actions menu after native Back"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "choosing Activate consumes the menu entry, Cancel returns focus to the trigger, and the next Back restores the actual origin"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "an %s activation returns focus to the re-enabled trigger and the next Back restores the actual origin"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "moves focus to the row heading when the trigger is gone as the confirmation closes"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "native Back closes the keyboard-opened building menu, then the next Back restores the origin"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "keyboard Activate hands off to the confirmation; Cancel returns focus and the next Back restores the origin"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "native Back dismisses the handed-off confirmation, returns focus, and the next Back restores the origin"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "withdrawing activation while the menu is open consumes its entry, focuses the row heading, and a regrant does not reopen it"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a menu closed by Back before activation is withdrawn cannot revive on Forward after a regrant"
         }
       ]
     },
@@ -14430,6 +14525,39 @@
         {
           "file": "src/features/storageLayouts/StorageBuildingCompletion.test.tsx",
           "name": "a late building-create completion must not navigate the replacement warehouse"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/BuildingStatusToggle.tsx#openReview:$navigate:push:storageReviewPath",
+      "intent": "advance",
+      "expectation": "Review and activate in the building actions menu consumes the menu's foreground entry before pushing the building's review route, so Back from review returns to the closed catalogue or workspace and the next Back restores its real origin. Modified clicks keep native link behavior.",
+      "tests": [
+        "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+        "tests/e2e/navigation/storage-catalogue-status.spec.ts"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "the Review link consumes the menu entry before routing to review"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "the menu's Review link consumes the menu entry before routing, so Back returns to the closed catalogue"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/BuildingStatusToggle.tsx#BuildingStatusToggle:$navigate:push:storageReviewPath",
+      "intent": "advance",
+      "expectation": "The not-ready activation confirmation's Review link consumes the confirmation's foreground entry (Dialog completion) before pushing the building's review route, so the next Back returns to the closed catalogue or workspace and never reopens the stale confirmation. Modified clicks keep native link behavior.",
+      "tests": [
+        "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "the not-ready confirmation's Review link consumes the confirmation entry before routing"
         }
       ]
     },
