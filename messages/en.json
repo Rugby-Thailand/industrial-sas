@@ -2959,9 +2959,7 @@
     "holidays": {
       "title": "Company holidays",
       "summary": "The annual holiday calendar for your assigned workplace.",
-      "year": "Year",
       "currentYear": "Current year",
-      "invalidYear": "Enter a year from 1900 to 2200.",
       "site": "Workplace: {site}",
       "count": "{count, plural, one {# holiday} other {# holidays}}",
       "download": "Download CSV",
@@ -2972,7 +2970,18 @@
       "emptyHint": "Select another year or ask HR about your workplace calendar.",
       "next": "Next holiday",
       "noUpcoming": "No holidays configured this year or next year.",
-      "viewAll": "View annual calendar"
+      "viewAll": "View annual calendar",
+      "yearNavigation": "Holiday year",
+      "yearHeading": "{year}",
+      "previousYear": "Previous year, {year}",
+      "nextYear": "Next year, {year}",
+      "viewLabel": "Show",
+      "viewUpcoming": "Upcoming",
+      "viewWholeYear": "Whole year",
+      "upcomingCount": "{count, plural, =0 {No upcoming holidays} one {# upcoming holiday} other {# upcoming holidays}} · {past, plural, =0 {none passed} other {# passed}}",
+      "emptyUpcoming": "No more holidays this year",
+      "emptyUpcomingHint": "The rest of this year has no company holidays. Earlier ones are under Whole year.",
+      "showNextYear": "Show next year"
     },
     "requests": {
       "title": "My requests",

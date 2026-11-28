@@ -79,6 +79,7 @@ it("does not query holiday data without employee access", () => {
 });
 
 it("converts the Thai Buddhist year to the canonical query and recovers an empty year", () => {
+  window.history.replaceState({}, "", "/th/hr/holidays");
   state.query.mockImplementation((_ref, args: { year: number }) =>
     envelope(
       args.year === 2026
@@ -87,18 +88,73 @@ it("converts the Thai Buddhist year to the canonical query and recovers an empty
     ),
   );
   renderWithIntl(<HrHolidaysScreen />, { locale: "th" });
-  const year = screen.getByLabelText("ปี พ.ศ.");
-  expect(year).toHaveValue(2569);
+  expect(screen.getByTestId("hr-holidays-year")).toHaveTextContent("พ.ศ. 2569");
   expect(state.query).toHaveBeenLastCalledWith("hr/self:holidays", {
     clockRefresh: expect.any(Number),
     year: 2026,
   });
-  fireEvent.change(year, { target: { value: "2570" } });
+  fireEvent.click(screen.getByRole("button", { name: "ปีถัดไป พ.ศ. 2570" }));
+  expect(screen.getByTestId("hr-holidays-year")).toHaveTextContent("พ.ศ. 2570");
+  expect(new URLSearchParams(window.location.search).get("year")).toBe("2027");
   expect(screen.getByText("ยังไม่กำหนดวันหยุดสำหรับปีนี้")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "ดาวน์โหลด CSV" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "ปีปัจจุบัน" }));
-  expect(year).toHaveValue(2569);
+  expect(screen.getByTestId("hr-holidays-year")).toHaveTextContent("พ.ศ. 2569");
   expect(screen.getByText("Year end")).toBeInTheDocument();
+});
+
+it("defaults to upcoming holidays, keeps the whole year reachable and offers next year at its end", () => {
+  window.history.replaceState({}, "", "/en/hr/holidays");
+  const year = {
+    ...calendar,
+    holidays: [
+      { id: "jan", date: "2026-01-01", name: "New Year's Day" },
+      { id: "dec", date: "2026-12-31", name: "Year end" },
+    ],
+  };
+  state.query.mockImplementation((_ref, args: { year: number }) =>
+    envelope(
+      args.year === 2026
+        ? year
+        : {
+            ...calendar,
+            year: args.year,
+            holidays: [{ id: "next", date: "2027-01-01", name: "New Year" }],
+            nextHoliday: { id: "next", date: "2027-01-01", name: "New Year" },
+          },
+    ),
+  );
+  const view = renderWithIntl(<HrHolidaysScreen />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  expect(screen.getByRole("radio", { name: "Upcoming" })).toBeChecked();
+  expect(screen.getByText("Year end")).toBeInTheDocument();
+  expect(screen.queryByText("New Year's Day")).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Whole year" }));
+  expect(screen.getByText("New Year's Day")).toBeInTheDocument();
+  expect(new URLSearchParams(window.location.search).get("view")).toBe("all");
+  // After the last holiday of the year, Upcoming points to next year.
+  fireEvent.click(screen.getByRole("radio", { name: "Upcoming" }));
+  state.access.today = "2027-01-01";
+  state.query.mockImplementation((_ref, args: { year: number }) =>
+    envelope(
+      args.year === 2027
+        ? {
+            ...calendar,
+            year: 2027,
+            today: "2027-01-01",
+            holidays: [{ id: "old", date: "2026-12-31", name: "Year end" }],
+            nextHoliday: null,
+          }
+        : { ...calendar, year: args.year, holidays: [], nextHoliday: null },
+    ),
+  );
+  view.rerender(<HrHolidaysScreen />);
+  expect(screen.getByText("No more holidays this year")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Show next year" }));
+  expect(new URLSearchParams(window.location.search).get("year")).toBe("2028");
+  state.access.today = "2026-12-31";
 });
 
 it("shows next January only after the next-year calendar finishes loading", () => {
