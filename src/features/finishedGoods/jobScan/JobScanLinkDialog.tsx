@@ -46,7 +46,29 @@ export function JobScanLinkDialog({
     jobScanId: record.id,
   });
   const candidates = outcome?.ok ? outcome.value : undefined;
-  const [choice, setChoice] = useState<Choice | null>(null);
+  // The reviewed choice is pinned to the ticket revision it was made on.
+  const [picked, setPicked] = useState<(Choice & { version: number }) | null>(
+    null,
+  );
+  const offered = (value: Choice) =>
+    candidates?.products.some(
+      (product) =>
+        product.productId === value.productId &&
+        (!value.batchId ||
+          product.batches.some(
+            (batch) =>
+              batch.batchId === value.batchId && !batch.linkedElsewhere,
+          )),
+    ) ?? false;
+  // A live refresh that changes the ticket or drops the candidate retires
+  // the choice instead of silently linking something not reviewed.
+  const invalidated =
+    picked !== null &&
+    !op.busy &&
+    (!candidates || candidates.version !== picked.version || !offered(picked));
+  const choice = picked && !invalidated ? picked : null;
+  const setChoice = (value: Choice) =>
+    candidates && setPicked({ ...value, version: candidates.version });
   const key = (value: Choice) => `${value.productId}:${value.batchId ?? ""}`;
   const choiceOf = (option: {
     productId: string;
@@ -172,6 +194,11 @@ export function JobScanLinkDialog({
             ))}
           </fieldset>
         )}
+        {invalidated && (
+          <p role="alert" className="text-sm text-warning">
+            {t("link.changed")}
+          </p>
+        )}
         <ErrorNotice message={op.error} />
         <DialogFooter>
           <Button variant="outline" disabled={op.busy} onClick={close}>
@@ -200,11 +227,12 @@ export function JobScanLinkDialog({
               disabled={op.busy || !choice || !candidates}
               onClick={() => {
                 if (!choice || !candidates) return;
+                const { version, ...target } = choice;
                 const args = {
                   warehouseId,
                   jobScanId: record.id,
-                  expectedVersion: candidates.version,
-                  ...choice,
+                  expectedVersion: version,
+                  ...target,
                 };
                 void run(
                   (requestId) => link({ ...args, requestId }),

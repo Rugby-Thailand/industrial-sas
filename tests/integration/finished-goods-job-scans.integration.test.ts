@@ -1131,6 +1131,12 @@ describe("finished goods job scans", () => {
         "LINK_TARGET_UNAVAILABLE",
       ],
       ["link-stale", { expectedVersion: 9 }, "STALE_REVISION"],
+      // Same warehouse, but not a candidate: its SKU is not the ticket's.
+      [
+        "link-other-sku",
+        { productId: seeded.otherProduct },
+        "LINK_TARGET_UNAVAILABLE",
+      ],
     ] as const)
       error(
         await call(world, jobScans.linkJobScan, {
@@ -1167,6 +1173,34 @@ describe("finished goods job scans", () => {
       lot: "FO69070073",
       available: true,
     });
+    // An inactive product, or a batch moved to another product, reads as
+    // unavailable while the stored link is kept for reconciliation.
+    const linkOf = async () =>
+      (
+        (await list(world, "ALL")).find(
+          (row) => row.id === first!.id,
+        ) as unknown as {
+          link: { available: boolean };
+        }
+      ).link;
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.productId, { status: "DRAFT" }),
+    );
+    expect(await linkOf()).toMatchObject({
+      available: false,
+      batchId: seeded.lotBatch,
+    });
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.productId, { status: "ACTIVE" }),
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.lotBatch, { productId: seeded.otherProduct }),
+    );
+    expect(await linkOf()).toMatchObject({ available: false });
+    await world.t.run((ctx) =>
+      ctx.db.patch(seeded.lotBatch, { productId: seeded.productId }),
+    );
+    expect(await linkOf()).toMatchObject({ available: true });
     // One batch belongs to one ticket; a linked ticket must unlink first.
     error(
       await call(world, jobScans.linkJobScan, {

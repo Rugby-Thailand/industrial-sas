@@ -2171,7 +2171,8 @@
       "confirm": "Link",
       "unlink": "Unlink",
       "linked": "Linked · {target}",
-      "unavailableTarget": "unavailable"
+      "unavailableTarget": "unavailable",
+      "changed": "The ticket or its suggestions changed after you chose. Choose the target again."
     },
     "draft": {
       "offer": "{count, plural, one {Resume # unsaved ticket at {location}?} other {Resume # unsaved tickets at {location}?}}",

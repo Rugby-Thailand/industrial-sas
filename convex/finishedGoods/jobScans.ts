@@ -1739,17 +1739,20 @@ async function linkView(
       : Promise.resolve(null),
   ]);
   const sameWarehouse = product?.warehouseId === scan.warehouseId;
+  const batchHere =
+    batch !== null && batch.warehouseId === scan.warehouseId ? batch : null;
   return {
     productId: scan.linkedProductId,
     ...(scan.linkedBatchId ? { batchId: scan.linkedBatchId } : {}),
     ...(sameWarehouse ? { sku: product!.sku, name: product!.name } : {}),
-    ...(batch && batch.warehouseId === scan.warehouseId
-      ? { lot: batch.lot }
-      : {}),
+    ...(batchHere ? { lot: batchHere.lot } : {}),
+    // Inactive/archived products and a batch that moved to another product
+    // read as unavailable; the stored link stays for reconciliation.
     available:
       sameWarehouse &&
+      linkableProduct(product!, scan.warehouseId) &&
       (!scan.linkedBatchId ||
-        (batch !== null && batch.warehouseId === scan.warehouseId)),
+        (batchHere !== null && batchHere.productId === scan.linkedProductId)),
   };
 }
 
@@ -1788,7 +1791,13 @@ export const linkJobScan = mutationWithOrg({
         "finishedGoodsProducts",
         args.productId,
       );
-      if (!product || !linkableProduct(product, args.warehouseId))
+      // The authoritative candidate set: an active same-warehouse product
+      // whose SKU is this ticket's product barcode (as suggested).
+      if (
+        !product ||
+        !linkableProduct(product, args.warehouseId) ||
+        product.sku !== scan.productBarcodeText.trim().toUpperCase()
+      )
         return failure("LINK_TARGET_UNAVAILABLE", "productId");
       if (args.batchId) {
         const batch = await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(

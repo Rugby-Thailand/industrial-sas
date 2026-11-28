@@ -71,6 +71,7 @@ const mocks = vi.hoisted(() => ({
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
     >(),
   link: vi.fn(),
+  linkVersion: 1,
   purgeScans:
     vi.fn<
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
@@ -105,7 +106,7 @@ vi.mock("convex/react", () => ({
     const name = getFunctionName(ref);
     if (name.endsWith(":jobScanLinkCandidates"))
       return querySuccess({
-        version: 1,
+        version: mocks.linkVersion,
         linked: null,
         products: [
           {
@@ -227,6 +228,7 @@ beforeEach(() => {
   registerTestMutation(fgRefs.purgeArchivedJobScans, mocks.purgeScans);
   registerTestMutation(fgRefs.linkJobScan, mocks.link);
   mocks.link.mockReset().mockResolvedValue(writeSuccess("scan-a"));
+  mocks.linkVersion = 1;
   registerTestMutation(fgRefs.createJobScanLocation, mocks.createLocation);
 
   vi.clearAllMocks();
@@ -1754,6 +1756,7 @@ it("links a ticket only after an explicit batch choice, and native Back closes t
   const view = renderWithIntl(<JobScanRecordsScreen />, {
     locale: "en",
     workspace: false,
+    preserveProviders: true,
   });
   const open = async () => {
     await user.click(
@@ -1782,12 +1785,21 @@ it("links a ticket only after an explicit batch choice, and native Back closes t
     expect(dialog.getByRole("button", { name: "Link" })).toBeDisabled();
     expect(dialog.getByText("Lot matches Job No.")).toBeInTheDocument();
     await user.click(dialog.getByRole("radio", { name: /Batch of PRODUCT-A/ }));
+    // A live refresh of the ticket retires the reviewed choice.
+    mocks.linkVersion = 2;
+    view.rerender(<JobScanRecordsScreen />);
+    expect(
+      await dialog.findByText(/changed after you chose/),
+    ).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Link" })).toBeDisabled();
+    expect(mocks.link).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole("radio", { name: /Batch of PRODUCT-A/ }));
     await user.click(dialog.getByRole("button", { name: "Link" }));
     await waitFor(() =>
       expect(mocks.link).toHaveBeenCalledWith({
         warehouseId: "warehouse-a",
         jobScanId: "scan-a",
-        expectedVersion: 1,
+        expectedVersion: 2,
         productId: "product-a",
         batchId: "batch-a",
         requestId: expect.any(String),

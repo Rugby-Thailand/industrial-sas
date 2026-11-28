@@ -10841,6 +10841,26 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:picked",
+      "policy": "presentation",
+      "expectation": "The reviewed link choice, pinned to the ticket revision it was made on, drives the radio selection, the enabled Link action and an inline 'choose again' alert when a live refresh changes the ticket or drops the candidate. It is inside the owned Link Dialog and adds no foreground or history entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "links a ticket only after an explicit batch choice, and native Back closes the link Dialog before leaving"
+        }
+      ]
+    },
+    {
       "id": "src/features/hr/CorrectionForm.tsx#CorrectionForm:loadedReturn",
       "policy": "presentation",
       "uses": ["branch", "return"],
