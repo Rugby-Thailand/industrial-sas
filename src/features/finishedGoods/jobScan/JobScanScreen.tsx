@@ -268,6 +268,10 @@ function JobScanWorkflow({
   // A dispatched save whose outcome this tab has not seen may have committed:
   // autosave must not turn its tickets into a draft offered after reload.
   const [unconfirmedSave, setUnconfirmedSave] = useState(false);
+  // Its group stays locked too: an edited group would mint a new request ID
+  // and could save the same physical tickets twice. Only the exact retry
+  // ("Save" again) or a definite answer unlocks it.
+  const locked = saving || unconfirmedSave;
   // Stop late camera/file callbacks synchronously, before React commits busy UI.
   const acquisitionBlocked = useRef(false);
   const reviewedDuplicates = useRef(new Set<string>());
@@ -332,7 +336,7 @@ function JobScanWorkflow({
       changePanel(null);
       acquisitionBlocked.current = false;
     },
-    { blocked: saving },
+    { blocked: locked },
   );
   // Opt-in server-side resumable draft (UX-014), off until tenant retention.
   const resumable = useJobScanDraft({
@@ -348,6 +352,8 @@ function JobScanWorkflow({
     discard: () => {
       // Discard-and-leave also discards this tab's server draft (fenced).
       resumable.discardForDeparture();
+      pinnedSave.current = null;
+      setUnconfirmedSave(false);
       tickets.forEach(releasePreview);
       setTickets([]);
       setEditing({});
@@ -907,7 +913,7 @@ function JobScanWorkflow({
         <Button
           variant="ghost"
           className="min-h-11 shrink-0 px-2 text-link"
-          disabled={saving}
+          disabled={locked}
           onClick={locationStep.back}
         >
           {t("change")}
@@ -915,7 +921,7 @@ function JobScanWorkflow({
       </div>
 
       <fieldset
-        disabled={saving}
+        disabled={locked}
         aria-busy={saving}
         className="min-w-0 space-y-3"
       >
@@ -965,7 +971,7 @@ function JobScanWorkflow({
           ]}
         />
         <Dialog
-          open={panel !== null && !saving}
+          open={panel !== null && !locked}
           backPending={saving}
           onOpenChange={(open) => changePanel(open ? lastPanel.current : null)}
         >
@@ -1028,7 +1034,7 @@ function JobScanWorkflow({
                 }}
               />
             )}
-            {panel === "BARCODE" && !saving && (
+            {panel === "BARCODE" && !locked && (
               <BarcodeCameraBox
                 mode="PACKAGES"
                 imageTarget="TICKET"
@@ -1129,7 +1135,7 @@ function JobScanWorkflow({
                     }))
                   }
                   index={index}
-                  disabled={saving}
+                  disabled={locked}
                   onScan={(field, opener) =>
                     openFieldScan(ticket, field, index, opener)
                   }
@@ -1169,7 +1175,7 @@ function JobScanWorkflow({
         <TicketFieldScanner
           target={
             fieldScan &&
-            !saving &&
+            !locked &&
             tickets.some(
               (ticket) =>
                 ticket.key === fieldScan.key && ticket.status === "ready",

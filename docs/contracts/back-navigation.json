@@ -4338,13 +4338,14 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:$overlay:Dialog:panel",
+      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:$overlay:Dialog:panel+unconfirmedSave",
       "policy": "overlay",
-      "expectation": "The full-screen intake dialog owns one entry across code and photo modes. Switching modes retains the photo collection. Close and Done consume the entry and release acquisition while keeping the ticket draft. The ScanProgress live region and Undo stay inside the barcode dock. Undo restores only the last intake and leaves the dialog open.",
+      "expectation": "The full-screen intake dialog owns one entry across code and photo modes. Switching modes retains the photo collection. Close and Done consume the entry and release acquisition while keeping the ticket draft. The ScanProgress live region and Undo stay inside the barcode dock. Undo restores only the last intake and leaves the dialog open. While a dispatched save's outcome is unknown the dialog stays closed, so no intake can change the locked group before the exact retry or a definite answer.",
       "integration": "dialog",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
-        "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"
+        "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.saveOutcome.test.tsx"
       ],
       "cases": [
         {
@@ -4358,6 +4359,10 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "the fullscreen barcode camera Close consumes its entry before the next Back"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.saveOutcome.test.tsx",
+          "name": "a save with a lost response locks its group until the exact retry, so an edit cannot save the ticket twice"
         }
       ]
     },
@@ -4501,8 +4506,8 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:unconfirmedSave",
       "policy": "presentation",
-      "expectation": "Marks a dispatched save whose outcome this tab has not confirmed, from dispatch until its (possibly replayed) success. It only holds the resumable-draft autosave, so a committed save with a lost response is never written back as a draft; it opens no foreground and creates or consumes no history entry.",
-      "uses": ["branch"],
+      "expectation": "Marks a dispatched save whose outcome this tab has not confirmed, from dispatch until its (possibly replayed) success or a definite refusal. It holds the resumable-draft autosave, so a committed save with a lost response is never written back as a draft, and it locks the group (fields, location Change, the location step's Back and the intake dialog) so only the exact pinned retry can follow. It opens no foreground and creates or consumes no history entry; discard-and-leave releases it.",
+      "uses": ["branch", "open"],
       "render": [
         {
           "shape": "and",
@@ -4517,15 +4522,35 @@
           "shape": "and",
           "truthy": ["p[role=status]"],
           "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "src/components/ui/button#Button",
+            "src/components/ui/dialog#DialogClose",
+            "src/features/finishedGoods/BarcodeCameraBox#BarcodeCameraBox",
+            "src/features/finishedGoods/jobScan/ScanProgress#ScanProgress"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "prop:open",
+          "truthy": ["src/components/ui/dialog#Dialog"],
+          "falsy": []
         }
       ],
       "tests": [
-        "src/features/finishedGoods/jobScan/JobScanScreen.draftSave.test.tsx"
+        "src/features/finishedGoods/jobScan/JobScanScreen.draftSave.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.saveOutcome.test.tsx"
       ],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.draftSave.test.tsx",
           "name": "a save that committed with a lost response never leaves its tickets offered as a draft"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.saveOutcome.test.tsx",
+          "name": "a save with a lost response locks its group until the exact retry, so an edit cannot save the ticket twice"
         }
       ]
     },

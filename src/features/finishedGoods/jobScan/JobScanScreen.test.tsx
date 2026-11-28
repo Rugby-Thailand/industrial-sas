@@ -586,21 +586,18 @@ it("retains entered tickets and reuses the same request after a lost save respon
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
   expect(mocks.save.mock.calls[0]![0]).toEqual(mocks.save.mock.calls[1]![0]);
+  // The outcome is still unknown: the group stays locked to that command.
   await waitFor(() =>
-    expect(screen.getByRole("textbox", { name: /Job No\./ })).toBeEnabled(),
+    expect(screen.getByRole("button", { name: /Save 1/ })).toBeEnabled(),
   );
+  expect(screen.getByRole("textbox", { name: /Job No\./ })).toBeDisabled();
   // Ticket contents (and their payload-keyed IDs) never reach browser storage.
   expect(
     Object.keys(localStorage).filter((key) => key.startsWith("fg-requests:")),
   ).toEqual([]);
-  fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
-    target: { value: "FO69070074" },
-  });
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(3));
-  const revised = mocks.save.mock.calls[2]![0];
-  expect(revised.requestId).not.toBe(mocks.save.mock.calls[0]![0].requestId);
-  expect(revised.items[0].factoryOrder).toBe("FO69070074");
+  expect(mocks.save.mock.calls[2]![0]).toEqual(mocks.save.mock.calls[0]![0]);
 
   await waitFor(() =>
     expect(
