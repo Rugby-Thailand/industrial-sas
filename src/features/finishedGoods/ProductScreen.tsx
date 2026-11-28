@@ -544,8 +544,10 @@ function ProductForm({
     };
   }
   // Once the refused write settles (inputs are enabled again), focus its input.
+  // The customer selector can still be loading (disabled); it focuses
+  // itself once ready through `focusWhenReady`.
   useEffect(() => {
-    if (!busy && routedField)
+    if (!busy && routedField && routedField !== "customerId")
       document.getElementById(`${inputIds}-${routedField}`)?.focus();
   }, [busy, routedField, inputIds]);
   // Anything but a draft write needs the required fields (the server rejects
@@ -757,6 +759,7 @@ function ProductForm({
                           value={form.customerId}
                           onChange={edit("customerId", field.handleChange)}
                           error={fieldError("customerId")}
+                          focusWhenReady={!busy && routedField === "customerId"}
                           unlinkedLabel={t("copy.no-linked-customer")}
                           searchPlaceholder={t("copy.search-customer")}
                           disabled={!canManage || busy}

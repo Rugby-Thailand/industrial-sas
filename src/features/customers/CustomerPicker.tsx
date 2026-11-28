@@ -2,7 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
@@ -26,6 +26,12 @@ export interface CustomerPickerProps {
   readonly id?: string;
   /** Marks the selector invalid and describes it with this message. */
   readonly error?: string | undefined;
+  /**
+   * While true, focus the selector once it can take focus (its options may
+   * still be loading, which disables it). Fires once per true period, and
+   * never if focus has meanwhile moved to another control.
+   */
+  readonly focusWhenReady?: boolean;
 }
 
 /**
@@ -46,9 +52,11 @@ export function CustomerPicker({
   testId,
   id,
   error,
+  focusWhenReady = false,
 }: CustomerPickerProps) {
   const generatedId = useId();
-  const errorId = `${id ?? generatedId}-error`;
+  const triggerId = id ?? `${generatedId}-trigger`;
+  const errorId = `${triggerId}-error`;
   const t = useTranslations("Customers");
   const { navigationPermissions } = useWorkspace();
   const canReadCustomers = navigationPermissions.includes(
@@ -67,9 +75,29 @@ export function CustomerPicker({
         }
       : "skip",
   );
+  const loading = canReadCustomers && outcome === undefined;
+  const focusable = canReadCustomers && !loading && !disabled;
+  // idle → armed (remembering what had focus) → done; reset when not wanted.
+  const pendingFocus = useRef<"idle" | "done" | { from: Element | null }>(
+    "idle",
+  );
+  useEffect(() => {
+    if (!focusWhenReady) {
+      pendingFocus.current = "idle";
+      return;
+    }
+    if (pendingFocus.current === "idle")
+      pendingFocus.current = { from: document.activeElement };
+    const pending = pendingFocus.current;
+    if (pending === "done" || !focusable) return;
+    pendingFocus.current = "done";
+    const active = document.activeElement;
+    // Someone chose another control while the options loaded: keep it.
+    if (active && active !== document.body && active !== pending.from) return;
+    document.getElementById(triggerId)?.focus();
+  }, [focusWhenReady, focusable, triggerId]);
   if (!canReadCustomers) return null;
 
-  const loading = outcome === undefined;
   const rows = outcome?.ok ? outcome.value.items : [];
   const hasMore = Boolean(outcome?.ok && outcome.value.hasMore);
   const nextCursor = outcome?.ok ? outcome.value.scanCursor : undefined;
@@ -112,7 +140,7 @@ export function CustomerPicker({
         disabled={disabled}
         pending={loading}
         {...(testId === undefined ? {} : { testId })}
-        {...(id === undefined ? {} : { id })}
+        id={triggerId}
         {...(error ? { invalid: true, describedBy: errorId } : {})}
       />
       {error ? (
