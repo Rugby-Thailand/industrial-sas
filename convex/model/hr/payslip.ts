@@ -227,6 +227,8 @@ export function parsePayslipLineItems(
     const rowNumber = index + 2;
     const [code = "", kindText = "", rawLabel = "", amountText = "", ...extra] =
       line.split(",");
+    const included = byCode.has(code);
+    if (!included && excludedCodes.has(code)) continue;
     const kind = Object.hasOwn(LINE_KIND, kindText)
       ? LINE_KIND[kindText]
       : undefined;
@@ -245,9 +247,8 @@ export function parsePayslipLineItems(
       errors.push(`LINE_ITEM_INVALID:${rowNumber}`);
       continue;
     }
-    if (!byCode.has(code)) {
-      if (!excludedCodes.has(code))
-        errors.push(`LINE_ITEM_EMPLOYEE_UNKNOWN:${rowNumber}`);
+    if (!included) {
+      errors.push(`LINE_ITEM_EMPLOYEE_UNKNOWN:${rowNumber}`);
       continue;
     }
     const list = items.get(code) ?? [];
