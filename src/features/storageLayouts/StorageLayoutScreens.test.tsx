@@ -712,6 +712,23 @@ describe("BuildingModelWorkspace", () => {
       });
   });
 
+  it("reads a row deferred past the batch read budget from its exact per-building query (UX-092)", () => {
+    localStorage.clear();
+    layoutAccess.activate = true;
+    catalogueWithOccupancy("deferred");
+    renderWithIntl(<StorageBuildingCatalogue />, {
+      locale: "en",
+      workspace: false,
+    });
+    const row = screen.getByRole("article", { name: building.name });
+    expect(within(row).getByText("Draft")).toBeVisible();
+    expect(occupancyReads().map(([, args]) => args)).toContainEqual({
+      warehouseId: building.warehouseId,
+      buildingId: building.buildingId,
+    });
+    expect(within(row).queryByText("Occupancy is unavailable")).toBeNull();
+  });
+
   it("falls back to the exact per-building read while summaries are preparing (UX-092)", () => {
     localStorage.clear();
     layoutAccess.activate = true;
@@ -1010,7 +1027,7 @@ const rowOccupancy = () => ({
   unmeasuredPalletCount: 0,
 });
 /** The catalogue page, its one occupancy batch, and the per-row fallback. */
-function catalogueWithOccupancy(batch: "ready" | "preparing") {
+function catalogueWithOccupancy(batch: "ready" | "preparing" | "deferred") {
   layoutAccess.query.mockImplementation((_ref, args) => {
     if (typeof args === "object" && args !== null && "buildingIds" in args)
       return {
@@ -1020,8 +1037,15 @@ function catalogueWithOccupancy(batch: "ready" | "preparing") {
             ? {
                 status: "ready",
                 buildings: { [building.buildingId]: rowOccupancy() },
+                deferred: [],
               }
-            : { status: "preparing" },
+            : batch === "deferred"
+              ? {
+                  status: "ready",
+                  buildings: {},
+                  deferred: [building.buildingId],
+                }
+              : { status: "preparing" },
       };
     if (typeof args === "object" && args !== null && "buildingId" in args)
       return { ok: true, value: rowOccupancy() };

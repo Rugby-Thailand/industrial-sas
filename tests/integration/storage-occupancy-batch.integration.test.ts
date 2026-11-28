@@ -5,6 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import {
   BUILDING_OCCUPANCY_BATCH_LIMIT,
+  BUILDING_OCCUPANCY_BATCH_ZONE_BUDGET,
   buildingOccupancy,
   buildingOccupancyBatch,
   suggestBuildingCode,
@@ -390,5 +391,225 @@ describe("new building code suggestion (UX-126)", () => {
     expect(await call(world, suggestBuildingCode, { warehouseId })).toEqual({
       code: "B-04",
     });
+  });
+});
+
+describe("catalogue occupancy batch read budget (UX-092)", () => {
+  /**
+   * Root's reproducer: 100 visible buildings with 321 zone summaries each
+   * (32,100, above Convex's 32,000 scanned-document limit), each building
+   * individually readable. Synthetic rows only.
+   */
+  async function denseWorld(buildingCount: number, zonesPerBuilding: number) {
+    const world = await createConvexTenantWorld(
+      {},
+      { transactionLimits: true },
+    );
+    await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+    const warehouseId = world.warehouses.alphaA;
+    await call(world, createStorageBuilding, {
+      warehouseId,
+      requestId: "seed",
+      code: "SEED",
+      name: "Seed",
+      widthMm: 10_000,
+      depthMm: 10_000,
+      defaultFloorHeightMm: 4_000,
+      floorCount: 1,
+    });
+    await call(world, createStorageZone, {
+      warehouseId,
+      buildingId: (await world.t.run(({ db }) =>
+        db.query("storageBuildings").first(),
+      ))!._id,
+      floorNumber: 1,
+      requestId: "zone-seed",
+      label: "Zone seed",
+      storageCondition: "DRY",
+      mode: "SIMPLE",
+      xMm: 0,
+      yMm: 0,
+      widthMm: 1_000,
+      depthMm: 1_000,
+      maxStackHeightMm: 2_000,
+    });
+    const ids: Id<"storageBuildings">[] = [];
+    for (let n = 0; n < buildingCount; n += 1) {
+      ids.push(
+        await world.t.run(async ({ db }) => {
+          const { _id, _creationTime, ...building } = (await db
+            .query("storageBuildings")
+            .first())!;
+          void _creationTime;
+          const {
+            _id: zoneSeed,
+            _creationTime: zoneCreated,
+            ...zone
+          } = (await db.query("storageZones").first())!;
+          void zoneCreated;
+          const buildingId =
+            n === 0
+              ? _id
+              : await db.insert("storageBuildings", {
+                  ...building,
+                  code: `B-${n}`,
+                });
+          for (let i = 0; i < zonesPerBuilding; i += 1) {
+            const zoneId =
+              n === 0 && i === 0
+                ? zoneSeed
+                : await db.insert("storageZones", {
+                    ...zone,
+                    buildingId,
+                    code: `SYNTH-${n}-${i}`,
+                    xMm: (i % 20) * 500,
+                    yMm: Math.floor(i / 20) * 500,
+                    widthMm: 500,
+                    depthMm: 500,
+                  });
+            await db.insert("storageZoneOccupancy", {
+              orgId: world.orgA,
+              warehouseId,
+              buildingId,
+              zoneId,
+              version: 2,
+              complete: true,
+              held: n % 2,
+              unmeasured: 0,
+              buildingMismatch: false,
+              storedFootprintAreaSqMm: 1_000,
+              heldFootprintAreaSqMm: 0,
+            });
+          }
+          return buildingId;
+        }),
+      );
+    }
+    await world.t.run(async ({ db }) => {
+      for (const row of await db
+        .query("storageZoneOccupancyReadiness")
+        .collect())
+        await db.delete(row._id);
+      await db.insert("storageZoneOccupancyReadiness", {
+        orgId: world.orgA,
+        warehouseId,
+        ready: true,
+        version: 2,
+      });
+    });
+    return { world, warehouseId, ids };
+  }
+
+  it("serves a 100-row page of 321-zone buildings within the limit, deferring the rest to exact rows", async () => {
+    const { world, warehouseId, ids } = await denseWorld(100, 321);
+    const batch = await measured<{
+      status: string;
+      buildings: Record<string, Record<string, unknown> | null>;
+      deferred: string[];
+    }>(world, buildingOccupancyBatch, { warehouseId, buildingIds: ids });
+    expect(batch.value.status).toBe("ready");
+    const served = Math.floor(BUILDING_OCCUPANCY_BATCH_ZONE_BUDGET / 321);
+    expect(Object.keys(batch.value.buildings)).toEqual(ids.slice(0, served));
+    // Deferred rows are exactly the request-order suffix past the budget.
+    expect(batch.value.deferred).toEqual(ids.slice(served));
+    const summaries = batch.stats.rangeDocs["storageZoneOccupancy"] ?? 0;
+    expect(summaries).toBeLessThanOrEqual(
+      BUILDING_OCCUPANCY_BATCH_ZONE_BUDGET + 1,
+    );
+    expect(docs(batch.stats)).toBeLessThan(
+      BUILDING_OCCUPANCY_BATCH_ZONE_BUDGET + 200,
+    );
+    // Served rows equal the per-building query; deferred rows stay readable.
+    for (const id of [ids[0]!, ids[served - 1]!])
+      expect(batch.value.buildings[id]).toEqual(
+        await call(world, buildingOccupancy, { warehouseId, buildingId: id }),
+      );
+    for (const id of [ids[served]!, ids.at(-1)!])
+      expect(
+        await call(world, buildingOccupancy, { warehouseId, buildingId: id }),
+      ).toMatchObject({ buildingId: id, storedFootprintAreaSqMm: 321_000 });
+  }, 180_000);
+
+  it("defers a single building whose zones alone exceed the budget", async () => {
+    const { world, warehouseId, ids } = await denseWorld(
+      2,
+      BUILDING_OCCUPANCY_BATCH_ZONE_BUDGET / 2 + 1,
+    );
+    const batch = (await call(world, buildingOccupancyBatch, {
+      warehouseId,
+      buildingIds: [ids[1]!, ids[0]!],
+    })) as { buildings: Record<string, unknown>; deferred: string[] };
+    // The first fits; the second would cross the budget: it and later ids defer.
+    expect(Object.keys(batch.buildings)).toEqual([ids[1]]);
+    expect(batch.deferred).toEqual([ids[0]]);
+  }, 180_000);
+
+  it("returns preparing for stale or outdated readiness and agrees for archived and deleted rows", async () => {
+    const { world, warehouseId, buildings } = await catalogueWorld(3);
+    await backfill(world, warehouseId);
+    const archived = buildings[1]!._id;
+    const gone = buildings[2]!._id;
+    const args = { warehouseId, buildingIds: [archived, gone] };
+    const patchReadiness = (fields: Record<string, unknown>) =>
+      world.t.run(async ({ db }) => {
+        const readiness = (
+          await db.query("storageZoneOccupancyReadiness").collect()
+        )[0]!;
+        await db.patch(readiness._id, fields);
+      });
+    await world.t.run(async ({ db }) => {
+      await db.patch(archived, { status: "ARCHIVED" });
+      await db.delete(gone);
+    });
+    await patchReadiness({ stale: true });
+    expect(await call(world, buildingOccupancyBatch, args)).toEqual({
+      status: "preparing",
+    });
+    await patchReadiness({ stale: false, version: 1 });
+    expect(await call(world, buildingOccupancyBatch, args)).toEqual({
+      status: "preparing",
+    });
+    await patchReadiness({ version: 2 });
+    expect(await call(world, buildingOccupancyBatch, args)).toEqual({
+      status: "ready",
+      buildings: {
+        [archived]: await call(world, buildingOccupancy, {
+          warehouseId,
+          buildingId: archived,
+        }),
+        [gone]: null,
+      },
+      deferred: [],
+    });
+  });
+
+  it("requires storage-layout read rather than any warehouse role", async () => {
+    for (const allowed of [false, true]) {
+      const world = await createConvexTenantWorld();
+      await seedConvexAuthorization(world, {
+        roleA: "TEST_OCCUPANCY",
+        extraRoles: [
+          {
+            key: "TEST_OCCUPANCY",
+            permissionCodes: allowed
+              ? ["masterData.storageLayout.read"]
+              : ["masterData.warehouse.read"],
+          },
+        ],
+      });
+      const run = (warehouseId: string) =>
+        world.t
+          .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_a" })
+          .run((ctx) =>
+            (buildingOccupancyBatch as unknown as Handler)._handler(ctx, {
+              warehouseId,
+              buildingIds: [],
+            }),
+          );
+      expect((await run(world.warehouses.alphaA)).ok).toBe(allowed);
+      await expect(run(world.warehouses.alphaB)).rejects.toMatchObject({
+        data: { code: "WAREHOUSE_UNKNOWN" },
+      });
+    }
   });
 });
