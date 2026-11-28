@@ -2661,7 +2661,10 @@
       "frozenRowsPagination": "Frozen row pages",
       "date": "Date",
       "reviewOpenCount": "{count, plural, one {Resolve # open day} other {Resolve # open days}}",
-      "openIssues": "Open days by issue"
+      "openIssues": "Open days by issue",
+      "exportSummary": "Download per-employee summary",
+      "exportThaiHeaders": "Thai column names in the summary",
+      "exportedSummary": "Summary downloaded. Its totals match the daily file of this version."
     },
     "settings": {
       "title": "HR settings",

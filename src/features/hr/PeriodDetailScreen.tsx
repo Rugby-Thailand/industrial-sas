@@ -19,6 +19,7 @@ import {
 } from "@/components/providers/draftGuard";
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
+import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Link } from "@/i18n/navigation";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
@@ -78,6 +79,10 @@ import {
 import { HrDisclosure, HrStatStrip, HrStateChip, type HrStat } from "./HrUi";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 import { downloadCsv } from "@/lib/csv";
+import {
+  attendanceSummaryFileName,
+  summarizeAttendanceCsv,
+} from "../../../convex/model/hr/csv";
 
 type Preview = Extract<RefValue<typeof hrRefs.periodPreview>, { ok: true }>;
 type Row = Extract<Preview["view"], { rows: unknown }>["rows"][number];
@@ -1250,6 +1255,12 @@ function ClosedControls({
   const exporting = useHrWrite<{ fileName: string; content: string }>(
     `period:export:${versionId}`,
   );
+  // The per-employee summary (UX-137) is built from the same audited
+  // export of this version, so its totals equal the daily file's.
+  const summarizing = useHrWrite<{ fileName: string; content: string }>(
+    `period:export-summary:${versionId}`,
+  );
+  const [thaiHeaders, setThaiHeaders] = useState(false);
   const revising = useHrWrite(`period:revise:${periodId}:${version}`);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string>();
@@ -1264,7 +1275,7 @@ function ClosedControls({
       setReasonError(undefined);
       setShowRevise(false);
     },
-    exporting.pending || revising.pending,
+    exporting.pending || revising.pending || summarizing.pending,
   );
 
   const download = async () => {
@@ -1283,6 +1294,27 @@ function ClosedControls({
       result.value.content
     )
       downloadCsv(result.value.fileName, result.value.content);
+  };
+
+  const deliverSummary = (
+    result: HrWriteState<{ fileName: string; content: string }>,
+  ) => {
+    if (
+      result.kind === "SAVED" &&
+      result.value.fileName &&
+      result.value.content
+    )
+      downloadCsv(
+        attendanceSummaryFileName(result.value.fileName),
+        summarizeAttendanceCsv(result.value.content, { thaiHeaders }),
+      );
+  };
+  const downloadSummary = async () => {
+    deliverSummary(
+      await summarizing.submit((requestId) =>
+        exportAllParts(exportCsv, requestId, versionId),
+      ),
+    );
   };
 
   const startRevision = async () => {
@@ -1312,10 +1344,35 @@ function ClosedControls({
           <Download aria-hidden="true" />
           {t("exportVersion", { version })}
         </Button>
-        {canExport ? null : (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!canExport || summarizing.pending}
+          onClick={() => void downloadSummary()}
+          data-testid="hr-period-export-summary"
+        >
+          <Download aria-hidden="true" />
+          {t("exportSummary")}
+        </Button>
+        {canExport ? (
+          <CheckboxField
+            label={t("exportThaiHeaders")}
+            checked={thaiHeaders}
+            onChange={(event) => setThaiHeaders(event.target.checked)}
+          />
+        ) : (
           <p className="text-sm text-muted">{t("exportDenied")}</p>
         )}
       </div>
+      <WriteFeedback
+        state={summarizing.state}
+        onRetry={() => void summarizing.retry().then(deliverSummary)}
+        saved={
+          <p role="status" className="text-sm font-semibold text-success">
+            {t("exportedSummary")}
+          </p>
+        }
+      />
       <WriteFeedback
         state={exporting.state}
         onRetry={() => void exporting.retry().then(deliver)}

@@ -10,6 +10,7 @@ import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { renderAttendanceCsv } from "../../../convex/model/hr/csv";
 
 const ZONE = "Asia/Bangkok";
 const at = (date: string, hhmm: string) =>
@@ -868,6 +869,87 @@ describe("staged period close", () => {
       requestId: `${first.requestId}-p2`,
     });
     expect(await created[0]!.text()).toBe("head\r\nA\r\nB\r\n");
+  });
+});
+
+describe("period summary export (UX-137)", () => {
+  it("downloads a per-employee summary built from the same version's daily export", async () => {
+    period({
+      status: "CLOSED",
+      draftVersion: 1,
+      latestClosedVersion: 1,
+      versions: [1],
+      view: { ...closedView(1), rowsPaged: true, rows: [] },
+    });
+    state.queries.set(
+      ref(hrRefs.periodVersionRowsPage),
+      pageOutcome([{ ...row("A", "2026-09-02", "READY"), plan }]),
+    );
+    const daily = renderAttendanceCsv(
+      {
+        periodId: "p1",
+        version: 1,
+        siteCode: "HQ",
+        timezone: ZONE,
+        startDate: "2026-09-01",
+        endDate: "2026-09-07",
+      },
+      [
+        {
+          employeeCode: "EMP-A",
+          employeeName: "Employee A",
+          businessDate: "2026-09-02",
+          workedMinutes: 480,
+          outsideShiftMinutes: 0,
+          disposition: "WORKED",
+        },
+        {
+          employeeCode: "EMP-A",
+          employeeName: "Employee A",
+          businessDate: "2026-09-03",
+          workedMinutes: 0,
+          outsideShiftMinutes: 0,
+          disposition: "ABSENT",
+        },
+      ],
+    );
+    const exportCsv = mutation(hrRefs.exportCsv);
+    exportCsv.mockResolvedValue({
+      ok: true,
+      requestId: "m",
+      value: {
+        written: true,
+        fileName: "attendance_HQ_2026-09-01_2026-09-07_v1.csv",
+        content: daily,
+        isDone: true,
+      },
+    });
+    const created: Blob[] = [];
+    const clicks: string[] = [];
+    Object.assign(URL, {
+      createObjectURL: vi.fn((blob: Blob) => {
+        created.push(blob);
+        return "blob:csv";
+      }),
+      revokeObjectURL: vi.fn(),
+    });
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        clicks.push(this.download);
+      });
+    renderPeriod();
+    fireEvent.click(screen.getByLabelText("Thai column names in the summary"));
+    fireEvent.click(screen.getByTestId("hr-period-export-summary"));
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(exportCsv).toHaveBeenCalledOnce();
+    expect(clicks).toEqual([
+      "attendance_summary_HQ_2026-09-01_2026-09-07_v1.csv",
+    ]);
+    const text = await created[0]!.text();
+    expect(text.split("\r\n")[0]).toContain("รหัสพนักงาน");
+    expect(text).toContain("EMP-A,Employee A,2,1,480,0,1,0,0");
+    click.mockRestore();
   });
 });
 

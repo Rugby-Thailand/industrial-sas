@@ -2661,7 +2661,10 @@
       "frozenRowsPagination": "หน้าแถวที่บันทึกถาวร",
       "date": "วันที่",
       "reviewOpenCount": "แก้ {count} รายการ",
-      "openIssues": "วันที่ค้างแยกตามปัญหา"
+      "openIssues": "วันที่ค้างแยกตามปัญหา",
+      "exportSummary": "ดาวน์โหลดสรุปรายคน",
+      "exportThaiHeaders": "ใช้หัวคอลัมน์ภาษาไทยในไฟล์สรุป",
+      "exportedSummary": "ดาวน์โหลดไฟล์สรุปแล้ว ยอดรวมตรงกับไฟล์รายวันของฉบับนี้"
     },
     "settings": {
       "title": "ตั้งค่าฝ่ายบุคคล",

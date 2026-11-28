@@ -116,3 +116,162 @@ export function attendanceCsvFileName(version: CsvVersion): string {
   const site = version.siteCode.replace(/[^A-Za-z0-9_-]/g, "_") || "site";
   return `attendance_${site}_${version.startDate}_${version.endDate}_v${version.version}.csv`;
 }
+
+/* Per-employee summary (UX-137) ------------------------------------------- */
+
+/** Machine headers of the per-employee summary; Thai names are optional. */
+export const CSV_SUMMARY_COLUMNS = Object.freeze([
+  "period_id",
+  "period_version",
+  "site_code",
+  "employee_code",
+  "employee_name",
+  "days",
+  "worked_days",
+  "worked_minutes",
+  "outside_shift_minutes",
+  "absent_days",
+  "leave_days",
+  "nonworking_days",
+] as const);
+export const CSV_SUMMARY_THAI_COLUMNS: Readonly<
+  Record<(typeof CSV_SUMMARY_COLUMNS)[number], string>
+> = Object.freeze({
+  period_id: "รหัสงวด",
+  period_version: "ฉบับ",
+  site_code: "สถานที่ทำงาน",
+  employee_code: "รหัสพนักงาน",
+  employee_name: "ชื่อพนักงาน",
+  days: "จำนวนวัน",
+  worked_days: "วันทำงาน",
+  worked_minutes: "นาทีทำงาน",
+  outside_shift_minutes: "นาทีนอกกะ",
+  absent_days: "วันขาดงาน",
+  leave_days: "วันลา",
+  nonworking_days: "วันไม่ทำงาน",
+});
+
+/** RFC 4180 records of a CSV text (BOM and a trailing CRLF tolerated). */
+export function parseCsv(text: string): string[][] {
+  const records: string[][] = [];
+  let field = "";
+  let record: string[] = [];
+  let quoted = false;
+  const body = text.startsWith("﻿") ? text.slice(1) : text;
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index]!;
+    if (quoted) {
+      if (char === '"' && body[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else if (char === '"') quoted = false;
+      else field += char;
+    } else if (char === '"') quoted = true;
+    else if (char === ",") {
+      record.push(field);
+      field = "";
+    } else if (char === "\r" && body[index + 1] === "\n") {
+      record.push(field);
+      records.push(record);
+      record = [];
+      field = "";
+      index += 1;
+    } else field += char;
+  }
+  if (field !== "" || record.length > 0) {
+    record.push(field);
+    records.push(record);
+  }
+  return records;
+}
+
+/**
+ * The per-employee summary of one exported version, computed from that
+ * exact daily CSV, so its totals always equal the sums of the daily file
+ * (and the version's stored totals). Employees keep the daily file's order.
+ * Text stays formula-safe; `thaiHeaders` swaps only the header names.
+ */
+export function summarizeAttendanceCsv(
+  daily: string,
+  options: { readonly thaiHeaders?: boolean } = {},
+): string {
+  const [header, ...rows] = parseCsv(daily);
+  if (header === undefined || header.join(",") !== CSV_V1_COLUMNS.join(","))
+    throw new Error("Not an attendance CSV v1 export");
+  const at = (name: (typeof CSV_V1_COLUMNS)[number]) =>
+    CSV_V1_COLUMNS.indexOf(name);
+  const totals = new Map<
+    string,
+    {
+      period: string;
+      version: string;
+      site: string;
+      code: string;
+      name: string;
+      days: number;
+      workedDays: number;
+      worked: number;
+      outside: number;
+      absent: number;
+      leave: number;
+      nonworking: number;
+    }
+  >();
+  for (const row of rows) {
+    if (row.length !== CSV_V1_COLUMNS.length) continue;
+    const code = row[at("employee_code")]!;
+    const entry = totals.get(code) ?? {
+      period: row[at("period_id")]!,
+      version: row[at("period_version")]!,
+      site: row[at("site_code")]!,
+      code,
+      name: row[at("employee_name")]!,
+      days: 0,
+      workedDays: 0,
+      worked: 0,
+      outside: 0,
+      absent: 0,
+      leave: 0,
+      nonworking: 0,
+    };
+    const disposition = row[at("disposition")];
+    const worked = Number(row[at("worked_minutes")]) || 0;
+    entry.days += 1;
+    entry.worked += worked;
+    entry.outside += Number(row[at("outside_shift_minutes")]) || 0;
+    if (disposition === "WORKED" || (disposition === "" && worked > 0))
+      entry.workedDays += 1;
+    if (disposition === "ABSENT") entry.absent += 1;
+    if (disposition === "LEAVE") entry.leave += 1;
+    if (disposition === "NONWORKING") entry.nonworking += 1;
+    totals.set(code, entry);
+  }
+  // Values were read back from an already formula-safe file: quote again.
+  const cell = (value: string) => csvField(value);
+  const lines = [
+    (options.thaiHeaders
+      ? CSV_SUMMARY_COLUMNS.map((name) => CSV_SUMMARY_THAI_COLUMNS[name])
+      : CSV_SUMMARY_COLUMNS
+    ).join(","),
+    ...[...totals.values()].map((entry) =>
+      [
+        cell(entry.period),
+        entry.version,
+        cell(entry.site),
+        cell(entry.code),
+        cell(entry.name),
+        String(entry.days),
+        String(entry.workedDays),
+        String(entry.worked),
+        String(entry.outside),
+        String(entry.absent),
+        String(entry.leave),
+        String(entry.nonworking),
+      ].join(","),
+    ),
+  ];
+  return `﻿${lines.join("\r\n")}\r\n`;
+}
+
+export const attendanceSummaryFileName = (dailyFileName: string) =>
+  dailyFileName.replace(/^attendance_/, "attendance_summary_");
