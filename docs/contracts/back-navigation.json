@@ -7082,6 +7082,7 @@
           "shape": "conditional",
           "truthy": [
             "div",
+            "div[role=alert]",
             "p",
             "p[role=alert]",
             "p[role=status]",
@@ -7109,6 +7110,11 @@
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+          "falsy": ["p[role=alert]"]
         },
         {
           "shape": "conditional",
@@ -7193,6 +7199,7 @@
           "shape": "conditional",
           "truthy": [
             "div",
+            "div[role=alert]",
             "p",
             "p[role=alert]",
             "p[role=status]",
@@ -7220,6 +7227,11 @@
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+          "falsy": ["p[role=alert]"]
         },
         {
           "shape": "conditional",
@@ -7317,7 +7329,7 @@
     {
       "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:saved",
       "policy": "presentation",
-      "expectation": "Save view feedback (saving, saved link or refusal) is inline status text under the report controls for the view it saved; it opens no foreground and writes the view key by replacing the current entry.",
+      "expectation": "Save view feedback (saving, saved link, refusal, or a timezone conflict with Retry report) is inline status under the report controls for the view it saved; it opens no foreground. A save writes the view key by replacing the current entry only while the same mounted report, Clerk scope, route and view that dispatched it are current; otherwise it writes, copies and reports nothing.",
       "uses": ["branch"],
       "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
       "cases": [
@@ -7328,9 +7340,30 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "reports a refused save without changing the link"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "ignores a save that finishes after the report unmounts"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "ignores a save that finishes after a switch of %s"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "ignores a save that finishes after the route changed, and Back returns to the unchanged report"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "offers a rerun when the organization timezone changed before the save"
         }
       ],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+          "falsy": ["p[role=alert]"]
+        },
         {
           "shape": "conditional",
           "truthy": ["p[role=alert]"],
@@ -7339,7 +7372,12 @@
         {
           "shape": "conditional",
           "truthy": ["p[role=status]"],
-          "falsy": ["p[role=alert]"]
+          "falsy": [
+            "div[role=alert]",
+            "p",
+            "p[role=alert]",
+            "src/components/ui/button#Button"
+          ]
         }
       ]
     },
@@ -7364,6 +7402,7 @@
           "shape": "conditional",
           "truthy": [
             "div",
+            "div[role=alert]",
             "p",
             "p[role=alert]",
             "p[role=status]",
@@ -7391,6 +7430,11 @@
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+          "falsy": ["p[role=alert]"]
         },
         {
           "shape": "conditional",
@@ -13197,6 +13241,7 @@
           "shape": "conditional",
           "truthy": [
             "div",
+            "div[role=alert]",
             "p",
             "p[role=alert]",
             "p[role=status]",
@@ -13224,6 +13269,11 @@
             "src/features/aiUsage/UsageOverview#FeatureStrip",
             "src/features/aiUsage/UsageOverview#UsageStatement"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["div[role=alert]", "p", "src/components/ui/button#Button"],
+          "falsy": ["p[role=alert]"]
         },
         {
           "shape": "conditional",

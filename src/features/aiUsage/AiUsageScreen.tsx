@@ -328,7 +328,7 @@ function UsageReport({
   // Saving is explicit: only this action stores the private filters.
   const createView = useMutation(createViewRef);
   const [saved, setSaved] = useState<
-    | { status: "saving" | "failed"; criteria: string }
+    | { status: "saving" | "failed" | "conflict"; criteria: string }
     | { status: "saved"; viewKey: string; href: string; copied: boolean }
     | null
   >(null);
@@ -337,14 +337,45 @@ function UsageReport({
   useEffect(() => {
     latestCriteria.current = viewIdentity;
   }, [viewIdentity]);
+  // Every save is one operation bound to this mounted report, its Clerk
+  // scope, route and view. A result that arrives after any of them changed
+  // (organization or member switch, navigation, another view, a newer save)
+  // writes no URL, copies nothing and reports nothing.
+  const saveOperation = useRef(0);
+  const mounted = useRef(true);
+  const scopeIdentity = JSON.stringify(clerkScope ?? null);
+  const latestScope = useRef(scopeIdentity);
+  useEffect(() => {
+    latestScope.current = scopeIdentity;
+  }, [scopeIdentity]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      saveOperation.current += 1;
+    };
+  }, []);
   async function saveView() {
     if (!data || saved?.status === "saving") return;
-    const startedWith = latestCriteria.current;
-    setSaved({ status: "saving", criteria: startedWith });
+    const dispatch = {
+      operation: ++saveOperation.current,
+      criteria: latestCriteria.current,
+      scope: latestScope.current,
+      path: window.location.pathname,
+    };
+    const current = () =>
+      mounted.current &&
+      saveOperation.current === dispatch.operation &&
+      latestCriteria.current === dispatch.criteria &&
+      latestScope.current === dispatch.scope &&
+      window.location.pathname === dispatch.path;
+    setSaved({ status: "saving", criteria: dispatch.criteria });
     let result;
     try {
       result = await createView({
         ...(clerkScope ? { expectedClerkScope: clerkScope } : {}),
+        // The dates are local to the report that answered them.
+        expectedTimezone: data.range.timezone,
         from: data.range.from,
         to: data.range.to,
         ...filter,
@@ -354,28 +385,43 @@ function UsageReport({
     } catch {
       result = null;
     }
-    // A save that finishes after the view changed must not replace it.
-    if (latestCriteria.current !== startedWith) return setSaved(null);
+    if (!current()) {
+      if (mounted.current && saveOperation.current === dispatch.operation)
+        setSaved(null);
+      return;
+    }
     if (!result?.ok || !result.value.ok)
-      return setSaved({ status: "failed", criteria: startedWith });
+      return setSaved({
+        status:
+          result?.ok && result.value.code === "VIEW_TIMEZONE_CHANGED"
+            ? "conflict"
+            : "failed",
+        criteria: dispatch.criteria,
+      });
     const viewKey = result.value.viewKey;
+    // The URL write and the clipboard request happen together, right after
+    // the check: no await separates them from it.
     updateBrowserQuery((query) => writeViewKey(query, viewKey), {
       mode: "replace",
       event: LINK_EVENT,
     });
-    const href = `${window.location.origin}${window.location.pathname}?view=${viewKey}`;
+    const href = `${window.location.origin}${dispatch.path}?view=${viewKey}`;
     let copied = true;
     try {
       await navigator.clipboard.writeText(href);
     } catch {
       copied = false;
     }
-    setSaved({ status: "saved", viewKey, href, copied });
+    if (mounted.current && saveOperation.current === dispatch.operation)
+      setSaved({ status: "saved", viewKey, href, copied });
   }
   const savedHere =
     saved?.status === "saved" && saved.viewKey === link.viewKey ? saved : null;
   const saveFailed =
-    saved?.status === "failed" && saved.criteria === viewIdentity;
+    (saved?.status === "failed" || saved?.status === "conflict") &&
+    saved.criteria === viewIdentity
+      ? saved.status
+      : null;
   const exportCsv = () => {
     if (data && estimate)
       void exportJob.run(usageExportScope(data, scopedFilter, estimate));
@@ -483,6 +529,21 @@ function UsageReport({
                 ? t("viewSavedCopied")
                 : t("viewSavedFallback", { href: savedHere.href })}
             </p>
+          ) : saveFailed === "conflict" ? (
+            <div role="alert" className="space-y-1 text-danger">
+              <p>{t("viewSaveTimezoneChanged")}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSaved(null);
+                  retry((value) => value + 1);
+                }}
+              >
+                {t("retryReport")}
+              </Button>
+            </div>
           ) : saveFailed ? (
             <p role="alert" className="text-danger">
               {t("viewSaveFailed")}

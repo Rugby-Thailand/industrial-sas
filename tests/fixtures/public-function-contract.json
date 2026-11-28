@@ -1394,6 +1394,12 @@
           },
           "optional": true
         },
+        "expectedTimezone": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
         "from": {
           "fieldType": {
             "type": "string"

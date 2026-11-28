@@ -24,7 +24,7 @@ Deploy the backend first, then the frontend. If the frontend rolls back, leave t
 
 ## AI usage saved report views
 
-`aiUsage/views:create` and `aiUsage/views:get` and the `aiUsageReportViews` table (indexes `by_orgId_viewKey`, `by_orgId_createdByUserId`) are new and additive. No existing table, validator or function changes, and no backfill is needed. Both functions use the existing `aiUsage.read` gate and the optional `expectedClerkScope` precondition; a view key resolves only through the organization-scoped index.
+`aiUsage/views:create` and `aiUsage/views:get` and the `aiUsageReportViews` table (indexes `by_orgId_viewKey`, `by_orgId_createdByUserId`) are new and additive. No existing table, validator or function changes, and no backfill is needed. Both functions use the existing `aiUsage.read` gate and the optional `expectedClerkScope` precondition; a view key resolves only through the organization-scoped index. `create` also takes `expectedTimezone`, optional in the validator so the published contract only grows, but required at runtime: a missing or different value returns `VIEW_TIMEZONE_CHANGED` and stores nothing.
 
 Deploy the backend first, then the frontend. A frontend running before this release ignores the unknown `view` query parameter and opens the standard report. If the frontend rolls back, keep the table and both functions deployed: saved links then open the standard report until the frontend returns, and no stored view is lost. Do not drop the table as an incidental rollback; retiring views needs its own expand/migrate/contract plan and a check for remaining links.
 

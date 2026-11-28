@@ -2703,6 +2703,7 @@ describe("saved AI usage views", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save view" }));
     await screen.findByText(/Saved view link copied/);
     expect(state.createView).toHaveBeenCalledWith({
+      expectedTimezone: "Asia/Bangkok",
       from: report.range.from,
       to: report.range.to,
       actorUserId: "user-secret",
@@ -2765,6 +2766,157 @@ describe("saved AI usage views", () => {
       ),
     ).toBeVisible();
     expect(window.location.search).not.toContain("view=");
+  });
+
+  describe("save races", () => {
+    const pickPrivate = async () => {
+      state.dimension = (name) =>
+        name.endsWith(":labels")
+          ? ok({ users: [], warehouses: [] })
+          : ok({
+              status: "ready",
+              items: name.endsWith(":actorOptions")
+                ? [{ id: "user-secret", name: "Private Person" }]
+                : [],
+              isDone: true,
+              continueCursor: "",
+              scanned: 1,
+            });
+      await screen.findByTestId("usage-estimate");
+      fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(
+        await within(dialog).findByRole("option", { name: "Private Person" }),
+      );
+      fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+      return await screen.findByRole("button", { name: "Save view" });
+    };
+    let writeText: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      writeText = vi.fn(async () => undefined);
+      vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+      window.history.replaceState(null, "", "/en/ai-usage?tab=x");
+    });
+
+    it("ignores a save that finishes after the report unmounts", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      const view = renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      fireEvent.click(await pickPrivate());
+      view.unmount();
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(window.location.search).toBe("?tab=x");
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["organization", { clerkOrgId: "org_b", clerkUserId: "user_a" }],
+      ["member", { clerkOrgId: "org_a", clerkUserId: "user_b" }],
+    ])(
+      "ignores a save that finishes after a switch of %s",
+      async (_case, nextScope) => {
+        state.access = {
+          ...state.access,
+          clerkScope: { clerkOrgId: "org_a", clerkUserId: "user_a" },
+        };
+        const pending = deferred<unknown>();
+        state.createView.mockReturnValue(pending.promise);
+        const view = renderWithIntl(<AiUsageScreen />, {
+          locale: "en",
+          preserveProviders: true,
+        });
+        fireEvent.click(await pickPrivate());
+        expect(state.createView).toHaveBeenCalledWith(
+          expect.objectContaining({
+            expectedClerkScope: { clerkOrgId: "org_a", clerkUserId: "user_a" },
+          }),
+        );
+        state.access = { ...state.access, clerkScope: nextScope };
+        view.rerender(<AiUsageScreen />);
+        await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+        expect(window.location.search).toBe("?tab=x");
+        expect(writeText).not.toHaveBeenCalled();
+        expect(screen.queryByText(/Saved view link/)).toBeNull();
+      },
+    );
+
+    it("ignores a save that finishes after the route changed, and Back returns to the unchanged report", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      fireEvent.click(await pickPrivate());
+      window.history.pushState(null, "", "/en/dashboard");
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(window.location.pathname).toBe("/en/dashboard");
+      expect(window.location.search).toBe("");
+      expect(writeText).not.toHaveBeenCalled();
+      await act(async () => {
+        window.history.back();
+        await new Promise((done) =>
+          window.addEventListener("popstate", done, { once: true }),
+        );
+      });
+      expect(window.location.search).toBe("?tab=x");
+    });
+
+    it("ignores a save superseded by a change of view", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      fireEvent.click(await pickPrivate());
+      fireEvent.click(screen.getByRole("button", { name: /Report period/ }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("radio", { name: "Today" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+      await waitFor(() =>
+        expect(window.location.search).toBe("?tab=x&period=today"),
+      );
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(window.location.search).toBe("?tab=x&period=today");
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it("saves once while a save is in flight and replaces the entry", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      const button = await pickPrivate();
+      const length = window.history.length;
+      fireEvent.click(button);
+      fireEvent.click(screen.getByRole("button", { name: "Saving view…" }));
+      expect(state.createView).toHaveBeenCalledTimes(1);
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(window.location.search).toBe(`?tab=x&view=${KEY}`);
+      expect(window.history.length).toBe(length);
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers a rerun when the organization timezone changed before the save", async () => {
+      state.createView.mockResolvedValue(
+        ok({ ok: false, code: "VIEW_TIMEZONE_CHANGED" }),
+      );
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      fireEvent.click(await pickPrivate());
+      const alert = await screen.findByText(
+        /organization timezone changed since this report loaded/,
+      );
+      expect(window.location.search).toBe("?tab=x");
+      expect(writeText).not.toHaveBeenCalled();
+      const before = state.summaryArgs.length;
+      fireEvent.click(
+        within(alert.closest("[role=alert]") as HTMLElement).getByRole(
+          "button",
+          { name: "Retry report" },
+        ),
+      );
+      await waitFor(() =>
+        expect(state.summaryArgs.slice(before).at(-1)).toMatchObject({
+          retryKey: 1,
+          actorUserId: "user-secret",
+        }),
+      );
+      expect(screen.queryByText(/organization timezone changed/)).toBeNull();
+    });
   });
 
   it("explains saved views in Thai", async () => {

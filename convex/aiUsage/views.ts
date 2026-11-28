@@ -44,6 +44,13 @@ export const viewSort = v.union(v.literal("usd"), v.literal("calls"));
 
 const viewArgs = {
   ...reportScopeArgs,
+  /**
+   * The timezone of the report whose dates are being pinned. Required at
+   * runtime (optional in the validator so the published contract only
+   * grows): the dates are local to it, so a missing or different value is a
+   * conflict, never a silent reinterpretation in today's timezone.
+   */
+  expectedTimezone: v.optional(v.string()),
   from: v.string(),
   to: v.string(),
   feature: v.optional(feature),
@@ -68,6 +75,8 @@ export const create = mutationWithOrg({
   target: { table: TABLE },
   handler: async (ctx, args) => {
     const timezone = ctx.tenant.organization.settings.timezone;
+    if (args.expectedTimezone !== timezone)
+      return { ok: false as const, code: "VIEW_TIMEZONE_CHANGED" as const };
     const range = reportRange(timezone, Date.now(), {
       from: args.from,
       to: args.to,
@@ -140,6 +149,21 @@ export const get = queryWithOrg({
       ])
       .first();
     if (!view) return unavailable;
+    // A view whose user or warehouse no longer belongs to this organization
+    // no longer describes a permitted filter: it answers like a missing key
+    // and returns none of its stored values.
+    if (
+      view.actorUserId !== undefined &&
+      !(await ctx.members.get(view.actorUserId).catch(() => null))
+    )
+      return unavailable;
+    if (
+      view.warehouseId !== undefined &&
+      !(await ctx.tenantDb
+        .get<Doc<"warehouses">>("warehouses", view.warehouseId)
+        .catch(() => null))
+    )
+      return unavailable;
     // Dates were pinned in the organization's timezone; a changed timezone
     // would silently shift them, so the view is refused instead.
     if (view.timezone !== ctx.tenant.organization.settings.timezone)
