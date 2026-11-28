@@ -134,9 +134,14 @@ function OpenWorkLoader({ warehouseId }: { warehouseId: string }) {
           `${at.buildingCode} · ${t("copy.floor")} ${at.floorNumber}`,
         );
       }
-  const options = [...places]
-    .sort(([, a], [, b]) => a.localeCompare(b))
-    .map(([value, label]) => ({ value, label }));
+  const options = places.size
+    ? [
+        { value: "", label: t("copy.open-work-all-locations") },
+        ...[...places]
+          .sort(([, a], [, b]) => a.localeCompare(b))
+          .map(([value, label]) => ({ value, label })),
+      ]
+    : [];
   const selected = places.has(where) ? where : "";
   const visible = (row: Row) =>
     (scope === "all" || row.owner?.mine === true) &&

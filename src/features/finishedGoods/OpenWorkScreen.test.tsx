@@ -307,6 +307,24 @@ describe("open work queue", () => {
     ).toBe(true);
   });
 
+  it.each([
+    ["en", "Building or floor", "BLDG-A", "All buildings"],
+    ["th", "อาคารหรือชั้น", "BLDG-A", "ทุกอาคาร"],
+  ] as const)(
+    "clears the location filter back to all buildings in %s",
+    (locale, label, building, allLabel) => {
+      renderWork(locale);
+      chooseOption(label, building);
+      expect(screen.getByText("P-000012")).toBeInTheDocument();
+      expect(screen.queryByText("P-000010")).toBeNull();
+      expect(screen.queryByText("P-000013")).toBeNull();
+      chooseOption(label, allLabel);
+      expect(screen.getByText("P-000010")).toBeInTheDocument();
+      expect(screen.getByText("P-000012")).toBeInTheDocument();
+      expect(screen.getByText("P-000013")).toBeInTheDocument();
+    },
+  );
+
   it("removes completed work live and shows the empty state when nothing is open", () => {
     const view = renderWork();
     expect(screen.getByText("P-000014")).toBeInTheDocument();
