@@ -364,19 +364,27 @@ function primaryNavigation(page: Page) {
   });
 }
 
-async function openMenuIfDrawer(page: Page) {
+async function openMyWork(page: Page) {
   const menuOpener = page.getByRole("button", {
     name: english.Navigation.openMenu,
     exact: true,
   });
   if (await menuOpener.isVisible()) await menuOpener.click();
-  await expect(primaryNavigation(page)).toBeVisible();
+  const navigation = primaryNavigation(page);
+  const myWork = navigation.getByRole("button", {
+    name: english.Navigation.hrMyWork,
+    exact: true,
+  });
+  await expect(myWork).toBeVisible();
+  if ((await myWork.getAttribute("aria-expanded")) !== "true")
+    await myWork.click();
+  return navigation;
 }
 
 const pinLabel = (label: string) =>
   english.Navigation.pinToHome.replace("{label}", label);
 
-/** Grants My requests (a top-level menu row) and pins it, once per tab. */
+/** Grants My requests and pins it, once per tab. */
 async function seedMyRequestsPin(page: Page) {
   await page.addInitScript(() => {
     if (sessionStorage.getItem("navigation-fixture-home-extra-keys")) return;
@@ -410,19 +418,12 @@ test("unpins a permitted destination from its menu row by keyboard, keeps focus,
       exact: true,
     }),
   ).toBeVisible();
-  await openMenuIfDrawer(page);
-  const navigation = primaryNavigation(page);
+  const navigation = await openMyWork(page);
   const pin = navigation.getByRole("button", {
     name: pinLabel(english.Navigation.hrRequests),
     exact: true,
   });
   await expect(pin).toHaveAttribute("aria-pressed", "true");
-  await navigation
-    .getByRole("button", {
-      name: english.Navigation.hrAnnouncements,
-      exact: true,
-    })
-    .click();
   await expect(
     navigation.getByRole("button", {
       name: pinLabel(english.Navigation.hrNotifications),
@@ -432,13 +433,13 @@ test("unpins a permitted destination from its menu row by keyboard, keeps focus,
   // A destination Home cannot offer under these grants has no pin.
   await expect(
     navigation.getByRole("link", {
-      name: english.Navigation.hrAnnouncementsFeed,
+      name: english.Navigation.hrAnnouncements,
       exact: true,
     }),
   ).toBeVisible();
   await expect(
     navigation.getByRole("button", {
-      name: pinLabel(english.Navigation.hrAnnouncementsFeed),
+      name: pinLabel(english.Navigation.hrAnnouncements),
       exact: true,
     }),
   ).toHaveCount(0);
@@ -483,8 +484,7 @@ test("an unconfirmed menu pin hands off to Home's receipt check through the menu
   await page.goto(origin);
   await ready(page);
   await page.route("**/fixture-save", (route) => route.abort("failed"));
-  await openMenuIfDrawer(page);
-  const navigation = primaryNavigation(page);
+  const navigation = await openMyWork(page);
   await navigation
     .getByRole("button", {
       name: pinLabel(english.Navigation.hrRequests),
@@ -542,8 +542,7 @@ test("a menu pin change offers a timed Undo, and Back during a pending undo keep
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(home);
   await ready(page);
-  await openMenuIfDrawer(page);
-  const navigation = primaryNavigation(page);
+  const navigation = await openMyWork(page);
   await navigation
     .getByRole("button", {
       name: pinLabel(english.Navigation.hrRequests),
@@ -607,8 +606,7 @@ test("Home pin feedback leaves the customer form save reachable at 320px and 200
   await page.goto(customerForm);
   await ready(page);
   await page.addStyleTag({ content: "html { font-size: 200% !important }" });
-  await openMenuIfDrawer(page);
-  const navigation = primaryNavigation(page);
+  const navigation = await openMyWork(page);
   const pin = navigation.getByRole("button", {
     name: pinLabel(english.Navigation.hrRequests),
     exact: true,
