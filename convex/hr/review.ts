@@ -997,6 +997,130 @@ export const disposeDay = mutationWithOrg({
     }),
 });
 
+type BulkDayInput = {
+  readonly employeeId: string;
+  readonly businessDate: string;
+  readonly expectedRevision: number;
+};
+type BulkTarget = {
+  readonly employee: Employee;
+  readonly date: string;
+  readonly existing: Doc<"hrAttendanceDays"> | null;
+  readonly issue: string | undefined;
+};
+
+/**
+ * Whether one listed day may join a bulk absent / non-working decision,
+ * with exactly the checks of a single disposition plus "still a
+ * MISSING_RECORD exception at the revision on screen". Read-only.
+ */
+async function checkBulkDay(
+  ctx: TenantFunctionContext,
+  clock: NonNullable<ReturnType<typeof orgClock>>,
+  input: BulkDayInput,
+  employees: Map<string, Employee>,
+): Promise<
+  | { readonly ok: true; readonly target: BulkTarget }
+  | { readonly ok: false; readonly code: string; readonly reason?: string }
+> {
+  let employee = employees.get(input.employeeId);
+  if (employee === undefined) {
+    const target = await reviewTarget(ctx, input.employeeId);
+    if ("written" in target)
+      return {
+        ok: false,
+        code: target.error.code,
+        ...(target.error.reason === undefined
+          ? {}
+          : { reason: target.error.reason }),
+      };
+    employee = target;
+    employees.set(input.employeeId, employee);
+  }
+  const date = input.businessDate;
+  if (!isIsoDate(date)) return { ok: false, code: "DATE_INVALID" };
+  if (!isEmployedOn(employmentOf(employee), date))
+    return { ok: false, code: "HR_OUTSIDE_EMPLOYMENT" };
+  const periodLock = await periodLockCode(ctx, employee.warehouseId, date);
+  if (periodLock !== null) return { ok: false, code: periodLock };
+  const existing = await dayOf(ctx, employee._id, date);
+  if (existing?.approvedLeaveRequestId !== undefined)
+    return { ok: false, code: "HR_DAY_ON_APPROVED_LEAVE" };
+  if ((existing?.revision ?? 0) !== input.expectedRevision)
+    return { ok: false, code: "DECISION_STALE" };
+  if (existing?.pendingCorrectionId !== undefined)
+    return { ok: false, code: "DAY_HAS_PENDING_CORRECTION" };
+  if (existing !== null && historyFull(existing))
+    return { ok: false, code: "CERTIFICATION_HISTORY_LIMIT" };
+  const plan = existing
+    ? planFromStored(existing.plan)
+    : await livePlan(ctx, employee, date, clock.offset);
+  const evaluation = evaluateDay({
+    plan,
+    now: clock.now,
+    revision: existing?.revision ?? 0,
+    clockInAt: existing?.clockInAt,
+    clockOutAt: existing?.clockOutAt,
+    certification: existing?.certification,
+    pendingCorrection: false,
+  });
+  if (
+    evaluation.status !== "EXCEPTION" ||
+    evaluation.issue !== "MISSING_RECORD"
+  )
+    return { ok: false, code: "DAY_NOT_MISSING_RECORD" };
+  return {
+    ok: true,
+    target: { employee, date, existing, issue: evaluation.issue },
+  };
+}
+
+const bulkDaysValidator = v.array(
+  v.object({
+    employeeId: v.id("hrEmployees"),
+    businessDate: v.string(),
+    expectedRevision: v.number(),
+  }),
+);
+
+/**
+ * Which of the ticked days a bulk decision would certify now, and why any
+ * other would be skipped (UX-031). The decision itself stays atomic: the
+ * client sends exactly the days this preview found eligible, and a day that
+ * changes in between refuses the whole command, never a partial subset.
+ */
+export const disposeDaysPreview = queryWithOrg({
+  args: { days: bulkDaysValidator },
+  returns: v.any(),
+  permissionCode: REVIEW,
+  target: { table: "hrAttendanceDays" },
+  handler: async (ctx, args) => {
+    const clock = orgClock(ctx);
+    if (clock === null)
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    if (args.days.length > MAX_BULK_DAYS)
+      return { ok: false as const, code: "DAYS_TOO_MANY" };
+    const employees = new Map<string, Employee>();
+    const keys = new Set<string>();
+    const days = [];
+    for (const input of args.days) {
+      const key = `${input.employeeId}:${input.businessDate}`;
+      const checked = keys.has(key)
+        ? ({ ok: false, code: "DAY_DUPLICATE" } as const)
+        : await checkBulkDay(ctx, clock, input, employees);
+      keys.add(key);
+      days.push({
+        employeeId: input.employeeId,
+        businessDate: input.businessDate,
+        ...(checked.ok
+          ? { eligible: true }
+          : { eligible: false, code: checked.code }),
+      });
+    }
+    return { ok: true as const, days };
+  },
+});
+
 /** Days one bulk disposition may certify at once. */
 export const MAX_BULK_DAYS = 31;
 
@@ -1015,13 +1139,7 @@ export const disposeDays = mutationWithOrg({
     requestId: v.string(),
     disposition: v.union(v.literal("ABSENT"), v.literal("NONWORKING")),
     reason: v.string(),
-    days: v.array(
-      v.object({
-        employeeId: v.id("hrEmployees"),
-        businessDate: v.string(),
-        expectedRevision: v.number(),
-      }),
-    ),
+    days: bulkDaysValidator,
   },
   returns: v.any(),
   permissionCode: REVIEW,
@@ -1058,51 +1176,9 @@ export const disposeDays = mutationWithOrg({
           const key = `${input.employeeId}:${input.businessDate}`;
           if (keys.has(key)) return fail("DAY_DUPLICATE", field);
           keys.add(key);
-          let employee = employees.get(input.employeeId);
-          if (employee === undefined) {
-            const target = await reviewTarget(ctx, input.employeeId);
-            if ("written" in target)
-              return fail(target.error.code, field, target.error.reason);
-            employee = target;
-            employees.set(input.employeeId, employee);
-          }
-          const date = input.businessDate;
-          if (!isIsoDate(date)) return fail("DATE_INVALID", field);
-          if (!isEmployedOn(employmentOf(employee), date))
-            return fail("HR_OUTSIDE_EMPLOYMENT", field);
-          const periodLock = await periodLockCode(
-            ctx,
-            employee.warehouseId,
-            date,
-          );
-          if (periodLock !== null) return fail(periodLock, field);
-          const existing = await dayOf(ctx, employee._id, date);
-          if (existing?.approvedLeaveRequestId !== undefined)
-            return fail("HR_DAY_ON_APPROVED_LEAVE", field);
-          if ((existing?.revision ?? 0) !== input.expectedRevision)
-            return fail("DECISION_STALE", field);
-          if (existing?.pendingCorrectionId !== undefined)
-            return fail("DAY_HAS_PENDING_CORRECTION", field);
-          if (existing !== null && historyFull(existing))
-            return fail("CERTIFICATION_HISTORY_LIMIT", field);
-          const plan = existing
-            ? planFromStored(existing.plan)
-            : await livePlan(ctx, employee, date, clock.offset);
-          const evaluation = evaluateDay({
-            plan,
-            now: clock.now,
-            revision: existing?.revision ?? 0,
-            clockInAt: existing?.clockInAt,
-            clockOutAt: existing?.clockOutAt,
-            certification: existing?.certification,
-            pendingCorrection: false,
-          });
-          if (
-            evaluation.status !== "EXCEPTION" ||
-            evaluation.issue !== "MISSING_RECORD"
-          )
-            return fail("DAY_NOT_MISSING_RECORD", field);
-          targets.push({ employee, date, existing, issue: evaluation.issue });
+          const checked = await checkBulkDay(ctx, clock, input, employees);
+          if (!checked.ok) return fail(checked.code, field, checked.reason);
+          targets.push(checked.target);
         }
         const actorUserId = ctx.tenant.actor._id;
         let first: string | undefined;

@@ -222,4 +222,79 @@ describe("bulk disposition of missing-record days", () => {
     );
     expect(await daysOf(world, employeeId)).toEqual([]);
   });
+
+  it("previews which ticked days would be certified and why the others are skipped", async () => {
+    const { world, employeeId } = await fixture();
+    written(
+      await call(
+        world,
+        self.submitCorrection,
+        {
+          requestId: rid(),
+          businessDate: "2026-10-07",
+          start: { minute: 510, nextDay: false },
+          end: { minute: 1050, nextDay: false },
+          reason: "Forgot to clock in and out",
+        },
+        EMPLOYEE,
+      ),
+    );
+    const days = [
+      day(employeeId, "2026-10-06"),
+      day(employeeId, "2026-10-07"),
+      day(employeeId, "2026-10-10"),
+      { ...day(employeeId, "2026-10-08"), expectedRevision: 4 },
+      day(employeeId, "2026-10-06"),
+    ];
+    expect(
+      result(await call(world, review.disposeDaysPreview, { days })),
+    ).toEqual({
+      ok: true,
+      days: [
+        { employeeId, businessDate: "2026-10-06", eligible: true },
+        {
+          employeeId,
+          businessDate: "2026-10-07",
+          eligible: false,
+          code: "DAY_HAS_PENDING_CORRECTION",
+        },
+        {
+          employeeId,
+          businessDate: "2026-10-10",
+          eligible: false,
+          code: "DAY_NOT_MISSING_RECORD",
+        },
+        {
+          employeeId,
+          businessDate: "2026-10-08",
+          eligible: false,
+          code: "DECISION_STALE",
+        },
+        {
+          employeeId,
+          businessDate: "2026-10-06",
+          eligible: false,
+          code: "DAY_DUPLICATE",
+        },
+      ],
+    });
+    // Sending exactly the eligible days certifies them and nothing else.
+    written(
+      await call(world, review.disposeDays, {
+        requestId: rid(),
+        disposition: "ABSENT",
+        reason: "No show, confirmed with the site lead",
+        days: [day(employeeId, "2026-10-06")],
+      }),
+    );
+    const rows = await daysOf(world, employeeId);
+    expect(
+      rows
+        .filter((row) => row.certification !== undefined)
+        .map((row) => row.businessDate),
+    ).toEqual(["2026-10-06"]);
+    expect(
+      await call(world, review.disposeDaysPreview, { days }, EMPLOYEE),
+    ).toMatchObject({ ok: false, denial: { code: "AUTHORIZATION_DENIED" } });
+  });
 });

@@ -2390,7 +2390,10 @@
       "bulkConfirmAbsent": "{count, plural, one {Certify # day absent} other {Certify # days absent}}",
       "bulkConfirmNonworking": "{count, plural, one {Certify # day non-working} other {Certify # days non-working}}",
       "bulkPick": "Select {name}, {date}",
-      "bulkClose": "Close"
+      "bulkClose": "Close",
+      "bulkSkip": "Skipped: {reason}",
+      "bulkChecking": "Checking that each day still has no record…",
+      "bulkSkipped": "{count, plural, one {# day changed since you ticked it and will be skipped.} other {# days changed since you ticked them and will be skipped.}}"
     },
     "employees": {
       "title": "Employees",

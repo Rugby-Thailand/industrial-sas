@@ -21,12 +21,19 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
  * exactly the affected days, owns its Back entry and reason draft, and a
  * certified batch consumes it before the next Back restores the origin.
  */
-const state = vi.hoisted(() => ({ queries: new Map<string, unknown>() }));
+const state = vi.hoisted(() => ({
+  queries: new Map<string, unknown>(),
+  skip: new Set<string>(),
+}));
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
   return {
-    useQuery: (reference: Parameters<typeof name>[0], args: unknown) =>
-      args === "skip" ? undefined : state.queries.get(name(reference)),
+    useQuery: (reference: Parameters<typeof name>[0], args: unknown) => {
+      if (args === "skip") return undefined;
+      const value = state.queries.get(name(reference));
+      // A function answers per arguments (the bulk eligibility preview).
+      return typeof value === "function" ? value(args) : value;
+    },
     useMutation: getTestMutation,
   };
 });
@@ -124,6 +131,21 @@ beforeEach(() => {
       ],
     },
   });
+  state.queries.set(
+    getFunctionName(hrRefs.disposeDaysPreview),
+    ({ days }: { days: { employeeId: string; businessDate: string }[] }) => ({
+      ok: true,
+      value: {
+        ok: true,
+        days: days.map((day) =>
+          state.skip.has(`${day.employeeId}:${day.businessDate}`)
+            ? { ...day, eligible: false, code: "DECISION_STALE" }
+            : { ...day, eligible: true },
+        ),
+      },
+    }),
+  );
+  state.skip.clear();
   window.history.replaceState({ appNavigationIndex: 0 }, "", ORIGIN);
   window.history.pushState({}, "", "/en/hr/review?tab=open#list");
   stopTracking = trackAppHistory();
@@ -350,4 +372,36 @@ it("native Forward reopens the same bulk review after Back closed it", async () 
   const days = within(reopened).getByRole("list", { name: "Affected days" });
   expect(days).toHaveTextContent("Somchai");
   expect(days).toHaveTextContent("Malee");
+});
+
+it("skips days that changed since they were ticked and certifies exactly the rest", async () => {
+  dispose.mockResolvedValue({
+    ok: true,
+    requestId: "m",
+    value: { written: true, documentId: "d1", replayed: false, count: 1 },
+  });
+  // Somchai's day was decided elsewhere after it was ticked.
+  state.skip.add("e1:2026-10-08");
+  render();
+  pick(/Somchai/);
+  pick(/Malee/);
+  fireEvent.click(screen.getByRole("button", { name: "Mark absent" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "Mark 2 days absent",
+  });
+  expect(dialog).toHaveTextContent(
+    "1 day changed since you ticked it and will be skipped.",
+  );
+  expect(dialog).toHaveTextContent("Skipped:");
+  fireEvent.change(
+    within(dialog).getByLabelText(/Reason for all selected days/),
+    { target: { value: "No show, confirmed with the site lead" } },
+  );
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Certify 1 day absent" }),
+  );
+  await waitFor(() => expect(dispose).toHaveBeenCalledTimes(1));
+  expect(dispose.mock.calls[0]![0].days).toEqual([
+    { employeeId: "e2", businessDate: "2026-10-06", expectedRevision: 0 },
+  ]);
 });

@@ -2390,7 +2390,10 @@
       "bulkConfirmAbsent": "รับรองขาดงาน {count} วัน",
       "bulkConfirmNonworking": "รับรองวันไม่ทำงาน {count} วัน",
       "bulkPick": "เลือก {name} วันที่ {date}",
-      "bulkClose": "ปิด"
+      "bulkClose": "ปิด",
+      "bulkSkip": "ข้าม: {reason}",
+      "bulkChecking": "กำลังตรวจว่าแต่ละวันยังไม่มีการลงเวลา…",
+      "bulkSkipped": "มี {count} วันที่เปลี่ยนไปหลังจากเลือก และจะถูกข้าม"
     },
     "employees": {
       "title": "พนักงาน",

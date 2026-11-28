@@ -16,12 +16,13 @@ import {
   DialogTitle,
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
+import { useHrQuery } from "@/hooks/useHrQuery";
 import { hrRefs } from "@/lib/convex/hrApi";
 
 import { ReasonField } from "./CorrectionForm";
 import { formatBusinessDate } from "./format";
 import { useDialogCompletion } from "./HrOrgShared";
-import { WriteFeedback } from "./HrShared";
+import { HrInlineError, useHrError, WriteFeedback } from "./HrShared";
 import { useHrWrite } from "./useHrWrite";
 
 /** One listed day with no attendance record, at the revision on screen. */
@@ -134,8 +135,34 @@ function BulkResolveForm({
 }) {
   const t = useTranslations("Hr.review");
   const locale = useLocale();
+  const message = useHrError();
   const [reason, setReason] = useState("");
   const dispose = useMutation(hrRefs.disposeDays);
+  const requested = review.days.map((day) => ({
+    employeeId: day.employeeId,
+    businessDate: day.businessDate,
+    expectedRevision: day.revision,
+  }));
+  // Which ticked days still qualify, live. The command stays atomic: it
+  // sends exactly the eligible days, and anything that changes meanwhile
+  // refuses the whole batch and updates this list.
+  const preview = useHrQuery(hrRefs.disposeDaysPreview, { days: requested });
+  const checked =
+    preview?.ok && preview.value.ok
+      ? new Map(
+          preview.value.days.map((day) => [
+            bulkKey(day),
+            day.eligible ? null : "code" in day ? day.code : "UNKNOWN",
+          ]),
+        )
+      : null;
+  const previewRefused =
+    preview?.ok && !preview.value.ok ? preview.value.code : null;
+  const eligible =
+    checked === null
+      ? []
+      : review.days.filter((day) => checked.get(bulkKey(day)) === null);
+  const skipped = checked === null ? 0 : review.days.length - eligible.length;
   const write = useHrWrite<{ written: true; count: number }>(
     `review-bulk:${review.disposition}:${review.days.map(bulkKey).join("|")}`,
   );
@@ -146,18 +173,20 @@ function BulkResolveForm({
     write.pending,
   );
   const send = async () => {
-    if (reason.trim().length < 3 || write.locked) return;
+    if (reason.trim().length < 3 || write.locked || eligible.length === 0)
+      return;
+    const days = eligible.map((day) => ({
+      employeeId: day.employeeId,
+      businessDate: day.businessDate,
+      expectedRevision: day.revision,
+    }));
     onPending(true);
     const result = await write.submit((requestId) =>
       dispose({
         requestId,
         disposition: review.disposition,
         reason: reason.trim(),
-        days: review.days.map((day) => ({
-          employeeId: day.employeeId,
-          businessDate: day.businessDate,
-          expectedRevision: day.revision,
-        })),
+        days,
       }),
     );
     onPending(false);
@@ -187,19 +216,41 @@ function BulkResolveForm({
         aria-label={t("bulkDays")}
         className="max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border"
       >
-        {review.days.map((day) => (
-          <li key={bulkKey(day)} className="px-3 py-2 text-sm">
-            <span className="font-medium text-text">{day.employeeName}</span>
-            <span className="text-muted"> · {day.employeeCode} · </span>
-            <span className="text-text">
-              {formatBusinessDate(day.businessDate, locale, {
-                weekday: true,
-                short: true,
-              })}
-            </span>
-          </li>
-        ))}
+        {review.days.map((day) => {
+          const skip = checked?.get(bulkKey(day)) ?? null;
+          return (
+            <li
+              key={bulkKey(day)}
+              className={`px-3 py-2 text-sm ${skip === null ? "" : "text-muted"}`}
+            >
+              <span className="font-medium">{day.employeeName}</span>
+              <span className="text-muted"> · {day.employeeCode} · </span>
+              <span>
+                {formatBusinessDate(day.businessDate, locale, {
+                  weekday: true,
+                  short: true,
+                })}
+              </span>
+              {skip === null ? null : (
+                <span className="block text-xs">
+                  {t("bulkSkip", { reason: message(skip) })}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {previewRefused !== null ? (
+        <HrInlineError code={previewRefused} />
+      ) : checked === null ? (
+        <p className="text-sm text-muted" role="status">
+          {t("bulkChecking")}
+        </p>
+      ) : skipped > 0 ? (
+        <p className="text-sm text-text" role="status">
+          {t("bulkSkipped", { count: skipped })}
+        </p>
+      ) : null}
       <fieldset disabled={write.locked} className="space-y-3">
         <ReasonField
           label={t("bulkReason")}
@@ -231,14 +282,16 @@ function BulkResolveForm({
         </DialogClose>
         <Button
           type="submit"
-          disabled={write.locked || reason.trim().length < 3}
+          disabled={
+            write.locked || reason.trim().length < 3 || eligible.length === 0
+          }
           pending={write.pending}
         >
           {t(
             review.disposition === "ABSENT"
               ? "bulkConfirmAbsent"
               : "bulkConfirmNonworking",
-            { count: review.days.length },
+            { count: eligible.length },
           )}
         </Button>
       </DialogFooter>
