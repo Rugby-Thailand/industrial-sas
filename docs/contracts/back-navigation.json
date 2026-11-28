@@ -11701,7 +11701,7 @@
             "src/components/ui/FormField#FormField",
             "src/components/ui/input#Input"
           ],
-          "falsy": ["p"]
+          "falsy": ["p[role=alert]"]
         },
         {
           "shape": "conditional",
@@ -11744,7 +11744,7 @@
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["p"],
+          "truthy": ["p[role=alert]"],
           "falsy": []
         },
         {

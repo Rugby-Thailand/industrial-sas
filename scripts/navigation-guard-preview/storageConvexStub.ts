@@ -68,6 +68,12 @@ export function useMutation(reference: Reference) {
         body: JSON.stringify(args),
       });
       if (!response.ok) throw new Error("Fixture create failed");
+      // A test may answer with a refusal; the default route saves.
+      const answer = (await response.json()) as {
+        readonly refusal?: Record<string, unknown>;
+      };
+      if (answer.refusal)
+        return { ok: true, value: { ok: false, ...answer.refusal } };
       return { ok: true, value: { ok: true, customerId: "fixture-created" } };
     };
   }

@@ -191,6 +191,48 @@ function sameEditableFields(
   );
 }
 
+const ADDRESS_INPUTS: Readonly<Record<string, CustomerDraftField>> = {
+  label: "addressLabel",
+  line: "addressLine",
+  subdistrict: "subdistrict",
+  district: "district",
+  province: "province",
+  postcode: "postcode",
+};
+const CONTACT_INPUTS: Readonly<Record<string, CustomerDraftField>> = {
+  name: "contactName",
+  role: "contactRole",
+  phone: "phone",
+  email: "email",
+};
+const TOP_LEVEL_INPUTS = new Set([
+  "name",
+  "code",
+  "legalNameTh",
+  "legalNameEn",
+  "taxId",
+  "notes",
+]);
+
+/**
+ * The rendered control a refusal belongs to: an input id suffix, the
+ * establishment choice, or undefined when no control shows it (the form
+ * notice explains it instead). Mirrors the prefixes `fieldError` matches.
+ */
+function refusedControl(
+  failure: CustomerWriteFailure | undefined,
+): string | undefined {
+  if (failure?.code === "DUPLICATE_KEY") return "code";
+  if (failure?.code !== "FIELD_INVALID" || failure.field === undefined)
+    return undefined;
+  const [head = "", sub = ""] = failure.field.split(".");
+  if (TOP_LEVEL_INPUTS.has(head) && sub === "") return head;
+  if (head === "establishment") return "establishment";
+  if (head === "deliveryAddress") return ADDRESS_INPUTS[sub];
+  if (head === "contact") return CONTACT_INPUTS[sub];
+  return undefined;
+}
+
 const SECTION_ORDER: readonly CustomerSection[] = [
   "tax",
   "address",
@@ -245,6 +287,10 @@ function CustomerFormBody({
       ),
   );
   const nameRef = useRef<HTMLInputElement>(null);
+  // A server refusal moves focus to its control once the section has opened
+  // and the form is enabled again; each refusal asks once.
+  const [focusRequest, setFocusRequest] = useState(0);
+  const handledFocus = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -266,6 +312,23 @@ function CustomerFormBody({
       setFailure(undefined);
     },
   });
+  useEffect(() => {
+    if (operation.busy || focusRequest === handledFocus.current) return;
+    handledFocus.current = focusRequest;
+    const control = refusedControl(failure);
+    if (control === "establishment") {
+      const branch = document.getElementById(`${idPrefix}-branchCode`);
+      const choice =
+        document.querySelector<HTMLInputElement>(
+          `input[name="${idPrefix}-establishment"]:checked`,
+        ) ??
+        document.querySelector<HTMLInputElement>(
+          `input[name="${idPrefix}-establishment"]`,
+        );
+      (branch ?? choice)?.focus();
+    } else if (control)
+      document.getElementById(`${idPrefix}-${control}`)?.focus();
+  }, [focusRequest, operation.busy, failure, idPrefix]);
   const duplicates = useDuplicateCheck(mode === "create", draft.name);
   const currentName = draft.name.trim();
   const matches = duplicates.matches;
@@ -360,6 +423,8 @@ function CustomerFormBody({
           const section = sectionForField(result.failure.field);
           if (section)
             setOpenSections((previous) => new Set([...previous, section]));
+          if (refusedControl(result.failure))
+            setFocusRequest((request) => request + 1);
           return;
         }
         setDirty(false);
@@ -430,7 +495,8 @@ function CustomerFormBody({
     (failure.code === "DUPLICATE_CHECK_FAILED" && failure.name !== currentName)
       ? undefined
       : failure.code === "FIELD_INVALID"
-        ? failure.field === undefined
+        ? // A refusal with no control to mark is explained here instead.
+          refusedControl(failure) === undefined
           ? t("errors.FIELD_INVALID")
           : undefined
         : t(`errors.${failure.code}`);
@@ -839,8 +905,16 @@ function EstablishmentField({
     ["BRANCH", t("branchOption")],
   ] as const;
   const branchId = `${idPrefix}-branchCode`;
+  const errorId = `${idPrefix}-establishment-error`;
+  const describeChoice =
+    error !== undefined && draft.establishment !== "BRANCH";
   return (
-    <fieldset className="grid min-w-0 content-start gap-2">
+    <fieldset
+      className="grid min-w-0 content-start gap-2"
+      {...(describeChoice
+        ? { "aria-invalid": true, "aria-describedby": errorId }
+        : {})}
+    >
       <legend className="mb-label text-xs leading-[1.125rem] font-medium text-text">
         {t("establishment")}
       </legend>
@@ -881,7 +955,9 @@ function EstablishmentField({
           )}
         </FormField>
       ) : error ? (
-        <p className="text-xs text-danger">{error}</p>
+        <p id={errorId} className="text-xs text-danger" role="alert">
+          {error}
+        </p>
       ) : null}
     </fieldset>
   );
