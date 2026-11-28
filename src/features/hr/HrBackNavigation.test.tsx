@@ -658,13 +658,18 @@ describe("certify write receipt (UX-176)", () => {
       },
     });
     window.history.pushState({}, "", `/${locale}/hr/review?tab=OPEN#list`);
-    renderWithIntl(
+    const page = () => (
       <DraftGuardProvider>
         <HrReviewScreen />
-      </DraftGuardProvider>,
-      { locale, workspace: false },
+      </DraftGuardProvider>
     );
+    const view = renderWithIntl(page(), {
+      locale,
+      workspace: false,
+      preserveProviders: true,
+    });
     fireEvent.click(screen.getByRole("button", { name: /Somsak/ }));
+    return { rerender: () => view.rerender(page()) };
   }
   const location = () =>
     window.location.pathname + window.location.search + window.location.hash;
@@ -726,6 +731,67 @@ describe("certify write receipt (UX-176)", () => {
       expect(refused.parentElement).toHaveFocus();
       expect(screen.queryByTestId("hr-review-receipt")).toBeNull();
       expect(location()).toBe(detail);
+    },
+  );
+
+  it.each(["en", "th"] as const)(
+    "%s: an exact retry that succeeds hands focus to the decision receipt, which keeps it when the live day turns over",
+    async (locale) => {
+      const text = copy[locale];
+      const id = `c-retry-saved-${locale}`;
+      state.create
+        .mockRejectedValueOnce(new Error("Lost response"))
+        .mockResolvedValueOnce({
+          ok: true,
+          requestId: "m",
+          value: { written: true, documentId: id, replayed: true },
+        });
+      const view = open(locale, id);
+      fireEvent.click(screen.getByTestId("hr-certify"));
+      const uncertain = await screen.findByTestId("hr-write-uncertain");
+      const retry = within(uncertain).getByRole("button", {
+        name: text.retry,
+      });
+      retry.focus();
+      fireEvent.click(retry);
+      const receipt = await screen.findByTestId("hr-review-receipt");
+      expect(state.create.mock.calls[1]?.[0]).toEqual(
+        state.create.mock.calls[0]?.[0],
+      );
+      expect(receipt).toHaveTextContent(text.certified);
+      expect(screen.queryByTestId("hr-write-uncertain")).toBeNull();
+      await waitFor(() => expect(receipt.parentElement).toHaveFocus());
+      // The reactive query turns over to the certified day: the decision
+      // form leaves, and the receipt keeps both its place and focus.
+      const certified = state.queries.get(
+        getFunctionName(hrRefs.reviewDayDetail),
+      ) as { value: { detail: Record<string, unknown> } };
+      state.queries.set(getFunctionName(hrRefs.reviewDayDetail), {
+        ...certified,
+        value: {
+          ...certified.value,
+          detail: {
+            ...certified.value.detail,
+            revision: 2,
+            status: "READY",
+            pendingCorrectionId: undefined,
+            corrections: [],
+            certification: {
+              current: true,
+              disposition: "WORKED",
+              startAt: at("08:30:00"),
+              endAt: at("17:30:00"),
+              reason: "Forgot clock-out",
+              decidedAt: at("18:30:00"),
+              decidedByName: "Reviewer",
+            },
+          },
+        },
+      });
+      act(() => view.rerender());
+      expect(screen.queryByTestId("hr-certify")).toBeNull();
+      expect(screen.getByTestId("hr-review-receipt")).toBe(receipt);
+      expect(receipt.parentElement).toHaveFocus();
     },
   );
 

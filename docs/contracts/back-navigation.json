@@ -11133,12 +11133,12 @@
       "id": "src/features/hr/ReviewDetail.tsx#DecisionArea:receipt",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "A terminal role=status receipt for the reviewer's last successful Certify, Return or disposition on this day, kept above the day's next state after the decision's own live update unmounts the sending form. It adds no history entry, opens no foreground and resurrects no editable command on Back; a newer pending request supersedes it and the day key resets it.",
+      "expectation": "A terminal role=status receipt for the reviewer's last successful Certify, Return or disposition on this day, kept above the day's next state after the decision's own live update unmounts the sending form. It adds no history entry, opens no foreground and resurrects no editable command on Back; a newer pending request supersedes it and the day key resets it. Its focusable wrapper takes focus from a correction decision's removed form or shared write receipt (UX-176), and keeps it across the live update; it is still not a foreground.",
       "render": [
         {
           "shape": "conditional",
           "truthy": [],
-          "falsy": ["src/components/ui/Notice#Notice"]
+          "falsy": ["div", "src/components/ui/Notice#Notice"]
         }
       ],
       "cases": [
@@ -11161,9 +11161,16 @@
         {
           "file": "src/features/hr/HrLiveDayDrafts.test.tsx",
           "name": "drops the Return receipt once the employee resubmits the request"
+        },
+        {
+          "file": "src/features/hr/HrBackNavigation.test.tsx",
+          "name": "%s: an exact retry that succeeds hands focus to the decision receipt, which keeps it when the live day turns over"
         }
       ],
-      "tests": ["src/features/hr/HrLiveDayDrafts.test.tsx"]
+      "tests": [
+        "src/features/hr/HrLiveDayDrafts.test.tsx",
+        "src/features/hr/HrBackNavigation.test.tsx"
+      ]
     },
     {
       "id": "src/features/hr/ReviewDetail.tsx#CorrectionDecision:loaded",
