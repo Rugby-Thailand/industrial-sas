@@ -257,4 +257,40 @@ describe("ScopedWarehouseGate list-boundary stability", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
     expect(screen.queryByTestId("scoped-warehouse-unavailable")).toBeNull();
   });
+
+  it.each([
+    ["a first exact lookup", false],
+    ["an authorized recheck", true],
+  ])(
+    "keeps keyboard focus inside the gate when Try again after %s fails resubscribes",
+    async (_case, listedFirst) => {
+      mocks.warehouses = listedFirst ? [WH_A, WH_101] : [WH_A];
+      mocks.complete = false;
+      const ui = () => (
+        <ScopedWarehouseGate requestedWarehouseId="wh-101">
+          {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+        </ScopedWarehouseGate>
+      );
+      const view = renderWithIntl(ui(), {
+        locale: "en",
+        workspace: false,
+        preserveProviders: true,
+      });
+      mocks.warehouses = [WH_A];
+      mocks.lookupOutcome = new Error("[Request ID: z] Server Error");
+      view.rerender(ui());
+      const retry = screen.getByRole("button", { name: "Try again" });
+      retry.focus();
+      // The read is still pending after the resubscription.
+      mocks.lookupOutcome = undefined;
+      fireEvent.click(retry);
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("button", { name: "Try again" }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement).toHaveAttribute("data-retry-focus");
+    },
+  );
 });

@@ -7763,6 +7763,7 @@
           "shape": "conditional",
           "truthy": [
             "RetryButton",
+            "RetryFocus",
             "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
           ],
           "falsy": ["LinkedScope"]
@@ -7799,13 +7800,14 @@
     {
       "id": "src/components/system/ScopedWarehouseGate.tsx#ResolvedLinkedScope:retrying",
       "policy": "presentation",
-      "expectation": "Drops a failed exact warehouse lookup subscription for one commit after an explicit Retry, then asks again. It only changes the lookup's argument; it never opens a foreground, creates a history step or unmounts retained linked work.",
+      "expectation": "Drops a failed exact warehouse lookup subscription for one commit after an explicit Retry, then asks again. It only changes the lookup's argument; it never opens a foreground, creates a history step or unmounts retained linked work. Try again first moves focus to the gate's persistent RetryFocus wrapper, so keyboard focus stays in place while the failed status (and its button) is replaced.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
           "truthy": [
             "RetryButton",
+            "RetryFocus",
             "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
           ],
           "falsy": ["LinkedScope"]
@@ -7821,6 +7823,7 @@
           "falsy": [
             "LinkedScope",
             "RetryButton",
+            "RetryFocus",
             "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
           ]
         }
@@ -7834,6 +7837,10 @@
         {
           "file": "src/components/system/ScopedWarehouseGate.test.tsx",
           "name": "offers a retry, not a refusal, when a first exact lookup fails"
+        },
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "keeps keyboard focus inside the gate when Try again after %s fails resubscribes"
         }
       ]
     },

@@ -159,15 +159,17 @@ function ResolvedLinkedScope({
   return refused ? (
     <ScopedWarehouseUnavailable header={unavailableHeader} />
   ) : warehouse === null ? (
-    <LedgerPanelStatus
-      state={
-        failed
-          ? { kind: "ERROR", code: failureCodeOf(answer) }
-          : { kind: "LOADING" }
-      }
-      {...(failed ? { action: <RetryButton onRetry={retry} /> } : {})}
-      {...(loadingLabel === undefined ? {} : { label: loadingLabel })}
-    />
+    <RetryFocus>
+      <LedgerPanelStatus
+        state={
+          failed
+            ? { kind: "ERROR", code: failureCodeOf(answer) }
+            : { kind: "LOADING" }
+        }
+        {...(failed ? { action: <RetryButton onRetry={retry} /> } : {})}
+        {...(loadingLabel === undefined ? {} : { label: loadingLabel })}
+      />
+    </RetryFocus>
   ) : (
     <LinkedScope
       warehouse={warehouse}
@@ -179,10 +181,31 @@ function ResolvedLinkedScope({
   );
 }
 
+/**
+ * Stays mounted while a retry resubscribes, so focus has a stable place to
+ * go when the Try again button leaves with the failure it answered.
+ */
+function RetryFocus({ children }: { readonly children: ReactNode }) {
+  return (
+    <div data-retry-focus tabIndex={-1} className="outline-none">
+      {children}
+    </div>
+  );
+}
+
 function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
   const panel = useTranslations("Panel");
   return (
-    <Button type="button" variant="outline" onClick={onRetry}>
+    <Button
+      type="button"
+      variant="outline"
+      onClick={(event) => {
+        event.currentTarget
+          .closest<HTMLElement>("[data-retry-focus]")
+          ?.focus({ preventScroll: true });
+        onRetry();
+      }}
+    >
       {panel("retry")}
     </Button>
   );
@@ -222,11 +245,13 @@ function LinkedScope({
   return (
     <>
       <ScopedWarehouseNotice warehouse={warehouse} size={noticeSize} />
-      {onRetry ? (
-        <PageContainer size={noticeSize}>
-          <RecheckFailed onRetry={onRetry} />
-        </PageContainer>
-      ) : null}
+      <RetryFocus>
+        {onRetry ? (
+          <PageContainer size={noticeSize}>
+            <RecheckFailed onRetry={onRetry} />
+          </PageContainer>
+        ) : null}
+      </RetryFocus>
       {children({ warehouseId: id, scopedWarehouseId: id })}
     </>
   );
