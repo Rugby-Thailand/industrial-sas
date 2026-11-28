@@ -759,3 +759,112 @@ it("keeps employee pagination usable through an empty unpublished page and resto
   expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
 });
+
+it("shows organization line items only after the verified reveal and keeps older statements on totals", async () => {
+  state.httpMutation.mockReturnValue(
+    envelope({
+      ...detail(),
+      lineItems: [
+        { kind: "EARNING", label: "เงินเดือน", amount: 2900000 },
+        { kind: "EARNING", label: "Org allowance", amount: 100000 },
+        { kind: "DEDUCTION", label: "Org deduction", amount: 150000 },
+      ],
+    }),
+  );
+  render(<HrPayslipsScreen />);
+  expect(screen.queryByText("เงินเดือน")).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Verify and show amounts" }),
+  );
+  const earnings = await screen.findByTestId("hr-payslip-lines-earning");
+  expect(earnings).toHaveTextContent("เงินเดือน");
+  expect(earnings).toHaveTextContent("29,000.00");
+  expect(screen.getByTestId("hr-payslip-lines-deduction")).toHaveTextContent(
+    "Org deduction",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Hide amounts" }));
+  expect(screen.queryByText("เงินเดือน")).not.toBeInTheDocument();
+  cleanup();
+  state.httpMutation.mockReturnValue(envelope(detail()));
+  render(<HrPayslipsScreen />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Verify and show amounts" }),
+  );
+  await screen.findByText(/30,000/);
+  expect(screen.queryByText("Statement lines")).not.toBeInTheDocument();
+});
+function lineItemsFixture(lines: string) {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [],
+      isDone: true,
+      continueCursor: "",
+      hashRequired: true,
+    }),
+  );
+  render(<HrPayslipImportScreen />);
+  fireEvent.change(screen.getByLabelText(/Source name/), {
+    target: { value: "Payroll September" },
+  });
+  fireEvent.change(screen.getByLabelText(/Period start/), {
+    target: { value: "2026-09-01" },
+  });
+  fireEvent.change(screen.getByLabelText(/Period end/), {
+    target: { value: "2026-09-30" },
+  });
+  fireEvent.change(screen.getByLabelText(/Payroll CSV/), {
+    target: { files: [file("source.csv", csv)] },
+  });
+  fireEvent.change(screen.getByLabelText(/Line items CSV/), {
+    target: { files: [file("lines.csv", lines)] },
+  });
+  fireEvent.change(screen.getByLabelText(/PDF documents/), {
+    target: { files: [file("EMP-1.pdf", "%PDF-source")] },
+  });
+}
+it("stages reconciled organization line items with the verified source", async () => {
+  const lines = [
+    "employee_code,kind,label,amount",
+    "EMP-1,earning,เงินเดือน,30000.00",
+    "EMP-1,deduction,Org fund,1500.00",
+  ].join("\n");
+  state.mutation.mockResolvedValue(
+    envelope({ written: true, documentId: "batch" }),
+  );
+  lineItemsFixture(lines);
+  await screen.findByLabelText("Include row 2 · EMP-1");
+  fireEvent.click(screen.getByRole("button", { name: "Validate files" }));
+  await screen.findByText(/1 verified row/);
+  expect(
+    screen.getByRole("columnheader", { name: "Statement lines" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByLabelText(/I verified these source amounts/));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Stage verified import" }),
+  );
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+  expect(state.mutation.mock.calls[0]).toEqual([
+    "hr/payslips:stage",
+    expect.objectContaining({ csv, lineItemsCsv: lines }),
+  ]);
+});
+it("refuses unreconciled or over-budget line items before staging", async () => {
+  lineItemsFixture(
+    "employee_code,kind,label,amount\nEMP-1,earning,Pay,29999.99\nEMP-1,deduction,Org fund,1500.00",
+  );
+  await screen.findByLabelText("Include row 2 · EMP-1");
+  fireEvent.click(screen.getByRole("button", { name: "Validate files" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "must add up exactly",
+  );
+  cleanup();
+  // 100,000 Thai characters: under a character limit, about 300 KB stored.
+  lineItemsFixture(
+    `employee_code,kind,label,amount\nEMP-1,earning,Pay,30000.00\nEMP-1,deduction,Org fund,1500.00\n${"ก".repeat(100_000)}`,
+  );
+  await screen.findByLabelText("Include row 2 · EMP-1");
+  fireEvent.click(screen.getByRole("button", { name: "Validate files" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("too large");
+  expect(state.mutation).not.toHaveBeenCalled();
+});

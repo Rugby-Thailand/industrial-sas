@@ -1,7 +1,10 @@
 import {
   MAX_IMPORT_ROWS,
+  MAX_LINE_ITEMS_CSV_BYTES,
   MAX_PDF_BYTES,
+  parsePayslipLineItems,
   selectPayslipSource,
+  type PayslipLineItem,
   pdfBytes,
   pdfHash,
   type SourceRow,
@@ -11,6 +14,8 @@ import { PayslipAccessError } from "./payslipClient";
 
 export interface PreparedPayslipImport {
   readonly csv: string;
+  readonly lineItemsCsv?: string;
+  readonly lineItems: ReadonlyMap<string, readonly PayslipLineItem[]>;
   readonly sourceHash: string;
   readonly rows: readonly SourceRow[];
   readonly exclusions: readonly {
@@ -31,6 +36,7 @@ export async function preparePayslipImport(
   from: string,
   to: string,
   exclusions: readonly PayslipExclusion[] = [],
+  lineItemsFile: File | null = null,
 ): Promise<PreparedPayslipImport> {
   if (csvFile.size > 100_000)
     throw new PayslipAccessError("PAYSLIP_SOURCE_INVALID");
@@ -50,6 +56,22 @@ export async function preparePayslipImport(
     );
   if (parsed.rows.some((row) => row.from !== from || row.to !== to))
     throw new PayslipAccessError("PAYSLIP_PERIOD_MISMATCH");
+  let lineItemsCsv: string | undefined;
+  let lineItems = new Map<string, PayslipLineItem[]>();
+  if (lineItemsFile) {
+    // File sizes are bytes, matching the server's UTF-8 budget.
+    if (lineItemsFile.size > MAX_LINE_ITEMS_CSV_BYTES)
+      throw new PayslipAccessError("PAYSLIP_SOURCE_TOO_LARGE");
+    lineItemsCsv = await lineItemsFile.text();
+    const lines = parsePayslipLineItems(
+      lineItemsCsv,
+      parsed.rows,
+      new Set(parsed.exclusions.map((row) => row.employeeCode)),
+    );
+    if (lines.errors.length)
+      throw new PayslipAccessError("PAYSLIP_LINE_ITEMS_INVALID");
+    lineItems = lines.items;
+  }
   if (
     files.length > MAX_IMPORT_ROWS ||
     new Set(files.map((file) => file.name)).size !== files.length ||
@@ -84,6 +106,8 @@ export async function preparePayslipImport(
   }
   return {
     csv,
+    ...(lineItemsCsv === undefined ? {} : { lineItemsCsv }),
+    lineItems,
     sourceHash: await pdfHash(new TextEncoder().encode(csv)),
     rows: parsed.rows,
     exclusions: parsed.exclusions,

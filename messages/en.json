@@ -3247,7 +3247,9 @@
       "PERIOD_CLOSE_NOT_IN_PROGRESS": "No close is in progress for this period",
       "PERIOD_CLOSE_UNAVAILABLE": "The close in progress cannot be read. Contact the administrator",
       "PERIOD_PREVIEW_INCOMPLETE": "This period is too large for a single review. Close it from the paged view",
-      "PERIOD_NOT_DRAFT": "This period is no longer a draft"
+      "PERIOD_NOT_DRAFT": "This period is no longer a draft",
+      "PAYSLIP_LINE_ITEMS_INVALID": "Line items must add up exactly to each employee's gross pay and deductions.",
+      "PAYSLIP_SOURCE_TOO_LARGE": "The payroll CSV and line items together exceed the storage limit for one import. Split it into smaller batches."
     },
     "selfService": {
       "title": "Your tasks",
@@ -3818,7 +3820,14 @@
       "employer": "Employer",
       "employerName": "Company",
       "employerTaxId": "Tax ID",
-      "employerAddress": "Address"
+      "employerAddress": "Address",
+      "lineItemsCsv": "Line items CSV (optional)",
+      "lineItemsHint": "Your payroll's own lines per employee: kind is earning or deduction, with your label and amount. Earnings must add up exactly to gross pay and deductions to total deductions.",
+      "lineItemsInvalid": "Each employee's earning lines must add up exactly to gross pay and deduction lines to deductions. Check labels, kinds and employee codes.",
+      "sourceTooLarge": "The source files are too large to store as one import. Split the import or shorten line labels.",
+      "lineItems": "Statement lines",
+      "amount": "Amount",
+      "pdfOfficial": "Lines come from your employer's payroll. The PDF is the official copy."
     },
     "pager": {
       "perPage": "Records per page",

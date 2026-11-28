@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as payslips from "../../convex/hr/payslips";
 import type { DataModel } from "../../convex/schema";
 import type { Id } from "../../convex/_generated/dataModel";
-import { PAYSLIP_CSV_HEADER, pdfHash } from "../../convex/model/hr/payslip";
+import {
+  PAYSLIP_CSV_HEADER,
+  PAYSLIP_LINE_ITEMS_HEADER,
+  pdfHash,
+} from "../../convex/model/hr/payslip";
 import { POLICY_PRESET, thailandDefaults } from "../../convex/model/hr/policy";
 import {
   createConvexTenantWorld,
@@ -779,4 +783,105 @@ it("refuses publication when the recorded excluded-row reason changes after stag
     "PAYSLIP_SOURCE_INTEGRITY_FAILED",
   );
   expect(result(await call(world, payslips.list, {})).items).toHaveLength(0);
+});
+
+describe("organization statement lines on the 20-row import (UX-171)", () => {
+  const lines = (salary = "30000.00") =>
+    [
+      PAYSLIP_LINE_ITEMS_HEADER,
+      `E1,earning,เงินเดือน,${salary}`,
+      "E1,deduction,Org fund,1000.00",
+    ].join("\n");
+  const importRows = (world: ConvexTenantWorld) =>
+    world.t.run((ctx) => ctx.db.query("hrPayslipImports").collect());
+  it("reveals reconciled lines only to the verified employee, never in list or metadata", async () => {
+    const { world } = await fixture();
+    const args = { ...(await source()), lineItemsCsv: lines() };
+    const staged = written(await call(world, payslips.stage, args));
+    written(
+      await call(world, payslips.publish, {
+        requestId: rid(),
+        importId: staged.documentId,
+        replacementConfirmed: false,
+      }),
+    );
+    const listed = result(await call(world, payslips.list, {}));
+    const id = (listed.items as { id: string }[])[0]!.id;
+    const metadata = result(
+      await call(world, payslips.metadata, { rowId: id }),
+    );
+    for (const value of [listed, metadata])
+      expect(JSON.stringify(value)).not.toMatch(/เงินเดือน|Org fund|lineItems/);
+    refused(
+      await call(world, payslips.detail, { rowId: id }),
+      "REVERIFICATION_REQUIRED",
+    );
+    refused(
+      await call(world, payslips.detail, { rowId: id }, fresh(OTHER)),
+      "NOT_FOUND",
+    );
+    expect(
+      written(await call(world, payslips.detail, { rowId: id }, fresh())),
+    ).toMatchObject({
+      gross: 3000000,
+      deductions: 100000,
+      net: 2900000,
+      lineItems: [
+        { kind: "EARNING", label: "เงินเดือน", amount: 3000000 },
+        { kind: "DEDUCTION", label: "Org fund", amount: 100000 },
+      ],
+    });
+  });
+  it("refuses unreconciled or over-budget lines before any write", async () => {
+    const { world } = await fixture();
+    const base = await source();
+    refused(
+      await call(world, payslips.stage, {
+        ...base,
+        lineItemsCsv: lines("29999.99"),
+      }),
+      "PAYSLIP_LINE_ITEMS_INVALID",
+    );
+    // Under a character limit, about 300 KB of stored UTF-8.
+    refused(
+      await call(world, payslips.stage, {
+        ...base,
+        requestId: rid(),
+        lineItemsCsv: `${lines()}\n${"ก".repeat(100_000)}`,
+      }),
+      "PAYSLIP_SOURCE_TOO_LARGE",
+    );
+    expect(await importRows(world)).toHaveLength(0);
+  });
+  it("refuses publication when staged lines no longer match the retained source", async () => {
+    const { world } = await fixture();
+    const staged = written(
+      await call(world, payslips.stage, {
+        ...(await source()),
+        lineItemsCsv: lines(),
+      }),
+    );
+    await world.t.run(async (ctx) => {
+      const row = await ctx.db.query("hrPayslipRows").first();
+      await ctx.db.patch(row!._id, {
+        lineItems: [{ kind: "EARNING", label: "Changed", amount: 3000000 }],
+      });
+    });
+    refused(
+      await call(world, payslips.publish, {
+        requestId: rid(),
+        importId: staged.documentId,
+        replacementConfirmed: false,
+      }),
+      "PAYSLIP_SOURCE_INTEGRITY_FAILED",
+    );
+  });
+  it("keeps older statements without lines revealing totals and an empty list", async () => {
+    const { world } = await fixture();
+    const { row } = await published(world);
+    expect(
+      written(await call(world, payslips.detail, { rowId: row._id }, fresh())),
+    ).toMatchObject({ gross: 3000000, lineItems: [] });
+    expect((await importRows(world))[0]?.lineItemsCsv).toBeUndefined();
+  });
 });

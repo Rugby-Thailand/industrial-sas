@@ -13,7 +13,11 @@ import { fromLocal, isIsoDate } from "../model/hr/calendar";
 import {
   freshUntil,
   MAX_IMPORT_ROWS,
+  importSourceBudget,
+  parsePayslipLineItems,
+  sameLineItems,
   selectPayslipSource,
+  type PayslipLineItem,
   pdfBytes,
   pdfHash,
 } from "../model/hr/payslip";
@@ -178,6 +182,21 @@ export const metadata = queryWithOrg({
   },
 });
 
+/** The reconciled lines of a source, an empty map without one, or null. */
+function lineItemsOf(
+  csv: string | undefined,
+  rows: Parameters<typeof parsePayslipLineItems>[1],
+  exclusions: readonly { employeeCode: string }[],
+): Map<string, PayslipLineItem[]> | null {
+  if (csv === undefined) return new Map();
+  const parsed = parsePayslipLineItems(
+    csv,
+    rows,
+    new Set(exclusions.map((row) => row.employeeCode)),
+  );
+  return parsed.errors.length ? null : parsed.items;
+}
+
 export const imports = queryWithOrg({
   args: { cursor: v.optional(v.string()) },
   returns: v.any(),
@@ -223,6 +242,7 @@ export const imports = queryWithOrg({
           deductions: row.deductions,
           net: row.net,
           sourceHash: row.sourceHash,
+          lineItemCount: row.lineItems?.length ?? 0,
         })),
       });
     }
@@ -243,6 +263,8 @@ export const stage = mutationWithOrg({
     to: v.string(),
     sourceName: v.string(),
     csv: v.string(),
+    /** Optional organization statement lines (UX-171). */
+    lineItemsCsv: v.optional(v.string()),
     sourceConfirmed: v.boolean(),
     exclusions: v.optional(
       v.array(v.object({ rowNumber: v.number(), reason: v.string() })),
@@ -298,9 +320,19 @@ export const stage = mutationWithOrg({
             4 * 1024 * 1024
         )
           return fail("PAYSLIP_SOURCE_INVALID");
+        // Stored UTF-8 bytes, not JS characters (Thai is 3 bytes a char).
+        const budget = importSourceBudget(args);
+        if (budget) return fail(budget);
         const parsed = selectPayslipSource(args.csv, args.exclusions);
         if (parsed.errors.length)
           return fail("PAYSLIP_CSV_INVALID", parsed.errors.join(";"));
+        const lines = lineItemsOf(
+          args.lineItemsCsv,
+          parsed.rows,
+          parsed.exclusions,
+        );
+        if (lines === null)
+          return fail("PAYSLIP_LINE_ITEMS_INVALID", "lineItemsCsv");
         if (
           args.documents.length !== parsed.rows.length ||
           new Set(args.documents.map((file) => file.employeeCode)).size !==
@@ -364,6 +396,12 @@ export const stage = mutationWithOrg({
           policyVersionId: policy._id,
           status: "STAGED",
           rowCount: validated.length,
+          ...(args.lineItemsCsv === undefined
+            ? {}
+            : {
+                lineItemsCsv: args.lineItemsCsv,
+                lineItemsHash: await sha256Hex(args.lineItemsCsv),
+              }),
           exclusions: parsed.exclusions,
           inclusionHash: await sha256Hex(
             JSON.stringify(
@@ -399,6 +437,9 @@ export const stage = mutationWithOrg({
             gross: row.source.gross,
             deductions: row.source.deductions,
             net: row.source.net,
+            ...(lines.has(row.source.code)
+              ? { lineItems: lines.get(row.source.code)! }
+              : {}),
             payloadId,
             sourceHash: row.hash,
             version: 0,
@@ -412,6 +453,7 @@ export const stage = mutationWithOrg({
             { field: "sourceHash", to: sourceHash },
             { field: "rowCount", to: String(validated.length) },
             { field: "excludedRows", to: String(parsed.exclusions.length) },
+            { field: "lineItemRows", to: String(lines.size) },
           ],
         };
       },
@@ -475,6 +517,19 @@ export const publish = mutationWithOrg({
         const source = selectPayslipSource(batch.sourceCsv, batch.exclusions);
         if (source.errors.length)
           return fail("PAYSLIP_SOURCE_INTEGRITY_FAILED");
+        if (
+          (batch.lineItemsCsv === undefined) !==
+            (batch.lineItemsHash === undefined) ||
+          (batch.lineItemsCsv !== undefined &&
+            (await sha256Hex(batch.lineItemsCsv)) !== batch.lineItemsHash)
+        )
+          return fail("PAYSLIP_SOURCE_INTEGRITY_FAILED");
+        const lines = lineItemsOf(
+          batch.lineItemsCsv,
+          source.rows,
+          source.exclusions,
+        );
+        if (lines === null) return fail("PAYSLIP_SOURCE_INTEGRITY_FAILED");
         const rows = await ctx.tenantDb
           .byIndex<Statement>("hrPayslipRows", "by_orgId_importId", [
             { field: "importId", value: batch._id },
@@ -505,6 +560,7 @@ export const publish = mutationWithOrg({
             canonical.gross !== row.gross ||
             canonical.deductions !== row.deductions ||
             canonical.net !== row.net ||
+            !sameLineItems(lines.get(row.employeeCode), row.lineItems) ||
             payload === null ||
             payload.importId !== batch._id
           )
@@ -573,6 +629,8 @@ async function revealed(ctx: TenantFunctionContext, rowId: string) {
     gross: row.gross,
     deductions: row.deductions,
     net: row.net,
+    // Organization-supplied lines, behind the same reveal as the amounts.
+    lineItems: row.lineItems ?? [],
     expiresAt,
   };
 }

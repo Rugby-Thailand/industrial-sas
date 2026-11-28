@@ -8357,18 +8357,43 @@
     {
       "id": "src/features/hr/EmployeePayslipsScreen.tsx#SensitiveStatementBody:entry",
       "policy": "presentation",
-      "expectation": "A verified read-only statement reveals amounts inline in its existing card; navigation/expiry purges the data rather than creating another task.",
+      "expectation": "A verified read-only statement reveals amounts, and any organization-supplied statement lines as inline tables, in its existing card; navigation/expiry purges the data rather than creating another task.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["p", "src/features/hr/HrShared#Facts"],
+          "truthy": ["StatementLines", "p", "src/features/hr/HrShared#Facts"],
           "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["StatementLines"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/TableScroller#TableScroller",
+            "src/components/ui/table#Table",
+            "src/components/ui/table#TableBody",
+            "src/components/ui/table#TableCell",
+            "src/components/ui/table#TableHead",
+            "src/components/ui/table#TableHeader",
+            "src/components/ui/table#TableRow"
+          ],
+          "falsy": []
         },
         {
           "shape": "conditional",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": ["src/components/ui/button#Button"]
+        }
+      ],
+      "tests": ["src/features/hr/Payslips.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "shows organization line items only after the verified reveal and keeps older statements on totals"
         }
       ]
     },
@@ -8388,13 +8413,31 @@
     {
       "id": "src/features/hr/EmployeePayslipsScreen.tsx#SensitiveStatementBody:clock",
       "policy": "presentation",
-      "expectation": "Expiry clock purges revealed card amounts and changes the same read-only reveal button.",
+      "expectation": "Expiry clock purges revealed card amounts and statement lines and changes the same read-only reveal button.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["p", "src/features/hr/HrShared#Facts"],
+          "truthy": ["StatementLines", "p", "src/features/hr/HrShared#Facts"],
           "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["StatementLines"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/TableScroller#TableScroller",
+            "src/components/ui/table#Table",
+            "src/components/ui/table#TableBody",
+            "src/components/ui/table#TableCell",
+            "src/components/ui/table#TableHead",
+            "src/components/ui/table#TableHeader",
+            "src/components/ui/table#TableRow"
+          ],
+          "falsy": []
         },
         {
           "shape": "conditional",
@@ -8882,6 +8925,23 @@
             "src/components/ui/button#Button"
           ],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/table#TableCell"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/table#TableHead"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/Payslips.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "stages reconciled organization line items with the verified source"
         }
       ]
     },
