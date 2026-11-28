@@ -77,7 +77,13 @@ export function BuildingStatusToggle({
   // before leaving the page, and its items consume that entry before their
   // successor (confirmation or Review route) runs.
   const [menuOpen, setMenuOpen] = useState(false);
-  const menu = useBackDisclosure(menuOpen, setMenuOpen);
+  // Raised after losing the right to change status: retires the menu's and
+  // confirmation's history entries so Forward cannot reopen them on regrant.
+  const [revocation, setRevocation] = useState(0);
+  const retirePending = useRef(false);
+  const menu = useBackDisclosure(menuOpen, setMenuOpen, {
+    revocationEpoch: revocation,
+  });
   const trigger = useRef<HTMLButtonElement>(null);
   const modifiedReviewClick = useRef(false);
   const focusHost = useRef<HTMLElement | null>(null);
@@ -228,7 +234,10 @@ export function BuildingStatusToggle({
     const host = focusHost.current?.isConnected
       ? focusHost.current
       : document.querySelector<HTMLElement>("main");
-    return host?.querySelector<HTMLElement>("h1, h2") ?? null;
+    // A catalogue row's name link, a card's heading, or the page heading.
+    return (
+      host?.querySelector<HTMLElement>("[role=rowheader] a, h1, h2") ?? null
+    );
   };
   const focusTarget = (target: HTMLElement | null) => {
     if (!target) return;
@@ -254,11 +263,21 @@ export function BuildingStatusToggle({
       });
     }
     if (retiringConfirmation) setConfirming(null);
+    retirePending.current = true;
     // Only the retirement transitions matter; helpers read refs at call time.
   }, [retiringMenu, retiringConfirmation]);
+  // Once the closed foregrounds have consumed their entries (Back), retire
+  // them, so the now-Forward entries stay closed after a regrant.
+  const retired = readOnly && !menuOpen && confirming === null;
+  useEffect(() => {
+    if (!retired || !retirePending.current) return;
+    retirePending.current = false;
+    setRevocation((epoch) => epoch + 1);
+  }, [retired]);
 
   const confirmation = (
     <StatusConfirmation
+      revocation={revocation}
       returnFocus={() =>
         trigger.current?.isConnected ? trigger.current : fallbackFocus()
       }
@@ -363,7 +382,9 @@ export function BuildingStatusToggle({
       // The confirmation's opener is the stable trigger, not the removed item.
       trigger.current?.focus();
       focusHost.current =
-        trigger.current?.closest<HTMLElement>("article, header, main") ?? null;
+        trigger.current?.closest<HTMLElement>(
+          "article, [role=row], header, main",
+        ) ?? null;
       setConfirming(review);
     });
   };
@@ -393,8 +414,9 @@ export function BuildingStatusToggle({
           if (next && operation.busy) return;
           if (next)
             focusHost.current =
-              trigger.current?.closest<HTMLElement>("article, header, main") ??
-              null;
+              trigger.current?.closest<HTMLElement>(
+                "article, [role=row], header, main",
+              ) ?? null;
           menu.onOpenChange(next);
         }}
       >
@@ -490,6 +512,7 @@ export function BuildingStatusToggle({
 }
 
 function StatusConfirmation({
+  revocation,
   returnFocus,
   focusTarget,
   onReview,
@@ -517,6 +540,7 @@ function StatusConfirmation({
   readonly ready: boolean | undefined;
   /** The building changed in another session after this review opened. */
   readonly stale: boolean;
+  readonly revocation: number;
   /** Where focus goes once the confirmation has closed. */
   readonly returnFocus: () => HTMLElement | null;
   readonly focusTarget: (target: HTMLElement | null) => void;
@@ -530,6 +554,7 @@ function StatusConfirmation({
       open={open}
       onOpenChange={onOpenChange}
       completionRef={completion}
+      backRevocationEpoch={revocation}
       keepFocusWhilePending
       onCloseAutoFocus={(event) => {
         const target = returnFocus();

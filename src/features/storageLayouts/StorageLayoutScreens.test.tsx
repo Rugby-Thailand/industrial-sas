@@ -756,6 +756,7 @@ describe("BuildingModelWorkspace", () => {
       "Floors",
       "Building dimensions",
       "Space used",
+      "Building updated",
     ]);
     const row = within(table).getByRole("row", {
       name: new RegExp(building.name),
@@ -775,23 +776,25 @@ describe("BuildingModelWorkspace", () => {
     expect(screen.queryByRole("article")).toBeNull();
   });
 
-  it("keeps building cards below the desktop breakpoint (UX-159)", () => {
+  it("keeps one row tree at every width so status owners never remount (UX-159)", () => {
     localStorage.clear();
     catalogueWithOccupancy("ready");
     const original = window.matchMedia;
+    // Phone-sized media queries change only CSS, never which rows render.
     const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
       ...original(query),
-      matches: query === "(max-width: 1023px)",
+      matches: true,
     }));
     try {
       renderWithIntl(<StorageBuildingCatalogue />, {
         locale: "en",
         workspace: false,
       });
-      expect(screen.queryByRole("table")).toBeNull();
+      const table = screen.getByRole("table", { name: "Buildings & spots" });
       expect(
-        screen.getByRole("article", { name: building.name }),
+        within(table).getByRole("row", { name: new RegExp(building.name) }),
       ).toBeVisible();
+      expect(screen.queryByRole("article")).toBeNull();
     } finally {
       spy.mockRestore();
     }

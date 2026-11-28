@@ -251,6 +251,11 @@ it("withdrawing activation while the menu is open consumes its entry, focuses th
   view.rerender(<Row />);
   expect(screen.queryByRole("menu")).toBeNull();
   expect(trigger()).toBeVisible();
+  // Forward to the revoked menu entry must not reopen it after the regrant.
+  act(() => window.history.forward());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await waitFor(() => expect(here()).toBe(CATALOGUE));
+  expect(screen.queryByRole("menu")).toBeNull();
   act(() => window.history.back());
   await waitFor(() => expect(here()).toBe(ORIGIN));
 });
@@ -270,6 +275,11 @@ it("a building archived elsewhere closes the open confirmation through its own e
   );
   state.status = "DRAFT";
   view.rerender(<Row />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  // Forward to the retired confirmation entry must not reopen it.
+  act(() => window.history.forward());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await waitFor(() => expect(here()).toBe(CATALOGUE));
   expect(screen.queryByRole("dialog")).toBeNull();
   act(() => window.history.back());
   await waitFor(() => expect(here()).toBe(ORIGIN));

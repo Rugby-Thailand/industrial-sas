@@ -142,6 +142,8 @@ export interface StorageBuildingRow {
   readonly heldFootprintAreaSqMm?: number;
   readonly buildingId: string;
   readonly warehouseId: string;
+  /** Last building-level write (name, size, floors, status); not spot edits. */
+  readonly updatedAt?: number;
   readonly code: string;
   readonly name: string;
   readonly widthMm: number;
