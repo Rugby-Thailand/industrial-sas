@@ -3936,34 +3936,6 @@ function ReviewContent({
           }}
           retrying={operation.busy}
         />
-        {building.status !== "ACTIVE" && canActivate ? (
-          <div
-            className={
-              ready
-                ? "sticky bottom-0 z-10 -mx-1 space-y-2 bg-background/95 px-1 py-3 supports-backdrop-filter:backdrop-blur-xs"
-                : "space-y-2"
-            }
-            data-testid="review-activate"
-          >
-            <Button
-              className="w-full"
-              variant="success"
-              disabled={operation.busy || !ready}
-              onClick={() => void submit()}
-            >
-              {operation.busy
-                ? t("activating")
-                : building.status === "ARCHIVED"
-                  ? t("layoutActions.reactivate")
-                  : t("activate")}
-            </Button>
-            {current && !ready ? (
-              <p className="text-xs text-muted">
-                {t("layoutActions.activateBlocked")}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
       </section>
       <div className="min-w-0 space-y-4">
         <IsometricBuilding building={building} floors={floors} />
@@ -4058,6 +4030,36 @@ function ReviewContent({
           </Notice>
         ) : null}
       </div>
+      {/* A direct child of the whole review: when ready it stays pinned to
+          the viewport bottom while any part of the review is on screen. */}
+      {building.status !== "ACTIVE" && canActivate ? (
+        <div
+          className={
+            ready
+              ? "sticky bottom-0 z-10 -mx-1 space-y-2 border-t border-border bg-background/95 px-1 py-3 supports-backdrop-filter:backdrop-blur-xs"
+              : "space-y-2"
+          }
+          data-testid="review-activate"
+        >
+          <Button
+            className="w-full"
+            variant="success"
+            disabled={operation.busy || !ready}
+            onClick={() => void submit()}
+          >
+            {operation.busy
+              ? t("activating")
+              : building.status === "ARCHIVED"
+                ? t("layoutActions.reactivate")
+                : t("activate")}
+          </Button>
+          {current && !ready ? (
+            <p className="text-xs text-muted">
+              {t("layoutActions.activateBlocked")}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
