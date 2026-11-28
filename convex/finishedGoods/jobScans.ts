@@ -1275,6 +1275,13 @@ export const assignJobScanLocation = mutationWithOrg({
             return failure("STALE_REVISION");
         }
       }
+      // Archived rows are restored first; checked before any write.
+      for (const id of new Set(args.ids))
+        if (
+          (await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(TABLE, id))
+            ?.voided
+        )
+          return failure("ALREADY_ARCHIVED");
       const mapped = await mapLocation(ctx, args.warehouseId, args.location);
       if (!mapped) return failure("LOCATION_UNAVAILABLE");
       for (const id of new Set(args.ids)) {
@@ -1350,6 +1357,170 @@ export const deleteJobScans = mutationWithOrg({
     }),
 });
 
+const MAX_ARCHIVE_REASON = 200;
+const reviewedSelection = v.array(
+  v.object({ id: v.id("finishedGoodsJobScans"), version: v.number() }),
+);
+
+/**
+ * Archive and restore share one exact reviewed selection: every ID once, at
+ * the version the operator saw, in this warehouse and in the expected state.
+ */
+async function reviewedScans(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  ids: readonly Id<"finishedGoodsJobScans">[],
+  expected: readonly { id: string; version: number }[],
+  archived: boolean,
+) {
+  const invalid = await validateJobScanSelection(ctx, warehouseId, ids);
+  if (invalid) return invalid;
+  const versions = new Map(expected.map((item) => [item.id, item.version]));
+  const selected = new Set(ids);
+  if (
+    selected.size !== ids.length ||
+    versions.size !== selected.size ||
+    versions.size !== expected.length
+  )
+    return failure("STALE_REVISION");
+  const scans: Doc<"finishedGoodsJobScans">[] = [];
+  for (const id of selected) {
+    const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+      TABLE,
+      id,
+    );
+    if (!scan || versions.get(id) !== (scan.version ?? 1))
+      return failure("STALE_REVISION");
+    if (Boolean(scan.voided) !== archived)
+      return failure(archived ? "NOT_ARCHIVED" : "ALREADY_ARCHIVED");
+    scans.push(scan);
+  }
+  return scans;
+}
+
+async function refreshCustomers(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  scans: readonly Doc<"finishedGoodsJobScans">[],
+) {
+  for (const customerId of new Set(
+    scans.flatMap((scan) => (scan.customerId ? [scan.customerId] : [])),
+  ))
+    await refreshCustomerLatestJob(ctx.tenantDb, warehouseId, customerId);
+}
+
+/**
+ * Reversible removal: the row keeps its identity, version history, photo and
+ * AI link, and leaves every live view (ledger, search, customer activity and
+ * review). `deleteJobScans` remains the separate, permanent purge.
+ */
+export const archiveJobScans = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    ids: v.array(v.id("finishedGoodsJobScans")),
+    expectedVersions: reviewedSelection,
+    reason: v.optional(v.string()),
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.archive", TABLE, async () => {
+      const reason = args.reason?.trim() ?? "";
+      if (reason.length > MAX_ARCHIVE_REASON)
+        return failure("FIELD_TOO_LONG", "reason");
+      const scans = await reviewedScans(
+        ctx,
+        args.warehouseId,
+        args.ids,
+        args.expectedVersions,
+        false,
+      );
+      if (!Array.isArray(scans)) return scans;
+      const now = Date.now();
+      for (const scan of scans)
+        await ctx.tenantDb.patch(TABLE, scan._id, {
+          voided: true,
+          voidReason: reason || undefined,
+          voidedAt: now,
+          voidedByUserId: ctx.tenant.actor._id,
+          customerReviewPending: customerReviewState({ ...scan, voided: true }),
+          ...stamp(ctx),
+          version: (scan.version ?? 1) + 1,
+          updatedAt: Math.max(now, scan.updatedAt + 1),
+        });
+      await refreshCustomers(ctx, args.warehouseId, scans);
+      return {
+        documentId: scans[0]!._id,
+        changes: [
+          { field: "archived", to: String(scans.length) },
+          ...(reason ? [{ field: "reason", to: reason }] : []),
+        ],
+      };
+    }),
+});
+
+/**
+ * Restores archived rows with the same identity. A mapped row is restored
+ * only while its location still resolves in this warehouse; otherwise the
+ * operator restores after the location is fixed (no silent unmapping).
+ */
+export const restoreJobScans = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    ids: v.array(v.id("finishedGoodsJobScans")),
+    expectedVersions: reviewedSelection,
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.restore", TABLE, async () => {
+      const scans = await reviewedScans(
+        ctx,
+        args.warehouseId,
+        args.ids,
+        args.expectedVersions,
+        true,
+      );
+      if (!Array.isArray(scans)) return scans;
+      for (const scan of scans)
+        if (
+          scan.mapped &&
+          scan.locationId &&
+          !(await mapLocation(ctx, args.warehouseId, {
+            locationId: scan.locationId,
+          }))
+        )
+          return failure("LOCATION_UNAVAILABLE");
+      const now = Date.now();
+      for (const scan of scans) {
+        const restored = { ...scan, voided: undefined };
+        await ctx.tenantDb.patch(TABLE, scan._id, {
+          voided: undefined,
+          voidReason: undefined,
+          voidedAt: undefined,
+          voidedByUserId: undefined,
+          customerReviewPending: customerReviewState(restored),
+          ...stamp(ctx),
+          version: (scan.version ?? 1) + 1,
+          updatedAt: Math.max(now, scan.updatedAt + 1),
+        });
+      }
+      await refreshCustomers(ctx, args.warehouseId, scans);
+      return {
+        documentId: scans[0]!._id,
+        changes: [{ field: "restored", to: String(scans.length) }],
+      };
+    }),
+});
+
 export const listJobScans = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
@@ -1361,6 +1532,8 @@ export const listJobScans = queryWithOrg({
      */
     exactCode: v.optional(v.boolean()),
     searchField: v.optional(jobScanSearchField),
+    /** Archived (reversibly removed) rows instead of live rows, in every status. */
+    archived: v.optional(v.literal(true)),
     /** A resolved storage QR searches current assignments by identity. */
     locationId: optionalText,
     /**
@@ -1388,8 +1561,10 @@ export const listJobScans = queryWithOrg({
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {
+    const archivedView = args.archived === true;
+    const filter = archivedView ? ("ALL" as const) : args.filter;
     const reader =
-      args.filter === "ALL"
+      filter === "ALL"
         ? ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
             TABLE,
             "by_orgId_warehouseId_createdAt",
@@ -1400,7 +1575,7 @@ export const listJobScans = queryWithOrg({
             "by_orgId_warehouseId_mapped_createdAt",
             [
               { field: "warehouseId", value: args.warehouseId },
-              { field: "mapped", value: args.filter === "MAPPED" },
+              { field: "mapped", value: filter === "MAPPED" },
             ],
           );
     const pageSize = Math.min(
@@ -1523,8 +1698,10 @@ export const listJobScans = queryWithOrg({
       exactCodeField ||
       searchField ||
       hasFacets ||
+      archivedView ||
       args.locationId !== undefined
         ? {
+            ...(archivedView ? { archived: true } : {}),
             ...(exact ? { exactCode: true, locationCodeNeedle } : {}),
             ...(exactCodeField ? { exactCode: true } : {}),
             ...(searchField ? { searchField } : {}),
@@ -1584,7 +1761,9 @@ export const listJobScans = queryWithOrg({
     const accept = async (scan: Doc<"finishedGoodsJobScans">) => {
       if (
         scan.warehouseId !== args.warehouseId ||
-        (args.filter !== "ALL" && scan.mapped !== (args.filter === "MAPPED"))
+        // Live views never show archived rows; the archived view shows only them.
+        (scan.voided === true) !== archivedView ||
+        (filter !== "ALL" && scan.mapped !== (filter === "MAPPED"))
       )
         return false;
       if (args.locationId !== undefined) {
@@ -1688,7 +1867,7 @@ export const listJobScans = queryWithOrg({
       return searchJobScans(ctx, {
         warehouseId: args.warehouseId,
         readiness: index,
-        filter: args.filter,
+        filter,
         needle,
         exactCode: exact || exactCodeField !== undefined,
         ...(exactCodeField ? { exactCodeField } : {}),
@@ -1714,7 +1893,11 @@ export const listJobScans = queryWithOrg({
       pageSize,
       cursor: args.cursor,
       scanCursor: args.scanCursor,
-      filtering: Boolean(needle) || hasFacets || args.locationId !== undefined,
+      filtering:
+        Boolean(needle) ||
+        hasFacets ||
+        archivedView ||
+        args.locationId !== undefined,
       acceptNativeCursor:
         args.locationId === undefined && searchField === undefined,
       progressive: args.progressive === true,
@@ -1813,6 +1996,13 @@ export const listJobScans = queryWithOrg({
         createdAt: scan.createdAt,
         updatedAt: scan.updatedAt,
         version: scan.version ?? 1,
+        ...(scan.voided
+          ? {
+              archivedAt: scan.voidedAt,
+              archivedByUserId: scan.voidedByUserId,
+              archiveReason: scan.voidReason,
+            }
+          : {}),
       };
     }
   },

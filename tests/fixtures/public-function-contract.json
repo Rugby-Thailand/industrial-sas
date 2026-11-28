@@ -5,6 +5,26 @@
     "args": {
       "type": "object",
       "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
         "search": {
           "fieldType": {
             "type": "string"
@@ -72,6 +92,26 @@
             }
           },
           "optional": false
+        },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
         }
       }
     },
@@ -85,6 +125,26 @@
     "args": {
       "type": "object",
       "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
         "search": {
           "fieldType": {
             "type": "string"
@@ -875,7 +935,28 @@
     "visibility": "public",
     "args": {
       "type": "object",
-      "value": {}
+      "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        }
+      }
     },
     "returns": {
       "type": "any"
@@ -892,6 +973,26 @@
             "type": "string"
           },
           "optional": false
+        },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
         }
       }
     },
@@ -959,6 +1060,26 @@
           },
           "optional": true
         },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
         "feature": {
           "fieldType": {
             "type": "union",
@@ -1020,6 +1141,26 @@
         "refreshKey": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
           },
           "optional": true
         },
@@ -1118,6 +1259,32 @@
         "refreshKey": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "retryKey": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
           },
           "optional": true
         },
@@ -13716,6 +13883,241 @@
       ]
     }
   },
+  "finishedGoods/jobScans:archiveJobScans": {
+    "kind": "mutation",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "warehouseId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "warehouses"
+          },
+          "optional": false
+        },
+        "requestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "ids": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "id",
+              "tableName": "finishedGoodsJobScans"
+            }
+          },
+          "optional": false
+        },
+        "expectedVersions": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "object",
+              "value": {
+                "id": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "finishedGoodsJobScans"
+                  },
+                  "optional": false
+                },
+                "version": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            }
+          },
+          "optional": false
+        },
+        "reason": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "union",
+                "value": [
+                  {
+                    "type": "object",
+                    "value": {
+                      "written": {
+                        "fieldType": {
+                          "type": "literal",
+                          "value": true
+                        },
+                        "optional": false
+                      },
+                      "documentId": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "replayed": {
+                        "fieldType": {
+                          "type": "boolean"
+                        },
+                        "optional": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "value": {
+                      "written": {
+                        "fieldType": {
+                          "type": "literal",
+                          "value": false
+                        },
+                        "optional": false
+                      },
+                      "error": {
+                        "fieldType": {
+                          "type": "object",
+                          "value": {
+                            "code": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "field": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "reason": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "table": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "status": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "requestId": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "affectedLpns": {
+                              "fieldType": {
+                                "type": "array",
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "optional": true
+                            }
+                          }
+                        },
+                        "optional": false
+                      }
+                    }
+                  }
+                ]
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
   "finishedGoods/jobScans:assignJobScanLocation": {
     "kind": "mutation",
     "visibility": "public",
@@ -14814,7 +15216,20 @@
           },
           "optional": true
         },
+        "archived": {
+          "fieldType": {
+            "type": "literal",
+            "value": true
+          },
+          "optional": true
+        },
         "locationId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "receiptId": {
           "fieldType": {
             "type": "string"
           },
@@ -15456,6 +15871,235 @@
                       "retryAfterMs": {
                         "fieldType": {
                           "type": "number"
+                        },
+                        "optional": false
+                      }
+                    }
+                  }
+                ]
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "finishedGoods/jobScans:restoreJobScans": {
+    "kind": "mutation",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "warehouseId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "warehouses"
+          },
+          "optional": false
+        },
+        "requestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "ids": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "id",
+              "tableName": "finishedGoodsJobScans"
+            }
+          },
+          "optional": false
+        },
+        "expectedVersions": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "object",
+              "value": {
+                "id": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "finishedGoodsJobScans"
+                  },
+                  "optional": false
+                },
+                "version": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            }
+          },
+          "optional": false
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "union",
+                "value": [
+                  {
+                    "type": "object",
+                    "value": {
+                      "written": {
+                        "fieldType": {
+                          "type": "literal",
+                          "value": true
+                        },
+                        "optional": false
+                      },
+                      "documentId": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "replayed": {
+                        "fieldType": {
+                          "type": "boolean"
+                        },
+                        "optional": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "value": {
+                      "written": {
+                        "fieldType": {
+                          "type": "literal",
+                          "value": false
+                        },
+                        "optional": false
+                      },
+                      "error": {
+                        "fieldType": {
+                          "type": "object",
+                          "value": {
+                            "code": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "field": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "reason": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "table": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "status": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "requestId": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": true
+                            },
+                            "affectedLpns": {
+                              "fieldType": {
+                                "type": "array",
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "optional": true
+                            }
+                          }
                         },
                         "optional": false
                       }
@@ -23898,6 +24542,12 @@
         "expectedVersion": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "reviewAttempt": {
+          "fieldType": {
+            "type": "string"
           },
           "optional": true
         }

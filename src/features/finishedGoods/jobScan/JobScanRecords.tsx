@@ -4,7 +4,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 import { useRef, useState } from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
-import { MapPin, Trash2, XIcon } from "lucide-react";
+import { Archive, MapPin, RotateCcw, Trash2, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
@@ -137,10 +138,14 @@ function Records({
   const operation = useOperation();
   const assign = useMutation(fgRefs.assignJobScanLocation);
   const deleteScans = useMutation(fgRefs.deleteJobScans);
+  const archiveScans = useMutation(fgRefs.archiveJobScans);
+  const restoreScans = useMutation(fgRefs.restoreJobScans);
   const { state: criteria, update: updateCriteria } =
     useJobScanRecordState(viewKey);
   const { search, searchField, exactCode, locationId, facets, receipt } =
     criteria;
+  // Archived rows are reversibly removed; their view never reads a receipt.
+  const archivedView = !receipt && criteria.archived === true;
   // A search escape reads every record; the queue tab stays remembered.
   const filter = queriedJobScanFilter(criteria);
   const queue = criteria.filter;
@@ -188,6 +193,18 @@ function Records({
   const [deletion, setDeletion] = useState<{
     ids: string[];
     requestId: string;
+    /** Live rows are archived (reversible); archived rows are purged. */
+    kind: "ARCHIVE" | "PURGE";
+    expectedVersions: { id: string; version: number }[];
+    reason: string;
+    /** The attempted archive: retries after a lost response resend it. */
+    sent?: true;
+  } | null>(null);
+  // The last archive, reversible in one step from this page.
+  const [lastArchive, setLastArchive] = useState<{
+    ids: string[];
+    expectedVersions: { id: string; version: number }[];
+    requestId: string;
   } | null>(null);
   const locale = useLocale();
   const typedSearch = receipt ? "" : search.trim();
@@ -198,6 +215,7 @@ function Records({
     scope: `job-scans:${viewKey}`,
     criteria: {
       receipt,
+      archivedView,
       filter,
       search: typedSearch,
       searchField,
@@ -208,6 +226,7 @@ function Records({
   });
   const requestKey = JSON.stringify([
     receipt,
+    archivedView,
     filter,
     settledSearch,
     searchField,
@@ -234,6 +253,7 @@ function Records({
         : {
             warehouseId,
             filter,
+            ...(archivedView ? { archived: true as const } : {}),
             ...(settledSearch ? { search: settledSearch } : {}),
             ...(searchField && settledSearch ? { searchField } : {}),
             ...(exactCode && settledSearch ? { exactCode } : {}),
@@ -431,36 +451,122 @@ function Records({
       discardRemapReview();
   }
 
+  const versionsOf = (ids: readonly string[]) =>
+    ids.flatMap((id) => {
+      const record = records?.find((row) => row.id === id);
+      return record ? [{ id, version: record.version }] : [];
+    });
+
   const confirmDelete = (ids: string[]) => {
     if (!actionable || !ids.length) return;
+    const expectedVersions = versionsOf(ids);
+    if (expectedVersions.length !== ids.length) return;
     operation.setError("");
-    setDeletion({ ids: [...ids], requestId: crypto.randomUUID() });
+    setDeletion({
+      ids: [...ids],
+      requestId: crypto.randomUUID(),
+      kind: archivedView ? "PURGE" : "ARCHIVE",
+      expectedVersions,
+      reason: "",
+    });
   };
 
   async function onDelete() {
     // A confirmation opened on fresh rows waits while they are being updated.
     if (!deletion || !actionable || !deletionVisible) return;
-    // Live query rows can disappear as soon as the delete commits. Preserve the
+    // Live query rows can disappear as soon as the write commits. Preserve the
     // owned confirmation until the successful operation consumes its entry.
     setDeleting(true);
+    const command = deletion;
+    const reason = command.reason.trim();
+    if (command.kind === "ARCHIVE")
+      setDeletion((current) => (current ? { ...current, sent: true } : null));
     const saved = await operation.run(
       async () =>
-        requireWritten(await deleteScans({ warehouseId, ...deletion })),
+        requireWritten(
+          command.kind === "PURGE"
+            ? await deleteScans({
+                warehouseId,
+                requestId: command.requestId,
+                ids: command.ids,
+              })
+            : await archiveScans({
+                warehouseId,
+                requestId: command.requestId,
+                ids: command.ids,
+                expectedVersions: command.expectedVersions,
+                ...(reason ? { reason } : {}),
+              }),
+        ),
       () => {
         operation.complete(() =>
           deletionCompletion.current?.complete(() => {
             updateSelection((current) =>
-              current.filter((id) => !deletion.ids.includes(id)),
+              current.filter((id) => !command.ids.includes(id)),
             );
             setLocationSelection(null);
             setDeletion(null);
             setDeleting(false);
+            setLastArchive(
+              command.kind === "ARCHIVE"
+                ? {
+                    ids: command.ids,
+                    // Archiving advanced each reviewed version by one.
+                    expectedVersions: command.expectedVersions.map((item) => ({
+                      ...item,
+                      version: item.version + 1,
+                    })),
+                    requestId: crypto.randomUUID(),
+                  }
+                : null,
+            );
             paging.reset();
           }),
         );
       },
     );
     if (saved === null) setDeleting(false);
+  }
+
+  async function restore(
+    target: {
+      ids: string[];
+      expectedVersions: { id: string; version: number }[];
+    },
+    requestId: string,
+    onRestored: () => void,
+  ) {
+    if (!canManage || operation.busy) return;
+    operation.setError("");
+    await operation.run(
+      async () =>
+        requireWritten(
+          await restoreScans({ warehouseId, requestId, ...target }),
+        ),
+      () => {
+        onRestored();
+        operation.clearRequests();
+      },
+    );
+  }
+
+  function restoreVisible(ids: string[]) {
+    if (!actionable || !archivedView) return;
+    const expectedVersions = versionsOf(ids);
+    if (expectedVersions.length !== ids.length) return;
+    const target = { ids: [...ids], expectedVersions };
+    void restore(
+      target,
+      operation.request(`restore:${JSON.stringify(target)}`, "ephemeral"),
+      () =>
+        updateSelection((current) => current.filter((id) => !ids.includes(id))),
+    );
+  }
+
+  function undoArchive() {
+    const archived = lastArchive;
+    if (!archived) return;
+    void restore(archived, archived.requestId, () => setLastArchive(null));
   }
 
   return (
@@ -484,32 +590,71 @@ function Records({
         />
       ) : (
         <div className="space-y-3">
-          <div
-            role="group"
-            aria-label={t("recordList.status")}
-            className="grid grid-cols-3 border-b border-border sm:flex"
-          >
-            {(["UNMAPPED", "MAPPED", "ALL"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={filter === value}
+          {archivedView ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2">
+              <div>
+                <h2 className="text-base font-semibold">
+                  {t("archive.title")}
+                </h2>
+                <p className="text-sm text-muted">{t("archive.hint")}</p>
+              </div>
+              <Button
+                variant="outline"
                 disabled={operation.busy || editing !== null}
                 onClick={() => {
-                  updateCriteria({ filter: value, allRecords: undefined });
+                  updateCriteria({ archived: undefined });
                   clearSelection();
                 }}
-                className={cn(
-                  "-mb-px min-h-11 border-b-2 px-2 text-sm font-medium transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-44 sm:px-6 md:min-h-9",
-                  filter === value
-                    ? "border-link text-text"
-                    : "border-transparent text-muted",
-                )}
               >
-                {queueLabel(value)}
-              </button>
-            ))}
-          </div>
+                {t("archive.backToLive")}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-end gap-x-3 border-b border-border">
+              <div
+                role="group"
+                aria-label={t("recordList.status")}
+                className="-mb-px grid flex-1 grid-cols-3 sm:flex"
+              >
+                {(["UNMAPPED", "MAPPED", "ALL"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={filter === value}
+                    disabled={operation.busy || editing !== null}
+                    onClick={() => {
+                      updateCriteria({ filter: value, allRecords: undefined });
+                      clearSelection();
+                    }}
+                    className={cn(
+                      "-mb-px min-h-11 border-b-2 px-2 text-sm font-medium transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-44 sm:px-6 md:min-h-9",
+                      filter === value
+                        ? "border-link text-text"
+                        : "border-transparent text-muted",
+                    )}
+                  >
+                    {queueLabel(value)}
+                  </button>
+                ))}
+              </div>
+              {canManage && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mb-1 text-muted"
+                  disabled={operation.busy || editing !== null}
+                  onClick={() => {
+                    updateCriteria({ archived: true });
+                    clearSelection();
+                    setLastArchive(null);
+                  }}
+                >
+                  <Archive aria-hidden="true" />
+                  {t("archive.open")}
+                </Button>
+              )}
+            </div>
+          )}
           <JobScanRecordSearch
             warehouseId={warehouseId}
             criteria={criteria}
@@ -571,6 +716,24 @@ function Records({
             </p>
           )}
         </div>
+      )}
+
+      {lastArchive && !archivedView && (
+        <Notice
+          tone="success"
+          role="status"
+          title={t("archive.done", { count: lastArchive.ids.length })}
+          action={
+            <Button
+              variant="outline"
+              disabled={!canManage || operation.busy}
+              onClick={undoArchive}
+            >
+              <RotateCcw aria-hidden="true" />
+              {t("archive.undo")}
+            </Button>
+          }
+        />
       )}
 
       <div>
@@ -710,6 +873,9 @@ function Records({
                       openLocationPicker([record.id], opener)
                     }
                     onDelete={() => confirmDelete([record.id])}
+                    {...(archivedView
+                      ? { onRestore: () => restoreVisible([record.id]) }
+                      : {})}
                     onEdit={() => {
                       if (actionable) setEditing(record);
                     }}
@@ -1169,10 +1335,33 @@ function Records({
           >
             <DialogHeader className="pr-0">
               <DialogTitle>
-                {t("deleteTitle", { count: deletion.ids.length })}
+                {deletion.kind === "ARCHIVE"
+                  ? t("archive.confirmTitle", { count: deletion.ids.length })
+                  : t("deleteTitle", { count: deletion.ids.length })}
               </DialogTitle>
-              <DialogDescription>{t("deleteDescription")}</DialogDescription>
+              <DialogDescription>
+                {deletion.kind === "ARCHIVE"
+                  ? t("archive.confirmDescription")
+                  : t("archive.purgeDescription")}
+              </DialogDescription>
             </DialogHeader>
+            {deletion.kind === "ARCHIVE" && (
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">{t("archive.reason")}</span>
+                <Input
+                  value={deletion.reason}
+                  maxLength={200}
+                  // An attempted archive keeps its exact command for retry.
+                  disabled={operation.busy || deletion.sent === true}
+                  onChange={(event) => {
+                    const reason = event.target.value;
+                    setDeletion((current) =>
+                      current ? { ...current, reason } : null,
+                    );
+                  }}
+                />
+              </label>
+            )}
             <ErrorNotice message={operation.error} />
             {!fresh && (
               <p role="status" className="text-sm text-muted">
@@ -1187,14 +1376,23 @@ function Records({
               >
                 {t("cancel")}
               </Button>
-              <Button
-                variant="destructive"
-                disabled={!actionable}
-                onClick={onDelete}
-              >
-                <Trash2 aria-hidden="true" />
-                {operation.busy ? t("deleting") : t("delete")}
-              </Button>
+              {deletion.kind === "ARCHIVE" ? (
+                <Button disabled={!actionable} onClick={onDelete}>
+                  <Archive aria-hidden="true" />
+                  {operation.busy
+                    ? t("archive.archiving")
+                    : t("archive.confirm")}
+                </Button>
+              ) : (
+                <Button
+                  variant="destructive"
+                  disabled={!actionable}
+                  onClick={onDelete}
+                >
+                  <Trash2 aria-hidden="true" />
+                  {operation.busy ? t("deleting") : t("archive.purge")}
+                </Button>
+              )}
             </DialogFooter>
           </DialogContent>
         )}
@@ -1224,26 +1422,51 @@ function Records({
             >
               {t("clearSelection")}
             </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              aria-label={t("deleteSelected", { count: selected.length })}
-              disabled={!actionable || isPicking}
-              onClick={() => confirmDelete(selected)}
-            >
-              <Trash2 aria-hidden="true" />
-              {t("deleteCount", { count: selected.length })}
-            </Button>
-            <Button
-              className="w-full whitespace-normal sm:w-auto"
-              disabled={!actionable || isPicking}
-              onClick={(event) =>
-                openLocationPicker(selected, event.currentTarget)
-              }
-            >
-              <MapPin aria-hidden="true" />
-              {t("mapSelected", { count: selected.length })}
-            </Button>
+            {archivedView ? (
+              <>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  aria-label={t("purgeSelected", { count: selected.length })}
+                  disabled={!actionable}
+                  onClick={() => confirmDelete(selected)}
+                >
+                  <Trash2 aria-hidden="true" />
+                  {t("purgeCount", { count: selected.length })}
+                </Button>
+                <Button
+                  className="w-full whitespace-normal sm:w-auto"
+                  disabled={!actionable}
+                  onClick={() => restoreVisible(selected)}
+                >
+                  <RotateCcw aria-hidden="true" />
+                  {t("restoreSelected", { count: selected.length })}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={t("archiveSelected", { count: selected.length })}
+                  disabled={!actionable || isPicking}
+                  onClick={() => confirmDelete(selected)}
+                >
+                  <Archive aria-hidden="true" />
+                  {t("archiveCount", { count: selected.length })}
+                </Button>
+                <Button
+                  className="w-full whitespace-normal sm:w-auto"
+                  disabled={!actionable || isPicking}
+                  onClick={(event) =>
+                    openLocationPicker(selected, event.currentTarget)
+                  }
+                >
+                  <MapPin aria-hidden="true" />
+                  {t("mapSelected", { count: selected.length })}
+                </Button>
+              </>
+            )}
           </div>
         </StickyActionBar>
       )}

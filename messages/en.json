@@ -354,7 +354,9 @@
     "FG_STORED_PALLET": "A stored pallet cannot be measured or reserved again.",
     "FG_UNKNOWN": "The change could not be saved. Check your input and connection, then retry.",
     "FG_VERSION_CONFLICT": "This product changed or its edit version is missing. Your draft is retained. Reload the current product and review your changes before saving.",
-    "FG_QUANTITY_INVALID": "Enter positive quantities with the precision allowed for this unit."
+    "FG_QUANTITY_INVALID": "Enter positive quantities with the precision allowed for this unit.",
+    "FG_ALREADY_ARCHIVED": "One of these records is already archived. Refresh the list and try again.",
+    "FG_NOT_ARCHIVED": "One of these records is no longer archived. Refresh the list and try again."
   },
   "StorageLayouts": {
     "canvasMaxHeight": "Maximum height",
@@ -2083,7 +2085,31 @@
     "ticketCount": "{count, plural, one {# ticket} other {# tickets}}",
     "remapRecordChanged": "Changed since review",
     "remapGroupChanged": "{count, plural, other {# changed}}",
-    "viewSavedRecords": "{count, plural, one {View this record} other {View these # records}}"
+    "viewSavedRecords": "{count, plural, one {View this record} other {View these # records}}",
+    "archiveRecord": "Archive record {job}",
+    "restoreRecord": "Restore record {job}",
+    "purgeRecord": "Delete record {job} permanently",
+    "archiveSelected": "Archive {count, plural, one {# selected record} other {# selected records}}",
+    "archiveCount": "Archive ({count, plural, other {#}})",
+    "restoreSelected": "Restore {count, plural, one {# record} other {# records}}",
+    "purgeSelected": "Delete {count, plural, one {# selected record} other {# selected records}} permanently",
+    "purgeCount": "Delete permanently ({count, plural, other {#}})",
+    "archivedAt": "Archived {date}",
+    "archive": {
+      "title": "Archived records",
+      "hint": "Archived records are hidden from the ledger, search and customer activity. Restore keeps the same record and history.",
+      "backToLive": "Back to live records",
+      "open": "Archived records",
+      "done": "{count, plural, one {Archived # record} other {Archived # records}}",
+      "undo": "Undo",
+      "confirmTitle": "Archive {count, plural, one {# scanned record} other {# scanned records}}?",
+      "confirmDescription": "The records leave the ledger, search and customer activity. You can restore them from Archived records. Stock and locations are not changed.",
+      "reason": "Reason (optional)",
+      "confirm": "Archive",
+      "archiving": "Archiving…",
+      "purgeDescription": "These archived job tickets and their saved location details will be permanently removed. This cannot be undone.",
+      "purge": "Delete permanently"
+    }
   },
   "Hr": {
     "duration": "{hours} h {minutes} min",

@@ -698,6 +698,151 @@ describe("finished goods job scans", () => {
     });
   });
 
+  it("archives reversibly out of every live read and restores the same identity with audit", async () => {
+    const world = await setup();
+    id(
+      await call(world, jobScans.saveJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "save-archive",
+        locationText: "",
+        location: { zoneId: world.zoneId },
+        items: [
+          { ...ticket, factoryOrder: "FO-A1", customer: "Named customer" },
+          { ...ticket, factoryOrder: "FO-A2" },
+        ],
+      }),
+    );
+    const rows = await list(world, "ALL");
+    const target = rows.find(
+      (row) => (row as { factoryOrder?: string }).factoryOrder === "FO-A1",
+    )!;
+    const before = await world.t.run((ctx) =>
+      ctx.db.get(target.id as Id<"finishedGoodsJobScans">),
+    );
+    expect(before?.customerReviewPending).toBe(true);
+    const archiveArgs = {
+      warehouseId: world.warehouseId,
+      requestId: "archive-1",
+      ids: [target.id],
+      expectedVersions: [{ id: target.id, version: 1 }],
+      reason: " Duplicate ",
+    };
+    // A stale reviewed version refuses before any write.
+    error(
+      await call(world, jobScans.archiveJobScans, {
+        ...archiveArgs,
+        requestId: "archive-stale",
+        expectedVersions: [{ id: target.id, version: 7 }],
+      }),
+      "STALE_REVISION",
+    );
+    expect(id(await call(world, jobScans.archiveJobScans, archiveArgs))).toBe(
+      target.id,
+    );
+    expect(
+      value(await call(world, jobScans.archiveJobScans, archiveArgs)),
+    ).toMatchObject({ written: true, replayed: true });
+    const archived = await world.t.run((ctx) =>
+      ctx.db.get(target.id as Id<"finishedGoodsJobScans">),
+    );
+    expect(archived).toMatchObject({
+      voided: true,
+      voidReason: "Duplicate",
+      voidedByUserId: world.userA,
+      version: 2,
+      // Leaves the "Names to review" queue while archived.
+      customerReviewPending: false,
+    });
+    // Live views, search and remap exclude it; the archived view shows it.
+    expect((await list(world, "ALL")).map((row) => row.id)).not.toContain(
+      target.id,
+    );
+    expect(await list(world, "ALL", "FO-A1")).toEqual([]);
+    const archivedPage = await listPage(world, { archived: true });
+    expect(archivedPage.items).toEqual([
+      expect.objectContaining({
+        factoryOrder: "FO-A1",
+        archiveReason: "Duplicate",
+        archivedAt: expect.any(Number),
+        version: 2,
+      }),
+    ]);
+    error(
+      await call(world, jobScans.assignJobScanLocation, {
+        warehouseId: world.warehouseId,
+        requestId: "assign-archived",
+        ids: [target.id],
+        location: { zoneId: world.zoneId },
+      }),
+      "ALREADY_ARCHIVED",
+    );
+    error(
+      await call(world, jobScans.archiveJobScans, {
+        ...archiveArgs,
+        requestId: "archive-again",
+        expectedVersions: [{ id: target.id, version: 2 }],
+      }),
+      "ALREADY_ARCHIVED",
+    );
+    // Restore rechecks the mapped location before any write.
+    await world.t.run((ctx) =>
+      ctx.db.patch(world.locationId, { status: "INACTIVE" }),
+    );
+    error(
+      await call(world, jobScans.restoreJobScans, {
+        warehouseId: world.warehouseId,
+        requestId: "restore-inactive",
+        ids: [target.id],
+        expectedVersions: [{ id: target.id, version: 2 }],
+      }),
+      "LOCATION_UNAVAILABLE",
+    );
+    await world.t.run((ctx) =>
+      ctx.db.patch(world.locationId, { status: "ACTIVE" }),
+    );
+    expect(
+      id(
+        await call(world, jobScans.restoreJobScans, {
+          warehouseId: world.warehouseId,
+          requestId: "restore-1",
+          ids: [target.id],
+          expectedVersions: [{ id: target.id, version: 2 }],
+        }),
+      ),
+    ).toBe(target.id);
+    const restored = await world.t.run((ctx) =>
+      ctx.db.get(target.id as Id<"finishedGoodsJobScans">),
+    );
+    expect(restored).toMatchObject({
+      _id: target.id,
+      version: 3,
+      mapped: true,
+      customerReviewPending: true,
+    });
+    for (const field of ["voided", "voidReason", "voidedAt", "voidedByUserId"])
+      expect(restored).not.toHaveProperty(field);
+    expect((await list(world, "ALL")).map((row) => row.id)).toContain(
+      target.id,
+    );
+    expect((await listPage(world, { archived: true })).items).toEqual([]);
+    const audit = await world.t.run(async (ctx) =>
+      (await ctx.db.query("auditEvents").collect()).filter(
+        (event) =>
+          event.outcome === "ALLOWED" &&
+          (event.action === "finishedGoods.jobScan.archive" ||
+            event.action === "finishedGoods.jobScan.restore"),
+      ),
+    );
+    expect(audit.map((event) => event.action)).toEqual([
+      "finishedGoods.jobScan.archive",
+      "finishedGoods.jobScan.restore",
+    ]);
+    expect(audit[0]!.changes).toEqual([
+      { field: "archived", to: "1" },
+      { field: "reason", to: "Duplicate" },
+    ]);
+  });
+
   it("rejects a mixed selection from another warehouse or tenant before deleting anything", async () => {
     const world = await setup();
     const scanId = id(

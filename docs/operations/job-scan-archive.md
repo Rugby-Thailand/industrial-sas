@@ -1,0 +1,50 @@
+# Job scan archive (UX-016)
+
+Saved job scan records can now be archived and restored. Purging stays a separate, permanent action.
+
+## Data model
+
+Archiving uses the existing `finishedGoodsJobScans` tombstone fields. They were already in the schema, and nothing wrote them before this change:
+
+| Field            | Meaning                             |
+| ---------------- | ----------------------------------- |
+| `voided: true`   | Archived. Live rows omit the field. |
+| `voidReason`     | Optional reason (≤ 200 characters)  |
+| `voidedAt`       | Archive time                        |
+| `voidedByUserId` | Archiving actor                     |
+
+Live rows must omit `voided`, not set it to `false`. The customer indexes `by_orgId_*_customerId_voided_*` fix `voided` as missing. Restore clears all four fields with `patch(..., undefined)`.
+
+Each archive or restore keeps the row ID, bumps `version` and recomputes `customerReviewPending` with `customerReviewState`. An archived named ticket therefore leaves "Names to review", and restoring it brings it back. Photos (`jobTicketAssets` stay `ATTACHED`) and AI usage links stay in place, so restore is lossless.
+
+## Readers
+
+- `listJobScans` excludes archived rows from live views, the search-index path, bounded scans and receipts (`receiptId`). `archived: true` lists only archived rows, in every status.
+- Customer activity, workspace jobs and the review queue already read voided-aware indexes or `isReviewPendingScan`.
+- `updateJobScan` and customer linking already refuse voided rows. `assignJobScanLocation` now refuses them (`ALREADY_ARCHIVED`) before any write.
+- `deleteJobScans` is unchanged and still deletes live or archived rows. The ledger UI offers it only from the archived view, as "Delete permanently".
+
+## Commands
+
+- `archiveJobScans { warehouseId, requestId, ids, expectedVersions, reason? }`
+- `restoreJobScans { warehouseId, requestId, ids, expectedVersions }`
+
+Both are idempotent through `command()` (receipt and audit `finishedGoods.jobScan.archive` / `.restore`). Both require the exact reviewed selection at the versions the operator saw. A mapped row is restored only while its location still resolves (`LOCATION_UNAVAILABLE` otherwise), so a row is never silently unmapped. Job number duplicates are allowed for saves, so restore does not check them.
+
+## Migration
+
+No backfill is needed. Existing rows have no `voided`, so they stay live. The new endpoints and the optional `archived`/`receiptId` list arguments are additive (public contract snapshot refreshed). Older clients keep calling `deleteJobScans` and the unchanged live list.
+
+Deploy the backend first (standard order, see `backend-compatibility.md`), then the frontend that shows Archive, Undo and Archived records.
+
+## Rollback
+
+1. Frontend only: revert the ledger UI commit so Delete goes back to calling `deleteJobScans`. Archived rows stay hidden from live views because the reader exclusion is in the backend.
+2. To make archived rows visible again without the UI, restore them with `restoreJobScans`, or patch the four `void*` fields to `undefined` in a reviewed one-off mutation. The audit events (`finishedGoods.jobScan.archive`) list the affected IDs.
+3. Do not remove the reader exclusion while archived rows exist. Restore or purge them first.
+
+## Not covered yet
+
+- Retention-based purge of archived rows (with photo expiry) is a separate scheduled job. It needs the tenant retention policy first.
+- The archived view shows the archive time and reason. The actor is stored and audited but is not resolved to a display name.
+- Reading the archived view uses the ledger's READ permission. The UI shows it only to managers.

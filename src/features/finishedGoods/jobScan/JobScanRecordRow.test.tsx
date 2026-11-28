@@ -121,7 +121,7 @@ it("renders a direct location pencil button for managers in English and Thai and
   );
   expect(onEdit).toHaveBeenCalledOnce();
 
-  await user.click(screen.getByRole("button", { name: "Delete record FO001" }));
+  await user.click(screen.getByRole("button", { name: "Archive record FO001" }));
   expect(onDelete).toHaveBeenCalledOnce();
 
   show(
@@ -160,7 +160,7 @@ it("hides the direct location pencil button for viewers and disables it when bus
     screen.getByRole("button", { name: "Actions for record FO004" }),
   ).toBeDisabled();
   expect(
-    screen.getByRole("button", { name: "Delete record FO004" }),
+    screen.getByRole("button", { name: "Archive record FO004" }),
   ).toBeDisabled();
 });
 
@@ -185,7 +185,7 @@ it("offers AI edit inside the row actions menu after focus returns to it, in Eng
   expect(menu).toHaveFocus();
   expect(onEdit).not.toHaveBeenCalled();
   expect(
-    screen.getByRole("button", { name: "Delete record FO001" }),
+    screen.getByRole("button", { name: "Archive record FO001" }),
   ).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Change location for FO001" }),

@@ -66,6 +66,15 @@ const mocks = vi.hoisted(() => ({
     vi.fn<
       (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
     >(),
+  archiveScans:
+    vi.fn<
+      (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
+    >(),
+  restoreScans:
+    vi.fn<
+      (args: { ids: string[] }) => Promise<ReturnType<typeof writeSuccess>>
+    >(),
+  archived: [] as Record<string, unknown>[],
   assign: vi.fn(),
   createLocation: vi.fn(),
   resolveLocation: vi.fn(),
@@ -111,6 +120,14 @@ vi.mock("convex/react", () => ({
     if (mocks.denied) return { ok: false, requestId: "denied-query" };
     mocks.listCalls.push(args);
     if (mocks.listJobScans) return mocks.listJobScans(args);
+    if ((args as Record<string, unknown>)["archived"] === true)
+      return querySuccess({
+        status: "ready",
+        scanned: mocks.archived.length,
+        items: mocks.archived,
+        isDone: true,
+        continueCursor: "",
+      });
     const items = mocks.records.filter(
       (record) =>
         args.filter === "ALL" || record.mapped === (args.filter === "MAPPED"),
@@ -179,6 +196,8 @@ vi.mock("@/i18n/navigation", () => ({
 beforeEach(() => {
   registerTestMutation(fgRefs.assignJobScanLocation, mocks.assign);
   registerTestMutation(fgRefs.deleteJobScans, mocks.deleteScans);
+  registerTestMutation(fgRefs.archiveJobScans, mocks.archiveScans);
+  registerTestMutation(fgRefs.restoreJobScans, mocks.restoreScans);
   registerTestMutation(fgRefs.createJobScanLocation, mocks.createLocation);
 
   vi.clearAllMocks();
@@ -208,6 +227,30 @@ beforeEach(() => {
   mocks.records = [...originalRecords];
   mocks.deleteScans.mockImplementation(async ({ ids }) => {
     mocks.records = mocks.records.filter((record) => !ids.includes(record.id));
+    return writeSuccess(ids[0]!);
+  });
+  mocks.archived = [];
+  // Archive moves rows out of live views; restore moves them back.
+  mocks.archiveScans.mockImplementation(async ({ ids }) => {
+    mocks.archived.push(
+      ...mocks.records
+        .filter((record) => ids.includes(record.id))
+        .map((record) => ({ ...record, version: record.version + 1 })),
+    );
+    mocks.records = mocks.records.filter((record) => !ids.includes(record.id));
+    return writeSuccess(ids[0]!);
+  });
+  mocks.restoreScans.mockImplementation(async ({ ids }) => {
+    const back = mocks.archived.filter((record) =>
+      ids.includes(record["id"] as string),
+    ) as unknown as typeof mocks.records;
+    mocks.archived = mocks.archived.filter(
+      (record) => !ids.includes(record["id"] as string),
+    );
+    mocks.records = [
+      ...mocks.records,
+      ...back.map((record) => ({ ...record, version: record.version + 1 })),
+    ];
     return writeSuccess(ids[0]!);
   });
 });
@@ -273,7 +316,7 @@ describe("scanned record deletion", () => {
       ).not.toBeChecked(),
     );
     expect(
-      screen.queryByRole("button", { name: "Delete 2 selected records" }),
+      screen.queryByRole("button", { name: "Archive 2 selected records" }),
     ).not.toBeInTheDocument();
   });
 
@@ -328,7 +371,7 @@ describe("scanned record deletion", () => {
       screen.getByRole("checkbox", { name: "Select FO003" }),
     ).not.toBeChecked();
     expect(
-      screen.queryByRole("button", { name: /Delete.*selected record/ }),
+      screen.queryByRole("button", { name: /Archive.*selected record/ }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Previous page" }));
     const checkbox = screen.getByRole("checkbox", { name: "Select FO001" });
@@ -342,18 +385,19 @@ describe("scanned record deletion", () => {
     await user.click(checkbox);
     await user.click(screen.getByRole("button", { name: "Next page" }));
     await user.click(
-      screen.getByRole("button", { name: "Delete record FO003" }),
+      screen.getByRole("button", { name: "Archive record FO003" }),
     );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Delete",
+        name: "Archive",
       }),
     );
     await waitFor(() =>
-      expect(mocks.deleteScans).toHaveBeenCalledWith({
+      expect(mocks.archiveScans).toHaveBeenCalledWith({
         warehouseId: "warehouse-a",
         ids: ["scan-c"],
         requestId: expect.any(String),
+        expectedVersions: expect.any(Array),
       }),
     );
     expect(mocks.records.some((record) => record.id === "scan-a")).toBe(true);
@@ -372,18 +416,19 @@ describe("scanned record deletion", () => {
     mocks.records = mocks.records.filter((record) => record.id !== "scan-a");
     view.rerender(<JobScanRecordsScreen />);
     await user.click(
-      screen.getByRole("button", { name: "Delete 1 selected record" }),
+      screen.getByRole("button", { name: "Archive 1 selected record" }),
     );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Delete",
+        name: "Archive",
       }),
     );
     await waitFor(() =>
-      expect(mocks.deleteScans).toHaveBeenCalledWith({
+      expect(mocks.archiveScans).toHaveBeenCalledWith({
         warehouseId: "warehouse-a",
         ids: ["scan-c"],
         requestId: expect.any(String),
+        expectedVersions: expect.any(Array),
       }),
     );
   });
@@ -506,31 +551,34 @@ describe("scanned record deletion", () => {
       locale: "en",
       workspace: false,
     });
-    const trigger = screen.getByRole("button", { name: "Delete record FO001" });
+    const trigger = screen.getByRole("button", {
+      name: "Archive record FO001",
+    });
     await user.click(trigger);
     const dialog = screen.getByRole("dialog", {
-      name: "Delete 1 scanned record?",
+      name: "Archive 1 scanned record?",
     });
-    expect(mocks.deleteScans).not.toHaveBeenCalled();
+    expect(mocks.archiveScans).not.toHaveBeenCalled();
     expect(await axe(dialog)).toHaveNoViolations();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(mocks.deleteScans).not.toHaveBeenCalled();
+    expect(mocks.archiveScans).not.toHaveBeenCalled();
     await waitFor(() => expect(trigger).toHaveFocus());
 
     await user.click(trigger);
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Delete",
+        name: "Archive",
       }),
     );
     await waitFor(() =>
       expect(screen.queryByText("FO001")).not.toBeInTheDocument(),
     );
-    expect(mocks.deleteScans).toHaveBeenCalledWith({
+    expect(mocks.archiveScans).toHaveBeenCalledWith({
       warehouseId: "warehouse-a",
       ids: ["scan-a"],
       requestId: expect.any(String),
+      expectedVersions: expect.any(Array),
     });
     expect(screen.getByText("FO003")).toBeInTheDocument();
   });
@@ -545,17 +593,18 @@ describe("scanned record deletion", () => {
     await user.click(screen.getByRole("checkbox", { name: "Select FO001" }));
     await user.click(screen.getByRole("checkbox", { name: "Select FO002" }));
     await user.click(
-      screen.getByRole("button", { name: "Delete 2 selected records" }),
+      screen.getByRole("button", { name: "Archive 2 selected records" }),
     );
     const dialog = screen.getByRole("dialog", {
-      name: "Delete 2 scanned records?",
+      name: "Archive 2 scanned records?",
     });
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await user.click(within(dialog).getByRole("button", { name: "Archive" }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(mocks.deleteScans).toHaveBeenCalledWith({
+    expect(mocks.archiveScans).toHaveBeenCalledWith({
       warehouseId: "warehouse-a",
       ids: ["scan-a", "scan-b"],
       requestId: expect.any(String),
+      expectedVersions: expect.any(Array),
     });
     expect(screen.queryByText("FO001")).not.toBeInTheDocument();
     expect(screen.queryByText("FO002")).not.toBeInTheDocument();
@@ -568,18 +617,18 @@ describe("scanned record deletion", () => {
 
   it("keeps the selection and confirmation after failure, reusing the request on retry", async () => {
     const user = userEvent.setup();
-    mocks.deleteScans.mockResolvedValueOnce(writeFailure("NOT_FOUND"));
+    mocks.archiveScans.mockResolvedValueOnce(writeFailure("NOT_FOUND"));
     renderWithIntl(<JobScanRecordsScreen />, {
       locale: "en",
       workspace: false,
     });
     await user.click(screen.getByRole("checkbox", { name: "Select FO001" }));
     await user.click(
-      screen.getByRole("button", { name: "Delete 1 selected record" }),
+      screen.getByRole("button", { name: "Archive 1 selected record" }),
     );
     const dialog = screen.getByRole("dialog");
     const confirm = within(dialog).getByRole("button", {
-      name: "Delete",
+      name: "Archive",
     });
     await user.click(confirm);
     expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
@@ -587,15 +636,15 @@ describe("scanned record deletion", () => {
     expect(screen.getByLabelText("Select FO001")).toBeChecked();
     await user.click(confirm);
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(mocks.deleteScans.mock.calls[0]).toEqual(
-      mocks.deleteScans.mock.calls[1],
+    expect(mocks.archiveScans.mock.calls[0]).toEqual(
+      mocks.archiveScans.mock.calls[1],
     );
   });
 
   it("prevents repeated confirmation and dismissal while deletion is pending", async () => {
     const user = userEvent.setup();
     let finish!: (outcome: ReturnType<typeof writeSuccess>) => void;
-    mocks.deleteScans.mockImplementationOnce(
+    mocks.archiveScans.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           finish = resolve;
@@ -606,19 +655,19 @@ describe("scanned record deletion", () => {
       workspace: false,
     });
     await user.click(
-      screen.getByRole("button", { name: "Delete record FO001" }),
+      screen.getByRole("button", { name: "Archive record FO001" }),
     );
     const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await user.click(within(dialog).getByRole("button", { name: "Archive" }));
     expect(
-      within(dialog).getByRole("button", { name: "Deleting…" }),
+      within(dialog).getByRole("button", { name: "Archiving…" }),
     ).toBeDisabled();
     expect(
       within(dialog).getByRole("button", { name: "Cancel" }),
     ).toBeDisabled();
     await user.keyboard("{Escape}");
     expect(dialog).toBeInTheDocument();
-    expect(mocks.deleteScans).toHaveBeenCalledTimes(1);
+    expect(mocks.archiveScans).toHaveBeenCalledTimes(1);
     finish(writeSuccess("scan-a"));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
@@ -629,7 +678,7 @@ describe("scanned record deletion", () => {
       workspace: false,
     });
     expect(
-      screen.getByRole("button", { name: "ลบรายการ FO001" }),
+      screen.getByRole("button", { name: "เก็บถาวรบันทึก FO001" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "ระบุตำแหน่ง FO001" }),
@@ -643,7 +692,7 @@ describe("scanned record deletion", () => {
       workspace: false,
     });
     expect(
-      screen.queryByRole("button", { name: /ลบรายการ/ }),
+      screen.queryByRole("button", { name: /เก็บถาวรบันทึก|ลบรายการ/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
@@ -957,7 +1006,7 @@ describe("retained rows and scan recovery", () => {
       screen.getByRole("checkbox", { name: "Select all on this page" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Delete record FO001" }),
+      screen.getByRole("button", { name: "Archive record FO001" }),
     ).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "Actions for record FO001" }),
@@ -970,7 +1019,7 @@ describe("retained rows and scan recovery", () => {
     expect(
       screen.queryByRole("button", { name: /selected record/ }),
     ).toBeNull();
-    expect(mocks.deleteScans).not.toHaveBeenCalled();
+    expect(mocks.archiveScans).not.toHaveBeenCalled();
   });
 
   it("holds an open deletion confirmation while its rows are being updated", async () => {
@@ -985,7 +1034,7 @@ describe("retained rows and scan recovery", () => {
     const view = render();
     await user.click(screen.getByRole("checkbox", { name: "Select FO001" }));
     await user.click(
-      screen.getByRole("button", { name: "Delete 1 selected record" }),
+      screen.getByRole("button", { name: "Archive 1 selected record" }),
     );
     const dialog = screen.getByRole("dialog");
     // A live update makes this page continue scanning behind the dialog.
@@ -994,13 +1043,13 @@ describe("retained rows and scan recovery", () => {
     await waitFor(() =>
       expect(mocks.listCalls.at(-1)).toMatchObject({ scanCursor: "scan-next" }),
     );
-    const confirm = within(dialog).getByRole("button", { name: "Delete" });
+    const confirm = within(dialog).getByRole("button", { name: "Archive" });
     expect(confirm).toBeDisabled();
     expect(dialog).toHaveTextContent(
       "Actions are available once this page is up to date.",
     );
     await user.click(confirm);
-    expect(mocks.deleteScans).not.toHaveBeenCalled();
+    expect(mocks.archiveScans).not.toHaveBeenCalled();
     // Cancelling is still possible.
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -1010,7 +1059,7 @@ describe("retained rows and scan recovery", () => {
     const user = userEvent.setup();
     const view = render();
     await user.click(
-      screen.getByRole("button", { name: "Delete record FO001" }),
+      screen.getByRole("button", { name: "Archive record FO001" }),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     // The record now fails this page's filter; another fresh result arrives.
@@ -1019,7 +1068,7 @@ describe("retained rows and scan recovery", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByText("FO001")).toBeNull();
     expect(screen.getByText("FO003")).toBeInTheDocument();
-    expect(mocks.deleteScans).not.toHaveBeenCalled();
+    expect(mocks.archiveScans).not.toHaveBeenCalled();
   });
 
   it("holds an open location assignment while its rows are being updated", async () => {
@@ -1380,6 +1429,115 @@ it("opens a save receipt with exactly its records and leaves the remembered queu
   expect(screen.getByText("2 selected on this page")).toBeInTheDocument();
 });
 
+it("archives with an optional reason and Undo restores the same records at their archived version", async () => {
+  const user = userEvent.setup();
+  renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });
+  await user.click(
+    screen.getByRole("button", { name: "Archive record FO001" }),
+  );
+  const dialog = screen.getByRole("dialog", {
+    name: "Archive 1 scanned record?",
+  });
+  await user.type(
+    within(dialog).getByRole("textbox", { name: "Reason (optional)" }),
+    "Duplicate ticket",
+  );
+  await user.click(within(dialog).getByRole("button", { name: "Archive" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(mocks.archiveScans).toHaveBeenCalledWith({
+    warehouseId: "warehouse-a",
+    requestId: expect.any(String),
+    ids: ["scan-a"],
+    expectedVersions: [{ id: "scan-a", version: 1 }],
+    reason: "Duplicate ticket",
+  });
+  expect(screen.queryByText("FO001")).not.toBeInTheDocument();
+  expect(screen.getByText("Archived 1 record")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() =>
+    expect(mocks.restoreScans).toHaveBeenCalledWith({
+      warehouseId: "warehouse-a",
+      requestId: expect.any(String),
+      ids: ["scan-a"],
+      expectedVersions: [{ id: "scan-a", version: 2 }],
+    }),
+  );
+  expect(await screen.findByText("FO001")).toBeInTheDocument();
+  expect(screen.queryByText("Archived 1 record")).not.toBeInTheDocument();
+  expect(mocks.deleteScans).not.toHaveBeenCalled();
+});
+
+it("restores and permanently deletes only from the archived view, and Back returns to live records", async () => {
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/finished-goods/scan/records",
+  );
+  const stop = trackAppHistory();
+  const user = userEvent.setup();
+  try {
+    renderWithIntl(<JobScanRecordsScreen />, {
+      locale: "en",
+      workspace: false,
+    });
+    for (const job of ["FO001", "FO003"]) {
+      await user.click(
+        screen.getByRole("button", { name: `Archive record ${job}` }),
+      );
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Archive",
+        }),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    await user.click(screen.getByRole("button", { name: "Archived records" }));
+    expect(
+      await screen.findByRole("heading", { name: "Archived records" }),
+    ).toBeInTheDocument();
+    expect(mocks.listCalls.at(-1)).toMatchObject({ archived: true });
+    expect(screen.queryByRole("group", { name: "Record status" })).toBeNull();
+    // Archived rows are read-only: no location or correction actions.
+    expect(
+      screen.queryByRole("button", { name: /Set location for FO00/ }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Restore record FO001" }),
+    );
+    await waitFor(() =>
+      expect(mocks.restoreScans).toHaveBeenCalledWith({
+        warehouseId: "warehouse-a",
+        requestId: expect.any(String),
+        ids: ["scan-a"],
+        expectedVersions: [{ id: "scan-a", version: 2 }],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Delete record FO003 permanently" }),
+    );
+    const purge = screen.getByRole("dialog", {
+      name: "Delete 1 scanned record?",
+    });
+    await user.click(
+      within(purge).getByRole("button", { name: "Delete permanently" }),
+    );
+    await waitFor(() =>
+      expect(mocks.deleteScans).toHaveBeenCalledWith({
+        warehouseId: "warehouse-a",
+        requestId: expect.any(String),
+        ids: ["scan-c"],
+      }),
+    );
+    act(() => window.history.back());
+    expect(
+      await screen.findByRole("group", { name: "Record status" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("FO001")).toBeInTheDocument();
+  } finally {
+    stop();
+  }
+});
+
 it("keeps the selection count, remedy and Clear in one strip", async () => {
   const user = userEvent.setup();
   renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });
@@ -1395,7 +1553,7 @@ it("keeps the selection count, remedy and Clear in one strip", async () => {
     .map((button) => button.getAttribute("aria-label") ?? button.textContent);
   // Remediation is the last, primary action; delete is never first.
   expect(buttons.at(-1)).toBe("Set location for 2 records");
-  expect(buttons).toContain("Delete 2 selected records");
+  expect(buttons).toContain("Archive 2 selected records");
   await user.click(strip.getByRole("button", { name: "Clear" }));
   expect(
     screen.queryByRole("toolbar", { name: "Actions for selected records" }),
@@ -1499,7 +1657,7 @@ it("successful deletion consumes confirmation before the next native Back withou
   );
   const user = userEvent.setup();
   let finish!: (value: ReturnType<typeof writeSuccess>) => void;
-  mocks.deleteScans.mockImplementationOnce(
+  mocks.archiveScans.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
         finish = resolve;
@@ -1514,14 +1672,14 @@ it("successful deletion consumes confirmation before the next native Back withou
   try {
     await user.click(screen.getByRole("checkbox", { name: "Select FO001" }));
     await user.click(
-      screen.getByRole("button", { name: "Delete 1 selected record" }),
+      screen.getByRole("button", { name: "Archive 1 selected record" }),
     );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Delete",
+        name: "Archive",
       }),
     );
-    await waitFor(() => expect(mocks.deleteScans).toHaveBeenCalledOnce());
+    await waitFor(() => expect(mocks.archiveScans).toHaveBeenCalledOnce());
     await act(async () => {
       mocks.records = mocks.records.filter((record) => record.id !== "scan-a");
       finish(writeSuccess("scan-a"));

@@ -416,7 +416,7 @@ it("opens AI edit from the row menu, restores focus, and limits writes to manage
     name: "Actions for record FO12345",
   });
   expect(
-    screen.getByRole("button", { name: "Delete record FO12345" }),
+    screen.getByRole("button", { name: "Archive record FO12345" }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /edit.*with AI/i })).toBeNull();
   await openRowAiEdit(user);

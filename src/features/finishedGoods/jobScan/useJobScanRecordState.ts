@@ -24,6 +24,8 @@ export type JobScanRecordState = {
    * view ignores status and search and is never remembered as a preference.
    */
   receipt?: string | undefined;
+  /** The archived (reversibly removed) records instead of live ones. */
+  archived?: true | undefined;
 };
 
 const initial: JobScanRecordState = { filter: "UNMAPPED", search: "" };
@@ -94,6 +96,7 @@ function read(value: unknown): JobScanRecordState {
     state.receipt.length <= 100
       ? { receipt: state.receipt }
       : {}),
+    ...(state.archived === true ? { archived: true } : {}),
   };
 }
 
@@ -113,7 +116,8 @@ const codec = {
     state.filter === initial.filter &&
     !state.search &&
     !state.facets &&
-    !state.receipt
+    !state.receipt &&
+    !state.archived
       ? null
       : JSON.stringify(state),
   readPreference: read,

@@ -2,7 +2,9 @@
 
 import { useRef } from "react";
 import {
+  Archive,
   ImageOff,
+  RotateCcw,
   MapPin,
   MoreVertical,
   Trash2,
@@ -32,6 +34,7 @@ export function JobScanRecordRow({
   onDelete,
   onEdit,
   onAssist,
+  onRestore,
 }: {
   record: JobScanRecord;
   canManage: boolean;
@@ -42,7 +45,10 @@ export function JobScanRecordRow({
   onDelete: () => void;
   onEdit: () => void;
   onAssist?: () => void;
+  /** Archived view: the row is read-only; Restore returns it, Delete purges it. */
+  onRestore?: () => void;
 }) {
+  const archived = onRestore !== undefined;
   const t = useTranslations("JobScan");
   const format = useFormatter();
   const changingLocation = useRef(false);
@@ -168,7 +174,7 @@ export function JobScanRecordRow({
               </p>
             )}
           </div>
-          {canManage && (
+          {canManage && !archived && (
             <IconButton
               variant="ghost"
               aria-haspopup="dialog"
@@ -188,8 +194,41 @@ export function JobScanRecordRow({
           })}
           {` · ${t(`source.${record.source}`)}`}
         </p>
+        {archived && record.archivedAt !== undefined && (
+          <p className="text-xs text-warning sm:text-sm">
+            {t("archivedAt", {
+              date: format.dateTime(record.archivedAt, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }),
+            })}
+            {record.archiveReason ? ` · ${record.archiveReason}` : ""}
+          </p>
+        )}
       </div>
-      {canManage && (
+      {canManage && archived && (
+        <div className="col-start-4 row-start-1 flex items-center gap-0.5 lg:col-start-5">
+          <IconButton
+            variant="ghost"
+            className="text-link hover:bg-accent-surface"
+            label={t("restoreRecord", { job: record.factoryOrder })}
+            disabled={disabled}
+            onClick={onRestore}
+          >
+            <RotateCcw aria-hidden="true" className="size-5" />
+          </IconButton>
+          <IconButton
+            variant="ghost"
+            className="text-danger hover:bg-danger-surface"
+            label={t("purgeRecord", { job: record.factoryOrder })}
+            disabled={disabled}
+            onClick={onDelete}
+          >
+            <Trash2 aria-hidden="true" className="size-5" />
+          </IconButton>
+        </div>
+      )}
+      {canManage && !archived && (
         <div className="col-start-4 row-start-1 flex items-center gap-0.5 lg:col-start-5">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
@@ -258,14 +297,14 @@ export function JobScanRecordRow({
           </DropdownMenu.Root>
           <IconButton
             variant="ghost"
-            className="text-danger hover:bg-danger-surface"
-            label={t("deleteRecord", {
+            className="text-muted hover:bg-raised"
+            label={t("archiveRecord", {
               job: record.factoryOrder,
             })}
             disabled={disabled}
             onClick={onDelete}
           >
-            <Trash2 aria-hidden="true" className="size-5" />
+            <Archive aria-hidden="true" className="size-5" />
           </IconButton>
         </div>
       )}
