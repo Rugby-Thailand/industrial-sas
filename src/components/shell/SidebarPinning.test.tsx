@@ -1,6 +1,11 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
+import { api } from "../../../convex/_generated/api";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -22,7 +27,7 @@ vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ isLoaded: true, userId: "user-a", orgId: "org-a" }),
 }));
 vi.mock("convex/react", () => ({
-  useMutation: () => state.mutation,
+  useMutation: getTestMutation,
   useQuery_experimental: ({ args }: { args: unknown }) =>
     args === "skip" ? { status: "pending" } : state.current,
 }));
@@ -106,6 +111,7 @@ const pinButton = (label: string) =>
 beforeEach(() => {
   localStorage.clear();
   state.mutation.mockReset();
+  registerTestMutation(api.workspace.quickMenus.save, state.mutation);
   state.current = snapshot();
 });
 

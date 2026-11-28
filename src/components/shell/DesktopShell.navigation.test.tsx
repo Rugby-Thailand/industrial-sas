@@ -20,6 +20,7 @@ import {
   ROOT_SEGMENT_REQUEST_KEY,
 } from "next/dist/shared/lib/segment-cache/segment-value-encoding";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import type { createMutableActionQueue as CreateMutableActionQueue } from "next/dist/client/components/app-router-instance";
 import type {
@@ -100,7 +101,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
   return {
-    useMutation: () => vi.fn(),
+    useMutation: getTestMutation,
     useQuery: () => undefined,
     useQuery_experimental: ({
       query,

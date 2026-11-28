@@ -56,27 +56,30 @@ const state = vi.hoisted(() => ({
 }));
 
 // Search queries nothing until text is typed; static page results need none.
-vi.mock("convex/react", () => ({
-  useMutation: () => vi.fn(),
-  useQuery: () => undefined,
-  useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
-  useQuery_experimental: ({ args }: { args: unknown }) =>
-    args === "skip"
-      ? { status: "pending" }
-      : {
-          status: "success",
-          data: { ok: true, value: { canManage: state.customerCanManage } },
-        },
-  useAction: () => state.action,
-  useConvex: () => ({
-    query: state.oneShot,
-    connectionState: () => state.connection,
-    subscribeToConnectionState: (listener: () => void) => {
-      state.connectionListeners.add(listener);
-      return () => state.connectionListeners.delete(listener);
-    },
-  }),
-}));
+vi.mock("convex/react", async () => {
+  const { getTestMutation } = await import("@tests/fixtures/convex-mutation");
+  return {
+    useMutation: getTestMutation,
+    useQuery: () => undefined,
+    useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
+    useQuery_experimental: ({ args }: { args: unknown }) =>
+      args === "skip"
+        ? { status: "pending" }
+        : {
+            status: "success",
+            data: { ok: true, value: { canManage: state.customerCanManage } },
+          },
+    useAction: () => state.action,
+    useConvex: () => ({
+      query: state.oneShot,
+      connectionState: () => state.connection,
+      subscribeToConnectionState: (listener: () => void) => {
+        state.connectionListeners.add(listener);
+        return () => state.connectionListeners.delete(listener);
+      },
+    }),
+  };
+});
 vi.mock("@/lib/ai/client", () => ({ interpretAiSearch: state.action }));
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({

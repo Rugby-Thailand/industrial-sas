@@ -1,6 +1,7 @@
 import { act, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
@@ -18,7 +19,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("convex/react", () => ({
-  useMutation: () => vi.fn(),
+  useMutation: getTestMutation,
   useQuery: () => undefined,
   useQuery_experimental: () => ({ status: "pending" }),
   useAction: () => vi.fn(),
