@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { QrCode as LocationQrCode } from "@/features/storageKit/QrCode";
+import { PrintFloorLabels, SpotQrButton } from "./FloorLabels";
 import {
   useContext,
   useEffect,
@@ -1137,19 +1138,11 @@ export function StorageZonesPanel({
             ) : (
               <>
                 <div className="flex flex-wrap items-start gap-3">
-                  <details className="shrink-0">
-                    <summary className="cursor-pointer text-sm text-link">
-                      QR
-                    </summary>
-                    <LocationQrCode
-                      value={zone.qrValue}
-                      size={80}
-                      padding={8}
-                      level="M"
-                      label={t("qrForZone", { code: zone.code })}
-                      className="size-24 shrink-0 self-start p-2"
-                    />{" "}
-                  </details>
+                  <SpotQrButton
+                    code={zone.code}
+                    name={zone.label}
+                    qrValue={zone.qrValue}
+                  />
 
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold break-words text-text">
@@ -1320,12 +1313,20 @@ export function StorageZonesPanel({
                       key={position.locationId}
                       className="flex items-center gap-3 rounded-lg border border-border p-2"
                     >
-                      <LocationQrCode
-                        value={position.qrValue}
-                        size={56}
-                        padding={4}
-                        label={t("qrForZone", { code: position.code })}
-                      />
+                      {compact ? (
+                        <LocationQrCode
+                          value={position.qrValue}
+                          size={56}
+                          padding={4}
+                          label={t("qrForZone", { code: position.code })}
+                        />
+                      ) : (
+                        <SpotQrButton
+                          code={position.code}
+                          name={position.label}
+                          qrValue={position.qrValue}
+                        />
+                      )}
                       <div className="min-w-0">
                         <p className="text-xs text-muted">
                           {t("layoutActions.qr.exact")}
@@ -1648,7 +1649,10 @@ export function StorageZonesPanel({
             <p className="mt-1 text-sm text-muted">{t("storageZonesHelp")}</p>
           </div>
         </div>
-        {editorDialog}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <PrintFloorLabels floorNumber={floorNumber} zones={zones} />
+          {editorDialog}
+        </div>
         {lifecycleDialogs}
       </div>
 

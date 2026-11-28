@@ -1783,8 +1783,10 @@ describe("StorageZonesPanel", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Add storage spot" }).parentElement,
-    ).toHaveClass("grid-cols-[minmax(0,1fr)_auto]");
+      screen
+        .getByRole("button", { name: "Add storage spot" })
+        .closest(".grid-cols-\\[minmax\\(0\\,1fr\\)_auto\\]"),
+    ).not.toBeNull();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Edit QA Finished Goods Stack" }),
@@ -2036,7 +2038,7 @@ describe("storage location anchor navigation", () => {
   });
 });
 
-it("shows reserved and stored exact positions on spot cards with pallet links and unchanged square QR boxes", () => {
+it("shows reserved and stored exact positions on spot cards with pallet links and QR on demand", () => {
   const placement = {
     placementId: "placement-one",
     handlingUnitId: "pallet-one",
@@ -2102,11 +2104,16 @@ it("shows reserved and stored exact positions on spot cards with pallet links an
   expect(screen.getByText("Reserved")).toBeInTheDocument();
   expect(screen.getByText("Stored")).toBeInTheDocument();
   expect(screen.getByText("POS-002")).toBeInTheDocument();
-  expect(container.querySelector(".size-24")).toHaveClass(
-    "shrink-0",
-    "self-start",
-    "p-2",
+  // UX-124: cards carry no inline QR; each code opens on demand.
+  expect(container.querySelector("svg[role='img']")).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: `Show QR for ${zone.code}` }),
   );
+  expect(
+    within(screen.getByRole("dialog")).getByRole("img", {
+      name: `QR code for ${zone.code}`,
+    }),
+  ).toBeVisible();
 });
 
 it("keeps exact pallets inside the floor viewport and translates local coordinates through floor offsets", () => {
@@ -2591,15 +2598,25 @@ describe("searchable storage spots", () => {
         ],
       },
     ]);
-    expect(screen.getAllByRole("img")).toHaveLength(2);
-    const details = screen.getByRole("article").querySelectorAll("details")[1];
+    // UX-124: the spot and its one distinct position each offer QR on demand.
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    expect(
+      screen.getAllByRole("button", { name: /^Show QR for / }),
+    ).toHaveLength(2);
+    const details = [
+      ...screen.getByRole("article").querySelectorAll("details"),
+    ].find((element) =>
+      element.querySelector("summary")?.textContent?.startsWith("QR labels"),
+    );
     expect(details).not.toHaveAttribute("open");
     fireEvent.change(
       screen.getByRole("searchbox", { name: "Search storage spots" }),
       { target: { value: "rack-02" } },
     );
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Show QR for RACK-02" }),
+    ).toBeInTheDocument();
     expect(details).toHaveAttribute("open");
     expect(screen.getByText("Rack upper")).toBeVisible();
   });

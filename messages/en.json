@@ -837,6 +837,15 @@
         "generating": "Generating…",
         "generated": "{count, plural, one {# rack position} other {# rack positions}} created, each with its own QR."
       },
+      "labels": {
+        "showQr": "Show QR for {code}",
+        "printFloor": "Print QR labels for floor {floor}",
+        "printShort": "Print labels",
+        "title": "QR labels · Floor {floor}",
+        "description": "{count, plural, one {# label} other {# labels}} for every spot and exact position on this floor.",
+        "print": "Print",
+        "popupBlocked": "Your browser blocked the print window. Allow pop-ups for this site, then try again."
+      },
       "qr": {
         "area": "Spot QR · scanning asks for an exact position",
         "areaAuto": "Spot QR · scanning selects this spot directly",

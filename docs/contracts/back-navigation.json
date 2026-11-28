@@ -10574,6 +10574,56 @@
       ]
     },
     {
+      "id": "src/features/storageLayouts/FloorLabels.tsx#PrintFloorLabels:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "The floor QR label sheet is a shared Back-aware Dialog: native Back closes it before page departure and the next Back restores the real origin locale/query/hash. Printing opens a separate print-only window and writes nothing.",
+      "tests": ["src/features/storageLayouts/FloorLabels.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/FloorLabels.test.tsx",
+          "name": "native Back closes the floor label sheet before the next Back restores the origin"
+        },
+        {
+          "file": "src/features/storageLayouts/FloorLabels.test.tsx",
+          "name": "prints every label of a 20-spot floor in three actions without writing"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/FloorLabels.tsx#PrintFloorLabels:blocked",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Whether the browser blocked the print window only shows an inline alert inside the open label sheet; it owns no history entry and is cleared when the sheet opens or closes.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/storageLayouts/FloorLabels.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/FloorLabels.test.tsx",
+          "name": "explains a blocked print window and keeps the label sheet open"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/FloorLabels.tsx#SpotQrButton:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "A spot's or exact position's QR opens on demand in a shared Back-aware Dialog: native Back closes it before page departure and the next Back restores the real origin locale/query/hash.",
+      "tests": ["src/features/storageLayouts/FloorLabels.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/FloorLabels.test.tsx",
+          "name": "opens a spot QR on demand and native Back closes it before the next Back restores the origin"
+        }
+      ]
+    },
+    {
       "id": "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx#JobScanRecordEditor:conflict",
       "policy": "presentation",
       "uses": ["branch"],
