@@ -1623,13 +1623,13 @@ export function IsometricBuilding({
             <tr
               key={floor.floorId}
               aria-current={
-                floor.floorNumber === highlightedFloorNumber ? "true" : undefined
+                floor.floorNumber === highlightedFloorNumber
+                  ? "true"
+                  : undefined
               }
             >
               <th scope="row">{floor.floorNumber}</th>
-              <td>
-                {metres(floor.heightMm ?? building.defaultFloorHeightMm)}
-              </td>
+              <td>{metres(floor.heightMm ?? building.defaultFloorHeightMm)}</td>
               <td>{floor.storageZones.length}</td>
               <td>
                 {
@@ -1792,7 +1792,7 @@ export function BuildingModelWorkspace({
         variant={view === "storage" ? "active" : "ghost"}
         aria-label={t("storageFloorView")}
         title={t("storageFloorView")}
-        className="min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+        className="min-h-9 min-w-9 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         aria-pressed={view === "storage"}
         onClick={() => select({ view: "storage" })}
       >
@@ -1807,7 +1807,7 @@ export function BuildingModelWorkspace({
         variant={view === "building" ? "active" : "ghost"}
         aria-label={t("buildingModelView")}
         title={t("buildingModelView")}
-        className="min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+        className="min-h-9 min-w-9 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         aria-pressed={view === "building"}
         onClick={() => select({ view: "building" })}
       >

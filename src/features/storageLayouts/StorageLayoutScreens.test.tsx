@@ -980,12 +980,12 @@ describe("IsometricBuilding", () => {
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(floors.length);
     expect(
-      within(table).getAllByRole("columnheader").map((cell) => cell.textContent),
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
     ).toEqual(["Floor", "Height (m)", "Storage spots", "Spots in use"]);
     expect(rows[1]).toHaveAttribute("aria-current", "true");
-    expect(rows[0]).toHaveTextContent(
-      String(floors[0]!.storageZones.length),
-    );
+    expect(rows[0]).toHaveTextContent(String(floors[0]!.storageZones.length));
     for (const label of model.querySelectorAll("text"))
       expect(label.getAttribute("class")).not.toMatch(/text-\[11px\]/);
   });
