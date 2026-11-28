@@ -70,6 +70,19 @@ function retention(ctx: TenantFunctionContext) {
   return draftRetentionMinutes(ctx.tenant.organization.settings);
 }
 
+/** Retired generations remembered per actor and warehouse. */
+const RETIRED_GENERATIONS = 50;
+
+/**
+ * The readable draft. Tombstones, expired rows and legacy rows without a
+ * generation are unavailable (a legacy row expires through retention).
+ */
+export function liveDraft(row: Doc<"jobScanDrafts"> | null) {
+  return row && !row.retired && row.generation && row.expiresAt > Date.now()
+    ? row
+    : null;
+}
+
 export async function actorDraft(
   ctx: TenantFunctionContext,
   warehouseId: string,
@@ -92,7 +105,7 @@ export const readJobScanDraft = queryWithOrg({
   handler: async (ctx, args) => {
     if (retention(ctx) === null) return { enabled: false as const };
     const draft = await actorDraft(ctx, args.warehouseId);
-    const live = draft && draft.expiresAt > Date.now() ? draft : null;
+    const live = liveDraft(draft);
     return {
       enabled: true as const,
       draft: live
@@ -150,8 +163,18 @@ export const writeJobScanDraft = mutationWithOrg({
     if (!validGeneration(args.generation))
       return failure("FIELD_INVALID", "generation");
     const existing = await actorDraft(ctx, args.warehouseId);
-    const live = existing && existing.expiresAt > Date.now() ? existing : null;
+    const live = liveDraft(existing);
     const current = live ? live.version : 0;
+    // A generation that was discarded, saved or expired is never reused: a
+    // late or replayed initial write of a discarded group cannot resurrect it.
+    const retired = [
+      ...(existing?.retiredGenerations ?? []),
+      ...(existing && !live && existing.generation
+        ? [existing.generation]
+        : []),
+    ];
+    if (!live && retired.includes(args.generation))
+      return failure("STALE_REVISION");
     if (args.expectedVersion !== current) return failure("STALE_REVISION");
     // An update continues the same generation; a create starts a new one.
     if (live && live.generation !== args.generation)
@@ -164,6 +187,13 @@ export const writeJobScanDraft = mutationWithOrg({
       draftFormat: 1 as const,
       writerTabId: args.tabId,
       generation: args.generation,
+      ...(retired.length
+        ? {
+            retiredGenerations: [...new Set(retired)].slice(
+              -RETIRED_GENERATIONS,
+            ),
+          }
+        : {}),
       location: args.location,
       tickets: args.tickets,
       updatedAt: now,
@@ -193,7 +223,8 @@ export async function deleteDraftAt(
 ) {
   // Unfenced (older) calls delete nothing.
   if (!validGeneration(fence.generation)) return "STALE" as const;
-  const existing = await actorDraft(ctx, warehouseId);
+  const row = await actorDraft(ctx, warehouseId);
+  const existing = liveDraft(row);
   if (!existing) return "ABSENT" as const;
   // A recreated draft has another generation: an old fence never matches it.
   if (existing.generation !== fence.generation) return "STALE" as const;
@@ -204,7 +235,24 @@ export async function deleteDraftAt(
   const own = fence.tabId !== undefined && existing.writerTabId === fence.tabId;
   if (existing.version !== fence.expectedVersion && !own)
     return "STALE" as const;
-  await ctx.tenantDb.delete(TABLE, existing._id);
+  // Keep a text-free tombstone until retention expiry instead of deleting.
+  const minutes = draftRetentionMinutes(ctx.tenant.organization.settings);
+  await ctx.tenantDb.patch(TABLE, existing._id, {
+    retired: true,
+    tickets: [],
+    location: undefined,
+    retiredGenerations: [
+      ...new Set([
+        ...(existing.retiredGenerations ?? []),
+        existing.generation!,
+      ]),
+    ].slice(-RETIRED_GENERATIONS),
+    updatedAt: Date.now(),
+    expiresAt: Math.max(
+      existing.expiresAt,
+      Date.now() + (minutes ?? JOB_SCAN_DRAFT_RETENTION_BOUNDS.min) * 60_000,
+    ),
+  });
   return "DELETED" as const;
 }
 

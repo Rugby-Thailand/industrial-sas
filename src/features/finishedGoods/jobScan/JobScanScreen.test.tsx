@@ -672,6 +672,52 @@ describe("opt-in resumable draft", () => {
     }
   });
 
+  it("a stale departure discard settling late never erases a newer departure's marker", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const key = "job-scan-draft-discard:warehouse-a:actor-a";
+    try {
+      const settlements: ((value: unknown) => void)[] = [];
+      discard.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            settlements.push(resolve);
+          }),
+      );
+      const depart = async () => {
+        const leave = vi.fn();
+        const view = renderWithIntl(
+          <NavigationGuardProvider>
+            <JobScanScreen />
+          </NavigationGuardProvider>,
+          { locale: "en" },
+        );
+        fireEvent.click(
+          screen.getByRole("button", { name: "Choose demo location" }),
+        );
+        addTicket();
+        await settle();
+        act(() => guardedNavigate(leave));
+        fireEvent.click(
+          screen.getByRole("button", { name: "Discard changes" }),
+        );
+        await waitFor(() => expect(leave).toHaveBeenCalled());
+        const marker = JSON.parse(sessionStorage.getItem(key)!).marker;
+        view.unmount();
+        return marker as string;
+      };
+      const first = await depart();
+      // Rapid revisit and a second departure before the first one settles.
+      const second = await depart();
+      expect(second).not.toBe(first);
+      await act(async () => settlements[0]!(writeSuccess("warehouse-a")));
+      expect(JSON.parse(sessionStorage.getItem(key)!).marker).toBe(second);
+      await act(async () => settlements.at(-1)!(writeSuccess("warehouse-a")));
+      expect(sessionStorage.getItem(key)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("guarded departure discards a first draft write still in flight by its generation and tab", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -738,7 +784,7 @@ describe("opt-in resumable draft", () => {
         JSON.parse(
           sessionStorage.getItem("job-scan-draft-discard:warehouse-a:actor-a")!,
         ),
-      ).toEqual({ generation, version: 1, tabId });
+      ).toEqual({ generation, version: 1, tabId, marker: expect.any(String) });
       // Returning: the server still holds that revision. It is not offered
       // as current work; the fenced discard is retried first.
       stored = { ...restorable(), version: 1, generation };

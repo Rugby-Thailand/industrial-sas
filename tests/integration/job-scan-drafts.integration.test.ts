@@ -261,23 +261,24 @@ describe("resumable job scan drafts", () => {
 
     // Delete and recreate: versions restart at 1 under a new generation, and
     // the old generation's version 1 (or the old tab) never clears it.
-    expect(await write(world, 0, [ticket], "tab-a", GEN_A)).toMatchObject({
+    const GEN_A2 = "generation-aaaa-0011";
+    expect(await write(world, 0, [ticket], "tab-a", GEN_A2)).toMatchObject({
       written: true,
     });
-    expect(await discard(GEN_A, 1, "tab-a")).toMatchObject({ written: true });
+    expect(await discard(GEN_A2, 1, "tab-a")).toMatchObject({ written: true });
     expect(
       await write(world, 0, [{ ...ticket, key: "new" }], "tab-b", GEN_B),
     ).toMatchObject({ written: true });
     expect(await draft()).toMatchObject({ version: 1, generation: GEN_B });
-    expect(await discard(GEN_A, 1, "tab-a")).toMatchObject({
+    expect(await discard(GEN_A2, 1, "tab-a")).toMatchObject({
       error: { code: "STALE_REVISION" },
     });
-    expect(await discard(GEN_A, 1, "tab-b")).toMatchObject({
+    expect(await discard(GEN_A2, 1, "tab-b")).toMatchObject({
       error: { code: "STALE_REVISION" },
     });
     expect(
       await save("FO-OLD", {
-        clearDraftGeneration: GEN_A,
+        clearDraftGeneration: GEN_A2,
         clearDraftVersion: 1,
         clearDraftTab: "tab-a",
       }),
@@ -394,5 +395,101 @@ describe("resumable job scan drafts", () => {
     }));
     expect(counts).toEqual({ rows: 1, receipts: 1 });
     expect(await read(world)).toEqual({ enabled: true, draft: null });
+  });
+
+  it("never resurrects a discarded or saved generation, and hides legacy rows without one", async () => {
+    const world = await setup();
+    await internal(world, drafts.setJobScanDraftRetention, {
+      orgId: world.orgA,
+      minutes: 60,
+    });
+    const G = "generation-tomb-00001";
+    expect(await write(world, 0, [ticket], "tab-a", G)).toMatchObject({
+      written: true,
+    });
+    expect(
+      value(
+        await call(world, drafts.discardJobScanDraftAt, {
+          warehouseId: world.warehouseId,
+          generation: G,
+          expectedVersion: 1,
+          tabId: "tab-a",
+        }),
+      ),
+    ).toMatchObject({ written: true });
+    // A late (or replayed) initial write of the discarded group is refused.
+    expect(await write(world, 0, [ticket], "tab-a", G)).toMatchObject({
+      error: { code: "STALE_REVISION" },
+    });
+    expect(await read(world)).toEqual({ enabled: true, draft: null });
+    // The tombstone keeps no ticket text.
+    const tomb = await world.t.run(
+      async (ctx) => (await ctx.db.query("jobScanDrafts").collect())[0]!,
+    );
+    expect(tomb).toMatchObject({
+      retired: true,
+      tickets: [],
+      retiredGenerations: [G],
+    });
+    expect(tomb).not.toHaveProperty("location");
+    // A new generation starts fresh over the tombstone and still remembers it.
+    const H = "generation-tomb-00002";
+    expect(await write(world, 0, [ticket], "tab-b", H)).toMatchObject({
+      written: true,
+    });
+    expect(await write(world, 1, [ticket], "tab-b", H)).toMatchObject({
+      written: true,
+    });
+    expect(
+      (
+        await world.t.run(
+          async (ctx) => (await ctx.db.query("jobScanDrafts").collect())[0]!,
+        )
+      ).retiredGenerations,
+    ).toEqual([G]);
+    // A saved generation is retired the same way.
+    expect(
+      value(
+        await call(world, jobScans.saveJobScans, {
+          warehouseId: world.warehouseId,
+          requestId: "save-tomb",
+          locationText: "Dock",
+          items: [
+            {
+              factoryOrder: "FO-T",
+              productBarcodeText: "SKU",
+              source: "MANUAL",
+            },
+          ],
+          clearDraftGeneration: H,
+          clearDraftVersion: 2,
+          clearDraftTab: "tab-b",
+        }),
+      ),
+    ).toMatchObject({ written: true });
+    expect(await write(world, 0, [ticket], "tab-b", H)).toMatchObject({
+      error: { code: "STALE_REVISION" },
+    });
+    // A legacy row without a generation is never offered or updated.
+    await world.t.run(async (ctx) => {
+      const row = (await ctx.db.query("jobScanDrafts").collect())[0]!;
+      await ctx.db.replace(row._id, {
+        orgId: row.orgId,
+        warehouseId: row.warehouseId,
+        actorUserId: row.actorUserId,
+        version: 4,
+        draftFormat: 1,
+        tickets: [ticket],
+        updatedAt: 1,
+        expiresAt: Date.now() + 60_000,
+      });
+    });
+    expect(await read(world)).toEqual({ enabled: true, draft: null });
+    expect(
+      await write(world, 4, [ticket], "tab-b", "generation-legacy-001"),
+    ).toMatchObject({ error: { code: "STALE_REVISION" } });
+    expect(
+      await write(world, 0, [ticket], "tab-b", "generation-fresh-0001"),
+    ).toMatchObject({ written: true });
   });
 });

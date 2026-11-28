@@ -75,16 +75,36 @@ function readLocation(encoded: string | undefined): PickedLocation | undefined {
  * A pending departure discard: the draft's random generation token, the
  * observed version and this tab's random token. Never ticket content.
  */
-type DiscardIntent = { generation: string; version: number; tabId: string };
+type DiscardIntent = {
+  generation: string;
+  version: number;
+  tabId: string;
+  /** Unique per departure: only its own settlement may remove it. */
+  marker: string;
+};
 const readIntent = (value: unknown): DiscardIntent | null => {
   if (!value || typeof value !== "object") return null;
-  const { generation, version, tabId } = value as Record<string, unknown>;
+  const { generation, version, tabId, marker } = value as Record<
+    string,
+    unknown
+  >;
   return typeof generation === "string" &&
     typeof tabId === "string" &&
+    typeof marker === "string" &&
     Number.isSafeInteger(version)
-    ? { generation, version: version as number, tabId }
+    ? { generation, version: version as number, tabId, marker }
     : null;
 };
+
+/**
+ * Compare-and-remove: a stale callback (an older departure, or a mount that
+ * reconciled an earlier marker) never erases a newer departure's marker.
+ */
+function removeIntentIf(key: string | null, marker: string) {
+  if (!key) return;
+  if (sessionPreferences.read(key, readIntent, null)?.marker === marker)
+    sessionPreferences.remove(key);
+}
 
 /**
  * The opt-in server-side draft of an unsaved group (UX-014). Inactive until
@@ -162,7 +182,7 @@ export function useJobScanDraft({
     if (!mountIntent) return;
     if (!pendingIntent) {
       // The draft is gone or another tab advanced it: nothing to finish.
-      sessionPreferences.remove(intentKey);
+      removeIntentIf(intentKey, mountIntent.marker);
       return;
     }
     if (retried.current) return;
@@ -178,7 +198,7 @@ export function useJobScanDraft({
         // Done, or another tab advanced it (then it is that tab's work and
         // is offered normally): nothing left to finish here.
         if (!failure || failure.code === "STALE_REVISION") {
-          sessionPreferences.remove(intentKey);
+          removeIntentIf(intentKey, mountIntent.marker);
           setMountIntent(null);
         } else setDiscardFailed(true);
       })
@@ -330,7 +350,7 @@ export function useJobScanDraft({
       const ok = result !== null && !writeFailure(result);
       setDiscardRefused(!ok);
       if (ok) {
-        if (intentKey) sessionPreferences.remove(intentKey);
+        if (mountIntent) removeIntentIf(intentKey, mountIntent.marker);
         setMountIntent(null);
         version.current = 0;
         generation.current = null;
@@ -349,10 +369,11 @@ export function useJobScanDraft({
     discardForDeparture() {
       // Also covers a first write still in flight (version 0, generation set).
       if (!enabled || !owned || generation.current === null) return;
-      const fence = {
+      const fence: DiscardIntent = {
         generation: generation.current,
         version: version.current,
         tabId,
+        marker: crypto.randomUUID(),
       };
       if (intentKey) sessionPreferences.write(intentKey, fence);
       version.current = 0;
@@ -367,7 +388,7 @@ export function useJobScanDraft({
           const failure = writeFailure(result);
           // Confirmed, or another tab advanced it: nothing left to finish.
           if (!failure || failure.code === "STALE_REVISION")
-            if (intentKey) sessionPreferences.remove(intentKey);
+            removeIntentIf(intentKey, fence.marker);
         })
         .catch(() => undefined);
     },

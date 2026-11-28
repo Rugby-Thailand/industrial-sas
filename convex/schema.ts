@@ -1413,6 +1413,13 @@ const schema = defineSchema({
        * Rows without one are legacy and never fenced-deleted or updated.
        */
       generation: v.optional(v.string()),
+      /**
+       * Tombstone: the draft was discarded or saved. Its row (kept until
+       * retention expiry) remembers recently retired generations, so a late
+       * or replayed initial write can never resurrect a discarded group.
+       */
+      retired: v.optional(v.literal(true)),
+      retiredGenerations: v.optional(v.array(v.string())),
       location: v.optional(v.string()),
       tickets: v.array(
         v.object({
