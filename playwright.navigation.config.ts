@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 import { runPolicy } from "./tests/e2e/support/policy";
 
-const port = 3265;
+// A separate loopback port lets concurrent local runs coexist.
+const port = Number(process.env.NAVIGATION_PORT ?? 3265);
 const baseURL = `http://127.0.0.1:${port}`;
 const reportName = process.env.NAVIGATION_REPORT_NAME ?? "navigation";
 if (!/^navigation(?:-[12]|-chromium|-firefox|-webkit-[12])?$/.test(reportName))

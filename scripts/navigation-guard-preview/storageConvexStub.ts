@@ -61,6 +61,18 @@ export function useConvex() {
 
 export function useMutation(reference: Reference) {
   const name = getFunctionName(reference);
+  if (name === "finishedGoods/batchManagement:repackAvailable") {
+    // Synthetic, in-browser only: the locked packing fixture's backend.
+    return (args: unknown) => {
+      const repack = (
+        window as {
+          __packingFixtureRepack?: (args: unknown) => Promise<unknown>;
+        }
+      ).__packingFixtureRepack;
+      if (!repack) throw new Error("Packing fixture writes are disabled");
+      return repack(args);
+    };
+  }
   if (name === "storageLayouts/writes:activateStorageBuilding") {
     return async (args: unknown) => {
       const response = await fetch("/fixture-save?write=activate-building", {
@@ -100,6 +112,10 @@ export function useMutation(reference: Reference) {
 
 const loaded = <T>(value: T) => ({ ok: true as const, value });
 export const PackingBatchFixtureContext = createContext<unknown>(undefined);
+/** Optional synthetic reads for the locked-batch packing fixture. */
+export const PackingReadFixtureContext = createContext<
+  ((name: string, args: unknown) => unknown) | undefined
+>(undefined);
 const catalogueReads = {
   "storageLayouts/catalogue:listStorageBuildingsPage": loaded({
     status: "ready",
@@ -128,9 +144,12 @@ const catalogueReads = {
 
 export function useQuery(reference: Reference, args: unknown) {
   const packingBatch = useContext(PackingBatchFixtureContext);
+  const packingRead = useContext(PackingReadFixtureContext);
   if (args === "skip") return undefined;
   const name = getFunctionName(reference);
   if (name === "finishedGoods/batches:getBatch") return packingBatch;
+  const synthetic = packingRead?.(name, args);
+  if (synthetic !== undefined) return synthetic;
   return catalogueReads[name as keyof typeof catalogueReads];
 }
 
