@@ -266,7 +266,15 @@ export function BuildingStatusToggle({
     retirePending.current = true;
     // Only the retirement transitions matter; helpers read refs at call time.
   }, [retiringMenu, retiringConfirmation]);
-  // Once the closed foregrounds have consumed their entries (Back), retire
+  // Every transition into read-only retires this control's entries, also
+  // ones already closed by Back that wait in Forward history, so a regrant
+  // can never revive an old menu or confirmation.
+  const wasReadOnly = useRef(readOnly);
+  useEffect(() => {
+    if (readOnly && !wasReadOnly.current) retirePending.current = true;
+    wasReadOnly.current = readOnly;
+  }, [readOnly]);
+  // Once the open foregrounds have consumed their entries (Back), retire
   // them, so the now-Forward entries stay closed after a regrant.
   const retired = readOnly && !menuOpen && confirming === null;
   useEffect(() => {

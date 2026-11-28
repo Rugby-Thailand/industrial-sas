@@ -9651,6 +9651,10 @@
         {
           "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
           "name": "a clean activation confirmation survives resizing across the 1024px edge"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a confirmation cancelled before the building is archived cannot revive on Forward after it returns"
         }
       ]
     },
@@ -9699,6 +9703,10 @@
         {
           "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
           "name": "withdrawing activation while the menu is open consumes its entry, focuses the row heading, and a regrant does not reopen it"
+        },
+        {
+          "file": "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",
+          "name": "a menu closed by Back before activation is withdrawn cannot revive on Forward after a regrant"
         }
       ]
     },

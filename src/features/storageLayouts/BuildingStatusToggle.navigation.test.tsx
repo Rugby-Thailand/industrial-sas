@@ -353,3 +353,45 @@ it("the not-ready confirmation's Review link consumes the confirmation entry bef
   expect(here()).toBe(CATALOGUE);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("a menu closed by Back before activation is withdrawn cannot revive on Forward after a regrant", async () => {
+  const view = render();
+  openMenu();
+  await waitFor(() => expect(window.location.search).toMatch(/overlay/));
+  // Close with native Back: the menu entry now waits in Forward history.
+  act(() => window.history.back());
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(here()).toBe(CATALOGUE);
+  state.allowed = false;
+  view.rerender(<Row />);
+  state.allowed = true;
+  view.rerender(<Row />);
+  expect(trigger()).toBeVisible();
+  act(() => window.history.forward());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await waitFor(() => expect(here()).toBe(CATALOGUE));
+  expect(screen.queryByRole("menu")).toBeNull();
+  act(() => window.history.back());
+  await waitFor(() => expect(here()).toBe(ORIGIN));
+});
+
+it("a confirmation cancelled before the building is archived cannot revive on Forward after it returns", async () => {
+  const view = render();
+  openMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Activate building" }));
+  const dialog = await screen.findByRole("dialog", { name: "Activate MAIN?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(here()).toBe(CATALOGUE));
+  state.status = "ARCHIVED";
+  view.rerender(<Row />);
+  state.status = "DRAFT";
+  view.rerender(<Row />);
+  act(() => window.history.forward());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await waitFor(() => expect(here()).toBe(CATALOGUE));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  act(() => window.history.back());
+  await waitFor(() => expect(here()).toBe(ORIGIN));
+  expect(state.writes).toHaveLength(0);
+});
