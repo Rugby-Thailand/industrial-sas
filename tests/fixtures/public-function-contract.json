@@ -27561,6 +27561,12 @@
             "type": "string"
           },
           "optional": false
+        },
+        "clockRefresh": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         }
       }
     },
