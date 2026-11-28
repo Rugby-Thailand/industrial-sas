@@ -437,6 +437,8 @@ describe("finished good creation", () => {
     expect(within(summary).getAllByRole("button")).toHaveLength(2);
     expect(sku).toHaveAccessibleDescription("Enter a SKU.");
     expect(unit).toHaveAccessibleDescription("Enter a counting unit.");
+    // The focused summary announces; inline messages only describe inputs.
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
     expect(sku).toHaveAttribute("aria-invalid", "true");
     expect(name).not.toHaveAttribute("aria-invalid");
     expect(name).toHaveValue("Packaging cartons");
@@ -447,6 +449,10 @@ describe("finished good creation", () => {
     expect(sku).not.toHaveAttribute("aria-invalid");
     expect(screen.queryByTestId("error-summary")).not.toBeInTheDocument();
     expect(unit).toHaveAccessibleDescription("Enter a counting unit.");
+    // One remaining error, no summary: it is announced again.
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a counting unit.",
+    );
   });
 
   it("retains entered values and allows retry after mutation rejection", async () => {

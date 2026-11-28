@@ -159,6 +159,7 @@ export function Missing() {
 }
 export function Field({
   id: fieldId,
+  announceError = true,
   label,
   value,
   onChange,
@@ -188,6 +189,8 @@ export function Field({
   placeholder?: string;
   /** Lets an error summary focus this input. */
   id?: string;
+  /** False while an error summary owns focus and announces the failure. */
+  announceError?: boolean;
 }) {
   const generated = useId();
   const id = fieldId ?? generated;
@@ -198,6 +201,7 @@ export function Field({
       required={required}
       hint={hint}
       error={error}
+      announceError={announceError}
     >
       {(field) => (
         <Input

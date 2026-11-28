@@ -528,6 +528,9 @@ function ProductForm({
   };
   const routedField =
     refusedField !== undefined && op.error ? refusedField : undefined;
+  // With two or more errors the focused summary announces the failure; the
+  // inline messages then only describe their inputs.
+  const summaryShown = missing.length > 1;
   function fieldError(field: ProductField) {
     if ((missing as readonly string[]).includes(field))
       return requiredMessages[field as RequiredField];
@@ -604,7 +607,7 @@ function ProductForm({
       )}
       <form noValidate onSubmit={submit} className="max-w-3xl space-y-4">
         <fieldset disabled={busy} className="min-w-0 space-y-3">
-          {missing.length > 1 ? (
+          {summaryShown ? (
             <ErrorSummary
               ref={summary}
               title={tr(
@@ -638,6 +641,7 @@ function ProductForm({
                         value={form.sku}
                         onChange={edit("sku", field.handleChange)}
                         error={fieldError("sku")}
+                        announceError={!summaryShown}
                         required
                         maxLength={64}
                       />
@@ -651,6 +655,7 @@ function ProductForm({
                         value={form.name}
                         onChange={edit("name", field.handleChange)}
                         error={fieldError("name")}
+                        announceError={!summaryShown}
                         required
                         maxLength={200}
                       />
@@ -664,6 +669,7 @@ function ProductForm({
                         value={form.unit}
                         onChange={edit("unit", field.handleChange)}
                         error={fieldError("unit")}
+                        announceError={!summaryShown}
                         required
                         maxLength={32}
                       />
