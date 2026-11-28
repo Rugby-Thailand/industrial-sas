@@ -37,6 +37,7 @@ import {
 } from "./DayDetailView";
 import {
   HrInlineError,
+  HrWriteReceipt,
   HrQueryState,
   PlanText,
   SectionTitle,
@@ -696,7 +697,7 @@ function CorrectionDecision({
         </Button>
       ) : null}
       {changed ? null : (
-        <WriteFeedback
+        <HrWriteReceipt
           state={write.state}
           onRetry={() =>
             void write.retry().then((result) => {

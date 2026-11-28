@@ -4418,7 +4418,7 @@
     {
       "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:draft",
       "policy": "presentation",
-      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. A locked created batch shows an inline PackingEligibleReapply section (available and locked edited units, a scoped batch-management link for locked units, export), and an accepted partial repack shows an inline receipt that waits for the saved revision, lists its labels only while that revision is current, and otherwise guides to an explicit review of the current batch. The physical review is a separately owned Dialog, and completion consumes the task. The inline IntakeStages list labels the current packing or label step and owns no actions or history.",
+      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. A locked created batch shows an inline PackingEligibleReapply section (available and locked edited units, a scoped batch-management link for locked units, export), and an accepted partial repack shows an inline receipt that waits for the saved revision, lists its labels only while that revision is current, and otherwise guides to an explicit review of the current batch. The physical review is a separately owned Dialog, and completion consumes the task. The inline IntakeStages list labels the current packing or label step and owns no actions or history. Its persisted pending save/commit command supplies the exact retry Button inside the shared WriteReceipt (UX-176), which presents saving, saved, refused, denied and uncertain outcomes only; the command, its request ID, persistence and completion stay in this form, and a saved receipt never replays on Back.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -4575,6 +4575,11 @@
         },
         {
           "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["src/features/finishedGoods/PalletScene#PalletScene"],
           "falsy": ["div"]
         },
@@ -4635,7 +4640,18 @@
           "truthy": ["src/features/finishedGoods/shared#Missing"],
           "falsy": []
         }
-      ]
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "%s: Packing save draft receipt: native Back during pending stays, a lost response keeps the exact retry, and a stale retry is refused (UX-176)"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "Packing save draft success shows the shared receipt and the next native Back restores the origin (UX-176)"
+        }
+      ],
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"]
     },
     {
       "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:review",
@@ -4689,20 +4705,6 @@
         {
           "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
           "name": "the accepted available-units save consumes its review entry before the next Back"
-        }
-      ]
-    },
-    {
-      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:saved",
-      "policy": "presentation",
-      "uses": ["branch"],
-      "expectation": "Server-save feedback is a terminal/inline receipt; Back must not replay a successful mutation.",
-      "tests": ["src/features/finishedGoods/PackingScreen.test.tsx"],
-      "render": [
-        {
-          "shape": "and",
-          "truthy": ["p[role=status]"],
-          "falsy": []
         }
       ]
     },
@@ -11042,7 +11044,7 @@
       "id": "src/features/hr/ReviewDetail.tsx#DecisionArea:action",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Selects the inline disposition or correction decision within the unchanged day detail. Dirty/pending commands retain this same form over locking, a newly pending correction or another reviewer decision, with live eligibility Notices and disabled fresh writes. A successful decision's own live update may then replace the form with the day's next state; its receipt is owned by DecisionArea:receipt, not by this form. Explicit discard releases only this form; its existing draft guard owns departure.",
+      "expectation": "Selects the inline disposition or correction decision within the unchanged day detail. Dirty/pending commands retain this same form over locking, a newly pending correction or another reviewer decision, with live eligibility Notices and disabled fresh writes. A successful decision's own live update may then replace the form with the day's next state; its receipt is owned by DecisionArea:receipt, not by this form. Explicit discard releases only this form; its existing draft guard owns departure. The decision outcome is presented by the shared HrWriteReceipt (UX-176) over the same useHrWrite owner; its success stays with DecisionArea:receipt.",
       "render": [
         {
           "shape": "conditional",
@@ -11085,7 +11087,7 @@
         {
           "shape": "conditional",
           "truthy": [],
-          "falsy": ["src/features/hr/HrShared#WriteFeedback"]
+          "falsy": ["src/features/hr/HrShared#HrWriteReceipt"]
         }
       ],
       "cases": [
@@ -11112,6 +11114,14 @@
         {
           "file": "src/features/hr/HrLiveDayDrafts.test.tsx",
           "name": "keeps the Return receipt above the missing clock-out disposition the day needs next"
+        },
+        {
+          "file": "src/features/hr/HrBackNavigation.test.tsx",
+          "name": "%s: native Back during a pending Certify keeps the detail, a lost response keeps the exact retry, and a stale retry is refused"
+        },
+        {
+          "file": "src/features/hr/HrBackNavigation.test.tsx",
+          "name": "a successful Certify keeps the caller's decision receipt and releases the next native Back"
         }
       ],
       "tests": [
@@ -11159,7 +11169,7 @@
       "id": "src/features/hr/ReviewDetail.tsx#CorrectionDecision:loaded",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "The loaded pending correction version pins its expectedVersion and request owner. A changed live version reveals inline reconciliation/discard controls while retaining the same comment/return reason; it does not open a predecessor and the existing dirty/pending guard protects departure.",
+      "expectation": "The loaded pending correction version pins its expectedVersion and request owner. A changed live version reveals inline reconciliation/discard controls while retaining the same comment/return reason; it does not open a predecessor and the existing dirty/pending guard protects departure. The decision outcome is presented by the shared HrWriteReceipt (UX-176) over the same useHrWrite owner; its success stays with DecisionArea:receipt.",
       "render": [
         {
           "shape": "conditional",
@@ -11177,7 +11187,7 @@
         {
           "shape": "conditional",
           "truthy": [],
-          "falsy": ["src/features/hr/HrShared#WriteFeedback"]
+          "falsy": ["src/features/hr/HrShared#HrWriteReceipt"]
         }
       ],
       "cases": [
@@ -11200,6 +11210,14 @@
         {
           "file": "src/features/hr/HrLiveDayDrafts.test.tsx",
           "name": "keeps the Certify receipt after the certified day replaces the decision form"
+        },
+        {
+          "file": "src/features/hr/HrBackNavigation.test.tsx",
+          "name": "%s: native Back during a pending Certify keeps the detail, a lost response keeps the exact retry, and a stale retry is refused"
+        },
+        {
+          "file": "src/features/hr/HrBackNavigation.test.tsx",
+          "name": "a successful Certify keeps the caller's decision receipt and releases the next native Back"
         }
       ],
       "tests": [

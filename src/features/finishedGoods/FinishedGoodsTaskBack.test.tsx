@@ -4,6 +4,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import {
@@ -484,6 +485,144 @@ it("the accepted available-units save consumes its review entry before the next 
     ),
   ).toBeVisible();
   expect(screen.queryByRole("link", { name: "P-C" })).not.toBeInTheDocument();
+  await back();
+  await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
+});
+const packingSaveCopy = {
+  en: {
+    total: "Batch total quantity",
+    perUnit: "Quantity per pallet",
+    save: "Save draft",
+    saving: "Saving…",
+    hint: "Retry the same request to recover the result safely. Do not start a new batch.",
+    retry: "Retry saved request",
+    stale:
+      "This record changed in another session. Reload the latest version before saving.",
+    saved: "Draft saved. No storage units have been created.",
+    keep: "Keep editing",
+  },
+  th: {
+    total: "จำนวนสินค้ารวมของชุดนี้",
+    perUnit: /^จำนวนต่อ/,
+    save: "บันทึกฉบับร่าง",
+    saving: "กำลังบันทึก…",
+    hint: "ลองคำขอเดิมเพื่อตรวจสอบผลอย่างปลอดภัย อย่าเริ่มชุดใหม่",
+    retry: "ลองคำขอเดิมอีกครั้ง",
+    stale:
+      "ข้อมูลนี้เปลี่ยนจากการใช้งานอื่นแล้ว กรุณาโหลดข้อมูลล่าสุดก่อนบันทึก",
+    saved: "บันทึกฉบับร่างแล้ว ยังไม่ได้สร้างหน่วยจัดเก็บ",
+    keep: "แก้ไขต่อ",
+  },
+};
+function packingDraft(locale: "en" | "th") {
+  const text = packingSaveCopy[locale];
+  window.history.pushState(
+    {},
+    "",
+    `/${locale}/finished-goods/products/product-a/packing?search=keep#units`,
+  );
+  renderWithIntl(
+    <NavigationGuardProvider>
+      <PackingScreen productId="product-a" />
+    </NavigationGuardProvider>,
+    { locale, workspace: false, preserveProviders: true },
+  );
+  fireEvent.change(screen.getByRole("spinbutton", { name: text.total }), {
+    target: { value: "100" },
+  });
+  fireEvent.change(screen.getByRole("spinbutton", { name: text.perUnit }), {
+    target: { value: "50" },
+  });
+  return text;
+}
+it.each(["en", "th"] as const)(
+  "%s: Packing save draft receipt: native Back during pending stays, a lost response keeps the exact retry, and a stale retry is refused (UX-176)",
+  async (locale) => {
+    let lose!: (error: Error) => void;
+    mocks.write
+      .mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          lose = reject;
+        }),
+      )
+      .mockResolvedValueOnce({
+        ok: true,
+        requestId: "request-a",
+        value: { written: false, error: { code: "STALE_REVISION" } },
+      });
+    const text = packingDraft(locale);
+    const page = url();
+    fireEvent.click(screen.getByRole("button", { name: text.save }));
+    await waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
+    const sending = screen
+      .getAllByText(text.saving)
+      .find((node) => node.closest("[role=status]"));
+    expect(sending).toBeVisible();
+    const blocked = vi.fn();
+    const unsubscribe = onNavigationBlocked(blocked);
+    try {
+      await back();
+      await waitFor(() => expect(blocked).toHaveBeenCalled());
+      expect(url()).toBe(page);
+    } finally {
+      unsubscribe();
+    }
+    await act(async () => lose(new Error("Lost response")));
+    // Settled, the blocked Back asks about the dirty draft; keep editing.
+    fireEvent.click(await screen.findByRole("button", { name: text.keep }));
+    const retry = await screen.findByRole("button", { name: text.retry });
+    const uncertain = retry.closest("[tabindex='-1']") as HTMLElement;
+    expect(uncertain).toHaveTextContent(text.hint);
+    expect(
+      JSON.parse(
+        localStorage.getItem(
+          "fg-batch-packing:audit-user:warehouse-a:new:product-a",
+        )!,
+      ).pending,
+    ).toBeDefined();
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(mocks.write).toHaveBeenCalledTimes(2));
+    expect(mocks.write.mock.calls[1]?.[0]).toEqual(
+      mocks.write.mock.calls[0]?.[0],
+    );
+    await waitFor(() =>
+      expect(within(uncertain).getByRole("alert")).toHaveTextContent(
+        text.stale,
+      ),
+    );
+    // A definite refusal releases the command and its retry; focus stays here.
+    expect(
+      screen.queryByRole("button", { name: text.retry }),
+    ).not.toBeInTheDocument();
+    expect(uncertain).toHaveFocus();
+    expect(
+      JSON.parse(
+        localStorage.getItem(
+          "fg-batch-packing:audit-user:warehouse-a:new:product-a",
+        )!,
+      ).pending,
+    ).toBeUndefined();
+    expect(url()).toBe(page);
+  },
+);
+it("Packing save draft success shows the shared receipt and the next native Back restores the origin (UX-176)", async () => {
+  mocks.write.mockResolvedValueOnce({
+    ok: true,
+    requestId: "request-a",
+    value: {
+      written: true,
+      documentId: "batch-a",
+      batchId: "batch-a",
+      revision: 1,
+      replayed: false,
+      palletIds: [],
+    },
+  });
+  const text = packingDraft("en");
+  fireEvent.click(screen.getByRole("button", { name: text.save }));
+  await waitFor(() => expect(url()).toBe("/en/finished-goods/batches/batch-a"));
+  expect(screen.getByText(text.saved).closest("[role=status]")).toBeVisible();
   await back();
   await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
 });

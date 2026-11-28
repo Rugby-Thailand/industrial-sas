@@ -12,6 +12,10 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
+import {
+  WriteReceipt,
+  type WriteReceiptView,
+} from "@/components/ui/WriteReceipt";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { Panel } from "@/components/ui/Panel";
@@ -1231,6 +1235,32 @@ function PackingForm({
       },
     );
   }
+  // The shared receipt (UX-176) only presents this form's own outcome. The
+  // persisted `draft.pending` command, its exact retry and completion stay here.
+  const retryPending = draft.pending;
+  const saveReceipt: WriteReceiptView | null = retryPending
+    ? op.busy
+      ? { kind: "pending", title: t("copy.saving") }
+      : {
+          kind: op.errorCode === "ACCESS_DENIED" ? "denied" : "uncertain",
+          title: op.error || t("copy.checking-the-previous-save"),
+          body: t(
+            "copy.retry-the-same-request-to-recover-the-result-safely-do-not-start-a-new-b",
+          ),
+          action: (
+            <Button onClick={() => void send(retryPending.kind)}>
+              {t("copy.retry-saved-request")}
+            </Button>
+          ),
+        }
+    : op.error && !localError
+      ? { kind: "refused", title: op.error }
+      : saved
+        ? {
+            kind: "saved",
+            title: t("copy.draft-saved-no-storage-units-have-been-created"),
+          }
+        : null;
   if (!canManage)
     return (
       <>
@@ -1440,7 +1470,8 @@ function PackingForm({
       />
       <IntakeStages stage="packing" simplePacking={draft.simplePacking} />
       <div className="space-y-5">
-        {!review && <ErrorNotice message={localError || op.error} />}
+        {!review && <ErrorNotice message={localError} />}
+        {!review && <WriteReceipt view={saveReceipt} />}
         {product.status !== "ACTIVE" && (
           <Notice
             tone="warning"
@@ -1504,11 +1535,6 @@ function PackingForm({
             title={t("copy.local-recovery-could-not-be-saved")}
           />
         )}
-        {saved && (
-          <p role="status" className="text-success">
-            {t("copy.draft-saved-no-storage-units-have-been-created")}
-          </p>
-        )}
         {draft.repackPending && !reapply && (
           <Notice
             tone="warning"
@@ -1543,23 +1569,6 @@ function PackingForm({
               ? {}
               : { summary: unsavedSummary(localSnapshot) })}
             onReview={() => setReapply(true)}
-          />
-        )}
-        {draft.pending && !review && (
-          <Notice
-            tone="warning"
-            title={t("copy.checking-the-previous-save")}
-            body={t(
-              "copy.retry-the-same-request-to-recover-the-result-safely-do-not-start-a-new-b",
-            )}
-            action={
-              <Button
-                disabled={op.busy}
-                onClick={() => void send(draft.pending!.kind)}
-              >
-                {t("copy.retry-saved-request")}
-              </Button>
-            }
           />
         )}
         <fieldset disabled={!editable} className="min-w-0 space-y-5">
