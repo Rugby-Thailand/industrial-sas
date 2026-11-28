@@ -48,6 +48,9 @@ describe("Navigation messages", () => {
   it("names the People module without 'HR' in Thai navigation", () => {
     expect(th.Navigation.sectionHr).toBe("บุคลากร");
     expect(en.Navigation.sectionHr).toBe("People");
+    expect(th.Navigation.hrSettings).toBe("ตั้งค่าบุคลากร");
+    expect(th.Hr.settings.title).toBe(th.Navigation.hrSettings);
+    expect(th.Hr.settings.access).toBe(th.Navigation.settingsAccess);
     expect(
       Object.entries(th.Navigation).filter(([, value]) => /\bHR\b/.test(value)),
     ).toEqual([]);
