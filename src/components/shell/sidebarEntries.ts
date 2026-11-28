@@ -75,8 +75,7 @@ const SIDEBAR_SUBMENUS: readonly {
     labelKey: "hrManage",
     Icon: UsersRound,
     hrefs: [
-      ROUTES.hrReview,
-      ROUTES.hrLeaveReview,
+      ROUTES.hrApprovals,
       ROUTES.hrEmployees,
       ROUTES.hrPeriods,
       ROUTES.hrAnnouncementsManage,
@@ -90,6 +89,32 @@ const SIDEBAR_SUBMENUS: readonly {
 export const SIDEBAR_GROUPED_HREFS: readonly string[] = Object.freeze(
   SIDEBAR_SUBMENUS.flatMap((group) => group.hrefs),
 );
+
+/**
+ * Destinations the sidebar folds into another row (UX-028): the separate
+ * review queues are reached through Approvals, which is shown (and
+ * highlighted) instead. They stay destinations for links, search, Home and
+ * their own pages.
+ */
+export const SIDEBAR_FOLDED: Readonly<Record<string, string>> = Object.freeze({
+  [ROUTES.hrReview]: ROUTES.hrApprovals,
+  [ROUTES.hrLeaveReview]: ROUTES.hrApprovals,
+});
+
+/**
+ * The row to highlight for an active destination: a folded destination
+ * highlights its row only when that row is permitted (present).
+ */
+export function sidebarActiveHref(
+  href: string | undefined,
+  items: readonly NavigationItem[],
+): string | undefined {
+  if (href === undefined) return undefined;
+  const folded = SIDEBAR_FOLDED[href];
+  return folded !== undefined && items.some((item) => item.href === folded)
+    ? folded
+    : href;
+}
 
 export type SidebarEntry =
   | {
@@ -111,9 +136,15 @@ export type SidebarEntry =
  * members, in the submenu's own order; a group with none never appears.
  */
 export function groupSidebarItems(
-  items: readonly NavigationItem[],
+  all: readonly NavigationItem[],
 ): readonly SidebarEntry[] {
   const emitted = new Set<string>();
+  // A folded destination is shown through its row whenever that row is
+  // permitted; it stays visible on its own only if the row is not.
+  const items = all.filter((item) => {
+    const folded = SIDEBAR_FOLDED[item.href];
+    return folded === undefined || !all.some((other) => other.href === folded);
+  });
   return items.flatMap((item): SidebarEntry[] => {
     const group = SIDEBAR_SUBMENUS.find((entry) =>
       entry.hrefs.includes(item.href),

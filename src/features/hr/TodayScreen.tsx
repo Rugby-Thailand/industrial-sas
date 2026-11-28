@@ -84,20 +84,34 @@ function ReviewerStrip() {
       : null;
   if (summary === null) return null;
   const atLeast = summary.complete ? "" : "+";
+  // Each count opens the Approvals inbox filtered to that kind of work.
+  // An older server reports only the leave total.
+  const leavePending =
+    typeof summary.leavePending === "number"
+      ? summary.leavePending
+      : summary.leave;
+  const cancellations =
+    typeof summary.cancellations === "number" ? summary.cancellations : 0;
   const items = [
     {
       key: "leave",
-      count: summary.leave,
-      href: ROUTES.hrLeaveReview,
-      label: t("reviewLeaveWaiting", {
-        count: summary.leave,
+      count: leavePending,
+      href: `${ROUTES.hrApprovals}?type=LEAVE`,
+      label: t("reviewLeaveWaiting", { count: leavePending, more: atLeast }),
+    },
+    {
+      key: "cancellations",
+      count: cancellations,
+      href: `${ROUTES.hrApprovals}?type=CANCELLATION`,
+      label: t("reviewCancellationsWaiting", {
+        count: cancellations,
         more: atLeast,
       }),
     },
     {
       key: "corrections",
       count: summary.corrections,
-      href: ROUTES.hrReview,
+      href: `${ROUTES.hrApprovals}?type=CORRECTION`,
       label: t("reviewCorrectionsWaiting", {
         count: summary.corrections,
         more: atLeast,
@@ -125,6 +139,12 @@ function ReviewerStrip() {
           </Button>
         ))
       )}
+      <Link
+        href={ROUTES.hrApprovals}
+        className="ml-auto min-h-touch content-center text-sm text-link underline-offset-4 hover:underline"
+      >
+        {t("reviewAll")}
+      </Link>
     </nav>
   );
 }

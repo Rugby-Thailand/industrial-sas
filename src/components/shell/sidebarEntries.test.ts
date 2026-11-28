@@ -11,6 +11,8 @@ import {
 import {
   groupSidebarItems,
   navigationLabelKey,
+  sidebarActiveHref,
+  SIDEBAR_FOLDED,
   SIDEBAR_GROUPED_HREFS,
 } from "./sidebarEntries";
 
@@ -25,7 +27,7 @@ describe("sidebar entries", () => {
     const entries = groupSidebarItems([
       item(ROUTES.storageLayouts),
       item(ROUTES.hrHolidays),
-      item(ROUTES.hrReview),
+      item(ROUTES.hrApprovals),
       item(ROUTES.hrTime),
       item(ROUTES.aiUsage),
     ]);
@@ -75,8 +77,7 @@ describe("sidebar entries", () => {
     expect(
       manage?.kind === "submenu" ? manage.items.map((row) => row.href) : [],
     ).toEqual([
-      ROUTES.hrReview,
-      ROUTES.hrLeaveReview,
+      ROUTES.hrApprovals,
       ROUTES.hrEmployees,
       ROUTES.hrPeriods,
       ROUTES.hrAnnouncementsManage,
@@ -86,14 +87,19 @@ describe("sidebar entries", () => {
     expect(mine?.kind === "submenu" ? mine.items.length : 0).toBe(9);
   });
 
-  it("puts every People menu destination in exactly one group", () => {
+  it("puts every People menu destination in exactly one group, or folds it into Approvals", () => {
     const menu = DESKTOP_NAVIGATION.flatMap((section) => section.items)
       .map((entry) => entry.href)
       .filter((href) => href.startsWith("/hr"));
     for (const href of menu)
       expect(
-        SIDEBAR_GROUPED_HREFS.filter((grouped) => grouped === href),
-      ).toHaveLength(1);
+        SIDEBAR_GROUPED_HREFS.filter((grouped) => grouped === href).length +
+          (SIDEBAR_FOLDED[href] === undefined ? 0 : 1),
+      ).toBe(1);
+    expect(SIDEBAR_FOLDED).toEqual({
+      [ROUTES.hrReview]: ROUTES.hrApprovals,
+      [ROUTES.hrLeaveReview]: ROUTES.hrApprovals,
+    });
     expect(new Set(SIDEBAR_GROUPED_HREFS).size).toBe(
       SIDEBAR_GROUPED_HREFS.length,
     );
@@ -128,5 +134,24 @@ describe("sidebar entries", () => {
     expect(groupSidebarItems([item("/not-a-route")])).toEqual([
       { kind: "link", item: item("/not-a-route"), Icon: Boxes },
     ]);
+  });
+
+  it("shows the review queues through Approvals, and on their own only without it", () => {
+    const folded = groupSidebarItems([
+      item(ROUTES.hrApprovals),
+      item(ROUTES.hrReview),
+      item(ROUTES.hrLeaveReview),
+    ]);
+    expect(
+      folded.flatMap((entry) =>
+        entry.kind === "submenu" ? entry.items.map((row) => row.href) : [],
+      ),
+    ).toEqual([ROUTES.hrApprovals]);
+    const items = [item(ROUTES.hrApprovals), item(ROUTES.hrReview)];
+    expect(sidebarActiveHref(ROUTES.hrReview, items)).toBe(ROUTES.hrApprovals);
+    expect(sidebarActiveHref(ROUTES.hrReview, [item(ROUTES.hrReview)])).toBe(
+      ROUTES.hrReview,
+    );
+    expect(sidebarActiveHref(undefined, items)).toBeUndefined();
   });
 });

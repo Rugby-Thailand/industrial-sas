@@ -129,6 +129,10 @@
     {
       "id": "src/app/[locale]/(desktop)/master-data/customers/page.tsx#CustomersPage",
       "reason": "Direct customer list entry is a hub; actual-origin and foreground Back remain available."
+    },
+    {
+      "id": "src/features/hr/ApprovalsScreen.tsx#HrApprovalsScreen",
+      "reason": "The unified Approvals inbox is a direct People hub like Review: real origin Back only, no synthetic parent; its records open on their existing detail routes."
     }
   ],
   "infrastructure": [
@@ -1651,6 +1655,20 @@
         {
           "file": "src/features/hr/HrBack.test.tsx",
           "name": "direct child %s uses its exact module parent"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/hr/approvals/page.tsx",
+      "policy": "hub",
+      "conditionalParent": "src/features/hr/HrShared#useHrBack",
+      "targets": ["src/features/hr/ApprovalsScreen#HrApprovalsScreen"],
+      "expectation": "The unified Approvals inbox is a direct module hub: no synthetic parent on direct entry, while the actual origin and foreground Back remain available. Its type, site, search and range live in the URL with the list position in history metadata, so opening a request on its existing detail route (leave review record or the Review day) and native Back restore the same filtered list with its locale, query and hash; Forward returns to the record.",
+      "tests": ["src/features/hr/ApprovalsScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/ApprovalsScreen.test.tsx",
+          "name": "Approvals type filter -> record -> native Back restores the %s filtered list"
         }
       ]
     }

@@ -92,9 +92,11 @@ async function preferenceOf(
 
 async function availableKeys(
   ctx: TenantFunctionContext,
+  catalog?: number,
 ): Promise<QuickMenuKey[]> {
   return availableQuickMenuKeys(
     await grantedPermissionsAmong(ctx, QUICK_MENU_PERMISSION_CODES),
+    catalog,
   );
 }
 
@@ -189,14 +191,22 @@ async function verifiedReceipt(
 }
 
 export const current = queryWithOrg({
-  args: scopedReadArgs,
+  args: {
+    ...scopedReadArgs,
+    /** The client's catalog (QUICK_MENU_CATALOG_VERSION); absent means 1. */
+    catalog: v.optional(v.number()),
+  },
   returns: v.any(),
   anyPermissionCodes: HOME_ELIGIBILITY_PERMISSIONS,
   preconditions: scopedReadPreconditions,
   target: { table: TABLE },
-  handler: async (ctx): Promise<QuickMenuCurrent> => {
+  handler: async (ctx, args): Promise<QuickMenuCurrent> => {
+    const catalog =
+      typeof args.catalog === "number" && Number.isSafeInteger(args.catalog)
+        ? args.catalog
+        : 1;
     const [available, stored] = await Promise.all([
-      availableKeys(ctx),
+      availableKeys(ctx, catalog),
       preferenceOf(ctx),
     ]);
     const allowed = new Set(available);

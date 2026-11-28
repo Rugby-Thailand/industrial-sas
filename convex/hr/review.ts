@@ -23,6 +23,7 @@ import {
   type Disposition,
 } from "../model/hr/attendance";
 import {
+  addDays,
   compareDates,
   datesInRange,
   inclusiveDayCount,
@@ -32,6 +33,7 @@ import { normalizeReason } from "../model/hr/employee";
 import { buildPeriodRows } from "../model/hr/period";
 import { isEmployedOn, startBelongsToDate } from "../model/hr/schedule";
 import { buildDayDetail, correctionView } from "./dayDetail";
+import { leaveQueueScan, type LeaveQueueStatus } from "./leave";
 import {
   deliverNotification,
   resolveReviewNotifications,
@@ -260,6 +262,177 @@ export const REVIEW_PAGE_CHUNK = 20;
  * evaluated only for the employees read by this request (point reads per
  * employee day), never for a whole site.
  */
+export type ReviewQueueArgs = {
+  readonly pageSize?: number | undefined;
+  readonly cursor?: string | undefined;
+  readonly scanCursor?: string | undefined;
+  readonly from: string;
+  readonly to: string;
+  readonly warehouseId?: string | undefined;
+  readonly tab?: "OPEN" | "CERTIFIED" | undefined;
+  readonly search?: string | undefined;
+};
+/** Open days narrowed to pending corrections, or to the other issues. */
+export type ReviewIssueFilter = "CORRECTION" | "OPEN_DAY";
+
+/**
+ * One page of the employee-grouped review queue, optionally narrowed by
+ * issue; shared by Review and Approvals.
+ */
+export async function reviewQueueScan(
+  ctx: TenantFunctionContext,
+  args: ReviewQueueArgs,
+  issue?: ReviewIssueFilter,
+) {
+  const input = hrListInput(args);
+  if (!input.ok) return input;
+  const clock = orgClock(ctx);
+  if (clock === null)
+    return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+  if (!isIsoDate(args.from) || !isIsoDate(args.to))
+    return { ok: false as const, code: "RANGE_INVALID" };
+  const count = inclusiveDayCount(args.from, args.to);
+  if (count < 1) return { ok: false as const, code: "RANGE_INVALID" };
+  if (count > MAX_QUEUE_DAYS)
+    return { ok: false as const, code: "RANGE_TOO_LARGE" };
+  const to = compareDates(args.to, clock.today) > 0 ? clock.today : args.to;
+  const tab = args.tab ?? "OPEN";
+  const scope = await reviewScope(ctx);
+  // Exact site authorization, so a site beyond the preloaded scope bound
+  // stays reviewable and a revoked one does not.
+  const grants = new Map<string, Promise<boolean>>();
+  const byCode = (site: Doc<"warehouses">) => ({
+    index: "by_orgId_warehouseId_code",
+    equality: [{ field: "warehouseId", value: site._id }],
+  });
+  let lanes: HrLaneSource;
+  let order: SiteOrder | "site" | "reports" = "site";
+  if (args.warehouseId !== undefined) {
+    const site = await siteOf(ctx, scope.sites, args.warehouseId);
+    if (site === null) return { ok: false as const, code: "SITE_UNAVAILABLE" };
+  }
+  if (scope.admin && args.warehouseId !== undefined) {
+    lanes = staticLanes([
+      {
+        key: args.warehouseId,
+        index: "by_orgId_warehouseId_code",
+        equality: [{ field: "warehouseId", value: args.warehouseId }],
+      },
+    ]);
+  } else if (scope.admin) {
+    const all = await authorizedSiteLanes(ctx, scope.sites, {
+      activeOnly: true,
+      lane: byCode,
+    });
+    lanes = all.source;
+    order = all.order;
+  } else {
+    order = "reports";
+    lanes = staticLanes([
+      {
+        key: "reports",
+        index: "by_orgId_supervisorUserId",
+        equality: [{ field: "supervisorUserId", value: scope.actorUserId }],
+      },
+    ]);
+  }
+  const empty = compareDates(args.from, to) > 0;
+  const dates = empty ? [] : datesInRange(args.from, to);
+
+  const sites = new Map<
+    string,
+    Promise<{ code: string; holidays: ReadonlyMap<string, string> }>
+  >();
+  const siteInfo = (warehouseId: string) => {
+    let entry = sites.get(warehouseId);
+    if (entry === undefined) {
+      entry = (async () => {
+        const site = await ctx.tenantDb.get<Doc<"warehouses">>(
+          "warehouses",
+          warehouseId,
+        );
+        // One date-range read for the site's holidays in the window.
+        const holidays: ReadonlyMap<string, string> =
+          dates.length === 0
+            ? new Map()
+            : await holidaysInRange(ctx, warehouseId, args.from, to);
+        return { code: site?.code ?? "", holidays };
+      })();
+      sites.set(warehouseId, entry);
+    }
+    return entry;
+  };
+  const evaluated = new Map<string, Promise<QueueDay[]>>();
+  const daysOf = (employee: Employee) => {
+    let entry = evaluated.get(employee._id);
+    if (entry === undefined) {
+      entry = evaluateEmployee(ctx, employee, {
+        from: args.from,
+        to,
+        dates,
+        tab,
+        clock,
+        site: siteInfo(employee.warehouseId),
+      }).then((days) =>
+        issue === undefined
+          ? days
+          : days.filter(
+              (day) =>
+                (day.issue === "PENDING_CORRECTION") ===
+                (issue === "CORRECTION"),
+            ),
+      );
+      evaluated.set(employee._id, entry);
+    }
+    return entry;
+  };
+
+  let identitiesComplete = true;
+  const page = await hrScanPage(ctx, {
+    surface: "review-queue",
+    criteria: {
+      from: args.from,
+      to,
+      site: args.warehouseId ?? null,
+      tab,
+      search: input.search,
+      order,
+      ...(issue === undefined ? {} : { issue }),
+    },
+    pageSize: input.pageSize,
+    cursor: args.cursor,
+    scanCursor: args.scanCursor,
+    table: "hrEmployees",
+    lanes: empty ? [] : lanes,
+    chunk: REVIEW_PAGE_CHUNK,
+    // Each candidate costs its range's day reads: never more per request.
+    peekLanes: 0,
+    // Authorization, site and search before any day is read.
+    match: async (employee: Employee) => {
+      if (
+        (args.warehouseId !== undefined &&
+          employee.warehouseId !== args.warehouseId) ||
+        !containsSearch(input.search, employee.code, employee.displayName) ||
+        !employedInRange(employee, args.from, to)
+      )
+        return false;
+      const blocker = await reviewAccess(ctx, scope, employee, grants);
+      if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
+      return blocker === null && (await daysOf(employee)).length > 0;
+    },
+    hydrate: async (employee) => ({
+      employeeId: employee._id,
+      employeeCode: employee.code,
+      employeeName: employee.displayName,
+      siteCode: (await siteInfo(employee.warehouseId)).code,
+      items: await daysOf(employee),
+    }),
+  });
+  if (!identitiesComplete)
+    return { ok: false as const, code: "LIMIT_EXCEEDED" };
+  return { ok: true as const, today: clock.today, tab, ...page };
+}
+
 export const queuePage = queryWithOrg({
   args: {
     clockRefresh: v.optional(v.number()),
@@ -274,147 +447,7 @@ export const queuePage = queryWithOrg({
   returns: v.any(),
   permissionCode: REVIEW,
   target: { table: "hrAttendanceDays" },
-  handler: async (ctx, args) => {
-    const input = hrListInput(args);
-    if (!input.ok) return input;
-    const clock = orgClock(ctx);
-    if (clock === null)
-      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
-    if (!isIsoDate(args.from) || !isIsoDate(args.to))
-      return { ok: false as const, code: "RANGE_INVALID" };
-    const count = inclusiveDayCount(args.from, args.to);
-    if (count < 1) return { ok: false as const, code: "RANGE_INVALID" };
-    if (count > MAX_QUEUE_DAYS)
-      return { ok: false as const, code: "RANGE_TOO_LARGE" };
-    const to = compareDates(args.to, clock.today) > 0 ? clock.today : args.to;
-    const tab = args.tab ?? "OPEN";
-    const scope = await reviewScope(ctx);
-    // Exact site authorization, so a site beyond the preloaded scope bound
-    // stays reviewable and a revoked one does not.
-    const grants = new Map<string, Promise<boolean>>();
-    const byCode = (site: Doc<"warehouses">) => ({
-      index: "by_orgId_warehouseId_code",
-      equality: [{ field: "warehouseId", value: site._id }],
-    });
-    let lanes: HrLaneSource;
-    let order: SiteOrder | "site" | "reports" = "site";
-    if (args.warehouseId !== undefined) {
-      const site = await siteOf(ctx, scope.sites, args.warehouseId);
-      if (site === null)
-        return { ok: false as const, code: "SITE_UNAVAILABLE" };
-    }
-    if (scope.admin && args.warehouseId !== undefined) {
-      lanes = staticLanes([
-        {
-          key: args.warehouseId,
-          index: "by_orgId_warehouseId_code",
-          equality: [{ field: "warehouseId", value: args.warehouseId }],
-        },
-      ]);
-    } else if (scope.admin) {
-      const all = await authorizedSiteLanes(ctx, scope.sites, {
-        activeOnly: true,
-        lane: byCode,
-      });
-      lanes = all.source;
-      order = all.order;
-    } else {
-      order = "reports";
-      lanes = staticLanes([
-        {
-          key: "reports",
-          index: "by_orgId_supervisorUserId",
-          equality: [{ field: "supervisorUserId", value: scope.actorUserId }],
-        },
-      ]);
-    }
-    const empty = compareDates(args.from, to) > 0;
-    const dates = empty ? [] : datesInRange(args.from, to);
-
-    const sites = new Map<
-      string,
-      Promise<{ code: string; holidays: ReadonlyMap<string, string> }>
-    >();
-    const siteInfo = (warehouseId: string) => {
-      let entry = sites.get(warehouseId);
-      if (entry === undefined) {
-        entry = (async () => {
-          const site = await ctx.tenantDb.get<Doc<"warehouses">>(
-            "warehouses",
-            warehouseId,
-          );
-          // One date-range read for the site's holidays in the window.
-          const holidays: ReadonlyMap<string, string> =
-            dates.length === 0
-              ? new Map()
-              : await holidaysInRange(ctx, warehouseId, args.from, to);
-          return { code: site?.code ?? "", holidays };
-        })();
-        sites.set(warehouseId, entry);
-      }
-      return entry;
-    };
-    const evaluated = new Map<string, Promise<QueueDay[]>>();
-    const daysOf = (employee: Employee) => {
-      let entry = evaluated.get(employee._id);
-      if (entry === undefined) {
-        entry = evaluateEmployee(ctx, employee, {
-          from: args.from,
-          to,
-          dates,
-          tab,
-          clock,
-          site: siteInfo(employee.warehouseId),
-        });
-        evaluated.set(employee._id, entry);
-      }
-      return entry;
-    };
-
-    let identitiesComplete = true;
-    const page = await hrScanPage(ctx, {
-      surface: "review-queue",
-      criteria: {
-        from: args.from,
-        to,
-        site: args.warehouseId ?? null,
-        tab,
-        search: input.search,
-        order,
-      },
-      pageSize: input.pageSize,
-      cursor: args.cursor,
-      scanCursor: args.scanCursor,
-      table: "hrEmployees",
-      lanes: empty ? [] : lanes,
-      chunk: REVIEW_PAGE_CHUNK,
-      // Each candidate costs its range's day reads: never more per request.
-      peekLanes: 0,
-      // Authorization, site and search before any day is read.
-      match: async (employee: Employee) => {
-        if (
-          (args.warehouseId !== undefined &&
-            employee.warehouseId !== args.warehouseId) ||
-          !containsSearch(input.search, employee.code, employee.displayName) ||
-          !employedInRange(employee, args.from, to)
-        )
-          return false;
-        const blocker = await reviewAccess(ctx, scope, employee, grants);
-        if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
-        return blocker === null && (await daysOf(employee)).length > 0;
-      },
-      hydrate: async (employee) => ({
-        employeeId: employee._id,
-        employeeCode: employee.code,
-        employeeName: employee.displayName,
-        siteCode: (await siteInfo(employee.warehouseId)).code,
-        items: await daysOf(employee),
-      }),
-    });
-    if (!identitiesComplete)
-      return { ok: false as const, code: "LIMIT_EXCEEDED" };
-    return { ok: true as const, today: clock.today, tab, ...page };
-  },
+  handler: async (ctx, args) => await reviewQueueScan(ctx, args),
 });
 
 type QueueDay = {
@@ -1274,9 +1307,8 @@ export const summary = queryWithOrg({
       }
       return total;
     };
-    let leave = 0;
-    for (const status of ["PENDING", "CANCELLATION_REQUESTED"] as const)
-      leave += await count(
+    const leaveOf = async (status: "PENDING" | "CANCELLATION_REQUESTED") =>
+      await count(
         await ctx.tenantDb
           .byIndex<Doc<"hrLeaveRequests">>(
             "hrLeaveRequests",
@@ -1285,6 +1317,9 @@ export const summary = queryWithOrg({
           )
           .take(SUMMARY_SCAN + 1),
       );
+    const leavePending = await leaveOf("PENDING");
+    const cancellations = await leaveOf("CANCELLATION_REQUESTED");
+    const leave = leavePending + cancellations;
     const corrections = await count(
       await ctx.tenantDb
         .byIndex<Doc<"hrCorrectionRequests">>(
@@ -1294,7 +1329,14 @@ export const summary = queryWithOrg({
         )
         .take(SUMMARY_SCAN + 1),
     );
-    return { ok: true as const, leave, corrections, complete };
+    return {
+      ok: true as const,
+      leave,
+      leavePending,
+      cancellations,
+      corrections,
+      complete,
+    };
   },
 });
 
@@ -1453,6 +1495,193 @@ export const teamToday = queryWithOrg({
       today,
       timezone: clock.timezone,
       rows,
+    };
+  },
+});
+
+/** Approvals types: leave, cancellation, time correction, other open day. */
+export type ApprovalType = "LEAVE" | "CANCELLATION" | "CORRECTION" | "OPEN_DAY";
+const APPROVAL_TYPES: readonly ApprovalType[] = [
+  "LEAVE",
+  "CANCELLATION",
+  "CORRECTION",
+  "OPEN_DAY",
+];
+/** Days the Approvals day list covers when no range is given. */
+export const APPROVALS_DEFAULT_DAYS = 14;
+type ApprovalSource = "leave" | "days";
+type ApprovalCursor = { readonly s: ApprovalSource; readonly c: string };
+
+const sourcesFor = (type: ApprovalType | undefined): ApprovalSource[] =>
+  type === undefined
+    ? ["leave", "days"]
+    : type === "LEAVE" || type === "CANCELLATION"
+      ? ["leave"]
+      : ["days"];
+
+function readApprovalCursor(
+  value: string | undefined,
+  sources: readonly ApprovalSource[],
+): ApprovalCursor | null | "invalid" {
+  if (value === undefined || value === "") return null;
+  try {
+    const parsed = JSON.parse(value) as Partial<ApprovalCursor>;
+    if (
+      (parsed.s !== "leave" && parsed.s !== "days") ||
+      !sources.includes(parsed.s) ||
+      typeof parsed.c !== "string"
+    )
+      return "invalid";
+    return { s: parsed.s, c: parsed.c };
+  } catch {
+    return "invalid";
+  }
+}
+const approvalCursor = (s: ApprovalSource, c: string) =>
+  JSON.stringify({ s, c } satisfies ApprovalCursor);
+
+/**
+ * The unified Approvals inbox (UX-028): leave and cancellation requests
+ * (soonest leave first), then open days of the date range (pending time
+ * corrections and other open issues), as one paged list with shared site
+ * and employee-search filters and an optional type. Each source is the
+ * exact existing queue (same authorization, cursor binding and bounds);
+ * a page never mixes sources, and the cursor names the source it
+ * continues, so an exhausted source hands over to the next one. Opening a
+ * row uses the existing detail routes.
+ */
+export const approvalsPage = queryWithOrg({
+  args: {
+    clockRefresh: v.optional(v.number()),
+    ...hrPageArgs,
+    type: v.optional(v.string()),
+    warehouseId: v.optional(v.string()),
+    search: v.optional(v.string()),
+    from: v.optional(v.string()),
+    to: v.optional(v.string()),
+  },
+  returns: v.any(),
+  permissionCode: REVIEW,
+  target: { table: "hrLeaveRequests" },
+  handler: async (ctx, args) => {
+    if (
+      args.type !== undefined &&
+      !APPROVAL_TYPES.includes(args.type as ApprovalType)
+    )
+      return { ok: false as const, code: "APPROVAL_TYPE_INVALID" };
+    const type = args.type as ApprovalType | undefined;
+    const clock = orgClock(ctx);
+    if (clock === null)
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const sources = sourcesFor(type);
+    const cursor = readApprovalCursor(args.cursor, sources);
+    const scan = readApprovalCursor(args.scanCursor, sources);
+    const reset = {
+      ok: true as const,
+      status: "reset" as const,
+      page: [],
+      isDone: false,
+      continueCursor: "",
+      scanned: 0,
+      today: clock.today,
+    };
+    if (cursor === "invalid" || scan === "invalid") return reset;
+    // A resumed scan may already have moved on to the next source.
+    const position = scan ?? cursor ?? { s: sources[0]!, c: "" };
+    const from =
+      args.from ?? addDays(clock.today, -(APPROVALS_DEFAULT_DAYS - 1));
+    const to = args.to ?? clock.today;
+    const next = sources[sources.indexOf(position.s) + 1];
+    const common = {
+      pageSize: args.pageSize,
+      ...(scan === null
+        ? position.c === ""
+          ? {}
+          : { cursor: position.c }
+        : {
+            ...(cursor !== null && cursor.s === scan.s && cursor.c !== ""
+              ? { cursor: cursor.c }
+              : {}),
+            ...(scan.c === "" ? {} : { scanCursor: scan.c }),
+          }),
+      warehouseId: args.warehouseId,
+      search: args.search,
+    };
+    const answer =
+      position.s === "leave"
+        ? await leaveQueueScan(
+            ctx,
+            common,
+            type === "LEAVE"
+              ? (["PENDING"] satisfies LeaveQueueStatus[])
+              : type === "CANCELLATION"
+                ? (["CANCELLATION_REQUESTED"] satisfies LeaveQueueStatus[])
+                : undefined,
+          )
+        : await reviewQueueScan(
+            ctx,
+            { ...common, from, to, tab: "OPEN" },
+            type === "CORRECTION" || type === "OPEN_DAY" ? type : undefined,
+          );
+    if (!answer.ok) return answer;
+    const page = answer as unknown as {
+      readonly status: "ready" | "scanning" | "reset";
+      readonly page: readonly Record<string, unknown>[];
+      readonly isDone: boolean;
+      readonly continueCursor: string;
+      readonly scanCursor?: string;
+      readonly scanned: number;
+    };
+    const rows = page.page.map((row) =>
+      position.s === "leave"
+        ? {
+            kind:
+              row.status === "CANCELLATION_REQUESTED"
+                ? ("CANCELLATION" as const)
+                : ("LEAVE" as const),
+            ...row,
+          }
+        : { kind: "DAYS" as const, ...row },
+    );
+    if (page.status === "reset") return { ...reset };
+    if (page.status === "scanning")
+      return {
+        ok: true as const,
+        status: "scanning" as const,
+        page: [],
+        isDone: false,
+        continueCursor: args.cursor ?? "",
+        scanCursor: approvalCursor(position.s, page.scanCursor ?? ""),
+        scanned: page.scanned,
+        today: clock.today,
+      };
+    // This source is finished: an empty page hands straight over to the
+    // next one, a page with rows ends here and the next page starts there.
+    if (page.isDone && next !== undefined && rows.length === 0)
+      return {
+        ok: true as const,
+        status: "scanning" as const,
+        page: [],
+        isDone: false,
+        continueCursor: args.cursor ?? "",
+        scanCursor: approvalCursor(next, ""),
+        scanned: page.scanned,
+        today: clock.today,
+      };
+    return {
+      ok: true as const,
+      status: "ready" as const,
+      page: rows,
+      isDone: page.isDone && next === undefined,
+      continueCursor: page.isDone
+        ? next === undefined
+          ? ""
+          : approvalCursor(next, "")
+        : approvalCursor(position.s, page.continueCursor),
+      scanned: page.scanned,
+      today: clock.today,
+      from,
+      to,
     };
   },
 });

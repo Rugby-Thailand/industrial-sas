@@ -86,7 +86,14 @@ const todayName = getFunctionName(hrRefs.today);
 let summary: Record<string, unknown> = {};
 beforeEach(() => {
   state.permissions = ["hr.self.access", "hr.team.review"];
-  summary = { ok: true, leave: 2, corrections: 1, complete: true };
+  summary = {
+    ok: true,
+    leave: 3,
+    leavePending: 2,
+    cancellations: 1,
+    corrections: 1,
+    complete: true,
+  };
   state.query.mockReset();
   state.query.mockImplementation((name: string) =>
     name === summaryName
@@ -109,13 +116,27 @@ it.each([
   (locale, label, leave, corrections) => {
     renderWithIntl(<HrTodayScreen />, { locale });
     const strip = screen.getByRole("navigation", { name: label });
+    // Each count opens Approvals filtered to that kind of work.
     expect(within(strip).getByRole("link", { name: leave })).toHaveAttribute(
       "href",
-      "/hr/leave/review",
+      "/hr/approvals?type=LEAVE",
     );
     expect(
       within(strip).getByRole("link", { name: corrections }),
-    ).toHaveAttribute("href", "/hr/review");
+    ).toHaveAttribute("href", "/hr/approvals?type=CORRECTION");
+    expect(
+      within(strip)
+        .getAllByRole("link")
+        .some(
+          (link) =>
+            link.getAttribute("href") === "/hr/approvals?type=CANCELLATION",
+        ),
+    ).toBe(true);
+    expect(
+      within(strip)
+        .getAllByRole("link")
+        .some((link) => link.getAttribute("href") === "/hr/approvals"),
+    ).toBe(true);
     // The reviewer's own (unlinked) day still renders below.
     expect(screen.getByTestId("hr-not-linked")).toBeInTheDocument();
   },

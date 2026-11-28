@@ -438,12 +438,14 @@ describe("sidebar hierarchy", () => {
     expect(
       screen.getByRole("link", { name: "Company holidays" }),
     ).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Approvals" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
-    expect(screen.getByRole("link", { name: "Review leave" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Approvals" })).toHaveAttribute(
       "href",
-      "/hr/leave/review",
+      "/hr/approvals",
     );
+    // The separate review queues are reached through Approvals.
+    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
   });
 
   it("opens and highlights the correct submenu on a direct child route", () => {
@@ -453,15 +455,16 @@ describe("sidebar hierarchy", () => {
       "aria-expanded",
       "true",
     );
-    expect(screen.getByRole("link", { name: "Review leave" })).toHaveAttribute(
+    // A folded queue highlights the Approvals row that leads to it.
+    expect(screen.getByRole("link", { name: "Approvals" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(
-      screen.getByRole("link", { name: "Review attendance" }),
-    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Employees" })).not.toHaveAttribute(
+      "aria-current",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Approvals" })).toBeNull();
   });
 
   it("filters permissions before grouping so employee menus never expose management links", () => {
@@ -498,12 +501,12 @@ describe("sidebar hierarchy", () => {
     expect(sidebar).toContainElement(
       screen.getByRole("button", { name: "Expand sidebar" }),
     );
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Approvals" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
     expect(
       screen.getByRole("button", { name: "Collapse sidebar" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Review leave" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Approvals" })).toBeVisible();
   });
 
   it("names each destination list by its section and nests submenus as lists", () => {
@@ -518,7 +521,7 @@ describe("sidebar hierarchy", () => {
     expect(within(people).getByRole("list", { name: "Manage team" })).toBe(
       manage,
     );
-    expect(within(manage!).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(manage!).getAllByRole("listitem")).toHaveLength(6);
   });
 
   it.each([
@@ -654,7 +657,7 @@ describe("sidebar hierarchy", () => {
       "aria-expanded",
       "true",
     );
-    expect(screen.getByRole("link", { name: "Review leave" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Approvals" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -772,7 +775,7 @@ describe("phone drawer search", () => {
   it("closes the drawer after selecting a nested destination", async () => {
     const { sheet } = await openDrawer(renderShell());
     fireEvent.click(within(sheet).getByRole("button", { name: "Manage team" }));
-    fireEvent.click(within(sheet).getByRole("link", { name: "Review leave" }));
+    fireEvent.click(within(sheet).getByRole("link", { name: "Approvals" }));
     await waitFor(() => expect(drawer()).toBeNull());
     expect(searchDialog()).toBeNull();
   });
@@ -815,10 +818,10 @@ describe("phone drawer reopening", () => {
     );
     fireEvent.click(screen.getByText("Open fixture"));
     fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
-    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Approvals" })).toBeNull();
     fireEvent.click(screen.getByText("Close fixture"));
     fireEvent.click(screen.getByText("Open fixture"));
-    expect(screen.getByRole("link", { name: "Review leave" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Approvals" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
     expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
   });
@@ -907,7 +910,7 @@ describe("phone drawer reopening", () => {
     expect(list(sheet).scrollTop).toBe(0);
     frame();
     expect(
-      within(sheet).getByRole("link", { name: "Review leave" }),
+      within(sheet).getByRole("link", { name: "Approvals" }),
     ).toHaveAttribute("aria-current", "page");
     // Centred: 900 − (400 − 40) / 2.
     expect(list(sheet).scrollTop).toBe(720);

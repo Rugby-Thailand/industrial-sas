@@ -176,6 +176,21 @@ describe("workspace/quickMenus:current", () => {
     expect(await current()).toMatchObject({ pinnedKeys: [], customized: true });
   });
 
+  it("offers the Approvals tile only to a client whose catalog knows it", async () => {
+    const world = await fixture("HR_SUPERVISOR");
+    const read = async (args: Record<string, unknown>) =>
+      value<QuickMenuCurrent>(
+        await world.t.withIdentity(ACTOR).query(currentRef, args),
+      );
+    const older = await read({});
+    expect(older.availableKeys).toContain("hr.review");
+    expect(older.availableKeys).not.toContain("hr.approvals");
+    expect(older.pinnedKeys).not.toContain("hr.approvals");
+    expect((await read({ catalog: 2 })).availableKeys).toContain(
+      "hr.approvals",
+    );
+  });
+
   it("opens Home through any module entry permission and filters per key", async () => {
     const world = await fixture("SUPERVISOR");
     const current = value<QuickMenuCurrent>(

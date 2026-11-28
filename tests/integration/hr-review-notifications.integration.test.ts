@@ -393,6 +393,8 @@ describe("reviewer summary on Today", () => {
     expect(result(await call(world, review.summary, {}))).toEqual({
       ok: true,
       leave: 2,
+      leavePending: 2,
+      cancellations: 0,
       corrections: 1,
       complete: true,
     });

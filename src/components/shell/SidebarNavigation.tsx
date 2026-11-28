@@ -15,6 +15,7 @@ import { useGrantedPermissions } from "@/components/shell/search/GlobalSearchPro
 import { SidebarNavigationLink } from "@/components/shell/SidebarNavigationLink";
 import {
   groupSidebarItems,
+  sidebarActiveHref,
   navigationLabelKey,
   type SidebarEntry,
 } from "@/components/shell/sidebarEntries";
@@ -75,10 +76,13 @@ export function SidebarNavigation({
   // A stalled connection is announced by the shell's notice; the menu's
   // placeholder then says when it fills, quietly and without motion.
   const waiting = useConnectionStall() !== null;
-  const activeHref = activeNavigationHref(pathname, [
-    ...(showHome ? [ROUTES.dashboard] : []),
-    ...sections.flatMap((section) => section.items.map((item) => item.href)),
-  ]);
+  const activeHref = sidebarActiveHref(
+    activeNavigationHref(pathname, [
+      ...(showHome ? [ROUTES.dashboard] : []),
+      ...sections.flatMap((section) => section.items.map((item) => item.href)),
+    ]),
+    sections.flatMap((section) => section.items),
+  );
   const row: RowProps = { activeHref, collapsed, onNavigate };
   const { isMobile, openMobile } = useSidebar();
   const contentRef = useRef<HTMLDivElement>(null);

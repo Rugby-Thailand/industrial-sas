@@ -41,6 +41,8 @@ const PAGE_HELP: Readonly<Record<(typeof PAGE_KEYS)[number], string>> = {
   "hr.payslipImport": "import payslips page",
   "hr.frozenPeriods": "closed attendance periods page",
   "hr.profile": "my employee profile and schedule",
+  "hr.approvals":
+    "unified approvals inbox: leave, cancellations, time corrections and open days to decide",
   "hr.review": "supervisor/HR review queue of attendance exceptions",
   "hr.employees": "HR employee registry",
   "hr.newEmployee": "add a new employee",

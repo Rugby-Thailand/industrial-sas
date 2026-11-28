@@ -134,3 +134,9 @@ Compatibility:
 ## Leave review queue filters (UX-141/142)
 
 `hr/leave:queuePage` gains optional `warehouseId`, `type` and `search` and now orders by leave start. Its paging cursor is bound to those criteria, so a cursor an older tab minted under the previous (criteria-free, submission-ordered) queue answers `reset`, and the client starts again at page 1 rather than paging a different order. A site filter whose grant was revoked answers `SITE_UNAVAILABLE`; without a filter the revoked site's requests simply stop appearing. `hr/leave:reviewContext` is new and read-only. Current clients keep Approve/Return/Confirm/Keep unavailable until a request's context has loaded, and while it is refused; an older tab without it keeps its earlier behavior until reloaded.
+
+## Approvals inbox (UX-028)
+
+`/hr/approvals` and `hr/review:approvalsPage` are new. The page chains the existing leave queue and day review queue (`leaveQueueScan`, `reviewQueueScan`) with a cursor that names its source; a cursor from another type selection or a malformed one answers `reset`. `/hr/review` and `/hr/leave/review` and their records keep working as deep-link targets, search results and Home tiles; the sidebar folds them into the single Approvals row.
+
+`workspace/quickMenus:current` gains an optional `catalog`. Keys added after a client's catalog (`QUICK_MENU_KEY_SINCE`: `hr.approvals` since 2) are left out of `availableKeys` and `pinnedKeys` for that client, so an older Home that cannot draw the Approvals tile never receives it. Stored pins are kept; an older client that saves its menu simply does not include the new tile. `hr/review:summary` adds `leavePending` and `cancellations` beside the existing `leave` total.

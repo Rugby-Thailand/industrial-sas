@@ -151,7 +151,8 @@
     "currentWarehouse": "Current warehouse",
     "hrMyWork": "My work",
     "hrManage": "Manage team",
-    "hrReviewAttendance": "Review attendance"
+    "hrReviewAttendance": "Review attendance",
+    "hrApprovals": "Approvals"
   },
   "Access": {
     "organizationChoose": "Choose an organization",
@@ -2211,7 +2212,9 @@
         "DONE": "Clocked out",
         "ON_LEAVE": "On leave",
         "OFF": "Day off"
-      }
+      },
+      "reviewCancellationsWaiting": "{count, plural, one {# leave cancellation} other {#{more} leave cancellations}}",
+      "reviewAll": "Open Approvals"
     },
     "history": {
       "title": "Attendance history",
@@ -2943,7 +2946,8 @@
       "DAY_NOT_MISSING_RECORD": "A selected day now has attendance or another issue. Review it on its own",
       "DAYS_TOO_MANY": "Select at most 31 days at once",
       "DAYS_REQUIRED": "Select at least one day",
-      "DAY_DUPLICATE": "A day was selected twice"
+      "DAY_DUPLICATE": "A day was selected twice",
+      "APPROVAL_TYPE_INVALID": "This approval type is not available"
     },
     "selfService": {
       "title": "Your tasks",
@@ -3900,6 +3904,24 @@
         "FROZEN": "The attendance plan was frozen; roster changes are not supported",
         "LEAVE_CLAIMED": "A leave request covers this date; the plan is fixed"
       }
+    },
+    "approvals": {
+      "title": "Approvals",
+      "summary": "Everything waiting for your decision: leave, cancellations, time corrections and open days.",
+      "typeLabel": "Show",
+      "type": {
+        "ALL": "All",
+        "LEAVE": "Leave",
+        "CANCELLATION": "Leave cancellation",
+        "CORRECTION": "Time correction",
+        "OPEN_DAY": "Open day"
+      },
+      "typeCount": "{count, plural, other {{type} (#{more})}}",
+      "filters": "Filter approvals",
+      "listLabel": "Waiting for approval",
+      "empty": "Nothing waiting for your decision",
+      "emptyHint": "New requests and open days in your scope appear here.",
+      "pagination": "Approvals pages"
     }
   },
   "Search": {

@@ -246,6 +246,114 @@ export const queue = queryWithOrg({
  * authorized set; requests the actor may not review are skipped before
  * paging, so no total cap applies.
  */
+export type LeaveQueueStatus = "PENDING" | "CANCELLATION_REQUESTED";
+export type LeaveQueueArgs = {
+  readonly pageSize?: number | undefined;
+  readonly cursor?: string | undefined;
+  readonly scanCursor?: string | undefined;
+  readonly warehouseId?: string | undefined;
+  readonly type?: string | undefined;
+  readonly search?: string | undefined;
+};
+
+/**
+ * One page of the leave review queue for the given request statuses (both
+ * by default, pending first), shared by the leave queue and Approvals.
+ */
+export async function leaveQueueScan(
+  ctx: TenantFunctionContext,
+  args: LeaveQueueArgs,
+  statuses: readonly LeaveQueueStatus[] = ["PENDING", "CANCELLATION_REQUESTED"],
+) {
+  const input = hrListInput(args);
+  if (!input.ok) return input;
+  if (args.type !== undefined && !isLeaveType(args.type))
+    return { ok: false as const, code: "LEAVE_TYPE_INVALID" };
+  const scope = await reviewScope(ctx);
+  if (
+    args.warehouseId !== undefined &&
+    (await siteOf(ctx, scope.sites, args.warehouseId)) === null
+  )
+    return { ok: false as const, code: "SITE_UNAVAILABLE" };
+  // Exact site authorization: requests at sites beyond the preloaded scope
+  // bound stay reachable, and a revoked site's requests disappear.
+  const grants = new Map<string, Promise<boolean>>();
+  const employees = new Map<string, Promise<Employee | null>>();
+  const employeeOf = (id: string) => {
+    let entry = employees.get(id);
+    if (entry === undefined) {
+      entry = ctx.tenantDb.get<Employee>("hrEmployees", id);
+      employees.set(id, entry);
+    }
+    return entry;
+  };
+  let identitiesComplete = true;
+  const page = await hrScanPage(ctx, {
+    surface: "leave-queue",
+    criteria: {
+      ...(statuses.length === 2 ? {} : { statuses }),
+      order: "from",
+      site: args.warehouseId ?? null,
+      type: args.type ?? null,
+      search: input.search,
+    },
+    pageSize: input.pageSize,
+    cursor: args.cursor,
+    scanCursor: args.scanCursor,
+    table: "hrLeaveRequests",
+    lanes: statuses.map((status) =>
+      args.warehouseId === undefined
+        ? {
+            key: status,
+            index: "by_orgId_status_from",
+            equality: [{ field: "status", value: status }],
+            order: "asc" as const,
+          }
+        : {
+            key: status,
+            index: "by_orgId_warehouseId_status_from",
+            equality: [
+              { field: "warehouseId", value: args.warehouseId },
+              { field: "status", value: status },
+            ],
+            order: "asc" as const,
+          },
+    ),
+    chunk: input.pageSize,
+    match: async (request: Request) => {
+      if (
+        !statuses.includes(request.status as LeaveQueueStatus) ||
+        (args.warehouseId !== undefined &&
+          request.warehouseId !== args.warehouseId) ||
+        (args.type !== undefined && request.type !== args.type)
+      )
+        return false;
+      const employee = await employeeOf(request.employeeId);
+      if (
+        employee === null ||
+        !containsSearch(input.search, employee.code, employee.displayName)
+      )
+        return false;
+      const blocker = await reviewAccess(ctx, scope, employee, grants);
+      if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
+      return blocker === null;
+    },
+    hydrate: async (request) => {
+      const employee = await employeeOf(request.employeeId);
+      return employee === null
+        ? null
+        : {
+            ...request,
+            employeeName: employee.displayName,
+            employeeCode: employee.code,
+          };
+    },
+  });
+  if (!identitiesComplete)
+    return { ok: false as const, code: "LIMIT_EXCEEDED" };
+  return { ok: true as const, ...page };
+}
+
 export const queuePage = queryWithOrg({
   args: {
     ...hrPageArgs,
@@ -257,95 +365,7 @@ export const queuePage = queryWithOrg({
   returns: v.any(),
   permissionCode: REVIEW,
   target: { table: "hrLeaveRequests" },
-  handler: async (ctx, args) => {
-    const input = hrListInput(args);
-    if (!input.ok) return input;
-    if (args.type !== undefined && !isLeaveType(args.type))
-      return { ok: false as const, code: "LEAVE_TYPE_INVALID" };
-    const scope = await reviewScope(ctx);
-    if (
-      args.warehouseId !== undefined &&
-      (await siteOf(ctx, scope.sites, args.warehouseId)) === null
-    )
-      return { ok: false as const, code: "SITE_UNAVAILABLE" };
-    // Exact site authorization: requests at sites beyond the preloaded scope
-    // bound stay reachable, and a revoked site's requests disappear.
-    const grants = new Map<string, Promise<boolean>>();
-    const employees = new Map<string, Promise<Employee | null>>();
-    const employeeOf = (id: string) => {
-      let entry = employees.get(id);
-      if (entry === undefined) {
-        entry = ctx.tenantDb.get<Employee>("hrEmployees", id);
-        employees.set(id, entry);
-      }
-      return entry;
-    };
-    let identitiesComplete = true;
-    const page = await hrScanPage(ctx, {
-      surface: "leave-queue",
-      criteria: {
-        order: "from",
-        site: args.warehouseId ?? null,
-        type: args.type ?? null,
-        search: input.search,
-      },
-      pageSize: input.pageSize,
-      cursor: args.cursor,
-      scanCursor: args.scanCursor,
-      table: "hrLeaveRequests",
-      lanes: (["PENDING", "CANCELLATION_REQUESTED"] as const).map((status) =>
-        args.warehouseId === undefined
-          ? {
-              key: status,
-              index: "by_orgId_status_from",
-              equality: [{ field: "status", value: status }],
-              order: "asc" as const,
-            }
-          : {
-              key: status,
-              index: "by_orgId_warehouseId_status_from",
-              equality: [
-                { field: "warehouseId", value: args.warehouseId },
-                { field: "status", value: status },
-              ],
-              order: "asc" as const,
-            },
-      ),
-      chunk: input.pageSize,
-      match: async (request: Request) => {
-        if (
-          (request.status !== "PENDING" &&
-            request.status !== "CANCELLATION_REQUESTED") ||
-          (args.warehouseId !== undefined &&
-            request.warehouseId !== args.warehouseId) ||
-          (args.type !== undefined && request.type !== args.type)
-        )
-          return false;
-        const employee = await employeeOf(request.employeeId);
-        if (
-          employee === null ||
-          !containsSearch(input.search, employee.code, employee.displayName)
-        )
-          return false;
-        const blocker = await reviewAccess(ctx, scope, employee, grants);
-        if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
-        return blocker === null;
-      },
-      hydrate: async (request) => {
-        const employee = await employeeOf(request.employeeId);
-        return employee === null
-          ? null
-          : {
-              ...request,
-              employeeName: employee.displayName,
-              employeeCode: employee.code,
-            };
-      },
-    });
-    if (!identitiesComplete)
-      return { ok: false as const, code: "LIMIT_EXCEEDED" };
-    return { ok: true as const, ...page };
-  },
+  handler: async (ctx, args) => await leaveQueueScan(ctx, args),
 });
 /** Dates of one request whose same-site overlap a review checks. */
 export const MAX_OVERLAP_DATES = 31;

@@ -25,7 +25,7 @@ describe("home quick-menu catalog", () => {
     expect(QUICK_MENU_CATALOG.map(({ key }) => key)).toEqual(
       menu.map(({ key }) => key),
     );
-    expect(QUICK_MENU_KEYS).toHaveLength(22);
+    expect(QUICK_MENU_KEYS).toHaveLength(23);
     for (const entry of QUICK_MENU_CATALOG) {
       const destination = menu.find(({ key }) => key === entry.key)!;
       expect(destination.module).toBe(entry.module);
@@ -82,6 +82,14 @@ describe("home quick-menu catalog", () => {
     expect(badgeCount("AGGREGATE", { counts, total: 2 })).toBe(2);
     expect(badgeCount("LEAVE_SUBMITTED", { counts, total: 2 })).toBe(3);
     expect(badgeCount(undefined, { counts, total: 2 })).toBeUndefined();
+  });
+
+  it("offers keys added later only to clients whose catalog includes them", () => {
+    const all = ["hr.self.access", "hr.team.review", "hr.admin.manage"];
+    expect(availableQuickMenuKeys(all)).toContain("hr.approvals");
+    // An older Home (no catalog, i.e. 1) never receives a tile it cannot draw.
+    expect(availableQuickMenuKeys(all, 1)).not.toContain("hr.approvals");
+    expect(availableQuickMenuKeys(all, 1)).toContain("hr.review");
   });
 
   it("bounds pins and badge text", () => {

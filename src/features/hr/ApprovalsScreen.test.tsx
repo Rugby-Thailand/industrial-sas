@@ -1,0 +1,243 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { getFunctionName } from "convex/server";
+import {
+  useSyncExternalStore,
+  type ComponentProps,
+  type MouseEvent,
+} from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+
+/**
+ * UX-028: one Approvals list. Its type, site, search and range follow the
+ * URL, so opening a request on its existing detail route and native Back
+ * restore the same filtered list; Forward returns to the record.
+ */
+const state = vi.hoisted(() => ({ query: vi.fn() }));
+vi.mock("convex/react", async () => {
+  const { getFunctionName: name } = await import("convex/server");
+  return {
+    useQuery: (reference: Parameters<typeof name>[0], args: unknown) =>
+      args === "skip" ? undefined : state.query(name(reference), args),
+    useMutation: getTestMutation,
+  };
+});
+vi.mock("@/components/providers/HrAccessProvider", () => ({
+  useHrAccess: () => ({
+    status: "READY",
+    permissions: ["hr.self.access", "hr.team.review"],
+    timezoneSupported: true,
+    timezone: "Asia/Bangkok",
+    today: "2026-10-12",
+    identityKey: "approvals-org:reviewer",
+    sites: [],
+  }),
+  useHrCan: () => true,
+}));
+const subscribe = (listener: () => void) => {
+  window.addEventListener("app-query-state", listener);
+  window.addEventListener("popstate", listener);
+  return () => {
+    window.removeEventListener("app-query-state", listener);
+    window.removeEventListener("popstate", listener);
+  };
+};
+vi.mock("next/navigation", () => ({
+  useSearchParams: () =>
+    new URLSearchParams(
+      useSyncExternalStore(subscribe, () => window.location.search),
+    ),
+}));
+vi.mock("@/i18n/navigation", () => {
+  const locale = () => window.location.pathname.split("/")[1] ?? "en";
+  function navigate(href: string, mode: "pushState" | "replaceState") {
+    window.history[mode]({}, "", `/${locale()}${href}`);
+    window.dispatchEvent(new Event("app-query-state"));
+  }
+  const router = {
+    push: (href: string) => navigate(href, "pushState"),
+    replace: (href: string) => navigate(href, "replaceState"),
+    back: () => window.history.back(),
+    forward: () => window.history.forward(),
+  };
+  return {
+    Link: ({ href, onClick, ...props }: ComponentProps<"a">) => (
+      <a
+        {...props}
+        href={href}
+        onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+          onClick?.(event);
+          event.preventDefault();
+          navigate(String(href), "pushState");
+        }}
+      />
+    ),
+    useRouter: () => router,
+  };
+});
+
+import { hrRefs } from "@/lib/convex/hrApi";
+import { HrApprovalsScreen } from "./ApprovalsScreen";
+
+const envelope = (value: unknown) => ({ ok: true, value });
+const pageName = getFunctionName(hrRefs.approvalsPage);
+const summaryName = getFunctionName(hrRefs.reviewSummary);
+const leave = (id: string, kind: "LEAVE" | "CANCELLATION", from: string) => ({
+  kind,
+  _id: id,
+  type: "ANNUAL",
+  from,
+  to: from,
+  status: kind === "LEAVE" ? "PENDING" : "CANCELLATION_REQUESTED",
+  employeeName: `Employee ${id}`,
+  employeeCode: `EMP-${id}`,
+});
+const days = {
+  kind: "DAYS",
+  employeeId: "e7",
+  employeeName: "Somsak",
+  employeeCode: "EMP-007",
+  siteCode: "HQ",
+  items: [
+    {
+      businessDate: "2026-10-09",
+      status: "EXCEPTION",
+      issue: "PENDING_CORRECTION",
+      disposition: null,
+      revision: 1,
+      certified: false,
+    },
+  ],
+};
+
+function App() {
+  const path = useSyncExternalStore(subscribe, () => window.location.pathname);
+  return /^\/(en|th)\/hr\/approvals$/.test(path) ? (
+    <main key="list">
+      <HrApprovalsScreen />
+    </main>
+  ) : (
+    <main key={path}>
+      <p>Detail {path}</p>
+    </main>
+  );
+}
+const lastArgs = () =>
+  state.query.mock.calls
+    .filter(([called]) => called === pageName)
+    .at(-1)?.[1] as Record<string, unknown> | undefined;
+async function nativeHistory(step: "back" | "forward") {
+  await act(async () => {
+    const pop = new Promise<void>((resolve) =>
+      window.addEventListener("popstate", () => resolve(), { once: true }),
+    );
+    window.history[step]();
+    await pop;
+  });
+}
+
+beforeEach(() => {
+  state.query.mockReset();
+  window.sessionStorage.clear();
+  window.history.replaceState({}, "", "/en/hr/today");
+  state.query.mockImplementation((name: string, args: { type?: string }) => {
+    if (name === summaryName)
+      return envelope({
+        ok: true,
+        leave: 2,
+        leavePending: 1,
+        cancellations: 1,
+        corrections: 1,
+        complete: true,
+      });
+    if (name === pageName)
+      return envelope({
+        ok: true,
+        status: "ready",
+        isDone: true,
+        continueCursor: "",
+        scanned: 1,
+        today: "2026-10-12",
+        page:
+          args.type === "LEAVE"
+            ? [leave("l1", "LEAVE", "2026-10-13")]
+            : [
+                leave("l1", "LEAVE", "2026-10-13"),
+                leave("c1", "CANCELLATION", "2026-10-20"),
+                days,
+              ],
+      });
+    return undefined;
+  });
+});
+afterEach(() => {
+  cleanup();
+  window.history.replaceState({}, "", "/en/hr/today");
+});
+
+describe("approvals inbox", () => {
+  it("lists every kind of waiting work with counts beside each type", () => {
+    window.history.pushState({}, "", "/en/hr/approvals");
+    renderWithIntl(<App />, { locale: "en", workspace: false });
+    expect(
+      screen.getByRole("radio", { name: "Leave (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Leave cancellation (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Time correction (1)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Employee l1/ })).toHaveAttribute(
+      "href",
+      "/hr/leave/review/l1",
+    );
+    expect(screen.getByRole("link", { name: /Employee c1/ })).toHaveTextContent(
+      "Leave cancellation",
+    );
+    expect(screen.getByRole("link", { name: /Somsak/ })).toHaveAttribute(
+      "href",
+      "/hr/review?employee=e7&date=2026-10-09&focus=decision",
+    );
+    // The day list covers the default two-week range.
+    expect(lastArgs()).toMatchObject({ from: "2026-09-29", to: "2026-10-12" });
+  });
+
+  it.each([
+    ["en", "Leave (1)"],
+    ["th", "ลา (1 รายการ)"],
+  ] as const)(
+    "Approvals type filter -> record -> native Back restores the %s filtered list",
+    async (locale, leaveType) => {
+      window.history.pushState({}, "", `/${locale}/hr/approvals?view=1#inbox`);
+      renderWithIntl(<App />, { locale, workspace: false });
+      fireEvent.click(screen.getByRole("radio", { name: leaveType }));
+      await waitFor(() => expect(lastArgs()).toMatchObject({ type: "LEAVE" }));
+      expect(
+        Object.fromEntries(new URLSearchParams(window.location.search)),
+      ).toEqual({ view: "1", type: "LEAVE" });
+      const listUrl = `${window.location.pathname}${window.location.search}`;
+      act(() => {
+        screen.getByRole("link", { name: /Employee l1/ }).click();
+      });
+      expect(window.location.pathname).toBe(`/${locale}/hr/leave/review/l1`);
+      await nativeHistory("back");
+      expect(`${window.location.pathname}${window.location.search}`).toBe(
+        listUrl,
+      );
+      expect(window.location.hash).toBe("#inbox");
+      await waitFor(() => expect(lastArgs()).toMatchObject({ type: "LEAVE" }));
+      expect(screen.getByRole("radio", { name: leaveType })).toBeChecked();
+      await nativeHistory("forward");
+      expect(window.location.pathname).toBe(`/${locale}/hr/leave/review/l1`);
+    },
+  );
+});
