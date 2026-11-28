@@ -589,16 +589,21 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
           autoComplete="off"
           required
         />
-        {(["width", "depth", "height"] as const).map((name) => (
-          <MeasureField
-            key={name}
-            label={t(name)}
-            name={name}
-            min={0.001}
-            placeholder={t("layoutActions.newBuildingMeasurePlaceholder")}
-            required
-          />
-        ))}
+        <fieldset className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
+          <legend className="mb-2 text-sm font-semibold text-text">
+            {t("newBuildingSize")}
+          </legend>
+          {(["width", "depth", "height"] as const).map((name) => (
+            <MeasureField
+              key={name}
+              label={t(name)}
+              name={name}
+              min={0.001}
+              placeholder={t("layoutActions.newBuildingMeasurePlaceholder")}
+              required
+            />
+          ))}
+        </fieldset>
         <Field
           label={t("floors")}
           name="floors"
@@ -632,7 +637,7 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
               returnFromTask(ROUTES.storageLayouts, router.replace)
             }
           >
-            {t("back")}
+            {t("cancel")}
           </Button>
         </div>
       </div>
@@ -1503,6 +1508,7 @@ export function IsometricBuilding({
     [building, floors],
   );
   const topSlab = geometry.slabs.at(-1);
+  const tableId = useId();
   return (
     <figure className="relative overflow-hidden rounded-lg border border-border bg-surface p-4">
       <figcaption className="absolute top-5 left-5 z-10 text-sm font-semibold text-muted">
@@ -1514,6 +1520,7 @@ export function IsometricBuilding({
       <svg
         role="img"
         aria-label={t("modelLabel")}
+        aria-describedby={tableId}
         viewBox={`${geometry.viewBox.x} ${geometry.viewBox.y} ${geometry.viewBox.width} ${geometry.viewBox.height}`}
         className="h-[22rem] w-full sm:h-[26rem]"
       >
@@ -1592,7 +1599,7 @@ export function IsometricBuilding({
                     20) /
                   2
                 }
-                className="fill-muted text-[11px]"
+                className="fill-muted text-[12px]"
               >
                 {metres(building.totalHeightMm)} m
               </text>
@@ -1600,6 +1607,44 @@ export function IsometricBuilding({
           )}
         </g>
       </svg>
+      {/* The same per-floor facts as text, for assistive technology. */}
+      <table id={tableId} className="sr-only">
+        <caption>{t("modelTable.caption")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("modelTable.floor")}</th>
+            <th scope="col">{t("modelTable.height")}</th>
+            <th scope="col">{t("modelTable.spots")}</th>
+            <th scope="col">{t("modelTable.occupied")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {floors.map((floor) => (
+            <tr
+              key={floor.floorId}
+              aria-current={
+                floor.floorNumber === highlightedFloorNumber ? "true" : undefined
+              }
+            >
+              <th scope="row">{floor.floorNumber}</th>
+              <td>
+                {metres(floor.heightMm ?? building.defaultFloorHeightMm)}
+              </td>
+              <td>{floor.storageZones.length}</td>
+              <td>
+                {
+                  floor.storageZones.filter(
+                    (zone) =>
+                      zone.placements.length +
+                        (zone.unmeasuredPalletCount ?? 0) >
+                      0,
+                  ).length
+                }
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </figure>
   );
 }
@@ -1747,7 +1792,7 @@ export function BuildingModelWorkspace({
         variant={view === "storage" ? "active" : "ghost"}
         aria-label={t("storageFloorView")}
         title={t("storageFloorView")}
-        className="min-h-9 min-w-9 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+        className="min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
         aria-pressed={view === "storage"}
         onClick={() => select({ view: "storage" })}
       >
@@ -1762,7 +1807,7 @@ export function BuildingModelWorkspace({
         variant={view === "building" ? "active" : "ghost"}
         aria-label={t("buildingModelView")}
         title={t("buildingModelView")}
-        className="min-h-9 min-w-9 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
+        className="min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-sm:aria-pressed:bg-transparent max-sm:aria-pressed:hover:bg-transparent"
         aria-pressed={view === "building"}
         onClick={() => select({ view: "building" })}
       >

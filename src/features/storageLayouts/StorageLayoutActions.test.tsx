@@ -310,6 +310,23 @@ describe("new building task", () => {
     ).toBeVisible();
   });
 
+  it("groups the building size in one fieldset and labels the exit Cancel (UX-126)", () => {
+    renderWithIntl(<NewStorageBuildingForm />, {
+      locale: "en",
+      workspace: false,
+    });
+    const size = screen.getByRole("group", { name: "Size" });
+    expect(
+      within(size)
+        .getAllByRole("spinbutton")
+        .map((input) => input.getAttribute("name")),
+    ).toEqual(["width", "depth", "height"]);
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Back to buildings" }),
+    ).toBeNull();
+  });
+
   it("Back returns to the real catalogue origin with its query and hash, consuming the task entry", async () => {
     const origin = "/en/master-data/storage-layouts?search=pd#catalogue";
     window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
@@ -319,7 +336,7 @@ describe("new building task", () => {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Back to buildings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
       expect(
         window.location.pathname +
@@ -342,7 +359,7 @@ describe("new building task", () => {
       locale: "en",
       workspace: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Back to buildings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
         "/master-data/storage-layouts",
