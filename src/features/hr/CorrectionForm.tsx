@@ -32,6 +32,8 @@ export function ReasonField({
   disabled,
   placeholder,
   inputRef,
+  max = REASON_MAX,
+  hint,
 }: {
   readonly label: string;
   readonly value: string;
@@ -42,6 +44,10 @@ export function ReasonField({
   readonly placeholder?: string;
   /** Lets a field revealed on demand take focus. */
   readonly inputRef?: Ref<HTMLTextAreaElement>;
+  /** Longer notes (leave reasons) accept up to their own server limit. */
+  readonly max?: number;
+  /** Replaces the default length hint. */
+  readonly hint?: string;
 }) {
   const t = useTranslations("Hr.form");
   const id = useId();
@@ -50,7 +56,7 @@ export function ReasonField({
       id={id}
       label={label}
       required={required}
-      hint={t("reasonCount", { length: value.length, max: REASON_MAX })}
+      hint={hint ?? t("reasonCount", { length: value.length, max })}
       {...(error === undefined ? {} : { error })}
     >
       {(field) => (
@@ -58,7 +64,7 @@ export function ReasonField({
           {...field}
           ref={inputRef}
           value={value}
-          maxLength={REASON_MAX}
+          maxLength={max}
           rows={3}
           disabled={disabled}
           {...(placeholder === undefined ? {} : { placeholder })}

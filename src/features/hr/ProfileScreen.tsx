@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 
-import { formatBusinessDate, weekdayName } from "./format";
+import { formatBusinessDate, workDayRuns } from "./format";
 import { Facts, HrGate, HrQueryState, PlanText, useHrBack } from "./HrShared";
 import { HrInitials } from "./HrUi";
 
@@ -113,6 +113,7 @@ function ProfileContent() {
                   { label: t("timezone"), value: profile.timezone },
                 ]}
               />
+              <p className="text-sm text-muted">{t("readOnly")}</p>
             </Panel>
             <Panel aria-labelledby="hr-profile-schedule">
               <h2
@@ -124,43 +125,15 @@ function ProfileContent() {
               {schedule === undefined ? (
                 <p className="text-sm text-muted">{t("noSchedule")}</p>
               ) : (
-                <Facts
-                  items={[
-                    {
-                      label: t("workDays"),
-                      value: (
-                        <span className="flex flex-wrap gap-1.5">
-                          {[1, 2, 3, 4, 5, 6, 7].map((day) => {
-                            const on = schedule.workDays.includes(day);
-                            return (
-                              <span
-                                key={day}
-                                className={`inline-flex min-w-10 justify-center rounded-md border px-2 py-1 text-xs font-semibold ${
-                                  on
-                                    ? "border-link/40 bg-accent-surface text-link"
-                                    : "border-dashed border-border text-muted"
-                                }`}
-                              >
-                                {weekdayName(day, locale)}
-                                <span className="sr-only">
-                                  {on ? "" : ` (${t("dayOff")})`}
-                                </span>
-                              </span>
-                            );
-                          })}
-                        </span>
-                      ),
-                    },
-                    {
-                      label: t("shift"),
-                      value: (
-                        <PlanText plan={{ kind: "SCHEDULED", ...schedule }} />
-                      ),
-                    },
-                  ]}
-                />
+                <p
+                  className="text-base leading-6 text-text"
+                  data-testid="hr-profile-shift"
+                >
+                  {workDayRuns(schedule.workDays, locale) ?? t("everyDay")}
+                  {" · "}
+                  <PlanText plan={{ kind: "SCHEDULED", ...schedule }} />
+                </p>
               )}
-              <p className="mt-4 text-xs text-muted">{t("readOnly")}</p>
             </Panel>
           </div>
         );

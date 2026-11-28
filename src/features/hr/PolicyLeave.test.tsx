@@ -229,8 +229,10 @@ it("shows exhausted sick pay separately while keeping sick requests available", 
   renderWithIntl(<HrLeaveScreen />, { locale: "en" });
   expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
   expect(
-    screen.getByRole("button", { name: "Preview leave charges" }),
-  ).toBeEnabled();
+    screen.getByText(
+      "Enter dates and a reason to see the charged days and pay.",
+    ),
+  ).toBeInTheDocument();
   const card = screen
     .getByRole("heading", { name: "Sick leave" })
     .closest("section");
@@ -391,14 +393,17 @@ function fillLeave() {
     target: { value: "Family appointment" },
   });
 }
+/** The live server review settles; Submit becomes the only remaining step. */
 async function previewAndConfirm() {
-  fireEvent.click(
-    screen.getByRole("button", { name: "Preview leave charges" }),
+  await waitFor(
+    () =>
+      expect(
+        screen.getByRole("button", {
+          name: /^(Submit request|Resubmit returned request)$/,
+        }),
+      ).toBeEnabled(),
+    { timeout: 3000 },
   );
-  const confirm = await screen.findByLabelText(
-    "I checked the charged dates and pay.",
-  );
-  fireEvent.click(confirm);
 }
 function openLeave() {
   state.query.mockReturnValue(
@@ -407,27 +412,26 @@ function openLeave() {
   renderWithIntl(<HrLeaveScreen />, { locale: "en" });
   fillLeave();
 }
-it("requires an explicit server charge preview and confirmation before reserving leave", async () => {
+it("reviews the exact draft live and submits its server hash in one step", async () => {
   openLeave();
   expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
   expect(state.mutation).not.toHaveBeenCalled();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Preview leave charges" }),
-  );
-  const confirm = await screen.findByLabelText(
-    "I checked the charged dates and pay.",
-  );
+  await previewAndConfirm();
+  expect(state.preview).toHaveBeenCalledTimes(1);
   expect(state.preview).toHaveBeenCalledWith("hr/leave:preview", {
     type: "ANNUAL",
     from: "2026-10-20",
     to: "2026-10-20",
     reason: "Family appointment",
   });
-  expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
-  expect(
-    within(screen.getByTestId("hr-leave-preview")).getByText("2026-10-20"),
-  ).toBeInTheDocument();
-  fireEvent.click(confirm);
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  // Charged dates are readable business dates, not raw ISO strings.
+  const charged = within(screen.getByTestId("hr-leave-preview"));
+  expect(charged.queryByText("2026-10-20")).not.toBeInTheDocument();
+  expect(charged.getByText(/20.*2026/)).toHaveAttribute(
+    "dateTime",
+    "2026-10-20",
+  );
   fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
   await waitFor(() =>
     expect(state.mutation).toHaveBeenCalledWith(
@@ -435,39 +439,107 @@ it("requires an explicit server charge preview and confirmation before reserving
       expect.objectContaining({ expectedPreviewHash: "preview-1" }),
     ),
   );
+  expect(state.mutation).toHaveBeenCalledTimes(1);
+});
+it("renders the Thai charge review in Buddhist-era dates", async () => {
+  state.query.mockReturnValue(
+    envelope({ ...leave(), gate: null, active: { version: 1 } }),
+  );
+  renderWithIntl(<HrLeaveScreen />, { locale: "th" });
+  fireEvent.change(screen.getByLabelText(/วันที่เริ่ม|ตั้งแต่/), {
+    target: { value: "2026-10-20" },
+  });
+  fireEvent.change(screen.getByLabelText(/วันที่สิ้นสุด|ถึง/), {
+    target: { value: "2026-10-20" },
+  });
+  fireEvent.change(screen.getByLabelText(/เหตุผล/), {
+    target: { value: "ไปทำธุระครอบครัว" },
+  });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "ส่งคำขอ" })).toBeEnabled(),
+  );
+  expect(
+    within(screen.getByTestId("hr-leave-preview")).getByText(/2569/),
+  ).toHaveAttribute("dateTime", "2026-10-20");
+  expect(screen.getByText(/เหลือ 984 ตัวอักษร/)).toBeInTheDocument();
+});
+it("keeps the leave reason multi-line with a remaining-character count", () => {
+  openLeave();
+  const reason = screen.getByLabelText(/Reason/);
+  expect(reason.tagName).toBe("TEXTAREA");
+  expect(reason).toHaveAttribute("maxLength", "1000");
+  fireEvent.change(reason, { target: { value: "Line one\nLine two" } });
+  expect(reason).toHaveValue("Line one\nLine two");
+  expect(screen.getByText("983 characters left")).toBeInTheDocument();
 });
 it("discards a confirmed preview after any draft change", async () => {
   openLeave();
   await previewAndConfirm();
-  expect(screen.getByRole("button", { name: "Submit request" })).toBeEnabled();
+  state.preview.mockResolvedValueOnce(
+    envelope(chargePreview({ previewHash: "preview-2" })),
+  );
   fireEvent.change(screen.getByLabelText(/Evidence \/ medical explanation/), {
     target: { value: "Updated explanation" },
   });
-  expect(screen.queryByTestId("hr-leave-preview")).not.toBeInTheDocument();
+  // The earlier review no longer describes the draft.
   expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
-  expect(state.mutation).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("hr-leave-preview")).not.toBeInTheDocument();
+  await previewAndConfirm();
+  expect(state.preview).toHaveBeenLastCalledWith(
+    "hr/leave:preview",
+    expect.objectContaining({ evidence: "Updated explanation" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/leave:submit",
+      expect.objectContaining({
+        evidence: "Updated explanation",
+        expectedPreviewHash: "preview-2",
+      }),
+    ),
+  );
 });
 it("ignores a late preview for an older draft", async () => {
-  let resolve!: (value: unknown) => void;
-  state.preview.mockReturnValue(
-    new Promise((done) => {
-      resolve = done;
-    }),
+  const pending: ((value: unknown) => void)[] = [];
+  state.preview.mockImplementation(
+    () => new Promise((done) => pending.push(done)),
   );
   openLeave();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Preview leave charges" }),
-  );
+  await waitFor(() => expect(pending).toHaveLength(1));
   fireEvent.change(screen.getByLabelText(/Reason/), {
     target: { value: "Changed appointment" },
   });
-  resolve(envelope(chargePreview()));
+  await waitFor(() => expect(pending).toHaveLength(2));
+  // The newer review answers first; the older one arrives late.
+  await act(async () => {
+    pending[1]!(envelope(chargePreview({ previewHash: "preview-new" })));
+  });
+  await act(async () => {
+    pending[0]!(envelope(chargePreview({ previewHash: "preview-old" })));
+  });
+  await previewAndConfirm();
+  fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Preview leave charges" }),
-    ).toBeEnabled(),
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/leave:submit",
+      expect.objectContaining({
+        reason: "Changed appointment",
+        expectedPreviewHash: "preview-new",
+      }),
+    ),
   );
-  expect(screen.queryByTestId("hr-leave-preview")).not.toBeInTheDocument();
+});
+it("keeps a review pending while the draft changes and preserves inputs after a network failure", async () => {
+  state.preview.mockRejectedValueOnce(new Error("offline"));
+  openLeave();
+  await screen.findByRole("button", { name: "Check again" });
+  expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
+  expect(screen.getByLabelText(/Reason/)).toHaveValue("Family appointment");
+  expect(screen.getByLabelText(/Start date/)).toHaveValue("2026-10-20");
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  await previewAndConfirm();
+  expect(state.preview).toHaveBeenCalledTimes(2);
   expect(state.mutation).not.toHaveBeenCalled();
 });
 it("requires a new preview after the server refuses stale calculated charges", async () => {
@@ -478,18 +550,24 @@ it("requires a new preview after the server refuses stale calculated charges", a
   await previewAndConfirm();
   fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
   await screen.findByText(
-    "Your policy, balance or schedule changed. Preview again before submitting.",
+    "Your policy, balance or schedule changed. Check the review again before submitting.",
   );
   expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
-  expect(screen.queryByTestId("hr-leave-preview")).not.toBeInTheDocument();
+  state.preview.mockResolvedValueOnce(
+    envelope(chargePreview({ previewHash: "preview-2", paidDays: 0 })),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  await previewAndConfirm();
+  fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
+  expect(state.mutation.mock.calls[1]?.[1]).toEqual(
+    expect.objectContaining({ expectedPreviewHash: "preview-2" }),
+  );
 });
 it("shows the split-period refusal without sending a mutation", async () => {
   openLeave();
   state.preview.mockResolvedValueOnce(
     envelope({ ok: false, code: "LEAVE_SPLIT_PERIOD_REQUIRED" }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Preview leave charges" }),
   );
   await screen.findByText(
     "These dates cross a leave entitlement period. Split them into separate requests.",
@@ -820,5 +898,77 @@ it.each(["native", "explicit"] as const)(
     } finally {
       stop();
     }
+  },
+);
+
+it.each([
+  ["en", "Returned · action needed", "Edit returned request", "Reason"],
+  ["th", "ส่งกลับ · ต้องแก้ไข", "แก้ไขคำขอที่ส่งกลับ", "เหตุผล"],
+])(
+  "%s returned leave leads with the reviewer's requested correction and focuses the reason on edit",
+  (locale, title, edit, reasonLabel) => {
+    state.query.mockReturnValue(
+      envelope({
+        ok: true,
+        item: {
+          ...request(),
+          status: "RETURNED",
+          version: 4,
+          history: [
+            { action: "SUBMITTED", at: 1_760_000_000_000 },
+            {
+              action: "RETURNED",
+              at: 1_760_000_100_000,
+              reason: "Choose your scheduled working day",
+            },
+          ],
+        },
+        today: "2026-10-12",
+        revisions: [],
+      }),
+    );
+    renderWithIntl(<HrLeaveDetailScreen requestId="request-1" />, {
+      locale: locale as "en" | "th",
+    });
+    const returned = screen.getByTestId("hr-leave-returned");
+    expect(within(returned).getByText(title)).toBeInTheDocument();
+    expect(
+      within(returned).getByText("Choose your scheduled working day"),
+    ).toBeInTheDocument();
+    // The submitted receipt stays below the correction.
+    const receipt = screen.getByText("Family appointment");
+    expect(
+      returned.compareDocumentPosition(receipt) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // A returned request offers only its correction, not cancellation.
+    expect(
+      screen.queryByRole("button", { name: /cancel|ยกเลิก/i }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(returned).getByRole("button", { name: edit }));
+    expect(screen.getByLabelText(new RegExp(reasonLabel))).toHaveFocus();
+  },
+);
+it.each(["APPROVED", "CANCELLED", "WITHDRAWN", "PENDING"])(
+  "%s leave detail shows no returned correction or edit action",
+  (status) => {
+    state.query.mockReturnValue(
+      envelope({
+        ok: true,
+        item: { ...request(), status, from: "2026-10-20" },
+        today: "2026-10-12",
+        revisions: [],
+      }),
+    );
+    renderWithIntl(<HrLeaveDetailScreen requestId="request-1" />, {
+      locale: "en",
+    });
+    expect(screen.queryByTestId("hr-leave-returned")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Edit returned request" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryAllByRole("button", { name: /cancel/i }).length > 0,
+    ).toBe(status === "APPROVED" || status === "PENDING");
   },
 );

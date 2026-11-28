@@ -2289,10 +2289,8 @@
       "timezone": "Timezone",
       "schedule": "Schedule",
       "noSchedule": "No schedule has been set",
-      "workDays": "Working days",
-      "shift": "Shift",
-      "readOnly": "HR maintains these details.",
-      "dayOff": "day off"
+      "readOnly": "Something incorrect? Ask HR to update your workplace, supervisor or schedule.",
+      "everyDay": "Every day"
     },
     "review": {
       "title": "Review attendance",
@@ -2981,7 +2979,12 @@
       "truthHint": "Totals use recorded and certified attendance; missing punches remain unresolved.",
       "showing": "Showing {count, plural, one {# day} other {# days}} of {total, plural, one {# day} other {# days}} in the selected range.",
       "empty": "No days match this summary",
-      "clear": "Show all days"
+      "clear": "Show all days",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "customRange": "Choose dates",
+      "customRangeActive": "Custom dates",
+      "wholeMonth": "Whole month"
     },
     "shortcuts": {
       "homeTitle": "Shortcuts",
@@ -3201,17 +3204,15 @@
         "HR_ADJUSTMENT": "HR adjustment",
         "RESUBMITTED": "Resubmitted"
       },
-      "preview": "Preview leave charges",
       "previewing": "Checking your schedule and balance…",
       "previewTitle": "Review the calculated leave",
-      "previewHint": "This check does not reserve leave. Submit after you confirm the dates and pay below.",
-      "previewConfirm": "I checked the charged dates and pay.",
+      "previewHint": "This review does not reserve leave. Submitting reserves exactly these dates and pay.",
       "previewDays": "Charged days",
       "previewPaidDays": "Paid days",
       "previewPayPercent": "Pay on paid days",
       "calendarBasis": "Maternity leave counts calendar days, including holidays and days off.",
       "workingBasis": "Only scheduled working days are charged. Holidays and days off are excluded.",
-      "previewStale": "Your policy, balance or schedule changed. Preview again before submitting.",
+      "previewStale": "Your policy, balance or schedule changed. Check the review again before submitting.",
       "wholeDaysHint": "Whole days only. Split requests that cross a leave entitlement period.",
       "resubmit": "Resubmit returned request",
       "editReturned": "Edit returned request",
@@ -3220,7 +3221,13 @@
       "revisions": "Previous submitted versions",
       "revision": "Version {version}",
       "discardEdit": "Close edit",
-      "queuePagination": "Leave review pages"
+      "queuePagination": "Leave review pages",
+      "previewIdle": "Enter dates and a reason to see the charged days and pay.",
+      "previewRetry": "Check again",
+      "reasonRemaining": "{remaining, plural, one {# character left} other {# characters left}}",
+      "returnedTitle": "Returned · action needed",
+      "returnedRemark": "Requested correction",
+      "returnedNoRemark": "The reviewer did not add a note. Check the dates and reason, then resubmit."
     },
     "announcements": {
       "title": "Announcements",

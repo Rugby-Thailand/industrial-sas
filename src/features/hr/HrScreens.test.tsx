@@ -496,4 +496,77 @@ describe("own profile (HR-012)", () => {
       expect(fact(siteLabel)).toHaveTextContent("HQ · Head office");
     },
   );
+  const profileWith = (
+    schedule: Record<string, unknown> | undefined,
+    active = true,
+  ) =>
+    state.queries.set(ref(hrRefs.profile), {
+      ok: true,
+      requestId: "q",
+      value: {
+        linked: true,
+        timezone: ZONE,
+        employed: active,
+        employee: {
+          id: "e1",
+          code: "EMP-001",
+          displayName: "Somchai Jaidee",
+          status: active ? "ACTIVE" : "INACTIVE",
+          site: { id: "w1", code: "HQ", name: "Head office" },
+          employmentStartDate: "2026-01-05",
+          ...(schedule ? { schedule } : {}),
+        },
+      },
+    });
+  const shift = {
+    startTime: "08:00",
+    endTime: "17:00",
+    breakMinutes: 60,
+    endsNextDay: false,
+  };
+  it.each([
+    ["en", [1, 2, 3, 4, 5], shift, /^Mon–Fri · 08:00.*17:00/],
+    ["th", [1, 2, 3, 4, 5], shift, /^(จันทร์–ศุกร์|จ\.–ศ\.) · 08:00.*17:00/],
+    ["en", [1, 3, 5], shift, /^Mon, Wed, Fri · /],
+    ["en", [6, 7, 1], shift, /^Sat–Mon · /],
+    ["en", [1, 2, 3, 4, 5, 6, 7], shift, /^Every day · /],
+    ["th", [1, 2, 3, 4, 5, 6, 7], shift, /^ทุกวัน · /],
+    [
+      "en",
+      [1, 2, 3, 4, 5],
+      {
+        startTime: "22:00",
+        endTime: "06:00",
+        breakMinutes: 0,
+        endsNextDay: true,
+      },
+      /^Mon–Fri · 22:00.*06:00/,
+    ],
+  ] as const)(
+    "summarizes a %s working schedule %j on one line",
+    (locale, workDays, plan, expected) => {
+      profileWith({ workDays, ...plan });
+      renderWithIntl(<HrProfileScreen />, { locale });
+      expect(screen.getByTestId("hr-profile-shift").textContent).toMatch(
+        expected,
+      );
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    },
+  );
+  it.each([
+    ["en", "No schedule has been set", "Ask HR"],
+    ["th", "ยังไม่ได้กำหนดตารางงาน", "แจ้งฝ่ายบุคคล"],
+  ] as const)(
+    "shows a %s unavailable schedule and the HR correction path for an inactive record",
+    (locale, noSchedule, contact) => {
+      profileWith(undefined, false);
+      renderWithIntl(<HrProfileScreen />, { locale });
+      expect(screen.getByText(noSchedule)).toBeInTheDocument();
+      expect(screen.queryByTestId("hr-profile-shift")).not.toBeInTheDocument();
+      const card = screen.getByRole("region", { name: "Somchai Jaidee" });
+      expect(within(card).getByText(new RegExp(contact))).toBeInTheDocument();
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    },
+  );
 });
