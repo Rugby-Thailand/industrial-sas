@@ -2275,7 +2275,14 @@
       "notCorrectable": "This day cannot take a correction request yet.",
       "allRequests": "See every request for this date",
       "allRequestsShow": "Show every request for this date",
-      "allRequestsPagination": "Requests for this date"
+      "allRequestsPagination": "Requests for this date",
+      "timeline": "Day timeline",
+      "timelinePlannedStart": "Planned start",
+      "timelinePlannedEnd": "Planned end",
+      "timelineMissingStart": "No clock-in recorded",
+      "timelineMissingEnd": "No clock-out recorded",
+      "timelineRequested": "Requested {time} · {status}",
+      "timelineRequest": "Request a correction"
     },
     "correction": {
       "title": "Request a correction",
