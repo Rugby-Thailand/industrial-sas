@@ -2069,7 +2069,7 @@
       "locationReady": "Location {code} · verified",
       "locationPending": "Location: pending → Verify",
       "physicalNext": "You confirm the physical placement in the review.",
-      "capacity": "{count} / {max} packages in this group",
+      "capacity": "{count, plural, other {#}} / {max} packages in this group",
       "full": "This group holds up to {max} packages. Assign it, then scan the next group."
     }
   },
