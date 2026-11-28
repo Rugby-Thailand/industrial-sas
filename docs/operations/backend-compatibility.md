@@ -18,6 +18,12 @@ Deploy the backend first, then the frontend. A frontend running before this rele
 
 `aiUsage/reports:operations` (the CSV page reader) gains an optional `expectedTimezone`. The current client sends the timezone its export froze; a different organization timezone answers `{ error: "TIMEZONE_CHANGED" }` for that page instead of reinterpreting the dates. Older clients omit it and keep their existing behavior.
 
+## AI usage exact breakdown (day revisions)
+
+`aiUsageDayRevisions` (index `by_orgId_utcDay`) and the read-only queries `aiUsage/reports:breakdownPage` and `aiUsage/reports:breakdownRevisions` are additive. The ingest projection (`applySummaryDelta`) and an applied `aiUsage/rebuild:day` now also advance the day's revision in the same transaction; no metric, cost or existing row changes. A missing revision row means revision 0, so no backfill is needed: the first write after deployment creates it, which a reader then detects as a change.
+
+Deploy the backend first, then the frontend; an older frontend never calls the new queries. Every AI usage write in one organization and UTC day now also writes that day's revision row, so concurrent writes in the same organization and day conflict on it and are retried by Convex; watch AI usage mutation retries after the rollout. No production performance has been measured. To roll back, roll back the frontend first and keep the backend: a backend whose writes no longer advance revisions would let a newer frontend validate a read that a write changed. Keep the table; it holds no tenant content beyond day numbers and counters.
+
 ## Home quick menus
 
 Deploy the preference table, the employee unread-event index and the four Home functions on Convex before promoting the frontend. Verify the index is ready, then launch the installed app at `/th/dashboard`, save a different pin order and check it after reload. Mark an employee notification read in another tab and verify the matching tile and inbox count update together.

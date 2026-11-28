@@ -242,6 +242,140 @@ export const summary = queryWithOrg({
   },
 });
 
+/** Rows one staged breakdown request reads from one UTC day. */
+export const BREAKDOWN_PAGE_ROWS = 100;
+
+async function dayRevision(ctx: TenantFunctionContext, utcDay: number) {
+  const row = await ctx.tenantDb
+    .byIndex<Doc<"aiUsageDayRevisions">>(
+      "aiUsageDayRevisions",
+      "by_orgId_utcDay",
+      [{ field: "utcDay", value: utcDay }],
+    )
+    .first();
+  return row?.revision ?? 0;
+}
+
+/**
+ * One bounded page of the breakdown's detail rows for one UTC day of the
+ * range, with that day's revision read in the same transaction. Full days
+ * read their daily summaries; boundary days read operations inside the
+ * range, exactly as `summary` does. A client staging several requests can
+ * only call the result exact after `breakdownRevisions` confirms every
+ * day's revision is unchanged since its pages were read.
+ */
+export const breakdownPage = queryWithOrg({
+  args: {
+    ...reportScopeArgs,
+    ...rangeArgs,
+    ...filters,
+    expectedTimezone: v.optional(v.string()),
+    dayIndex: v.number(),
+    cursor: v.optional(v.string()),
+  },
+  preconditions: reportScopePreconditions,
+  permissionCode: READ,
+  target: { table: "aiUsageDailySummaries" },
+  handler: async (ctx, args) => {
+    if (args.expectedTimezone !== ctx.tenant.organization.settings.timezone)
+      return { error: "TIMEZONE_CHANGED" as const };
+    const ranged = rangeOf(ctx, args);
+    if (!ranged.ok) return { error: "DATE_RANGE_OR_TIMEZONE_INVALID" as const };
+    const range = ranged.value;
+    const utcDay = range.utcDays[args.dayIndex];
+    if (!Number.isSafeInteger(args.dayIndex) || utcDay === undefined)
+      return { error: "DAY_INVALID" as const };
+    const revision = await dayRevision(ctx, utcDay);
+    const filter = filterOf(args);
+    const fullDay =
+      utcDay * 86400000 >= range.start && (utcDay + 1) * 86400000 <= range.end;
+    const rows = new Map<string, Dimensions & { metrics: Metrics }>();
+    const add = (row: Dimensions, metrics: unknown) => {
+      if (!matches(row, filter)) return true;
+      const key = JSON.stringify([
+        row.feature,
+        row.actorUserId,
+        row.warehouseId ?? "",
+        row.requestedModel,
+        row.environment,
+      ]);
+      const sum = addMetrics(rows.get(key)?.metrics ?? EMPTY_METRICS, metrics);
+      if (!sum.ok) return false;
+      rows.set(key, {
+        feature: row.feature,
+        actorUserId: row.actorUserId,
+        ...(row.warehouseId ? { warehouseId: row.warehouseId } : {}),
+        requestedModel: row.requestedModel,
+        environment: row.environment,
+        metrics: sum.value,
+      });
+      return true;
+    };
+    const window = {
+      limit: BREAKDOWN_PAGE_ROWS,
+      ...(args.cursor ? { cursor: args.cursor } : {}),
+    };
+    let page: { isDone: boolean; continueCursor: string };
+    let valid = true;
+    if (fullDay) {
+      const read = await ctx.tenantDb
+        .byIndex<Doc<"aiUsageDailySummaries">>(
+          "aiUsageDailySummaries",
+          "by_orgId_utcDay",
+          [{ field: "utcDay", value: utcDay }],
+        )
+        .page(window);
+      for (const row of read.page) valid = add(row, row) && valid;
+      page = read;
+    } else {
+      const read = await ctx.tenantDb
+        .byIndex<Doc<"aiUsageOperations">>(
+          "aiUsageOperations",
+          "by_orgId_utcDay_startedAt",
+          [{ field: "utcDay", value: utcDay }],
+        )
+        .page(window);
+      for (const row of read.page)
+        if (row.startedAt >= range.start && row.startedAt < range.end) {
+          const metrics = contribution(row);
+          valid = metrics.ok && add(row, metrics.value) && valid;
+        }
+      page = read;
+    }
+    // A malformed stored aggregate is refused, never shown as a smaller total.
+    if (!valid) return { error: "AI_USAGE_AGGREGATE_INVALID" as const };
+    return {
+      timezone: range.timezone,
+      utcDay,
+      revision,
+      rows: Array.from(rows.values()),
+      continueCursor: page.isDone ? null : page.continueCursor,
+    };
+  },
+});
+
+/** Every range day's revision, read together in one transaction. */
+export const breakdownRevisions = queryWithOrg({
+  args: {
+    ...reportScopeArgs,
+    ...rangeArgs,
+    expectedTimezone: v.optional(v.string()),
+  },
+  preconditions: reportScopePreconditions,
+  permissionCode: READ,
+  target: { table: "aiUsageDailySummaries" },
+  handler: async (ctx, args) => {
+    if (args.expectedTimezone !== ctx.tenant.organization.settings.timezone)
+      return { error: "TIMEZONE_CHANGED" as const };
+    const ranged = rangeOf(ctx, args);
+    if (!ranged.ok) return { error: "DATE_RANGE_OR_TIMEZONE_INVALID" as const };
+    const revisions: number[] = [];
+    for (const utcDay of ranged.value.utcDays)
+      revisions.push(await dayRevision(ctx, utcDay));
+    return { revisions };
+  },
+});
+
 /** Operations shown per request, and index rows one request may read. */
 export const RECENT_PAGE_SIZE = 25;
 export const RECENT_SCAN_LIMIT = 99;

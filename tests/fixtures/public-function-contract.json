@@ -1000,6 +1000,196 @@
       "type": "any"
     }
   },
+  "aiUsage/reports:breakdownPage": {
+    "kind": "query",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
+        "period": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "month"
+              },
+              {
+                "type": "literal",
+                "value": "today"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "from": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "to": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "feature": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "JOB_TICKET_SCAN"
+              },
+              {
+                "type": "literal",
+                "value": "LOCATION_LABEL_SCAN"
+              },
+              {
+                "type": "literal",
+                "value": "AI_SEARCH"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "actorUserId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "users"
+          },
+          "optional": true
+        },
+        "warehouseId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "warehouses"
+          },
+          "optional": true
+        },
+        "requestedModel": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "environment": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "expectedTimezone": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "dayIndex": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "cursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "any"
+    }
+  },
+  "aiUsage/reports:breakdownRevisions": {
+    "kind": "query",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "expectedClerkScope": {
+          "fieldType": {
+            "type": "object",
+            "value": {
+              "clerkOrgId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "clerkUserId": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          "optional": true
+        },
+        "period": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "month"
+              },
+              {
+                "type": "literal",
+                "value": "today"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "from": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "to": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "expectedTimezone": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "any"
+    }
+  },
   "aiUsage/reports:configure": {
     "kind": "mutation",
     "visibility": "public",

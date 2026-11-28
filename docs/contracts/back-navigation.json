@@ -6743,7 +6743,7 @@
     {
       "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:retained",
       "policy": "presentation",
-      "expectation": "Only a clock refresh with identical criteria and retry generation can retain the same report and its read-only details. Denials and transport errors conceal the older answer.",
+      "expectation": "Only a clock refresh with identical criteria and retry generation can retain the same report and its read-only details. Denials and transport errors conceal the older answer. A capped report's breakdown may be replaced in place by a validated exact read of the same criteria; its status is inline and a read abandoned by a criteria or scope change is never shown.",
       "uses": ["branch", "return"],
       "tests": [
         "src/features/aiUsage/AiUsageScreen.refresh.test.tsx",
@@ -6766,9 +6766,27 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.clock.test.tsx",
           "name": "does not redisplay a report after an authorization error on clock refresh"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "replaces capped groups with a verified exact read of every row"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "shows no exact result from a read that the report scope left behind"
         }
       ],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": [
@@ -6779,6 +6797,7 @@
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button",
@@ -6793,6 +6812,23 @@
           "shape": "conditional",
           "truthy": ["p"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
         },
         {
           "shape": "conditional",
@@ -6843,6 +6879,11 @@
           "shape": "conditional",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/button#Button"]
         },
         {
           "shape": "early-return",
@@ -6875,11 +6916,22 @@
           "truthy": [
             "div",
             "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "p[role=status]",
             "src/components/ui/skeleton#Skeleton"
           ],
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button",
@@ -6909,6 +6961,23 @@
           "shape": "conditional",
           "truthy": ["p[role=alert]"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
         },
         {
           "shape": "conditional",
@@ -6964,6 +7033,11 @@
           "shape": "conditional",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/button#Button"]
         },
         {
           "shape": "early-return",
@@ -7003,11 +7077,22 @@
           "truthy": [
             "div",
             "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "p[role=status]",
             "src/components/ui/skeleton#Skeleton"
           ],
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button",
@@ -7037,6 +7122,23 @@
           "shape": "conditional",
           "truthy": ["p[role=alert]"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
         },
         {
           "shape": "conditional",
@@ -7092,6 +7194,11 @@
           "shape": "conditional",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/button#Button"]
         },
         {
           "shape": "early-return",
@@ -7229,11 +7336,22 @@
           "truthy": [
             "div",
             "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "p[role=status]",
             "src/components/ui/skeleton#Skeleton"
           ],
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button",
@@ -7263,6 +7381,23 @@
           "shape": "conditional",
           "truthy": ["p[role=alert]"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
         },
         {
           "shape": "conditional",
@@ -7318,6 +7453,11 @@
           "shape": "conditional",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/button#Button"]
         },
         {
           "shape": "early-return",
@@ -12938,11 +13078,22 @@
           "truthy": [
             "div",
             "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "p[role=status]",
             "src/components/ui/skeleton#Skeleton"
           ],
           "falsy": [
             "div",
             "p",
+            "p[role=status]",
             "src/components/ui/Notice#Notice",
             "src/components/ui/Notice#Notice[role=alert]",
             "src/components/ui/button#Button",
@@ -12972,6 +13123,23 @@
           "shape": "conditional",
           "truthy": ["p[role=alert]"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ]
         },
         {
           "shape": "conditional",
@@ -13027,6 +13195,11 @@
           "shape": "conditional",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/button#Button"]
         },
         {
           "shape": "early-return",

@@ -3021,3 +3021,180 @@ describe("saved AI usage views", () => {
     ).toBeVisible();
   });
 });
+
+describe("exact breakdown beyond the report cap", () => {
+  const ok = (value: unknown) => ({ ok: true, requestId: "q", value });
+  const row = (actorUserId: string, nano: number) => ({
+    feature: "JOB_TICKET_SCAN",
+    actorUserId,
+    requestedModel: "m",
+    environment: "local",
+    metrics: metrics({
+      operationCount: 1,
+      attemptCount: 1,
+      knownCostUsdNano: nano,
+    }),
+  });
+  const capped = {
+    ...report,
+    complete: false,
+    range: { ...report.range, utcDays: [20361, 20362] },
+    users: [
+      { id: "user-a", name: "Operator A" },
+      { id: "user-b", name: "Operator B" },
+    ],
+    // Rows read before the cap: B is missing entirely.
+    breakdown: [row("user-a", 100_000_000)],
+  };
+  const name = (reference: unknown) =>
+    getFunctionName(reference as Parameters<typeof getFunctionName>[0]);
+  /** Day 0 has A, day 1 has A and B; revisions come from `revisions()`. */
+  const serve = (revisions: () => number[]) =>
+    state.query.mockImplementation(async (reference, args) => {
+      const call = args as { dayIndex: number };
+      if (name(reference) === "aiUsage/reports:breakdownPage")
+        return ok({
+          timezone: "Asia/Bangkok",
+          utcDay: 20361 + call.dayIndex,
+          revision: revisions()[call.dayIndex],
+          rows:
+            call.dayIndex === 0
+              ? [row("user-a", 100_000_000)]
+              : [row("user-a", 50_000_000), row("user-b", 400_000_000)],
+          continueCursor: null,
+        });
+      if (name(reference) === "aiUsage/reports:breakdownRevisions")
+        return ok({ revisions: revisions() });
+      return page([]);
+    });
+  const groupNames = () =>
+    within(
+      screen
+        .getByRole("region", { name: "Usage breakdown (scrollable table)" })
+        .querySelector("tbody")!,
+    )
+      .getAllByRole("rowheader")
+      .map((cell) => cell.firstChild?.textContent);
+
+  it("replaces capped groups with a verified exact read of every row", async () => {
+    state.summary = ok(capped);
+    serve(() => [3, 7]);
+    window.history.replaceState(null, "", "/en/ai-usage?group=user");
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    expect(
+      await screen.findByText(
+        /Groups and totals below are exact for the full period/,
+      ),
+    ).toBeVisible();
+    // B, missing from the capped rows, is present and ranked first.
+    expect(groupNames()).toEqual(["Operator B", "Operator A"]);
+    const foot = within(document.querySelector("tfoot")!);
+    expect(foot.getByText("Total")).toBeVisible();
+    expect(foot.getByText("US$0.55")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/stopped at its read limit, so groups/),
+    ).toBeNull();
+    // The summary above is still the capped answer and says so.
+    expect(screen.getByText(/totals are incomplete/i)).toBeVisible();
+    const pageArgs = state.query.mock.calls
+      .filter(
+        ([reference]) => name(reference) === "aiUsage/reports:breakdownPage",
+      )
+      .map(([, args]) => args);
+    expect(pageArgs).toEqual([
+      expect.objectContaining({
+        from: "2026-10-01",
+        to: "2026-10-15",
+        expectedTimezone: "Asia/Bangkok",
+        dayIndex: 0,
+      }),
+      expect.objectContaining({ dayIndex: 1 }),
+    ]);
+  });
+
+  it("keeps the capped groups labelled partial while usage keeps changing, and retries on request", async () => {
+    state.summary = ok(capped);
+    let revision = 0;
+    // Every final check sees a newer revision than the pages did.
+    state.query.mockImplementation(async (reference, args) => {
+      const call = args as { dayIndex: number };
+      if (name(reference) === "aiUsage/reports:breakdownPage")
+        return ok({
+          timezone: "Asia/Bangkok",
+          utcDay: 20361 + call.dayIndex,
+          revision,
+          rows: [row("user-b", 1)],
+          continueCursor: null,
+        });
+      if (name(reference) === "aiUsage/reports:breakdownRevisions") {
+        revision += 1;
+        return ok({ revisions: [revision, revision] });
+      }
+      return page([]);
+    });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    const alert = await screen.findByText(
+      "Usage kept changing while every row was read, so the groups below stay partial.",
+    );
+    expect(
+      screen.getByText(/stopped at its read limit, so groups/),
+    ).toBeVisible();
+    expect(screen.queryByText("Operator B")).toBeNull();
+    expect(screen.queryByText(/exact for the full period/)).toBeNull();
+    serve(() => [9, 9]);
+    expect(alert).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Read exact groups again" }),
+    );
+    expect(await screen.findByText(/exact for the full period/)).toBeVisible();
+  });
+
+  it("never reads again for a complete report", async () => {
+    state.summary = ok({ ...capped, complete: true });
+    serve(() => [1, 1]);
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByTestId("usage-estimate");
+    expect(
+      state.query.mock.calls.filter(([reference]) =>
+        name(reference).startsWith("aiUsage/reports:breakdown"),
+      ),
+    ).toEqual([]);
+    expect(screen.queryByText(/exact for the full period/)).toBeNull();
+  });
+
+  it("shows no exact result from a read that the report scope left behind", async () => {
+    state.summary = ok(capped);
+    let release!: () => void;
+    const gate = new Promise<void>((done) => (release = done));
+    state.query.mockImplementation(async (reference, args) => {
+      if (name(reference) === "aiUsage/reports:breakdownPage") {
+        await gate;
+        const call = args as { dayIndex: number };
+        return ok({
+          timezone: "Asia/Bangkok",
+          utcDay: 20361 + call.dayIndex,
+          revision: 1,
+          rows: [row("user-b", 1)],
+          continueCursor: null,
+        });
+      }
+      if (name(reference) === "aiUsage/reports:breakdownRevisions")
+        return ok({ revisions: [1, 1] });
+      return page([]);
+    });
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    await screen.findByText(/Reading every usage row for exact groups/);
+    // The report becomes complete for the new criteria before the old read ends.
+    fireEvent.click(screen.getByRole("button", { name: /Report period/ }));
+    const dialog = await screen.findByRole("dialog");
+    state.summary = ok({ ...capped, complete: true });
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Today" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() =>
+      expect(state.summaryArgs.at(-1)).toMatchObject({ period: "today" }),
+    );
+    await act(async () => release());
+    expect(screen.queryByText(/exact for the full period/)).toBeNull();
+    expect(screen.queryByText("Operator B")).toBeNull();
+  });
+});

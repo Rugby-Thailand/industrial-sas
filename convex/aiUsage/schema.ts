@@ -86,6 +86,15 @@ export const aiUsageTables = {
   )
     .index("by_orgId_viewKey", byOrg("viewKey"))
     .index("by_orgId_createdByUserId", byOrg("createdByUserId")),
+  /**
+   * One monotonic revision per organization and UTC day, advanced in the
+   * same transaction as every write to that day's operations' metrics or
+   * summaries (projection deltas and applied rebuilds). A missing row is
+   * revision 0. Readers use it to validate a staged multi-request read.
+   */
+  aiUsageDayRevisions: defineTable(
+    tenantFields({ utcDay: v.number(), revision: v.number() }),
+  ).index("by_orgId_utcDay", byOrg("utcDay")),
   aiCostSettings: defineTable(
     tenantFields({
       version: v.number(),

@@ -48,6 +48,30 @@ export async function projectionOf(
   return attempts.length === 0 ? null : unwrap(projectOperation(attempts));
 }
 
+/**
+ * Advance the day's revision. Called in the same transaction as every write
+ * that changes a day's summaries or operation metrics, so an unchanged
+ * revision proves that no such write committed in between.
+ */
+export async function bumpDayRevision(
+  ctx: MutationCtx,
+  orgId: Operation["orgId"],
+  utcDay: number,
+): Promise<void> {
+  const row = await ctx.db
+    .query("aiUsageDayRevisions")
+    .withIndex("by_orgId_utcDay", (q) =>
+      q.eq("orgId", orgId).eq("utcDay", utcDay),
+    )
+    .unique();
+  if (row)
+    await ctx.db.patch("aiUsageDayRevisions", row._id, {
+      revision: row.revision + 1,
+    });
+  else
+    await ctx.db.insert("aiUsageDayRevisions", { orgId, utcDay, revision: 1 });
+}
+
 /** Replace one operation's contribution to its daily summary row. */
 export async function applySummaryDelta(
   ctx: MutationCtx,
@@ -56,6 +80,7 @@ export async function applySummaryDelta(
 ): Promise<void> {
   const dimensions = after ?? before;
   if (!dimensions) return;
+  await bumpDayRevision(ctx, dimensions.orgId, dimensions.utcDay);
   const key = unwrap(summaryKey(dimensions));
   const existing = await ctx.db
     .query("aiUsageDailySummaries")

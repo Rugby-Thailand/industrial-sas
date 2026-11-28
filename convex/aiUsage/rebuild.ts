@@ -9,7 +9,7 @@ import {
   summaryKey,
 } from "../model/aiUsage/metrics";
 import { MAX_ATTEMPTS } from "../model/aiUsage/usage";
-import { unwrap } from "./projection";
+import { bumpDayRevision, unwrap } from "./projection";
 
 const MAX_OPERATIONS = 1000;
 type Summary = Omit<Doc<"aiUsageDailySummaries">, "_id" | "_creationTime">;
@@ -163,6 +163,7 @@ export const day = internalMutation({
         await ctx.db.delete("aiUsageDailySummaries", summary._id);
       for (const summary of summaries.values())
         await ctx.db.insert("aiUsageDailySummaries", summary);
+      await bumpDayRevision(ctx, args.orgId, utcDay);
     }
     return {
       utcDate: args.utcDate,

@@ -54,6 +54,7 @@ import { FeatureStrip, UsageStatement } from "./UsageOverview";
 import { UsageToolbar } from "./UsageToolbar";
 import { usageExportScope } from "./usageExport";
 import { useReportExport } from "./useReportExport";
+import { useStagedBreakdown } from "./stagedBreakdown";
 
 /** Translation key of each feature's label. */
 export const FEATURE_LABEL_KEYS: Readonly<Record<Feature, string>> =
@@ -304,6 +305,34 @@ function UsageReport({
     data ? JSON.stringify([criteria, data.range]) : null,
   );
   const activeExport = exportJob.status;
+  // A capped report's breakdown is read again in bounded, validated pages;
+  // only a verified snapshot replaces the partial rows. Pinned answered
+  // dates and timezone, so the range cannot move while reading.
+  const stagedInput =
+    data && !data.complete
+      ? {
+          scope: {
+            ...scopedFilter,
+            from: data.range.from,
+            to: data.range.to,
+            expectedTimezone: data.range.timezone,
+          },
+          dayCount: data.range.utcDays.length,
+        }
+      : null;
+  const staged = useStagedBreakdown(
+    stagedInput ? JSON.stringify([criteria, data?.range, stagedInput]) : null,
+    stagedInput,
+  );
+  const stagedStatus = staged.status;
+  const breakdownReport =
+    data && stagedStatus.kind === "EXACT"
+      ? {
+          ...data,
+          breakdown: stagedStatus.rows as Report["breakdown"],
+          complete: true,
+        }
+      : data;
   const applyCriteria = (next: UsageCriteria) => {
     if (JSON.stringify(applied) === JSON.stringify(next)) return;
     exportJob.cancel();
@@ -686,8 +715,66 @@ function UsageReport({
               </p>
             ) : null}
           </div>
+          {stagedStatus.kind !== "IDLE" ? (
+            <div className="-mb-3 space-y-1 text-sm sm:-mb-6">
+              {stagedStatus.kind === "READING" ? (
+                <p role="status" className="text-muted">
+                  {t("exactReading", { pages: stagedStatus.pages })}
+                </p>
+              ) : stagedStatus.kind === "EXACT" ? (
+                <p role="status" className="text-muted">
+                  {t("exactReady", {
+                    time: new Intl.DateTimeFormat(locale, {
+                      timeStyle: "short",
+                      timeZone: data.range.timezone,
+                    }).format(stagedStatus.finishedAt),
+                  })}
+                </p>
+              ) : stagedStatus.kind === "TIMEZONE_CHANGED" ? (
+                <Notice
+                  tone="danger"
+                  role="alert"
+                  title={t("exactTimezoneChanged")}
+                  action={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => retry((value) => value + 1)}
+                    >
+                      {t("retryReport")}
+                    </Button>
+                  }
+                />
+              ) : (
+                <Notice
+                  tone="warning"
+                  role="alert"
+                  title={t(
+                    stagedStatus.kind === "TOO_LARGE"
+                      ? "exactTooLarge"
+                      : stagedStatus.kind === "CHANGING"
+                        ? "exactChanging"
+                        : "exactFailed",
+                  )}
+                  {...(stagedStatus.kind === "TOO_LARGE"
+                    ? {}
+                    : {
+                        action: (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={staged.retry}
+                          >
+                            {t("exactRetry")}
+                          </Button>
+                        ),
+                      })}
+                />
+              )}
+            </div>
+          ) : null}
           <UsageBreakdown
-            report={data}
+            report={breakdownReport ?? data}
             criteria={criteria}
             featureLabel={label}
             format={format}
