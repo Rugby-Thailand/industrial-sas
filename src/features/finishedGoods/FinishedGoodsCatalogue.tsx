@@ -406,19 +406,33 @@ function Catalogue({
                 ]
                   .filter(Boolean)
                   .join(" ")
-              : canManage
-                ? t(
-                    "copy.create-a-product-then-prepare-a-batch-to-pack-scan-and-store",
+              : canManage && tab === "pallets"
+                ? tr(
+                    "Choose a product to prepare its first batch.",
+                    "เลือกสินค้าเพื่อจัดเตรียมชุดแรก",
                   )
-                : t("copy.no-records-are-available-in-this-warehouse-yet")}
+                : canManage
+                  ? t(
+                      "copy.create-a-product-then-prepare-a-batch-to-pack-scan-and-store",
+                    )
+                  : t("copy.no-records-are-available-in-this-warehouse-yet")}
           </p>
-          {!filtered && canManage && (
-            <Button asChild className="mt-5">
-              <Link href={`${FG_PATH}/new`}>
-                {t("copy.create-finished-good")}
-              </Link>
-            </Button>
-          )}
+          {!filtered &&
+            canManage &&
+            (tab === "products" ? (
+              <Button asChild className="mt-5">
+                <Link href={`${FG_PATH}/new`}>
+                  {tr("Create product", "สร้างสินค้า")}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                className="mt-5"
+                onClick={() => updateState({ tab: "products" })}
+              >
+                {tr("Prepare from a product", "จัดเตรียมจากสินค้า")}
+              </Button>
+            ))}
         </div>
       ) : mobile || layout === "table" ? (
         <FinishedGoodsTable

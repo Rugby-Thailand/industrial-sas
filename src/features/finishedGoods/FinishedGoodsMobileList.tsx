@@ -100,43 +100,73 @@ export function FinishedGoodsMobileList({
             const sku =
               product?.sku ?? ("sku" in pallet ? String(pallet.sku) : "");
             const action = unitNextAction(pallet, canManage);
+            const measured = Boolean(
+              pallet.lengthMm && pallet.widthMm && pallet.heightMm,
+            );
             return (
-              <li key={pallet._id} className={row}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <li
+                key={pallet._id}
+                className="min-w-0 border-b border-border py-2 first:border-t"
+              >
+                <div className="flex items-center justify-between gap-2">
                   <Link
                     href={palletPath(pallet._id)}
-                    className="flex min-h-11 max-w-full items-center font-mono font-semibold break-all text-link hover:underline"
+                    className="flex min-h-11 min-w-0 items-center rounded-sm font-mono font-semibold break-all text-link hover:underline focus-visible:outline-2 focus-visible:outline-link"
                   >
                     {pallet.code}
                   </Link>
-                  <Status value={palletDisplayStatus(pallet)} />
+                  <span className="shrink-0">
+                    <Status value={palletDisplayStatus(pallet)} />
+                  </span>
                 </div>
-                <p className="text-xs text-muted">
-                  {unitNoun(pallet.storageFormat ?? product?.storageFormat, tr)}
-                </p>
-                <p className="break-words">{name}</p>
-                {sku && (
-                  <p className="font-mono text-xs break-all text-muted">
-                    {sku}
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <p className="min-w-0 truncate" title={name}>
+                    {name}
                   </p>
-                )}
-                <p className="text-right text-sm tabular-nums">
-                  {pallet.quantity} {unit}
-                  {pallet.lot ? ` · ${pallet.lot}` : ""}
-                </p>
-                <p className="text-xs text-muted">
-                  {pallet.lengthMm && pallet.widthMm && pallet.heightMm
-                    ? `${pallet.lengthMm / 1000} × ${pallet.widthMm / 1000} × ${pallet.heightMm / 1000} m`
-                    : t("copy.not-measured")}
-                </p>
-                <Button asChild variant="outline" className="w-full">
-                  <Link
-                    href={action.href}
-                    aria-label={`${tr(...action.label)} ${pallet.code}`}
+                  <p className="max-w-1/2 text-right wrap-anywhere tabular-nums">
+                    {pallet.quantity} {unit}
+                  </p>
+                </div>
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <p className="min-w-0 truncate text-xs text-muted">
+                    <span>
+                      {unitNoun(
+                        pallet.storageFormat ?? product?.storageFormat,
+                        tr,
+                      )}
+                    </span>
+                    {sku && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <span className="font-mono" title={sku}>
+                          {sku}
+                        </span>
+                      </>
+                    )}
+                    {!measured ? (
+                      <> · {t("copy.not-measured")}</>
+                    ) : pallet.lot ? (
+                      <>
+                        {" "}
+                        · <span title={pallet.lot}>{pallet.lot}</span>
+                      </>
+                    ) : null}
+                  </p>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11 shrink-0"
                   >
-                    {tr(...action.label)}
-                  </Link>
-                </Button>
+                    <Link
+                      href={action.href}
+                      aria-label={`${tr(...action.label)} ${pallet.code}`}
+                    >
+                      {tr(...action.label)}
+                    </Link>
+                  </Button>
+                </div>
               </li>
             );
           })}

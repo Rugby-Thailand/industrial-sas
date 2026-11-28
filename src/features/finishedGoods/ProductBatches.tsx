@@ -5,7 +5,7 @@ import { updateBrowserQuery } from "@/lib/browser/history";
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { MapPin, Pencil, Eye } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 import { SummaryPreparation } from "./SummaryPreparation";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -33,6 +33,7 @@ import {
   Field,
   Loading,
   Status,
+  batchPath,
   palletPath,
   storagePath,
   palletDisplayStatus,
@@ -49,9 +50,11 @@ import { summaryFormatText } from "./productPalletSummary";
 
 export function ProductBatches({
   warehouseId,
+  crossWarehouseId,
   product,
 }: {
   warehouseId: string;
+  crossWarehouseId?: string;
   product: Product;
 }) {
   const { t, tr, locale } = useFGText();
@@ -388,60 +391,64 @@ export function ProductBatches({
           </p>
         )
       )}
-      {batches.map(({ batch, unitCount }) => (
-        <article key={batch._id} className={`${panel} space-y-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-semibold">
-                {t("copy.batch")} · {batch._id.slice(-8)}
-              </h3>
-              <p className="mt-1 text-sm text-muted">
-                {batch.totalQuantity ?? "—"} {product.unit} ·{" "}
-                {batch.status === "DRAFT"
-                  ? t("copy.draft-no-units-created")
-                  : unitCountLabel(batch.storageFormat, unitCount, tr)}
-                {batch.lot ? ` · ${t("copy.lot")} ${batch.lot}` : ""}
-              </p>
-            </div>
-            <div className="flex gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                title={t("copy.view-storage")}
-                aria-label={`${t("copy.view-storage")} ${batch._id.slice(-8)}`}
-                onClick={() => openManager({ id: batch._id, mode: "view" })}
-              >
-                <MapPin className="size-4" />
-              </Button>
-              {canManage && batch.status === "CREATED" && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title={t("copy.edit-available-units")}
-                  aria-label={`${t("copy.edit-available-units")} ${batch._id.slice(-8)}`}
-                  onClick={() => openManager({ id: batch._id, mode: "edit" })}
-                >
-                  <Pencil className="size-4" />
-                </Button>
-              )}
-              {canManage && batch.status === "DRAFT" && (
-                <Button asChild variant="outline">
-                  <Link href={`/finished-goods/batches/${batch._id}`}>
+      <div className="divide-y divide-border border-y border-border">
+        {[...batches]
+          .sort(
+            (a, b) =>
+              Number(b.batch.status === "DRAFT") -
+              Number(a.batch.status === "DRAFT"),
+          )
+          .map(({ batch, unitCount }) => (
+            <article key={batch._id} className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold">
+                    {t("copy.batch")} · {batch._id.slice(-8)}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted">
+                    {batch.totalQuantity ?? "—"} {product.unit} ·{" "}
                     {batch.status === "DRAFT"
-                      ? t("copy.resume-draft")
-                      : t("copy.edit-packing")}
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </div>
-          <BatchHistory
-            warehouseId={warehouseId}
-            batchId={batch._id}
-            unit={product.unit}
-          />
-        </article>
-      ))}
+                      ? t("copy.draft-no-units-created")
+                      : unitCountLabel(batch.storageFormat, unitCount, tr)}
+                    {batch.lot ? ` · ${t("copy.lot")} ${batch.lot}` : ""}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {canManage && batch.status === "DRAFT" && (
+                    <Button asChild variant="outline">
+                      <Link href={batchPath(batch._id, crossWarehouseId)}>
+                        {t("copy.resume-draft")}
+                      </Link>
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    aria-label={`${t("copy.view-storage")} ${batch._id.slice(-8)}`}
+                    onClick={() => openManager({ id: batch._id, mode: "view" })}
+                  >
+                    {t("copy.view-storage")}
+                  </Button>
+                  {canManage && batch.status === "CREATED" && (
+                    <Button
+                      variant="outline"
+                      aria-label={`${t("copy.edit-available-units")} ${batch._id.slice(-8)}`}
+                      onClick={() =>
+                        openManager({ id: batch._id, mode: "edit" })
+                      }
+                    >
+                      {t("copy.edit-available-units")}
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <BatchHistory
+                warehouseId={warehouseId}
+                batchId={batch._id}
+                unit={product.unit}
+              />
+            </article>
+          ))}
+      </div>
       <CursorPagination
         label={tr(
           "Preparation batches pagination",
@@ -649,7 +656,7 @@ function BatchHistory({
       className="text-sm"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="cursor-pointer text-muted">
+      <summary className="min-h-11 w-fit cursor-pointer rounded-sm py-2 text-muted focus-visible:outline-2 focus-visible:outline-ring">
         {t("copy.packing-history")}
       </summary>
       {open &&

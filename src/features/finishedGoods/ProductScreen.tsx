@@ -25,6 +25,7 @@ import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
+import { WriteOutcomeError } from "@/lib/convex/mutationOutcome";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { ProductBatches } from "./ProductBatches";
 import { optimisticProductDetails } from "./optimisticProductDetails";
@@ -63,6 +64,18 @@ type ProductDraft = {
   expectedUpdatedAt?: number;
   baseValues?: Record<string, string>;
 };
+const productFields = [
+  "sku",
+  "name",
+  "unit",
+  "storageCondition",
+  "notes",
+  "customerId",
+  "customerReference",
+  "productReference",
+] as const;
+type ProductField = (typeof productFields)[number];
+
 function initialDraft(
   product?: Product,
   locale: "th" | "en" = "th",
@@ -106,16 +119,7 @@ function readDraft(key: string, fallback: ProductDraft): ProductDraft {
       )
         return fallback;
       const clean = { ...fallback };
-      for (const field of [
-        "sku",
-        "name",
-        "unit",
-        "storageCondition",
-        "notes",
-        "customerId",
-        "customerReference",
-        "productReference",
-      ] as const) {
+      for (const field of productFields) {
         if (typeof candidate[field] === "string")
           clean[field] = candidate[field];
       }
@@ -130,6 +134,7 @@ function readDraft(key: string, fallback: ProductDraft): ProductDraft {
         )
       )
         clean.baseValues = candidate.baseValues as Record<string, string>;
+      else if (fallback.savedProductId) delete clean.baseValues;
       if (typeof candidate.savedProductId === "string")
         clean.savedProductId = candidate.savedProductId;
       return clean;
@@ -348,6 +353,8 @@ function ProductForm({
       ? duplicateCatalogue.value
       : undefined;
   const productId = useRef(product?._id ?? form.savedProductId);
+  const storageDetails = useRef<HTMLDetailsElement>(null);
+  const referenceDetails = useRef<HTMLDetailsElement>(null);
   const pendingCommand = useRef<{
     readonly formKey: string;
     readonly command: Parameters<typeof saveProduct>[0];
@@ -429,7 +436,25 @@ function ProductForm({
         pendingCommand.current = { formKey, command: frozen };
         const result = await saveProduct(frozen);
         pendingCommand.current = null;
-        return written(result);
+        try {
+          return written(result);
+        } catch (error) {
+          if (error instanceof WriteOutcomeError && error.field) {
+            const disclosure = ["notes", "storageCondition"].includes(
+              error.field,
+            )
+              ? storageDetails.current
+              : [
+                    "customerReference",
+                    "productReference",
+                    "customerId",
+                  ].includes(error.field)
+                ? referenceDetails.current
+                : null;
+            if (disclosure) disclosure.open = true;
+          }
+          throw error;
+        }
       },
       (id) => {
         productId.current = id;
@@ -461,25 +486,11 @@ function ProductForm({
   const conflict = Boolean(
     product && form.expectedUpdatedAt !== product.updatedAt,
   );
-  const latestValues = initialDraft(product, locale);
-  function resolveConflict(merge: boolean) {
-    const latest = initialDraft(product, locale);
+  const latest = initialDraft(product, locale);
+  function resolveConflict(fieldsToKeep: readonly ProductField[]) {
     const resolved = { ...latest };
-    if (merge) {
-      for (const field of [
-        "sku",
-        "name",
-        "unit",
-        "storageCondition",
-        "notes",
-        "customerId",
-        "customerReference",
-        "productReference",
-      ] as const) {
-        if (form[field] !== form.baseValues?.[field])
-          resolved[field] = form[field];
-      }
-    }
+    for (const field of fieldsToKeep) resolved[field] = form[field];
+    pendingCommand.current = null;
     setDefaultValues(resolved);
     productForm.reset(resolved);
     setConfirmedValues(latest);
@@ -502,130 +513,40 @@ function ProductForm({
             ? t("copy.finished-good-details")
             : t("copy.create-finished-good")
         }
-        helpText={t(
-          "copy.define-the-product-then-prepare-a-batch-with-its-quantities-packaging-an",
-        )}
       >
         {product ? <Status value={product.status} /> : null}
       </Heading>
-      {conflict && (
-        <div
-          role="alert"
-          className="space-y-3 rounded-lg border border-border p-4"
-        >
-          <p className="font-semibold">
-            {tr(
-              "This product changed while you were editing.",
-              "สินค้านี้ถูกแก้ไขระหว่างที่คุณกำลังแก้ไข",
-            )}
-          </p>
-          <p className="text-sm text-muted">
-            {tr(
-              "Your draft is retained. Review the current values before merging your edits or loading the saved product.",
-              "ฉบับร่างยังอยู่ ตรวจค่าปัจจุบันก่อนรวมการแก้ไขหรือโหลดข้อมูลที่บันทึก",
-            )}
-          </p>
-          <dl className="space-y-2 text-sm">
-            {(
-              [
-                "sku",
-                "name",
-                "unit",
-                "storageCondition",
-                "notes",
-                "customerId",
-                "customerReference",
-                "productReference",
-              ] as const
-            )
-              .filter(
-                (field) =>
-                  (field !== "customerId" || canReadCustomers) &&
-                  latestValues[field] !== form.baseValues?.[field],
-              )
-              .map((field) => (
-                <div key={field}>
-                  <dt className="font-medium">
-                    {
-                      {
-                        sku: t("copy.sku"),
-                        name: t("copy.product-name"),
-                        unit: t("copy.counting-unit-78d38c"),
-                        storageCondition: t("copy.storage-condition"),
-                        notes: t("copy.storage-notes"),
-                        customerId: t("copy.linked-customer"),
-                        customerReference: t("copy.customer-reference"),
-                        productReference: t("copy.product-reference"),
-                      }[field]
-                    }
-                  </dt>
-                  <dd className="break-words">
-                    {field === "customerId" ? (
-                      <>
-                        <ProductCustomerConflictValue
-                          customerId={form.baseValues?.customerId}
-                          unlinkedLabel={t("copy.no-linked-customer")}
-                        />{" "}
-                        →{" "}
-                        <ProductCustomerConflictValue
-                          customerId={latestValues.customerId}
-                          unlinkedLabel={t("copy.no-linked-customer")}
-                        />
-                        {form.customerId !== latestValues.customerId && (
-                          <span className="block text-muted">
-                            {tr("Your draft", "ฉบับร่างของคุณ")}:{" "}
-                            <ProductCustomerConflictValue
-                              customerId={form.customerId}
-                              unlinkedLabel={t("copy.no-linked-customer")}
-                            />
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        {form.baseValues?.[field] || "—"} →{" "}
-                        {latestValues[field] || "—"}
-                        {form[field] !== latestValues[field] && (
-                          <span className="block text-muted">
-                            {tr("Your draft", "ฉบับร่างของคุณ")}:{" "}
-                            {form[field] || "—"}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </dd>
-                </div>
-              ))}
-          </dl>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => resolveConflict(false)}
-            >
-              {tr("Load saved product", "โหลดสินค้าที่บันทึก")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => resolveConflict(true)}
-            >
-              {tr("Merge my changed fields", "รวมฟิลด์ที่ฉันแก้ไข")}
-            </Button>
-          </div>
-        </div>
+      {canManage && conflict && (
+        <ProductConflict
+          key={JSON.stringify([
+            latest.expectedUpdatedAt,
+            productFields.map((field) => form[field]),
+          ])}
+          form={form}
+          latest={latest}
+          canReadCustomers={canReadCustomers}
+          busy={busy}
+          onResolve={resolveConflict}
+        />
       )}
-      {canManage ? (
-        <Steps step={1} packing={!resumePalletId} />
-      ) : (
+      {resumePalletId && canManage && <Steps step={1} />}
+      {!canManage && (
         <div className="mb-5">
           <ViewOnlyNotice />
         </div>
       )}
-      <form onSubmit={submit} className="max-w-3xl space-y-4">
-        <fieldset disabled={busy} className="min-w-0 space-y-4">
+      <form
+        onSubmit={submit}
+        onInvalid={(event) => {
+          const field = event.target;
+          if (field instanceof HTMLElement) {
+            const disclosure = field.closest("details");
+            if (disclosure) disclosure.open = true;
+          }
+        }}
+        className="max-w-3xl space-y-4"
+      >
+        <fieldset disabled={busy} className="min-w-0 space-y-3">
           <ErrorNotice message={op.error} />
           {op.errorCode === "DUPLICATE_KEY" && op.error && duplicateProduct ? (
             <Button asChild variant="outline">
@@ -634,13 +555,10 @@ function ProductForm({
               </Link>
             </Button>
           ) : null}
-          <div className="space-y-6">
-            <fieldset disabled={!canManage} className="min-w-0 space-y-4">
-              <section className="border-b border-border pb-4">
-                <h2 className="mb-4 text-base leading-6 font-semibold">
-                  {t("copy.product-details")}
-                </h2>
-                <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <fieldset disabled={!canManage} className="min-w-0 space-y-2">
+              <section className="border-b border-border pb-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <productForm.Field name="sku">
                     {(field) => (
                       <Field
@@ -685,44 +603,58 @@ function ProductForm({
                   </productForm.Field>
                 </div>
               </section>
-              <section className="border-b border-border pb-4">
-                <h2 className="mb-4 text-base leading-6 font-semibold">
+              <details
+                ref={storageDetails}
+                className="border-b border-border pb-3"
+              >
+                <summary className="min-h-11 cursor-pointer py-2 font-medium">
                   {t("copy.storage-requirements")}
-                </h2>
-                <productForm.Field name="storageCondition">
-                  {(field) => (
-                    <SelectControl
-                      label={t("copy.storage-condition")}
-                      value={field.state.value}
-                      onValueChange={(v) => {
-                        op.setError("");
-                        field.handleChange(v);
-                      }}
-                      options={storageConditions}
-                      placeholder=""
-                      emptyLabel=""
-                    />
-                  )}
-                </productForm.Field>
-                <div className="mt-4">
-                  <productForm.Field name="notes">
+                </summary>
+                <div className="space-y-4">
+                  <productForm.Field name="storageCondition">
                     {(field) => (
-                      <Field
-                        label={t("copy.storage-notes")}
+                      <SelectControl
+                        label={t("copy.storage-condition")}
                         value={field.state.value}
-                        onChange={(v) => {
+                        onValueChange={(v) => {
                           op.setError("");
                           field.handleChange(v);
                         }}
-                        maxLength={1000}
+                        options={storageConditions}
+                        placeholder=""
+                        emptyLabel=""
                       />
                     )}
                   </productForm.Field>
+                  <div className="mt-4">
+                    <productForm.Field name="notes">
+                      {(field) => (
+                        <Field
+                          label={t("copy.storage-notes")}
+                          value={field.state.value}
+                          onChange={(v) => {
+                            op.setError("");
+                            field.handleChange(v);
+                          }}
+                          maxLength={1000}
+                        />
+                      )}
+                    </productForm.Field>
+                  </div>
                 </div>
-              </section>
-              <details className="border-b border-border pb-3">
-                <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+              </details>
+              <details
+                ref={referenceDetails}
+                className="border-b border-border pb-3"
+              >
+                <summary className="min-h-11 cursor-pointer py-2 font-medium">
                   {t("copy.references-optional")}
+                  {" · "}
+                  {form.customerReference ||
+                  form.productReference ||
+                  (canReadCustomers && form.customerId)
+                    ? tr("Added", "มีข้อมูล")
+                    : "—"}
                 </summary>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <productForm.Field name="customerId">
@@ -772,24 +704,9 @@ function ProductForm({
                 </div>
               </details>
             </fieldset>
-            <aside className="border-t border-border py-3">
-              <h2 className="text-base leading-6 font-semibold">
-                {t("copy.product-information-only")}
-              </h2>
-              <p className="mt-3 text-sm text-muted">
-                {t(
-                  "copy.quantities-packaging-and-actual-outer-dimensions-belong-to-each-preparat",
-                )}
-              </p>
-            </aside>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border py-3">
-            <p className="max-w-xl text-xs text-muted">
-              {t(
-                "copy.saving-product-details-does-not-add-storage-units-prepare-more-goods-to-",
-              )}
-            </p>
-            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <div className="border-t border-border py-3">
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 variant="ghost"
@@ -814,25 +731,8 @@ function ProductForm({
                     : t("copy.save-draft")}
                 </Button>
               )}
-              {canManage && product && !resumePalletId && (
-                <Button
-                  type="button"
-                  variant={dirty ? "outline" : "default"}
-                  disabled={busy}
-                  onClick={() => void save(true, true)}
-                >
-                  <PackagePlus className="size-4" aria-hidden="true" />
-                  {t("copy.prepare-more-goods")}
-                </Button>
-              )}
               {canManage && (
-                <Button
-                  type="submit"
-                  variant={
-                    product && !resumePalletId && !dirty ? "outline" : "default"
-                  }
-                  disabled={busy}
-                >
+                <Button type="submit" disabled={busy}>
                   <PackagePlus className="size-4" aria-hidden="true" />
                   {busy
                     ? t("copy.saving")
@@ -844,6 +744,25 @@ function ProductForm({
                 </Button>
               )}
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {canManage && product && !resumePalletId && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void save(true, true)}
+              >
+                <PackagePlus className="size-4" aria-hidden="true" />
+                {t("copy.prepare-more-goods")}
+              </Button>
+            )}
+            <p className="text-xs text-muted">
+              {tr(
+                "Quantities, packaging and measurements belong to each batch.",
+                "จำนวน รูปแบบบรรจุ และขนาดจะบันทึกแยกในแต่ละชุด",
+              )}
+            </p>
           </div>
         </fieldset>
       </form>
@@ -883,9 +802,156 @@ function ProductForm({
         </p>
       ) : null}
       {product ? (
-        <ProductBatches warehouseId={warehouseId} product={product} />
+        <ProductBatches
+          warehouseId={warehouseId}
+          product={product}
+          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+        />
       ) : null}
     </>
+  );
+}
+
+function ProductConflict({
+  form,
+  latest,
+  canReadCustomers,
+  busy,
+  onResolve,
+}: {
+  form: ProductDraft;
+  latest: ProductDraft;
+  canReadCustomers: boolean;
+  busy: boolean;
+  onResolve: (fieldsToKeep: readonly ProductField[]) => void;
+}) {
+  const { t, tr } = useFGText();
+  const fields = productFields.filter(
+    (field) => field !== "customerId" || canReadCustomers,
+  );
+  const changedOnServer = fields.filter(
+    (field) => latest[field] !== form.baseValues?.[field],
+  );
+  const changedLocally = fields.filter(
+    (field) => form[field] !== form.baseValues?.[field],
+  );
+  const overlaps = changedOnServer.filter(
+    (field) => changedLocally.includes(field) && form[field] !== latest[field],
+  );
+  const labels = {
+    sku: t("copy.sku"),
+    name: t("copy.product-name"),
+    unit: t("copy.counting-unit-78d38c"),
+    storageCondition: t("copy.storage-condition"),
+    notes: t("copy.storage-notes"),
+    customerId: t("copy.linked-customer"),
+    customerReference: t("copy.customer-reference"),
+    productReference: t("copy.product-reference"),
+  };
+  function displayValue(field: ProductField, value: string | undefined) {
+    return field === "customerId" ? (
+      <ProductCustomerConflictValue
+        customerId={value}
+        unlinkedLabel={t("copy.no-linked-customer")}
+      />
+    ) : (
+      value || "—"
+    );
+  }
+  return (
+    <section className="mb-4 max-w-3xl space-y-3 rounded-lg border border-border p-4">
+      <div role="alert" className="space-y-1">
+        <p className="font-semibold">
+          {tr(
+            "This product changed while you were editing.",
+            "สินค้านี้ถูกแก้ไขระหว่างที่คุณกำลังแก้ไข",
+          )}
+        </p>
+        <p className="text-sm text-muted">
+          {tr(
+            "Your other edits will carry over. Choose a value for each field edited by both of you.",
+            "ระบบจะเก็บการแก้ไขอื่นของคุณไว้ เลือกค่าของแต่ละฟิลด์ที่มีการแก้ไขทั้งสองฝ่าย",
+          )}
+        </p>
+        <dl className="text-sm">
+          {changedOnServer
+            .filter((field) => !overlaps.includes(field))
+            .map((field) => (
+              <div className="mt-2" key={field}>
+                <dt className="font-medium">{labels[field]}</dt>
+                <dd className="wrap-anywhere">
+                  {displayValue(field, form.baseValues?.[field])} →{" "}
+                  {displayValue(field, latest[field])}
+                </dd>
+              </div>
+            ))}
+        </dl>
+      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const choices = new FormData(event.currentTarget);
+          if (overlaps.some((field) => !choices.has(field))) return;
+          onResolve(
+            changedLocally.filter(
+              (field) =>
+                !overlaps.includes(field) || choices.get(field) === "yours",
+            ),
+          );
+        }}
+      >
+        <fieldset disabled={busy} className="min-w-0 space-y-3">
+          {overlaps.map((field) => (
+            <fieldset
+              key={field}
+              className="min-w-0 border-t border-border pt-2 text-sm"
+            >
+              <legend className="font-medium">{labels[field]}</legend>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                {(["saved", "yours"] as const).map((choice) => (
+                  <label
+                    key={choice}
+                    className="flex min-h-11 min-w-0 items-start gap-2 py-2"
+                  >
+                    <input
+                      className="mt-1 shrink-0 accent-primary focus-ring"
+                      type="radio"
+                      name={field}
+                      value={choice}
+                      required
+                    />
+                    <span className="wrap-anywhere">
+                      <strong>
+                        {choice === "saved"
+                          ? tr("Saved", "ที่บันทึกไว้")
+                          : tr("Yours", "ของคุณ")}
+                      </strong>
+                      {" · "}
+                      {displayValue(
+                        field,
+                        choice === "saved" ? latest[field] : form[field],
+                      )}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onResolve([])}
+            >
+              {tr("Load saved product", "โหลดสินค้าที่บันทึก")}
+            </Button>
+            <Button type="submit" variant="outline">
+              {tr("Apply reviewed values", "ใช้ค่าที่ตรวจสอบแล้ว")}
+            </Button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
   );
 }
 

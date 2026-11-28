@@ -3256,13 +3256,29 @@
       "id": "src/features/finishedGoods/CatalogueFilterControls.tsx#FilterEditor:draft",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Form/draft fields control inline validation and receipt/recovery rendering; its audited route/review owners govern Back and pending writes.",
+      "expectation": "The quantity draft controls inline counting-unit guidance, numeric validation and the button to clear a retained range. Applying or cancelling is owned by the existing filter editor.",
       "tests": ["src/features/finishedGoods/CatalogueFilterControls.test.tsx"],
       "render": [
         {
           "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": ["p[role=alert]"],
           "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/CatalogueFilterControls.test.tsx",
+          "name": "lets operators restore the unit or clear its retained quantity range"
         }
       ]
     },
@@ -8827,32 +8843,12 @@
     {
       "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:defaultValues",
       "policy": "presentation",
-      "expectation": "Authoritative form defaults produce same-form dirty/conflict comparisons (including inline ProductCustomerConflictValue formatting) and saved continuation links. They do not open an editor separate from the existing task form.",
-      "uses": ["branch", "return"],
+      "expectation": "Form defaults control the inline ProductConflict field review, retained draft copy and same-page duplicate-product link.",
+      "uses": ["branch"],
       "render": [
         {
           "shape": "and",
-          "truthy": [
-            "ProductCustomerConflictValue",
-            "dd",
-            "div",
-            "div[role=alert]",
-            "dl",
-            "dt",
-            "p",
-            "span",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["ProductCustomerConflictValue", "span"],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["span"],
+          "truthy": ["ProductConflict"],
           "falsy": []
         },
         {
@@ -8867,15 +8863,18 @@
             "src/i18n/navigation#Link"
           ],
           "falsy": []
-        },
-        {
-          "shape": "early-return",
-          "truthy": [],
-          "falsy": []
         }
       ],
       "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
       "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "resolves product conflicts field by field and clears selections for a newer saved version"
+        },
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "guards a merged product draft when browser storage fails during conflict resolution"
+        },
         {
           "file": "src/features/finishedGoods/ProductScreens.test.tsx",
           "name": "shows resolved customer names in product conflict diffs only when customer read access is granted"
@@ -8885,32 +8884,12 @@
     {
       "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:confirmedValues",
       "policy": "presentation",
-      "expectation": "The reviewed saved values produce inline conflict comparisons (including inline ProductCustomerConflictValue formatting) and continuation guidance within the same product task form; Cancel is separately owned.",
-      "uses": ["branch", "return"],
+      "expectation": "The saved comparison values control the inline ProductConflict field review, retained draft copy and same-page duplicate-product link. Cancel remains separately owned.",
+      "uses": ["branch"],
       "render": [
         {
           "shape": "and",
-          "truthy": [
-            "ProductCustomerConflictValue",
-            "dd",
-            "div",
-            "div[role=alert]",
-            "dl",
-            "dt",
-            "p",
-            "span",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["ProductCustomerConflictValue", "span"],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["span"],
+          "truthy": ["ProductConflict"],
           "falsy": []
         },
         {
@@ -8925,15 +8904,18 @@
             "src/i18n/navigation#Link"
           ],
           "falsy": []
-        },
-        {
-          "shape": "early-return",
-          "truthy": [],
-          "falsy": []
         }
       ],
       "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
       "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "resolves product conflicts field by field and clears selections for a newer saved version"
+        },
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "guards a merged product draft when browser storage fails during conflict resolution"
+        },
         {
           "file": "src/features/finishedGoods/ProductScreens.test.tsx",
           "name": "shows resolved customer names in product conflict diffs only when customer read access is granted"
@@ -8943,32 +8925,12 @@
     {
       "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:storageWarning",
       "policy": "presentation",
-      "expectation": "Persistence refusal appears as inline form guidance alongside conflict comparisons (including inline ProductCustomerConflictValue formatting). The memory draft remains guarded; this flag does not reveal an independent editor.",
-      "uses": ["branch", "return"],
+      "expectation": "An unavailable draft store keeps the memory draft guarded. It can affect the inline ProductConflict review, retained draft copy and duplicate-product link, with no independent foreground entry.",
+      "uses": ["branch"],
       "render": [
         {
           "shape": "and",
-          "truthy": [
-            "ProductCustomerConflictValue",
-            "dd",
-            "div",
-            "div[role=alert]",
-            "dl",
-            "dt",
-            "p",
-            "span",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["ProductCustomerConflictValue", "span"],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["span"],
+          "truthy": ["ProductConflict"],
           "falsy": []
         },
         {
@@ -8983,15 +8945,18 @@
             "src/i18n/navigation#Link"
           ],
           "falsy": []
-        },
-        {
-          "shape": "early-return",
-          "truthy": [],
-          "falsy": []
         }
       ],
       "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
       "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "resolves product conflicts field by field and clears selections for a newer saved version"
+        },
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "guards a merged product draft when browser storage fails during conflict resolution"
+        },
         {
           "file": "src/features/finishedGoods/ProductScreens.test.tsx",
           "name": "shows resolved customer names in product conflict diffs only when customer read access is granted"

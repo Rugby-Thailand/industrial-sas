@@ -51,7 +51,7 @@ function showColumnFilter(
 }
 
 describe("catalogue filter selects", () => {
-  it("uses an app-style select and clears a quantity range when its unit is removed", () => {
+  it("lets operators restore the unit or clear its retained quantity range", () => {
     const onChange = showColumnFilter("quantity", {
       ...newFilters(),
       unit: "PCS",
@@ -62,6 +62,18 @@ describe("catalogue filter selects", () => {
       screen.getByRole("combobox", { name: "Counting unit" }),
     ).toHaveAttribute("data-slot", "select-trigger");
     chooseOption("Counting unit", "All units");
+    expect(
+      screen.getByRole("spinbutton", { name: "Quantity minimum" }),
+    ).toHaveValue(10);
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+    chooseOption("Counting unit", "PCS");
+    expect(
+      screen.getByRole("spinbutton", { name: "Quantity minimum (PCS)" }),
+    ).toHaveValue(10);
+    chooseOption("Counting unit", "All units");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Clear quantity range" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 
     expect(onChange).toHaveBeenCalledWith(
@@ -120,14 +132,13 @@ it("shows range errors beside the range they describe", () => {
   expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
 });
 
-it("asks for a counting unit beside a quantity range", () => {
+it("requires a counting unit before enabling the quantity range", () => {
   showColumnFilter("quantity");
-  fireEvent.change(screen.getByLabelText("Quantity minimum"), {
-    target: { value: "5" },
-  });
+  expect(screen.getByLabelText("Quantity minimum")).toBeDisabled();
+  expect(screen.getByLabelText("Quantity maximum")).toBeDisabled();
   expect(
-    within(screen.getByRole("group", { name: "Quantity" })).getByRole("alert"),
-  ).toHaveTextContent("Choose a counting unit to apply this range.");
+    screen.getByText("Choose a counting unit to apply this range."),
+  ).toBeVisible();
 });
 
 describe("catalogue filter bar", () => {

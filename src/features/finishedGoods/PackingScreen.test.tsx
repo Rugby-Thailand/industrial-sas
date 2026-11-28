@@ -339,7 +339,18 @@ describe("batch packing", () => {
     expect(
       within(dialog).getByText("Batch total: 100 pieces · 2 pallets"),
     ).toBeVisible();
-    expect(within(dialog).getAllByText("1.001 × 1 × 1.4 m")).toHaveLength(2);
+    expect(
+      within(dialog).getByText("2 pallets · 50 pieces each"),
+    ).toBeVisible();
+    expect(within(dialog).getAllByText("1.001 × 1 × 1.4 m")).toHaveLength(1);
+    const labelOrder = within(dialog).getByText("Label order");
+    fireEvent.click(labelOrder);
+    expect(
+      within(dialog).getByText("pallet 1", { exact: false }),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByText("pallet 2", { exact: false }),
+    ).toBeVisible();
     expect(mocks.commit).not.toHaveBeenCalled();
     confirm();
     await waitFor(() =>
@@ -355,6 +366,26 @@ describe("batch packing", () => {
     expect(
       screen.getByRole("link", { name: "Find storage · pallet 1" }),
     ).toHaveAttribute("href", "/finished-goods/pallets/unit-a/storage");
+  });
+  it("shows a differently sized unit ahead of identical units without changing label order", () => {
+    show();
+    split("150", "50");
+    measure();
+    selectUnit(2);
+    input("Length (m)", "1.2");
+    input("Width (m)", "1");
+    input("Height (m)", "1.4");
+    check();
+    selectUnit(3);
+    measure();
+    review();
+    const dialog = within(screen.getByRole("dialog"));
+    const groups = dialog.getAllByRole("listitem");
+    expect(groups[0]).toHaveTextContent(/pallet 2 · 50 pieces/i);
+    expect(groups[0]).toHaveTextContent("1.2 × 1 × 1.4 m");
+    expect(groups[1]).toHaveTextContent("2 pallets · 50 pieces each");
+    fireEvent.click(dialog.getByText("Label order"));
+    expect(groups[1]).toHaveTextContent(/pallet 1.*pallet 3/i);
   });
   it("preserves actual mm and checked acknowledgement when switching metres to centimetres", () => {
     show();
