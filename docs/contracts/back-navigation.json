@@ -9964,6 +9964,30 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:pendingArchive",
+      "policy": "presentation",
+      "expectation": "An unconfirmed archive or permanent delete from this device (count only, 24 h) renders an inline warning Notice on the ledger with Check archived records (switches to the URL-backed archived view, so Back returns) and Dismiss. It is not a foreground and adds no history entry; a confirmed result clears it.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "keeps a lost archive discoverable after its rows leave and the page remounts, without storing job data"
+        }
+      ]
+    },
+    {
       "id": "src/features/finishedGoods/jobScan/JobScanRecordSearch.tsx#JobScanRecordSearch:scanOpen",
       "policy": "overlay",
       "integration": "dialog",

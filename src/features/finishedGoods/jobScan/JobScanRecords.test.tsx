@@ -1501,6 +1501,11 @@ it("archives with an optional reason and Undo restores the same records at their
   });
   expect(screen.queryByText("FO001")).not.toBeInTheDocument();
   expect(await screen.findByText("Archived 1 record")).toBeInTheDocument();
+  // A confirmed archive leaves no pending marker.
+  expect(screen.queryByText(/may have completed/)).toBeNull();
+  expect(JSON.stringify({ ...localStorage })).not.toMatch(
+    /fg-job-scan-archive-pending/,
+  );
   await user.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(() =>
     expect(mocks.restoreScans).toHaveBeenCalledWith({
@@ -1513,6 +1518,53 @@ it("archives with an optional reason and Undo restores the same records at their
   expect(await screen.findByText("FO001")).toBeInTheDocument();
   expect(screen.queryByText("Archived 1 record")).not.toBeInTheDocument();
   expect(mocks.deleteScans).not.toHaveBeenCalled();
+});
+
+it("keeps a lost archive discoverable after its rows leave and the page remounts, without storing job data", async () => {
+  const user = userEvent.setup();
+  // The archive commits, then its response is lost.
+  mocks.archiveScans.mockImplementationOnce(async ({ ids }) => {
+    mocks.archived.push(
+      ...mocks.records
+        .filter((record) => ids.includes(record.id))
+        .map((record) => ({ ...record, version: record.version + 1 })),
+    );
+    mocks.records = mocks.records.filter((record) => !ids.includes(record.id));
+    throw new Error("connection lost");
+  });
+  const first = renderWithIntl(<JobScanRecordsScreen />, {
+    locale: "en",
+    workspace: false,
+  });
+  await user.click(
+    screen.getByRole("button", { name: "Archive record FO001" }),
+  );
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Archive 1 scanned record?" }),
+  );
+  await user.type(
+    dialog.getByRole("textbox", { name: "Reason (optional)" }),
+    "Private note",
+  );
+  await user.click(dialog.getByRole("button", { name: "Archive" }));
+  await waitFor(() => expect(mocks.archiveScans).toHaveBeenCalledOnce());
+  first.unmount();
+  renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });
+  expect(
+    await screen.findByText(
+      /An archive of 1 record from this device may have completed/,
+    ),
+  ).toBeInTheDocument();
+  // The durable request identity is stored for this user and warehouse
+  // only as a digest; no reason, job number or record ID is persisted.
+  const stored = JSON.stringify({ ...localStorage });
+  expect(stored).toMatch(/fg-requests:fg-job-scan-records:user-a:warehouse-a/);
+  expect(stored).toMatch(/ARCHIVE:[0-9a-f]{64}/);
+  expect(stored).not.toMatch(/Private note|FO001|"scan-a"|\\"scan-a/);
+  await user.click(
+    screen.getByRole("button", { name: "Check archived records" }),
+  );
+  expect(await screen.findByText("FO001")).toBeInTheDocument();
 });
 
 it("binds an archive's durable request to its exact reason without storing the reason text", async () => {

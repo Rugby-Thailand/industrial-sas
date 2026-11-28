@@ -33,7 +33,7 @@ Each archive or restore keeps the row ID, bumps `version` and recomputes `custom
 
 Every archive, restore and purge, and the legacy delete, audits all affected IDs as a JSON `ids` change, so a bulk action can be traced and recovered.
 
-The ledger pins an attempted archive or purge: a durable request identity keyed by the exact reviewed IDs and versions, plus the reason. If the response is lost after the rows have already left the live list, the confirmation stays open, and confirming again resends the same command. That replays the stored result, and the Undo notice keeps working.
+The ledger pins an attempted archive or purge. Its durable request identity is scoped per user (the operation scope) and warehouse, and keyed by a SHA-256 of the exact command: kind, reviewed IDs and versions, and trimmed reason. Stored keys hold only that digest, never the reason, IDs or job data. If the response is lost after the rows have already left the live list, the confirmation stays open, and confirming again resends the same command. That replays the stored result, and the Undo notice keeps working.
 
 Both are idempotent through `command()` (receipt and audit `finishedGoods.jobScan.archive` / `.restore`). Both require the exact reviewed selection at the versions the operator saw. A mapped row is restored only while its location still resolves (`LOCATION_UNAVAILABLE` otherwise), so a row is never silently unmapped. Job number duplicates are allowed for saves, so restore does not check them.
 
@@ -48,6 +48,9 @@ Deploy the backend first (standard order, see `backend-compatibility.md`), then 
 1. Frontend only: revert the ledger UI commit so Delete goes back to calling `deleteJobScans`. Archived rows stay hidden from live views because the reader exclusion is in the backend.
 2. To make archived rows visible again without the UI, restore them with `restoreJobScans`, or patch the four `void*` fields to `undefined` in a reviewed one-off mutation. The audit events (`finishedGoods.jobScan.archive`) list the affected IDs.
 3. Do not remove the reader exclusion while archived rows exist. Restore or purge them first.
+
+- Until the result is confirmed, the device keeps a count-only pending marker (`{ kind, count, at }`, 24 h, scoped per user and warehouse). After a lost response and remount, when the rows have already left the live list, the ledger shows that an archive or delete may have completed, with Check archived records and Dismiss. A confirmed result clears the marker. A refused attempt keeps it until it is dismissed or expires.
+- **Legacy `deleteJobScans` (decision pending).** It is still public and unversioned, and it can purge live rows. Released clients call it from the original ledger, so restricting it now would break old tabs during the deploy window. Recommended expand/migrate/contract: after every client uses `archiveJobScans` / `purgeArchivedJobScans`, change `deleteJobScans` to refuse live rows and require exact versions, or remove it. This is not changed here.
 
 ## Not covered yet
 

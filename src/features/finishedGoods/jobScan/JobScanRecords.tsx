@@ -14,6 +14,7 @@ import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useDraftKey } from "@/hooks/useDraftKey";
+import { drafts } from "@/lib/browser/storage";
 import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { useScanRecovery } from "@/hooks/useScanRecovery";
 import { Button } from "@/components/ui/button";
@@ -59,14 +60,31 @@ import {
 const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
 
 /** FNV-1a digest of an archive reason, so durable keys never store its text. */
-function reasonDigest(reason: string) {
-  let hash = 0x811c9dc5;
-  for (const char of reason) {
-    hash ^= char.codePointAt(0)!;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return `${reason.length}-${hash.toString(16)}`;
+/**
+ * SHA-256 of an archive/purge command (kind, reviewed IDs and versions, exact
+ * trimmed reason). Durable request keys store only this digest: never the
+ * reason, IDs or other job data.
+ */
+async function commandDigest(value: unknown) {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(hash)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
+
+/** A pending archive/purge whose result this device has not confirmed. */
+const PENDING_ARCHIVE_MS = 24 * 60 * 60 * 1000;
+type PendingArchive = { kind: "ARCHIVE" | "PURGE"; count: number; at: number };
+const readPending = (value: unknown): PendingArchive | null => {
+  if (!value || typeof value !== "object") return null;
+  const { kind, count, at } = value as Record<string, unknown>;
+  return (kind === "ARCHIVE" || kind === "PURGE") &&
+    Number.isSafeInteger(count) &&
+    Number.isSafeInteger(at)
+    ? { kind, count: count as number, at: at as number }
+    : null;
+};
 
 const hasRecordRows = (value: object) =>
   "items" in value && Array.isArray(value.items) && value.items.length > 0;
@@ -146,7 +164,22 @@ function Records({
   const appT = useTranslations("App");
   const canManage = useCanManage();
   const convex = useConvex();
-  const operation = useOperation();
+  // Scoped per actor (added by useOperation) and warehouse, so durable
+  // archive/purge identities survive a remount for this user only.
+  const operation = useOperation(`fg-job-scan-records:${warehouseId}`);
+  const pendingKey = useDraftKey(`fg-job-scan-archive-pending:${warehouseId}`);
+  const [pendingArchive, setPendingArchive] = useState<
+    PendingArchive | null | undefined
+  >(undefined);
+  // The mount time bounds a pending marker's life (24 h).
+  const [mountedAt] = useState(() => Date.now());
+  if (pendingArchive === undefined && pendingKey) {
+    const found = drafts.read(pendingKey, readPending, null);
+    const live =
+      found && mountedAt - found.at < PENDING_ARCHIVE_MS ? found : null;
+    if (found && !live) drafts.remove(pendingKey);
+    setPendingArchive(live);
+  }
   const assign = useMutation(fgRefs.assignJobScanLocation);
   const purgeScans = useMutation(fgRefs.purgeArchivedJobScans);
   const archiveScans = useMutation(fgRefs.archiveJobScans);
@@ -516,21 +549,37 @@ function Records({
     setDeleting(true);
     // The first attempt mints a request identity keyed by the exact reviewed
     // selection; every retry resends that same immutable command.
+    // The key is a SHA-256 of the exact command, including the trimmed
+    // reason: a different reason is a different command, never a replay of
+    // one with another reason, and storage never holds its text.
     const command = deletion.sent
       ? deletion
       : {
           ...deletion,
           sent: true as const,
-          // The key binds the exact trimmed reason through a digest (stored
-          // keys never hold its text): a different reason is a different
-          // command, never a replay of one with another reason.
           requestId: operation.request(
-            `${deletion.kind}:${JSON.stringify(deletion.expectedVersions)}:${reasonDigest(deletion.reason.trim())}`,
+            `${deletion.kind}:${await commandDigest([
+              deletion.kind,
+              deletion.expectedVersions,
+              deletion.reason.trim(),
+            ])}`,
             "durable",
           ),
         };
     const reason = command.reason.trim();
     setDeletion(command);
+    // Until the result is confirmed, this device remembers (count only) that
+    // an archive may have completed, so it stays discoverable after the rows
+    // leave the live list and the page remounts.
+    if (!deletion.sent && pendingKey) {
+      const pending = {
+        kind: command.kind,
+        count: command.ids.length,
+        at: Date.now(),
+      };
+      drafts.write(pendingKey, pending);
+      setPendingArchive(pending);
+    }
     const saved = await operation.run(
       async () =>
         requireWritten(
@@ -559,6 +608,8 @@ function Records({
             setDeletion(null);
             setDeleting(false);
             operation.clearRequests();
+            if (pendingKey) drafts.remove(pendingKey);
+            setPendingArchive(null);
             setLastArchive(
               command.kind === "ARCHIVE"
                 ? {
@@ -782,6 +833,38 @@ function Records({
         </div>
       )}
 
+      {pendingArchive && !deletion && canManage && (
+        <Notice
+          tone="warning"
+          role="status"
+          title={t("archive.pendingTitle", {
+            count: pendingArchive.count,
+            kind: pendingArchive.kind,
+          })}
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  updateCriteria({ archived: true });
+                  clearSelection();
+                }}
+              >
+                {t("archive.pendingCheck")}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (pendingKey) drafts.remove(pendingKey);
+                  setPendingArchive(null);
+                }}
+              >
+                {t("archive.pendingDismiss")}
+              </Button>
+            </div>
+          }
+        />
+      )}
       {lastArchive && !archivedView && (
         <Notice
           tone="success"

@@ -2127,7 +2127,10 @@
       "archiving": "Archiving…",
       "purgeDescription": "These archived job tickets and their saved location details will be permanently removed. This cannot be undone.",
       "purge": "Delete permanently",
-      "recovery": "The result is uncertain. Confirm again to resend the same reviewed records and recover the result."
+      "recovery": "The result is uncertain. Confirm again to resend the same reviewed records and recover the result.",
+      "pendingTitle": "{kind, select, PURGE {A permanent delete} other {An archive}} of {count, plural, one {# record} other {# records}} from this device may have completed. Check Archived records before trying again.",
+      "pendingDismiss": "Dismiss",
+      "pendingCheck": "Check archived records"
     },
     "aimBarcode": "Center the barcode in the frame",
     "aimLabel": "Center the label or QR code",
