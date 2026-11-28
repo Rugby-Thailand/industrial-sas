@@ -598,13 +598,15 @@ export function UsageToolbar({
         ) : null}
       </div>
 
-      <p role="status" className="text-xs break-all text-muted empty:hidden">
-        {copied
-          ? copied.ok
+      {/* Feedback belongs to the link it copied: once the applied view
+          changes, an older link is never offered. */}
+      {copied && viewLink && copied.href === viewLink() ? (
+        <p role="status" className="text-xs break-all text-muted">
+          {copied.ok
             ? t("viewLinkCopied")
-            : t("viewLinkCopyFallback", { href: copied.href })
-          : ""}
-      </p>
+            : t("viewLinkCopyFallback", { href: copied.href })}
+        </p>
+      ) : null}
       {activeFilterCount(filters) > 0 ? (
         <div
           className="flex flex-wrap items-center gap-2"
@@ -648,10 +650,13 @@ export function UsageToolbar({
           closeLabel={t("filtersClose")}
           className="w-full gap-0 p-0 data-[side=right]:w-full sm:max-w-md"
           onEscapeKeyDown={(event) => {
-            // Escape in a combobox with typed text clears that search only.
+            // Escape ending an input-method composition is not a dismissal,
+            // and in a combobox with typed text it clears that search only.
             if (
-              event.target instanceof HTMLElement &&
-              event.target.dataset["escapeClears"]
+              event.isComposing ||
+              event.keyCode === 229 ||
+              (event.target instanceof HTMLElement &&
+                event.target.dataset["escapeClears"])
             )
               event.preventDefault();
           }}

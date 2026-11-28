@@ -7386,6 +7386,30 @@
       ]
     },
     {
+      "id": "src/features/aiUsage/UsageToolbar.tsx#UsageToolbar:copied",
+      "policy": "presentation",
+      "expectation": "Copy link feedback is an inline status for the link it copied in the report toolbar; it disappears when the applied view changes and opens no foreground.",
+      "uses": ["branch"],
+      "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "copies a link with only the allowlisted view keys"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "removes copy feedback once the applied view changes"
+        }
+      ],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ]
+    },
+    {
       "id": "src/features/aiUsage/UsageToolbar.tsx#UsageToolbar:draft",
       "policy": "presentation",
       "expectation": "Holds uncommitted compound filter edits and inline date validation inside the shared filter Sheet until Apply; Cancel, Escape, close, or Back discards the draft.",
