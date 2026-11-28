@@ -656,6 +656,23 @@ const schema = defineSchema({
       batchId: v.id("finishedGoodsBatches"),
       requestId: v.string(),
       palletIds: v.array(v.id("finishedGoodsPallets")),
+      // Additive provenance for a batch-level same-size measurement (UX-148):
+      // the verified default and exactly which current units received it.
+      measurementDefault: v.optional(
+        v.object({
+          lengthMm: v.number(),
+          widthMm: v.number(),
+          heightMm: v.number(),
+          weightKg: v.optional(v.number()),
+          appliedUnitIds: v.array(v.id("finishedGoodsPallets")),
+          skipped: v.array(
+            v.object({
+              unitId: v.id("finishedGoodsPallets"),
+              reason: v.string(),
+            }),
+          ),
+        }),
+      ),
     }),
   ).index("by_orgId_batchId_revision", byOrg("batchId", "revision")),
   organizations: defineTable({
@@ -1116,6 +1133,9 @@ const schema = defineSchema({
       fillPercent: v.optional(v.number()),
       preparationBatchId: v.optional(v.id("finishedGoodsBatches")),
       batchRevision: v.optional(v.number()),
+      // Inherited marker: dimensions came from this batch revision's verified
+      // same-size default rather than an individual unit measurement.
+      measurementBatchRevision: v.optional(v.number()),
       storageFormat: v.optional(batchFormat),
       retiredAt: v.optional(v.number()),
       retirementReason: v.optional(v.string()),

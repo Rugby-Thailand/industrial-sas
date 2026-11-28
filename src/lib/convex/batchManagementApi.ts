@@ -6,6 +6,9 @@ export const batchManagementRefs = {
   ),
   get: clientRef(api.finishedGoods.batchManagement.get),
   repackAvailable: clientRef(api.finishedGoods.batchManagement.repackAvailable),
+  applyMeasurementDefault: clientRef(
+    api.finishedGoods.batchManagement.applyMeasurementDefault,
+  ),
 };
 export type ManagedBatch = NonNullable<
   RefValue<typeof batchManagementRefs.get>

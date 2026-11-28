@@ -17,6 +17,7 @@ import {
   projectProductCustomerFields,
 } from "../customers/warehouseScope";
 import { command, compact, created, failure, stamp } from "./commands";
+import { measured, validDimension } from "../model/finishedGoods/placement";
 import {
   firstActiveMove,
   hasHeldPlacement,
@@ -239,6 +240,194 @@ export const repackAvailable = mutationWithOrg({
         return { documentId: receipt };
       },
     ),
+});
+
+/**
+ * Applies one verified same-size measurement to selected current units in
+ * place (UX-148). IDs, labels, quantities, existing measurements and, unless
+ * a weight is supplied, existing weights are preserved. Units that are held,
+ * moving, already measured or no longer current are skipped and recorded on
+ * the revision receipt; eligible units change together in one transaction.
+ */
+export const applyMeasurementDefault = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    ...scope,
+    requestId: v.string(),
+    expectedRevision: v.number(),
+    unitIds: v.array(v.id("finishedGoodsPallets")),
+    lengthMm: v.number(),
+    widthMm: v.number(),
+    heightMm: v.number(),
+    /** Present only when the operator explicitly opts into setting weight. */
+    weightKg: v.optional(v.number()),
+    dimensionsChecked: v.boolean(),
+  },
+  returns: v.any(),
+  permissionCode: "masterData.storageLayout.manage",
+  target: { table: "finishedGoodsBatches" },
+  warehouseId: (a) => a.warehouseId,
+  handler: async (ctx, args) => {
+    const outcome = await command(
+      ctx,
+      args,
+      "finishedGoods.batch.applyMeasurementDefault",
+      "finishedGoodsBatchRevisions",
+      async () => {
+        for (const field of ["lengthMm", "widthMm", "heightMm"] as const)
+          if (!validDimension(args[field]))
+            return failure("FIELD_INVALID", field);
+        if (
+          args.weightKg !== undefined &&
+          (!Number.isFinite(args.weightKg) ||
+            args.weightKg <= 0 ||
+            args.weightKg > 1_000_000)
+        )
+          return failure("FIELD_INVALID", "weightKg");
+        if (!args.dimensionsChecked) return failure("DIMENSIONS_UNCHECKED");
+        if (
+          !args.unitIds.length ||
+          args.unitIds.length > MAX_FG_PACKAGES ||
+          new Set(args.unitIds).size !== args.unitIds.length
+        )
+          return failure("FIELD_INVALID", "unitIds");
+        const batch = await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
+          "finishedGoodsBatches",
+          args.batchId,
+        );
+        if (!batch || batch.warehouseId !== args.warehouseId)
+          return failure("NOT_FOUND");
+        if (
+          batch.status !== "CREATED" ||
+          batch.revision !== args.expectedRevision
+        )
+          return failure("STALE_REVISION");
+        const units = await activeUnits(ctx, batch._id);
+        const applied: Id<"finishedGoodsPallets">[] = [];
+        const skipped: {
+          unitId: Id<"finishedGoodsPallets">;
+          reason: string;
+        }[] = [];
+        for (const unitId of args.unitIds) {
+          const unit = units.find((u) => u._id === unitId);
+          const reason = !unit
+            ? "NOT_CURRENT"
+            : ((await unitState(ctx, unit)).lockReason ??
+              (measured(unit)
+                ? "ALREADY_MEASURED"
+                : unit.status === "AWAITING_PLACEMENT" ||
+                    unit.status === "AWAITING_MEASUREMENT"
+                  ? null
+                  : "UNAVAILABLE"));
+          if (reason) skipped.push({ unitId, reason });
+          else applied.push(unitId);
+        }
+        if (!applied.length) return failure("NO_ELIGIBLE_UNITS");
+        const revision = batch.revision + 1;
+        const chosen = new Set<string>(applied);
+        const next = units.map((unit) =>
+          chosen.has(unit._id)
+            ? {
+                ...unit,
+                lengthMm: args.lengthMm,
+                widthMm: args.widthMm,
+                heightMm: args.heightMm,
+                weightKg: args.weightKg ?? unit.weightKg,
+              }
+            : unit,
+        );
+        for (const unit of units)
+          if (chosen.has(unit._id))
+            await ctx.tenantDb.patch("finishedGoodsPallets", unit._id, {
+              lengthMm: args.lengthMm,
+              widthMm: args.widthMm,
+              heightMm: args.heightMm,
+              ...compact({ weightKg: args.weightKg }),
+              measurementBatchRevision: revision,
+              status: "AWAITING_PLACEMENT",
+              ...stamp(ctx),
+              // Pallet-scoped edits compare this as their version token.
+              updatedAt: Math.max(Date.now(), unit.updatedAt + 1),
+            });
+        const packages = next.map((p) => ({
+          ...compact({
+            quantity: p.quantity,
+            lengthMm: p.lengthMm,
+            widthMm: p.widthMm,
+            heightMm: p.heightMm,
+            weightKg: p.weightKg,
+            fillPercent: p.fillPercent,
+          }),
+          dimensionsChecked: measured(p),
+        }));
+        const fields = {
+          warehouseId: batch.warehouseId,
+          productId: batch.productId,
+          revision,
+          status: "CREATED" as const,
+          totalQuantity: batch.totalQuantity,
+          storageFormat: batch.storageFormat,
+          simplePacking: batch.simplePacking,
+          sameSize: batch.sameSize,
+          lot: batch.lot,
+          splitMode: batch.splitMode,
+          capacity: batch.capacity,
+          unitCount: batch.unitCount,
+          packages,
+          ...stamp(ctx),
+        };
+        await ctx.tenantDb.patch("finishedGoodsBatches", batch._id, {
+          revision,
+          packages,
+          ...stamp(ctx),
+        });
+        const receipt = await ctx.tenantDb.insert(
+          "finishedGoodsBatchRevisions",
+          {
+            ...compact(fields),
+            ...created(ctx),
+            batchId: batch._id,
+            requestId: args.requestId,
+            palletIds: units.map((p) => p._id),
+            measurementDefault: {
+              lengthMm: args.lengthMm,
+              widthMm: args.widthMm,
+              heightMm: args.heightMm,
+              ...compact({ weightKg: args.weightKg }),
+              appliedUnitIds: applied,
+              skipped,
+            },
+          },
+        );
+        return {
+          documentId: receipt,
+          changes: [
+            {
+              field: "revision",
+              from: String(batch.revision),
+              to: String(revision),
+            },
+            { field: "appliedUnitCount", to: String(applied.length) },
+            { field: "skippedUnitCount", to: String(skipped.length) },
+          ],
+        };
+      },
+    );
+    if (!outcome.written) return outcome;
+    // Initial and replayed requests report the same immutable receipt.
+    const receipt = await ctx.tenantDb.get<Doc<"finishedGoodsBatchRevisions">>(
+      "finishedGoodsBatchRevisions",
+      outcome.documentId,
+    );
+    if (!receipt?.measurementDefault)
+      return failure("REPLAY_RESULT_UNVERIFIABLE");
+    return {
+      ...outcome,
+      revision: receipt.revision,
+      applied: receipt.measurementDefault.appliedUnitIds,
+      skipped: receipt.measurementDefault.skipped,
+    };
+  },
 });
 
 /** Immutable revision receipt: retired labels map to the complete replacement group. */
