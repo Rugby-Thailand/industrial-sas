@@ -2,7 +2,13 @@
 
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useHrQuery } from "@/hooks/useHrQuery";
-import { ArrowLeft, ArrowRight, ClipboardList, Plus } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  ClipboardList,
+  Plus,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 
@@ -15,6 +21,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { Notice } from "@/components/ui/Notice";
 import { DescriptionList } from "@/components/ui/DescriptionList";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   AppliedFilterChip,
   ClearFilterButton,
@@ -60,9 +67,135 @@ export function HrRequestsScreen() {
         </Button>
       </PageHeader>
       <HrGate code={HR_CODES.self}>
-        <RequestsContent />
+        <RequestKinds />
       </HrGate>
     </>
+  );
+}
+
+const KINDS = ["corrections", "leave"] as const;
+
+/**
+ * My requests covers every request type (UX-133): time corrections (with
+ * their filters) and leave, chosen in the URL so Back and reload keep it.
+ * Each row links to its existing detail route.
+ */
+function RequestKinds() {
+  const t = useTranslations("Hr.requests");
+  const id = useId();
+  const [criteria, setCriteria] = useHrListCriteria(
+    { kind: "" },
+    "requests-kind",
+  );
+  const kind = criteria.kind === "leave" ? "leave" : "corrections";
+  return (
+    <div className="space-y-group">
+      <FilterRadios
+        id={`${id}-kind`}
+        label={t("kind")}
+        value={kind}
+        options={KINDS.map((value) => ({
+          value,
+          label: t(`kinds.${value}`),
+        }))}
+        onChange={(value) =>
+          setCriteria({ kind: value === "leave" ? "leave" : "" })
+        }
+        wrap
+      />
+      {kind === "leave" ? <LeaveRequests /> : <RequestsContent />}
+    </div>
+  );
+}
+
+const LEAVE_TONES = {
+  APPROVED: "success",
+  RETURNED: "warning",
+  CANCELLED: "neutral",
+  WITHDRAWN: "neutral",
+  PENDING: "pending",
+  CANCELLATION_REQUESTED: "pending",
+} as const;
+
+/** The employee's own leave requests, newest first, a page at a time. */
+function LeaveRequests() {
+  const t = useTranslations("Hr.requests");
+  const tl = useTranslations("Hr.leave");
+  const locale = useLocale();
+  const access = useHrAccess();
+  const paging = useCursorPagination({
+    scope: `hr:requests-leave:${access.identityKey ?? "anonymous"}`,
+    criteria: { kind: "leave" },
+  });
+  const outcome = useHrQuery(hrRefs.leaveHistory, {
+    paginationOpts: { numItems: 20, cursor: paging.cursor ?? null },
+  });
+  return (
+    <OutcomeGate outcome={outcome}>
+      {({ value }) =>
+        !value.ok ? (
+          <HrInlineError code={value.code} />
+        ) : (
+          <div className="space-y-section">
+            {value.page.length === 0 ? (
+              <EmptyState
+                icon={<CalendarDays />}
+                title={t("leaveEmpty")}
+                action={
+                  <Button asChild variant="outline">
+                    <Link href={ROUTES.hrLeave}>{t("newLeave")}</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <ul className="space-y-3" aria-label={t("kinds.leave")}>
+                {value.page.map((request) => (
+                  <li key={request._id}>
+                    <HrActionCard
+                      icon={CalendarDays}
+                      href={`${ROUTES.hrLeave}/${encodeURIComponent(request._id)}`}
+                      label={tl(`types.${request.type}`)}
+                      description={`${formatBusinessDate(request.from, locale)} – ${formatBusinessDate(request.to, locale)}`}
+                      value={
+                        <StatusBadge
+                          tone={
+                            LEAVE_TONES[
+                              request.status as keyof typeof LEAVE_TONES
+                            ] ?? "pending"
+                          }
+                          label={tl(`status.${request.status}`)}
+                        />
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button
+                variant="outline"
+                disabled={!paging.canPrevious}
+                onClick={paging.previous}
+              >
+                <ArrowLeft aria-hidden="true" />
+                {t("previous")}
+              </Button>
+              <p className="text-sm text-muted">
+                {t("page", { page: paging.page })}
+              </p>
+              <Button
+                variant="outline"
+                disabled={value.isDone}
+                onClick={() => paging.next(value.continueCursor)}
+              >
+                {t("next")}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        )
+      }
+    </OutcomeGate>
   );
 }
 

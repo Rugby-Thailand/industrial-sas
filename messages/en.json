@@ -3214,7 +3214,14 @@
       "text": "Search requests",
       "applyFilters": "Apply filters",
       "scanEmpty": "No matches in this batch",
-      "scanHint": "More retained requests remain. Continue searching with Next."
+      "scanHint": "More retained requests remain. Continue searching with Next.",
+      "kind": "Request type",
+      "kinds": {
+        "corrections": "Time corrections",
+        "leave": "Leave"
+      },
+      "leaveEmpty": "No leave requests yet",
+      "newLeave": "Request leave"
     },
     "historySummary": {
       "month": "Calendar month",
