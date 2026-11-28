@@ -232,3 +232,65 @@ describe("reviewer notifications on submission", () => {
     ]);
   });
 });
+
+describe("reviewer summary on Today", () => {
+  it("counts pending leave and corrections the reviewer may decide, live", async () => {
+    const { world } = await fixture();
+    const first = await submit(world, "ANNUAL", "2026-10-13");
+    await submit(world, "SICK", "2026-10-20");
+    written(
+      await call(
+        world,
+        self.submitCorrection,
+        {
+          requestId: rid(),
+          businessDate: "2026-10-09",
+          start: { minute: 510, nextDay: false },
+          end: { minute: 1050, nextDay: false },
+          reason: "Forgot to clock in and out",
+        },
+        EMPLOYEE,
+      ),
+    );
+    expect(result(await call(world, review.summary, {}))).toEqual({
+      ok: true,
+      leave: 2,
+      corrections: 1,
+      complete: true,
+    });
+    written(
+      await call(world, leave.decide, {
+        requestId: rid(),
+        leaveRequestId: first,
+        expectedVersion: 1,
+        decision: "APPROVE",
+      }),
+    );
+    expect(result(await call(world, review.summary, {}))).toMatchObject({
+      leave: 1,
+      corrections: 1,
+    });
+    // The employee cannot read reviewer counts at all.
+    expect(await call(world, review.summary, {}, EMPLOYEE)).toMatchObject({
+      ok: false,
+      denial: { code: "AUTHORIZATION_DENIED" },
+    });
+  });
+
+  it("never counts the reviewer's own requests", async () => {
+    const { world, employeeId } = await fixture();
+    await submit(world, "ANNUAL", "2026-10-13");
+    // The reviewer is now the employee's own account.
+    await world.t.run(async (ctx) => {
+      const user = await ctx.db
+        .query("users")
+        .filter((q) => q.eq(q.field("clerkUserId"), "user_fixture_a"))
+        .unique();
+      await ctx.db.patch("hrEmployees", employeeId, { userId: user!._id });
+    });
+    expect(result(await call(world, review.summary, {}))).toMatchObject({
+      leave: 0,
+      corrections: 0,
+    });
+  });
+});

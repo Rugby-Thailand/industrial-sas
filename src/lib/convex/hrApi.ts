@@ -67,6 +67,7 @@ export const hrRefs = Object.freeze({
   submitCorrection: clientRef(api.hr.self.submitCorrection),
   queue: clientRef(api.hr.review.queue),
   queuePage: clientRef(api.hr.review.queuePage),
+  reviewSummary: clientRef(api.hr.review.summary),
   dayCorrectionsPage: clientRef(api.hr.review.dayCorrectionsPage),
   reviewDayDetail: clientRef(api.hr.review.dayDetail),
   decideCorrection: clientRef(api.hr.review.decideCorrection),

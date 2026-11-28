@@ -2189,7 +2189,11 @@
       "nonworkingHint": "No shift today. Clocking in sends the day for review as unplanned work.",
       "doneHint": "Today's attendance is complete.",
       "notRecorded": "Not recorded yet",
-      "recoveredEarlier": "Recovered the clock for {date}. Today still needs its own clock."
+      "recoveredEarlier": "Recovered the clock for {date}. Today still needs its own clock.",
+      "reviewWaiting": "Waiting for your review",
+      "reviewNothing": "Nothing waiting",
+      "reviewLeaveWaiting": "{count, plural, one {# leave request} other {#{more} leave requests}}",
+      "reviewCorrectionsWaiting": "{count, plural, one {# time correction} other {#{more} time corrections}}"
     },
     "history": {
       "title": "Attendance history",

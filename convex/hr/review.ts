@@ -995,3 +995,75 @@ export const disposeDay = mutationWithOrg({
       },
     }),
 });
+
+/** Requests one summary lane reads; more means its count is a lower bound. */
+export const SUMMARY_SCAN = 99;
+
+/**
+ * What waits for this reviewer right now (UX-134): pending leave and
+ * cancellation requests and pending time corrections the actor may review.
+ * Each lane reads at most `SUMMARY_SCAN` requests and checks access per
+ * employee exactly as the queues do; `complete: false` means the count is
+ * "at least". Read-only and live.
+ */
+export const summary = queryWithOrg({
+  args: {},
+  returns: v.any(),
+  permissionCode: REVIEW,
+  target: { table: "hrLeaveRequests" },
+  handler: async (ctx) => {
+    const scope = await reviewScope(ctx);
+    const grants = new Map<string, Promise<boolean>>();
+    const access = new Map<string, Promise<string | null>>();
+    let complete = scope.sites.complete;
+    const reviewable = (employeeId: string) => {
+      let entry = access.get(employeeId);
+      if (entry === undefined) {
+        entry = (async () => {
+          const employee = await ctx.tenantDb.get<Employee>(
+            "hrEmployees",
+            employeeId,
+          );
+          return employee === null
+            ? "NOT_FOUND"
+            : await reviewAccess(ctx, scope, employee, grants);
+        })();
+        access.set(employeeId, entry);
+      }
+      return entry;
+    };
+    const count = async (
+      rows: readonly { readonly employeeId: string }[],
+    ): Promise<number> => {
+      if (rows.length > SUMMARY_SCAN) complete = false;
+      let total = 0;
+      for (const row of rows.slice(0, SUMMARY_SCAN)) {
+        const blocker = await reviewable(row.employeeId);
+        if (blocker === "LIMIT_EXCEEDED") complete = false;
+        if (blocker === null) total += 1;
+      }
+      return total;
+    };
+    let leave = 0;
+    for (const status of ["PENDING", "CANCELLATION_REQUESTED"] as const)
+      leave += await count(
+        await ctx.tenantDb
+          .byIndex<Doc<"hrLeaveRequests">>(
+            "hrLeaveRequests",
+            "by_orgId_status_from",
+            [{ field: "status", value: status }],
+          )
+          .take(SUMMARY_SCAN + 1),
+      );
+    const corrections = await count(
+      await ctx.tenantDb
+        .byIndex<Doc<"hrCorrectionRequests">>(
+          "hrCorrectionRequests",
+          "by_orgId_status_submittedAt",
+          [{ field: "status", value: "PENDING" }],
+        )
+        .take(SUMMARY_SCAN + 1),
+    );
+    return { ok: true as const, leave, corrections, complete };
+  },
+});

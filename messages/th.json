@@ -2189,7 +2189,11 @@
       "nonworkingHint": "วันนี้ไม่มีกะ หากลงเวลา ระบบจะส่งให้หัวหน้าตรวจเป็นการทำงานนอกตาราง",
       "doneHint": "วันนี้ลงเวลาครบแล้ว",
       "notRecorded": "ยังไม่มีการบันทึก",
-      "recoveredEarlier": "กู้คืนการบันทึกเวลาของ {date} แล้ว วันนี้ยังต้องบันทึกเวลาแยกต่างหาก"
+      "recoveredEarlier": "กู้คืนการบันทึกเวลาของ {date} แล้ว วันนี้ยังต้องบันทึกเวลาแยกต่างหาก",
+      "reviewWaiting": "รอคุณตรวจ",
+      "reviewNothing": "ไม่มีรายการรอตรวจ",
+      "reviewLeaveWaiting": "คำขอลา {count}{more} รายการ",
+      "reviewCorrectionsWaiting": "คำขอแก้เวลา {count}{more} รายการ"
     },
     "history": {
       "title": "ประวัติการลงเวลา",

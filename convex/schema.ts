@@ -392,7 +392,9 @@ const schema = defineSchema({
     .index(
       "by_orgId_employeeId_status_businessDate",
       byOrg("employeeId", "status", "businessDate"),
-    ),
+    )
+    // Reviewer counts of pending requests across the organization.
+    .index("by_orgId_status_submittedAt", byOrg("status", "submittedAt")),
   /** One period identity per site range; versions record each close. */
   hrPeriods: defineTable(
     tenantFields({

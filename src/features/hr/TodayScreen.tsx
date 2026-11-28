@@ -67,9 +67,85 @@ export function HrTodayScreen() {
   );
 }
 
+/**
+ * What waits for a reviewer (UX-134), above their own day: live counts
+ * that open the queues. Employees without review permission never query it.
+ */
+function ReviewerStrip() {
+  const t = useTranslations("Hr.today");
+  const outcome = useHrQuery(hrRefs.reviewSummary, {});
+  const summary =
+    outcome?.ok && outcome.value.ok && typeof outcome.value.leave === "number"
+      ? outcome.value
+      : null;
+  if (summary === null) return null;
+  const atLeast = summary.complete ? "" : "+";
+  const items = [
+    {
+      key: "leave",
+      count: summary.leave,
+      href: ROUTES.hrLeaveReview,
+      label: t("reviewLeaveWaiting", {
+        count: summary.leave,
+        more: atLeast,
+      }),
+    },
+    {
+      key: "corrections",
+      count: summary.corrections,
+      href: ROUTES.hrReview,
+      label: t("reviewCorrectionsWaiting", {
+        count: summary.corrections,
+        more: atLeast,
+      }),
+    },
+  ].filter((item) => item.count > 0);
+  return (
+    <nav
+      aria-label={t("reviewWaiting")}
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3"
+      data-testid="hr-today-review-strip"
+    >
+      <span className="text-sm font-semibold text-text">
+        {t("reviewWaiting")}
+      </span>
+      {items.length === 0 ? (
+        <span className="text-sm text-muted">{t("reviewNothing")}</span>
+      ) : (
+        items.map((item) => (
+          <Button key={item.key} asChild variant="outline" size="sm">
+            <Link href={item.href}>
+              {item.label}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        ))
+      )}
+    </nav>
+  );
+}
+
 function TodayContent() {
-  const identity = useHrAccess().identityKey;
+  const access = useHrAccess();
+  const identity = access.identityKey;
+  const canReview =
+    access.status === "READY" && access.permissions.includes(HR_CODES.review);
   const outcome = useHrQuery(hrRefs.today, {});
+  return (
+    <div className="space-y-4">
+      {canReview ? <ReviewerStrip /> : null}
+      <TodayDay identity={identity} outcome={outcome} />
+    </div>
+  );
+}
+
+function TodayDay({
+  identity,
+  outcome,
+}: {
+  readonly identity: string | undefined;
+  readonly outcome: ReturnType<typeof useHrQuery<typeof hrRefs.today>>;
+}) {
   return (
     <HrQueryState outcome={outcome}>
       {() =>
