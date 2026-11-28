@@ -56,12 +56,15 @@ export function ScopedWarehouseGate({
   requestedWarehouseId,
   loadingLabel,
   noticeSize = "full",
+  unavailableHeader,
   children,
 }: {
   readonly requestedWarehouseId?: string | undefined;
   readonly loadingLabel?: string;
   /** The page's own width, so the linked-warehouse notice lines up. */
   readonly noticeSize?: NoticeSize;
+  /** Safe header rendered above the refusal notice so direct links keep Back. */
+  readonly unavailableHeader?: ReactNode;
   readonly children: (binding: WarehouseBinding) => ReactNode;
 }): ReactNode {
   const workspace = useWorkspace();
@@ -70,7 +73,7 @@ export function ScopedWarehouseGate({
     workspace.readiness.kind === "READY_TO_QUERY"
   ) {
     if (!isWarehouseLinkId(requestedWarehouseId))
-      return <ScopedWarehouseUnavailable />;
+      return <ScopedWarehouseUnavailable header={unavailableHeader} />;
     const listed = workspace.warehouses.find(
       ({ id }) => id === requestedWarehouseId,
     );
@@ -80,6 +83,7 @@ export function ScopedWarehouseGate({
         listed={listed}
         complete={workspace.complete}
         noticeSize={noticeSize}
+        unavailableHeader={unavailableHeader}
         {...(loadingLabel === undefined ? {} : { loadingLabel })}
       >
         {children}
@@ -96,20 +100,43 @@ export function ScopedWarehouseGate({
   );
 }
 
+type ScopeOutcome = ReturnType<typeof useQuery<typeof readWarehouseScopeRef>>;
+
+function sameScopeOutcome(a: ScopeOutcome, b: ScopeOutcome): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.ok !== b.ok) return false;
+  if (!a.ok || !b.ok) return true;
+  const left = a.value.warehouse;
+  const right = b.value.warehouse;
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return (
+    left.id === right.id &&
+    left.code === right.code &&
+    left.name === right.name
+  );
+}
+
 function WarehouseScopeLookup({
   warehouseId,
   onOutcome,
 }: {
   readonly warehouseId: string;
-  readonly onOutcome: (
-    warehouseId: string,
-    outcome: ReturnType<typeof useQuery<typeof readWarehouseScopeRef>>,
-  ) => void;
+  readonly onOutcome: (warehouseId: string, outcome: ScopeOutcome) => void;
 }) {
   const outcome = useQuery(readWarehouseScopeRef, { warehouseId });
+  const ok = outcome?.ok;
+  const warehouse = outcome?.ok ? outcome.value.warehouse : undefined;
+  const hasOutcome = outcome !== undefined;
+  const id = warehouse?.id;
+  const code = warehouse?.code;
+  const name = warehouse?.name;
   useLayoutEffect(() => {
+    if (!hasOutcome) return;
     onOutcome(warehouseId, outcome);
-  }, [onOutcome, outcome, warehouseId]);
+    // Depend on resolved value fields so fresh-object query mocks never loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasOutcome, ok, id, code, name, onOutcome, warehouseId]);
   return null;
 }
 
@@ -124,6 +151,7 @@ function ResolvedLinkedScope({
   complete,
   noticeSize,
   loadingLabel,
+  unavailableHeader,
   children,
 }: {
   readonly warehouseId: string;
@@ -131,6 +159,7 @@ function ResolvedLinkedScope({
   readonly complete: boolean;
   readonly noticeSize: NoticeSize;
   readonly loadingLabel?: string;
+  readonly unavailableHeader?: ReactNode;
   readonly children: (binding: WarehouseBinding) => ReactNode;
 }) {
   const needsLookup = !listed && !complete;
@@ -167,12 +196,9 @@ function ResolvedLinkedScope({
     ? null
     : (resolved ?? (retained?.id === warehouseId ? retained : null));
   const recordLookup = useCallback(
-    (
-      id: string,
-      outcome: ReturnType<typeof useQuery<typeof readWarehouseScopeRef>>,
-    ) =>
+    (id: string, outcome: ScopeOutcome) =>
       setLookup((prev) =>
-        prev?.warehouseId === id && prev.outcome === outcome
+        prev?.warehouseId === id && sameScopeOutcome(prev.outcome, outcome)
           ? prev
           : { warehouseId: id, outcome },
       ),
@@ -187,7 +213,7 @@ function ResolvedLinkedScope({
         />
       ) : null}
       {refused ? (
-        <ScopedWarehouseUnavailable />
+        <ScopedWarehouseUnavailable header={unavailableHeader} />
       ) : warehouse === null ? (
         <LedgerPanelStatus
           state={{ kind: "LOADING" }}
@@ -253,10 +279,14 @@ function ScopedWarehouseNotice({
   );
 }
 
-function ScopedWarehouseUnavailable() {
+function ScopedWarehouseUnavailable({
+  header,
+}: {
+  readonly header?: ReactNode;
+}) {
   const t = useTranslations("Workspace");
   const panel = useTranslations("Panel");
-  return (
+  const notice = (
     <Notice
       tone="warning"
       testId="scoped-warehouse-unavailable"
@@ -268,5 +298,12 @@ function ScopedWarehouseUnavailable() {
         </Button>
       }
     />
+  );
+  if (!header) return notice;
+  return (
+    <>
+      {header}
+      {notice}
+    </>
   );
 }

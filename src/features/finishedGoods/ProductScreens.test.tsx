@@ -2782,6 +2782,7 @@ describe("product screen customer v2 linking", () => {
       { locale: "en", workspace: false },
     );
     expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Back" })).toBeVisible();
     expect(mocks.query).not.toHaveBeenCalledWith(
       "finishedGoods/workflow:getProduct",
       expect.anything(),

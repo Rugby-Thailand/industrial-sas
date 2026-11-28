@@ -489,6 +489,9 @@ it("refuses a scan link to a warehouse the member cannot open instead of scannin
     screen.queryByRole("button", { name: "Choose demo location" }),
   ).not.toBeInTheDocument();
   expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+  // The declared safe parent Back button remains available on a refused direct link.
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(mocks.replace).toHaveBeenCalledWith("/finished-goods");
 });
 
 it.each([
