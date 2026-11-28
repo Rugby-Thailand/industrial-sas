@@ -327,6 +327,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     sku: "PUBLIC-1",
   })),
+  example("finishedGoods/jobScanDrafts:readJobScanDraft", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
   example("finishedGoods/jobScanLocations:resolve", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     code: "PUBLIC-UNKNOWN-LOCATION",
