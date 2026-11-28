@@ -26,8 +26,9 @@ const state = vi.hoisted(() => ({
   },
 }));
 vi.mock("convex/react", () => ({
+  // Like the real hook, a skipped query never runs.
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    state.query(getFunctionName(ref), args),
+    args === "skip" ? undefined : state.query(getFunctionName(ref), args),
   useMutation:
     (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
       state.mutation(getFunctionName(ref), args),
@@ -849,7 +850,9 @@ it("re-enables Remind again when the organization-local day rolls over", () => {
   });
   expect(screen.getByRole("button", { name: "Remind again" })).toBeDisabled();
   expect(
-    screen.getByText("You have reminded everyone you can reach today."),
+    screen.getByText(
+      "Today's reminders were sent. You can remind again tomorrow.",
+    ),
   ).toBeInTheDocument();
   access.today = "2026-11-03";
   view.rerender(<HrAnnouncementManageScreen />);
@@ -918,4 +921,102 @@ it("offers Not yet acknowledged only for notices that require acknowledgment", (
     announcementId: "notice-1",
     limit: 20,
   });
+});
+const uncounted = {
+  announcementId: "notice-1",
+  status: "UNCOUNTED",
+  remindable: true,
+};
+it("keeps focus on one status region when the on-demand count is refused", () => {
+  state.query.mockImplementation((name: string, args: unknown) =>
+    name === "hr/announcementFollowUp:countOnDemand"
+      ? envelope({ ok: false, code: "ANNOUNCEMENT_AUDIENCE_LIMIT" })
+      : followUpQueries(uncounted)(name, args),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  const button = screen.getByRole("button", { name: "Count acknowledgments" });
+  button.focus();
+  fireEvent.click(button);
+  const region = screen.getByTestId("announcement-ack-summary");
+  expect(region).toHaveFocus();
+  expect(region).toHaveAttribute("role", "status");
+  expect(region).toHaveTextContent(
+    "This audience exceeds the supported publication size.",
+  );
+});
+it("keeps focus on the same status region from loading until a live counter arrives", () => {
+  let item: Record<string, unknown> = uncounted;
+  state.query.mockImplementation((name: string, args: unknown) =>
+    name === "hr/announcementFollowUp:countOnDemand"
+      ? undefined
+      : followUpQueries(item)(name, args),
+  );
+  const view = renderWithIntl(<HrAnnouncementManageScreen />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  const button = screen.getByRole("button", { name: "Count acknowledgments" });
+  button.focus();
+  fireEvent.click(button);
+  const region = screen.getByTestId("announcement-ack-summary");
+  expect(region).toHaveFocus();
+  expect(region).toHaveTextContent("Counting acknowledgments…");
+  item = counted();
+  view.rerender(<HrAnnouncementManageScreen />);
+  expect(screen.getByTestId("announcement-ack-summary")).toBe(region);
+  expect(region).toHaveFocus();
+  expect(region).toHaveTextContent("Acknowledged 1/3");
+});
+it("says everyone acknowledged only on an empty first page of Not yet acknowledged", () => {
+  state.query.mockImplementation((name: string, args: unknown) => {
+    if (name !== "hr/announcements:receipts")
+      return followUpQueries(counted())(name, args);
+    const { pendingOnly, cursor } = args as {
+      pendingOnly?: boolean;
+      cursor?: string;
+    };
+    if (!pendingOnly)
+      return envelope({
+        ok: true,
+        recipientCount: 3,
+        nextCursor: null,
+        items: [],
+      });
+    return envelope({
+      ok: true,
+      recipientCount: 3,
+      nextCursor: cursor ? null : "pending-2",
+      items: cursor
+        ? []
+        : [{ _id: "r-1", employeeCode: "E1", employeeName: "Still pending" }],
+    });
+  });
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("button", { name: "Recipient receipts" }));
+  fireEvent.click(screen.getByRole("button", { name: "Not yet acknowledged" }));
+  const receiptsNext = screen.getAllByRole("button", { name: "Next" }).at(-1)!;
+  fireEvent.click(receiptsNext);
+  expect(screen.queryByText("Everyone has acknowledged.")).toBeNull();
+  expect(
+    screen.getByText(
+      "No one on this page still needs to acknowledge. Earlier pages may still list people who have not.",
+    ),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Back to first page" }));
+  expect(state.query).toHaveBeenLastCalledWith("hr/announcements:receipts", {
+    announcementId: "notice-1",
+    limit: 20,
+    pendingOnly: true,
+  });
+  expect(screen.getByText("E1 · Still pending")).toBeInTheDocument();
+});
+it("describes a completed reminder run accurately in Thai", () => {
+  (state.access as { today?: string }).today = "2026-11-02";
+  state.query.mockImplementation(
+    followUpQueries(counted({ remindedByYouOn: "2026-11-02" })),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "th" });
+  expect(
+    screen.getByText("ส่งการเตือนของวันนี้แล้ว เตือนอีกครั้งได้พรุ่งนี้"),
+  ).toBeInTheDocument();
 });

@@ -3666,13 +3666,16 @@
       "acknowledgedCount": "Acknowledged {acknowledged}/{total}",
       "remindPending": "Remind again",
       "remindSent": "{count, plural, =0 {No new reminders were needed} one {Reminder sent to # recipient} other {Reminder sent to # recipients}}",
-      "remindedToday": "You have reminded everyone you can reach today.",
+      "remindedToday": "Today's reminders were sent. You can remind again tomorrow.",
       "receiptFilters": "Receipt filters",
       "receiptsAll": "All recipients",
       "receiptsPending": "Not yet acknowledged",
       "receiptsPendingEmpty": "Everyone has acknowledged.",
       "countAcknowledgments": "Count acknowledgments",
-      "remindSkipped": "Not sent: {alreadyReminded} already reminded today, {notEmployed} not employed today, {outOfScope} outside your sites."
+      "remindSkipped": "Not sent: {alreadyReminded} already reminded today, {notEmployed} not employed today, {outOfScope} outside your sites.",
+      "countingAcknowledgments": "Counting acknowledgments…",
+      "receiptsPageEmpty": "No one on this page still needs to acknowledge. Earlier pages may still list people who have not.",
+      "receiptsFirstPage": "Back to first page"
     },
     "notifications": {
       "title": "Notifications",

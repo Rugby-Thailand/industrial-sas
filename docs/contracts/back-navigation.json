@@ -9218,13 +9218,23 @@
     {
       "id": "src/features/hr/AnnouncementManageScreen.tsx#AnnouncementReceipts:pendingOnly",
       "policy": "presentation",
-      "expectation": "The Not yet acknowledged toggle filters the receipts list in place inside the owned receipts foreground and resets its cursor; Back still consumes the receipts foreground first.",
+      "expectation": "The Not yet acknowledged toggle filters the receipts list in place inside the owned receipts foreground and resets its cursor. An empty first page says everyone acknowledged; an empty later page says so and offers Back to first page in place. Back still consumes the receipts foreground first.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["p"],
+          "truthy": [
+            "div[role=status]",
+            "p",
+            "p[role=status]",
+            "src/components/ui/button#Button"
+          ],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": ["div[role=status]", "p", "src/components/ui/button#Button"]
         }
       ],
       "tests": ["src/features/hr/AnnouncementsNotifications.test.tsx"],
@@ -9232,19 +9242,49 @@
         {
           "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
           "name": "shows manager acknowledgment counts, filters pending receipts and sends one reminder request"
+        },
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "says everyone acknowledged only on an empty first page of Not yet acknowledged"
         }
       ]
     },
     {
       "id": "src/features/hr/AnnouncementManageScreen.tsx#AcknowledgmentFollowUp:countRequested",
       "policy": "presentation",
-      "expectation": "Count acknowledgments swaps the opt-in count button for the counted summary inside the same announcement row and moves focus to that polite status; it opens no foreground and adds no history entry.",
+      "expectation": "Count acknowledgments replaces the opt-in count button, inside the same announcement row, with one focused polite status region that reports loading, a refusal or the counts (on-demand or live), plus the row's Remind again control; it opens no foreground and adds no history entry.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["OnDemandCounts"],
+          "truthy": [
+            "RemindControl",
+            "div",
+            "p[role=status]",
+            "span",
+            "src/components/ui/StatusBadge#StatusBadge"
+          ],
           "falsy": ["src/components/ui/button#Button"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["RemindControl"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["span"],
+          "falsy": ["span"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/StatusBadge#StatusBadge"],
+          "falsy": ["span"]
         }
       ],
       "tests": ["src/features/hr/AnnouncementsNotifications.test.tsx"],
@@ -9256,6 +9296,14 @@
         {
           "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
           "name": "moves focus to the counted summary and announces it after Count acknowledgments"
+        },
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "keeps focus on one status region when the on-demand count is refused"
+        },
+        {
+          "file": "src/features/hr/AnnouncementsNotifications.test.tsx",
+          "name": "keeps focus on the same status region from loading until a live counter arrives"
         }
       ]
     },

@@ -5,14 +5,7 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useMutation, useQuery } from "convex/react";
 import { Megaphone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import {
   useDraftGuard,
@@ -735,6 +728,7 @@ function AcknowledgmentFollowUp({
   readonly counts: FollowUpCounts | undefined;
 }) {
   const t = useTranslations("Hr.announcements");
+  const message = useHrError();
   const [countRequested, setCountRequested] = useState(false);
   const remind = useMutation(hrRefs.remindAnnouncementAcknowledgments);
   const recovery = useMemo(
@@ -762,31 +756,73 @@ function AcknowledgmentFollowUp({
     recovery,
   );
   usePendingGuard(write.pending);
-  if (counts === undefined || counts.status === "UNAVAILABLE") return null;
-  const saved = write.state.kind === "SAVED" ? write.state.value : undefined;
-  const summary = (value: CountedFollowUp, focusOnMount: boolean) => (
-    <FollowUpSummary
-      counts={value}
-      focusOnMount={focusOnMount}
-      locked={write.locked}
-      pending={write.pending}
-      idle={write.state.kind === "IDLE"}
-      onRemind={() =>
-        row.publishedVersion === undefined
-          ? undefined
-          : void write.submitCommand({
-              announcementId: row._id,
-              contentVersion: row.publishedVersion,
-            })
-      }
-    />
+  const onDemand = useQuery(
+    hrRefs.announcementCountOnDemand,
+    countRequested && counts?.status === "UNCOUNTED"
+      ? { announcementId: row._id }
+      : "skip",
   );
+  // Count acknowledgments replaces the focused button with this region in
+  // the same render. It stays the one focus target and polite status while
+  // the count loads, is refused, or is superseded by the live counter.
+  const regionRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (countRequested) regionRef.current?.focus();
+  }, [countRequested]);
+  if (counts === undefined || counts.status === "UNAVAILABLE") return null;
+  const live = counts.status === "COUNTED" ? counts : undefined;
+  const fromDemand =
+    onDemand?.ok && onDemand.value.ok
+      ? (onDemand.value as CountedFollowUp)
+      : undefined;
+  const effective: CountedFollowUp | undefined = live ?? fromDemand;
+  const saved = write.state.kind === "SAVED" ? write.state.value : undefined;
   return (
     <div className="space-y-2">
-      {counts.status === "COUNTED" ? (
-        summary(counts, false)
-      ) : countRequested ? (
-        <OnDemandCounts announcementId={row._id} render={summary} />
+      {live || countRequested ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p
+            ref={regionRef}
+            tabIndex={-1}
+            role="status"
+            aria-live="polite"
+            data-testid="announcement-ack-summary"
+          >
+            {effective ? (
+              <StatusBadge
+                tone={effective.pending === 0 ? "success" : "accent"}
+                label={t("acknowledgedCount", {
+                  acknowledged: effective.acknowledged,
+                  total: effective.recipientCount,
+                })}
+              />
+            ) : onDemand === undefined ? (
+              <span className="text-sm text-muted">
+                {t("countingAcknowledgments")}
+              </span>
+            ) : (
+              <span className="text-sm text-danger">
+                {message(onDemand.ok ? onDemand.value.code : undefined)}
+              </span>
+            )}
+          </p>
+          {effective ? (
+            <RemindControl
+              counts={effective}
+              locked={write.locked}
+              pending={write.pending}
+              idle={write.state.kind === "IDLE"}
+              onRemind={() =>
+                row.publishedVersion === undefined
+                  ? undefined
+                  : void write.submitCommand({
+                      announcementId: row._id,
+                      contentVersion: row.publishedVersion,
+                    })
+              }
+            />
+          ) : null}
+        </div>
       ) : (
         <Button variant="outline" onClick={() => setCountRequested(true)}>
           {t("countAcknowledgments")}
@@ -818,41 +854,14 @@ function AcknowledgmentFollowUp({
     </div>
   );
 }
-function OnDemandCounts({
-  announcementId,
-  render,
-}: {
-  readonly announcementId: string;
-  readonly render: (
-    counts: CountedFollowUp,
-    focusOnMount: boolean,
-  ) => ReactNode;
-}) {
-  const outcome = useQuery(hrRefs.announcementCountOnDemand, {
-    announcementId,
-  });
-  return (
-    <OutcomeGate outcome={outcome}>
-      {({ value }) =>
-        value.ok ? (
-          render(value as CountedFollowUp, true)
-        ) : (
-          <HrInlineError code={value.code} />
-        )
-      }
-    </OutcomeGate>
-  );
-}
-function FollowUpSummary({
+function RemindControl({
   counts,
-  focusOnMount,
   locked,
   pending,
   idle,
   onRemind,
 }: {
   readonly counts: CountedFollowUp;
-  readonly focusOnMount: boolean;
   readonly locked: boolean;
   readonly pending: boolean;
   readonly idle: boolean;
@@ -862,47 +871,22 @@ function FollowUpSummary({
   // The shared provider's business date re-renders at local midnight and on
   // focus, so yesterday's run re-enables Remind again without a reload.
   const today = useHrAccess().today;
-  const summaryRef = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    // Count acknowledgments removes the focused button; hand focus to the
-    // counts that replace it.
-    if (focusOnMount) summaryRef.current?.focus();
-  }, [focusOnMount]);
   const remindedToday = today !== undefined && counts.remindedByYouOn === today;
-  const canRemind = counts.remindable && counts.pending > 0;
+  if (!counts.remindable || counts.pending === 0) return null;
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <p
-          ref={summaryRef}
-          tabIndex={-1}
-          role="status"
-          aria-live="polite"
-          data-testid="announcement-ack-summary"
-        >
-          <StatusBadge
-            tone={counts.pending === 0 ? "success" : "accent"}
-            label={t("acknowledgedCount", {
-              acknowledged: counts.acknowledged,
-              total: counts.recipientCount,
-            })}
-          />
-        </p>
-        {canRemind ? (
-          <Button
-            variant="outline"
-            disabled={locked || remindedToday}
-            pending={pending}
-            onClick={onRemind}
-          >
-            {t("remindPending")}
-          </Button>
-        ) : null}
-      </div>
-      {canRemind && remindedToday && idle ? (
-        <p className="text-sm text-muted">{t("remindedToday")}</p>
+    <>
+      <Button
+        variant="outline"
+        disabled={locked || remindedToday}
+        pending={pending}
+        onClick={onRemind}
+      >
+        {t("remindPending")}
+      </Button>
+      {remindedToday && idle ? (
+        <p className="w-full text-sm text-muted">{t("remindedToday")}</p>
       ) : null}
-    </div>
+    </>
   );
 }
 function AnnouncementReceipts({
@@ -967,9 +951,23 @@ function AnnouncementReceipts({
                 {t("recipientCount", { count: value.recipientCount })}
               </p>
               {filtered && value.items.length === 0 ? (
-                <p className="text-sm text-muted">
-                  {t("receiptsPendingEmpty")}
-                </p>
+                // Only an empty first page means everyone has acknowledged;
+                // a later page can empty while earlier pages still list
+                // pending people.
+                nav.page === 1 ? (
+                  <p role="status" className="text-sm text-muted">
+                    {t("receiptsPendingEmpty")}
+                  </p>
+                ) : (
+                  <div role="status" className="space-y-2">
+                    <p className="text-sm text-muted">
+                      {t("receiptsPageEmpty")}
+                    </p>
+                    <Button variant="outline" onClick={nav.first}>
+                      {t("receiptsFirstPage")}
+                    </Button>
+                  </div>
+                )
               ) : null}
               <ul className="divide-y divide-border">
                 {value.items.map((row: AnnouncementReceiptRow) => (
