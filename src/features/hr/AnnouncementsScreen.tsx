@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { ArrowLeft, ArrowRight, Megaphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
@@ -14,6 +15,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
@@ -278,11 +280,38 @@ function AnnouncementDetailView({
   readonly result: AnnouncementItem;
 }) {
   const t = useTranslations("Hr.announcements");
-  const write = useHrWrite(`announcement-receipt:${result.announcement._id}`);
+  const write = useHrWrite<{ readAt?: number; acknowledgedAt?: number | null }>(
+    `announcement-receipt:${result.announcement._id}`,
+  );
   const record = useMutation(hrRefs.recordAnnouncementReceipt);
   usePendingGuard(write.pending);
   const row = result.announcement;
-  const act = (action: "READ" | "ACKNOWLEDGE") =>
+  // The confirmed answer stands in until the live receipt catches up.
+  const saved = write.state.kind === "SAVED" ? write.state.value : undefined;
+  const acknowledgedAt =
+    result.receipt.acknowledgedAt ??
+    (typeof saved?.acknowledgedAt === "number"
+      ? saved.acknowledgedAt
+      : undefined);
+  const readAt =
+    result.receipt.readAt ??
+    (typeof saved?.readAt === "number" ? saved.readAt : undefined);
+  const outstanding =
+    row.acknowledgmentRequired &&
+    row.status === "PUBLISHED" &&
+    acknowledgedAt === undefined;
+  const [lastAction, setLastAction] = useState<"READ" | "ACKNOWLEDGE" | null>(
+    null,
+  );
+  const receiptRef = useRef<HTMLParagraphElement>(null);
+  // The acknowledge button leaves with the action bar; keyboard focus moves to
+  // the dated receipt that replaces it instead of falling back to the page.
+  useEffect(() => {
+    if (acknowledgedAt !== undefined && lastAction === "ACKNOWLEDGE")
+      receiptRef.current?.focus();
+  }, [acknowledgedAt, lastAction]);
+  const act = (action: "READ" | "ACKNOWLEDGE") => {
+    setLastAction(action);
     void write.submit((requestId) =>
       record({
         requestId,
@@ -291,13 +320,51 @@ function AnnouncementDetailView({
         action,
       }),
     );
+  };
+  const feedback = (
+    <WriteFeedback
+      state={write.state}
+      saved={null}
+      onRetry={() => void write.retry()}
+    />
+  );
+  const markRead = (
+    <Button
+      variant="outline"
+      disabled={write.locked || readAt !== undefined}
+      onClick={() => act("READ")}
+      pending={write.pending && lastAction === "READ"}
+    >
+      {t("markRead")}
+    </Button>
+  );
   return (
     <Panel className="space-y-section">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-xl font-semibold wrap-anywhere text-text">
-          {row.title}
-        </h2>
-        <AnnouncementState row={row} />
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="text-xl font-semibold wrap-anywhere text-text">
+            {row.title}
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {row.acknowledgmentRequired ? (
+              <StatusBadge
+                tone={acknowledgedAt !== undefined ? "success" : "accent"}
+                label={t(
+                  acknowledgedAt !== undefined
+                    ? "acknowledged"
+                    : outstanding
+                      ? "needsAcknowledgment"
+                      : "notAcknowledged",
+                )}
+              />
+            ) : null}
+            <AnnouncementState row={row} />
+          </div>
+        </div>
+        <p className="text-sm text-muted">
+          <AnnouncementTime at={row.publishedAt} /> ·{" "}
+          {readAt !== undefined ? t("read") : t("unread")}
+        </p>
       </div>
       <DescriptionList
         items={[
@@ -319,53 +386,56 @@ function AnnouncementDetailView({
           {
             id: "read",
             label: t("read"),
-            value: result.receipt.readAt ? (
-              <AnnouncementTime at={result.receipt.readAt} />
-            ) : (
-              t("unread")
-            ),
+            value:
+              readAt !== undefined ? (
+                <AnnouncementTime at={readAt} />
+              ) : (
+                t("unread")
+              ),
           },
-          ...(row.acknowledgmentRequired
-            ? [
-                {
-                  id: "ack",
-                  label: t("acknowledged"),
-                  value: result.receipt.acknowledgedAt ? (
-                    <AnnouncementTime at={result.receipt.acknowledgedAt} />
-                  ) : (
-                    t("notAcknowledged")
-                  ),
-                },
-              ]
-            : []),
         ]}
       />
       <p className="max-w-prose wrap-anywhere whitespace-pre-wrap text-text">
         {row.body}
       </p>
-      {row.acknowledgmentRequired ? (
-        <Notice tone="accent" title={t("ackHint")} />
-      ) : null}
-      <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
-      <div className="flex flex-wrap gap-3">
-        <Button
-          variant="outline"
-          disabled={write.locked || !!result.receipt.readAt}
-          onClick={() => act("READ")}
-          pending={write.pending}
+      {outstanding ? (
+        <StickyActionBar
+          role="region"
+          aria-label={t("needsAcknowledgment")}
+          data-testid="announcement-ack-bar"
+          className="space-y-3"
         >
-          {t("markRead")}
-        </Button>
-        {row.acknowledgmentRequired && row.status === "PUBLISHED" ? (
-          <Button
-            disabled={write.locked || !!result.receipt.acknowledgedAt}
-            onClick={() => act("ACKNOWLEDGE")}
-            pending={write.pending}
-          >
-            {t("acknowledge")}
-          </Button>
-        ) : null}
-      </div>
+          <p className="text-sm text-muted">{t("ackHint")}</p>
+          {feedback}
+          <div className="flex flex-wrap gap-3">
+            <Button
+              disabled={write.locked}
+              onClick={() => act("ACKNOWLEDGE")}
+              pending={write.pending && lastAction === "ACKNOWLEDGE"}
+            >
+              {t("acknowledge")}
+            </Button>
+            {markRead}
+          </div>
+        </StickyActionBar>
+      ) : (
+        <div className="space-y-3">
+          {row.acknowledgmentRequired && acknowledgedAt !== undefined ? (
+            <p
+              ref={receiptRef}
+              tabIndex={-1}
+              role="status"
+              data-testid="announcement-ack-receipt"
+              className="text-sm font-semibold text-success"
+            >
+              {t("acknowledgedReceipt")}{" "}
+              <AnnouncementTime at={acknowledgedAt} />
+            </p>
+          ) : null}
+          {feedback}
+          <div className="flex flex-wrap gap-3">{markRead}</div>
+        </div>
+      )}
     </Panel>
   );
 }
