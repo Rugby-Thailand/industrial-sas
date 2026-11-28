@@ -251,7 +251,7 @@ function DesktopCatalogueTable({
     if (!secondaryColumns.has(id) || columnLayout === "all") return "";
     return columnLayout === "essential"
       ? "hidden"
-      : "hidden @3xl/table:table-cell";
+      : "hidden @3xl/table:table-cell group-has-[[data-secondary-column]:focus-within]/catalogue:table-cell";
   };
   const definitions = useMemo<ColumnDef<CatalogueRow>[]>(
     () => [
@@ -322,12 +322,15 @@ function DesktopCatalogueTable({
         />
       </div>
       <TableScroller label={title}>
-        <Table scroll={false} aria-label={title}>
+        <Table scroll={false} aria-label={title} className="group/catalogue">
           <TableHeader>
             <TableRow className="bg-surface">
               {table.getFlatHeaders().map((header, index) => (
                 <TableHead
                   key={header.id}
+                  data-secondary-column={
+                    secondaryColumns.has(header.id) ? "" : undefined
+                  }
                   className={cn(
                     "px-2 wrap-anywhere whitespace-normal",
                     columnClass(header.id),

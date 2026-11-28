@@ -149,7 +149,8 @@ export function FinishedGoodsMobileList({
                     ) : null}
                     {sku ? (
                       <span className="min-w-0 truncate font-mono" title={sku}>
-                        · {sku}
+                        <span aria-hidden="true">· </span>
+                        {sku}
                       </span>
                     ) : null}
                   </p>
