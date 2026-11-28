@@ -52,6 +52,7 @@ import {
   productPackingPath,
   productPath,
   palletPath,
+  unitCorrectionPath,
   storagePath,
   useCanManage,
   useDraftKey,
@@ -70,6 +71,8 @@ import {
   packingReviewGroups,
   updatePackingRow,
   effectiveRow,
+  reapplyPlan,
+  repackPayload,
   mergePacking,
   packingSnapshot,
   provenUnitIds,
@@ -86,6 +89,10 @@ import {
   type PackingMergeChoice,
 } from "./PackingConflictReview";
 import { PackingDimensionFields } from "./PackingDimensionFields";
+import {
+  PackingEligibleReapply,
+  type ReapplyUnit,
+} from "./PackingEligibleReapply";
 import { PackingCompletion } from "./PackingCompletion";
 
 type Format = "PALLET" | "BOX" | "OTHER";
@@ -119,6 +126,14 @@ type Payload = {
   packages: PackageDraft[];
   requestId: string;
 };
+/** Exactly what `batchManagement.repackAvailable` receives (no batch-wide values). */
+type RepackPayload = {
+  batchId: string;
+  expectedRevision: number;
+  unitIds: string[];
+  packages: (PackageDraft & { quantity: number })[];
+  requestId: string;
+};
 type Draft = {
   simplePacking: boolean;
   sameSize: boolean;
@@ -139,6 +154,13 @@ type Draft = {
   /** Saved values at `revision`; absent in legacy drafts. */
   base?: PackingSnapshot;
   pending?: { kind: "save" | "commit"; payload: Payload } | undefined;
+  /** An exact partial repack of eligible units, kept for an identical retry. */
+  repackPending?: { payload: RepackPayload; keep: Row[] } | undefined;
+  /**
+   * The partial repack was accepted at `revision`. `keep` holds the unsaved
+   * edits of units that were locked, to carry onto that saved revision.
+   */
+  reapplied?: { revision: number; receiptId: string; keep: Row[] };
   completed?: readonly string[];
   recoveryBlocked?: boolean;
 };
@@ -163,13 +185,25 @@ function initialDraft(
     batch?.status === "CREATED"
       ? provenUnitIds(batch.packages, units)
       : undefined;
+  const simple = batch ? (batch.simplePacking ?? false) : true;
   const rows = batch
-    ? batch.packages.map((unit, i) => rowFromPackage(unit, unitIds?.[i]))
+    ? batch.packages.map((unit, i) => {
+        const row = rowFromPackage(unit, unitIds?.[i]);
+        // A saved simple unit without fullness stays without it; only new
+        // units take the group value.
+        return simple && unit.fillPercent === undefined
+          ? { ...row, noFill: true as const }
+          : row;
+      })
     : [newRow()];
+  const fills = new Set(batch?.packages.map((unit) => unit.fillPercent));
+  const [sharedFill] = fills;
   const draft: Draft = {
-    simplePacking: batch ? (batch.simplePacking ?? false) : true,
+    simplePacking: simple,
     sameSize: batch?.sameSize ?? true,
-    groupFill: "100",
+    // The saved units' shared fullness, otherwise the normal default.
+    groupFill:
+      fills.size === 1 && sharedFill !== undefined ? String(sharedFill) : "100",
     total: textNumber(batch?.totalQuantity),
     capacity: textNumber(batch?.capacity),
     count: textNumber(batch?.unitCount ?? 2),
@@ -194,6 +228,44 @@ function readDraft(key: string, fallback: Draft, productId: string): Draft {
       if (!value || typeof value !== "object") return fallback;
       const draft = value as Draft;
       const invalid = () => ({ ...fallback, recoveryBlocked: true });
+      const validRow = (row: Row) =>
+        row &&
+        [
+          row.id,
+          row.quantity,
+          row.length,
+          row.width,
+          row.height,
+          row.weight,
+        ].every((v) => typeof v === "string") &&
+        typeof row.checked === "boolean" &&
+        (row.unitId === undefined || typeof row.unitId === "string") &&
+        (row.noFill === undefined || row.noFill === true) &&
+        (row.fillPercent === undefined || typeof row.fillPercent === "string");
+      const packageKeys = new Set([
+        "quantity",
+        "lengthMm",
+        "widthMm",
+        "heightMm",
+        "weightKg",
+        "dimensionsChecked",
+        "fillPercent",
+      ]);
+      const validPackage = (p: PackageDraft) =>
+        p &&
+        Object.keys(p).every((k) => packageKeys.has(k)) &&
+        typeof p.dimensionsChecked === "boolean" &&
+        [
+          p.quantity,
+          p.lengthMm,
+          p.widthMm,
+          p.heightMm,
+          p.weightKg,
+          p.fillPercent,
+        ].every(
+          (v) =>
+            v === undefined || (typeof v === "number" && Number.isFinite(v)),
+        );
       if (
         ![
           draft.total,
@@ -212,23 +284,7 @@ function readDraft(key: string, fallback: Draft, productId: string): Draft {
         !["m", "cm"].includes(draft.displayUnit) ||
         !Array.isArray(draft.rows) ||
         draft.rows.length > MAX_FG_PACKAGES ||
-        !draft.rows.every(
-          (row) =>
-            row &&
-            [
-              row.id,
-              row.quantity,
-              row.length,
-              row.width,
-              row.height,
-              row.weight,
-            ].every((v) => typeof v === "string") &&
-            typeof row.checked === "boolean" &&
-            (row.unitId === undefined || typeof row.unitId === "string") &&
-            (row.noFill === undefined || row.noFill === true) &&
-            (row.fillPercent === undefined ||
-              typeof row.fillPercent === "string"),
-        ) ||
+        !draft.rows.every(validRow) ||
         new Set(draft.rows.map((r) => r.id)).size !== draft.rows.length
       )
         return invalid();
@@ -248,15 +304,6 @@ function readDraft(key: string, fallback: Draft, productId: string): Draft {
           "unitCount",
           "packages",
           "requestId",
-        ]);
-        const packageKeys = new Set([
-          "quantity",
-          "lengthMm",
-          "widthMm",
-          "heightMm",
-          "weightKg",
-          "dimensionsChecked",
-          "fillPercent",
         ]);
         if (
           !["save", "commit"].includes(draft.pending.kind) ||
@@ -286,27 +333,54 @@ function readDraft(key: string, fallback: Draft, productId: string): Draft {
           ) ||
           !Array.isArray(payload.packages) ||
           payload.packages.length > MAX_FG_PACKAGES ||
-          !payload.packages.every(
-            (p) =>
-              p &&
-              Object.keys(p).every((k) => packageKeys.has(k)) &&
-              typeof p.dimensionsChecked === "boolean" &&
-              [
-                p.quantity,
-                p.lengthMm,
-                p.widthMm,
-                p.heightMm,
-                p.weightKg,
-                p.fillPercent,
-              ].every(
-                (v) =>
-                  v === undefined ||
-                  (typeof v === "number" && Number.isFinite(v)),
-              ),
-          )
+          !payload.packages.every(validPackage)
         )
           return invalid();
       }
+      if (draft.repackPending !== undefined) {
+        const r = draft.repackPending?.payload;
+        const keys = new Set<string>([
+          "batchId",
+          "expectedRevision",
+          "unitIds",
+          "packages",
+          "requestId",
+        ]);
+        if (
+          !r ||
+          draft.pending ||
+          Object.keys(r).some((k) => !keys.has(k)) ||
+          !fallback.batchId ||
+          r.batchId !== fallback.batchId ||
+          r.batchId !== draft.batchId ||
+          r.expectedRevision !== draft.revision ||
+          typeof r.requestId !== "string" ||
+          !/^[0-9a-f-]{36}$/.test(r.requestId) ||
+          !Array.isArray(r.unitIds) ||
+          !r.unitIds.length ||
+          r.unitIds.length > MAX_FG_PACKAGES ||
+          new Set(r.unitIds).size !== r.unitIds.length ||
+          !r.unitIds.every((id) => typeof id === "string" && id.length > 0) ||
+          !Array.isArray(r.packages) ||
+          r.packages.length !== r.unitIds.length ||
+          !r.packages.every(
+            (p) => validPackage(p) && typeof p.quantity === "number",
+          ) ||
+          !Array.isArray(draft.repackPending.keep) ||
+          !draft.repackPending.keep.every(validRow)
+        )
+          return invalid();
+      }
+      if (
+        draft.reapplied !== undefined &&
+        (!draft.reapplied ||
+          typeof draft.reapplied.revision !== "number" ||
+          typeof draft.reapplied.receiptId !== "string" ||
+          !Array.isArray(draft.reapplied.keep) ||
+          draft.reapplied.keep.length > MAX_FG_PACKAGES ||
+          !draft.reapplied.keep.every(validRow))
+      )
+        return invalid();
       if (
         draft.completed &&
         (!Array.isArray(draft.completed) ||
@@ -501,6 +575,7 @@ function PackingForm({
   const op = useOperation(`fg-batch-packing:${target}`);
   const saveBatchDraft = useMutation(fgRefs.saveBatchDraft);
   const commitBatch = useMutation(fgRefs.commitBatch);
+  const repackAvailable = useMutation(batchManagementRefs.repackAvailable);
   const latestDraft = () => initialDraft(product, batch, units);
   const lockedUnits = units?.filter((unit) => !unit.editable).length ?? 0;
   const [draft, setDraft] = useState(() =>
@@ -531,6 +606,14 @@ function PackingForm({
   }, [merged]);
   const [review, setReview] = useState(false);
   const reviewCompletion = useRef<DialogCompletionHandle>(null);
+  const [reapply, setReapply] = useState(false);
+  const reapplyLabels = useQuery(
+    batchManagementRefs.replacementLabels,
+    draft.reapplied
+      ? { warehouseId, receiptId: draft.reapplied.receiptId }
+      : "skip",
+  );
+  const reapplyCompletion = useRef<DialogCompletionHandle>(null);
   const [copyTargets, setCopyTargets] = useState<string[]>([]);
   const [undoDraft, setUndoDraft] = useState<Draft | null>(null);
   const replacementLabels = useQuery(
@@ -561,6 +644,12 @@ function PackingForm({
         ? t("copy.boxes")
         : t("copy.storage-units");
   const rowName = (i: number) => `${noun} ${i + 1}`;
+  // A row deliberately without fullness does not match any preset.
+  const presetActive = (value: string) =>
+    draft.groupFill === value &&
+    draft.rows.every((r) =>
+      r.fillPercent ? r.fillPercent === value : !r.noFill,
+    );
   const selected =
     draft.rows.find((r) => r.id === draft.selected) ?? draft.rows[0];
   const effectiveRows = draft.rows.map((row) =>
@@ -590,7 +679,13 @@ function PackingForm({
     totalMinor !== null && allocatedMinor !== null
       ? (totalMinor - allocatedMinor) / 1000
       : null;
-  const live = Boolean(batch && !draft.pending && !draft.completed);
+  const live = Boolean(
+    batch &&
+    !draft.pending &&
+    !draft.repackPending &&
+    !draft.reapplied &&
+    !draft.completed,
+  );
   // A newer saved revision needs review; a live query still behind this
   // draft's own accepted write only waits: it must never be applied backward.
   const newer = Boolean(
@@ -609,12 +704,16 @@ function PackingForm({
     batchEditable &&
     !op.busy &&
     !draft.pending &&
+    !draft.repackPending &&
+    !draft.reapplied &&
     !stale;
   const dimensionLabel = (field: "length" | "width" | "height") =>
     `${field === "length" ? t("copy.length") : field === "width" ? t("copy.width") : t("copy.height")} (${draft.displayUnit === "m" ? t("copy.m") : t("copy.cm")})`;
   const issueText = resolveWriteError(issue, writeError, "packing");
   function persist(next: Draft, required = false) {
-    if (
+    // Undo never restores a draft from before an accepted or loaded revision.
+    if (next.revision !== draft.revision) setUndoDraft(null);
+    else if (
       !next.completed &&
       draft.rows.some(
         (row) =>
@@ -696,6 +795,26 @@ function PackingForm({
   }
   // Computed once per render; every displayed row reads these snapshots.
   const comparison = newer && batch ? mergeReview(batch) : null;
+  // A locked created batch: which edited units may still be saved alone.
+  const latestBase =
+    batch?.status === "CREATED" && !batchEditable && live && !behind
+      ? (comparison?.remote ?? initialDraft(product, batch, units).base)
+      : undefined;
+  const localSnapshot = latestBase ? packingSnapshot(draft) : undefined;
+  const plan =
+    latestBase && localSnapshot
+      ? reapplyPlan(
+          draft.base,
+          localSnapshot,
+          latestBase,
+          (id) => units?.find((unit) => unit._id === id)?.editable === true,
+          product.unit,
+        )
+      : null;
+  const edited =
+    latestBase && localSnapshot
+      ? mergePacking(undefined, localSnapshot, latestBase).conflicts.length > 0
+      : false;
   const formatLabel = (format: Format) =>
     format === "PALLET"
       ? t("copy.pallet-4bb673")
@@ -792,6 +911,107 @@ function PackingForm({
       remote: comparison ? snapshotValue(comparison.remote, key) : "—",
     };
   }
+  function reapplyUnits(entries: readonly { unitId: string; index: number }[]) {
+    return entries.map(({ unitId, index }): ReapplyUnit => {
+      const code = unitCode(unitId);
+      const i = localSnapshot?.unitIds?.indexOf(unitId) ?? -1;
+      return {
+        unitId,
+        label: `${rowName(index)}${code ? ` (${code})` : ""}`,
+        before: unitText(latestBase?.packages[index]),
+        after: unitText(i < 0 ? undefined : localSnapshot?.packages[i]),
+      };
+    });
+  }
+  /**
+   * Write only the eligible units through the existing partial repack. The
+   * exact payload is kept before sending, so a lost response retries it with
+   * the same request ID and the server replays its immutable receipt.
+   */
+  async function sendRepack() {
+    if (!canManage || op.busy || !batch) return;
+    let pending = draft.repackPending;
+    if (!pending) {
+      if (!plan?.ready) return;
+      pending = {
+        payload: repackPayload(
+          plan,
+          batch._id,
+          batch.revision,
+          crypto.randomUUID(),
+        ),
+        keep: draft.rows.filter((row) =>
+          plan.locked.some((entry) => entry.unitId === row.unitId),
+        ),
+      };
+      if (!persist({ ...draft, repackPending: pending }, true)) {
+        setLocalError(
+          t(
+            "copy.enable-browser-storage-before-saving-so-retries-cannot-create-duplicates",
+          ),
+        );
+        return;
+      }
+    }
+    const sent = pending;
+    await op.run(
+      () => repackAvailable({ ...sent.payload, warehouseId }),
+      (outcome) => {
+        if (!outcome.ok || !outcome.value.written) {
+          // A definite refusal releases its recovery; a denial keeps it.
+          if (outcome.ok) persist({ ...draft, repackPending: undefined });
+          written(outcome);
+          return;
+        }
+        const receiptId = written(outcome);
+        op.clearRequests();
+        op.complete(() => {
+          const finish = () => {
+            setReapply(false);
+            setLocalError("");
+            persist({
+              ...draft,
+              repackPending: undefined,
+              reapplied: {
+                // The partial repack writes exactly the next revision.
+                revision: sent.payload.expectedRevision + 1,
+                receiptId,
+                keep: sent.keep,
+              },
+            });
+          };
+          if (reapply) reapplyCompletion.current?.complete(finish);
+          else finish();
+        });
+      },
+    );
+  }
+  /** Rebuild on the saved result, carrying locked units' edits by unit ID. */
+  function continueReapplied() {
+    if (!batch || !draft.reapplied) return;
+    const latest = latestDraft();
+    const keep = draft.reapplied.keep;
+    const exact =
+      batch.revision === draft.reapplied.revision && latest.base?.unitIds;
+    const rows = latest.rows.map((row) => {
+      const kept = keep.find((k) => k.unitId && k.unitId === row.unitId);
+      return kept ? { ...kept, id: row.id } : row;
+    });
+    // Edits for units the saved version no longer has stay, unmatched.
+    const orphans = keep
+      .filter((k) => !latest.rows.some((row) => row.unitId === k.unitId))
+      .map(({ unitId: _gone, ...row }) => row);
+    const next: Draft = {
+      ...latest,
+      rows: [...rows, ...orphans],
+      customized: true,
+      ...(keep.length ? { mode: "MANUAL" as const } : {}),
+    };
+    // A later revision than the receipt: no common baseline is proven, so
+    // every kept difference becomes an explicit choice.
+    if (!exact && keep.length) delete next.base;
+    if (persist(next)) setMerged("loaded");
+  }
   /** Exportable copy of the unsaved work, so Load latest never loses it silently. */
   function unsavedSummary(local: PackingSnapshot) {
     return [
@@ -883,13 +1103,8 @@ function PackingForm({
     next.rows = rows;
     if (take("packages") === "remote" && !listedUnits) {
       // The whole saved sequence replaced the local one: its group value no
-      // longer describes these rows, so recompute it from the saved units.
-      const fills = new Set(latest.packages.map((unit) => unit.fillPercent));
-      const [only] = fills;
-      next.groupFill =
-        fills.size === 1 && only !== undefined
-          ? String(only)
-          : remoteDraft.groupFill;
+      // longer describes these rows, so take the saved one.
+      next.groupFill = remoteDraft.groupFill;
     }
     next.selected = rows.some((r) => r.id === draft.selected)
       ? draft.selected
@@ -1068,6 +1283,55 @@ function PackingForm({
         />
       </>
     );
+  if (draft.reapplied && batch)
+    return (
+      <>
+        <Heading
+          breadcrumbs={crumbs}
+          title={t("copy.available-units-saved")}
+          description={`${product.sku} · ${product.name}`}
+        />
+        {batch.revision < draft.reapplied.revision ? (
+          <Notice
+            tone="neutral"
+            title={t("copy.waiting-for-the-saved-version-to-load")}
+          />
+        ) : (
+          <Notice
+            tone="success"
+            title={t("copy.available-units-saved")}
+            body={t(
+              "copy.print-and-attach-the-new-labels-before-moving-these-units",
+            )}
+            action={
+              <Button onClick={continueReapplied}>
+                {t("copy.continue-with-the-saved-batch")}
+              </Button>
+            }
+          />
+        )}
+        {reapplyLabels?.ok && reapplyLabels.value && (
+          <section className={`${panel} space-y-2 text-sm`}>
+            <h2 className="font-semibold">{t("copy.new-labels")}</h2>
+            <ul className="flex flex-wrap gap-3">
+              {reapplyLabels.value.replacements.map(
+                (unit: { id: string; code: string; quantity: number }) => (
+                  <li key={unit.id}>
+                    <Link
+                      className="text-link underline"
+                      href={palletPath(unit.id)}
+                    >
+                      {unit.code}
+                    </Link>{" "}
+                    · {unit.quantity} {product.unit}
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+        )}
+      </>
+    );
   if (draft.completed)
     return (
       <>
@@ -1198,6 +1462,38 @@ function PackingForm({
           <p role="status" className="text-success">
             {t("copy.draft-saved-no-storage-units-have-been-created")}
           </p>
+        )}
+        {draft.repackPending && !reapply && (
+          <Notice
+            tone="warning"
+            title={t("copy.checking-the-previous-save")}
+            body={t(
+              "copy.retry-the-same-request-to-recover-the-result-safely-do-not-start-a-new-b",
+            )}
+            action={
+              <Button disabled={op.busy} onClick={() => void sendRepack()}>
+                {t("copy.retry-saved-request")}
+              </Button>
+            }
+          />
+        )}
+        {plan && edited && (
+          <PackingEligibleReapply
+            eligible={reapplyUnits(plan.eligible)}
+            locked={reapplyUnits(plan.locked)}
+            blocks={plan.blocks}
+            issue={
+              plan.issue
+                ? resolveWriteError(plan.issue, writeError, "packing")
+                : ""
+            }
+            ready={plan.ready && !op.busy}
+            unitHref={(unitId) => unitCorrectionPath(product._id, unitId)}
+            {...(comparison || !localSnapshot
+              ? {}
+              : { summary: unsavedSummary(localSnapshot) })}
+            onReview={() => setReapply(true)}
+          />
         )}
         {draft.pending && !review && (
           <Notice
@@ -1408,14 +1704,8 @@ function PackingForm({
                     <Button
                       type="button"
                       key={value}
-                      variant={
-                        draft.groupFill === value &&
-                        draft.rows.every(
-                          (r) => !r.fillPercent || r.fillPercent === value,
-                        )
-                          ? "active"
-                          : "outline"
-                      }
+                      aria-pressed={presetActive(value!)}
+                      variant={presetActive(value!) ? "active" : "outline"}
                       onClick={() =>
                         persist({
                           ...draft,
@@ -1505,7 +1795,7 @@ function PackingForm({
                       min={1}
                       max={100}
                       step="1"
-                      required
+                      required={!row.noFill}
                       value={
                         row.fillPercent ?? (row.noFill ? "" : draft.groupFill)
                       }
@@ -1986,6 +2276,70 @@ function PackingForm({
                         `Confirm create ${draft.rows.length} ${plural}`,
                         `ยืนยันสร้าง ${draft.rows.length} ${plural}`,
                       )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        completionRef={reapplyCompletion}
+        backPending={op.busy}
+        open={reapply}
+        onOpenChange={(open) => {
+          if (!op.busy) setReapply(open);
+        }}
+      >
+        <DialogContent closeLabel={t("copy.close")} showCloseButton={!op.busy}>
+          <DialogHeader>
+            <DialogTitle>{t("copy.save-available-units")}</DialogTitle>
+            <DialogDescription>
+              {t("copy.partial-repack-normalization")}
+            </DialogDescription>
+          </DialogHeader>
+          <p className="font-medium">{t("copy.before-and-after")}</p>
+          <ul className="divide-y divide-border border-y border-border text-sm">
+            {reapplyUnits(plan?.eligible ?? []).map((unit) => (
+              <li key={unit.unitId} className="py-2">
+                <p className="font-medium">{unit.label}</p>
+                <p className="text-muted">{unit.before}</p>
+                <p>→ {unit.after}</p>
+              </li>
+            ))}
+          </ul>
+          {(plan?.locked.length ?? 0) > 0 && (
+            <p className="text-sm">
+              {t("copy.locked-edits-stay-in-this-draft")}:{" "}
+              {reapplyUnits(plan!.locked)
+                .map((unit) => unit.label)
+                .join(", ")}
+            </p>
+          )}
+          <ErrorNotice message={localError || op.error} />
+          {draft.repackPending && (
+            <Notice
+              tone="warning"
+              title={t("copy.checking-the-previous-save")}
+              body={t(
+                "copy.retry-the-same-request-to-recover-the-result-safely-do-not-start-a-new-b",
+              )}
+            />
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={op.busy}
+              onClick={() => setReapply(false)}
+            >
+              {t("copy.back-to-edit")}
+            </Button>
+            <Button
+              disabled={op.busy || (!draft.repackPending && !plan?.ready)}
+              onClick={() => void sendRepack()}
+            >
+              {op.busy
+                ? t("copy.saving")
+                : draft.repackPending
+                  ? t("copy.retry-saved-request")
+                  : t("copy.confirm-save-available-units")}
             </Button>
           </DialogFooter>
         </DialogContent>

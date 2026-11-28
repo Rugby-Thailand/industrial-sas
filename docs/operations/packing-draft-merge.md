@@ -1,6 +1,7 @@
 # Packing draft merge after a concurrent batch change (UX-019)
 
-Status: **partial**. Client only. No backend, schema or API change.
+Status: **done**, within the limits listed below. Client only: no backend,
+schema or API change. It reuses the existing `repackAvailable`.
 
 ## What changed
 
@@ -63,29 +64,57 @@ Positions are never treated as identity.
 - A pending request is always retried exactly, with the same `requestId`. Its
   result wins over transient staleness.
 
-### Locked created batches
+### Locked created batches: save available units
 
-When any current unit is stored, reserved, moving or supporting, Apply is
-disabled. The review shows the locked count, the unsaved summary (copy or read
-inline), Load latest, and a link to the product's batch management. There,
-`BatchManager` repacks eligible units with `repackAvailable` and shows each
-unit's lock.
+When any current unit is stored, reserved, moving or supporting, the full
+repack (and the merge's Apply) is disabled. The screen then shows which
+edited units can still be saved on their own (`reapplyPlan`), and saves them
+through the existing `batchManagement.repackAvailable`. No new API was added.
 
-## Why it is partial
+A unit edit is offered only when all of these hold:
 
-- Edits are not reapplied to eligible units from this screen. I checked
-  `batchManagement.repackAvailable`, which is authorized, versioned and keyed
-  by unit, and found three problems with using it from this screen:
-  - It changes `splitMode`, `simplePacking` and `sameSize` for the whole
-    batch, so using it for a subset would mean guessing scope or sending
-    batch-wide settings.
-  - Its receipt does not return the new revision or the new unit IDs.
-  - It reorders units, so the draft would need a new way to catch up with the
-    saved result.
+- the unit's ID is proven on the baseline, the draft and the saved version;
+- no units were added or removed in the draft;
+- every batch-wide value (total, format, lot, simple packing, same size)
+  equals the saved one;
+- the saved version has not changed that unit since the baseline;
+- the unit is currently eligible (`getBatch` `units[].editable`);
+- the eligible units' new quantities add up to their current ones, and they
+  pass `validatePacking` in the batch's own packing mode.
 
-  That needs its own pending kind, review dialog and catch-up step. For now,
-  eligible edits go through the existing BatchManager.
+Edited units that are locked are listed with a link to that exact unit
+(`unitCorrectionPath`, which opens BatchManager for it). Anything else that
+cannot be saved alone is listed with its reason. The unsaved summary is
+exportable throughout.
 
+The write sends exactly `batchId`, `expectedRevision`, `unitIds` and
+`packages` (`repackPayload`). It never sends `simplePacking` or `sameSize`, so
+the server keeps the batch's own values. Before confirmation, the review
+dialog states the API's fixed normalizations:
+
+- only the listed units are replaced, each by a new unit and label;
+- all other units, locked ones included, are unchanged;
+- the batch split method becomes Manual, and its quantity per unit or unit
+  count is cleared;
+- the new units are listed after the units that stay.
+
+The exact payload is stored in the draft (`repackPending`) before sending, so
+a lost response retries with the same `requestId`, and the server replays the
+same immutable receipt. A definite refusal (for example `STALE_REVISION` or
+`BATCH_NOT_EDITABLE`) releases the retry and keeps every draft edit. A
+successful save records the receipt and the next revision (`reapplied`). It
+then waits until the live batch reaches that revision, lists the new labels
+(`replacementLabels`), and on **Continue** rebuilds on the saved batch. The
+locked units' edits are carried over by unit ID. If the batch moved past the
+receipt revision, there is no proven common baseline, so the kept edits
+become explicit choices.
+
+## Remaining limits
+
+- Adding or removing units, changing quantity between a locked and an
+  available unit, and batch-wide changes are not saved separately here. They
+  stay in the draft and are exported, and the operator can use batch
+  management.
 - The value check cannot tell apart two units with identical stored values.
   For those, only the writer-order invariant above decides which ID belongs to
   which package. Identical values do not make an arbitrary mapping safe: an
@@ -99,7 +128,11 @@ unit's lock.
 ## Draft format migration
 
 - The `fg-batch-packing:*` draft gains an optional `base` (with `revision`
-  and optional `unitIds`) and an optional `unitId` per row.
+  and optional `unitIds`), optional `unitId` and `noFill` per row, and
+  optional `repackPending` and `reapplied` fields.
+- A saved simple-packing unit without fullness loads with `noFill`, so a cold
+  Load latest keeps the omission. New units still take the group value. Undo
+  is cleared whenever the draft's revision changes.
 - `base` is trusted only when it is well formed and its `revision` equals the
   draft's `revision`. A rolled-back client can carry an old `base` while its
   own save advances `revision`; that `base` is then ignored. Drafts without a
@@ -108,11 +141,16 @@ unit's lock.
 
 ## Rollback
 
-- **Safe downgrade (preferred).** Pass `eligible={false}` to
-  `PackingConflictReview` in `PackingScreen`, a one-line patch. The comparison,
-  the exportable summary and Load latest stay. Apply is disabled.
-- **Full revert.** Revert the commits. Older code ignores `base` and `unitId`,
-  so drafts written by this version still load. The old path shows only Load
+- **Safe downgrade (preferred).** In `PackingScreen`, pass `eligible={false}`
+  to `PackingConflictReview` and `ready={false}` to `PackingEligibleReapply`,
+  a two-line patch. The comparisons, locked-unit links, exportable summaries,
+  retries of already pending requests, and Load latest stay. Apply and the
+  partial save are disabled.
+- **Full revert.** Revert the commits. Older code ignores `base`, `unitId`,
+  `noFill`, `repackPending` and `reapplied`. It will not retry a lost partial
+  repack. Its draft is then on an older revision, so it shows Load latest, and
+  the server's revision check refuses any old write. Drafts written by this
+  version still load there. The old path shows only Load
   latest batch, with **no export**. Use the downgrade first if operators may
   still hold unsaved drafts against changed batches.
 

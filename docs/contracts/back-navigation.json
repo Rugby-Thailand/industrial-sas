@@ -4377,7 +4377,7 @@
     {
       "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:draft",
       "policy": "presentation",
-      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. The physical review is a separately owned Dialog, and completion consumes the task.",
+      "expectation": "Retained batch values select format-specific input fields, geometry preview, inline conflict/receipt status and recovery controls in the packing page. A changed batch shows an inline PackingConflictReview section (field and unit choices, Load latest, exportable summary) that only rebuilds the local draft; it opens no foreground and adds no Back entry. A locked created batch shows an inline PackingEligibleReapply section (available and locked edited units with exact unit links, export), and an accepted partial repack shows an inline receipt with new label links that waits for, then continues on, the saved revision. The physical review is a separately owned Dialog, and completion consumes the task.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -4413,6 +4413,11 @@
         },
         {
           "shape": "and",
+          "truthy": ["h2", "li", "section", "src/i18n/navigation#Link", "ul"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": ["p"],
           "falsy": []
         },
@@ -4438,6 +4443,13 @@
           "shape": "and",
           "truthy": [
             "src/features/finishedGoods/PackingConflictReview#PackingConflictReview"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "src/features/finishedGoods/PackingEligibleReapply#PackingEligibleReapply"
           ],
           "falsy": []
         },
@@ -4503,6 +4515,14 @@
         },
         {
           "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice"],
+          "falsy": [
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button"
+          ]
+        },
+        {
+          "shape": "conditional",
           "truthy": ["src/features/finishedGoods/PalletScene#PalletScene"],
           "falsy": ["div"]
         },
@@ -4510,6 +4530,20 @@
           "shape": "conditional",
           "truthy": [],
           "falsy": ["input", "label"]
+        },
+        {
+          "shape": "early-return",
+          "truthy": [
+            "h2",
+            "li",
+            "section",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/shared#Heading",
+            "src/i18n/navigation#Link",
+            "ul"
+          ],
+          "falsy": []
         },
         {
           "shape": "early-return",
@@ -4560,6 +4594,48 @@
         {
           "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
           "name": "native Back closes Packing review before page departure and retains draft"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:$overlay:Dialog:reapply",
+      "policy": "overlay",
+      "expectation": "The available-units partial repack review is an actual shared Dialog: native Back returns to the retained locked draft first, explicit Close consumes its entry, a pending write blocks Back, and the accepted receipt consumes the entry before the inline receipt.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "native Back closes the available-units review before page departure and retains the locked draft"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "explicit available-units review Close consumes its entry before the next Back"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "the accepted available-units save consumes its review entry before the next Back"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/PackingScreen.tsx#PackingForm:reapply",
+      "policy": "overlay",
+      "expectation": "The available-units partial repack review is an actual shared Dialog: native Back returns to the retained locked draft first, explicit Close consumes its entry, a pending write blocks Back, and the accepted receipt consumes the entry before the inline receipt.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "native Back closes the available-units review before page departure and retains the locked draft"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "explicit available-units review Close consumes its entry before the next Back"
+        },
+        {
+          "file": "src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx",
+          "name": "the accepted available-units save consumes its review entry before the next Back"
         }
       ]
     },

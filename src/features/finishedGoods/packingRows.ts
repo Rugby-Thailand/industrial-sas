@@ -1,5 +1,7 @@
 import {
   MAX_FG_PACKAGES,
+  quantityToMinor,
+  validatePacking,
   type PackedUnit,
 } from "../../../convex/model/finishedGoods/packing";
 
@@ -395,4 +397,135 @@ export function trustedBaseline(
         s.unitIds.length === s.packages.length &&
         s.unitIds.every((id) => typeof id === "string" && id.length > 0)))
   );
+}
+
+/** Why locally edited units cannot be saved separately. */
+export type ReapplyBlock =
+  /** Unit identity is not proven on every side. */
+  | "IDENTITY"
+  /** Units were added or removed locally. */
+  | "ROWS"
+  /** A batch-wide value differs; a partial repack must not change it. */
+  | "GLOBAL"
+  /** The saved version also changed, replaced or retired an edited unit. */
+  | "CONFLICT"
+  /** The eligible units' new quantities do not add up to their current ones. */
+  | "SUBTOTAL";
+export type ReapplyPlan = {
+  /** Edited units that are still eligible, in saved order. */
+  eligible: { unitId: string; index: number; next: PackageDraft }[];
+  /** Edited units that are reserved, moving, stored or supporting now. */
+  locked: { unitId: string; index: number }[];
+  blocks: ReapplyBlock[];
+  /** validatePacking code for the eligible subset, when invalid. */
+  issue: string | null;
+  ready: boolean;
+};
+const sameBatchWide = (a: PackingSnapshot, b: PackingSnapshot) =>
+  a.total === b.total &&
+  a.storageFormat === b.storageFormat &&
+  a.lot === b.lot &&
+  a.simplePacking === b.simplePacking &&
+  a.sameSize === b.sameSize;
+/**
+ * Which local unit edits a partial repack (`repackAvailable`) may write, and
+ * only where that is provable: proven unit IDs on the baseline, the draft and
+ * the saved version; no added or removed units; every batch-wide value equal
+ * to the saved one (the partial repack never receives them); each edited
+ * unit unchanged on the server since the baseline; and a conserved subtotal.
+ */
+export function reapplyPlan(
+  base: PackingSnapshot | undefined,
+  local: PackingSnapshot,
+  remote: PackingSnapshot,
+  editable: (unitId: string) => boolean,
+  unit: string,
+): ReapplyPlan {
+  const plan: ReapplyPlan = {
+    eligible: [],
+    locked: [],
+    blocks: [],
+    issue: null,
+    ready: false,
+  };
+  const baseIds = base?.unitIds,
+    localIds = local.unitIds,
+    remoteIds = remote.unitIds;
+  if (!base || !baseIds || !localIds || !remoteIds) {
+    plan.blocks.push("IDENTITY");
+    return plan;
+  }
+  if (
+    localIds.length !== baseIds.length ||
+    new Set(localIds).size !== localIds.length ||
+    !localIds.every((id) => baseIds.includes(id))
+  )
+    plan.blocks.push("ROWS");
+  if (!sameBatchWide(local, remote)) plan.blocks.push("GLOBAL");
+  const at = (s: PackingSnapshot, id: string) => {
+    const i = s.unitIds!.indexOf(id);
+    return i < 0 ? undefined : s.packages[i]!;
+  };
+  remoteIds.forEach((id, index) => {
+    const l = at(local, id),
+      r = remote.packages[index]!,
+      b = at(base, id);
+    if (!l || packageIdentity(l) === packageIdentity(r)) return;
+    if (!b || packageIdentity(b) !== packageIdentity(r)) {
+      if (!plan.blocks.includes("CONFLICT")) plan.blocks.push("CONFLICT");
+      return;
+    }
+    if (editable(id)) plan.eligible.push({ unitId: id, index, next: l });
+    else plan.locked.push({ unitId: id, index });
+  });
+  // A local unit the saved version no longer has cannot be reapplied.
+  if (
+    localIds.some((id) => !remoteIds.includes(id)) &&
+    !plan.blocks.includes("CONFLICT")
+  )
+    plan.blocks.push("CONFLICT");
+  const minor = (packages: readonly PackageDraft[]) =>
+    packages.reduce(
+      (sum, p) => sum + (quantityToMinor(p.quantity ?? NaN, unit) ?? NaN),
+      0,
+    );
+  if (plan.eligible.length) {
+    const before = minor(plan.eligible.map((e) => remote.packages[e.index]!));
+    const after = minor(plan.eligible.map((e) => e.next));
+    if (before !== after) plan.blocks.push("SUBTOTAL");
+    else
+      plan.issue = validatePacking(
+        before / 1000,
+        plan.eligible.map((e) => ({ quantity: 0, ...e.next })),
+        unit,
+        remote.simplePacking ? "SIMPLE" : "GEOMETRIC",
+      );
+  }
+  plan.ready =
+    plan.eligible.length > 0 && !plan.blocks.length && plan.issue === null;
+  return plan;
+}
+/**
+ * The exact `repackAvailable` arguments for a ready plan: only the eligible
+ * unit IDs and their packages. Batch-wide values (`simplePacking`, `sameSize`)
+ * are deliberately omitted so the server keeps the batch's own.
+ */
+export function repackPayload(
+  plan: ReapplyPlan,
+  batchId: string,
+  expectedRevision: number,
+  requestId: string,
+) {
+  if (!plan.ready) throw new Error("Partial repack plan is not ready");
+  return {
+    batchId,
+    expectedRevision,
+    unitIds: plan.eligible.map((entry) => entry.unitId),
+    // A ready plan passed validatePacking: every quantity is set.
+    packages: plan.eligible.map((entry) => ({
+      ...entry.next,
+      quantity: entry.next.quantity!,
+    })),
+    requestId,
+  };
 }
