@@ -161,4 +161,41 @@ describe("ScopedWarehouseGate list-boundary stability", () => {
       screen.getByTestId("scoped-warehouse-unavailable"),
     ).toBeInTheDocument();
   });
+
+  it("keeps the draft when a once-refused linked warehouse returns to the list and leaves it again", () => {
+    const ui = () => (
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>
+    );
+    // Refused by the exact lookup first.
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = { ok: true, value: { warehouse: null } };
+    const view = renderWithIntl(ui(), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    expect(
+      screen.getByTestId("scoped-warehouse-unavailable"),
+    ).toBeInTheDocument();
+    // Access returns and the warehouse is listed: the work opens.
+    mocks.warehouses = [WH_A, WH_101];
+    mocks.complete = true;
+    view.rerender(ui());
+    fireEvent.change(screen.getByLabelText("Scan ticket"), {
+      target: { value: "FO-9004" },
+    });
+    // It leaves the list again while the fresh lookup is still pending.
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = undefined;
+    view.rerender(ui());
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9004");
+    // The fresh lookup confirms it.
+    mocks.lookupOutcome = { ok: true, value: { warehouse: WH_101 } };
+    view.rerender(ui());
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9004");
+  });
 });

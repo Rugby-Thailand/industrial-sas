@@ -2,13 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { START_HREF } from "@/components/shell/pageRecovery";
 import { Button } from "@/components/ui/button";
@@ -100,44 +94,6 @@ export function ScopedWarehouseGate({
   );
 }
 
-type ScopeOutcome = ReturnType<typeof useQuery<typeof readWarehouseScopeRef>>;
-
-function sameScopeOutcome(a: ScopeOutcome, b: ScopeOutcome): boolean {
-  if (a === b) return true;
-  if (!a || !b || a.ok !== b.ok) return false;
-  if (!a.ok || !b.ok) return true;
-  const left = a.value.warehouse;
-  const right = b.value.warehouse;
-  if (left === right) return true;
-  if (!left || !right) return false;
-  return (
-    left.id === right.id && left.code === right.code && left.name === right.name
-  );
-}
-
-function WarehouseScopeLookup({
-  warehouseId,
-  onOutcome,
-}: {
-  readonly warehouseId: string;
-  readonly onOutcome: (warehouseId: string, outcome: ScopeOutcome) => void;
-}) {
-  const outcome = useQuery(readWarehouseScopeRef, { warehouseId });
-  const ok = outcome?.ok;
-  const warehouse = outcome?.ok ? outcome.value.warehouse : undefined;
-  const hasOutcome = outcome !== undefined;
-  const id = warehouse?.id;
-  const code = warehouse?.code;
-  const name = warehouse?.name;
-  useLayoutEffect(() => {
-    if (!hasOutcome) return;
-    onOutcome(warehouseId, outcome);
-    // Depend on resolved value fields so fresh-object query mocks never loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasOutcome, ok, id, code, name, onOutcome, warehouseId]);
-  return null;
-}
-
 /**
  * Resolves one syntactically valid `?warehouseId` link in a single stable
  * component tree so moving across the 100-item workspace list boundary in
@@ -161,68 +117,42 @@ function ResolvedLinkedScope({
   readonly children: (binding: WarehouseBinding) => ReactNode;
 }) {
   const needsLookup = !listed && !complete;
-  const [lookup, setLookup] = useState<{
-    readonly warehouseId: string;
-    readonly outcome: ReturnType<typeof useQuery<typeof readWarehouseScopeRef>>;
-  } | null>(null);
+  // Skipped while listed, so an earlier lookup's answer never outlives it.
+  const outcome = useQuery(
+    readWarehouseScopeRef,
+    needsLookup ? { warehouseId } : "skip",
+  );
+  const resolved =
+    listed ?? (outcome?.ok ? (outcome.value.warehouse ?? null) : null);
+  // The last authorized warehouse for this ID covers a pending lookup.
   const [retained, setRetained] = useState<WarehouseOption | null>(null);
-  const currentOutcome =
-    needsLookup && lookup?.warehouseId === warehouseId
-      ? lookup.outcome
-      : undefined;
-  const resolved = listed
-    ? listed
-    : currentOutcome?.ok && currentOutcome.value.warehouse
-      ? currentOutcome.value.warehouse
-      : null;
   if (
     resolved !== null &&
     (retained === null ||
       retained.id !== resolved.id ||
       retained.code !== resolved.code ||
       retained.name !== resolved.name)
-  ) {
+  )
     setRetained(resolved);
-  }
   const refused =
     !listed &&
     (complete ||
-      (currentOutcome !== undefined &&
-        (!currentOutcome.ok || !currentOutcome.value.warehouse)));
+      (outcome !== undefined && (!outcome.ok || !outcome.value.warehouse)));
   if (refused && retained !== null) setRetained(null);
   const warehouse = refused
     ? null
     : (resolved ?? (retained?.id === warehouseId ? retained : null));
-  const recordLookup = useCallback(
-    (id: string, outcome: ScopeOutcome) =>
-      setLookup((prev) =>
-        prev?.warehouseId === id && sameScopeOutcome(prev.outcome, outcome)
-          ? prev
-          : { warehouseId: id, outcome },
-      ),
-    [],
-  );
-  return (
-    <>
-      {needsLookup ? (
-        <WarehouseScopeLookup
-          warehouseId={warehouseId}
-          onOutcome={recordLookup}
-        />
-      ) : null}
-      {refused ? (
-        <ScopedWarehouseUnavailable header={unavailableHeader} />
-      ) : warehouse === null ? (
-        <LedgerPanelStatus
-          state={{ kind: "LOADING" }}
-          {...(loadingLabel === undefined ? {} : { label: loadingLabel })}
-        />
-      ) : (
-        <LinkedScope warehouse={warehouse} noticeSize={noticeSize}>
-          {children}
-        </LinkedScope>
-      )}
-    </>
+  return refused ? (
+    <ScopedWarehouseUnavailable header={unavailableHeader} />
+  ) : warehouse === null ? (
+    <LedgerPanelStatus
+      state={{ kind: "LOADING" }}
+      {...(loadingLabel === undefined ? {} : { label: loadingLabel })}
+    />
+  ) : (
+    <LinkedScope warehouse={warehouse} noticeSize={noticeSize}>
+      {children}
+    </LinkedScope>
   );
 }
 
