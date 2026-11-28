@@ -320,7 +320,9 @@ function NavigationLeaf({
           data-sidebar="menu-action"
           aria-label={t("pinToHome", { label })}
           aria-pressed={pinState === "pinned"}
-          disabled={pins.pending !== null}
+          // Not `disabled`: that would drop keyboard focus mid-save. The
+          // toggle ignores presses while any pin is being saved.
+          aria-disabled={pins.pending !== null ? true : undefined}
           onClick={() => pins.toggle(pinKey)}
           className={cn(
             "absolute end-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-md text-muted focus-ring transition-opacity hover:bg-sidebar-accent hover:text-text disabled:cursor-default motion-reduce:transition-none pointer-fine:size-8",

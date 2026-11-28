@@ -355,3 +355,184 @@ test("Home and its Customize sheet pass axe in light and dark themes", async ({
   await customize(page);
   expect(await violations()).toEqual([]);
 });
+
+function primaryNavigation(page: Page) {
+  return page.getByRole("navigation", {
+    name: english.Navigation.primary,
+    exact: true,
+  });
+}
+
+async function openMenuIfDrawer(page: Page) {
+  const menuOpener = page.getByRole("button", {
+    name: english.Navigation.openMenu,
+    exact: true,
+  });
+  if (await menuOpener.isVisible()) await menuOpener.click();
+  await expect(primaryNavigation(page)).toBeVisible();
+}
+
+const pinLabel = (label: string) =>
+  english.Navigation.pinToHome.replace("{label}", label);
+
+/** Grants My requests (a top-level menu row) and pins it, once per tab. */
+async function seedMyRequestsPin(page: Page) {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("navigation-fixture-home-extra-keys")) return;
+    sessionStorage.setItem(
+      "navigation-fixture-home-extra-keys",
+      JSON.stringify(["hr.requests"]),
+    );
+    sessionStorage.setItem(
+      "navigation-fixture-home-preferences",
+      JSON.stringify({
+        version: 1,
+        pinnedKeys: [
+          "planner.storageLayouts",
+          "hr.notifications",
+          "hr.requests",
+        ],
+      }),
+    );
+  });
+}
+
+test("unpins a permitted destination from its menu row by keyboard, keeps focus, and Home reads it back after reload", async ({
+  page,
+}) => {
+  await seedMyRequestsPin(page);
+  await page.goto(home);
+  await ready(page);
+  await expect(
+    quickMenu(page).getByRole("link", {
+      name: english.Navigation.hrRequests,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await openMenuIfDrawer(page);
+  const navigation = primaryNavigation(page);
+  const pin = navigation.getByRole("button", {
+    name: pinLabel(english.Navigation.hrRequests),
+    exact: true,
+  });
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await navigation
+    .getByRole("button", {
+      name: english.Navigation.hrAnnouncements,
+      exact: true,
+    })
+    .click();
+  await expect(
+    navigation.getByRole("button", {
+      name: pinLabel(english.Navigation.hrNotifications),
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  // A destination Home cannot offer under these grants has no pin.
+  await expect(
+    navigation.getByRole("link", {
+      name: english.Navigation.hrAnnouncementsFeed,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    navigation.getByRole("button", {
+      name: pinLabel(english.Navigation.hrAnnouncementsFeed),
+      exact: true,
+    }),
+  ).toHaveCount(0);
+
+  await pin.focus();
+  await page.keyboard.press("Enter");
+  await expect(pin).toHaveAttribute("aria-pressed", "false");
+  await expect(pin).toBeFocused();
+  await expect(
+    navigation.getByText(
+      english.Navigation.unpinnedFromHome.replace(
+        "{label}",
+        english.Navigation.hrRequests,
+      ),
+      { exact: true },
+    ),
+  ).toBeAttached();
+  await expect(navigation.getByTestId("sidebar-pin-notice")).toHaveCount(0);
+  // The phone drawer is a history entry of its own: Back closes it on Home.
+  const drawer = page.getByRole("dialog", {
+    name: english.Navigation.primary,
+    exact: true,
+  });
+  if (await drawer.isVisible()) {
+    await page.goBack();
+    await expect(drawer).toHaveCount(0);
+  }
+  await expect(page).toHaveURL(home);
+
+  await page.reload();
+  await ready(page);
+  await expect(
+    quickMenu(page).getByRole("link", {
+      name: english.Navigation.hrRequests,
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(page).toHaveURL(home);
+});
+
+test("an unconfirmed menu pin hands off to Home's receipt check through the menu and Back restores the origin", async ({
+  page,
+}) => {
+  await seedMyRequestsPin(page);
+  await page.goto(origin);
+  await ready(page);
+  await page.route("**/fixture-save", (route) => route.abort("failed"));
+  await openMenuIfDrawer(page);
+  const navigation = primaryNavigation(page);
+  await navigation
+    .getByRole("button", {
+      name: pinLabel(english.Navigation.hrRequests),
+      exact: true,
+    })
+    .click();
+  const notice = navigation.getByTestId("sidebar-pin-notice");
+  await expect(notice).toContainText(english.Navigation.pinRecovery);
+  // No second command while the first is unresolved.
+  let sends = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/fixture-save")) sends += 1;
+  });
+  await navigation
+    .getByRole("button", {
+      name: pinLabel(english.Navigation.hrRequests),
+      exact: true,
+    })
+    .click();
+  expect(sends).toBe(0);
+  await expect(notice).toContainText(english.Navigation.pinRecovery);
+
+  await notice
+    .getByRole("link", {
+      name: english.Navigation.pinRecoveryAction,
+      exact: true,
+    })
+    .click();
+  await expect(page).toHaveURL(home);
+  await expect(
+    page.getByRole("dialog", { name: english.Navigation.primary, exact: true }),
+  ).toHaveCount(0);
+  const review = page.getByTestId("quick-menu-recovery");
+  await expect(review).toContainText(english.Home.recovery);
+  await review
+    .getByRole("button", { name: english.Home.reviewRecovery, exact: true })
+    .click();
+  await expect(
+    editor(page).getByRole("button", {
+      name: english.Home.verify,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(editor(page)).toHaveCount(0);
+  await expect(page).toHaveURL(home);
+  await page.goBack();
+  await expect(page).toHaveURL(origin);
+});

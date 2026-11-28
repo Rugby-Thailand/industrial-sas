@@ -134,7 +134,10 @@ describe("direct Home pinning from the menu", () => {
     });
     // The command is recorded before the answer, as Home's own save does.
     expect(readQuickMenuCommand(clerkScope, actorUserId)).toEqual(sent);
-    expect(pinButton("Finished goods")).toBeDisabled();
+    expect(pinButton("Finished goods")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     await act(async () =>
       settle({
@@ -244,7 +247,9 @@ describe("direct Home pinning from the menu", () => {
     fireEvent.click(pinButton("Customers"));
     expect(await screen.findByText(message)).toBeVisible();
     expect(readQuickMenuCommand(clerkScope, actorUserId)).toBeNull();
-    await waitFor(() => expect(pinButton("Customers")).toBeEnabled());
+    await waitFor(() =>
+      expect(pinButton("Customers")).not.toHaveAttribute("aria-disabled"),
+    );
   });
 
   it("offers no pins on the icon rail, when Home pins can't load, or at the save limit", () => {
