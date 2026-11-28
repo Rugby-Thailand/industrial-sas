@@ -628,3 +628,62 @@ it("nested receipt Back retains the announcement draft, while editor Back still 
     stop();
   }
 });
+it("keeps the outstanding acknowledgment beside the notice through pending and refusal, then focuses the dated receipt", async () => {
+  state.query.mockReturnValue(envelope(detail()));
+  let settle: (value: unknown) => void = () => undefined;
+  state.mutation
+    .mockResolvedValueOnce(
+      envelope({
+        written: false,
+        error: { code: "ANNOUNCEMENT_STALE" },
+      }),
+    )
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          settle = resolve;
+        }),
+    );
+  renderWithIntl(<HrAnnouncementDetailScreen announcementId="notice-1" />, {
+    locale: "en",
+  });
+  const bar = screen.getByRole("region", { name: "Needs acknowledgment" });
+  expect(bar).toContainElement(
+    screen.getByRole("button", { name: "Acknowledge this version" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Acknowledge this version" }),
+  );
+  await screen.findByTestId("hr-write-refused");
+  // A refusal keeps the notice and its outstanding action in place.
+  expect(screen.getByText(announcement().body)).toBeInTheDocument();
+  expect(
+    screen.getByRole("region", { name: "Needs acknowledgment" }),
+  ).toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Acknowledge this version" }),
+  );
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole("status")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Acknowledge this version" }),
+  ).toBeDisabled();
+  await act(async () => {
+    settle(
+      envelope({
+        written: true,
+        documentId: "receipt-1",
+        replayed: false,
+        readAt: Date.UTC(2026, 9, 13, 2),
+        acknowledgedAt: Date.UTC(2026, 9, 13, 2),
+      }),
+    );
+  });
+  const receipt = await screen.findByTestId("announcement-ack-receipt");
+  expect(receipt).toHaveTextContent("Acknowledged on");
+  expect(receipt).toHaveFocus();
+  expect(
+    screen.queryByRole("region", { name: "Needs acknowledgment" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText(announcement().body)).toBeInTheDocument();
+});

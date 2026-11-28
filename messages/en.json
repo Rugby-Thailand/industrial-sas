@@ -3677,7 +3677,9 @@
       "scheduledFor": "Scheduled publication",
       "scheduleFailed": "Scheduled publication did not complete",
       "scheduleFailureHint": "The notice has not been published. Return it to draft, resolve the problem, then publish or schedule again.",
-      "cancelSchedule": "Cancel schedule and return to draft"
+      "cancelSchedule": "Cancel schedule and return to draft",
+      "needsAcknowledgment": "Needs acknowledgment",
+      "acknowledgedReceipt": "Acknowledged on"
     },
     "notifications": {
       "title": "Notifications",
