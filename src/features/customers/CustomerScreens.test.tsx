@@ -1324,9 +1324,123 @@ describe("new customer", () => {
         "Enter a 5-digit branch number other than 00000.",
       ),
     ).toBeVisible();
-    expect(screen.getByRole("textbox", { name: /Branch number/ })).toHaveValue(
-      "00000",
+    const branch = screen.getByRole("textbox", { name: /Branch number/ });
+    expect(branch).toHaveValue("00000");
+    expect(branch).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(branch).toHaveFocus());
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("focuses the refused field inside a collapsed section and keeps the draft", async () => {
+    mutationFor(CREATE).mockResolvedValue({
+      ok: true,
+      value: { ok: false, code: "FIELD_INVALID", field: "contact.email" },
+    });
+    render(<NewCustomerForm />);
+    type(/Customer name/, "Mail customer");
+    fireEvent.click(screen.getByRole("button", { name: /^Contact/ }));
+    type("Email", "sales-at-example");
+    fireEvent.click(screen.getByRole("button", { name: /^Contact/ }));
+    expect(screen.queryByRole("textbox", { name: "Email" })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
+    });
+    const email = await screen.findByRole("textbox", { name: "Email" });
+    expect(email).toHaveValue("sales-at-example");
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveAccessibleDescription(/An email needs an @/);
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(screen.queryByTestId("customer-save-error")).toBeNull();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("marks and focuses a refused address field in Thai", async () => {
+    mutationFor(CREATE).mockResolvedValue({
+      ok: true,
+      value: {
+        ok: false,
+        code: "FIELD_INVALID",
+        field: "deliveryAddress.postcode",
+      },
+    });
+    renderWithIntl(
+      <DraftGuardProvider>
+        <NewCustomerForm />
+      </DraftGuardProvider>,
+      { locale: "th", workspace: false, preserveProviders: true },
     );
+    type(/ชื่อลูกค้า/, "บริษัท ทดสอบ");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "บันทึกลูกค้า" }));
+    });
+    const postcode = await screen.findByRole("textbox", {
+      name: "รหัสไปรษณีย์",
+    });
+    expect(postcode).toHaveAttribute("aria-invalid", "true");
+    expect(postcode).toHaveAccessibleDescription(
+      "ข้อความยาวเกินไป ย่อให้สั้นลง",
+    );
+    await waitFor(() => expect(postcode).toHaveFocus());
+  });
+
+  it("focuses the establishment choice when the refused establishment has no branch number", async () => {
+    mutationFor(CREATE).mockResolvedValue({
+      ok: true,
+      value: { ok: false, code: "FIELD_INVALID", field: "establishment.code" },
+    });
+    render(<NewCustomerForm />);
+    type(/Customer name/, "Head office customer");
+    fireEvent.click(screen.getByRole("button", { name: /Tax details/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Head office" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
+    });
+    const choice = screen.getByRole("radio", { name: "Head office" });
+    await waitFor(() => expect(choice).toHaveFocus());
+    expect(choice).toBeChecked();
+    const group = choice.closest("fieldset");
+    expect(group).toHaveAttribute("aria-invalid", "true");
+    expect(group).toHaveAccessibleDescription(
+      "Enter a 5-digit branch number other than 00000.",
+    );
+  });
+
+  it("explains a refusal with no field to mark in the form notice", async () => {
+    mutationFor(CREATE).mockResolvedValue({
+      ok: true,
+      value: { ok: false, code: "FIELD_INVALID", field: "contact" },
+    });
+    render(<NewCustomerForm />);
+    type(/Customer name/, "Unmapped refusal");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
+    });
+    expect(await screen.findByTestId("customer-save-error")).toHaveTextContent(
+      "Check the marked field.",
+    );
+    expect(screen.getByRole("textbox", { name: /Customer name/ })).toHaveValue(
+      "Unmapped refusal",
+    );
+  });
+
+  it("keeps a refused draft guarded: native Back asks before leaving it", async () => {
+    openFrom(LIST_ORIGIN, "/en/master-data/customers/new");
+    mutationFor(CREATE).mockResolvedValue({
+      ok: true,
+      value: { ok: false, code: "FIELD_INVALID", field: "taxId" },
+    });
+    render(<NewCustomerForm />);
+    type(/Customer name/, "Guarded");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
+    });
+    const taxId = await screen.findByRole("textbox", { name: "Tax ID" });
+    await waitFor(() => expect(taxId).toHaveFocus());
+    await nativeBack();
+    expect(
+      await screen.findByRole("dialog", { name: "Discard changes?" }),
+    ).toBeVisible();
+    expect(href()).toBe("/en/master-data/customers/new");
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
@@ -1347,6 +1461,9 @@ describe("new customer", () => {
     expect(
       await screen.findByText("Another customer already uses this code."),
     ).toBeVisible();
+    const code = screen.getByRole("textbox", { name: /Customer code/ });
+    expect(code).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(code).toHaveFocus());
   });
 
   it("a dirty new-customer draft asks before native Back leaves it", async () => {
