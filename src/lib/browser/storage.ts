@@ -16,6 +16,20 @@ function browserStorage(kind: "local" | "session" = "local") {
         return fallback;
       }
     },
+    /** Keys starting with `prefix`; empty when storage is unavailable. */
+    keys(prefix: string): string[] {
+      try {
+        const store = storage();
+        const found: string[] = [];
+        for (let index = 0; index < store.length; index++) {
+          const key = store.key(index);
+          if (key?.startsWith(prefix)) found.push(key);
+        }
+        return found;
+      } catch {
+        return [];
+      }
+    },
     has(key: string): boolean {
       try {
         return storage().getItem(key) !== null;
