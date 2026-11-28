@@ -332,6 +332,41 @@ function LayoutHelpDialog({
           <p className="text-muted">{t("layoutActions.help.qrBody")}</p>
           <p className="text-muted">{t("layoutActions.vocab.body")}</p>
         </section>
+        {/* UX-161: the map's core controls, named exactly as the map names
+            them (shared message keys), taught where the map is used. */}
+        <section
+          aria-labelledby="layout-help-map"
+          className="space-y-1 text-sm"
+        >
+          <h3 id="layout-help-map" className="font-semibold">
+            {t("layoutActions.help.mapTitle")}
+          </h3>
+          <ul
+            className="list-disc space-y-1 pl-5 text-muted"
+            data-testid="map-controls-help"
+          >
+            <li>
+              {t("layoutActions.help.mapFind", {
+                search: t("locationTable.search"),
+              })}
+            </li>
+            <li>{t("layoutActions.help.mapSelect")}</li>
+            <li>{t("layoutActions.help.mapMove")}</li>
+            <li>
+              {t("layoutActions.help.mapView", {
+                zoomIn: t("mapZoomIn"),
+                zoomOut: t("mapZoomOut"),
+                fit: t("mapFit"),
+                display: t("mapDisplayOptions"),
+              })}
+            </li>
+            <li>
+              {t("layoutActions.help.mapFloors", {
+                floors: t("floorSelector"),
+              })}
+            </li>
+          </ul>
+        </section>
       </DialogContent>
     </Dialog>
   );
