@@ -7,6 +7,7 @@ import {
   reservedPalletDetail,
 } from "@tests/fixtures/finished-goods-ui";
 import { PackingReadFixtureContext } from "./storageConvexStub";
+import { CatalogueWorkspaceContext } from "./storageWorkspaceStub";
 
 const storedId = "fixture-intake-stored";
 const nextId = "fixture-intake-next";
@@ -56,11 +57,13 @@ function query(name: string, args: unknown) {
 
 export function IntakeFixture({ stored }: { stored: boolean }) {
   return (
-    <PackingReadFixtureContext.Provider value={query}>
-      <PalletScreen
-        palletId={stored ? storedId : nextId}
-        view={stored ? "detail" : "storage"}
-      />
-    </PackingReadFixtureContext.Provider>
+    <CatalogueWorkspaceContext.Provider value={true}>
+      <PackingReadFixtureContext.Provider value={query}>
+        <PalletScreen
+          palletId={stored ? storedId : nextId}
+          view={stored ? "detail" : "storage"}
+        />
+      </PackingReadFixtureContext.Provider>
+    </CatalogueWorkspaceContext.Provider>
   );
 }
