@@ -40,6 +40,7 @@ import { useJobScanDraft } from "./useJobScanDraft";
 import { Notice } from "@/components/ui/Notice";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import {
+  definiteErrorCode,
   requireWritten,
   WriteOutcomeError,
 } from "@/lib/convex/mutationOutcome";
@@ -627,9 +628,10 @@ function JobScanWorkflow({
               receipt: error.requestId ?? requestId,
               alreadySaved: true,
             };
-          // A definite refusal wrote nothing: autosave and editing resume.
+          // Any other definite answer (a refusal, or a thrown server code
+          // such as ANONYMOUS) wrote nothing: autosave and editing resume.
           // Only an unknown outcome (no answer) keeps the group held.
-          if (error instanceof WriteOutcomeError) setUnconfirmedSave(false);
+          if (definiteErrorCode(error) !== null) setUnconfirmedSave(false);
           throw error;
         }
       },

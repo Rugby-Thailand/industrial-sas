@@ -11,6 +11,7 @@ import {
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
+import { definiteErrorCode } from "@/lib/convex/mutationOutcome";
 import { sessionPreferences } from "@/lib/browser/storage";
 
 type Send = (requestId: string) => Promise<unknown>;
@@ -145,18 +146,6 @@ function beginCommand(
   return sessionPreferences.write(key, owner.record);
 }
 
-function errorCode(error: unknown): string | null {
-  const data =
-    typeof error === "object" && error !== null && "data" in error
-      ? error.data
-      : null;
-  return typeof data === "object" &&
-    data !== null &&
-    "code" in data &&
-    typeof data.code === "string"
-    ? data.code
-    : null;
-}
 export function classifyOutcome<Value>(outcome: unknown): HrWriteState<Value> {
   const result = outcome as {
     ok?: boolean;
@@ -316,7 +305,7 @@ export function useHrWrite<Value = Record<string, unknown>, Payload = never>(
       try {
         next = classifyOutcome<Value>(await command(owner.record!.requestId));
       } catch (error) {
-        const code = errorCode(error);
+        const code = definiteErrorCode(error);
         next =
           code === null ? { kind: "UNCERTAIN" } : { kind: "REFUSED", code };
       }
@@ -696,7 +685,7 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
           }),
         );
       } catch (error) {
-        const code = errorCode(error);
+        const code = definiteErrorCode(error);
         next =
           code === null ? { kind: "UNCERTAIN" } : { kind: "REFUSED", code };
       }

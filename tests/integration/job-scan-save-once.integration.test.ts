@@ -1,3 +1,4 @@
+import { makeFunctionReference } from "convex/server";
 import { describe, expect, it } from "vitest";
 import * as drafts from "../../convex/finishedGoods/jobScanDrafts";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
@@ -167,5 +168,19 @@ describe("a job scan group saves once", () => {
       },
     });
     expect(await rows(world)).toEqual({ scans: 1, receipts: 1 });
+  });
+
+  it("a signed-out save is a definite thrown ANONYMOUS answer that writes nothing", async () => {
+    const world = await setup();
+    const thrown = await world.t
+      .mutation(
+        makeFunctionReference<"mutation">(
+          "finishedGoods/jobScans:saveJobScans",
+        ),
+        group(world, "save-anonymous") as never,
+      )
+      .catch((error: unknown) => error);
+    expect(thrown).toMatchObject({ data: { code: "ANONYMOUS" } });
+    expect(await rows(world)).toEqual({ scans: 0, receipts: 0 });
   });
 });

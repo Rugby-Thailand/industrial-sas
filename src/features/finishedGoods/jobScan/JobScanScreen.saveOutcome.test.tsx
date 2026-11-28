@@ -74,7 +74,10 @@ beforeEach(() => {
   window.history.replaceState({ __NA: true }, "", "/en/finished-goods/scan");
 });
 
-async function connect(options: { loseFirstResponse: boolean }) {
+async function connect(options: {
+  loseFirstResponse: boolean;
+  signedOut?: boolean;
+}) {
   const world: ConvexTenantWorld = await createConvexTenantWorld({
     "../convex/finishedGoods/jobScans.ts": () =>
       import("../../../../convex/finishedGoods/jobScans"),
@@ -116,7 +119,8 @@ async function connect(options: { loseFirstResponse: boolean }) {
   const commands: { requestId: string }[] = [];
   registerTestMutation(fgRefs.saveJobScans, async (args: never) => {
     commands.push(args);
-    const result = await actor.mutation(
+    // Signed out: the registered mutation throws ANONYMOUS before any write.
+    const result = await (options.signedOut ? world.t : actor).mutation(
       api.finishedGoods.jobScans.saveJobScans,
       args,
     );
@@ -310,4 +314,36 @@ it("an exact retry after the replay window keeps the committed group closed", as
     screen.queryByRole("textbox", { name: /Product barcode/ }),
   ).not.toBeInTheDocument();
   expect(await scans()).toHaveLength(1);
+}, 40_000);
+
+it("a thrown ANONYMOUS answer is definite: the group unlocks and its tickets survive a remount", async () => {
+  live.location = { text: "Dock" };
+  const { commands, scans } = await connect({
+    loseFirstResponse: false,
+    signedOut: true,
+  });
+  const view = renderWithIntl(<JobScanScreen />, { locale: "en" });
+  addManualTicket();
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(commands).toHaveLength(1));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("textbox", { name: /Product barcode/ }),
+    ).toBeEnabled(),
+  );
+  expect(await scans()).toHaveLength(0);
+  await waitFor(
+    () =>
+      expect(live.draft).toMatchObject({
+        value: {
+          draft: { tickets: [{ values: { factoryOrder: "FO77001" } }] },
+        },
+      }),
+    { timeout: 5_000 },
+  );
+  view.unmount();
+  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  expect(
+    await screen.findByText(/1 unsaved ticket/, { exact: false }),
+  ).toBeVisible();
 }, 40_000);

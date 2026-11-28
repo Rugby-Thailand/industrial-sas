@@ -1,8 +1,10 @@
+import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vitest";
 
 import { operationErrorCode } from "@/hooks/useAsyncOperation";
 import { resolveWriteError } from "@/lib/resolveWriteError";
 import {
+  definiteErrorCode,
   requireWritten,
   writeFailure,
   written,
@@ -160,5 +162,24 @@ describe("structured mutation outcomes", () => {
       );
     }
     expect(caught(() => requireWritten({ ok: true })).code).toBe("SAVE_FAILED");
+  });
+
+  it("classifies thrown errors: server codes are definite, a lost answer is unknown", () => {
+    expect(
+      definiteErrorCode(new ConvexError({ code: "ANONYMOUS", kind: "DENIED" })),
+    ).toBe("ANONYMOUS");
+    expect(
+      definiteErrorCode(
+        caught(() =>
+          requireWritten({
+            ok: true,
+            value: { written: false, error: { code: "FIELD_INVALID" } },
+          }),
+        ),
+      ),
+    ).toBe("FIELD_INVALID");
+    expect(definiteErrorCode(new Error("Connection lost"))).toBeNull();
+    expect(definiteErrorCode(new ConvexError("no code"))).toBeNull();
+    expect(definiteErrorCode(undefined)).toBeNull();
   });
 });

@@ -32,6 +32,26 @@ export class WriteOutcomeError extends Error {
   }
 }
 
+/**
+ * The code of a definite server answer carried by a thrown error: a write
+ * outcome refusal or denial, or a server-thrown ConvexError code (ANONYMOUS,
+ * validation, tenant preconditions). Null means no answer was seen, such as
+ * transport loss or a timeout, so the outcome is unknown.
+ */
+export function definiteErrorCode(error: unknown): string | null {
+  if (error instanceof WriteOutcomeError) return error.code;
+  const data =
+    typeof error === "object" && error !== null && "data" in error
+      ? error.data
+      : null;
+  return typeof data === "object" &&
+    data !== null &&
+    "code" in data &&
+    typeof data.code === "string"
+    ? data.code
+    : null;
+}
+
 /** The structured denial or refusal of an unwritten outcome; null once written. */
 export function writeFailure(
   outcome: MutationOutcome,
