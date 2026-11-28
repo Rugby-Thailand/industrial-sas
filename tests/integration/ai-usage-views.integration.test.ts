@@ -251,6 +251,42 @@ describe("saved AI usage report views", () => {
     ).rejects.toThrow();
   });
 
+  it("reuses this member's identical view and never another member's", async () => {
+    const filters = {
+      warehouseId: world.warehouses.alphaA,
+      group: "warehouse" as const,
+    };
+    const first = await created(filters);
+    // Defaults spelled out explicitly are the same view.
+    const again = await inA().mutation(api.aiUsage.views.create, {
+      ...save,
+      ...filters,
+      sort: "usd",
+    });
+    expect(again).toMatchObject({
+      ok: true,
+      value: { ok: true, viewKey: first, reused: true },
+    });
+    // Any difference is a new view.
+    const other = await created({ ...filters, sort: "calls" });
+    expect(other).not.toBe(first);
+    // A colleague saving the same view gets their own key.
+    const colleague = await seedSecondActorForOrgA(world, "ORG_ADMIN");
+    const theirs = await world.t
+      .withIdentity({ subject: colleague.clerkUserId, org_id: "org_fixture_a" })
+      .mutation(api.aiUsage.views.create, { ...save, ...filters });
+    expect(theirs).toMatchObject({
+      ok: true,
+      value: { ok: true, reused: false },
+    });
+    expect(theirs.ok && theirs.value.ok && theirs.value.viewKey).not.toBe(
+      first,
+    );
+    expect(
+      await world.t.run((ctx) => ctx.db.query("aiUsageReportViews").collect()),
+    ).toHaveLength(3);
+  });
+
   it("stops creating views at the per-member bound", async () => {
     const timezone = await world.t.run(
       async (ctx) =>
@@ -265,6 +301,7 @@ describe("saved AI usage report views", () => {
           createdAt: 0,
           timezone,
           ...dates,
+          requestedModel: `model-${n}`,
           group: "detail",
           sort: "usd",
         });
@@ -272,6 +309,20 @@ describe("saved AI usage report views", () => {
     expect(await inA().mutation(api.aiUsage.views.create, save)).toMatchObject({
       ok: true,
       value: { ok: false, code: "VIEW_LIMIT_REACHED" },
+    });
+    // An identical existing view is still reused at the limit.
+    expect(
+      await inA().mutation(api.aiUsage.views.create, {
+        ...save,
+        requestedModel: "model-7",
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: {
+        ok: true,
+        reused: true,
+        viewKey: (7).toString(16).padStart(32, "0"),
+      },
     });
   });
 
