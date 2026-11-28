@@ -6,6 +6,7 @@ import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as ClerkModule from "@clerk/nextjs";
+import type * as RowModule from "./JobScanRecordRow";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { getFunctionName } from "convex/server";
 import { axe } from "jest-axe";
@@ -245,6 +246,28 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
     selectWarehouse: mocks.selectWarehouse,
   }),
 }));
+// Pass-through row that counts its own renders per record, keeping memo.
+const rowRenders = vi.hoisted(() => new Map<string, number>());
+vi.mock("./JobScanRecordRow", async (importOriginal) => {
+  const actual = await importOriginal<typeof RowModule>();
+  const { memo } = await import("react");
+  type Props = ComponentProps<typeof actual.JobScanRecordRow>;
+  const row = actual.JobScanRecordRow as unknown as {
+    type?: (props: Props) => ReactNode;
+  };
+  const render = (row.type ?? actual.JobScanRecordRow) as unknown as (
+    props: Props,
+  ) => ReactNode;
+  function CountedRow(props: Props) {
+    const id = props.record.id;
+    rowRenders.set(id, (rowRenders.get(id) ?? 0) + 1);
+    return render(props);
+  }
+  return {
+    ...actual,
+    JobScanRecordRow: row.type ? memo(CountedRow) : CountedRow,
+  };
+});
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
     children(mocks.warehouseId),
@@ -3263,4 +3286,34 @@ it("hides single-page picker pagination in saved records and preserves multi-pag
     view.unmount();
     stop();
   }
+});
+
+describe("record list rendering", () => {
+  it("re-renders only the toggled row when one record is selected", async () => {
+    const user = userEvent.setup();
+    mocks.records = Array.from({ length: 30 }, (_, index) => ({
+      id: `scan-${index}`,
+      factoryOrder: `FO${String(index).padStart(3, "0")}`,
+      productBarcodeText: `PRODUCT-${index}`,
+      locationText: "Dock",
+      mapped: false,
+      source: "MANUAL",
+      createdAt: 1000 + index,
+      version: 1,
+    }));
+    renderWithIntl(<JobScanRecordsScreen />, {
+      locale: "en",
+      workspace: false,
+    });
+    const target = await screen.findByRole("checkbox", {
+      name: "Select FO007",
+    });
+    rowRenders.clear();
+    await user.click(target);
+    expect(target).toBeChecked();
+    // Measured before rows were memoized: every row re-rendered (30+).
+    expect(rowRenders.get("scan-7")).toBeGreaterThanOrEqual(1);
+    const others = [...rowRenders].filter(([id]) => id !== "scan-7");
+    expect(others).toEqual([]);
+  });
 });

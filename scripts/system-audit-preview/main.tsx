@@ -166,10 +166,12 @@ function Surface() {
             canManage={false}
             selected={false}
             disabled={false}
-            onToggle={() => {}}
-            onChangeLocation={() => {}}
-            onDelete={() => {}}
-            onEdit={() => {}}
+            actions={{
+              toggle: () => {},
+              changeLocation: () => {},
+              remove: () => {},
+              edit: () => {},
+            }}
           />
         </ul>
       );

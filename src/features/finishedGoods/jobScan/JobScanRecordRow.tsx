@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import {
   Archive,
@@ -26,33 +26,44 @@ import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 
 type JobScanRecord = RefValue<typeof fgRefs.listJobScans>["items"][number];
 
-export function JobScanRecordRow({
+/**
+ * Row handlers take the record, so a page can pass one stable set to every
+ * row: with `memo`, selecting one record re-renders only that row.
+ */
+export type JobScanRowActions = {
+  readonly toggle: (id: string) => void;
+  readonly changeLocation: (id: string, opener?: HTMLElement | null) => void;
+  readonly remove: (id: string) => void;
+  readonly edit: (record: JobScanRecord) => void;
+  readonly assist?: ((record: JobScanRecord) => void) | undefined;
+  /** Archived view: the row is read-only; Restore returns it, Delete purges it. */
+  readonly restore?: ((id: string) => void) | undefined;
+  /** Open the explicit product/batch link for this ticket. */
+  readonly link?: ((record: JobScanRecord) => void) | undefined;
+};
+
+export const JobScanRecordRow = memo(function JobScanRecordRow({
   record,
   canManage,
   selected,
   disabled,
-  onToggle,
-  onChangeLocation,
-  onDelete,
-  onEdit,
-  onAssist,
-  onRestore,
-  onLink,
+  actions,
 }: {
   record: JobScanRecord;
   canManage: boolean;
   selected: boolean;
   disabled: boolean;
-  onToggle: () => void;
-  onChangeLocation: (opener?: HTMLElement | null) => void;
-  onDelete: () => void;
-  onEdit: () => void;
-  onAssist?: () => void;
-  /** Archived view: the row is read-only; Restore returns it, Delete purges it. */
-  onRestore?: () => void;
-  /** Open the explicit product/batch link for this ticket. */
-  onLink?: () => void;
+  actions: JobScanRowActions;
 }) {
+  const onToggle = () => actions.toggle(record.id);
+  const onChangeLocation = (opener?: HTMLElement | null) =>
+    actions.changeLocation(record.id, opener);
+  const onDelete = () => actions.remove(record.id);
+  const onEdit = () => actions.edit(record);
+  const { assist, restore, link } = actions;
+  const onAssist = assist && (() => assist(record));
+  const onRestore = restore && (() => restore(record.id));
+  const onLink = link && (() => link(record));
   const archived = onRestore !== undefined;
   const t = useTranslations("JobScan");
   const format = useFormatter();
@@ -363,4 +374,4 @@ export function JobScanRecordRow({
       )}
     </li>
   );
-}
+});

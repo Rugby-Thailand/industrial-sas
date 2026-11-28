@@ -44,11 +44,13 @@ function show(
         canManage={options.canManage ?? false}
         selected={false}
         disabled={options.disabled ?? false}
-        onToggle={() => {}}
-        onChangeLocation={options.onChangeLocation ?? (() => {})}
-        onDelete={options.onDelete ?? (() => {})}
-        onEdit={options.onEdit ?? (() => {})}
-        {...(options.onAssist ? { onAssist: options.onAssist } : {})}
+        actions={{
+          toggle: () => {},
+          changeLocation: (_id, opener) => options.onChangeLocation?.(opener),
+          remove: () => options.onDelete?.(),
+          edit: () => options.onEdit?.(),
+          ...(options.onAssist ? { assist: options.onAssist } : {}),
+        }}
       />
     </ul>,
     { locale: options.locale ?? "en", workspace: false },

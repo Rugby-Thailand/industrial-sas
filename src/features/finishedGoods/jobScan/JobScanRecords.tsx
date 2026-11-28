@@ -2,7 +2,7 @@
 
 import { Spinner } from "@/components/ui/spinner";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { Archive, MapPin, RotateCcw, Trash2, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -48,7 +48,7 @@ import {
 import { JobScanRecordEditor } from "./JobScanRecordEditor";
 import { JobScanRecordAssist } from "./JobScanRecordAssist";
 import { JobScanLinkDialog } from "./JobScanLinkDialog";
-import { JobScanRecordRow } from "./JobScanRecordRow";
+import { JobScanRecordRow, type JobScanRowActions } from "./JobScanRecordRow";
 import { JobScanRecordSearch } from "./JobScanRecordSearch";
 import { pickedLocationPayload, type PickedLocation } from "./ticketDraft";
 import { LocationPicker } from "./LocationPicker";
@@ -126,6 +126,9 @@ export function JobScanRecordsScreen({
 }
 
 type RecordPage = RefValue<typeof fgRefs.listJobScans>;
+type RowHandlers = {
+  readonly [K in keyof JobScanRowActions]-?: NonNullable<JobScanRowActions[K]>;
+};
 
 function Records({
   warehouseId,
@@ -645,6 +648,42 @@ function Records({
     void restore(archived, archived.requestId, () => setLastArchive(null));
   }
 
+  // Rows are memoized and share one stable action set that runs the latest
+  // committed handlers, so selecting a record re-renders only its own row.
+  const rowHandlers = useRef<RowHandlers | null>(null);
+  useLayoutEffect(() => {
+    rowHandlers.current = {
+      toggle,
+      changeLocation: (id, opener) => openLocationPicker([id], opener),
+      remove: (id) => confirmDelete([id]),
+      restore: (id) => restoreVisible([id]),
+      edit: (record) => {
+        if (actionable) setEditing(record);
+      },
+      assist: (record) => {
+        if (actionable) setAssisting(record);
+      },
+      link: (record) => {
+        if (actionable) setLinking(record);
+      },
+    };
+  });
+  const [rowActions] = useState(() => {
+    const live = (): RowHandlers | null => rowHandlers.current;
+    const active: JobScanRowActions = {
+      toggle: (id) => live()?.toggle(id),
+      changeLocation: (id, opener) => live()?.changeLocation(id, opener),
+      remove: (id) => live()?.remove(id),
+      edit: (record) => live()?.edit(record),
+      assist: (record) => live()?.assist(record),
+      link: (record) => live()?.link(record),
+    };
+    return {
+      active,
+      archived: { ...active, restore: (id: string) => live()?.restore(id) },
+    };
+  });
+
   return (
     <>
       {receipt ? (
@@ -988,23 +1027,9 @@ function Records({
                     canManage={canManage}
                     selected={selected.includes(record.id)}
                     disabled={!actionable || picking !== null}
-                    onToggle={() => toggle(record.id)}
-                    onChangeLocation={(opener) =>
-                      openLocationPicker([record.id], opener)
+                    actions={
+                      archivedView ? rowActions.archived : rowActions.active
                     }
-                    onDelete={() => confirmDelete([record.id])}
-                    {...(archivedView
-                      ? { onRestore: () => restoreVisible([record.id]) }
-                      : {})}
-                    onEdit={() => {
-                      if (actionable) setEditing(record);
-                    }}
-                    onAssist={() => {
-                      if (actionable) setAssisting(record);
-                    }}
-                    onLink={() => {
-                      if (actionable) setLinking(record);
-                    }}
                   />
                 ))}
               </ul>
