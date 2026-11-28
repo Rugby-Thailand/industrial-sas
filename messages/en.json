@@ -2561,7 +2561,16 @@
       "notCorrectable": "This day cannot take a correction request yet.",
       "allRequests": "See every request for this date",
       "allRequestsShow": "Show every request for this date",
-      "allRequestsPagination": "Requests for this date"
+      "allRequestsPagination": "Requests for this date",
+      "timeline": "Day timeline",
+      "timelinePlannedStart": "Planned start",
+      "timelinePlannedEnd": "Planned end",
+      "timelineMissingStart": "No clock-in recorded",
+      "timelineMissingEnd": "No clock-out recorded",
+      "timelineRequested": "Requested {time} · {status}",
+      "timelineRequestedStart": "Clock-in to be added",
+      "timelineRequestedEnd": "Clock-out to be added",
+      "timelineRequest": "Request a correction"
     },
     "correction": {
       "title": "Request a correction",
@@ -3220,12 +3229,12 @@
     "holidays": {
       "title": "Company holidays",
       "summary": "The annual holiday calendar for your assigned workplace.",
-      "year": "Year",
       "currentYear": "Current year",
-      "invalidYear": "Enter a year from 1900 to 2200.",
       "site": "Workplace: {site}",
       "count": "{count, plural, one {# holiday} other {# holidays}}",
-      "download": "Download CSV",
+      "downloadYear": "Download all of {year} (CSV)",
+      "jumpLabel": "Go to year",
+      "jump": "Go",
       "csvDate": "Date",
       "csvName": "Holiday",
       "csvSite": "Workplace",
@@ -3233,7 +3242,18 @@
       "emptyHint": "Select another year or ask HR about your workplace calendar.",
       "next": "Next holiday",
       "noUpcoming": "No holidays configured this year or next year.",
-      "viewAll": "View annual calendar"
+      "viewAll": "View annual calendar",
+      "yearNavigation": "Holiday year",
+      "yearHeading": "{year}",
+      "previousYear": "Previous year, {year}",
+      "nextYear": "Next year, {year}",
+      "viewLabel": "Show",
+      "viewUpcoming": "Upcoming",
+      "viewWholeYear": "Whole year",
+      "upcomingCount": "{count, plural, =0 {No holidays} one {# holiday} other {# holidays}} in the next 12 months · {past, plural, =0 {none passed this year} other {# passed this year}}",
+      "emptyUpcoming": "No holidays in the next 12 months",
+      "emptyUpcomingHint": "The rest of this year and next year’s calendar so far have no company holidays. Earlier ones are under Whole year.",
+      "showNextYear": "Show next year"
     },
     "requests": {
       "title": "My requests",

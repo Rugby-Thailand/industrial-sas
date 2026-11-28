@@ -2561,7 +2561,16 @@
       "notCorrectable": "วันนี้ยังส่งคำขอแก้เวลาไม่ได้",
       "allRequests": "ดูคำขอทั้งหมดของวันนี้",
       "allRequestsShow": "แสดงคำขอทั้งหมดของวันนี้",
-      "allRequestsPagination": "คำขอของวันนี้"
+      "allRequestsPagination": "คำขอของวันนี้",
+      "timeline": "ไทม์ไลน์ของวัน",
+      "timelinePlannedStart": "เริ่มงานตามแผน",
+      "timelinePlannedEnd": "เลิกงานตามแผน",
+      "timelineMissingStart": "ไม่มีการลงเวลาเข้า",
+      "timelineMissingEnd": "ไม่มีการลงเวลาออก",
+      "timelineRequested": "ขอแก้เป็น {time} · {status}",
+      "timelineRequestedStart": "ลงเวลาเข้าที่ขอเพิ่ม",
+      "timelineRequestedEnd": "ลงเวลาออกที่ขอเพิ่ม",
+      "timelineRequest": "ขอแก้เวลา"
     },
     "correction": {
       "title": "ขอแก้เวลา",
@@ -3220,12 +3229,12 @@
     "holidays": {
       "title": "วันหยุดบริษัท",
       "summary": "ปฏิทินวันหยุดประจำปีของสถานที่ทำงานที่กำหนดให้คุณ",
-      "year": "ปี พ.ศ.",
       "currentYear": "ปีปัจจุบัน",
-      "invalidYear": "ระบุปี พ.ศ. ตั้งแต่ 2443 ถึง 2743",
       "site": "สถานที่ทำงาน: {site}",
       "count": "วันหยุด {count} วัน",
-      "download": "ดาวน์โหลด CSV",
+      "downloadYear": "ดาวน์โหลดทั้งปี พ.ศ. {year} (CSV)",
+      "jumpLabel": "ไปที่ปี พ.ศ.",
+      "jump": "ไป",
       "csvDate": "วันที่",
       "csvName": "วันหยุด",
       "csvSite": "สถานที่ทำงาน",
@@ -3233,7 +3242,18 @@
       "emptyHint": "เลือกปีอื่นหรือติดต่อฝ่าย HR เรื่องปฏิทินวันหยุดของสถานที่ทำงาน",
       "next": "วันหยุดถัดไป",
       "noUpcoming": "ยังไม่กำหนดวันหยุดในปีนี้และปีถัดไป",
-      "viewAll": "ดูปฏิทินประจำปี"
+      "viewAll": "ดูปฏิทินประจำปี",
+      "yearNavigation": "ปีของวันหยุด",
+      "yearHeading": "พ.ศ. {year}",
+      "previousYear": "ปีก่อนหน้า พ.ศ. {year}",
+      "nextYear": "ปีถัดไป พ.ศ. {year}",
+      "viewLabel": "แสดง",
+      "viewUpcoming": "ที่กำลังจะถึง",
+      "viewWholeYear": "ทั้งปี",
+      "upcomingCount": "วันหยุดใน 12 เดือนข้างหน้า {count} วัน · ผ่านไปแล้วในปีนี้ {past} วัน",
+      "emptyUpcoming": "ไม่มีวันหยุดใน 12 เดือนข้างหน้า",
+      "emptyUpcomingHint": "ช่วงที่เหลือของปีนี้และปฏิทินปีถัดไปที่กำหนดแล้วไม่มีวันหยุดบริษัท ดูวันหยุดที่ผ่านมาได้ที่ทั้งปี",
+      "showNextYear": "ดูปีถัดไป"
     },
     "requests": {
       "title": "คำขอของฉัน",

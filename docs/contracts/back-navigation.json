@@ -6226,22 +6226,6 @@
       ]
     },
     {
-      "id": "src/features/hr/HolidaysScreen.tsx#HolidaysContent:year",
-      "policy": "presentation",
-      "uses": ["branch"],
-      "expectation": "Holiday year changes the bounded read-only list; Back follows the page origin rather than undoing filter choice.",
-      "render": [
-        {
-          "shape": "conditional",
-          "truthy": [
-            "HolidayList",
-            "src/components/system/DataGate#OutcomeGate"
-          ],
-          "falsy": ["p[role=alert]"]
-        }
-      ]
-    },
-    {
       "id": "src/features/hr/PeriodDetailScreen.tsx#CloseControls:confirmation",
       "policy": "workflow",
       "integration": "useWorkflowStep",
