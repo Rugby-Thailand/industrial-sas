@@ -852,3 +852,85 @@ describe("stored byte budgets of organization line items", () => {
     expect(items[0]!.label).toBe(`${"ก".repeat(79)}0`);
   });
 });
+
+describe("staged import safety checks", () => {
+  it("refuses a PDF whose size differs from the validated manifest", async () => {
+    const world = await fixture();
+    const { source, files } = await register(ROWS);
+    const documents = source.documents.map((document) =>
+      document.employeeCode === "E001"
+        ? { ...document, byteLength: document.byteLength + 1 }
+        : document,
+    );
+    const begin = written(
+      await call(world, staging.begin, {
+        requestId: rid(),
+        sourceConfirmed: true,
+        ...source,
+        documents,
+      }),
+    );
+    refused(
+      await call(world, staging.attach, {
+        requestId: rid(),
+        importId: String(begin.documentId),
+        step: 0,
+        documents: [{ employeeCode: "E001", base64: files.get("E001")! }],
+      }),
+      "PAYSLIP_PDF_INVALID",
+    );
+    expect((await counts(world)).payloads).toBe(0);
+  });
+  it("refuses publication after an employee moved to another site", async () => {
+    const world = await fixture();
+    const { importId, files } = await begun(world);
+    await attachAll(world, importId, files);
+    await world.t.run(async (ctx) => {
+      const employee = await ctx.db
+        .query("hrEmployees")
+        .filter((q) => q.eq(q.field("code"), "E001"))
+        .first();
+      await ctx.db.patch(employee!._id, {
+        warehouseId: world.warehouses.charlieA,
+      });
+    });
+    refused(
+      await call(world, staging.publish, {
+        requestId: rid(),
+        importId,
+        replacementConfirmed: true,
+      }),
+      "PAYSLIP_EMPLOYEE_CHANGED",
+    );
+    const rows = await world.t.run((ctx) =>
+      ctx.db.query("hrPayslipRows").collect(),
+    );
+    expect(rows.every((row) => row.publishedAt === undefined)).toBe(true);
+  });
+  it("refuses to stage over a current statement that still holds inline PDF bytes", async () => {
+    const world = await fixture();
+    const v1 = await begun(world, 1);
+    await attachAll(world, v1.importId, v1.files);
+    written(
+      await call(world, staging.publish, {
+        requestId: rid(),
+        importId: v1.importId,
+        replacementConfirmed: false,
+      }),
+    );
+    // Simulate a statement written before the payload split.
+    await world.t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("hrPayslipRows")
+        .filter((q) => q.eq(q.field("employeeCode"), "E002"))
+        .first();
+      await ctx.db.patch(row!._id, { sourceBase64: v1.files.get("E002")! });
+    });
+    const { source } = await register(ROWS, 2);
+    expect(result(await call(world, staging.check, source))).toMatchObject({
+      ok: false,
+      code: "PAYSLIP_SOURCE_MIGRATION_PENDING",
+      field: "E002",
+    });
+  });
+});

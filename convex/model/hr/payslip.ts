@@ -8,7 +8,7 @@ export const MAX_IMPORT_ROWS = 20;
  * first and their PDFs attached in bounded chunks, so this limit is set by the
  * one metadata-only publish transaction, not by PDF bytes.
  */
-export const MAX_STAGED_IMPORT_ROWS = 500;
+export const MAX_STAGED_IMPORT_ROWS = 200;
 /** Documented exclusions one staged import may carry. */
 export const MAX_STAGED_EXCLUSIONS = 100;
 export const PAYSLIP_CSV_HEADER =

@@ -3150,7 +3150,9 @@
       "PAYSLIP_IMPORT_STEP_STALE": "This upload moved on in another tab or request. Continue to send the next step.",
       "PAYSLIP_IMPORT_NOT_UPLOADING": "This staged import is no longer accepting PDFs.",
       "PAYSLIP_IMPORT_STAGED_FLOW": "Publish this staged import from its own batch card.",
-      "PAYSLIP_SOURCE_TOO_LARGE": "The payroll CSV and line items together exceed the storage limit for one import. Split it into smaller batches."
+      "PAYSLIP_SOURCE_TOO_LARGE": "The payroll CSV and line items together exceed the storage limit for one import. Split it into smaller batches.",
+      "PAYSLIP_STEP_UNCERTAIN": "The answer to the last step was lost. Continue to check progress and resend it; each step is applied at most once.",
+      "PAYSLIP_STEP_DENIED": "This step was refused because your access changed. Ask an administrator for whole-company HR access, then continue."
     },
     "selfService": {
       "title": "Your tasks",
@@ -3661,7 +3663,7 @@
       "to": "Period end",
       "csv": "Payroll CSV",
       "pdfs": "PDF documents",
-      "csvHint": "Use the canonical header below, up to 500 employees per import. Amounts use baht with up to two decimal places.",
+      "csvHint": "Use the canonical header below, up to 200 employees per import. Amounts use baht with up to two decimal places.",
       "pdfHint": "One PDF per employee, named EMPLOYEE_CODE.pdf, each at most 384 KiB. Files upload in small verified chunks after staging.",
       "confirmSource": "I verified these source amounts and documents against the payroll records.",
       "preview": "Validate files",
@@ -3685,7 +3687,7 @@
       "fingerprintRequired": "The active policy requires matching SHA-256 fingerprints.",
       "fingerprintOptional": "This policy allows optional fingerprints; this batch includes fingerprints for every PDF.",
       "headerInvalid": "The CSV columns must exactly match the canonical header shown below.",
-      "rowLimitInvalid": "Include between 1 and 500 employee rows in each import.",
+      "rowLimitInvalid": "Include between 1 and 200 employee rows in each import.",
       "readingSourceRows": "Reading source rows…",
       "sourceSelection": "Source rows to include",
       "sourceSelectionHint": "Every row starts included. Invalid included rows block validation. Exclude a row only with a recorded reason; excluded rows will not be published. File identity and employee mapping are checked again on the server.",

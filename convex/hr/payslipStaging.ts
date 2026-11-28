@@ -55,7 +55,7 @@ import {
   type PayslipLineItem,
 } from "../model/hr/payslip";
 import { deliverNotification } from "./notifications";
-import { adminRow, capabilities, policyOf, versions } from "./payslips";
+import { adminRow, capabilities, policyOf } from "./payslips";
 import {
   fail,
   hrCommand,
@@ -204,11 +204,11 @@ async function validateSource(ctx: TenantFunctionContext, args: SourceArgs) {
       .unique();
     if (!employee || !(await siteAllowed(ctx, scope, employee.warehouseId)))
       return fail("PAYSLIP_EMPLOYEE_UNKNOWN", row.code);
-    const prior = await versions(ctx, employee._id, args.from);
-    if (prior.length >= 100) return fail("PAYSLIP_VERSION_LIMIT", row.code);
-    const latest = prior
-      .filter((candidate) => candidate.publishedAt !== undefined)
-      .sort((a, b) => b.version - a.version)[0];
+    const latest = await currentVersion(ctx, employee._id, args.from);
+    if (latest === "PENDING")
+      return fail("PAYSLIP_SOURCE_MIGRATION_PENDING", row.code);
+    if (latest && latest.version >= 100)
+      return fail("PAYSLIP_VERSION_LIMIT", row.code);
     if (latest) replacements += 1;
     totals.gross += row.gross;
     totals.deductions += row.deductions;
@@ -217,6 +217,7 @@ async function validateSource(ctx: TenantFunctionContext, args: SourceArgs) {
       source: row,
       employee,
       hash: document.expectedHash,
+      byteLength: document.byteLength,
       predecessorId: latest?._id,
       lineItems: source.lineItems.get(row.code),
     });
@@ -229,6 +230,27 @@ async function validateSource(ctx: TenantFunctionContext, args: SourceArgs) {
     replacements,
     lineItemRows: source.lineItems.size,
   };
+}
+
+/**
+ * The current published version of one employee and period, read as one
+ * document (highest version first; staged rows are version 0) instead of the
+ * whole history. "PENDING" for a legacy row still holding inline PDF bytes:
+ * the staged path requires `payslipMigration:migrateInlinePayloads` first.
+ */
+async function currentVersion(
+  ctx: TenantFunctionContext,
+  employeeId: string,
+  from: string,
+): Promise<Statement | undefined | "PENDING"> {
+  const [top] = await ctx.tenantDb
+    .byIndex<Statement>("hrPayslipRows", "by_orgId_employeeId_from_version", [
+      { field: "employeeId", value: employeeId },
+      { field: "from", value: from },
+    ])
+    .take(1, "desc");
+  if (!top || top.publishedAt === undefined) return undefined;
+  return top.sourceBase64 !== undefined ? "PENDING" : top;
 }
 
 async function scopedBatch(ctx: TenantFunctionContext, importId: string) {
@@ -353,8 +375,9 @@ export const begin = mutationWithOrg({
             deductions: row.source.deductions,
             net: row.source.net,
             ...(row.lineItems ? { lineItems: row.lineItems } : {}),
-            // The PDF arrives later and must hash to exactly this value.
+            // The PDF arrives later and must match exactly this hash and size.
             sourceHash: row.hash,
+            sourceByteLength: row.byteLength,
             version: 0,
             ...(row.predecessorId ? { predecessorId: row.predecessorId } : {}),
           });
@@ -496,6 +519,11 @@ export const attach = mutationWithOrg({
             );
           const bytes = pdfBytes(document.base64);
           if (!bytes) return fail("PAYSLIP_PDF_INVALID", document.employeeCode);
+          if (
+            row.sourceByteLength !== undefined &&
+            bytes.length !== row.sourceByteLength
+          )
+            return fail("PAYSLIP_PDF_INVALID", document.employeeCode);
           if ((await pdfHash(bytes)) !== row.sourceHash)
             return fail("PAYSLIP_HASH_MISMATCH", document.employeeCode);
           // The same verified bytes again: an idempotent resume, not a copy.
@@ -590,7 +618,13 @@ async function publishable(
       "hrEmployees",
       row.employeeId,
     );
-    if (!employee || employee.code !== row.employeeCode)
+    // A code change or a transfer to another site since staging is refused:
+    // the row's site decides who may see it.
+    if (
+      !employee ||
+      employee.code !== row.employeeCode ||
+      employee.warehouseId !== row.warehouseId
+    )
       return fail("PAYSLIP_EMPLOYEE_CHANGED", row.employeeCode);
     let latest: Statement | undefined;
     if (row.predecessorId !== undefined) {
@@ -608,8 +642,8 @@ async function publishable(
         return fail("PAYSLIP_PUBLICATION_STALE", row.employeeCode);
       latest = predecessor;
     } else {
-      const prior = await versions(ctx, row.employeeId, row.from);
-      if (prior.some((candidate) => candidate.publishedAt !== undefined))
+      const current = await currentVersion(ctx, row.employeeId, row.from);
+      if (current !== undefined)
         return fail("PAYSLIP_PUBLICATION_STALE", row.employeeCode);
     }
     if (latest && !replacementConfirmed)

@@ -8,7 +8,7 @@ deployment, and not measured against real Convex transaction limits.**
 
 The original `hr/payslips:stage` wrote up to 20 rows and their PDFs in one
 transaction (≤ 4 MiB encoded). `hr/payslipStaging` adds a staged path for up to
-`MAX_STAGED_IMPORT_ROWS` (500) rows:
+`MAX_STAGED_IMPORT_ROWS` (200) rows:
 
 | Command    | Kind     | Bound                                                       |
 | ---------- | -------- | ----------------------------------------------------------- |
@@ -27,7 +27,7 @@ transaction (≤ 4 MiB encoded). `hr/payslipStaging` adds a staged path for up t
 - Visibility: staged rows have no `publishedAt`, so employees see nothing until
   the single publish flips the whole set. Versioning, replacement confirmation
   and stale-predecessor refusal match the original publish.
-- `publish` does not re-read payload bytes (500 × 384 KiB would exceed the
+- `publish` does not re-read payload bytes (200 × 384 KiB would exceed the
   transaction budget). `attach` links a payload only after hashing its bytes in
   the same transaction, payloads are immutable, and `payslips:document` still
   re-hashes on download.
@@ -83,3 +83,59 @@ transaction (≤ 4 MiB encoded). `hr/payslipStaging` adds a staged path for up t
   reload the same files must be chosen again to resume.
 - PDFs stay private tenant payload documents rather than Convex file storage,
   keeping the existing no-public-URL design.
+
+## Safety checks added after review
+
+- Current version: `begin` and `publish` read one document per employee and
+  period (index `by_orgId_employeeId_from_version`, highest version first;
+  staged rows are version 0) instead of `versions(...).all(101)`.
+- Legacy inline bytes: a current statement still holding `sourceBase64` is
+  refused with `PAYSLIP_SOURCE_MIGRATION_PENDING`. That refusal costs one
+  read of up to ~512 KiB per such employee, so a large staged import over
+  unmigrated history can still exceed the read budget before it refuses.
+  **Precondition:** the payload migration completion rule holds (a full
+  `dryRun` pass reports `inline === 0`) before any staged import.
+- Manifest size: `begin` stores each declared `byteLength`
+  (`sourceByteLength`); `attach` refuses any other size (`PAYSLIP_PDF_INVALID`)
+  as well as any other hash.
+- Site transfer: `publish` refuses a row whose employee changed code or site
+  since staging (`PAYSLIP_EMPLOYEE_CHANGED`); nothing is published.
+- Client: a refused command envelope (`PAYSLIP_STEP_DENIED`), a domain refusal
+  or a lost answer (`PAYSLIP_STEP_UNCERTAIN`) shows an inline alert and stops
+  automatic sending until Continue; a discard failure is shown next to its
+  button. Applied discard steps release the tab's in-memory PDFs.
+
+## Transaction budget (estimate, not measured)
+
+Convex documents these limits per transaction: 16 MiB read, 16 MiB written, 32,000
+documents scanned, 16,000 written, and 1 MiB per document. Per staged row,
+`publish` reads the row, its employee and the current version, and looks up
+one notification; it writes two row patches and one notification. With rows
+of at most ~12 KiB (40 lines × ≤ 260 bytes plus metadata) that is roughly
+200 × 3 × 12 KiB ≈ 7 MiB read and 200 × 2 × 12 KiB ≈ 5 MiB written, under 2,000
+documents. Each `attach` step stays ≤ 4 MiB of PDF bytes. These figures are
+arithmetic from the documented limits; **no run against the pinned local
+Convex backend has measured them** (convex-test does not enforce them). The
+200-row limit is therefore a conservative cap, not a proven maximum.
+
+## Canary
+
+1. Confirm the payload migration completion rule on the deployment.
+2. Ship backend first (additive), then the UI, behind the existing payslip
+   capability flags.
+3. One organization: dry run a real-sized source (`check`), stage, upload, and
+   review all rows before publishing; confirm one employee sees only their own
+   statement and lines behind reverification.
+4. Watch function errors for transaction-limit failures on `begin`/`publish`;
+   if any occur, discard the staging and lower the batch size.
+5. Rollback as above; published statements remain valid.
+
+## Not done (open for UX-037 acceptance)
+
+- PDFs are uploaded inline into private tenant payload documents, not to Convex
+  file storage, and chunks are driven by the open tab, not server background
+  jobs.
+- Publication flips every row in one transaction rather than an approved
+  publication pointer that employee reads consult.
+- No representative budget run on the owned pinned local Convex backend with
+  150 real PDFs; this repository has no harness for running functions there.

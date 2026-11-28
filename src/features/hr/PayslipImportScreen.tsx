@@ -778,6 +778,24 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
   );
 }
 
+/**
+ * The visible failure of one staged step, or null when it was applied or
+ * another delivery already applied it (a stale step; the subscription moves
+ * on). A refused command envelope is a denial, never a silent stop.
+ */
+function stepFailure(outcome: unknown): string | null {
+  const envelope = outcome as
+    | { ok?: boolean; value?: { written?: boolean; error?: { code?: string } } }
+    | undefined;
+  if (!envelope?.ok) return "PAYSLIP_STEP_DENIED";
+  const answer = envelope.value;
+  if (answer?.written === true) return null;
+  const code = answer?.error?.code;
+  return code === "PAYSLIP_IMPORT_STEP_STALE"
+    ? null
+    : (code ?? "PAYSLIP_STEP_UNCERTAIN");
+}
+
 /** Start removing unpublished staging; `StagedUpload` drives the rest. */
 function DiscardStaged({
   batch,
@@ -789,25 +807,36 @@ function DiscardStaged({
   const t = useTranslations("Hr.payslips");
   const discard = useMutation(hrRefs.discardPayslipImport);
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   usePendingGuard(sending);
   return (
-    <Button
-      type="button"
-      variant="outline"
-      disabled={disabled || sending}
-      onClick={() => {
-        setSending(true);
-        void discard({
-          requestId: crypto.randomUUID(),
-          importId: batch.id,
-          step: batch.build.step,
-        })
-          .catch(() => undefined)
-          .finally(() => setSending(false));
-      }}
-    >
-      {t("discard")}
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={disabled || sending}
+        onClick={() => {
+          setSending(true);
+          setError(null);
+          void discard({
+            requestId: crypto.randomUUID(),
+            importId: batch.id,
+            step: batch.build.step,
+          })
+            .then((outcome) => {
+              const failure = stepFailure(outcome);
+              setError(failure);
+              // The staged PDFs are no longer needed in this tab.
+              if (failure === null) stagedPayslipFiles.delete(batch.id);
+            })
+            .catch(() => setError("PAYSLIP_STEP_UNCERTAIN"))
+            .finally(() => setSending(false));
+        }}
+      >
+        {t("discard")}
+      </Button>
+      {error ? <HrInlineError code={error} /> : null}
+    </>
   );
 }
 
@@ -856,24 +885,24 @@ function StagedUpload({ batch }: { readonly batch: StagedBatch }) {
               step: value.step,
               documents: await nextPayslipChunk(value.missing, files!),
             });
-      const answer = outcome?.ok
-        ? (outcome.value as { written?: boolean; error?: { code: string } })
-        : null;
-      // A stale step means another delivery won; the subscription moves on.
-      if (
-        answer?.written === false &&
-        answer.error?.code !== "PAYSLIP_IMPORT_STEP_STALE"
-      )
-        setError(answer.error?.code ?? "PAYSLIP_SOURCE_INVALID");
+      setError(stepFailure(outcome));
+      if (value.state === "DISCARDING") {
+        // Discarded staging never needs these PDFs again.
+        stagedPayslipFiles.delete(batch.id);
+        setChosen(null);
+      }
     } catch (failure) {
-      // A lost answer is harmless: Continue resends the current step. Files
-      // that do not match their validated fingerprints are dropped; the
-      // picker returns so the right PDFs can be chosen.
       if (failure instanceof PayslipAccessError) {
+        // Files that do not match their validated fingerprints are dropped;
+        // the picker returns so the right PDFs can be chosen.
         setError(failure.code);
         stagedPayslipFiles.delete(batch.id);
         setChosen(null);
         setPick((count) => count + 1);
+      } else {
+        // A lost answer: Continue re-reads progress and resends the step,
+        // which the server applies at most once.
+        setError("PAYSLIP_STEP_UNCERTAIN");
       }
     } finally {
       setSending(false);

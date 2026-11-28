@@ -93,6 +93,8 @@ export const hrPayslipTables = {
        */
       sourceBase64: v.optional(v.string()),
       sourceHash: v.string(),
+      /** Declared PDF size of a staged row; `attach` requires it exactly. */
+      sourceByteLength: v.optional(v.number()),
       version: v.number(),
       publishedAt: v.optional(v.number()),
       predecessorId: v.optional(v.id("hrPayslipRows")),
@@ -101,7 +103,12 @@ export const hrPayslipTables = {
   )
     .index("by_orgId_importId", byOrg("importId"))
     .index("by_orgId_importId_employeeCode", byOrg("importId", "employeeCode"))
-    .index("by_orgId_employeeId_from", byOrg("employeeId", "from")),
+    .index("by_orgId_employeeId_from", byOrg("employeeId", "from"))
+    /** Highest version first: the current publication in one bounded read. */
+    .index(
+      "by_orgId_employeeId_from_version",
+      byOrg("employeeId", "from", "version"),
+    ),
   /** Immutable original bytes of one statement; never listed or subscribed. */
   hrPayslipPayloads: defineTable(
     tenantFields({

@@ -8282,6 +8282,30 @@
         {
           "file": "src/features/hr/Payslips.test.tsx",
           "name": "uploads a staged batch at its current step and resumes after a reload with the same PDFs"
+        },
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "shows a refused envelope and a lost step answer, and resends the same step only on Continue"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/PayslipImportScreen.tsx#DiscardStaged:error",
+      "policy": "presentation",
+      "expectation": "A refused or unanswered discard step displays an inline alert beside the same Discard button in the staged batch card; nothing is removed client-side until the server applies a step.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/hr/HrShared#HrInlineError"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/Payslips.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "shows a refused discard and releases the tab's staged PDFs once a discard is applied"
         }
       ]
     },

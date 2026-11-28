@@ -1049,3 +1049,85 @@ it("refuses a line-items source over its stored byte budget before any server ch
     ),
   ).toBe(false);
 });
+async function uploadingFixture() {
+  const pdf = "%PDF-source";
+  const hash = await pdfHash(new TextEncoder().encode(pdf));
+  state.query.mockImplementation((name: string) =>
+    name === "hr/payslipStaging:progress"
+      ? envelope({
+          ok: true,
+          status: "STAGED",
+          state: "UPLOADING",
+          step: 3,
+          attached: 0,
+          rowCount: 1,
+          missing: [{ employeeCode: "EMP-1", hash }],
+        })
+      : envelope({
+          ok: true,
+          items: [stagedBatch("UPLOADING", 0)],
+          isDone: true,
+          continueCursor: "",
+          hashRequired: true,
+        }),
+  );
+  stagedPayslipFiles.set(
+    "staged",
+    new Map([["EMP-1", file("EMP-1.pdf", pdf)]]),
+  );
+}
+it("shows a refused envelope and a lost step answer, and resends the same step only on Continue", async () => {
+  await uploadingFixture();
+  state.mutation
+    .mockResolvedValueOnce({ ok: false, requestId: "r", denial: {} })
+    .mockRejectedValueOnce(new Error("Lost response"))
+    .mockResolvedValue(envelope({ written: true, documentId: "staged" }));
+  render(<HrPayslipImportScreen />);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "your access changed",
+  );
+  expect(state.mutation).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Continue upload" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The answer to the last step was lost",
+  );
+  expect(state.mutation).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole("button", { name: "Continue upload" }));
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(3));
+  // Every attempt named the step the server reported, never a guessed one.
+  expect(state.mutation.mock.calls.map(([, args]) => args.step)).toEqual([
+    3, 3, 3,
+  ]);
+  await waitFor(() =>
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+  );
+  stagedPayslipFiles.clear();
+});
+it("shows a refused discard and releases the tab's staged PDFs once a discard is applied", async () => {
+  await uploadingFixture();
+  state.mutation.mockImplementation(async (name: string) =>
+    name === "hr/payslipStaging:discard"
+      ? discardAnswers.shift()
+      : // Another tab already applied this upload step.
+        envelope({
+          written: false,
+          error: { code: "PAYSLIP_IMPORT_STEP_STALE" },
+        }),
+  );
+  const discardAnswers = [
+    envelope({ written: false, error: { code: "PAYSLIP_ALREADY_PUBLISHED" } }),
+    envelope({ written: true, documentId: "staged" }),
+  ];
+  render(<HrPayslipImportScreen />);
+  const discard = screen.getByRole("button", { name: "Discard staged import" });
+  // Let the automatic upload step settle first.
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(discard).toBeEnabled());
+  fireEvent.click(discard);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "already published",
+  );
+  expect(stagedPayslipFiles.has("staged")).toBe(true);
+  fireEvent.click(discard);
+  await waitFor(() => expect(stagedPayslipFiles.has("staged")).toBe(false));
+});
