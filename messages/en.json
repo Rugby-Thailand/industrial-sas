@@ -1970,7 +1970,8 @@
       "apply-correction": "Correct {code}",
       "corrected": "{code} corrected",
       "suggested": "Suggested size from {code}: {size}",
-      "use-suggested": "Use suggested size"
+      "use-suggested": "Use suggested size",
+      "pending-expired": "Too old to confirm safely: check the batch, then discard this request"
     }
   },
   "JobScan": {

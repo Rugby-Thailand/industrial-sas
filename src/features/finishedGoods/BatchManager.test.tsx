@@ -99,6 +99,7 @@ import {
   writeFailure as failedWrite,
 } from "@tests/fixtures/finished-goods-ui";
 import { BatchManager } from "./BatchManager";
+import { BatchMeasurementDefaults } from "./BatchMeasurementDefaults";
 import { ProductBatches } from "./ProductBatches";
 let data: ManagedBatch;
 let detail: PalletDetail;
@@ -1678,6 +1679,7 @@ it("never restores another account's or a tampered same-size request", () => {
       dimensionsChecked: true,
       unitIds: ["u-1"],
       expectedUnitVersions: [{ unitId: "u-1", updatedAt: 1 }],
+      reviewedAt: Date.now(),
     },
   };
   localStorage.setItem(
@@ -1852,6 +1854,7 @@ function otherTabPin(requestId: string, unitId: string, code: string) {
     dimensionsChecked: true,
     unitIds: [unitId],
     expectedUnitVersions: [{ unitId, updatedAt: 1000 }],
+    reviewedAt: Date.now(),
   };
   const pin = {
     v: 1,
@@ -1994,4 +1997,163 @@ it("re-offers an answered request whose cleanup failed, only to its own account,
   await screen.findByText("Dimensions applied to 2 units");
   expect(mocks.write.mock.calls[1]![1]).toEqual(pin);
   expect(storedPins()).toEqual([]);
+});
+
+function panel() {
+  return (
+    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+      <BatchMeasurementDefaults
+        data={data}
+        warehouseId="warehouse-a"
+        visible
+        onStateChange={() => {}}
+        onSaved={() => {}}
+      />
+    </NextIntlClientProvider>
+  );
+}
+const pendingIn = (root: HTMLElement) =>
+  within(root).queryByRole("region", {
+    name: "A confirmed request may already be saved",
+  });
+it("keeps two mounted views of one batch in step as pins are added and removed, in this tab and others", async () => {
+  sameSizeBatch();
+  mocks.write.mockRejectedValueOnce(new Error("OFFLINE"));
+  const one = render(panel());
+  const two = render(panel());
+  const first = within(one.container);
+  fireEvent.click(first.getByRole("button", { name: "Select all 3 units" }));
+  for (const [field, value] of [
+    ["Length", "1.2"],
+    ["Width", "1"],
+    ["Height", "0.9"],
+  ] as const)
+    fireEvent.change(first.getByLabelText(new RegExp(`^${field} \\(m\\)`)), {
+      target: { value },
+    });
+  fireEvent.click(first.getByRole("checkbox", { name: /All selected units/ }));
+  fireEvent.click(first.getByRole("button", { name: "Review dimensions" }));
+  fireEvent.click(first.getByRole("button", { name: "Apply to 3 units" }));
+  await first.findByRole("button", { name: "Retry confirmed request" });
+  // The other view learns of the pending request at once and locks itself.
+  expect(pendingIn(two.container)).not.toBeNull();
+  expect(
+    within(two.container).queryByRole("button", { name: "Review dimensions" }),
+  ).toBeNull();
+  mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+  fireEvent.click(
+    first.getByRole("button", { name: "Retry confirmed request" }),
+  );
+  await first.findByText("Dimensions applied to 2 units");
+  await waitFor(() => expect(pendingIn(two.container)).toBeNull());
+  // Another tab pins a request; this tab hears the storage event.
+  const other = otherTabPin(
+    "66666666-6666-6666-6666-666666666666",
+    "u-3",
+    "P-103",
+  );
+  act(() => {
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: PIN_PREFIX + other.requestId }),
+    );
+  });
+  expect(
+    within(pendingIn(two.container)!).getByRole("button", {
+      name: "Review confirmed request · P-103",
+    }),
+  ).toBeVisible();
+  // An unrelated scope's event is ignored.
+  localStorage.setItem(
+    "fg-batch-measure-pin:batch-measure:user-a:org-a:warehouse-a:batch-z:x",
+    "{}",
+  );
+  act(() => {
+    window.dispatchEvent(new StorageEvent("storage", { key: "unrelated" }));
+  });
+  expect(
+    within(pendingIn(two.container)!).getAllByRole("listitem"),
+  ).toHaveLength(1);
+});
+it("never resends a recovery copy once it is past the server replay window", async () => {
+  sameSizeBatch();
+  const DAY = 24 * 60 * 60 * 1000;
+  mocks.write.mockRejectedValueOnce(new Error("OFFLINE"));
+  const start = Date.now();
+  const view = render(panel());
+  const ui = within(view.container);
+  fireEvent.click(ui.getByRole("button", { name: "Select all 3 units" }));
+  fireEvent.click(ui.getByRole("button", { name: "Use suggested size" }));
+  fireEvent.click(ui.getByRole("checkbox", { name: /All selected units/ }));
+  fireEvent.click(ui.getByRole("button", { name: "Review dimensions" }));
+  fireEvent.click(ui.getByRole("button", { name: "Apply to 3 units" }));
+  await ui.findByRole("button", { name: "Retry confirmed request" });
+  const clock = vi.spyOn(Date, "now").mockReturnValue(start + 30 * DAY);
+  try {
+    view.rerender(panel());
+    const retry = ui.getByRole("button", { name: "Retry confirmed request" });
+    expect(retry).toBeDisabled();
+    fireEvent.click(retry);
+    view.unmount();
+    const later = render(panel());
+    const pending = pendingIn(later.container)!;
+    expect(
+      within(pending).getByText(
+        "Too old to confirm safely: check the batch, then discard this request",
+      ),
+    ).toBeVisible();
+    expect(
+      within(pending).queryByRole("button", {
+        name: /^Review confirmed request/,
+      }),
+    ).toBeNull();
+    fireEvent.click(
+      within(pending).getByRole("button", { name: /^Discard and start again/ }),
+    );
+    expect(storedPins()).toEqual([]);
+    expect(mocks.write).toHaveBeenCalledTimes(1);
+  } finally {
+    clock.mockRestore();
+  }
+});
+it("resets the form and recovery when the live actor changes, keeping each actor's copies on disk", () => {
+  sameSizeBatch();
+  const mine = otherTabPin(
+    "77777777-7777-7777-7777-777777777777",
+    "u-1",
+    "P-101",
+  );
+  const view = render(panel());
+  const ui = within(view.container);
+  expect(pendingIn(view.container)).not.toBeNull();
+  fireEvent.click(
+    ui.getByRole("button", { name: /^Review confirmed request/ }),
+  );
+  expect(
+    ui.getByRole("region", { name: "Confirm same-size dimensions" }),
+  ).toBeVisible();
+  mocks.actorId = "user-b";
+  view.rerender(panel());
+  expect(pendingIn(view.container)).toBeNull();
+  expect(
+    ui.queryByRole("region", { name: "Confirm same-size dimensions" }),
+  ).toBeNull();
+  expect(ui.getByLabelText(/^Length \(m\)(?! ·)/)).toHaveValue(null);
+  fireEvent.change(ui.getByLabelText(/^Length \(m\)(?! ·)/), {
+    target: { value: "0.5" },
+  });
+  expect(storedPins().map((pin) => pin.requestId)).toEqual([mine.requestId]);
+  // Signing out also clears the visible draft.
+  mocks.authLoaded = false;
+  view.rerender(panel());
+  expect(ui.getByLabelText(/^Length \(m\)(?! ·)/)).toHaveValue(null);
+  mocks.authLoaded = true;
+  mocks.actorId = "user-a";
+  view.rerender(panel());
+  expect(
+    within(pendingIn(view.container)!).getByRole("button", {
+      name: "Review confirmed request · P-101",
+    }),
+  ).toBeVisible();
+  expect(ui.getByLabelText(/^Length \(m\)(?! ·)/)).toHaveValue(null);
+  expect(mocks.write).not.toHaveBeenCalled();
 });
