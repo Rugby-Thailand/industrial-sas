@@ -27,7 +27,7 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   assign: vi.fn(),
   replace: vi.fn(),
-  decode: undefined as ((code: string) => void) | undefined,
+  decode: undefined as ((code: string) => unknown) | undefined,
 }));
 vi.mock("@/hooks/useDraftKey", () => ({ useDraftKey: () => "actor-a" }));
 vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
@@ -64,7 +64,7 @@ vi.mock("./BarcodeCameraBox", () => ({
     progress,
     actions,
   }: {
-    onCode: (code: string) => void;
+    onCode: (code: string) => unknown;
     onTypeCode: () => void;
     progress?: ReactNode;
     actions?: ReactNode;
@@ -264,6 +264,85 @@ it("retains review on conflict and retries the same uncertain assignment request
   await waitFor(() => expect(mocks.assign).toHaveBeenCalledTimes(2));
   expect(mocks.assign.mock.calls[0]).toEqual(mocks.assign.mock.calls[1]);
 });
+it("invalidates the physical confirmation when packages or fullness change after it was checked", async () => {
+  show();
+  await review();
+  const confirm = () => screen.getByRole("button", { name: "Confirm stored" });
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  );
+  expect(confirm()).toBeEnabled();
+  // Native Back returns to editing; the reviewed fullness changes.
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Confirm package storage" }),
+    ).toBeNull(),
+  );
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Fullness (%)" }), {
+    target: { value: "60" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  );
+  await screen.findByRole("dialog", { name: "Confirm package storage" });
+  // A fresh review needs a fresh physical confirmation.
+  expect(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  ).not.toBeChecked();
+  expect(confirm()).toBeDisabled();
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  );
+  fireEvent.click(confirm());
+  await waitFor(() => expect(mocks.assign).toHaveBeenCalledOnce());
+  expect(mocks.assign.mock.calls[0]![0]).toMatchObject({
+    physicalConfirmed: true,
+    units: [expect.objectContaining({ fillPercent: 60 })],
+  });
+});
+
+it("refuses a scan into a full group visibly in the fullscreen scanner without looking it up", async () => {
+  mocks.query.mockImplementation(
+    async (name: string, args: { code?: string }) =>
+      querySuccess(
+        name.endsWith(":resolvePackageCode")
+          ? {
+              ok: true,
+              unit: {
+                ...unit,
+                id: `unit-${args.code}`,
+                code: String(args.code),
+              },
+            }
+          : { ok: true, location },
+      ),
+  );
+  show();
+  fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));
+  for (let index = 1; index <= MAX_SCAN_UNITS; index++)
+    await act(async () => {
+      await mocks.decode!(`P-${index}`);
+    });
+  const lookups = mocks.query.mock.calls.length;
+  const dialog = screen.getByRole("dialog", { name: "Scan packages" });
+  let accepted: unknown;
+  await act(async () => {
+    accepted = await mocks.decode!("P-EXTRA");
+  });
+  expect(accepted).toBe(false);
+  expect(mocks.query.mock.calls.length).toBe(lookups);
+  expect(dialog).toHaveTextContent(
+    `This group holds up to ${MAX_SCAN_UNITS} packages. Assign it, then scan the next group.`,
+  );
+  expect(dialog).toHaveTextContent(`${MAX_SCAN_UNITS} / ${MAX_SCAN_UNITS}`);
+  // A re-scan of a queued package still refreshes it.
+  await act(async () => {
+    await mocks.decode!("P-1");
+  });
+  expect(mocks.query.mock.calls.length).toBe(lookups + 1);
+}, 30_000);
+
 it("reports package lookup errors and queued package count inside the fullscreen scanner", async () => {
   show();
   fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));

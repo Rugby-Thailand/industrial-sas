@@ -172,7 +172,18 @@ export function PackageAssignment({
     restored?.locationMethod ?? "MANUAL",
   );
   const [sameSize, setSameSize] = useState(restored?.sameSize ?? false);
-  const [physical, setPhysical] = useState(restored?.physical ?? false);
+  // The physical confirmation answers exactly the reviewed packages (order,
+  // versions, fullness) and destination: any later change requires a fresh
+  // confirmation in the review.
+  const [physicalFor, setPhysicalFor] = useState<string | null>(() =>
+    restored?.physical
+      ? physicalReviewKey(restored.units ?? [], restored.location)
+      : null,
+  );
+  const physical =
+    physicalFor !== null && physicalFor === physicalReviewKey(units, location);
+  const setPhysical = (confirmed: boolean) =>
+    setPhysicalFor(confirmed ? physicalReviewKey(units, location) : null);
   const [scanner, setScanner] = useState<"PACKAGES" | "LOCATION" | null>(null);
   const scannerRef = useRef<typeof scanner>(null);
   const scannerOpener = useRef<HTMLButtonElement>(null);
@@ -264,7 +275,17 @@ export function PackageAssignment({
       receiptId ||
       (fromCamera && scannerRef.current !== target)
     )
-      return;
+      return false;
+    // A full group refuses visibly before any lookup, unless the code is
+    // already queued (a re-scan refreshes that package's version).
+    if (
+      target === "PACKAGES" &&
+      units.length >= MAX_SCAN_UNITS &&
+      !units.some((unit) => unit.code.trim() === raw.trim())
+    ) {
+      op.setError(fgT("packageScan.full", { max: MAX_SCAN_UNITS }));
+      return false;
+    }
     const token = generation.current;
     resolving.current = true;
     try {
@@ -756,7 +777,7 @@ export function PackageAssignment({
             <BarcodeCameraBox
               key={scanner}
               mode={scanner}
-              onCode={(raw) => void resolve(raw, scanner, true)}
+              onCode={(raw) => resolve(raw, scanner, true)}
               onTypeCode={() => {
                 if (op.busy || receiptId) return;
                 manualCodeTarget.current =
@@ -957,4 +978,16 @@ function AssignmentChecklist({
       </ul>
     </div>
   );
+}
+
+/** What a physical placement confirmation covers. */
+function physicalReviewKey(
+  units: readonly { id: string; version: unknown; fill: string }[],
+  location: { zoneId?: unknown; version?: unknown } | undefined,
+) {
+  return JSON.stringify([
+    units.map((unit) => [unit.id, unit.version, unit.fill.trim()]),
+    location?.zoneId ?? null,
+    location?.version ?? null,
+  ]);
 }
