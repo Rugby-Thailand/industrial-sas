@@ -534,3 +534,51 @@ export const backfillCounts = internalMutation({
     };
   },
 });
+
+/**
+ * Operator-run, resumable removal of the deprecated notice-wide reminder
+ * fields that a b426686f deploy wrote on counters. At most 100 counters per
+ * call; a rerun is a no-op. Reminder batches from that deploy are history
+ * and are kept as they are.
+ */
+export const cleanupLegacyFields = internalMutation({
+  args: {
+    cursor: v.optional(v.union(v.string(), v.null())),
+    dryRun: v.optional(v.boolean()),
+  },
+  returns: v.object({
+    scanned: v.number(),
+    legacy: v.number(),
+    written: v.number(),
+    isDone: v.boolean(),
+    continueCursor: v.string(),
+  }),
+  handler: async (ctx, args) => {
+    const page = await ctx.db
+      .query("hrAnnouncementAcknowledgmentCounts")
+      .paginate({ cursor: args.cursor ?? null, numItems: 100 });
+    let legacy = 0,
+      written = 0;
+    for (const row of page.page) {
+      if (
+        row.lastReminderDate === undefined &&
+        row.lastReminderAt === undefined
+      )
+        continue;
+      legacy += 1;
+      if (args.dryRun === true) continue;
+      await ctx.db.patch(row._id, {
+        lastReminderDate: undefined,
+        lastReminderAt: undefined,
+      });
+      written += 1;
+    }
+    return {
+      scanned: page.page.length,
+      legacy,
+      written,
+      isDone: page.isDone,
+      continueCursor: page.continueCursor,
+    };
+  },
+});

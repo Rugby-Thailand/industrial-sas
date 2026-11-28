@@ -98,6 +98,14 @@ export const hrAnnouncementTables = {
       contentVersion: v.number(),
       recipientCount: v.number(),
       acknowledgedCount: v.number(),
+      /**
+       * Deprecated, never written: a deploy of b426686f stored a notice-wide
+       * reminder date here. Kept optional so those rows still validate;
+       * `hr/announcementFollowUp:cleanupLegacyFields` removes them.
+       */
+      lastReminderDate: v.optional(v.string()),
+      /** Deprecated, never written; see `lastReminderDate`. */
+      lastReminderAt: v.optional(v.number()),
     }),
   ).index("by_orgId_announcementId", byOrg("announcementId")),
   /**
@@ -111,9 +119,17 @@ export const hrAnnouncementTables = {
       contentVersion: v.number(),
       localDate: v.string(),
       requestedByUserId: v.id("users"),
-      requestId: v.string(),
-      /** The requester's site scope when it ran ("ALL", sites, or "PARTIAL"). */
-      scopeKey: v.string(),
+      /**
+       * Always written now. Optional only because batches stored by a
+       * b426686f deploy have none; those replay through the idempotency
+       * ledger alone and never match by request ID.
+       */
+      requestId: v.optional(v.string()),
+      /**
+       * The requester's site scope when it ran ("ALL", sites, or "PARTIAL").
+       * Optional for b426686f batches, which never disable Remind again.
+       */
+      scopeKey: v.optional(v.string()),
       createdAt: v.number(),
       pending: v.number(),
       sent: v.number(),
