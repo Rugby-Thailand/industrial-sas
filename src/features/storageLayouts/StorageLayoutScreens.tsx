@@ -12,7 +12,6 @@ import { updateBrowserQuery } from "@/lib/browser/history";
 import {
   localEntityId,
   metres,
-  Metric,
   millimetres,
   squareMetres,
 } from "./storageLayoutShared";
@@ -75,7 +74,7 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   createContext,
   useContext,
@@ -95,7 +94,6 @@ import { FloorMap } from "@/components/storageLayouts/FloorMap";
 import { StoragePlacementLayer } from "@/components/storageLayouts/StorageZoneVisualizer";
 import { QueryGate } from "@/components/system/QueryGate";
 import { TableScroller } from "@/components/ui/TableScroller";
-import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Table,
   TableBody,
@@ -407,9 +405,22 @@ function useBuildingRowState(
   return single;
 }
 
+const catalogueColumns = [
+  "code",
+  "name",
+  "locationStatus",
+  "floors",
+  "dimensions",
+  "catalogueOccupancy",
+  "catalogueUpdated",
+] as const;
+
 /**
- * Desktop (lg and up) compares buildings in aligned, captioned table columns
- * (UX-159); below lg each building stays a card.
+ * One DOM at every width (UX-159): aligned, captioned table columns at lg
+ * and up, and the same rows restyled as compact cards below lg by CSS. No
+ * breakpoint swaps the tree, so a row's status menu, confirmation, pending
+ * write and their Back entries survive a resize. Explicit table roles keep
+ * the semantics where CSS changes the table's display.
  */
 function BuildingCatalogueRows({
   buildings,
@@ -419,37 +430,24 @@ function BuildingCatalogueRows({
   readonly batch: OccupancyBatch;
 }) {
   const t = useTranslations("StorageLayouts");
-  const mobile = useIsMobile();
-  if (mobile)
-    return (
-      <div className="divide-y divide-border border-y border-border">
-        {buildings.map((building) => (
-          <BuildingCatalogueRow
-            key={building.buildingId}
-            building={building}
-            batch={batch}
-          />
-        ))}
-      </div>
-    );
   return (
-    <TableScroller label={t("title")}>
-      <Table scroll={false} className="min-w-[56rem] border-collapse">
+    <div className="min-w-0 rounded-lg border border-border bg-surface max-lg:rounded-none max-lg:border-x-0 max-lg:bg-transparent lg:overflow-x-auto">
+      <Table
+        scroll={false}
+        role="table"
+        aria-label={t("title")}
+        className="border-collapse max-lg:block lg:min-w-[60rem]"
+      >
         <TableCaption className="sr-only">{t("title")}</TableCaption>
-        <TableHeader>
-          <TableRow className="border-b border-border-strong text-left">
-            {(
-              [
-                "code",
-                "name",
-                "locationStatus",
-                "floors",
-                "dimensions",
-                "catalogueOccupancy",
-              ] as const
-            ).map((key) => (
+        <TableHeader role="rowgroup" className="max-lg:sr-only">
+          <TableRow
+            role="row"
+            className="border-b border-border-strong text-left"
+          >
+            {catalogueColumns.map((key) => (
               <TableHead
                 key={key}
+                role="columnheader"
                 scope="col"
                 className="px-3 py-2 text-left font-semibold whitespace-nowrap"
               >
@@ -458,7 +456,7 @@ function BuildingCatalogueRows({
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody role="rowgroup" className="max-lg:block">
           {buildings.map((building) => (
             <BuildingCatalogueTableRow
               key={building.buildingId}
@@ -468,7 +466,7 @@ function BuildingCatalogueRows({
           ))}
         </TableBody>
       </Table>
-    </TableScroller>
+    </div>
   );
 }
 
@@ -479,13 +477,29 @@ function BuildingCatalogueTableRow({
   readonly building: StorageBuildingRow;
   readonly batch: OccupancyBatch;
 }) {
+  const t = useTranslations("StorageLayouts");
+  const format = useFormatter();
   const outcome = useBuildingRowState(building, batch);
+  // Below lg each cell names its column inline; the header row is hidden.
+  const inlineLabel = (key: (typeof catalogueColumns)[number]) => (
+    <span className="mr-1 text-muted lg:sr-only">{t(key)}:</span>
+  );
   return (
-    <TableRow className="border-b border-border last:border-0">
-      <TableCell className="px-3 py-2 align-middle font-mono text-xs whitespace-nowrap text-muted">
+    <TableRow
+      role="row"
+      className="border-b border-border last:border-0 max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-1 max-lg:px-1 max-lg:py-3"
+    >
+      <TableCell
+        role="cell"
+        className="px-3 py-2 align-middle font-mono text-xs whitespace-nowrap text-muted max-lg:col-start-1 max-lg:row-start-1 max-lg:block max-lg:h-auto max-lg:p-0"
+      >
         {building.code}
       </TableCell>
-      <TableHead scope="row" className="px-3 py-2 text-left align-middle">
+      <TableHead
+        role="rowheader"
+        scope="row"
+        className="px-3 py-2 text-left align-middle max-lg:col-start-1 max-lg:row-start-2 max-lg:block max-lg:h-auto max-lg:p-0 max-lg:whitespace-normal"
+      >
         <Link
           href={storageBuildingPath(building.buildingId)}
           className="inline-flex min-h-11 items-center rounded-md font-semibold break-words hover:text-link focus-visible:outline-2 focus-visible:outline-link"
@@ -493,7 +507,10 @@ function BuildingCatalogueTableRow({
           {building.name}
         </Link>
       </TableHead>
-      <TableCell className="px-3 py-2 align-middle">
+      <TableCell
+        role="cell"
+        className="px-3 py-2 align-middle max-lg:col-start-2 max-lg:row-span-2 max-lg:row-start-1 max-lg:block max-lg:h-auto max-lg:p-0"
+      >
         <BuildingStatusToggle
           warehouseId={building.warehouseId}
           buildingId={building.buildingId}
@@ -505,72 +522,40 @@ function BuildingCatalogueTableRow({
           }}
         />
       </TableCell>
-      <TableCell className="px-3 py-2 align-middle tabular-nums">
+      <TableCell
+        role="cell"
+        className="px-3 py-2 align-middle text-sm tabular-nums max-lg:col-span-2 max-lg:block max-lg:h-auto max-lg:p-0"
+      >
+        {inlineLabel("floors")}
         {building.floorCount}
       </TableCell>
-      <TableCell className="px-3 py-2 align-middle whitespace-nowrap tabular-nums">
+      <TableCell
+        role="cell"
+        className="px-3 py-2 align-middle text-sm whitespace-nowrap tabular-nums max-lg:col-span-2 max-lg:block max-lg:h-auto max-lg:p-0"
+      >
+        {inlineLabel("dimensions")}
         {`${metres(building.widthMm)} × ${metres(building.depthMm)} m`}
       </TableCell>
-      <TableCell className="min-w-56 px-3 py-2 align-middle">
+      <TableCell
+        role="cell"
+        className="min-w-56 px-3 py-2 align-middle max-lg:col-span-2 max-lg:block max-lg:h-auto max-lg:min-w-0 max-lg:p-0 max-lg:pt-1"
+      >
         <BuildingCatalogueOccupancy outcome={outcome} />
       </TableCell>
+      <TableCell
+        role="cell"
+        className="px-3 py-2 align-middle text-sm whitespace-nowrap text-muted max-lg:col-span-2 max-lg:block max-lg:h-auto max-lg:p-0"
+      >
+        {inlineLabel("catalogueUpdated")}
+        {building.updatedAt === undefined ? (
+          "—"
+        ) : (
+          <time dateTime={new Date(building.updatedAt).toISOString()}>
+            {format.dateTime(building.updatedAt, { dateStyle: "medium" })}
+          </time>
+        )}
+      </TableCell>
     </TableRow>
-  );
-}
-
-function BuildingCatalogueRow({
-  building,
-  batch,
-}: {
-  readonly building: StorageBuildingRow;
-  readonly batch: OccupancyBatch;
-}) {
-  const t = useTranslations("StorageLayouts");
-  const warehouseId = building.warehouseId;
-  const outcome = useBuildingRowState(building, batch);
-  const headingId = useId();
-  return (
-    <article
-      aria-labelledby={headingId}
-      className="grid min-w-0 gap-3 py-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,1fr)] lg:items-center"
-    >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link
-            href={storageBuildingPath(building.buildingId)}
-            className="flex min-h-11 flex-col justify-center rounded-md hover:text-link focus-visible:outline-2 focus-visible:outline-link"
-          >
-            <span className="font-mono text-xs break-all text-muted">
-              {building.code}
-            </span>
-            <h2
-              id={headingId}
-              className="text-base leading-6 font-semibold break-words"
-            >
-              {building.name}
-            </h2>
-          </Link>
-        </div>
-        <BuildingStatusToggle
-          warehouseId={warehouseId}
-          buildingId={building.buildingId}
-          code={building.code}
-          status={building.status}
-          sharedControl={{
-            loaded: outcome !== undefined,
-            value: outcome?.ok ? outcome.value : null,
-          }}
-        />
-      </div>
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <Metric label={t("floors")} value={String(building.floorCount)} />
-        <Metric
-          label={t("dimensions")}
-          value={`${metres(building.widthMm)} × ${metres(building.depthMm)} m`}
-        />
-      </dl>
-      <BuildingCatalogueOccupancy outcome={outcome} />
-    </article>
   );
 }
 

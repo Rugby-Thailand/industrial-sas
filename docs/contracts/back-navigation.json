@@ -9607,7 +9607,7 @@
     {
       "id": "src/features/storageLayouts/BuildingStatusToggle.tsx#StatusConfirmation:$overlay:ConfirmDialog:confirming",
       "policy": "overlay",
-      "expectation": "The shared lifecycle confirmation captures the reviewed command and version, refuses stale reviews without reversing direction, protects the in-flight write, and consumes cancellation or completion before the next Back restores the real origin locale/query/hash.",
+      "expectation": "The shared lifecycle confirmation captures the reviewed command and version, refuses stale reviews without reversing direction, protects the in-flight write, and consumes cancellation or completion before the next Back restores the real origin locale/query/hash. It survives catalogue breakpoint changes (one row tree at every width), and losing activation retires its entries so Forward cannot reopen it after a regrant.",
       "integration": "confirmation",
       "tests": [
         "src/features/storageLayouts/BuildingStatusToggle.test.tsx",
@@ -9643,13 +9643,21 @@
         {
           "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
           "name": "keyboard Confirm keeps focus inside the confirmation while pending; native Back waits for the result"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "a pending activation confirmation survives resizing across the 1024px edge"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-catalogue-status.spec.ts",
+          "name": "a clean activation confirmation survives resizing across the 1024px edge"
         }
       ]
     },
     {
       "id": "src/features/storageLayouts/BuildingStatusToggle.tsx#BuildingStatusToggle:menuOpen",
       "policy": "overlay",
-      "expectation": "The building actions overflow menu is a Back-owned foreground (useBackDisclosure): native Back dismisses it before page departure and Forward reopens it. Activate and Review consume the menu entry before their successor runs, so the confirmation or Review route never sits over a stale menu entry; Cancel, native Back and accepted or rejected settlement return focus to the stable trigger, falling back to the row or page heading when the trigger is gone. The next Back restores the real origin locale/query/hash. Losing activation or the building being archived retires the open menu through its own entry and moves focus to the heading; a regrant does not reopen it.",
+      "expectation": "The building actions overflow menu is a Back-owned foreground (useBackDisclosure): native Back dismisses it before page departure and Forward reopens it. Activate and Review consume the menu entry before their successor runs, so the confirmation or Review route never sits over a stale menu entry; Cancel, native Back and accepted or rejected settlement return focus to the stable trigger, falling back to the row or page heading when the trigger is gone. The next Back restores the real origin locale/query/hash. Losing activation or the building being archived retires the open menu through its own entry and moves focus to the heading; a regrant does not reopen it. Its retired entry stays closed on Forward after a regrant (revocation epoch).",
       "integration": "useBackDisclosure",
       "tests": [
         "src/features/storageLayouts/BuildingStatusToggle.navigation.test.tsx",

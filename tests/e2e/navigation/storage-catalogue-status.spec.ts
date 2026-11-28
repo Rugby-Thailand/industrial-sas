@@ -2,11 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 const activation = "**/fixture-save?write=activate-building";
 
-/** The building is a table row at lg and up and a card article below (UX-159). */
+/** The building row: one table row at every width, restyled below lg (UX-159). */
 const buildingRow = (page: Page) =>
-  page
-    .getByRole("row", { name: /Storage editor fixture/ })
-    .or(page.getByRole("article", { name: "Storage editor fixture" }));
+  page.getByRole("row", { name: /Storage editor fixture/ });
 
 /** Holds the activation request until the test releases it. */
 async function holdActivation(page: Page, outcome: "abort" | "fulfil") {
@@ -285,4 +283,72 @@ test("keyboard Confirm keeps focus inside the confirmation while pending; native
   } finally {
     release();
   }
+});
+
+/** Opens the confirmation at 1280px (optionally sends the write), then resizes to 900px. */
+async function resizeConfirmation(
+  page: Page,
+  isMobile: boolean,
+  pending: boolean,
+) {
+  test.skip(isMobile, "Resizes a desktop viewport.");
+  const { requests, release } = await holdActivation(page, "fulfil");
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(ORIGIN);
+    await page.goto("/en/storage-catalogue");
+    const actions = buildingRow(page).getByRole("button", {
+      name: "Building actions: FIXTURE",
+    });
+    await expect(actions).toBeEnabled();
+    await expect(page.getByText("Checking status…")).toHaveCount(0);
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Activate building" }).click();
+    const confirmation = page.getByRole("dialog", {
+      name: "Activate FIXTURE?",
+    });
+    await expect(confirmation).toBeVisible();
+    if (pending) {
+      await confirmation
+        .getByRole("button", { name: "Activate building" })
+        .click();
+      await expect.poll(() => requests.length).toBe(1);
+    }
+    const entry = page.url();
+    expect(entry).toMatch(/overlay/);
+    await page.setViewportSize({ width: 900, height: 800 });
+    // The same confirmation and history entry survive the breakpoint.
+    await expect(confirmation).toBeVisible();
+    expect(page.url()).toBe(entry);
+    if (pending) {
+      await expect(
+        confirmation.getByRole("button", { name: "Saving status…" }),
+      ).toBeVisible();
+      release();
+    } else {
+      await confirmation.getByRole("button", { name: "Cancel" }).click();
+    }
+    await expect(confirmation).toHaveCount(0);
+    await expect(actions).toBeFocused();
+    await expect.poll(() => here(page)).toBe("/en/storage-catalogue");
+    await page.goBack();
+    await expect.poll(() => here(page)).toBe(ORIGIN);
+    expect(requests).toHaveLength(pending ? 1 : 0);
+  } finally {
+    release();
+  }
+}
+
+test("a pending activation confirmation survives resizing across the 1024px edge", async ({
+  page,
+  isMobile,
+}) => {
+  await resizeConfirmation(page, isMobile, true);
+});
+
+test("a clean activation confirmation survives resizing across the 1024px edge", async ({
+  page,
+  isMobile,
+}) => {
+  await resizeConfirmation(page, isMobile, false);
 });

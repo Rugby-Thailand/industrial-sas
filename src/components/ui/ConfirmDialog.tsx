@@ -46,6 +46,7 @@ export function ConfirmDialog({
   onCloseAutoFocus,
   completionRef,
   keepFocusWhilePending = false,
+  backRevocationEpoch,
 }: {
   readonly open: boolean;
   /** Called with `false` for a dismissal; never while pending. */
@@ -76,6 +77,8 @@ export function ConfirmDialog({
    * so keyboard focus remains inside the dialog instead of falling to body.
    */
   readonly keepFocusWhilePending?: boolean;
+  /** Raising it retires this confirmation's history entries (Back and Forward). */
+  readonly backRevocationEpoch?: number;
 }) {
   const dismiss = (next: boolean) => {
     if (!next && pending) return;
@@ -87,6 +90,7 @@ export function ConfirmDialog({
       onOpenChange={dismiss}
       backPending={pending}
       {...(completionRef === undefined ? {} : { completionRef })}
+      {...(backRevocationEpoch === undefined ? {} : { backRevocationEpoch })}
     >
       <DialogContent
         size={size}
