@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import { DraftForegroundContext } from "@/components/providers/draftGuard";
+import {
+  revealFocused,
+  useVisualViewportBox,
+} from "@/components/ui/visualViewport";
 
 export type DialogCompletionHandle = {
   /**
@@ -137,6 +141,7 @@ function DialogContent({
   showCloseButton = true,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onFocus,
   size = "md",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -146,12 +151,18 @@ function DialogContent({
 }) {
   const opener = React.useRef<HTMLElement | null>(null);
   const camera = size === "camera";
+  useVisualViewportBox();
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-camera-dialog={camera || undefined}
+        onFocus={(event) => {
+          onFocus?.(event);
+          // Radix loops Tab with preventScroll; keep the focused control visible.
+          revealFocused(event.target);
+        }}
         onOpenAutoFocus={(event) => {
           opener.current =
             document.activeElement instanceof HTMLElement
@@ -173,7 +184,7 @@ function DialogContent({
         className={cn(
           camera
             ? "dark fixed inset-0 z-50 flex h-dvh flex-col gap-3 overflow-y-auto overscroll-contain bg-[#0d1117] pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-popover-foreground [&>[data-slot=dialog-header]]:shrink-0"
-            : "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            : "fixed top-[calc(var(--visual-top,0px)+var(--visual-height,100%)/2)] left-1/2 z-50 grid max-h-[calc(var(--visual-height,100dvh)-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl duration-150 sm:p-6 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           {
             "max-w-lg": size === "sm",
             "max-w-2xl": size === "md",

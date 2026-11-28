@@ -10,7 +10,20 @@ const POSITIONS = {
     "fixed inset-x-0 bottom-0 z-30 m-0 bg-surface shadow-lg md:static md:bottom-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none",
 } as const;
 
-/** Fixed modes report their actual height to the nearest PageContainer action inset. */
+/** The element whose scrolling moves content underneath a pinned bar. */
+function coveredScroller(bar: HTMLElement) {
+  for (let node = bar.parentElement; node; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return document.documentElement;
+}
+
+/**
+ * Fixed modes report their actual height to the nearest PageContainer action
+ * inset. Whenever the bar is pinned (fixed or sticky) its height also becomes
+ * the covered scroller's `scroll-padding-bottom`, so keyboard focus and
+ * scroll-into-view stop above the bar instead of underneath it.
+ */
 export function StickyActionBar({
   className,
   placement = "sticky",
@@ -20,14 +33,21 @@ export function StickyActionBar({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (placement === "sticky") return;
     const bar = ref.current;
-    const scope = bar?.closest<HTMLElement>("[data-action-scope]");
-    if (!bar || !scope) return;
+    if (!bar) return;
+    const scope =
+      placement === "sticky"
+        ? null
+        : bar.closest<HTMLElement>("[data-action-scope]");
+    const scroller = coveredScroller(bar);
     const measure = () => {
       const height = bar.getBoundingClientRect().height;
       if (height > 0)
-        scope.style.setProperty("--sticky-action-height", `${height}px`);
+        scope?.style.setProperty("--sticky-action-height", `${height}px`);
+      const pinned = /^(fixed|sticky)$/.test(getComputedStyle(bar).position);
+      if (pinned && height > 0)
+        scroller.style.scrollPaddingBottom = `${height + 8}px`;
+      else scroller.style.removeProperty("scroll-padding-bottom");
     };
     measure();
     const observer =
@@ -39,7 +59,8 @@ export function StickyActionBar({
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", measure);
-      scope.style.removeProperty("--sticky-action-height");
+      scope?.style.removeProperty("--sticky-action-height");
+      scroller.style.removeProperty("scroll-padding-bottom");
     };
   }, [placement]);
   return (

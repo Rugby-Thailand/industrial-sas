@@ -378,9 +378,39 @@ describe("finished good creation", () => {
       });
       submitProduct();
       expect(await screen.findByRole("alert")).toBeVisible();
+      const input = screen.getByRole("textbox", { name: field });
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(screen.queryByTestId("error-summary")).not.toBeInTheDocument();
       expect(mocks.save).not.toHaveBeenCalled();
     },
   );
+
+  it("summarizes two empty required fields at their inputs and keeps entered values", () => {
+    renderProduct();
+    const sku = screen.getByRole("textbox", { name: "SKU" });
+    const name = screen.getByRole("textbox", { name: "Product name" });
+    const unit = screen.getByRole("textbox", { name: "Counting unit" });
+    fireEvent.change(name, { target: { value: "Packaging cartons" } });
+    fireEvent.change(unit, { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Packing" }));
+    const summary = screen.getByTestId("error-summary");
+    expect(summary).toHaveFocus();
+    expect(summary).toHaveAccessibleName("Check 2 fields before continuing");
+    expect(within(summary).getAllByRole("button")).toHaveLength(2);
+    expect(sku).toHaveAccessibleDescription("Enter a SKU.");
+    expect(unit).toHaveAccessibleDescription("Enter a counting unit.");
+    expect(sku).toHaveAttribute("aria-invalid", "true");
+    expect(name).not.toHaveAttribute("aria-invalid");
+    expect(name).toHaveValue("Packaging cartons");
+    expect(mocks.save).not.toHaveBeenCalled();
+    fireEvent.click(within(summary).getByRole("button", { name: /^SKU:/ }));
+    expect(sku).toHaveFocus();
+    fireEvent.change(sku, { target: { value: "FG-001" } });
+    expect(sku).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByTestId("error-summary")).not.toBeInTheDocument();
+    expect(unit).toHaveAccessibleDescription("Enter a counting unit.");
+  });
 
   it("retains entered values and allows retry after mutation rejection", async () => {
     mocks.save.mockRejectedValueOnce(new Error("Connection lost"));
@@ -411,6 +441,10 @@ describe("finished good creation", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /SKU.*already exists/i,
     );
+    const sku = screen.getByRole("textbox", { name: "SKU" });
+    expect(sku).toHaveAccessibleDescription(/SKU.*already exists/i);
+    await waitFor(() => expect(sku).toHaveFocus());
+    expect(sku).toHaveValue("FG-001");
     expect(mocks.pallet).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.replace).not.toHaveBeenCalled();

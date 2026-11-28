@@ -51,3 +51,30 @@ it("reserves the measured action height and updates it as content grows", () => 
   view.unmount();
   expect(disconnect).toHaveBeenCalled();
 });
+
+it("keeps focused content above a pinned bar with the scroller's scroll padding", () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    () => DOMRect.fromRect({ width: 320, height: 72 }),
+  );
+  const view = render(
+    <div data-testid="scroller" style={{ overflowY: "auto" }}>
+      <input aria-label="Last field" />
+      <StickyActionBar style={{ position: "sticky" }}>
+        <button>Save</button>
+      </StickyActionBar>
+    </div>,
+  );
+  const scroller = screen.getByTestId("scroller");
+  expect(scroller.style.scrollPaddingBottom).toBe("80px");
+  view.unmount();
+  expect(scroller.style.scrollPaddingBottom).toBe("");
+});
+
+it("reserves no scroll padding while the responsive bar is static", () => {
+  render(
+    <StickyActionBar placement="responsive" style={{ position: "static" }}>
+      <button>Save</button>
+    </StickyActionBar>,
+  );
+  expect(document.documentElement.style.scrollPaddingBottom).toBe("");
+});

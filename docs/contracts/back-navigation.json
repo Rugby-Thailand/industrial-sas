@@ -9039,6 +9039,26 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:missing",
+      "policy": "presentation",
+      "expectation": "Required-field validation marks each empty input inline and, for two or more, shows an in-form ErrorSummary that only moves focus to its inputs. It keeps entered values, never writes or navigates, and has no foreground entry; editing a field clears its own error.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/ErrorSummary#ErrorSummary"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/ProductScreens.test.tsx",
+          "name": "summarizes two empty required fields at their inputs and keeps entered values"
+        }
+      ]
+    },
+    {
       "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:storageWarning",
       "policy": "presentation",
       "expectation": "An unavailable draft store keeps the memory draft guarded. It can affect the inline ProductConflict review, retained draft copy and duplicate-product link, with no independent foreground entry.",
