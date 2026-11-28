@@ -1439,14 +1439,20 @@ describe("measurement replay window and actor binding", () => {
       IDEMPOTENCY_RETENTION_MS,
     );
   });
-  it.each(["override", "default"] as const)(
-    "never runs an expired %s refusal as a fresh write after a same-millisecond release and a 31-day clock advance",
-    async (kind) => {
+  it.each([
+    ["override", 0, 31],
+    ["default", 0, 31],
+    ["override", 1, 30],
+    ["default", 1, 30],
+  ] as const)(
+    "never runs an expired %s refusal with %s day of clock skew when replayed on day %s",
+    async (kind, clockSkew, daysElapsed) => {
       const { world, request, original } = await partialWorld();
       const unit = original[1]!;
       const { zoneId } = await storageFixture(world);
-      const reviewedAt = unit.updatedAt;
-      const clock = vi.spyOn(Date, "now").mockReturnValue(reviewedAt);
+      const firstAttemptAt = unit.updatedAt;
+      const reviewedAt = firstAttemptAt + clockSkew * DAY;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(firstAttemptAt);
       try {
         const scoped = { warehouseId: request.warehouseId, palletId: unit._id };
         expect(
@@ -1505,12 +1511,12 @@ describe("measurement replay window and actor binding", () => {
           }),
         ).toMatchObject({ value: { written: true } });
         // Inside the window the recorded refusal replays exactly.
-        clock.mockReturnValue(reviewedAt + 28 * DAY);
+        clock.mockReturnValue(firstAttemptAt + 28 * DAY);
         expect(await call(world, fn, args)).toMatchObject({
           value: { written: false, error: { code: refused.value.error.code } },
         });
         // After the receipt expired, the server fence refuses instead of writing.
-        clock.mockReturnValue(reviewedAt + 31 * DAY);
+        clock.mockReturnValue(firstAttemptAt + daysElapsed * DAY);
         const before = await pallets(world);
         expect(await call(world, fn, args)).toMatchObject({
           value: {

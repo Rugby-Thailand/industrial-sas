@@ -14,6 +14,7 @@ export function reviewExpired(reviewedAt: number, now: number) {
   return (
     !Number.isSafeInteger(reviewedAt) ||
     reviewedAt > now + MEASUREMENT_REVIEW_SKEW_MS ||
-    now - reviewedAt > MEASUREMENT_REVIEW_WINDOW_MS
+    // At the boundary, the receipt for a maximally future-skewed review may expire.
+    now - reviewedAt >= MEASUREMENT_REVIEW_WINDOW_MS
   );
 }
