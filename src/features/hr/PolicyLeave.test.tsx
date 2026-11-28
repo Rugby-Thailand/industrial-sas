@@ -275,8 +275,20 @@ const queuePage = (page: readonly unknown[]) => ({
   continueCursor: "",
   scanned: page.length,
 });
+/** Answers the queue page, and the loaded review context each card waits for. */
+const reviewQueue = (rows: readonly unknown[]) =>
+  state.query.mockImplementation((name: string) =>
+    name === "hr/leave:reviewContext"
+      ? envelope({
+          ok: true,
+          today: "2026-10-12",
+          balance: null,
+          overlap: { approved: 0, pending: 0, complete: true },
+        })
+      : envelope(queuePage(rows)),
+  );
 it("requires a reason for a returned annual request and cannot return statutory sick leave", () => {
-  state.query.mockReturnValue(envelope(queuePage([request()])));
+  reviewQueue([request()]);
   const view = renderWithIntl(<HrLeaveReviewScreen />, {
     locale: "en",
     preserveProviders: true,
@@ -290,7 +302,7 @@ it("requires a reason for a returned annual request and cannot return statutory 
   expect(
     screen.getByRole("button", { name: "Return with reason" }),
   ).toBeEnabled();
-  state.query.mockReturnValue(envelope(queuePage([request("SICK")])));
+  reviewQueue([request("SICK")]);
   view.rerender(<HrLeaveReviewScreen />);
   expect(
     screen.getByRole("button", { name: "Return with reason" }),

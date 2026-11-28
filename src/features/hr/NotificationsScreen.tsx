@@ -4,6 +4,8 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { FilterRadios } from "@/components/system/FilterRadios";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
@@ -12,7 +14,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { HR_CODES } from "@/lib/navigation";
+import { HR_CODES, ROUTES, hrReviewPath } from "@/lib/navigation";
 import { AnnouncementPager, AnnouncementTime } from "./AnnouncementsScreen";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { useHrWrite } from "./useHrWrite";
@@ -27,8 +29,27 @@ interface NotificationRow {
   readonly event: string;
   readonly announcementId?: string;
   readonly resourceId?: string;
+  readonly subjectEmployeeId?: string;
+  readonly businessDate?: string;
+  readonly resolvedAt?: number;
 }
+const REVIEW_EVENTS: ReadonlySet<string> = new Set([
+  "LEAVE_SUBMITTED",
+  "CORRECTION_SUBMITTED",
+]);
 export function notificationHref(row: NotificationRow): string | undefined {
+  if (row.event === "LEAVE_SUBMITTED" && row.resourceId)
+    return `${ROUTES.hrLeaveReview}/${encodeURIComponent(row.resourceId)}`;
+  if (
+    row.event === "CORRECTION_SUBMITTED" &&
+    row.subjectEmployeeId &&
+    row.businessDate
+  )
+    return hrReviewPath({
+      employeeId: row.subjectEmployeeId,
+      date: row.businessDate,
+      focus: "decision",
+    });
   if (row.event === "ANNOUNCEMENT_PUBLISHED" && row.announcementId)
     return `/hr/announcements/${encodeURIComponent(row.announcementId)}`;
   if (row.event === "LEAVE_DECIDED" && row.resourceId)
@@ -63,26 +84,50 @@ export function HrNotificationsScreen() {
 }
 function NotificationsContent() {
   const t = useTranslations("Hr.notifications");
-  // The view lives in the URL, so Back, reload and returning from a
-  // linked record restore it together with its page.
+  const access = useHrAccess();
+  const canReview =
+    access.status === "READY" && access.permissions.includes(HR_CODES.review);
+  // Back, reload and returning from a record restore the view and its page.
   const [criteria, setCriteria, entry] = useHrListCriteria(
-    { unread: "" },
+    { unread: "", view: "" },
     "notifications",
   );
   const unreadOnly = criteria.unread === "1";
-  const [cursors, , nav] = useHrCursorStack("notifications", {
-    unreadOnly,
-    entry,
-  });
+  const reviewing = canReview && criteria.view === "review";
+  const [cursors, , nav] = useHrCursorStack(
+    reviewing ? "review-notices" : "notifications",
+    {
+      unreadOnly,
+      entry,
+    },
+  );
   const cursor = cursors.at(-1);
-  const outcome = useQuery(hrRefs.notifications, {
-    limit: 20,
-    unreadOnly,
-    ...(cursor ? { cursor } : {}),
-  });
+  const outcome = useQuery(
+    reviewing ? hrRefs.reviewNotices : hrRefs.notifications,
+    {
+      limit: 20,
+      unreadOnly,
+      ...(cursor ? { cursor } : {}),
+    },
+  );
   const viewRef = useRef<HTMLButtonElement>(null);
   return (
     <div className="space-y-section">
+      {canReview ? (
+        <FilterRadios
+          id="hr-notifications-view"
+          label={t("view")}
+          value={reviewing ? "review" : "mine"}
+          options={[
+            { value: "mine", label: t("viewMine") },
+            { value: "review", label: t("viewReview") },
+          ]}
+          onChange={(value) =>
+            setCriteria({ view: value === "review" ? "review" : "" })
+          }
+          wrap
+        />
+      ) : null}
       <div
         role="group"
         aria-label={t("filters")}
@@ -110,6 +155,8 @@ function NotificationsContent() {
         {({ value }) =>
           value.ok ? (
             <NotificationsPage
+              key={reviewing ? "review" : "mine"}
+              review={reviewing}
               result={value}
               nav={nav}
               fallbackFocus={viewRef}
@@ -126,14 +173,17 @@ function NotificationsPage({
   result,
   nav,
   fallbackFocus,
+  review,
 }: {
   readonly result: {
     readonly items: readonly NotificationRow[];
     readonly nextCursor: string | null;
+    readonly hiddenOnPage?: number;
     readonly unreadCount: number;
     readonly unreadCountComplete: boolean;
   };
   readonly nav: HrCursorNav;
+  readonly review: boolean;
   readonly fallbackFocus: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations("Hr.notifications");
@@ -169,22 +219,28 @@ function NotificationsPage({
         <p className="text-sm text-text" role="status">
           {t(
             result.unreadCountComplete
-              ? "unreadCount"
-              : "unreadCountIncomplete",
+              ? review
+                ? "reviewUnreadCount"
+                : "unreadCount"
+              : review
+                ? "reviewUnreadCountIncomplete"
+                : "unreadCountIncomplete",
             {
               count: result.unreadCount,
             },
           )}
         </p>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={write.locked || result.unreadCount === 0}
-          pending={write.pending}
-          onClick={() => void write.submit((requestId) => all({ requestId }))}
-        >
-          {t("markAll")}
-        </Button>
+        {review ? null : (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={write.locked || result.unreadCount === 0}
+            pending={write.pending}
+            onClick={() => void write.submit((requestId) => all({ requestId }))}
+          >
+            {t("markAll")}
+          </Button>
+        )}
       </div>
       <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
       {write.state.kind === "SAVED" && write.state.value.moreUnread ? (
@@ -204,6 +260,7 @@ function NotificationsPage({
             <li key={row._id}>
               <NotificationItem
                 row={row}
+                review={review}
                 onMark={() => {
                   marked.current = index;
                 }}
@@ -211,8 +268,18 @@ function NotificationsPage({
             </li>
           ))}
         </ul>
+      ) : (result.hiddenOnPage ?? 0) > 0 && result.nextCursor !== null ? (
+        <Notice
+          tone="neutral"
+          title={t("pageHidden")}
+          testId="hr-notifications-page-hidden"
+        />
       ) : (
-        <EmptyState icon={<Bell />} title={t("empty")} body={t("emptyHint")} />
+        <EmptyState
+          icon={<Bell />}
+          title={t(review ? "reviewEmpty" : "empty")}
+          body={t(review ? "reviewEmptyHint" : "emptyHint")}
+        />
       )}
       <AnnouncementPager nav={nav} nextCursor={result.nextCursor} />
     </>
@@ -221,12 +288,15 @@ function NotificationsPage({
 function NotificationItem({
   row,
   onMark,
+  review,
 }: {
   readonly row: NotificationRow;
   readonly onMark: () => void;
+  readonly review: boolean;
 }) {
   const t = useTranslations("Hr.notifications");
   const mark = useMutation(hrRefs.markNotification);
+  const markReview = useMutation(hrRefs.markReviewNotice);
   const write = useHrWrite(`notification-read:${row._id}`);
   usePendingGuard(write.pending);
   const titleId = useId();
@@ -266,34 +336,40 @@ function NotificationItem({
           aria-hidden
           className={`size-2 shrink-0 rounded-full ${row.unread ? "bg-accent" : ""}`}
         />
-        <p className="min-w-0 flex-1 text-sm leading-5">
-          {href ? (
-            <Link
-              id={titleId}
-              href={href}
-              data-notification-title
-              className="rounded-sm font-semibold wrap-anywhere text-link underline-offset-4 focus-ring hover:underline"
-            >
-              {title}
-            </Link>
-          ) : (
-            <span
-              id={titleId}
-              tabIndex={-1}
-              data-notification-title
-              className="font-semibold wrap-anywhere text-text"
-            >
-              {title}
-            </span>
-          )}
+        <div className="min-w-0 flex-1 text-sm leading-5">
+          <h2 className="inline">
+            {href ? (
+              <Link
+                id={titleId}
+                href={href}
+                data-notification-title
+                className="rounded-sm font-semibold wrap-anywhere text-link underline-offset-4 focus-ring hover:underline"
+              >
+                {title}
+              </Link>
+            ) : (
+              <span
+                id={titleId}
+                tabIndex={-1}
+                data-notification-title
+                className="font-semibold wrap-anywhere text-text"
+              >
+                {title}
+              </span>
+            )}
+          </h2>
           {row.unread ? (
             <span className="sr-only">{` · ${t("unread")}`}</span>
           ) : null}
           <span className="text-xs whitespace-nowrap text-muted">
             {" · "}
             <AnnouncementTime at={row.createdAt} />
+            {row.resolvedAt === undefined ? "" : ` · ${t("resolved")}`}
           </span>
-        </p>
+          {REVIEW_EVENTS.has(row.event) ? (
+            <p className="wrap-anywhere text-text">{row.title}</p>
+          ) : null}
+        </div>
         {row.unread ? (
           <Button
             variant="ghost"
@@ -305,7 +381,9 @@ function NotificationItem({
               armed.current = true;
               onMark();
               void write.submit((requestId) =>
-                mark({ requestId, notificationId: row._id }),
+                review
+                  ? markReview({ requestId, noticeId: row._id })
+                  : mark({ requestId, notificationId: row._id }),
               );
             }}
           >

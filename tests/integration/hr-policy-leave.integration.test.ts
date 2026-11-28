@@ -1385,10 +1385,16 @@ describe("paged leave review queue", () => {
     expect(seen.some((item) => item.employeeId === foreignEmployee)).toBe(
       false,
     );
-    // Pending first, then cancellation requests, newest first in each.
+    // Pending first, then cancellation requests, soonest leave first in
+    // each (equal starts keep their stable index order).
     const statuses = seen.map((item) => item.status);
     expect(statuses.indexOf("CANCELLATION_REQUESTED")).toBe(511);
-    expect(seen[0].submittedAt).toBeGreaterThan(seen[510].submittedAt);
+    expect(
+      statuses.slice(511).every((s) => s === "CANCELLATION_REQUESTED"),
+    ).toBe(true);
+    for (const lane of [seen.slice(0, 511), seen.slice(511)])
+      for (let index = 1; index < lane.length; index += 1)
+        expect(lane[index - 1].from <= lane[index].from).toBe(true);
     expect(seen[0]).toMatchObject({
       employeeName: "Employee 1",
       employeeCode: "EMP1",

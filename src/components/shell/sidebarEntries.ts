@@ -1,16 +1,16 @@
 import {
   Boxes,
   Building2,
-  CalendarDays,
   ChartNoAxesCombined,
   ClipboardList,
-  Clock,
   Contact,
   ListTodo,
   Megaphone,
   ReceiptText,
   Send,
   Settings,
+  UserRound,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -33,15 +33,16 @@ const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
   [ROUTES.jobScanRecords]: ClipboardList,
   [ROUTES.storageLayouts]: Building2,
   [ROUTES.customers]: Contact,
-  [ROUTES.hrRequests]: Send,
   [ROUTES.aiUsage]: ChartNoAxesCombined,
 });
 
-/** Inside a submenu the parent names the area, so some children read shorter. */
+/**
+ * Inside a submenu the parent names the area, so some children read
+ * differently: under "My work" nothing needs a "My" prefix, and under
+ * "Manage team" the attendance review says what it reviews.
+ */
 const NESTED_LABEL_KEYS: Readonly<Record<string, string>> = Object.freeze({
-  [ROUTES.hrLeave]: "hrMyLeave",
-  [ROUTES.hrAnnouncements]: "hrAnnouncementsFeed",
-  [ROUTES.hrPayslips]: "hrMyPayslips",
+  [ROUTES.hrReview]: "hrReviewAttendance",
 });
 
 export function navigationLabelKey(
@@ -51,46 +52,75 @@ export function navigationLabelKey(
   return (nested ? NESTED_LABEL_KEYS[item.href] : undefined) ?? item.labelKey;
 }
 
+/**
+ * People splits self-service from team management (UX-132): every /hr
+ * menu destination belongs to exactly one group, and a group appears only
+ * with a permitted member, so an employee sees "My work" alone.
+ */
 const SIDEBAR_SUBMENUS: readonly {
   readonly labelKey: string;
   readonly Icon: LucideIcon;
   readonly hrefs: readonly string[];
 }[] = [
   {
-    labelKey: "hrAttendance",
-    Icon: Clock,
-    hrefs: [ROUTES.hrToday, ROUTES.hrTime, ROUTES.hrProfile],
-  },
-  {
-    labelKey: "hrLeave",
-    Icon: CalendarDays,
-    hrefs: [ROUTES.hrLeave, ROUTES.hrLeaveReview, ROUTES.hrHolidays],
-  },
-  {
-    labelKey: "hrAnnouncements",
-    Icon: Megaphone,
+    labelKey: "hrMyWork",
+    Icon: UserRound,
     hrefs: [
+      ROUTES.hrToday,
+      ROUTES.hrTime,
+      ROUTES.hrRequests,
+      ROUTES.hrLeave,
+      ROUTES.hrPayslips,
       ROUTES.hrAnnouncements,
-      ROUTES.hrAnnouncementsManage,
       ROUTES.hrNotifications,
+      ROUTES.hrHolidays,
+      ROUTES.hrProfile,
     ],
   },
   {
-    labelKey: "hrPayslips",
-    Icon: ReceiptText,
-    hrefs: [ROUTES.hrPayslips, ROUTES.hrPayslipImport],
-  },
-  {
-    labelKey: "hrAdministration",
-    Icon: Settings,
+    labelKey: "hrManage",
+    Icon: UsersRound,
     hrefs: [
-      ROUTES.hrReview,
+      ROUTES.hrApprovals,
       ROUTES.hrEmployees,
       ROUTES.hrPeriods,
+      ROUTES.hrAnnouncementsManage,
+      ROUTES.hrPayslipImport,
       ROUTES.hrSettings,
     ],
   },
 ];
+
+/** Every grouped destination, for checks that each sits in one group. */
+export const SIDEBAR_GROUPED_HREFS: readonly string[] = Object.freeze(
+  SIDEBAR_SUBMENUS.flatMap((group) => group.hrefs),
+);
+
+/**
+ * Destinations the sidebar folds into another row (UX-028): the separate
+ * review queues are reached through Approvals, which is shown (and
+ * highlighted) instead. They stay destinations for links, search, Home and
+ * their own pages.
+ */
+export const SIDEBAR_FOLDED: Readonly<Record<string, string>> = Object.freeze({
+  [ROUTES.hrReview]: ROUTES.hrApprovals,
+  [ROUTES.hrLeaveReview]: ROUTES.hrApprovals,
+});
+
+/**
+ * The row to highlight for an active destination: a folded destination
+ * highlights its row only when that row is permitted (present).
+ */
+export function sidebarActiveHref(
+  href: string | undefined,
+  items: readonly NavigationItem[],
+): string | undefined {
+  if (href === undefined) return undefined;
+  const folded = SIDEBAR_FOLDED[href];
+  return folded !== undefined && items.some((item) => item.href === folded)
+    ? folded
+    : href;
+}
 
 export type SidebarEntry =
   | {
@@ -112,9 +142,15 @@ export type SidebarEntry =
  * members, in the submenu's own order; a group with none never appears.
  */
 export function groupSidebarItems(
-  items: readonly NavigationItem[],
+  all: readonly NavigationItem[],
 ): readonly SidebarEntry[] {
   const emitted = new Set<string>();
+  // A folded destination is shown through its row whenever that row is
+  // permitted; it stays visible on its own only if the row is not.
+  const items = all.filter((item) => {
+    const folded = SIDEBAR_FOLDED[item.href];
+    return folded === undefined || !all.some((other) => other.href === folded);
+  });
   return items.flatMap((item): SidebarEntry[] => {
     const group = SIDEBAR_SUBMENUS.find((entry) =>
       entry.hrefs.includes(item.href),

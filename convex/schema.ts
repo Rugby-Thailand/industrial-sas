@@ -392,7 +392,11 @@ const schema = defineSchema({
     .index(
       "by_orgId_employeeId_status_businessDate",
       byOrg("employeeId", "status", "businessDate"),
-    ),
+    )
+    // Reviewer counts of pending requests across the organization.
+    .index("by_orgId_status_submittedAt", byOrg("status", "submittedAt"))
+    // Today's counts read the exact business-date ranges Approvals opens.
+    .index("by_orgId_status_businessDate", byOrg("status", "businessDate")),
   /** One period identity per site range; versions record each close. */
   hrPeriods: defineTable(
     tenantFields({
@@ -825,7 +829,9 @@ const schema = defineSchema({
     // Idempotent webhook application resolves the organization from the payload
     // first, then the membership within it (`INV-0001-04`).
     .index("by_orgId_clerkMembershipId", byOrg("clerkMembershipId"))
-    .index("by_orgId_status_userId", byOrg("status", "userId")),
+    .index("by_orgId_status_userId", byOrg("status", "userId"))
+    // People: org-wide HR administrators found by scope, not by every grant.
+    .index("by_orgId_status_scopeMode", byOrg("status", "scopeMode")),
   membershipRoles: defineTable(
     tenantFields({
       membershipId: v.id("memberships"),

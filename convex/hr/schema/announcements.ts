@@ -89,12 +89,20 @@ export const hrAnnouncementTables = {
         v.literal("LEAVE_DECIDED"),
         v.literal("CORRECTION_DECIDED"),
         v.literal("PAYSLIP_PUBLISHED"),
+        // Reviewer work: a request waiting for this recipient's decision.
+        v.literal("LEAVE_SUBMITTED"),
+        v.literal("CORRECTION_SUBMITTED"),
       ),
       title: v.string(),
       eventKey: v.string(),
       unread: v.boolean(),
       createdAt: v.number(),
       readAt: v.optional(v.number()),
+      /** Reviewer work: the employee and day the request is about. */
+      subjectEmployeeId: v.optional(v.id("hrEmployees")),
+      businessDate: v.optional(v.string()),
+      /** Reviewer work that someone decided or the employee withdrew. */
+      resolvedAt: v.optional(v.number()),
     }),
   )
     .index("by_orgId_employeeId_createdAt", byOrg("employeeId", "createdAt"))
@@ -110,6 +118,51 @@ export const hrAnnouncementTables = {
     .index(
       "by_orgId_employeeId_unread_event_createdAt",
       byOrg("employeeId", "unread", "event", "createdAt"),
+    )
+    // Every recipient's copy of one request's reviewer notification.
+    .index("by_orgId_resourceId_event", byOrg("resourceId", "event")),
+  /**
+   * Reviewer work notices (UX-032), bound to the reviewer's user, never to an
+   * employee record, so relinking an employee row moves nothing. Every read,
+   * count and mark re-checks the reviewer's current access to the subject.
+   */
+  hrReviewNotices: defineTable(
+    tenantFields({
+      recipientUserId: v.id("users"),
+      event: v.union(
+        v.literal("LEAVE_SUBMITTED"),
+        v.literal("CORRECTION_SUBMITTED"),
+      ),
+      eventKey: v.string(),
+      resourceId: v.string(),
+      subjectEmployeeId: v.id("hrEmployees"),
+      businessDate: v.optional(v.string()),
+      unread: v.boolean(),
+      createdAt: v.number(),
+      readAt: v.optional(v.number()),
+      resolvedAt: v.optional(v.number()),
+    }),
+  )
+    .index(
+      "by_orgId_recipientUserId_createdAt",
+      byOrg("recipientUserId", "createdAt"),
+    )
+    .index(
+      "by_orgId_recipientUserId_unread_createdAt",
+      byOrg("recipientUserId", "unread", "createdAt"),
+    )
+    .index(
+      "by_orgId_recipientUserId_unread_event_createdAt",
+      byOrg("recipientUserId", "unread", "event", "createdAt"),
+    )
+    .index(
+      "by_orgId_recipientUserId_eventKey",
+      byOrg("recipientUserId", "eventKey"),
+    )
+    // Resolution reads only a request's unsettled notices, oldest first.
+    .index(
+      "by_orgId_resourceId_event_resolvedAt",
+      byOrg("resourceId", "event", "resolvedAt"),
     ),
   hrNotificationBatches: defineTable(
     tenantFields({

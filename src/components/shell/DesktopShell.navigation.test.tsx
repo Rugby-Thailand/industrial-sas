@@ -410,7 +410,7 @@ function Destination({
 function todayLink(container: HTMLElement) {
   const queries = within(container);
   if (!queries.queryByRole("link", { name: /Today/ }))
-    fireEvent.click(queries.getByRole("button", { name: "Attendance" }));
+    fireEvent.click(queries.getByRole("button", { name: "My work" }));
   return queries.getByRole("link", { name: /Today/ });
 }
 

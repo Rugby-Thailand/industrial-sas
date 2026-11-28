@@ -5,9 +5,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
 import { useDraftGuard } from "@/components/providers/draftGuard";
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
+import { Label } from "@/components/ui/label";
 import { Panel } from "@/components/ui/Panel";
+import { SelectControl } from "@/components/ui/SelectControl";
+import { useHrQuery } from "@/hooks/useHrQuery";
 import { Link } from "@/i18n/navigation";
 import { formatBusinessDate } from "./format";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -15,7 +19,13 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { hrRefs } from "@/lib/convex/hrApi";
+import type { RefValue } from "@/lib/convex/clientRef";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
+import {
+  compareDates,
+  inclusiveDayCount,
+} from "../../../convex/model/hr/calendar";
+import { LEAVE_TYPES } from "../../../convex/model/hr/policy";
 import {
   HrGate,
   HrInlineError,
@@ -24,12 +34,17 @@ import {
   useHrBack,
   WriteFeedback,
 } from "./HrShared";
+import { useHrListCriteria } from "./HrListCriteria";
 import {
   HrPagedState,
   HrPager,
+  HrSearchField,
   useHrPagedQuery,
   type HrPageRow,
 } from "./HrPagedList";
+import { HrSiteRefusal } from "./HrSiteRecovery";
+import { HrSiteSelect } from "./HrSiteSelect";
+import { HrToolbar } from "./HrUi";
 import { LeaveRequestCard, type LeaveRequest } from "./LeaveScreen";
 import { useHrWrite } from "./useHrWrite";
 
@@ -50,20 +65,84 @@ export function HrLeaveReviewScreen() {
     </>
   );
 }
+const LIST_DEFAULTS = { site: "", type: "", q: "" } as const;
+
 function ReviewContent() {
   const t = useTranslations("Hr.leave");
-  // Every reviewable request is reachable a page at a time; the position
-  // survives opening a request and coming Back.
+  const tr = useTranslations("Hr.review");
+  const access = useHrAccess();
+  const id = useId();
+  // Site, type and search follow the URL, so Back from a record, a reload
+  // or Back/Forward return to the same filtered page.
+  const [criteria, setCriteria, entry] = useHrListCriteria(
+    LIST_DEFAULTS,
+    "leave-review",
+  );
+  // Every reviewable request is reachable a page at a time, soonest leave
+  // first; the position survives opening a request and coming Back.
   const { view, paging } = useHrPagedQuery(
     hrRefs.leaveQueuePage,
-    {},
+    {
+      ...(criteria.site === "" ? {} : { warehouseId: criteria.site }),
+      ...(criteria.type === "" ? {} : { type: criteria.type }),
+      ...(criteria.q === "" ? {} : { search: criteria.q }),
+    },
     "leave-review",
+    entry,
   );
   return (
     <section aria-label={t("reviewTitle")} className="space-y-4">
+      <HrToolbar label={t("reviewFilters")}>
+        {access.sites.length > 1 ? (
+          <div className="grid w-full gap-2 sm:w-56">
+            <Label htmlFor={`${id}-site`}>{tr("site")}</Label>
+            <HrSiteSelect
+              id={`${id}-site`}
+              surface="leave-review-filter"
+              filter
+              value={criteria.site}
+              onChange={(site) => setCriteria({ site })}
+              placeholder={tr("allSites")}
+              emptyLabel={tr("allSites")}
+              allLabel={tr("allSites")}
+            />
+          </div>
+        ) : null}
+        <div className="grid w-full gap-2 sm:w-56">
+          <Label htmlFor={`${id}-type`}>{t("type")}</Label>
+          <SelectControl
+            id={`${id}-type`}
+            value={criteria.type}
+            placeholder={t("allTypes")}
+            emptyLabel={t("allTypes")}
+            options={[
+              { value: "", label: t("allTypes") },
+              ...LEAVE_TYPES.map((type) => ({
+                value: type,
+                label: t(`types.${type}`),
+              })),
+            ]}
+            onValueChange={(type) => setCriteria({ type })}
+          />
+        </div>
+        <HrSearchField
+          id={`${id}-search`}
+          label={tr("search")}
+          placeholder={tr("searchHint")}
+          value={criteria.q}
+          onSettled={(q) => setCriteria({ q }, true)}
+          className="grid w-full gap-2 sm:w-56"
+        />
+      </HrToolbar>
       <HrPagedState
         view={view}
-        refused={(code) => <HrInlineError code={code} />}
+        refused={(code) => (
+          <HrSiteRefusal
+            code={code}
+            site={criteria.site}
+            onClearSite={() => setCriteria({ site: "" })}
+          />
+        )}
       >
         {(_value, items) =>
           items.length === 0 ? (
@@ -92,12 +171,141 @@ function ReviewContent() {
     </section>
   );
 }
+
+/** Days from `today` to `from`: positive ahead, negative already started. */
+export function daysUntil(today: string, from: string): number {
+  return compareDates(from, today) >= 0
+    ? inclusiveDayCount(today, from) - 1
+    : -(inclusiveDayCount(from, today) - 1);
+}
+
+function StartsIn({ from }: { readonly from: string }) {
+  const t = useTranslations("Hr.leave");
+  const today = useHrAccess().today;
+  if (!today) return null;
+  const days = daysUntil(today, from);
+  return (
+    <span className="text-sm text-muted" data-testid="leave-review-starts">
+      {days === 0
+        ? t("startsToday")
+        : days > 0
+          ? t("startsIn", { days })
+          : t("startedAgo", { days: -days })}
+    </span>
+  );
+}
+
+/**
+ * The balance left once this request is decided and who else at the same
+ * site is off on its dates, read live for this one request.
+ */
+type ReviewContextValue = Extract<
+  RefValue<typeof hrRefs.leaveReviewContext>,
+  { ok: true }
+>;
+
+/**
+ * The live review context of one reviewable request: its loaded value,
+ * or the refusal code, or neither while it loads.
+ */
+function useReviewContext(id: string, reviewable: boolean) {
+  const outcome = useHrQuery(
+    hrRefs.leaveReviewContext,
+    reviewable ? { leaveRequestId: id } : "skip",
+  );
+  const context: ReviewContextValue | null =
+    outcome?.ok && outcome.value.ok && outcome.value.overlap !== undefined
+      ? outcome.value
+      : null;
+  const refused =
+    outcome === undefined || context !== null
+      ? null
+      : outcome.ok && !outcome.value.ok
+        ? outcome.value.code
+        : "UNKNOWN";
+  return { context, refused };
+}
+
+function ReviewContext({
+  item,
+  context,
+}: {
+  readonly item: Pick<QueueItem, "_id" | "status" | "days">;
+  readonly context: ReviewContextValue;
+}) {
+  const t = useTranslations("Hr.leave");
+  const balance = context.balance;
+  const otherPending =
+    balance === null ? 0 : Math.max(0, balance.reserved - item.days);
+  const remaining =
+    balance === null
+      ? null
+      : item.status === "CANCELLATION_REQUESTED"
+        ? balance.granted - balance.used - balance.reserved + item.days
+        : balance.granted - balance.used - balance.reserved;
+  const { approved, pending, complete, self } = context.overlap;
+  return (
+    <dl
+      className="grid gap-1 text-sm sm:grid-cols-2"
+      data-testid="leave-review-context"
+    >
+      {balance !== null && remaining !== null ? (
+        <div>
+          <dt className="sr-only">{t("balanceLabel")}</dt>
+          <dd className="text-text">
+            {t(
+              item.status === "CANCELLATION_REQUESTED"
+                ? "balanceAfterCancel"
+                : "balanceAfterApproval",
+              { remaining: Math.max(0, remaining), granted: balance.granted },
+            )}
+            {otherPending > 0 && item.status !== "CANCELLATION_REQUESTED" ? (
+              <span className="block text-xs text-muted">
+                {t("balanceOtherPending", { days: otherPending })}
+              </span>
+            ) : null}
+          </dd>
+        </div>
+      ) : null}
+      <div>
+        <dt className="sr-only">{t("overlapLabel")}</dt>
+        <dd className={approved + pending > 0 ? "text-text" : "text-muted"}>
+          {approved + pending === 0
+            ? complete
+              ? t("overlapNone")
+              : t("overlapUnknown")
+            : t(complete ? "overlap" : "overlapAtLeast", {
+                count: approved + pending,
+                approved,
+                pending,
+              })}
+          {self === undefined ? null : (
+            <span className="block text-xs text-muted">
+              {t("overlapSelf", { status: self })}
+            </span>
+          )}
+        </dd>
+      </div>
+    </dl>
+  );
+}
 function ReviewItem({ item }: { readonly item: QueueItem }) {
   const t = useTranslations("Hr.leave");
   const id = useId();
   const [reason, setReason] = useState("");
   const decide = useMutation(hrRefs.decideLeave);
   const write = useHrWrite(`leave-review:${item._id}`);
+  const reviewable =
+    item.status === "PENDING" || item.status === "CANCELLATION_REQUESTED";
+  // A decision waits for its balance and overlap: no quick approval while
+  // that context is loading or was refused. Once shown, quick decisions
+  // stay available at any overlap: no business policy sets the site
+  // threshold above which the full record must be opened, and a client gate
+  // would not bind `decide`. That rule is held for a configured,
+  // server-enforced policy (docs/operations/hr-foundation.md, Deferred).
+  const { context, refused } = useReviewContext(item._id, reviewable);
+  const held = reviewable && context === null;
+  const locked = write.locked || held;
   useDraftGuard(
     reason !== "" && write.state.kind !== "SAVED",
     () => setReason(""),
@@ -115,9 +323,28 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
     );
   return (
     <div className="space-y-2">
-      <p className="font-semibold text-text">
-        {item.employeeName} · {item.employeeCode}
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="font-semibold text-text">
+          {item.employeeName} · {item.employeeCode}
+        </span>
+        {item.status === "PENDING" ||
+        item.status === "CANCELLATION_REQUESTED" ? (
+          <StartsIn from={item.from} />
+        ) : null}
       </p>
+      {!reviewable ? null : context !== null ? (
+        <ReviewContext item={item} context={context} />
+      ) : refused !== null ? (
+        <HrInlineError code={refused} />
+      ) : (
+        <p
+          className="text-sm text-muted"
+          role="status"
+          data-testid="leave-review-context-loading"
+        >
+          {t("contextLoading")}
+        </p>
+      )}
       <LeaveRequestCard
         request={item}
         actions={
@@ -142,14 +369,14 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
                 {item.status === "CANCELLATION_REQUESTED" ? (
                   <>
                     <Button
-                      disabled={write.locked}
+                      disabled={locked}
                       onClick={() => decision("CONFIRM_CANCEL")}
                     >
                       {t("confirmCancel")}
                     </Button>
                     <Button
                       variant="outline"
-                      disabled={write.locked || reason.trim().length < 3}
+                      disabled={locked || reason.trim().length < 3}
                       onClick={() => decision("KEEP")}
                     >
                       {t("keep")}
@@ -158,7 +385,7 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
                 ) : item.status === "PENDING" ? (
                   <>
                     <Button
-                      disabled={write.locked}
+                      disabled={locked}
                       onClick={() => decision("APPROVE")}
                     >
                       {t("approve")}
@@ -166,7 +393,7 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
                     <Button
                       variant="outline"
                       disabled={
-                        write.locked ||
+                        locked ||
                         reason.trim().length < 3 ||
                         !["ANNUAL", "PERSONAL", "TRAINING"].includes(item.type)
                       }

@@ -11,10 +11,12 @@ import {
   QUICK_MENU_CATALOG,
   QUICK_MENU_KEYS,
   availableQuickMenuKeys,
+  badgeCount,
   defaultPinnedKeys,
   pinnedKeysProblem,
   quickMenuPermissions,
   unreadBadgeText,
+  ZERO_UNREAD_COUNTS,
 } from "./quickMenu";
 
 describe("home quick-menu catalog", () => {
@@ -65,6 +67,29 @@ describe("home quick-menu catalog", () => {
     expect(defaultPinnedKeys(availableQuickMenuKeys(["aiUsage.read"]))).toEqual(
       ["admin.aiUsage"],
     );
+  });
+
+  it("adds live reviewer work to the Notifications badge only when the server reports it", () => {
+    const counts = {
+      ...ZERO_UNREAD_COUNTS,
+      PAYSLIP_PUBLISHED: 2,
+      LEAVE_SUBMITTED: 3,
+    };
+    expect(badgeCount("AGGREGATE", { counts, total: 2, reviewTotal: 3 })).toBe(
+      5,
+    );
+    // An older server reports no reviewer total: the badge is its own total.
+    expect(badgeCount("AGGREGATE", { counts, total: 2 })).toBe(2);
+    expect(badgeCount("LEAVE_SUBMITTED", { counts, total: 2 })).toBe(3);
+    expect(badgeCount(undefined, { counts, total: 2 })).toBeUndefined();
+  });
+
+  it("offers keys added later only to clients whose catalog includes them", () => {
+    const all = ["hr.self.access", "hr.team.review", "hr.admin.manage"];
+    expect(availableQuickMenuKeys(all)).toContain("hr.approvals");
+    // An older Home (no catalog, i.e. 1) never receives a tile it cannot draw.
+    expect(availableQuickMenuKeys(all, 1)).not.toContain("hr.approvals");
+    expect(availableQuickMenuKeys(all, 1)).toContain("hr.review");
   });
 
   it("bounds pins and badge text", () => {

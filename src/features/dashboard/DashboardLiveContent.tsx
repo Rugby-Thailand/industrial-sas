@@ -27,6 +27,7 @@ import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import { api } from "../../../convex/_generated/api";
 import {
   badgeCount,
+  QUICK_MENU_CATALOG_VERSION,
   MAX_READ_RETRY_ATTEMPT,
   unreadBadgeText,
   type QuickMenuKey as MenuKey,
@@ -109,7 +110,11 @@ export function DashboardLiveContent() {
     query: currentRef,
     args:
       activeClerk && isAuthenticated && !isLoading
-        ? { expectedClerkScope: activeClerk, readRetryAttempt }
+        ? {
+            expectedClerkScope: activeClerk,
+            readRetryAttempt,
+            catalog: QUICK_MENU_CATALOG_VERSION,
+          }
         : "skip",
   });
   const snapshot =

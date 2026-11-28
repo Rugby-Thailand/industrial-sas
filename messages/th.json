@@ -97,11 +97,6 @@
     "jobScan": "สแกนใบ Job",
     "jobScanRecords": "รายการที่สแกนแล้ว",
     "sectionHr": "บุคลากร",
-    "hrAttendance": "การลงเวลา",
-    "hrAdministration": "จัดการบุคคล",
-    "hrMyLeave": "การลาของฉัน",
-    "hrAnnouncementsFeed": "ประกาศทั้งหมด",
-    "hrMyPayslips": "สลิปเงินเดือนของฉัน",
     "hrToday": "วันนี้",
     "hrTime": "ประวัติการลงเวลา",
     "hrProfile": "โปรไฟล์",
@@ -156,7 +151,11 @@
     "undoFailed": "เลิกทำการเปลี่ยนนี้ไม่ได้",
     "undoLimit": "บันทึกเมนูด่วนหน้าแรกแล้ว เวอร์ชันนี้แก้ไขอีกไม่ได้",
     "dismiss": "ปิด",
-    "openWork": "งานค้าง"
+    "openWork": "งานค้าง",
+    "hrMyWork": "ของฉัน",
+    "hrManage": "จัดการทีม",
+    "hrReviewAttendance": "ตรวจการลงเวลา",
+    "hrApprovals": "อนุมัติ"
   },
   "Access": {
     "organizationChoose": "เลือกองค์กร",
@@ -2570,7 +2569,25 @@
       "nonworkingHint": "วันนี้ไม่มีกะ หากลงเวลา ระบบจะส่งให้หัวหน้าตรวจเป็นการทำงานนอกตาราง",
       "doneHint": "วันนี้ลงเวลาครบแล้ว",
       "notRecorded": "ยังไม่มีการบันทึก",
-      "recoveredEarlier": "กู้คืนการบันทึกเวลาของ {date} แล้ว วันนี้ยังต้องบันทึกเวลาแยกต่างหาก"
+      "recoveredEarlier": "กู้คืนการบันทึกเวลาของ {date} แล้ว วันนี้ยังต้องบันทึกเวลาแยกต่างหาก",
+      "reviewWaiting": "รอคุณตรวจ",
+      "reviewNothing": "ไม่มีรายการรอตรวจ",
+      "reviewLeaveWaiting": "คำขอลา {more, select, plus {อย่างน้อย } other {}}{count} รายการ",
+      "reviewCorrectionsWaiting": "คำขอแก้เวลา {more, select, plus {อย่างน้อย } other {}}{count} รายการ",
+      "reviewCancellationsWaiting": "ขอยกเลิกการลา {more, select, plus {อย่างน้อย } other {}}{count} รายการ",
+      "reviewAll": "เปิดหน้าอนุมัติ",
+      "reviewCorrectionsInWindow": "คำขอแก้เวลา {more, select, plus {อย่างน้อย } other {}}{count} รายการ ({days} วันล่าสุด)",
+      "reviewCorrectionsEarlier": "คำขอแก้เวลา {more, select, plus {อย่างน้อย } other {}}{count} รายการ ({from} – {to})",
+      "reviewDraftPeriods": "งวดที่ยังไม่ปิด {more, select, plus {อย่างน้อย } other {}}{count} งวด",
+      "reviewOpenDays": "วันที่ค้าง {days} วันล่าสุด",
+      "reviewCorrectionsOlderUnknown": "ดูคำขอแก้เวลาที่เก่ากว่า",
+      "reviewCorrectionsOlder": "คำขอแก้เวลาที่เก่ากว่า ตั้งแต่ {date}",
+      "reviewDraftPeriodsCheck": "ตรวจดูงวดที่ยังไม่ปิด",
+      "reviewCorrectionsEarlierCheck": "ตรวจดูคำขอแก้เวลา ({from} – {to})",
+      "reviewCorrectionsInWindowCheck": "ตรวจดูคำขอแก้เวลา ({days} วันล่าสุด)",
+      "reviewCorrectionsCheck": "ตรวจดูคำขอแก้เวลา",
+      "reviewCancellationsCheck": "ตรวจดูคำขอยกเลิกการลา",
+      "reviewLeaveCheck": "ตรวจดูคำขอลา"
     },
     "history": {
       "title": "ประวัติการลงเวลา",
@@ -3000,7 +3017,9 @@
       "cancelClose": "กลับเป็นฉบับร่าง",
       "frozenRows": "แถวที่บันทึกถาวร",
       "frozenRowsPagination": "หน้าแถวที่บันทึกถาวร",
-      "date": "วันที่"
+      "date": "วันที่",
+      "reviewOpenCount": "แก้ {count} รายการ",
+      "openIssues": "วันที่ค้างแยกตามปัญหา"
     },
     "settings": {
       "title": "ตั้งค่าบุคลากร",
@@ -3289,7 +3308,9 @@
       "PERIOD_PREVIEW_INCOMPLETE": "งวดนี้ใหญ่เกินกว่าจะตรวจในครั้งเดียว โปรดปิดจากมุมมองแบบแบ่งหน้า",
       "PERIOD_NOT_DRAFT": "งวดนี้ไม่ใช่ฉบับร่างแล้ว",
       "PAYSLIP_LINE_ITEMS_INVALID": "รายการในสลิปต้องรวมเท่ากับรายได้รวมและยอดหักของพนักงานแต่ละคนพอดี",
-      "PAYSLIP_SOURCE_TOO_LARGE": "CSV เงินเดือนและรายการในสลิปรวมกันเกินขนาดที่เก็บได้ต่อชุดนำเข้า กรุณาแบ่งเป็นชุดเล็กลง"
+      "PAYSLIP_SOURCE_TOO_LARGE": "CSV เงินเดือนและรายการในสลิปรวมกันเกินขนาดที่เก็บได้ต่อชุดนำเข้า กรุณาแบ่งเป็นชุดเล็กลง",
+      "LEAVE_TYPE_INVALID": "ไม่มีประเภทการลานี้",
+      "APPROVAL_TYPE_INVALID": "ไม่มีประเภทรายการอนุมัตินี้"
     },
     "selfService": {
       "title": "งานของคุณ",
@@ -3641,7 +3662,23 @@
       "returnedTitle": "ส่งกลับ · ต้องแก้ไข",
       "returnedChanged": "คำขอนี้เปลี่ยนแล้ว ปิดแบบฟอร์มเพื่อดูคำขอล่าสุด",
       "returnedRemark": "สิ่งที่ผู้ตรวจขอให้แก้ไข",
-      "returnedNoRemark": "ผู้ตรวจไม่ได้ระบุหมายเหตุ ตรวจสอบวันที่และเหตุผล แล้วส่งอีกครั้ง"
+      "returnedNoRemark": "ผู้ตรวจไม่ได้ระบุหมายเหตุ ตรวจสอบวันที่และเหตุผล แล้วส่งอีกครั้ง",
+      "reviewFilters": "กรองคำขอลา",
+      "allTypes": "ทุกประเภทการลา",
+      "startsToday": "เริ่มวันนี้",
+      "startsIn": "{days, plural, one {เริ่มพรุ่งนี้} other {เริ่มในอีก # วัน}}",
+      "startedAgo": "{days, plural, one {เริ่มไปแล้วเมื่อวาน} other {เริ่มไปแล้ว # วัน}}",
+      "balanceLabel": "สิทธิ์คงเหลือ",
+      "balanceAfterApproval": "คงเหลือหลังอนุมัติ {remaining} จาก {granted} วัน",
+      "balanceAfterCancel": "คงเหลือหลังยกเลิก {remaining} จาก {granted} วัน",
+      "balanceOtherPending": "รวมคำขออื่นที่รออนุมัติ {days} วันแล้ว",
+      "overlapLabel": "คนที่คุณตรวจซึ่งลาวันเดียวกัน",
+      "overlapNone": "ไม่มีคนอื่นที่คุณตรวจในสถานที่ทำงานนี้ลาวันเดียวกัน",
+      "overlapUnknown": "นับคนที่คุณตรวจซึ่งลาวันเดียวกันได้ไม่ครบ",
+      "overlap": "คนที่คุณตรวจในสถานที่ทำงานนี้ลาวันเดียวกัน {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
+      "overlapAtLeast": "คนที่คุณตรวจในสถานที่ทำงานนี้ลาวันเดียวกันอย่างน้อย {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
+      "overlapSelf": "{status, select, PENDING {คุณเองก็ขอลาวันเดียวกัน} other {คุณเองก็ลาวันเดียวกัน}}",
+      "contextLoading": "กำลังตรวจสิทธิ์คงเหลือและคนที่ลาวันเดียวกันก่อนตัดสิน…"
     },
     "announcements": {
       "title": "ประกาศ",
@@ -3742,9 +3779,22 @@
       "event": {
         "LEAVE_DECIDED": "คำขอลาได้รับการอัปเดต",
         "CORRECTION_DECIDED": "คำขอแก้ไขเวลาได้รับการอัปเดต",
-        "PAYSLIP_PUBLISHED": "เผยแพร่สลิปเงินเดือนแล้ว"
+        "PAYSLIP_PUBLISHED": "เผยแพร่สลิปเงินเดือนแล้ว",
+        "LEAVE_SUBMITTED": "มีคำขอลารอตรวจ",
+        "CORRECTION_SUBMITTED": "มีคำขอแก้เวลารอตรวจ"
       },
-      "unreadCountIncomplete": "{count}+ รายการที่ยังไม่อ่าน"
+      "unreadCountIncomplete": "{count}+ รายการที่ยังไม่อ่าน",
+      "resolved": "ตัดสินแล้ว",
+      "view": "แสดง",
+      "viewMine": "การแจ้งเตือนของฉัน",
+      "viewReview": "รอตรวจ",
+      "reviewUnreadCount": "คำขอใหม่รอตรวจ {count} รายการ",
+      "reviewUnreadCountIncomplete": "คำขอใหม่รอตรวจ {count}+ รายการ",
+      "reviewEmpty": "ไม่มีรายการรอคุณตรวจ",
+      "reviewEmptyHint": "คำขอที่คุณตัดสินได้จะแสดงที่นี่เมื่อมีการส่ง",
+      "filterLabel": "แสดง",
+      "filterAll": "ทั้งหมด",
+      "pageHidden": "หน้านี้ไม่มีรายการที่แสดงได้ ไปหน้าถัดไปเพื่อดูต่อ"
     },
     "frozen": {
       "title": "งวดที่ปิดแล้ว",
@@ -3924,7 +3974,10 @@
       "searchHint": "รหัสหรือชื่อสถานที่ทำงาน",
       "noMatches": "ไม่พบสถานที่ทำงาน ลองใช้รหัสหรือชื่ออื่น",
       "pagination": "ตัวเลือกสถานที่ทำงาน",
-      "chosenElsewhere": "สถานที่ทำงานที่เลือกไว้ซึ่งไม่อยู่ในหน้านี้"
+      "chosenElsewhere": "สถานที่ทำงานที่เลือกไว้ซึ่งไม่อยู่ในหน้านี้",
+      "unavailableFilter": "ลิงก์นี้กรองสถานที่ทำงานที่คุณใช้ไม่ได้แล้ว",
+      "unavailableFilterHint": "สิทธิ์ของคุณต่อสถานที่ทำงานนั้นเปลี่ยนไปหรือปิดแล้ว ดูทุกสถานที่ทำงานของคุณแทนได้ โดยตัวกรองอื่นยังคงอยู่",
+      "showAllSites": "ดูทุกสถานที่ทำงาน"
     },
     "org": {
       "general": "ข้อมูลทั่วไป",
@@ -4252,6 +4305,23 @@
         "FROZEN": "แผนงานถูกตรึงแล้ว ยังไม่รองรับการแก้ไขตารางกะ",
         "LEAVE_CLAIMED": "มีคำขอลาครอบคลุมวันนี้ แผนงานถูกกำหนดแล้ว"
       }
+    },
+    "approvals": {
+      "title": "อนุมัติ",
+      "summary": "ทุกอย่างที่รอคุณตัดสิน: การลา การยกเลิกการลา คำขอแก้เวลา และวันที่ค้าง",
+      "typeLabel": "แสดง",
+      "type": {
+        "ALL": "ทั้งหมด",
+        "LEAVE": "ลา",
+        "CANCELLATION": "ยกเลิกการลา",
+        "CORRECTION": "แก้เวลา",
+        "OPEN_DAY": "วันที่ค้าง"
+      },
+      "filters": "กรองรายการอนุมัติ",
+      "listLabel": "รายการรออนุมัติ",
+      "empty": "ไม่มีรายการรอคุณตัดสิน",
+      "emptyHint": "คำขอใหม่และวันที่ค้างในขอบเขตของคุณจะแสดงที่นี่",
+      "pagination": "หน้ารายการอนุมัติ"
     }
   },
   "Search": {

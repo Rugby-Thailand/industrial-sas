@@ -97,11 +97,6 @@
     "jobScan": "Scan job tickets",
     "jobScanRecords": "Scanned records",
     "sectionHr": "People",
-    "hrAttendance": "Attendance",
-    "hrAdministration": "HR administration",
-    "hrMyLeave": "My leave",
-    "hrAnnouncementsFeed": "All announcements",
-    "hrMyPayslips": "My payslips",
     "hrToday": "Today",
     "hrTime": "Attendance history",
     "hrProfile": "Profile",
@@ -156,7 +151,11 @@
     "undoFailed": "Couldn’t undo this change.",
     "undoLimit": "Home shortcuts were saved. This version cannot be changed again.",
     "dismiss": "Dismiss",
-    "openWork": "Open work"
+    "openWork": "Open work",
+    "hrMyWork": "My work",
+    "hrManage": "Manage team",
+    "hrReviewAttendance": "Review attendance",
+    "hrApprovals": "Approvals"
   },
   "Access": {
     "organizationChoose": "Choose an organization",
@@ -2570,7 +2569,25 @@
       "nonworkingHint": "No shift today. Clocking in sends the day for review as unplanned work.",
       "doneHint": "Today's attendance is complete.",
       "notRecorded": "Not recorded yet",
-      "recoveredEarlier": "Recovered the clock for {date}. Today still needs its own clock."
+      "recoveredEarlier": "Recovered the clock for {date}. Today still needs its own clock.",
+      "reviewWaiting": "Waiting for your review",
+      "reviewNothing": "Nothing waiting",
+      "reviewLeaveWaiting": "{more, select, plus {At least {count, plural, one {# leave request} other {# leave requests}}} other {{count, plural, one {# leave request} other {# leave requests}}}}",
+      "reviewCorrectionsWaiting": "{more, select, plus {At least {count, plural, one {# time correction} other {# time corrections}}} other {{count, plural, one {# time correction} other {# time corrections}}}}",
+      "reviewCancellationsWaiting": "{more, select, plus {At least {count, plural, one {# leave cancellation} other {# leave cancellations}}} other {{count, plural, one {# leave cancellation} other {# leave cancellations}}}}",
+      "reviewAll": "Open Approvals",
+      "reviewCorrectionsInWindow": "{more, select, plus {At least {count, plural, one {# time correction} other {# time corrections}}} other {{count, plural, one {# time correction} other {# time corrections}}}} (last {days} days)",
+      "reviewCorrectionsEarlier": "{more, select, plus {At least {count, plural, one {# time correction} other {# time corrections}}} other {{count, plural, one {# time correction} other {# time corrections}}}}, {from} – {to}",
+      "reviewDraftPeriods": "{more, select, plus {At least {count, plural, one {# period not yet closed} other {# periods not yet closed}}} other {{count, plural, one {# period not yet closed} other {# periods not yet closed}}}}",
+      "reviewOpenDays": "Open days, last {days} days",
+      "reviewCorrectionsOlderUnknown": "Look for older time corrections",
+      "reviewCorrectionsOlder": "Older time corrections, from {date}",
+      "reviewDraftPeriodsCheck": "Check periods not yet closed",
+      "reviewCorrectionsEarlierCheck": "Check time corrections, {from} – {to}",
+      "reviewCorrectionsInWindowCheck": "Check time corrections (last {days} days)",
+      "reviewCorrectionsCheck": "Check time corrections",
+      "reviewCancellationsCheck": "Check leave cancellations",
+      "reviewLeaveCheck": "Check leave requests"
     },
     "history": {
       "title": "Attendance history",
@@ -3000,7 +3017,9 @@
       "cancelClose": "Return to draft",
       "frozenRows": "Frozen rows",
       "frozenRowsPagination": "Frozen row pages",
-      "date": "Date"
+      "date": "Date",
+      "reviewOpenCount": "{count, plural, one {Resolve # open day} other {Resolve # open days}}",
+      "openIssues": "Open days by issue"
     },
     "settings": {
       "title": "HR settings",
@@ -3289,7 +3308,9 @@
       "PERIOD_PREVIEW_INCOMPLETE": "This period is too large for a single review. Close it from the paged view",
       "PERIOD_NOT_DRAFT": "This period is no longer a draft",
       "PAYSLIP_LINE_ITEMS_INVALID": "Line items must add up exactly to each employee's gross pay and deductions.",
-      "PAYSLIP_SOURCE_TOO_LARGE": "The payroll CSV and line items together exceed the storage limit for one import. Split it into smaller batches."
+      "PAYSLIP_SOURCE_TOO_LARGE": "The payroll CSV and line items together exceed the storage limit for one import. Split it into smaller batches.",
+      "LEAVE_TYPE_INVALID": "This leave type is not available",
+      "APPROVAL_TYPE_INVALID": "This approval type is not available"
     },
     "selfService": {
       "title": "Your tasks",
@@ -3641,7 +3662,23 @@
       "returnedTitle": "Returned · action needed",
       "returnedChanged": "This request has changed. Close the editor to view the latest request.",
       "returnedRemark": "Requested correction",
-      "returnedNoRemark": "The reviewer did not add a note. Check the dates and reason, then resubmit."
+      "returnedNoRemark": "The reviewer did not add a note. Check the dates and reason, then resubmit.",
+      "reviewFilters": "Filter leave requests",
+      "allTypes": "All leave types",
+      "startsToday": "Starts today",
+      "startsIn": "{days, plural, one {Starts tomorrow} other {Starts in # days}}",
+      "startedAgo": "{days, plural, one {Started yesterday} other {Started # days ago}}",
+      "balanceLabel": "Balance",
+      "balanceAfterApproval": "{remaining} of {granted} days left after approval",
+      "balanceAfterCancel": "{remaining} of {granted} days left after cancellation",
+      "balanceOtherPending": "Already excludes {days} days held by other pending requests",
+      "overlapLabel": "People you review who are off on these dates",
+      "overlapNone": "No one else you review at this workplace is off on these dates",
+      "overlapUnknown": "Could not fully count who else you review is off on these dates",
+      "overlap": "{count, plural, one {# person you review here is} other {# people you review here are}} off on these dates ({approved} approved · {pending} pending)",
+      "overlapAtLeast": "{count, plural, other {At least # people you review here are}} off on these dates ({approved} approved · {pending} pending)",
+      "overlapSelf": "{status, select, PENDING {You have also asked to be off on these dates} other {You are also off on these dates}}",
+      "contextLoading": "Checking the balance and who else is off before a decision…"
     },
     "announcements": {
       "title": "Announcements",
@@ -3742,9 +3779,22 @@
       "event": {
         "LEAVE_DECIDED": "Leave request updated",
         "CORRECTION_DECIDED": "Correction request updated",
-        "PAYSLIP_PUBLISHED": "Payslip published"
+        "PAYSLIP_PUBLISHED": "Payslip published",
+        "LEAVE_SUBMITTED": "Leave request to review",
+        "CORRECTION_SUBMITTED": "Time correction to review"
       },
-      "unreadCountIncomplete": "{count, plural, other {#+ unread}}"
+      "unreadCountIncomplete": "{count, plural, other {#+ unread}}",
+      "resolved": "Already decided",
+      "view": "Show",
+      "viewMine": "My notifications",
+      "viewReview": "To review",
+      "reviewUnreadCount": "{count, plural, =0 {Nothing new to review} one {# new request to review} other {# new requests to review}}",
+      "reviewUnreadCountIncomplete": "{count, plural, other {#+ new requests to review}}",
+      "reviewEmpty": "Nothing waiting for your review",
+      "reviewEmptyHint": "Requests you may decide appear here when they are submitted.",
+      "filterLabel": "Show",
+      "filterAll": "All",
+      "pageHidden": "Nothing on this page to show. Continue to the next page."
     },
     "frozen": {
       "title": "Closed periods",
@@ -3924,7 +3974,10 @@
       "searchHint": "Workplace code or name",
       "noMatches": "No workplaces found. Try a different code or name.",
       "pagination": "Workplace choices",
-      "chosenElsewhere": "Chosen workplaces not on this page"
+      "chosenElsewhere": "Chosen workplaces not on this page",
+      "unavailableFilter": "This link is filtered to a workplace you can no longer use",
+      "unavailableFilterHint": "Your access to that workplace changed or it is closed. Show all your workplaces instead; your other filters stay.",
+      "showAllSites": "Show all workplaces"
     },
     "org": {
       "general": "Company details",
@@ -4252,6 +4305,23 @@
         "FROZEN": "The attendance plan was frozen; roster changes are not supported",
         "LEAVE_CLAIMED": "A leave request covers this date; the plan is fixed"
       }
+    },
+    "approvals": {
+      "title": "Approvals",
+      "summary": "Everything waiting for your decision: leave, cancellations, time corrections and open days.",
+      "typeLabel": "Show",
+      "type": {
+        "ALL": "All",
+        "LEAVE": "Leave",
+        "CANCELLATION": "Leave cancellation",
+        "CORRECTION": "Time correction",
+        "OPEN_DAY": "Open day"
+      },
+      "filters": "Filter approvals",
+      "listLabel": "Waiting for approval",
+      "empty": "Nothing waiting for your decision",
+      "emptyHint": "New requests and open days in your scope appear here.",
+      "pagination": "Approvals pages"
     }
   },
   "Search": {

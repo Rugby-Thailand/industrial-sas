@@ -32,11 +32,16 @@ export const HR_NOTIFICATION_EVENTS = [
   "LEAVE_DECIDED",
   "CORRECTION_DECIDED",
   "PAYSLIP_PUBLISHED",
+  "LEAVE_SUBMITTED",
+  "CORRECTION_SUBMITTED",
 ] as const;
 export type HrNotificationEvent = (typeof HR_NOTIFICATION_EVENTS)[number];
 
-/** A tile's badge: one event's unread count, or the sum of all of them. */
-export type QuickMenuBadge = HrNotificationEvent | "AGGREGATE";
+/**
+ * A tile's badge: one event's unread count, the reviewer's waiting work
+ * (both review events), or the sum of all of them.
+ */
+export type QuickMenuBadge = HrNotificationEvent | "REVIEW" | "AGGREGATE";
 
 /**
  * Every sidebar menu destination, in sidebar order. Keys equal the
@@ -61,6 +66,7 @@ export const QUICK_MENU_KEYS = [
   "hr.payslips",
   "hr.payslipImport",
   "hr.profile",
+  "hr.approvals",
   "hr.review",
   "hr.employees",
   "hr.periods",
@@ -111,14 +117,15 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       hr("hr.requests", undefined, "CORRECTION_DECIDED"),
       hr("hr.holidays"),
       hr("hr.leave", undefined, "LEAVE_DECIDED"),
-      hr("hr.leaveReview", HR_PERMISSION.teamReview),
+      hr("hr.leaveReview", HR_PERMISSION.teamReview, "LEAVE_SUBMITTED"),
       hr("hr.announcements", undefined, "ANNOUNCEMENT_PUBLISHED"),
       hr("hr.announcementsManage", HR_PERMISSION.adminManage),
       hr("hr.notifications", undefined, "AGGREGATE"),
       hr("hr.payslips", undefined, "PAYSLIP_PUBLISHED"),
       hr("hr.payslipImport", HR_PERMISSION.adminManage),
       hr("hr.profile"),
-      hr("hr.review", HR_PERMISSION.teamReview),
+      hr("hr.approvals", HR_PERMISSION.teamReview, "REVIEW"),
+      hr("hr.review", HR_PERMISSION.teamReview, "CORRECTION_SUBMITTED"),
       hr("hr.employees", HR_PERMISSION.adminManage),
       hr("hr.periods", HR_PERMISSION.periodClose),
       hr("hr.settings", HR_PERMISSION.adminManage),
@@ -213,13 +220,28 @@ export type PreconditionFailureCode =
 export const isQuickMenuKey = (value: unknown): value is QuickMenuKey =>
   typeof value === "string" && QUICK_MENU_BY_KEY.has(value as QuickMenuKey);
 
+/**
+ * The catalog a client knows. Keys added later are offered only to clients
+ * that declare a catalog including them, so an older Home never receives a
+ * tile it cannot draw (it keeps working after a frontend rollback).
+ */
+export const QUICK_MENU_CATALOG_VERSION = 2;
+export const QUICK_MENU_KEY_SINCE: Readonly<
+  Partial<Record<QuickMenuKey, number>>
+> = Object.freeze({ "hr.approvals": 2 });
+export const knownToCatalog = (key: QuickMenuKey, catalog = 1): boolean =>
+  (QUICK_MENU_KEY_SINCE[key] ?? 1) <= catalog;
+
 /** Keys whose every permission is granted, in catalog order. */
 export function availableQuickMenuKeys(
   granted: Iterable<string>,
+  catalog: number = QUICK_MENU_CATALOG_VERSION,
 ): QuickMenuKey[] {
   const held = new Set(granted);
-  return QUICK_MENU_CATALOG.filter((entry) =>
-    quickMenuPermissions(entry).every((code) => held.has(code)),
+  return QUICK_MENU_CATALOG.filter(
+    (entry) =>
+      knownToCatalog(entry.key, catalog) &&
+      quickMenuPermissions(entry).every((code) => held.has(code)),
   ).map((entry) => entry.key);
 }
 
@@ -363,8 +385,16 @@ export interface HrUnreadSummary {
   readonly linked: boolean;
   /** Each 0..UNREAD_BADGE_CAP; a value equal to the cap means "at least". */
   readonly counts: HrUnreadCounts;
-  /** Sum of `counts` (0..4 × cap); ≥ cap renders "99+". */
+  /**
+   * The employee's own unread notices (0..4 × cap), as older clients count
+   * them; ≥ cap renders "99+".
+   */
   readonly total: number;
+  /**
+   * Reviewer work still waiting (live access-checked), absent from servers
+   * that predate reviewer notices. The Notifications tile adds it.
+   */
+  readonly reviewTotal?: number;
 }
 
 export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
@@ -372,13 +402,18 @@ export const ZERO_UNREAD_COUNTS: HrUnreadCounts = Object.freeze({
   LEAVE_DECIDED: 0,
   CORRECTION_DECIDED: 0,
   PAYSLIP_PUBLISHED: 0,
+  LEAVE_SUBMITTED: 0,
+  CORRECTION_SUBMITTED: 0,
 });
 
 /** The count a tile shows, or undefined for an unbadged tile. */
 export function badgeCount(
   badge: QuickMenuBadge | undefined,
-  summary: Pick<HrUnreadSummary, "counts" | "total">,
+  summary: Pick<HrUnreadSummary, "counts" | "total" | "reviewTotal">,
 ): number | undefined {
   if (badge === undefined) return undefined;
-  return badge === "AGGREGATE" ? summary.total : summary.counts[badge];
+  if (badge === "AGGREGATE") return summary.total + (summary.reviewTotal ?? 0);
+  if (badge === "REVIEW")
+    return summary.counts.LEAVE_SUBMITTED + summary.counts.CORRECTION_SUBMITTED;
+  return summary.counts[badge];
 }

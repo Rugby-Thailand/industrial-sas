@@ -19,14 +19,26 @@ import {
   ACCOUNT_TYPES,
   accountPeriod,
   grantFor,
+  isLeaveType,
+  LEAVE_TYPES as MODEL_LEAVE_TYPES,
   type AccountType,
   type LeaveType,
 } from "../model/hr/policy";
 import { isEmployedOn } from "../model/hr/schedule";
 import { activePolicy, leaveAccount } from "./policies";
 import { leaveTypeValidator } from "./schema/policy";
-import { deliverNotification } from "./notifications";
-import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
+import {
+  deliverNotification,
+  notifyReviewers,
+  reviewersNotifiedChanges,
+  resolveReviewNotifications,
+} from "./notifications";
+import {
+  containsSearch,
+  hrListInput,
+  hrPageArgs,
+  hrScanPage,
+} from "./pagination";
 import {
   periodLockReader,
   dayOf,
@@ -43,22 +55,13 @@ import {
   reviewBlocker,
   reviewScope,
   retainReviewer,
+  siteOf,
   type Employee,
 } from "./shared";
 const SELF = HR_PERMISSION.selfAccess,
   REVIEW = HR_PERMISSION.teamReview;
 type Request = Doc<"hrLeaveRequests">;
-export const LEAVE_TYPES: LeaveType[] = [
-  "ANNUAL",
-  "SICK",
-  "PERSONAL",
-  "MATERNITY",
-  "SPOUSE",
-  "NEWBORN_CARE",
-  "STERILIZATION",
-  "MILITARY",
-  "TRAINING",
-];
+export const LEAVE_TYPES: LeaveType[] = [...MODEL_LEAVE_TYPES];
 const activeStatus = (status: Request["status"]) =>
   status === "PENDING" ||
   status === "APPROVED" ||
@@ -238,71 +241,267 @@ export const queue = queryWithOrg({
 });
 /**
  * The leave review queue a page at a time: pending requests, then
- * cancellation requests, newest submission first within each. Requests the
- * actor may not review are skipped before paging, so no total cap applies.
+ * cancellation requests, each soonest leave start first (so the request
+ * whose absence is nearest, or already overdue, is decided first).
+ * Optional site, leave type and employee search filters narrow the whole
+ * authorized set; requests the actor may not review are skipped before
+ * paging, so no total cap applies.
  */
+export type LeaveQueueStatus = "PENDING" | "CANCELLATION_REQUESTED";
+export type LeaveQueueArgs = {
+  readonly pageSize?: number | undefined;
+  readonly cursor?: string | undefined;
+  readonly scanCursor?: string | undefined;
+  readonly warehouseId?: string | undefined;
+  readonly type?: string | undefined;
+  readonly search?: string | undefined;
+};
+
+/**
+ * One page of the leave review queue for the given request statuses (both
+ * by default, pending first), shared by the leave queue and Approvals.
+ */
+export async function leaveQueueScan(
+  ctx: TenantFunctionContext,
+  args: LeaveQueueArgs,
+  statuses: readonly LeaveQueueStatus[] = ["PENDING", "CANCELLATION_REQUESTED"],
+) {
+  const input = hrListInput(args);
+  if (!input.ok) return input;
+  if (args.type !== undefined && !isLeaveType(args.type))
+    return { ok: false as const, code: "LEAVE_TYPE_INVALID" };
+  const scope = await reviewScope(ctx);
+  if (
+    args.warehouseId !== undefined &&
+    (await siteOf(ctx, scope.sites, args.warehouseId)) === null
+  )
+    return { ok: false as const, code: "SITE_UNAVAILABLE" };
+  // Exact site authorization: requests at sites beyond the preloaded scope
+  // bound stay reachable, and a revoked site's requests disappear.
+  const grants = new Map<string, Promise<boolean>>();
+  const employees = new Map<string, Promise<Employee | null>>();
+  const employeeOf = (id: string) => {
+    let entry = employees.get(id);
+    if (entry === undefined) {
+      entry = ctx.tenantDb.get<Employee>("hrEmployees", id);
+      employees.set(id, entry);
+    }
+    return entry;
+  };
+  let identitiesComplete = true;
+  const page = await hrScanPage(ctx, {
+    surface: "leave-queue",
+    criteria: {
+      ...(statuses.length === 2 ? {} : { statuses }),
+      order: "from",
+      site: args.warehouseId ?? null,
+      type: args.type ?? null,
+      search: input.search,
+    },
+    pageSize: input.pageSize,
+    cursor: args.cursor,
+    scanCursor: args.scanCursor,
+    table: "hrLeaveRequests",
+    lanes: statuses.map((status) =>
+      args.warehouseId === undefined
+        ? {
+            key: status,
+            index: "by_orgId_status_from",
+            equality: [{ field: "status", value: status }],
+            order: "asc" as const,
+          }
+        : {
+            key: status,
+            index: "by_orgId_warehouseId_status_from",
+            equality: [
+              { field: "warehouseId", value: args.warehouseId },
+              { field: "status", value: status },
+            ],
+            order: "asc" as const,
+          },
+    ),
+    chunk: input.pageSize,
+    match: async (request: Request) => {
+      if (
+        !statuses.includes(request.status as LeaveQueueStatus) ||
+        (args.warehouseId !== undefined &&
+          request.warehouseId !== args.warehouseId) ||
+        (args.type !== undefined && request.type !== args.type)
+      )
+        return false;
+      const employee = await employeeOf(request.employeeId);
+      if (
+        employee === null ||
+        !containsSearch(input.search, employee.code, employee.displayName)
+      )
+        return false;
+      const blocker = await reviewAccess(ctx, scope, employee, grants);
+      if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
+      return blocker === null;
+    },
+    hydrate: async (request) => {
+      const employee = await employeeOf(request.employeeId);
+      return employee === null
+        ? null
+        : {
+            ...request,
+            employeeName: employee.displayName,
+            employeeCode: employee.code,
+          };
+    },
+  });
+  if (!identitiesComplete)
+    return { ok: false as const, code: "LIMIT_EXCEEDED" };
+  return { ok: true as const, ...page };
+}
+
 export const queuePage = queryWithOrg({
-  args: { ...hrPageArgs },
+  args: {
+    ...hrPageArgs,
+    // Strings, so a stale or edited URL answers a refusal instead of throwing.
+    warehouseId: v.optional(v.string()),
+    type: v.optional(v.string()),
+    search: v.optional(v.string()),
+  },
+  returns: v.any(),
+  permissionCode: REVIEW,
+  target: { table: "hrLeaveRequests" },
+  handler: async (ctx, args) => await leaveQueueScan(ctx, args),
+});
+/** Dates of one request whose same-site overlap a review checks. */
+export const MAX_OVERLAP_DATES = 31;
+/** Leave claims read per date; more means the count is a lower bound. */
+export const MAX_OVERLAP_CLAIMS_PER_DATE = 50;
+/**
+ * What a reviewer weighs before deciding one request: the balance left once
+ * it is approved (or restored once its cancellation is confirmed) and how
+ * many other people at the same site are already off or asking to be off
+ * on any of its dates. `approved`/`pending` count only other employees the
+ * reviewer may review, so the overlap reveals nobody else's leave; `self`
+ * says separately whether the reviewer's own current record is off then.
+ * Read-only: deciding still goes through `decide` and its own checks.
+ */
+export const reviewContext = queryWithOrg({
+  args: { leaveRequestId: v.string() },
   returns: v.any(),
   permissionCode: REVIEW,
   target: { table: "hrLeaveRequests" },
   handler: async (ctx, args) => {
-    const input = hrListInput(args);
-    if (!input.ok) return input;
+    const request = await ctx.tenantDb.get<Request>(
+      "hrLeaveRequests",
+      args.leaveRequestId,
+    );
+    if (!request) return { ok: false as const, code: "NOT_FOUND" };
     const scope = await reviewScope(ctx);
-    // Exact site authorization: requests at sites beyond the preloaded scope
-    // bound stay reachable, and a revoked site's requests disappear.
     const grants = new Map<string, Promise<boolean>>();
-    const employees = new Map<string, Promise<Employee | null>>();
-    const employeeOf = (id: string) => {
-      let entry = employees.get(id);
+    const employee = await ctx.tenantDb.get<Employee>(
+      "hrEmployees",
+      request.employeeId,
+    );
+    const access = employee
+      ? await reviewAccess(ctx, scope, employee, grants)
+      : "NOT_FOUND";
+    if (access === "LIMIT_EXCEEDED")
+      return { ok: false as const, code: "LIMIT_EXCEEDED" };
+    if (!employee || access !== null)
+      return { ok: false as const, code: "NOT_FOUND" };
+    const clock = orgClock(ctx);
+    if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const account = request.accountId
+      ? await ctx.tenantDb.get<Doc<"hrLeaveAccounts">>(
+          "hrLeaveAccounts",
+          request.accountId,
+        )
+      : null;
+    const requests = new Map<string, Promise<Request | null>>();
+    const people = new Map<string, Promise<"SELF" | "REVIEWABLE" | null>>();
+    let complete = request.dates.length <= MAX_OVERLAP_DATES;
+    // Someone else's leave counts only when the reviewer may review them;
+    // the reviewer's own current record is reported apart as `self`. A
+    // record refused because it once belonged to the reviewer is someone
+    // else's and stays hidden; an identity scan beyond its bound makes the
+    // count partial.
+    const counted = (row: Request) => {
+      let entry = people.get(row.employeeId);
       if (entry === undefined) {
-        entry = ctx.tenantDb.get<Employee>("hrEmployees", id);
-        employees.set(id, entry);
+        entry = (async () => {
+          const other = await ctx.tenantDb.get<Employee>(
+            "hrEmployees",
+            row.employeeId,
+          );
+          if (other === null) return null;
+          if (other.userId === scope.actorUserId) return "SELF" as const;
+          const blocker = await reviewAccess(ctx, scope, other, grants);
+          if (blocker === "LIMIT_EXCEEDED") complete = false;
+          return blocker === null ? ("REVIEWABLE" as const) : null;
+        })();
+        people.set(row.employeeId, entry);
       }
       return entry;
     };
-    let identitiesComplete = true;
-    const page = await hrScanPage(ctx, {
-      surface: "leave-queue",
-      criteria: {},
-      pageSize: input.pageSize,
-      cursor: args.cursor,
-      scanCursor: args.scanCursor,
-      table: "hrLeaveRequests",
-      lanes: (["PENDING", "CANCELLATION_REQUESTED"] as const).map((status) => ({
-        key: status,
-        index: "by_orgId_status_submittedAt",
-        equality: [{ field: "status", value: status }],
-        order: "desc" as const,
-      })),
-      chunk: input.pageSize,
-      match: async (request: Request) => {
-        if (
-          request.status !== "PENDING" &&
-          request.status !== "CANCELLATION_REQUESTED"
+    const approved = new Set<string>();
+    const pending = new Set<string>();
+    let self: "APPROVED" | "PENDING" | undefined;
+    for (const date of request.dates.slice(0, MAX_OVERLAP_DATES)) {
+      const claims = await ctx.tenantDb
+        .byIndex<Doc<"hrLeaveDayClaims">>(
+          "hrLeaveDayClaims",
+          "by_orgId_businessDate",
+          [{ field: "businessDate", value: date }],
         )
-          return false;
-        const employee = await employeeOf(request.employeeId);
-        if (employee === null) return false;
-        const blocker = await reviewAccess(ctx, scope, employee, grants);
-        if (blocker === "LIMIT_EXCEEDED") identitiesComplete = false;
-        return blocker === null;
-      },
-      hydrate: async (request) => {
-        const employee = await employeeOf(request.employeeId);
-        return employee === null
+        .take(MAX_OVERLAP_CLAIMS_PER_DATE + 1);
+      if (claims.length > MAX_OVERLAP_CLAIMS_PER_DATE) complete = false;
+      for (const claim of claims.slice(0, MAX_OVERLAP_CLAIMS_PER_DATE)) {
+        if (claim.employeeId === request.employeeId) continue;
+        let entry = requests.get(claim.leaveRequestId);
+        if (entry === undefined) {
+          entry = ctx.tenantDb.get<Request>(
+            "hrLeaveRequests",
+            claim.leaveRequestId,
+          );
+          requests.set(claim.leaveRequestId, entry);
+        }
+        const other = await entry;
+        if (
+          other === null ||
+          other.warehouseId !== request.warehouseId ||
+          !activeStatus(other.status) ||
+          !other.dates.includes(date)
+        )
+          continue;
+        const who = await counted(other);
+        if (who === "SELF")
+          self =
+            other.status === "PENDING" && self !== "APPROVED"
+              ? "PENDING"
+              : "APPROVED";
+        else if (who === "REVIEWABLE")
+          (other.status === "PENDING" ? pending : approved).add(
+            other.employeeId,
+          );
+      }
+    }
+    for (const id of approved) pending.delete(id);
+    return {
+      ok: true as const,
+      today: clock.today,
+      balance:
+        account === null
           ? null
           : {
-              ...request,
-              employeeName: employee.displayName,
-              employeeCode: employee.code,
-            };
+              type: account.type,
+              granted: account.granted,
+              used: account.used,
+              reserved: account.reserved,
+              periodEnd: account.periodEnd,
+            },
+      overlap: {
+        approved: approved.size,
+        pending: pending.size,
+        complete,
+        ...(self === undefined ? {} : { self }),
       },
-    });
-    if (!identitiesComplete)
-      return { ok: false as const, code: "LIMIT_EXCEEDED" };
-    return { ok: true as const, ...page };
+    };
   },
 });
 async function charge(
@@ -750,6 +949,11 @@ export const submit = mutationWithOrg({
           });
         const request = await ctx.tenantDb.getX<Request>("hrLeaveRequests", id);
         await charge(ctx, request, "RESERVE", "Leave submitted");
+        const notified = await notifyReviewers(ctx, employee, {
+          event: "LEAVE_SUBMITTED",
+          eventKey: `leave-review:${id}:1`,
+          resourceId: id,
+        });
         return {
           documentId: id,
           warehouseId: employee.warehouseId,
@@ -762,6 +966,8 @@ export const submit = mutationWithOrg({
           changes: [
             { field: "type", to: args.type },
             { field: "status", to: "PENDING" },
+            // Never silent: who could be told is part of the audit.
+            ...reviewersNotifiedChanges(notified),
           ],
         };
       },
@@ -844,6 +1050,11 @@ export const resubmit = mutationWithOrg({
           retained.row._id,
         );
         await charge(ctx, request, "RESERVE", "Returned leave resubmitted");
+        const notified = await notifyReviewers(ctx, employee, {
+          event: "LEAVE_SUBMITTED",
+          eventKey: `leave-review:${retained.row._id}:${version}`,
+          resourceId: retained.row._id,
+        });
         return {
           documentId: retained.row._id,
           warehouseId: employee.warehouseId,
@@ -860,6 +1071,7 @@ export const resubmit = mutationWithOrg({
               from: String(retained.row.version),
               to: String(version),
             },
+            ...reviewersNotifiedChanges(notified),
           ],
         };
       },
@@ -923,6 +1135,15 @@ export const cancel = mutationWithOrg({
             },
           ],
         });
+        // A withdrawn request needs nobody; a cancellation needs a decision.
+        if (status === "WITHDRAWN")
+          await resolveReviewNotifications(ctx, "LEAVE_SUBMITTED", row._id);
+        else
+          await notifyReviewers(ctx, employee, {
+            event: "LEAVE_SUBMITTED",
+            eventKey: `leave-review:${row._id}:${row.version + 1}`,
+            resourceId: row._id,
+          });
         return {
           documentId: row._id,
           warehouseId: employee.warehouseId,
@@ -1116,6 +1337,7 @@ export const decide = mutationWithOrg({
           ],
         });
         await retainReviewer(ctx, employee);
+        await resolveReviewNotifications(ctx, "LEAVE_SUBMITTED", row._id);
         await deliverNotification(ctx, {
           employeeId: row.employeeId,
           event: "LEAVE_DECIDED",
@@ -1442,6 +1664,8 @@ export const adjust = mutationWithOrg({
           ],
         });
         await retainReviewer(ctx, employee);
+        // An HR adjustment settles a waiting cancellation request too.
+        await resolveReviewNotifications(ctx, "LEAVE_SUBMITTED", row._id);
         await deliverNotification(ctx, {
           employeeId: row.employeeId,
           event: "LEAVE_DECIDED",

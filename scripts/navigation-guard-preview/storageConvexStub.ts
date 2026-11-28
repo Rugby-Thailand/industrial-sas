@@ -321,6 +321,8 @@ export function useQuery_experimental({
                 LEAVE_DECIDED: 1,
                 CORRECTION_DECIDED: 0,
                 PAYSLIP_PUBLISHED: 0,
+                LEAVE_SUBMITTED: 0,
+                CORRECTION_SUBMITTED: 0,
               },
             } satisfies HrUnreadSummary,
           },

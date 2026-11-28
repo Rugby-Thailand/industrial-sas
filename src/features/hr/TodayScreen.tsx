@@ -18,6 +18,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES, destinationHref, hrDayPath } from "@/lib/navigation";
 
 import { formatBusinessDate, formatTime } from "./format";
+import { inclusiveDayCount } from "../../../convex/model/hr/calendar";
 import {
   CorrectionBadge,
   HrGate,
@@ -67,9 +68,199 @@ export function HrTodayScreen() {
   );
 }
 
+/**
+ * What waits for a reviewer (UX-134), above their own day: live counts
+ * that open the queues. Employees without review permission never query it.
+ */
+const approvalsHref = (
+  type: "CORRECTION" | "OPEN_DAY",
+  range: { readonly from: string; readonly to: string },
+) => `${ROUTES.hrApprovals}?type=${type}&from=${range.from}&to=${range.to}`;
+/** The select value that words a count read up to its bound as "at least". */
+const marker = (complete: boolean) => (complete ? "exact" : "plus");
+
+function ReviewerStrip() {
+  const t = useTranslations("Hr.today");
+  const locale = useLocale();
+  const outcome = useHrQuery(hrRefs.reviewSummary, {});
+  const summary =
+    outcome?.ok && outcome.value.ok && typeof outcome.value.leave === "number"
+      ? outcome.value
+      : null;
+  if (summary === null) return null;
+  const leaveComplete = summary.leaveComplete ?? summary.complete;
+  const day = (date: string) =>
+    formatBusinessDate(date, locale, { short: true });
+  // A count read up to its bound says "at least"; a zero that could not be
+  // confirmed still links to its exact list, so the strip never claims
+  // that nothing waits when it did not read everything.
+  const counted = (
+    key: string,
+    href: string,
+    count: number,
+    complete: boolean,
+    message: string,
+    check: string,
+    values: Record<string, string | number> = {},
+  ) => ({
+    key,
+    href,
+    show: count > 0 || !complete,
+    label:
+      count === 0
+        ? t(check, values)
+        : t(message, { ...values, count, more: marker(complete) }),
+  });
+  // Each count opens the Approvals inbox filtered to that kind of work.
+  // An older server reports only the leave total.
+  const leavePending =
+    typeof summary.leavePending === "number"
+      ? summary.leavePending
+      : summary.leave;
+  const cancellations =
+    typeof summary.cancellations === "number" ? summary.cancellations : 0;
+  const earlier = summary.earlierCorrections;
+  const older = summary.olderCorrections;
+  const items = [
+    counted(
+      "leave",
+      `${ROUTES.hrApprovals}?type=LEAVE`,
+      leavePending,
+      leaveComplete,
+      "reviewLeaveWaiting",
+      "reviewLeaveCheck",
+    ),
+    counted(
+      "cancellations",
+      `${ROUTES.hrApprovals}?type=CANCELLATION`,
+      cancellations,
+      leaveComplete,
+      "reviewCancellationsWaiting",
+      "reviewCancellationsCheck",
+    ),
+    // Corrections are counted per exact date range and open exactly it:
+    // the inbox's own window, then the 31 days before it. Older work is
+    // flagged with the range it starts from, without a number.
+    ...(summary.window === undefined || earlier === undefined
+      ? [
+          counted(
+            "corrections",
+            `${ROUTES.hrApprovals}?type=CORRECTION`,
+            summary.corrections,
+            summary.complete,
+            "reviewCorrectionsWaiting",
+            "reviewCorrectionsCheck",
+          ),
+        ]
+      : [
+          counted(
+            "corrections",
+            approvalsHref("CORRECTION", summary.window),
+            summary.correctionsInWindow ?? 0,
+            summary.correctionsInWindowComplete ?? true,
+            "reviewCorrectionsInWindow",
+            "reviewCorrectionsInWindowCheck",
+            { days: inclusiveDayCount(summary.window.from, summary.window.to) },
+          ),
+          counted(
+            "earlier",
+            approvalsHref("CORRECTION", earlier),
+            earlier.count,
+            earlier.complete,
+            "reviewCorrectionsEarlier",
+            "reviewCorrectionsEarlierCheck",
+            { from: day(earlier.from), to: day(earlier.to) },
+          ),
+          {
+            key: "older",
+            show: older != null,
+            href: older == null ? "" : approvalsHref("CORRECTION", older),
+            label:
+              older == null
+                ? ""
+                : older.known
+                  ? t("reviewCorrectionsOlder", { date: day(older.from) })
+                  : t("reviewCorrectionsOlderUnknown"),
+          },
+        ]),
+    ...(summary.draftPeriods === undefined
+      ? []
+      : [
+          counted(
+            "periods",
+            `${ROUTES.hrPeriods}?status=DRAFT`,
+            summary.draftPeriods.count,
+            summary.draftPeriods.complete,
+            "reviewDraftPeriods",
+            "reviewDraftPeriodsCheck",
+          ),
+        ]),
+  ].filter((item) => item.show);
+  return (
+    <nav
+      aria-label={t("reviewWaiting")}
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3"
+      data-testid="hr-today-review-strip"
+    >
+      <span className="text-sm font-semibold text-text">
+        {t("reviewWaiting")}
+      </span>
+      {items.length === 0 ? (
+        <span className="text-sm text-muted">{t("reviewNothing")}</span>
+      ) : (
+        items.map((item) => (
+          <Button key={item.key} asChild variant="outline" size="sm">
+            <Link href={item.href}>
+              {item.label}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        ))
+      )}
+      {summary.window === undefined ? null : (
+        // Open days are not counted here (each needs its day evaluated);
+        // this opens exactly the window the corrections count uses.
+        <Link
+          href={approvalsHref("OPEN_DAY", summary.window)}
+          className="min-h-touch content-center text-sm text-link underline-offset-4 hover:underline"
+          data-testid="hr-today-open-days"
+        >
+          {t("reviewOpenDays", {
+            days: inclusiveDayCount(summary.window.from, summary.window.to),
+          })}
+        </Link>
+      )}
+      <Link
+        href={ROUTES.hrApprovals}
+        className="ml-auto min-h-touch content-center text-sm text-link underline-offset-4 hover:underline"
+      >
+        {t("reviewAll")}
+      </Link>
+    </nav>
+  );
+}
+
 function TodayContent() {
-  const identity = useHrAccess().identityKey;
+  const access = useHrAccess();
+  const identity = access.identityKey;
+  const canReview =
+    access.status === "READY" && access.permissions.includes(HR_CODES.review);
   const outcome = useHrQuery(hrRefs.today, {});
+  return (
+    <div className="space-y-4">
+      {canReview ? <ReviewerStrip /> : null}
+      <TodayDay identity={identity} outcome={outcome} />
+    </div>
+  );
+}
+
+function TodayDay({
+  identity,
+  outcome,
+}: {
+  readonly identity: string | undefined;
+  readonly outcome: ReturnType<typeof useHrQuery<typeof hrRefs.today>>;
+}) {
   return (
     <HrQueryState outcome={outcome}>
       {() =>

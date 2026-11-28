@@ -72,6 +72,15 @@ slice 05–09 payroll, tax, discipline and expense calculation. Whether site
 holiday or weekly-schedule edits after a leave submission should be refused
 is an open product decision; today approval records the captured plan.
 
+Leave review shows, before a quick decision, the balance after it and how
+many other people the reviewer may review at the same workplace are off on
+its dates (approved and pending; the reviewer's own leave is stated apart,
+and people outside their review scope are never counted). Requiring the full
+record above a site overlap threshold (UX-142) is held: no business policy
+sets the threshold, and a client-side gate would not bind `hr/leave:decide`.
+When one is agreed it belongs in a configured, server-enforced policy that
+`decide` checks, off by default, so quick decisions keep today's behavior.
+
 ## Tests
 
 ```sh

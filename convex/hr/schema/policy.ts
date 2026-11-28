@@ -186,10 +186,13 @@ export const hrPolicyTables = {
       businessDate: v.string(),
       leaveRequestId: v.id("hrLeaveRequests"),
     }),
-  ).index(
-    "by_orgId_employeeId_businessDate",
-    byOrg("employeeId", "businessDate"),
-  ),
+  )
+    .index(
+      "by_orgId_employeeId_businessDate",
+      byOrg("employeeId", "businessDate"),
+    )
+    // Who else is off on a date (review overlap), without a site scan.
+    .index("by_orgId_businessDate", byOrg("businessDate")),
   hrPolicyDrafts: defineTable(
     tenantFields({
       capability: capabilityValidator,
@@ -274,6 +277,12 @@ export const hrPolicyTables = {
       byOrg("employeeId", "submittedAt"),
     )
     .index("by_orgId_status_submittedAt", byOrg("status", "submittedAt"))
+    // The review queue lists the soonest leave first, optionally per site.
+    .index("by_orgId_status_from", byOrg("status", "from"))
+    .index(
+      "by_orgId_warehouseId_status_from",
+      byOrg("warehouseId", "status", "from"),
+    )
     .index(
       "by_orgId_employeeId_type_eventDate",
       byOrg("employeeId", "type", "eventDate"),

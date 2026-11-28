@@ -57,6 +57,7 @@ export const PAGE_KEYS = [
   "hr.payslipImport",
   "hr.frozenPeriods",
   "hr.profile",
+  "hr.approvals",
   "hr.review",
   "hr.employees",
   "hr.newEmployee",

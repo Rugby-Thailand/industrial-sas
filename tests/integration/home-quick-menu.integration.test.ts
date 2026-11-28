@@ -176,6 +176,21 @@ describe("workspace/quickMenus:current", () => {
     expect(await current()).toMatchObject({ pinnedKeys: [], customized: true });
   });
 
+  it("offers the Approvals tile only to a client whose catalog knows it", async () => {
+    const world = await fixture("HR_SUPERVISOR");
+    const read = async (args: Record<string, unknown>) =>
+      value<QuickMenuCurrent>(
+        await world.t.withIdentity(ACTOR).query(currentRef, args),
+      );
+    const older = await read({});
+    expect(older.availableKeys).toContain("hr.review");
+    expect(older.availableKeys).not.toContain("hr.approvals");
+    expect(older.pinnedKeys).not.toContain("hr.approvals");
+    expect((await read({ catalog: 2 })).availableKeys).toContain(
+      "hr.approvals",
+    );
+  });
+
   it("opens Home through any module entry permission and filters per key", async () => {
     const world = await fixture("SUPERVISOR");
     const current = value<QuickMenuCurrent>(
@@ -611,8 +626,11 @@ describe("hr/notifications:unreadSummary", () => {
         LEAVE_DECIDED: 0,
         CORRECTION_DECIDED: 0,
         PAYSLIP_PUBLISHED: 0,
+        LEAVE_SUBMITTED: 0,
+        CORRECTION_SUBMITTED: 0,
       },
       total: 0,
+      reviewTotal: 0,
     });
   });
 
@@ -624,6 +642,9 @@ describe("hr/notifications:unreadSummary", () => {
     await notify(world, own, "PAYSLIP_PUBLISHED", UNREAD_BADGE_CAP + 5);
     await notify(world, own, "LEAVE_DECIDED", 1);
     await notify(world, other, "LEAVE_DECIDED", 4);
+    // Legacy reviewer rows stored as employee notifications stay uncounted:
+    // reviewer work is counted from reviewer notices only.
+    await notify(world, own, "LEAVE_SUBMITTED", 2);
     const summary = value<HrUnreadSummary>(
       await world.t.withIdentity(ACTOR).query(unreadRef, {
         expectedClerkScope: SCOPE,
@@ -638,8 +659,11 @@ describe("hr/notifications:unreadSummary", () => {
         LEAVE_DECIDED: 1,
         CORRECTION_DECIDED: 0,
         PAYSLIP_PUBLISHED: UNREAD_BADGE_CAP,
+        LEAVE_SUBMITTED: 0,
+        CORRECTION_SUBMITTED: 0,
       },
       total: 4 + UNREAD_BADGE_CAP,
+      reviewTotal: 0,
     });
   });
 

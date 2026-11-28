@@ -32,7 +32,13 @@ import {
   type Employee,
 } from "./shared";
 const ADMIN = HR_PERMISSION.adminManage;
-async function canReviewAs(
+/**
+ * Whether a member (by user) could review this employee: an active
+ * membership covering the employee's site whose roles grant team review
+ * (and HR administration with `requireAdmin`). Never the employee's own
+ * account. The reporting relationship is the caller's concern.
+ */
+export async function canReviewAs(
   ctx: TenantFunctionContext,
   userId: string,
   employee: Employee,

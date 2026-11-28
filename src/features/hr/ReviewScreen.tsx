@@ -35,6 +35,7 @@ import {
   useHrPagedQuery,
   type HrPageRow,
 } from "./HrPagedList";
+import { HrSiteRefusal } from "./HrSiteRecovery";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrInitials, HrToolbar } from "./HrUi";
 import { ReviewDetail } from "./ReviewDetail";
@@ -318,7 +319,13 @@ function ReviewContent() {
         >
           <HrPagedState
             view={view}
-            refused={(code) => <HrInlineError code={code} />}
+            refused={(code) => (
+              <HrSiteRefusal
+                code={code}
+                site={criteria.site}
+                onClearSite={() => setCriteria({ site: "" })}
+              />
+            )}
           >
             {(_value, _rows, { busy }) => (
               <div className="space-y-3">

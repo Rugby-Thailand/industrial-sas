@@ -30,6 +30,7 @@ import {
   type DayPlan,
 } from "../model/hr/schedule";
 import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
+import { notifyReviewers, reviewersNotifiedChanges } from "./notifications";
 import {
   periodLockCode,
   dayOf,
@@ -923,6 +924,14 @@ export const submitCorrection = mutationWithOrg({
           pendingCorrectionId: correctionId,
           updatedAt: clock.now,
         });
+        const notified = await notifyReviewers(ctx, employee, {
+          event: "CORRECTION_SUBMITTED",
+          eventKey: `correction-review:${correctionId}:${
+            previous === null ? 1 : previous.version + 1
+          }`,
+          resourceId: correctionId,
+          businessDate: date,
+        });
         return {
           documentId: correctionId,
           warehouseId: employee.warehouseId,
@@ -931,6 +940,7 @@ export const submitCorrection = mutationWithOrg({
             { field: "proposedStartAt", to: String(interval.value.startAt) },
             { field: "proposedEndAt", to: String(interval.value.endAt) },
             { field: "reason", to: reason },
+            ...reviewersNotifiedChanges(notified),
           ],
         };
       },

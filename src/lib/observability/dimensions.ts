@@ -71,6 +71,7 @@ export const STATIC_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "import",
   "shifts",
   "roster",
+  "approvals",
 ]);
 
 type DimensionRule = (value: unknown) => DimensionValue | undefined;
