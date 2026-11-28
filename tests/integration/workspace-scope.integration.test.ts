@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import * as tenantDb from "../../convex/lib/tenantDb";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -182,5 +183,35 @@ describe("linked warehouse lookup", () => {
     expect(await lookup(t, A, unlisted)).toMatchObject({
       value: { warehouse: { id: unlisted } },
     });
+  });
+
+  it("reads an authorized linked warehouse beyond the bounded list exactly once", async () => {
+    const t = await world();
+    const ids = await manyWarehouses(t, t.orgA, t.identities.membershipA);
+    const listed = await current(t, A);
+    const unlisted = ids.find(
+      (id) => !listed.value.warehouses.some((row) => row.id === id),
+    )!;
+    const createAccess = tenantDb.createTenantDocumentAccess;
+    const warehouseReads: string[] = [];
+    const spy = vi
+      .spyOn(tenantDb, "createTenantDocumentAccess")
+      .mockImplementation((scope, port) =>
+        createAccess(scope, {
+          ...port,
+          get(table, id) {
+            if (table === "warehouses") warehouseReads.push(id);
+            return port.get(table, id);
+          },
+        }),
+      );
+    try {
+      expect(await lookup(t, A, unlisted)).toMatchObject({
+        value: { warehouse: { id: unlisted } },
+      });
+      expect(warehouseReads).toEqual([unlisted]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

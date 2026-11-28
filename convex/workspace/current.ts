@@ -1,10 +1,11 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
-import { canAccessWarehouse } from "../customers/warehouseScope";
+import { getAccessibleWarehouse } from "../customers/warehouseScope";
 import { grantedNavigationPermissions } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { queryWithOrg } from "../lib/tenantFunctions";
+import { isWarehouseLinkId } from "../model/identifiers/warehouseLink";
 
 const MAX_WORKSPACES = 100;
 
@@ -87,9 +88,6 @@ export const readCurrent = queryWithOrg({
   },
 });
 
-/** The shape a warehouse link may carry; anything else is never looked up. */
-const WAREHOUSE_LINK_ID = /^[A-Za-z0-9_-]{1,64}$/;
-
 /**
  * One linked warehouse, checked exactly (not against the bounded
  * `readCurrent` list): active, in this organization, and open to this member.
@@ -102,13 +100,9 @@ export const readWarehouseScope = queryWithOrg({
   permissionCode: "masterData.warehouse.read",
   target: { table: "warehouses" },
   handler: async (ctx, { warehouseId }) => {
-    if (!WAREHOUSE_LINK_ID.test(warehouseId)) return { warehouse: null };
-    const warehouse = await ctx.tenantDb.get<WarehouseDocument>(
-      "warehouses",
-      warehouseId,
-    );
-    if (!warehouse || !(await canAccessWarehouse(ctx, warehouse._id)))
-      return { warehouse: null };
+    if (!isWarehouseLinkId(warehouseId)) return { warehouse: null };
+    const warehouse = await getAccessibleWarehouse(ctx, warehouseId);
+    if (!warehouse) return { warehouse: null };
     return {
       warehouse: {
         id: warehouse._id,
