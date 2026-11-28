@@ -182,6 +182,7 @@ export const storageLayoutRefs = Object.freeze({
   occupancyBatch: clientRef(
     api.storageLayouts.catalogue.buildingOccupancyBatch,
   ),
+  suggestCode: clientRef(api.storageLayouts.catalogue.suggestBuildingCode),
   page: clientRef(api.storageLayouts.catalogue.listStorageBuildingsPage),
   list: clientRef(api.storageLayouts.catalogue.listStorageBuildings),
   get: clientRef(api.storageLayouts.catalogue.getStorageBuilding),

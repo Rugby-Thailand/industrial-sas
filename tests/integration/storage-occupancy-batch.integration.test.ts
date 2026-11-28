@@ -7,6 +7,7 @@ import {
   BUILDING_OCCUPANCY_BATCH_LIMIT,
   buildingOccupancy,
   buildingOccupancyBatch,
+  suggestBuildingCode,
 } from "../../convex/storageLayouts/catalogue";
 import { run as backfillZoneOccupancy } from "../../convex/storageLayouts/zoneOccupancyBackfill";
 import {
@@ -339,4 +340,55 @@ describe("catalogue occupancy batch (UX-092)", () => {
       expect(docs(batch.stats)).toBeLessThanOrEqual(count * 2 + 10);
     },
   );
+});
+
+describe("new building code suggestion (UX-126)", () => {
+  it("offers the first free B-NN code across every status, scoped to the warehouse and tenant", async () => {
+    const world = await createConvexTenantWorld();
+    await seedConvexAuthorization(world, {
+      roleA: "ORG_ADMIN",
+      roleB: "ORG_ADMIN",
+    });
+    const warehouseId = world.warehouses.alphaA;
+    expect(await call(world, suggestBuildingCode, { warehouseId })).toEqual({
+      code: "B-01",
+    });
+    for (const code of ["B-01", "b-02"])
+      await call(world, createStorageBuilding, {
+        warehouseId,
+        requestId: code,
+        code,
+        name: code,
+        widthMm: 10_000,
+        depthMm: 10_000,
+        defaultFloorHeightMm: 4_000,
+        floorCount: 1,
+      });
+    // An archived building keeps its code; other scopes do not reserve one.
+    await world.t.run(async (ctx) => {
+      const source = (await ctx.db.query("storageBuildings").collect())[0]!;
+      const { _id, _creationTime, ...fields } = source;
+      void _id;
+      void _creationTime;
+      await ctx.db.insert("storageBuildings", {
+        ...fields,
+        code: "B-03",
+        status: "ARCHIVED",
+      });
+      await ctx.db.insert("storageBuildings", {
+        ...fields,
+        warehouseId: world.warehouses.bravoA,
+        code: "B-04",
+      });
+      await ctx.db.insert("storageBuildings", {
+        ...fields,
+        orgId: world.orgB,
+        warehouseId: world.warehouses.alphaB,
+        code: "B-05",
+      });
+    });
+    expect(await call(world, suggestBuildingCode, { warehouseId })).toEqual({
+      code: "B-04",
+    });
+  });
 });

@@ -538,6 +538,15 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [dirty, setDirty] = useState(false);
   const [floorCount, setFloorCount] = useState("1");
+  // The typed code; until the manager edits it, the server's free B-NN code.
+  const [typedCode, setTypedCode] = useState<string | null>(null);
+  const suggestion = useQuery(
+    storageLayoutRefs.suggestCode,
+    canManage ? { warehouseId } : "skip",
+  );
+  const suggestedCode = suggestion?.ok
+    ? (suggestion.value.code as string | null)
+    : null;
   const [refusal, setRefusal] = useState<string>();
   useNavigationDraft({
     dirty,
@@ -545,6 +554,7 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
     discard: () => {
       formRef.current?.reset();
       setFloorCount("1");
+      setTypedCode(null);
       setDirty(false);
     },
   });
@@ -619,6 +629,11 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
           name="code"
           placeholder={t("layoutActions.newBuildingCodePlaceholder")}
           autoComplete="off"
+          value={typedCode ?? suggestedCode ?? ""}
+          onChange={(event) => setTypedCode(event.target.value)}
+          {...(typedCode === null && suggestedCode
+            ? { hint: t("layoutActions.newBuildingCodeSuggested") }
+            : {})}
           required
         />
         <Field
