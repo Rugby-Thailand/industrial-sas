@@ -599,7 +599,9 @@ describe("opt-in resumable draft", () => {
       });
       view.unmount();
       expect({ ...sessionStorage }).toEqual({
-        "job-scan-draft-discard:warehouse-a:actor-a": JSON.stringify({ version: 1 }),
+        "job-scan-draft-discard:warehouse-a:actor-a": JSON.stringify({
+          version: 1,
+        }),
       });
       // Returning: the server still holds that revision. It is not offered
       // as current work; the fenced discard is retried first.

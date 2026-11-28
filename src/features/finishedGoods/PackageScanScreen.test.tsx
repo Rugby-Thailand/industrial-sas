@@ -473,13 +473,16 @@ it("shows the group capacity from the backend policy and explains a full group b
     fireEvent.change(screen.getByRole("textbox", { name: "Package code" }), {
       target: { value: `P-${index}` },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add package" }));
-    await waitFor(() =>
-      expect(
-        checklist.getByText(`${index} of ${MAX_SCAN_UNITS} packages scanned`),
-      ).toBeInTheDocument(),
-    );
+    // The lookup resolves within the same act, so no polling is needed.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add package" }));
+    });
   }
+  expect(
+    checklist.getByText(
+      `${MAX_SCAN_UNITS} of ${MAX_SCAN_UNITS} packages scanned`,
+    ),
+  ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Add package" })).toBeDisabled();
   expect(
     screen.getByText(
