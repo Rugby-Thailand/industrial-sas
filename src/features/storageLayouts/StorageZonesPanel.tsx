@@ -24,7 +24,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { QrCode as LocationQrCode } from "@/features/storageKit/QrCode";
 import { PrintFloorLabels, SpotQrButton } from "./FloorLabels";
 import {
   useContext,
@@ -1351,13 +1350,14 @@ export function StorageZonesPanel({
                 )}
               </p>
               {compact && (
-                <LocationQrCode
-                  value={zone.qrValue}
-                  size={128}
-                  padding={8}
-                  label={t("qrForZone", { code: zone.code })}
-                  className="mt-2"
-                />
+                // On demand (UX-124): no QR is mounted until it is opened.
+                <div className="mt-2">
+                  <SpotQrButton
+                    code={zone.code}
+                    name={zone.label}
+                    qrValue={zone.qrValue}
+                  />
+                </div>
               )}
               <code className="mt-2 block text-xs break-all text-muted">
                 {zone.qrValue}
@@ -1372,20 +1372,11 @@ export function StorageZonesPanel({
                       key={position.locationId}
                       className="flex items-center gap-3 rounded-lg border border-border p-2"
                     >
-                      {compact ? (
-                        <LocationQrCode
-                          value={position.qrValue}
-                          size={56}
-                          padding={4}
-                          label={t("qrForZone", { code: position.code })}
-                        />
-                      ) : (
-                        <SpotQrButton
-                          code={position.code}
-                          name={position.label}
-                          qrValue={position.qrValue}
-                        />
-                      )}
+                      <SpotQrButton
+                        code={position.code}
+                        name={position.label}
+                        qrValue={position.qrValue}
+                      />
                       <div className="min-w-0">
                         <p className="text-xs text-muted">
                           {t("layoutActions.qr.exact")}

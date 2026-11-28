@@ -2637,12 +2637,69 @@ describe("searchable storage spots", () => {
   it("keeps the zone QR scannable in compact details without child positions", async () => {
     const zone = { ...occupiedTestZone(), positions: [] };
     show([zone], "en", true);
+    // UX-124: no QR is mounted in the compact inspector until it is opened.
+    expect(screen.queryAllByRole("img", { hidden: true })).toHaveLength(0);
     fireEvent.click(screen.getByText("QR labels (1)"));
+    expect(screen.queryAllByRole("img", { hidden: true })).toHaveLength(0);
+    fireEvent.click(
+      screen.getByRole("button", { name: `Show QR for ${zone.code}` }),
+    );
     await waitFor(() =>
       expect(
-        screen.getByRole("img", { name: `QR code for ${zone.code}` }),
+        within(screen.getByRole("dialog")).getByRole("img", {
+          name: `QR code for ${zone.code}`,
+        }),
       ).toBeVisible(),
     );
+  });
+
+  it("offers each exact position's QR on demand in the compact inspector (UX-124)", async () => {
+    const zone = occupiedTestZone();
+    const position = {
+      locationId: zone.locationId,
+      code: zone.code,
+      label: zone.label,
+      qrValue: zone.qrValue,
+      kind: "DEFAULT" as const,
+      isDefault: true,
+      breadcrumb: "Floor 1",
+      placements: [],
+    };
+    show(
+      [
+        {
+          ...zone,
+          mode: "RACK",
+          positions: [
+            position,
+            {
+              ...position,
+              locationId: "slot-a",
+              code: "RACK-01",
+              label: "Rack lower",
+              qrValue: "QR-RACK-01",
+              isDefault: false,
+            },
+          ],
+        },
+      ],
+      "en",
+      true,
+    );
+    expect(screen.queryAllByRole("img", { hidden: true })).toHaveLength(0);
+    fireEvent.click(screen.getByText("QR labels (2)"));
+    expect(
+      screen.getAllByRole("button", { name: /^Show QR for / }),
+    ).toHaveLength(2);
+    expect(screen.queryAllByRole("img", { hidden: true })).toHaveLength(0);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show QR for RACK-01" }),
+    );
+    expect(
+      await within(await screen.findByRole("dialog")).findByRole("img", {
+        name: "QR code for RACK-01",
+      }),
+    ).toBeVisible();
   });
   it("removes duplicate default QR labels but retains and searches distinct positions", () => {
     const zone = occupiedTestZone();

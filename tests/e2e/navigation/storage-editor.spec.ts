@@ -297,3 +297,33 @@ test("table view spot editor keeps the draft's floor context in its own live pre
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/panel=list/);
 });
+
+test("the production location inspector opens a spot QR on demand, and Back closes only that dialog", async ({
+  page,
+}) => {
+  await page.goto("/en/previous");
+  await page.getByRole("link", { name: "Open storage workspace" }).click();
+  await page
+    .getByRole("button", { name: "Select location FG-D · Empty", exact: true })
+    .click();
+  const labels = page.getByText(/^QR labels \(\d+\)$/).first();
+  await labels.click();
+  // The inspector (a foreground of its own on phones) is the Back target.
+  const inspectorUrl = page.url();
+  const qrAction = page.getByRole("button", { name: /^Show QR for / }).first();
+  await expect(qrAction).toBeVisible();
+  // No QR is mounted in the inspector until it is opened.
+  await expect(
+    page.locator('svg[role="img"][aria-label^="QR code for"]'),
+  ).toHaveCount(0);
+  await qrAction.click();
+  const qr = page
+    .getByRole("dialog")
+    .getByRole("img", { name: /^QR code for / });
+  await expect(qr).toBeVisible();
+  await expect.poll(() => page.url()).not.toBe(inspectorUrl);
+  await page.goBack();
+  await expect(qr).toHaveCount(0);
+  await expect.poll(() => page.url()).toBe(inspectorUrl);
+  await expect(qrAction).toBeVisible();
+});

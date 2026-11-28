@@ -10653,11 +10653,18 @@
       "policy": "overlay",
       "integration": "dialog",
       "expectation": "A spot's or exact position's QR opens on demand in a shared Back-aware Dialog: native Back closes it before page departure and the next Back restores the real origin locale/query/hash.",
-      "tests": ["src/features/storageLayouts/FloorLabels.test.tsx"],
+      "tests": [
+        "src/features/storageLayouts/FloorLabels.test.tsx",
+        "tests/e2e/navigation/storage-editor.spec.ts"
+      ],
       "cases": [
         {
           "file": "src/features/storageLayouts/FloorLabels.test.tsx",
           "name": "opens a spot QR on demand and native Back closes it before the next Back restores the origin"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "the production location inspector opens a spot QR on demand, and Back closes only that dialog"
         }
       ]
     },
