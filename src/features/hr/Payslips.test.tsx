@@ -84,7 +84,11 @@ import { useDraftGuard } from "@/components/providers/draftGuard";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { HrPayslipImportScreen } from "./PayslipImportScreen";
 import { downloadPrivatePayslip, PayslipAccessError } from "./payslipClient";
-import { preparePayslipImport } from "./payslipImport";
+import {
+  nextPayslipChunk,
+  preparePayslipImport,
+  stagedPayslipFiles,
+} from "./payslipImport";
 const envelope = (value: unknown) => ({ ok: true, value });
 const row = {
   id: "statement",
@@ -389,6 +393,30 @@ const file = (name: string, text: string): File =>
     arrayBuffer: async () => new TextEncoder().encode(text).buffer,
   }) as File;
 const csv = `${PAYSLIP_CSV_HEADER}\nEMP-1,2026-09-01,2026-09-30,2026-10-01,30000.00,1500.00,28500.00`;
+const emptyImports = {
+  ok: true,
+  items: [],
+  isDone: true,
+  continueCursor: "",
+  hashRequired: true,
+};
+/** Import list plus the read-only server dry run of a prepared source. */
+function importQueries(imports: unknown = emptyImports) {
+  state.query.mockImplementation((name: string, args: unknown) =>
+    name === "hr/payslipStaging:check"
+      ? args === "skip"
+        ? undefined
+        : envelope({
+            ok: true,
+            rowCount: 1,
+            excluded: 0,
+            replacements: 0,
+            lineItemRows: 0,
+            totals: { gross: 3000000, deductions: 150000, net: 2850000 },
+          })
+      : envelope(imports),
+  );
+}
 it("binds exact source PDF bytes to each CSV employee and rejects mismatched filenames", async () => {
   const pdf = file("EMP-1.pdf", "%PDF-exact-source");
   const prepared = await preparePayslipImport(
@@ -398,10 +426,27 @@ it("binds exact source PDF bytes to each CSV employee and rejects mismatched fil
     "2026-09-30",
   );
   expect(prepared.rows[0]?.net).toBe(2850000);
-  expect(prepared.documents[0]?.base64).toBe(btoa("%PDF-exact-source"));
-  expect(prepared.documents[0]?.expectedHash).toBe(
-    await pdfHash(new TextEncoder().encode("%PDF-exact-source")),
+  const expectedHash = await pdfHash(
+    new TextEncoder().encode("%PDF-exact-source"),
   );
+  expect(prepared.documents[0]).toEqual({
+    employeeCode: "EMP-1",
+    expectedHash,
+    byteLength: 17,
+  });
+  // Bytes are read again per upload chunk and must still match the hash.
+  expect(
+    await nextPayslipChunk(
+      [{ employeeCode: "EMP-1", hash: expectedHash }],
+      prepared.files,
+    ),
+  ).toEqual([{ employeeCode: "EMP-1", base64: btoa("%PDF-exact-source") }]);
+  await expect(
+    nextPayslipChunk(
+      [{ employeeCode: "EMP-1", hash: "0".repeat(64) }],
+      prepared.files,
+    ),
+  ).rejects.toThrow("PAYSLIP_HASH_MISMATCH");
   await expect(
     preparePayslipImport(
       file("source.csv", csv),
@@ -469,15 +514,7 @@ it("keeps publication separate and requires explicit replacement review", async 
 });
 
 it("stages verified source files without publishing and retries the exact uncertain command", async () => {
-  state.query.mockReturnValue(
-    envelope({
-      ok: true,
-      items: [],
-      isDone: true,
-      continueCursor: "",
-      hashRequired: true,
-    }),
-  );
+  importQueries();
   state.mutation
     .mockRejectedValueOnce(new Error("Lost response"))
     .mockResolvedValue(envelope({ written: true, documentId: "batch" }));
@@ -503,20 +540,38 @@ it("stages verified source files without publishing and retries the exact uncert
   expect(
     screen.getByRole("button", { name: "Stage verified import" }),
   ).toBeDisabled();
+  expect(screen.getByTestId("hr-payslip-checked")).toHaveTextContent(
+    "Server check passed: 1 row, no replacements, no line items.",
+  );
+  // The server dry run reads hashes and sizes, never the PDF bytes.
+  const dryRun = state.query.mock.calls.find(
+    ([name, args]) => name === "hr/payslipStaging:check" && args !== "skip",
+  )?.[1];
+  expect(JSON.stringify(dryRun)).not.toContain(btoa("%PDF-source"));
   fireEvent.click(screen.getByLabelText(/I verified these source amounts/));
   fireEvent.click(
     screen.getByRole("button", { name: "Stage verified import" }),
   );
   const uncertain = await screen.findByTestId("hr-write-uncertain");
   expect(state.mutation).toHaveBeenCalledTimes(1);
-  expect(state.mutation.mock.calls[0]?.[0]).toBe("hr/payslips:stage");
+  expect(state.mutation.mock.calls[0]?.[0]).toBe("hr/payslipStaging:begin");
+  expect(state.mutation.mock.calls[0]?.[1]).toEqual({
+    ...(dryRun as object),
+    requestId: expect.any(String),
+    sourceConfirmed: true,
+  });
   const command = state.mutation.mock.calls[0];
   fireEvent.click(uncertain.querySelector("button")!);
   await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
   expect(state.mutation.mock.calls[1]).toEqual(command);
   expect(
-    state.mutation.mock.calls.every(([name]) => name === "hr/payslips:stage"),
+    state.mutation.mock.calls.every(
+      ([name]) => name === "hr/payslipStaging:begin",
+    ),
   ).toBe(true);
+  // The validated files are handed to the staged batch for upload.
+  expect(stagedPayslipFiles.get("batch")?.has("EMP-1")).toBe(true);
+  stagedPayslipFiles.clear();
 });
 it("rejects over-size PDFs and duplicate employee documents before staging", async () => {
   const tooLarge = {
@@ -586,15 +641,7 @@ it("retains the original source and includes only explicitly selected employee d
   ).rejects.toThrow("CSV_EXCLUSIONS_INVALID");
 });
 function importFixture() {
-  state.query.mockReturnValue(
-    envelope({
-      ok: true,
-      items: [],
-      isDone: true,
-      continueCursor: "",
-      hashRequired: true,
-    }),
-  );
+  importQueries();
   render(<HrPayslipImportScreen />);
   fireEvent.change(screen.getByLabelText(/Source name/), {
     target: { value: "Payroll September" },
@@ -758,4 +805,207 @@ it("keeps employee pagination usable through an empty unpublished page and resto
   expect(screen.queryByText("Amounts hidden")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+});
+
+it("shows organization line items only after the verified reveal and keeps older statements on totals", async () => {
+  state.httpMutation.mockReturnValue(
+    envelope({
+      ...detail(),
+      lineItems: [
+        { kind: "EARNING", label: "เงินเดือน", amount: 2900000 },
+        { kind: "EARNING", label: "Org allowance", amount: 100000 },
+        { kind: "DEDUCTION", label: "Org deduction", amount: 150000 },
+      ],
+    }),
+  );
+  render(<HrPayslipsScreen />);
+  expect(screen.queryByText("เงินเดือน")).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Verify and show amounts" }),
+  );
+  const earnings = await screen.findByTestId("hr-payslip-lines-earning");
+  expect(earnings).toHaveTextContent("เงินเดือน");
+  expect(earnings).toHaveTextContent("29,000.00");
+  expect(screen.getByTestId("hr-payslip-lines-deduction")).toHaveTextContent(
+    "Org deduction",
+  );
+  expect(
+    screen.getByRole("heading", { name: "Statement lines" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Hide amounts" }));
+  expect(screen.queryByText("เงินเดือน")).not.toBeInTheDocument();
+  cleanup();
+  // A statement imported before line items shows totals only.
+  state.httpMutation.mockReturnValue(envelope(detail()));
+  render(<HrPayslipsScreen />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Verify and show amounts" }),
+  );
+  await screen.findByText(/30,000/);
+  expect(screen.queryByText("Statement lines")).not.toBeInTheDocument();
+});
+
+const stagedBatch = (state: "UPLOADING" | "READY", attached: number) => ({
+  id: "staged",
+  from: row.from,
+  to: row.to,
+  sourceName: "Payroll September",
+  sourceHash: "sourcehash",
+  status: "STAGED",
+  rowCount: 1,
+  rows: [],
+  rowsTruncated: false,
+  exclusions: [],
+  hasLineItems: false,
+  build: {
+    state,
+    step: 3,
+    attached,
+    replacements: 0,
+    totals: { gross: 3000000, deductions: 150000, net: 2850000 },
+  },
+});
+it("uploads a staged batch at its current step and resumes after a reload with the same PDFs", async () => {
+  const pdf = "%PDF-source";
+  const hash = await pdfHash(new TextEncoder().encode(pdf));
+  state.query.mockImplementation((name: string) =>
+    name === "hr/payslipStaging:progress"
+      ? envelope({
+          ok: true,
+          status: "STAGED",
+          state: "UPLOADING",
+          step: 3,
+          attached: 0,
+          rowCount: 1,
+          missing: [{ employeeCode: "EMP-1", hash }],
+        })
+      : envelope({
+          ok: true,
+          items: [stagedBatch("UPLOADING", 0)],
+          isDone: true,
+          continueCursor: "",
+          hashRequired: true,
+        }),
+  );
+  state.mutation.mockResolvedValue(
+    envelope({ written: true, documentId: "staged", step: 4 }),
+  );
+  render(<HrPayslipImportScreen />);
+  expect(screen.getByRole("status")).toHaveTextContent("0 of 1 PDFs attached");
+  // No files survive a reload; nothing is sent until they are chosen again.
+  const resume = screen.getByLabelText(/Choose the same PDF documents/);
+  expect(state.mutation).not.toHaveBeenCalled();
+  fireEvent.change(resume, {
+    target: { files: [file("EMP-1.pdf", "%PDF-changed")] },
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The PDF fingerprint does not match",
+  );
+  expect(state.mutation).not.toHaveBeenCalled();
+  // The mismatching files are dropped and the picker is offered afresh.
+  fireEvent.change(screen.getByLabelText(/Choose the same PDF documents/), {
+    target: { files: [file("EMP-1.pdf", pdf)] },
+  });
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+  expect(state.mutation.mock.calls[0]).toEqual([
+    "hr/payslipStaging:attach",
+    {
+      requestId: expect.any(String),
+      importId: "staged",
+      step: 3,
+      documents: [{ employeeCode: "EMP-1", base64: btoa(pdf) }],
+    },
+  ]);
+  // The same observed step is never sent twice on its own.
+  await act(async () => {});
+  expect(state.mutation).toHaveBeenCalledTimes(1);
+  expect(
+    screen.queryByRole("button", { name: "Publish reviewed batch" }),
+  ).not.toBeInTheDocument();
+});
+it("publishes or discards a fully uploaded staged batch through the staged commands", async () => {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [stagedBatch("READY", 1)],
+      isDone: true,
+      continueCursor: "",
+      hashRequired: true,
+    }),
+  );
+  state.mutation.mockResolvedValue(
+    envelope({ written: true, documentId: "staged" }),
+  );
+  render(<HrPayslipImportScreen />);
+  fireEvent.click(screen.getByLabelText(/I reviewed replacements/));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Publish reviewed batch" }),
+  );
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+  expect(state.mutation.mock.calls[0]).toEqual([
+    "hr/payslipStaging:publish",
+    {
+      requestId: expect.any(String),
+      importId: "staged",
+      replacementConfirmed: true,
+    },
+  ]);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Discard staged import" }),
+  );
+  await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(2));
+  expect(state.mutation.mock.calls[1]).toEqual([
+    "hr/payslipStaging:discard",
+    { requestId: expect.any(String), importId: "staged", step: 3 },
+  ]);
+});
+it("reviews every row of a large staged import one page at a time", async () => {
+  const reviewRow = (code: string) => ({
+    employeeCode: code,
+    employeeName: code,
+    gross: 100,
+    deductions: 0,
+    net: 100,
+    sourceHash: `hash-${code}`,
+    lineItemCount: 2,
+  });
+  state.query.mockImplementation((name: string, args: { cursor?: string }) =>
+    name === "hr/payslipStaging:rows"
+      ? envelope({
+          ok: true,
+          items: [reviewRow(args.cursor ? "E051" : "E001")],
+          isDone: args.cursor !== undefined,
+          continueCursor: "page-2",
+        })
+      : envelope({
+          ok: true,
+          items: [
+            {
+              ...stagedBatch("READY", 1),
+              rowCount: 51,
+              rows: [reviewRow("E001")],
+              rowsTruncated: true,
+            },
+          ],
+          isDone: true,
+          continueCursor: "",
+          hashRequired: true,
+        }),
+  );
+  render(<HrPayslipImportScreen />);
+  fireEvent.click(
+    screen.getByText("Review employee amounts and source fingerprints"),
+  );
+  expect(screen.getByText("Showing the first 1 of 51 rows.")).toBeVisible();
+  // Totals describe the whole batch, not just the visible page.
+  expect(screen.getAllByText(/28,500\.00/).length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("button", { name: "Review all rows" }));
+  expect(await screen.findByText("E001 · E001")).toBeVisible();
+  const pager = screen.getAllByRole("button", { name: "Next page" })[0]!;
+  fireEvent.click(pager);
+  expect(await screen.findByText("E051 · E051")).toBeVisible();
+  expect(state.query).toHaveBeenCalledWith("hr/payslipStaging:rows", {
+    importId: "staged",
+    cursor: "page-2",
+  });
 });

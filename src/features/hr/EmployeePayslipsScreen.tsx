@@ -14,6 +14,15 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { TableScroller } from "@/components/ui/TableScroller";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
@@ -37,10 +46,17 @@ import { HrStackFirst, useHrCursorStack } from "./HrPagedList";
 
 type List = Extract<RefValue<typeof hrRefs.payslips>, { ok: true }>;
 type Metadata = List["items"][number];
+type LineItem = {
+  readonly kind: "EARNING" | "DEDUCTION";
+  readonly label: string;
+  readonly amount: number;
+};
 type Detail = {
   readonly gross: number;
   readonly deductions: number;
   readonly net: number;
+  /** Organization-supplied lines; empty for statements without them. */
+  readonly lineItems: readonly LineItem[];
   readonly expiresAt: number;
   readonly policyVersionId: string;
 };
@@ -386,6 +402,7 @@ function SensitiveStatementBody({
               gross: detail.gross,
               deductions: detail.deductions,
               net: detail.net,
+              lineItems: lineItemsOf(detail.lineItems),
               expiresAt: detail.expiresAt,
               policyVersionId: detail.policyVersionId,
             },
@@ -510,6 +527,9 @@ function SensitiveStatementBody({
               { label: t("net"), value: money.format(exposed.value.net / 100) },
             ]}
           />
+          {exposed.value.lineItems.length ? (
+            <StatementLines items={exposed.value.lineItems} money={money} />
+          ) : null}
           <p className="text-xs text-muted">{t("expiry")}</p>
         </>
       ) : (
@@ -581,5 +601,74 @@ function SensitiveStatementBody({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Only well-formed lines are shown; an older statement has none. */
+function lineItemsOf(value: unknown): readonly LineItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (item): item is LineItem =>
+      typeof item === "object" &&
+      item !== null &&
+      (item.kind === "EARNING" || item.kind === "DEDUCTION") &&
+      typeof item.label === "string" &&
+      Number.isSafeInteger(item.amount),
+  );
+}
+
+/**
+ * The employer's own statement lines, as an accessible table. Labels and
+ * amounts come from the organization's payroll source; the PDF stays the
+ * official copy.
+ */
+function StatementLines({
+  items,
+  money,
+}: {
+  readonly items: readonly LineItem[];
+  readonly money: Intl.NumberFormat;
+}) {
+  const t = useTranslations("Hr.payslips");
+  const heading = useId();
+  return (
+    <section aria-labelledby={heading} className="space-y-2">
+      <h3 id={heading} className="text-sm font-semibold text-text">
+        {t("lineItems")}
+      </h3>
+      {(["EARNING", "DEDUCTION"] as const).map((kind) => {
+        const lines = items.filter((item) => item.kind === kind);
+        return lines.length ? (
+          <TableScroller
+            key={kind}
+            label={t(kind === "EARNING" ? "gross" : "deductions")}
+          >
+            <Table data-testid={`hr-payslip-lines-${kind.toLowerCase()}`}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>
+                    {t(kind === "EARNING" ? "gross" : "deductions")}
+                  </TableHead>
+                  <TableHead className="text-right">{t("amount")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {lines.map((item, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="wrap-anywhere">
+                      {item.label}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {money.format(item.amount / 100)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableScroller>
+        ) : null;
+      })}
+      <p className="text-xs text-muted">{t("pdfOfficial")}</p>
+    </section>
   );
 }

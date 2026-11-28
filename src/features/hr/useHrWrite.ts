@@ -216,6 +216,8 @@ function operationFor(intent: string): string | undefined {
     ["notification-read:", "hr.notifications.markOne"],
     ["payslip-import-stage", "hr.payslip.stage"],
     ["payslip-publish:", "hr.payslip.publish"],
+    ["payslip-import-begin", "hr.payslip.import.begin"],
+    ["payslip-import-publish:", "hr.payslip.import.publish"],
     ["org-company", "hr.org.company.save"],
     ["org-logo", "hr.org.logo.save"],
     ["org-branch:", "hr.org.branch.save"],

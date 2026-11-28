@@ -7611,13 +7611,31 @@
     {
       "id": "src/features/hr/EmployeePayslipsScreen.tsx#SensitiveStatementBody:entry",
       "policy": "presentation",
-      "expectation": "A verified read-only statement reveals amounts inline in its existing card; navigation/expiry purges the data rather than creating another task.",
+      "expectation": "A verified read-only statement reveals amounts, and any organization-supplied statement lines as inline tables, in its existing card; navigation/expiry purges the data rather than creating another task.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["p", "src/features/hr/HrShared#Facts"],
+          "truthy": ["StatementLines", "p", "src/features/hr/HrShared#Facts"],
           "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["StatementLines"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/TableScroller#TableScroller",
+            "src/components/ui/table#Table",
+            "src/components/ui/table#TableBody",
+            "src/components/ui/table#TableCell",
+            "src/components/ui/table#TableHead",
+            "src/components/ui/table#TableHeader",
+            "src/components/ui/table#TableRow"
+          ],
+          "falsy": []
         },
         {
           "shape": "conditional",
@@ -7642,13 +7660,31 @@
     {
       "id": "src/features/hr/EmployeePayslipsScreen.tsx#SensitiveStatementBody:clock",
       "policy": "presentation",
-      "expectation": "Expiry clock purges revealed card amounts and changes the same read-only reveal button.",
+      "expectation": "Expiry clock purges revealed card amounts and statement lines and changes the same read-only reveal button.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["p", "src/features/hr/HrShared#Facts"],
+          "truthy": ["StatementLines", "p", "src/features/hr/HrShared#Facts"],
           "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["StatementLines"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/TableScroller#TableScroller",
+            "src/components/ui/table#Table",
+            "src/components/ui/table#TableBody",
+            "src/components/ui/table#TableCell",
+            "src/components/ui/table#TableHead",
+            "src/components/ui/table#TableHeader",
+            "src/components/ui/table#TableRow"
+          ],
+          "falsy": []
         },
         {
           "shape": "conditional",
@@ -8121,7 +8157,7 @@
     {
       "id": "src/features/hr/PayslipImportScreen.tsx#ImportForm:prepared",
       "policy": "presentation",
-      "expectation": "Prepared import validation adds summary and confirmation fields inside the existing form; the source/file fields remain mounted.",
+      "expectation": "Prepared import validation adds summary, the read-only server dry-run status and confirmation fields inside the existing form; the source/file fields remain mounted.",
       "uses": ["branch"],
       "render": [
         {
@@ -8132,10 +8168,39 @@
             "div",
             "label",
             "p",
+            "p[role=status]",
             "src/components/ui/CheckboxControl#CheckboxControl",
-            "src/components/ui/button#Button"
+            "src/components/ui/button#Button",
+            "src/features/hr/HrShared#HrInlineError"
           ],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["p[role=status]"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/table#TableCell"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/table#TableHead"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/hr/HrShared#HrInlineError"],
+          "falsy": ["p", "p[role=status]"]
+        }
+      ],
+      "tests": ["src/features/hr/Payslips.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "stages verified source files without publishing and retries the exact uncertain command"
         }
       ]
     },
@@ -8149,6 +8214,104 @@
           "shape": "conditional",
           "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
           "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/PayslipImportScreen.tsx#ImportBatch:allRows",
+      "policy": "presentation",
+      "expectation": "Reviewing every row of a large staged import swaps the inline preview table for a paged table inside the same batch disclosure; it is read-only review with no command or predecessor.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["AllImportRows"],
+          "falsy": ["SourceRows"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["div", "p", "src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/Payslips.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "reviews every row of a large staged import one page at a time"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/PayslipImportScreen.tsx#StagedUpload:chosen",
+      "policy": "presentation",
+      "expectation": "PDFs re-chosen to resume a staged upload are held in this inline card; the picker shows only while no verified files are available. Leaving the page keeps the staged rows and attached PDFs, so the upload resumes later.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/input#Input"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/Payslips.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "uploads a staged batch at its current step and resumes after a reload with the same PDFs"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/PayslipImportScreen.tsx#StagedUpload:error",
+      "policy": "presentation",
+      "expectation": "A refused upload step or mismatching PDF displays an inline alert in the staged batch card; Continue resends the current step.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/hr/HrShared#HrInlineError"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/Payslips.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "uploads a staged batch at its current step and resumes after a reload with the same PDFs"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/PayslipImportScreen.tsx#AllImportRows:cursors",
+      "policy": "presentation",
+      "expectation": "Previous/Next page through a staged import's rows inside the batch review disclosure; inline pagination, not a predecessor.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/table#TableCell"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/table#TableHead"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/Payslips.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/Payslips.test.tsx",
+          "name": "reviews every row of a large staged import one page at a time"
         }
       ]
     },

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import {
   useDraftGuard,
@@ -34,7 +34,9 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import {
+  MAX_STAGED_IMPORT_ROWS,
   PAYSLIP_CSV_HEADER,
+  PAYSLIP_LINE_ITEMS_HEADER,
   inspectPayslipSource,
   selectPayslipSource,
   type PayslipExclusion,
@@ -51,7 +53,10 @@ import {
   WriteFeedback,
 } from "./HrShared";
 import {
+  nextPayslipChunk,
+  payslipFilesByCode,
   preparePayslipImport,
+  stagedPayslipFiles,
   type PreparedPayslipImport,
 } from "./payslipImport";
 import { PayslipAccessError } from "./payslipClient";
@@ -60,6 +65,33 @@ import { HrStackFirst, useHrCursorStack } from "./HrPagedList";
 
 type Imports = Extract<RefValue<typeof hrRefs.payslipImports>, { ok: true }>;
 type Batch = Imports["items"][number];
+type StagedBatch = Batch & { build: NonNullable<Batch["build"]> };
+/** The validated files plus the exact source the dry run and begin send. */
+type Prepared = PreparedPayslipImport & {
+  readonly source: ReturnType<typeof stagedSource>;
+};
+const stagedSource = (
+  prepared: PreparedPayslipImport,
+  from: string,
+  to: string,
+  sourceName: string,
+) => ({
+  from,
+  to,
+  sourceName: sourceName.trim(),
+  csv: prepared.csv,
+  ...(prepared.lineItemsCsv === undefined
+    ? {}
+    : { lineItemsCsv: prepared.lineItemsCsv }),
+  documents: [...prepared.documents],
+  exclusions: prepared.exclusions.map(({ rowNumber, reason }) => ({
+    rowNumber,
+    reason,
+  })),
+});
+/** Templates carry the canonical headers only, never sample amounts. */
+const template = (header: string) =>
+  `data:text/csv;charset=utf-8,${encodeURIComponent(`${header}\n`)}`;
 export function HrPayslipImportScreen() {
   const t = useTranslations("Hr.payslips");
   const back = useHrBack();
@@ -138,13 +170,14 @@ function ImportContent() {
 function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
   const t = useTranslations("Hr.payslips");
   const id = useId();
-  const stage = useMutation(hrRefs.stagePayslips);
-  const write = useHrWrite("payslip-import-stage");
+  const begin = useMutation(hrRefs.beginPayslipImport);
+  const write = useHrWrite("payslip-import-begin");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [sourceName, setSource] = useState("");
   const [csv, setCsv] = useState<File | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  const [lineItemsFile, setLineItemsFile] = useState<File | null>(null);
   const [sourceRows, setSourceRows] = useState<
     ReturnType<typeof inspectPayslipSource>
   >([]);
@@ -152,11 +185,12 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
   const [inspecting, setInspecting] = useState(false);
   const sourceRead = useRef(0);
   const [confirmed, setConfirmed] = useState(false);
-  const [prepared, setPrepared] = useState<PreparedPayslipImport | null>(null);
+  const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const csvInput = useRef<HTMLInputElement>(null),
-    pdfInput = useRef<HTMLInputElement>(null);
+    pdfInput = useRef<HTMLInputElement>(null),
+    lineItemsInput = useRef<HTMLInputElement>(null);
   const validation = useRef(0);
   const reset = () => {
     validation.current++;
@@ -165,6 +199,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
     setSource("");
     setCsv(null);
     setFiles([]);
+    setLineItemsFile(null);
     sourceRead.current++;
     setSourceRows([]);
     setExclusions([]);
@@ -175,6 +210,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
     setChecking(false);
     if (csvInput.current) csvInput.current.value = "";
     if (pdfInput.current) pdfInput.current.value = "";
+    if (lineItemsInput.current) lineItemsInput.current.value = "";
   };
   const changed = () => {
     validation.current++;
@@ -191,15 +227,16 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
     setInspecting(file !== null);
     if (!file) return;
     try {
-      if (file.size > 100_000)
+      if (file.size > 150_000)
         throw new PayslipAccessError("PAYSLIP_SOURCE_INVALID");
       const text = await file.text();
       if (sourceRead.current !== operation) return;
-      const rows = inspectPayslipSource(text);
+      const rows = inspectPayslipSource(text, MAX_STAGED_IMPORT_ROWS);
       setSourceRows(rows);
       if (!rows.length)
         setError(
-          selectPayslipSource(text).errors[0] ?? "PAYSLIP_SOURCE_INVALID",
+          selectPayslipSource(text, [], MAX_STAGED_IMPORT_ROWS).errors[0] ??
+            "PAYSLIP_SOURCE_INVALID",
         );
     } catch {
       if (sourceRead.current === operation) setError("PAYSLIP_SOURCE_INVALID");
@@ -212,6 +249,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
       to !== "" ||
       sourceName !== "" ||
       csv !== null ||
+      lineItemsFile !== null ||
       files.length > 0,
     reset,
     write.pending,
@@ -232,8 +270,13 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
         from,
         to,
         exclusions,
+        lineItemsFile,
       );
-      if (validation.current === operation) setPrepared(result);
+      if (validation.current === operation)
+        setPrepared({
+          ...result,
+          source: stagedSource(result, from, to, sourceName),
+        });
     } catch (error) {
       if (validation.current === operation)
         setError(
@@ -245,27 +288,35 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
       if (validation.current === operation) setChecking(false);
     }
   };
+  // The exact source the server dry-runs is the one `begin` stages.
+  const source = prepared?.source ?? null;
+  const check = useQuery(hrRefs.checkPayslipImport, source ?? "skip");
+  const checked = check?.ok && check.value.ok ? check.value : null;
+  const checkError =
+    check === undefined
+      ? null
+      : !check.ok
+        ? "DENIED"
+        : check.value.ok
+          ? null
+          : check.value.code;
+  const handoff = (value: unknown, files: PreparedPayslipImport["files"]) => {
+    const id = (value as { documentId?: unknown }).documentId;
+    if (typeof id === "string") stagedPayslipFiles.set(id, files);
+  };
   const submit = async () => {
-    if (!prepared || !confirmed) {
+    if (!prepared || !source || !confirmed || !checked) {
       setError("PAYSLIP_SOURCE_INVALID");
       return;
     }
+    const files = prepared.files;
     const result = await write.submit((requestId) =>
-      stage({
-        requestId,
-        from,
-        to,
-        sourceName: sourceName.trim(),
-        csv: prepared.csv,
-        sourceConfirmed: confirmed,
-        documents: [...prepared.documents],
-        exclusions: prepared.exclusions.map(({ rowNumber, reason }) => ({
-          rowNumber,
-          reason,
-        })),
-      }),
+      begin({ requestId, sourceConfirmed: confirmed, ...source }),
     );
-    if (result.kind === "SAVED") reset();
+    if (result.kind === "SAVED") {
+      handoff(result.value, files);
+      reset();
+    }
   };
   return (
     <Panel className="space-y-4">
@@ -332,6 +383,25 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                   const file = event.target.files?.[0] ?? null;
                   setCsv(file);
                   void loadSource(file);
+                }}
+              />
+            )}
+          </FormField>
+          <FormField
+            id={`${id}-lines`}
+            label={t("lineItemsCsv")}
+            hint={t("lineItemsHint")}
+            className="sm:col-span-2 lg:col-span-3"
+          >
+            {(field) => (
+              <Input
+                {...field}
+                ref={lineItemsInput}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(event) => {
+                  changed();
+                  setLineItemsFile(event.target.files?.[0] ?? null);
                 }}
               />
             )}
@@ -456,6 +526,25 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
         <code className="block overflow-x-auto rounded-md bg-raised p-3 text-xs text-muted">
           {PAYSLIP_CSV_HEADER}
         </code>
+        <code className="block overflow-x-auto rounded-md bg-raised p-3 text-xs text-muted">
+          {PAYSLIP_LINE_ITEMS_HEADER}
+        </code>
+        <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <a
+            className="min-h-touch text-link underline"
+            href={template(PAYSLIP_CSV_HEADER)}
+            download="payslips-template.csv"
+          >
+            {t("csvTemplate")}
+          </a>
+          <a
+            className="min-h-touch text-link underline"
+            href={template(PAYSLIP_LINE_ITEMS_HEADER)}
+            download="payslip-line-items-template.csv"
+          >
+            {t("lineItemsTemplate")}
+          </a>
+        </p>
         <Button
           type="button"
           variant="outline"
@@ -477,10 +566,12 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                     ? "amountsInvalid"
                     : error === "CSV_EXCLUSIONS_INVALID"
                       ? "exclusionsInvalid"
-                      : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
-                          error === "PAYSLIP_PDF_INVALID"
-                        ? "filesInvalid"
-                        : "sourceInvalid",
+                      : error === "PAYSLIP_LINE_ITEMS_INVALID"
+                        ? "lineItemsInvalid"
+                        : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
+                            error === "PAYSLIP_PDF_INVALID"
+                          ? "filesInvalid"
+                          : "sourceInvalid",
             )}
           />
         ) : null}
@@ -500,6 +591,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                 gross: row.gross,
                 deductions: row.deductions,
                 net: row.net,
+                lineItemCount: prepared.lineItems.get(row.code)?.length ?? 0,
                 sourceHash:
                   prepared.documents.find(
                     (document) => document.employeeCode === row.code,
@@ -507,6 +599,21 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
               }))}
             />
             <ExcludedSourceRows exclusions={prepared.exclusions} />
+            {checkError ? (
+              <HrInlineError code={checkError} />
+            ) : checked ? (
+              <p className="text-sm text-text" data-testid="hr-payslip-checked">
+                {t("serverChecked", {
+                  count: checked.rowCount,
+                  replacements: checked.replacements,
+                  lineItemRows: checked.lineItemRows,
+                })}
+              </p>
+            ) : (
+              <p role="status" className="text-sm text-muted">
+                {t("serverChecking")}
+              </p>
+            )}
             <label className="flex min-h-touch items-start gap-3 text-sm">
               <CheckboxControl
                 checked={confirmed}
@@ -521,7 +628,7 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                 : t("fingerprintOptional")}
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button type="submit" disabled={locked || !confirmed}>
+              <Button type="submit" disabled={locked || !confirmed || !checked}>
                 {write.pending ? t("staging") : t("stage")}
               </Button>
               <Button
@@ -537,11 +644,14 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
         ) : null}
         <WriteFeedback
           state={write.state}
-          onRetry={() =>
+          onRetry={() => {
+            const files = prepared?.files;
             void write.retry().then((result) => {
-              if (result.kind === "SAVED") reset();
-            })
-          }
+              if (result.kind !== "SAVED") return;
+              if (files) handoff(result.value, files);
+              reset();
+            });
+          }}
         />
       </form>
     </Panel>
@@ -551,17 +661,36 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
 function ImportBatch({ batch }: { readonly batch: Batch }) {
   const t = useTranslations("Hr.payslips");
   const locale = useLocale();
-  const publish = useMutation(hrRefs.publishPayslips);
-  const write = useHrWrite(`payslip-publish:${batch.id}`);
+  const staged = batch.build ? (batch as StagedBatch) : null;
+  const publishLegacy = useMutation(hrRefs.publishPayslips);
+  const publishStaged = useMutation(hrRefs.publishStagedPayslips);
+  const write = useHrWrite(
+    staged
+      ? `payslip-import-publish:${batch.id}`
+      : `payslip-publish:${batch.id}`,
+  );
   const [confirmed, setConfirmed] = useState(false);
+  const [allRows, setAllRows] = useState(false);
   usePendingGuard(write.pending);
+  const state = staged?.build.state;
+  useEffect(() => {
+    // The verified files are needed only until every PDF is attached.
+    if (state === "READY" || batch.status === "PUBLISHED")
+      stagedPayslipFiles.delete(batch.id);
+  }, [batch.id, batch.status, state]);
+  const totals = staged?.build.totals;
   return (
     <article className="space-y-4 rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="font-semibold text-text">{batch.sourceName}</h3>
         <StatusBadge
           tone={batch.status === "PUBLISHED" ? "success" : "pending"}
-          label={t(batch.status)}
+          label={
+            batch.status === "STAGED" &&
+            (state === "UPLOADING" || state === "DISCARDING")
+              ? t(state === "UPLOADING" ? "uploadingState" : "discardingState")
+              : t(batch.status)
+          }
         />
       </div>
       <Facts
@@ -584,10 +713,33 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
         <summary className="min-h-touch cursor-pointer text-sm text-link">
           {t("review")}
         </summary>
-        <SourceRows rows={batch.rows} />
+        {allRows ? (
+          <AllImportRows importId={batch.id} totals={totals} />
+        ) : (
+          <SourceRows rows={batch.rows} totals={totals} />
+        )}
+        {batch.rowsTruncated && !allRows ? (
+          <div className="space-y-2">
+            <p className="text-sm text-muted">
+              {t("rowsPreview", {
+                shown: batch.rows.length,
+                total: batch.rowCount,
+              })}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAllRows(true)}
+            >
+              {t("allRows")}
+            </Button>
+          </div>
+        ) : null}
         <ExcludedSourceRows exclusions={batch.exclusions ?? []} />
       </details>
-      {batch.status === "STAGED" ? (
+      {staged && (state === "UPLOADING" || state === "DISCARDING") ? (
+        <StagedUpload batch={staged} />
+      ) : batch.status === "STAGED" ? (
         <div className="space-y-3">
           <label className="flex min-h-touch items-start gap-3 text-sm">
             <CheckboxControl
@@ -597,24 +749,237 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
             />
             {t("replacementConfirmed")}
           </label>
-          <Button
-            disabled={write.locked || !confirmed}
-            onClick={() =>
-              void write.submit((requestId) =>
-                publish({
-                  requestId,
-                  importId: batch.id,
-                  replacementConfirmed: confirmed,
-                }),
-              )
-            }
-          >
-            {t("publish")}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              disabled={write.locked || !confirmed}
+              onClick={() =>
+                void write.submit((requestId) =>
+                  (staged ? publishStaged : publishLegacy)({
+                    requestId,
+                    importId: batch.id,
+                    replacementConfirmed: confirmed,
+                  }),
+                )
+              }
+            >
+              {t("publish")}
+            </Button>
+            {staged ? (
+              <DiscardStaged batch={staged} disabled={write.locked} />
+            ) : null}
+          </div>
         </div>
       ) : null}
       <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
     </article>
+  );
+}
+
+/** Start removing unpublished staging; `StagedUpload` drives the rest. */
+function DiscardStaged({
+  batch,
+  disabled,
+}: {
+  readonly batch: StagedBatch;
+  readonly disabled?: boolean;
+}) {
+  const t = useTranslations("Hr.payslips");
+  const discard = useMutation(hrRefs.discardPayslipImport);
+  const [sending, setSending] = useState(false);
+  usePendingGuard(sending);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={disabled || sending}
+      onClick={() => {
+        setSending(true);
+        void discard({
+          requestId: crypto.randomUUID(),
+          importId: batch.id,
+          step: batch.build.step,
+        })
+          .catch(() => undefined)
+          .finally(() => setSending(false));
+      }}
+    >
+      {t("discard")}
+    </Button>
+  );
+}
+
+/**
+ * Upload (or discard) a staged import one server step at a time. Each step is
+ * applied exactly once, so retries and other tabs are safe; the subscription
+ * shows the current step and the rows still missing a PDF. Files live only in
+ * this tab: after a reload, choosing the same PDFs again resumes the upload.
+ */
+function StagedUpload({ batch }: { readonly batch: StagedBatch }) {
+  const t = useTranslations("Hr.payslips");
+  const id = useId();
+  const progress = useQuery(hrRefs.payslipImportProgress, {
+    importId: batch.id,
+  });
+  const attach = useMutation(hrRefs.attachPayslipDocuments);
+  const discard = useMutation(hrRefs.discardPayslipImport);
+  const [chosen, setChosen] = useState<ReadonlyMap<string, File> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [pick, setPick] = useState(0);
+  const sent = useRef<string | null>(null);
+  const files = chosen ?? stagedPayslipFiles.get(batch.id) ?? null;
+  const value = progress?.ok && progress.value.ok ? progress.value : null;
+  const discarding = batch.build.state === "DISCARDING";
+  usePendingGuard(sending);
+  const drive = async (force: boolean) => {
+    if (!value || (error !== null && !force)) return;
+    const key = `${value.state}:${value.step}`;
+    if (!force && sent.current === key) return;
+    if (value.state === "UPLOADING" && !files) return;
+    if (value.state !== "UPLOADING" && value.state !== "DISCARDING") return;
+    sent.current = key;
+    setSending(true);
+    try {
+      const outcome =
+        value.state === "DISCARDING"
+          ? await discard({
+              requestId: crypto.randomUUID(),
+              importId: batch.id,
+              step: value.step,
+            })
+          : await attach({
+              requestId: crypto.randomUUID(),
+              importId: batch.id,
+              step: value.step,
+              documents: await nextPayslipChunk(value.missing, files!),
+            });
+      const answer = outcome?.ok
+        ? (outcome.value as { written?: boolean; error?: { code: string } })
+        : null;
+      // A stale step means another delivery won; the subscription moves on.
+      if (
+        answer?.written === false &&
+        answer.error?.code !== "PAYSLIP_IMPORT_STEP_STALE"
+      )
+        setError(answer.error?.code ?? "PAYSLIP_SOURCE_INVALID");
+    } catch (failure) {
+      // A lost answer is harmless: Continue resends the current step. Files
+      // that do not match their validated fingerprints are dropped; the
+      // picker returns so the right PDFs can be chosen.
+      if (failure instanceof PayslipAccessError) {
+        setError(failure.code);
+        stagedPayslipFiles.delete(batch.id);
+        setChosen(null);
+        setPick((count) => count + 1);
+      }
+    } finally {
+      setSending(false);
+    }
+  };
+  useEffect(() => {
+    // Drive outside the render commit; the step key prevents a resend.
+    const timer = setTimeout(() => void drive(false));
+    return () => clearTimeout(timer);
+  });
+  return (
+    <section className="space-y-3" data-testid="hr-payslip-staged-upload">
+      <p role="status" className="text-sm text-text">
+        {discarding
+          ? t("discardProgress")
+          : t("uploadProgress", {
+              attached: batch.build.attached,
+              total: batch.rowCount,
+            })}
+      </p>
+      {!discarding && !files ? (
+        <FormField
+          id={`${id}-resume`}
+          label={t("resumePdfs")}
+          hint={t("resumeHint")}
+        >
+          {(field) => (
+            <Input
+              {...field}
+              key={pick}
+              type="file"
+              accept=".pdf,application/pdf"
+              multiple
+              onChange={(event) => {
+                setError(null);
+                sent.current = null;
+                setChosen(
+                  payslipFilesByCode(Array.from(event.target.files ?? [])),
+                );
+              }}
+            />
+          )}
+        </FormField>
+      ) : null}
+      {error ? <HrInlineError code={error} /> : null}
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={sending || (!discarding && !files)}
+          onClick={() => {
+            setError(null);
+            void drive(true);
+          }}
+        >
+          {t("uploadContinue")}
+        </Button>
+        {!discarding ? (
+          <DiscardStaged batch={batch} disabled={sending} />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** Every row of a staged import, one server page at a time. */
+function AllImportRows({
+  importId,
+  totals,
+}: {
+  readonly importId: string;
+  readonly totals: StagedBatch["build"]["totals"] | undefined;
+}) {
+  const t = useTranslations("Hr.payslips");
+  const [cursors, setCursors] = useState<readonly string[]>([]);
+  const cursor = cursors.at(-1);
+  const page = useQuery(
+    hrRefs.payslipImportRows,
+    cursor ? { importId, cursor } : { importId },
+  );
+  const value = page?.ok && page.value.ok ? page.value : null;
+  if (!value)
+    return (
+      <p role="status" className="text-sm text-muted">
+        {t("readingSourceRows")}
+      </p>
+    );
+  return (
+    <div className="space-y-3">
+      <SourceRows rows={value.items} totals={totals} />
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!cursors.length}
+          onClick={() => setCursors(cursors.slice(0, -1))}
+        >
+          {t("previous")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={value.isDone}
+          onClick={() => setCursors([...cursors, value.continueCursor])}
+        >
+          {t("next")}
+        </Button>
+      </div>
+    </div>
   );
 }
 function ExcludedSourceRows({
@@ -653,6 +1018,7 @@ function ExcludedSourceRows({
 }
 function SourceRows({
   rows,
+  totals: wholeBatch,
 }: {
   readonly rows: readonly {
     employeeCode: string;
@@ -661,7 +1027,11 @@ function SourceRows({
     deductions: number;
     net: number;
     sourceHash: string;
+    lineItemCount?: number;
   }[];
+  /** Totals of the whole batch when `rows` is only part of it. */
+  readonly totals?:
+    { gross: number; deductions: number; net: number } | undefined;
 }) {
   const t = useTranslations("Hr.payslips");
   const locale = useLocale();
@@ -669,14 +1039,17 @@ function SourceRows({
     style: "currency",
     currency: "THB",
   });
-  const totals = rows.reduce(
-    (sum, row) => ({
-      gross: sum.gross + row.gross,
-      deductions: sum.deductions + row.deductions,
-      net: sum.net + row.net,
-    }),
-    { gross: 0, deductions: 0, net: 0 },
-  );
+  const lines = rows.some((row) => (row.lineItemCount ?? 0) > 0);
+  const totals =
+    wholeBatch ??
+    rows.reduce(
+      (sum, row) => ({
+        gross: sum.gross + row.gross,
+        deductions: sum.deductions + row.deductions,
+        net: sum.net + row.net,
+      }),
+      { gross: 0, deductions: 0, net: 0 },
+    );
   return (
     <div className="space-y-3">
       <TableScroller label={t("review")}>
@@ -687,6 +1060,9 @@ function SourceRows({
               <TableHead className="text-right">{t("gross")}</TableHead>
               <TableHead className="text-right">{t("deductions")}</TableHead>
               <TableHead className="text-right">{t("net")}</TableHead>
+              {lines ? (
+                <TableHead className="text-right">{t("lineItems")}</TableHead>
+              ) : null}
               <TableHead>{t("fingerprint")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -706,6 +1082,11 @@ function SourceRows({
                 <TableCell className="text-right tabular-nums">
                   {money.format(row.net / 100)}
                 </TableCell>
+                {lines ? (
+                  <TableCell className="text-right tabular-nums">
+                    {row.lineItemCount ?? 0}
+                  </TableCell>
+                ) : null}
                 <TableCell className="max-w-48 font-mono text-xs break-all">
                   {row.sourceHash}
                 </TableCell>
