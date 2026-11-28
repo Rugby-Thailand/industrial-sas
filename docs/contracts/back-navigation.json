@@ -7665,6 +7665,62 @@
       ]
     },
     {
+      "id": "src/components/system/ScopedWarehouseGate.tsx#ResolvedLinkedScope:lookup",
+      "policy": "presentation",
+      "expectation": "Holds the server's exact single-warehouse lookup outcome for an unlisted linked warehouse so the gate stays in one component tree and only unmounts on a real refusal.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["ScopedWarehouseUnavailable"],
+          "falsy": [
+            "LinkedScope",
+            "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/system/LedgerPanelStatus#LedgerPanelStatus"],
+          "falsy": ["LinkedScope"]
+        }
+      ],
+      "tests": ["src/components/system/ScopedWarehouseGate.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "keeps the child and its scan draft mounted when a linked warehouse crosses from listed to exact lookup"
+        },
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "unmounts and shows the refusal notice when the exact lookup refuses the warehouse"
+        }
+      ]
+    },
+    {
+      "id": "src/components/system/ScopedWarehouseGate.tsx#ResolvedLinkedScope:retained",
+      "policy": "presentation",
+      "expectation": "Retains the last authorized WarehouseOption for the same linked warehouse ID while authorization transitions between the bounded workspace list and the exact lookup, preserving open drafts without creating a history step.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/system/LedgerPanelStatus#LedgerPanelStatus"],
+          "falsy": ["LinkedScope"]
+        }
+      ],
+      "tests": ["src/components/system/ScopedWarehouseGate.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "keeps the child and its scan draft mounted when a linked warehouse crosses from listed to exact lookup"
+        },
+        {
+          "file": "src/components/system/ScopedWarehouseGate.test.tsx",
+          "name": "keeps the child and its scan draft mounted when a linked warehouse moves from exact lookup back into the list"
+        }
+      ]
+    },
+    {
       "id": "src/components/shell/ConnectionNotice.tsx#useForegroundStall:view",
       "policy": "presentation",
       "expectation": "Controls when the shell shows its inline connection status and reload action after a foreground return. An existing warning remains visible until the connection recovers.",

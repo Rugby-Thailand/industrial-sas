@@ -1,0 +1,164 @@
+import { fireEvent, screen } from "@testing-library/react";
+import { useState } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+import type { WarehouseOption } from "@/lib/workspace/workspace";
+
+const mocks = vi.hoisted(() => ({
+  warehouses: [] as WarehouseOption[],
+  complete: true,
+  selectedWarehouseId: "wh-a" as string | null,
+  lookupOutcome: undefined as unknown,
+  lookupArgs: [] as unknown[],
+}));
+
+vi.mock("@/components/providers/WorkspaceProvider", () => ({
+  useWorkspace: () => ({
+    readiness: { kind: "READY_TO_QUERY" as const },
+    warehouses: mocks.warehouses,
+    complete: mocks.complete,
+    selectedWarehouseId: mocks.selectedWarehouseId,
+    navigationPermissions: [],
+    permissionsReady: true,
+    authenticated: true,
+    organization: { id: "org-1", name: "Org 1" },
+  }),
+}));
+
+vi.mock("convex/react", () => ({
+  useQuery: (_ref: unknown, args: unknown) => {
+    mocks.lookupArgs.push(args);
+    return args === "skip" ? undefined : mocks.lookupOutcome;
+  },
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    children,
+    href,
+    ...props
+  }: React.ComponentProps<"a"> & { href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+import { ScopedWarehouseGate } from "./ScopedWarehouseGate";
+
+const WH_A: WarehouseOption = { id: "wh-a", code: "WH-A", name: "Alpha" };
+const WH_101: WarehouseOption = {
+  id: "wh-101",
+  code: "WH-101",
+  name: "Overflow",
+};
+
+function DraftScanner({ warehouseId }: { readonly warehouseId: string }) {
+  const [ticket, setTicket] = useState("");
+  return (
+    <div>
+      <output data-testid="active-wh">{warehouseId}</output>
+      <input
+        aria-label="Scan ticket"
+        value={ticket}
+        onChange={(event) => setTicket(event.target.value)}
+      />
+    </div>
+  );
+}
+
+beforeEach(() => {
+  mocks.warehouses = [WH_A, WH_101];
+  mocks.complete = true;
+  mocks.selectedWarehouseId = "wh-a";
+  mocks.lookupOutcome = undefined;
+  mocks.lookupArgs = [];
+});
+
+describe("ScopedWarehouseGate list-boundary stability", () => {
+  it("keeps the child and its scan draft mounted when a linked warehouse crosses from listed to exact lookup", () => {
+    const view = renderWithIntl(
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>,
+      { locale: "en", workspace: false, preserveProviders: true },
+    );
+    fireEvent.change(screen.getByLabelText("Scan ticket"), {
+      target: { value: "FO-9001" },
+    });
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9001");
+
+    // A newly added warehouse pushes wh-101 past the 100-item page; lookup is pending.
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = undefined;
+    view.rerender(
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>,
+    );
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9001");
+
+    // Exact lookup confirms the same warehouse.
+    mocks.lookupOutcome = { ok: true, value: { warehouse: WH_101 } };
+    view.rerender(
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>,
+    );
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9001");
+    expect(screen.getByTestId("active-wh")).toHaveTextContent("wh-101");
+  });
+
+  it("keeps the child and its scan draft mounted when a linked warehouse moves from exact lookup back into the list", () => {
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = { ok: true, value: { warehouse: WH_101 } };
+    const view = renderWithIntl(
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>,
+      { locale: "en", workspace: false, preserveProviders: true },
+    );
+    fireEvent.change(screen.getByLabelText("Scan ticket"), {
+      target: { value: "FO-9002" },
+    });
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9002");
+
+    // An earlier warehouse is deactivated so wh-101 now appears in the first 100.
+    mocks.warehouses = [WH_A, WH_101];
+    mocks.complete = true;
+    view.rerender(
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>,
+    );
+    expect(screen.getByLabelText("Scan ticket")).toHaveValue("FO-9002");
+    expect(screen.getByTestId("active-wh")).toHaveTextContent("wh-101");
+  });
+
+  it("unmounts and shows the refusal notice when the exact lookup refuses the warehouse", () => {
+    const view = renderWithIntl(
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>,
+      { locale: "en", workspace: false, preserveProviders: true },
+    );
+    fireEvent.change(screen.getByLabelText("Scan ticket"), {
+      target: { value: "FO-9003" },
+    });
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = { ok: true, value: { warehouse: null } };
+    view.rerender(
+      <ScopedWarehouseGate requestedWarehouseId="wh-101">
+        {({ warehouseId }) => <DraftScanner warehouseId={warehouseId} />}
+      </ScopedWarehouseGate>,
+    );
+    expect(screen.queryByLabelText("Scan ticket")).toBeNull();
+    expect(
+      screen.getByTestId("scoped-warehouse-unavailable"),
+    ).toBeInTheDocument();
+  });
+});
