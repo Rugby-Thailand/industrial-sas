@@ -544,7 +544,7 @@ export function PackageAssignment({
                 required
                 maxLength={500}
               />
-              <Button type="submit" disabled={full}>
+              <Button type="submit">
                 {tr("Add package", "เพิ่มบรรจุภัณฑ์")}
               </Button>
               <Button

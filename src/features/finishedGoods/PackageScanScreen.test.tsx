@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
+import userEvent from "@testing-library/user-event";
 import type { ComponentProps, ReactNode } from "react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
@@ -617,7 +618,9 @@ it("links each unmet assignment prerequisite to its input and keeps one physical
   expect(dialog.getByRole("button", { name: "Confirm stored" })).toBeDisabled();
 });
 
-it("shows the group capacity from the backend policy and explains a full group before refusing more", async () => {
+it("accepts typed Enter for a queued package at capacity and visibly refuses a new one", async () => {
+  const user = userEvent.setup();
+  let version = 30;
   mocks.query.mockImplementation(
     async (name: string, args: { code?: string }) =>
       querySuccess(
@@ -628,6 +631,7 @@ it("shows the group capacity from the backend policy and explains a full group b
                 ...unit,
                 id: `unit-${args.code}`,
                 code: String(args.code),
+                version,
               },
             }
           : { ok: true, location },
@@ -649,13 +653,46 @@ it("shows the group capacity from the backend policy and explains a full group b
       `${MAX_SCAN_UNITS} of ${MAX_SCAN_UNITS} packages scanned`,
     ),
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Add package" })).toBeDisabled();
+  const code = screen.getByRole("textbox", { name: "Package code" });
+  const firstFill = screen.getAllByRole("spinbutton", {
+    name: "Fullness (%)",
+  })[0]!;
+  fireEvent.change(firstFill, { target: { value: "70" } });
+  version = 31;
+  await user.type(code, "P-1{Enter}");
+  expect(mocks.query).toHaveBeenLastCalledWith(
+    expect.stringContaining(":resolvePackageCode"),
+    { warehouseId: "warehouse-a", code: "P-1" },
+  );
+  expect(code).toHaveValue("");
+  expect(firstFill).toHaveValue(70);
+
+  await user.type(code, "P-EXTRA{Enter}");
+  expect(mocks.query).toHaveBeenLastCalledWith(
+    expect.stringContaining(":resolvePackageCode"),
+    { warehouseId: "warehouse-a", code: "P-EXTRA" },
+  );
+  expect(screen.queryByText("P-EXTRA")).toBeNull();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    `This group holds up to ${MAX_SCAN_UNITS} packages. Assign it, then scan the next group.`,
+  );
   expect(
-    screen.getByText(
-      `This group holds up to ${MAX_SCAN_UNITS} packages. Assign it, then scan the next group.`,
-    ),
-  ).toBeInTheDocument();
-  // Fifty real lookups through the caller.
+    screen.getAllByRole("spinbutton", { name: "Fullness (%)" }),
+  ).toHaveLength(MAX_SCAN_UNITS);
+  await verify();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  );
+  await user.click(
+    await screen.findByRole("checkbox", { name: /I placed these packages/ }),
+  );
+  await user.click(screen.getByRole("button", { name: "Confirm stored" }));
+  await waitFor(() => expect(mocks.assign).toHaveBeenCalledOnce());
+  expect(mocks.assign.mock.calls[0]![0].units[0]).toEqual({
+    unitId: "unit-P-1",
+    version: 31,
+    fillPercent: 70,
+  });
 }, 30_000);
 
 it("ignores a location verification that resolves after the typed destination changes", async () => {
