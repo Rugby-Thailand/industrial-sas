@@ -1,6 +1,11 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { getFunctionName } from "convex/server";
 import { fixtureBuilding } from "./storageFixtureData";
 
@@ -94,6 +99,7 @@ export function useMutation(reference: Reference) {
 }
 
 const loaded = <T>(value: T) => ({ ok: true as const, value });
+export const PackingBatchFixtureContext = createContext<unknown>(undefined);
 const catalogueReads = {
   "storageLayouts/catalogue:listStorageBuildingsPage": loaded({
     status: "ready",
@@ -121,8 +127,10 @@ const catalogueReads = {
 };
 
 export function useQuery(reference: Reference, args: unknown) {
+  const packingBatch = useContext(PackingBatchFixtureContext);
   if (args === "skip") return undefined;
   const name = getFunctionName(reference);
+  if (name === "finishedGoods/batches:getBatch") return packingBatch;
   return catalogueReads[name as keyof typeof catalogueReads];
 }
 
