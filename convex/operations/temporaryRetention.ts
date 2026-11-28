@@ -12,6 +12,7 @@ export const sweep = internalMutation({
       v.literal("idempotencyRecords"),
       v.literal("hrPayslipTickets"),
       v.literal("supportGrants"),
+      v.literal("jobScanDrafts"),
     ),
     cursor: v.optional(v.string()),
     cutoff: v.number(),
@@ -97,7 +98,11 @@ export const dispatch = internalMutation({
       cursor: args.cursor ?? null,
     });
     for (const organization of page.page) {
-      for (const table of ["idempotencyRecords", "hrPayslipTickets"] as const)
+      for (const table of [
+        "idempotencyRecords",
+        "hrPayslipTickets",
+        "jobScanDrafts",
+      ] as const)
         await ctx.scheduler.runAfter(
           0,
           internal.operations.temporaryRetention.runPage,
@@ -128,6 +133,7 @@ export const runPage = internalMutation({
     table: v.union(
       v.literal("idempotencyRecords"),
       v.literal("hrPayslipTickets"),
+      v.literal("jobScanDrafts"),
     ),
     cutoff: v.number(),
     cursor: v.optional(v.string()),

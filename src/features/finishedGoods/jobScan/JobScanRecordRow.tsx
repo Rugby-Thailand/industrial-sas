@@ -1,13 +1,17 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import {
+  Archive,
   ImageOff,
+  RotateCcw,
   MapPin,
   MoreVertical,
   Trash2,
   Pencil,
   Sparkles,
+  Link2,
 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
@@ -32,6 +36,8 @@ export function JobScanRecordRow({
   onDelete,
   onEdit,
   onAssist,
+  onRestore,
+  onLink,
 }: {
   record: JobScanRecord;
   canManage: boolean;
@@ -42,13 +48,31 @@ export function JobScanRecordRow({
   onDelete: () => void;
   onEdit: () => void;
   onAssist?: () => void;
+  /** Archived view: the row is read-only; Restore returns it, Delete purges it. */
+  onRestore?: () => void;
+  /** Open the explicit product/batch link for this ticket. */
+  onLink?: () => void;
 }) {
+  const archived = onRestore !== undefined;
   const t = useTranslations("JobScan");
   const format = useFormatter();
-  const changingLocation = useRef(false);
-  // AI edit opens once focus is back on the trigger, so its Dialog restores there.
-  const assisting = useRef(false);
+  // The row menu is a Back-owned foreground: native Back dismisses it before
+  // leaving the ledger, and each item consumes that entry before its
+  // successor (correction, AI edit or location Dialog) opens.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useBackDisclosure(menuOpen, setMenuOpen);
+  // Set while an item hands off: focus moves to the trigger explicitly so the
+  // successor Dialog records a stable opener instead of the removed item.
+  const handingOff = useRef(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
+  function handOff(open: () => void) {
+    if (disabled) return;
+    handingOff.current = true;
+    menu.complete(() => {
+      menuTrigger.current?.focus();
+      open();
+    });
+  }
   const locationCode = record.locationCode ?? record.locationText;
   // A distinct name or original label adds information; an equal one repeats the code.
   const locationName =
@@ -168,7 +192,7 @@ export function JobScanRecordRow({
               </p>
             )}
           </div>
-          {canManage && (
+          {canManage && !archived && (
             <IconButton
               variant="ghost"
               aria-haspopup="dialog"
@@ -188,19 +212,71 @@ export function JobScanRecordRow({
           })}
           {` · ${t(`source.${record.source}`)}`}
         </p>
+        {record.link && (
+          <p className="text-xs text-muted sm:text-sm">
+            {t("link.linked", {
+              target:
+                [record.link.sku, record.link.lot]
+                  .filter(Boolean)
+                  .join(" · ") || t("link.unavailableTarget"),
+            })}
+          </p>
+        )}
+        {archived && record.archivedAt !== undefined && (
+          <p className="text-xs text-warning sm:text-sm">
+            {t("archivedAt", {
+              date: format.dateTime(record.archivedAt, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }),
+            })}
+            {record.archivedByName ? ` · ${record.archivedByName}` : ""}
+            {record.archiveReason ? ` · ${record.archiveReason}` : ""}
+          </p>
+        )}
       </div>
-      {canManage && (
+      {canManage && archived && (
         <div className="col-start-4 row-start-1 flex items-center gap-0.5 lg:col-start-5">
-          <DropdownMenu.Root>
+          <IconButton
+            variant="ghost"
+            className="text-link hover:bg-accent-surface"
+            label={t("restoreRecord", { job: record.factoryOrder })}
+            disabled={disabled}
+            onClick={onRestore}
+          >
+            <RotateCcw aria-hidden="true" className="size-5" />
+          </IconButton>
+          <IconButton
+            variant="ghost"
+            className="text-danger hover:bg-danger-surface"
+            label={t("purgeRecord", { job: record.factoryOrder })}
+            disabled={disabled}
+            onClick={onDelete}
+          >
+            <Trash2 aria-hidden="true" className="size-5" />
+          </IconButton>
+        </div>
+      )}
+      {canManage && !archived && (
+        <div className="col-start-4 row-start-1 flex items-center gap-0.5 lg:col-start-5">
+          <DropdownMenu.Root
+            open={menuOpen}
+            onOpenChange={(next) => {
+              // A busy or picking ledger refuses to reopen the menu.
+              if (next && disabled) return;
+              menu.onOpenChange(next);
+            }}
+          >
             <DropdownMenu.Trigger asChild>
+              {/* Never natively disabled: a closing Dialog returns focus here. */}
               <IconButton
                 ref={menuTrigger}
                 variant="ghost"
-                className="text-muted"
+                className="text-muted aria-disabled:text-disabled"
                 label={t("recordActions", {
                   job: record.factoryOrder,
                 })}
-                disabled={disabled}
+                aria-disabled={disabled || undefined}
               >
                 <MoreVertical aria-hidden="true" className="size-5" />
               </IconButton>
@@ -210,20 +286,20 @@ export function JobScanRecordRow({
                 align="end"
                 sideOffset={6}
                 onCloseAutoFocus={(event) => {
-                  if (changingLocation.current) {
+                  // A handoff focuses the trigger itself once Back is consumed.
+                  if (handingOff.current) {
                     event.preventDefault();
-                    changingLocation.current = false;
-                  } else if (assisting.current) {
-                    event.preventDefault();
-                    assisting.current = false;
-                    menuTrigger.current?.focus();
-                    onAssist?.();
+                    handingOff.current = false;
                   }
                 }}
                 className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
               >
                 <DropdownMenu.Item
-                  onSelect={onEdit}
+                  disabled={disabled}
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    handOff(onEdit);
+                  }}
                   className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
                 >
                   <Pencil aria-hidden="true" className="size-4" />
@@ -231,8 +307,10 @@ export function JobScanRecordRow({
                 </DropdownMenu.Item>
                 {onAssist && (
                   <DropdownMenu.Item
-                    onSelect={() => {
-                      assisting.current = true;
+                    disabled={disabled}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      handOff(() => onAssist());
                     }}
                     className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
                   >
@@ -243,10 +321,24 @@ export function JobScanRecordRow({
                     {t("recordTools.aiEdit")}
                   </DropdownMenu.Item>
                 )}
+                {onLink && (
+                  <DropdownMenu.Item
+                    disabled={disabled}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      handOff(onLink);
+                    }}
+                    className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
+                  >
+                    <Link2 aria-hidden="true" className="size-4" />
+                    {t("link.menu")}
+                  </DropdownMenu.Item>
+                )}
                 <DropdownMenu.Item
-                  onSelect={() => {
-                    changingLocation.current = true;
-                    onChangeLocation(menuTrigger.current);
+                  disabled={disabled}
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    handOff(() => onChangeLocation(menuTrigger.current));
                   }}
                   className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
                 >
@@ -258,14 +350,14 @@ export function JobScanRecordRow({
           </DropdownMenu.Root>
           <IconButton
             variant="ghost"
-            className="text-danger hover:bg-danger-surface"
-            label={t("deleteRecord", {
+            className="text-muted hover:bg-raised"
+            label={t("archiveRecord", {
               job: record.factoryOrder,
             })}
             disabled={disabled}
             onClick={onDelete}
           >
-            <Trash2 aria-hidden="true" className="size-5" />
+            <Archive aria-hidden="true" className="size-5" />
           </IconButton>
         </div>
       )}

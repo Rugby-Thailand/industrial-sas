@@ -88,7 +88,9 @@ export type TicketDraft = {
     | "aiFailed"
     | "aiRateLimited"
     | "uploadFailed"
-    | "photoProcessingFailed";
+    | "photoProcessingFailed"
+    /** Restored from a draft: photos are never retained, so reselect. */
+    | "photoReselect";
   /**
    * Stage recovery, scoped to this ticket. Reading and attachment fail and
    * retry independently; manual edits are never overwritten by a re-read.

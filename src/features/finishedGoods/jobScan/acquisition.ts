@@ -246,6 +246,80 @@ export class JobScanAcquisition {
     });
   }
 
+  /**
+   * Attach an evidence photo to an existing ticket (for example one restored
+   * from a draft, whose photo was never retained). The ticket keeps every
+   * typed and read field: no extraction runs. The upload is scoped by the
+   * workflow's warehouse, and the save re-validates the asset's tenant,
+   * warehouse and owner.
+   */
+  async attachPhoto(key: string, file: File): Promise<void> {
+    if (this.disposed) return;
+    const previous = this.photos.get(key);
+    if (previous) {
+      this.photos.delete(key);
+      previous.controller.abort();
+      this.ports.revokeObjectURL(previous.previewUrl);
+    }
+    const previewUrl = this.ports.createObjectURL(file);
+    const photo: {
+      controller: AbortController;
+      previewUrl: string;
+      upload?: File;
+      generation: { reading: number; attachment: number };
+    } = {
+      controller: new AbortController(),
+      previewUrl,
+      generation: { reading: 0, attachment: 1 },
+    };
+    this.photos.set(key, photo);
+    const current = () =>
+      this.photos.get(key) === photo && photo.generation.attachment === 1;
+    this.ports.updateTicket(key, (row) => {
+      const {
+        notice: _notice,
+        imageUrl: _imageUrl,
+        imageAssetId: _imageAssetId,
+        ...rest
+      } = row;
+      return { ...rest, previewUrl, attachment: "retrying" };
+    });
+    try {
+      const image = await this.ports.prepare(file, {
+        signal: photo.controller.signal,
+        // Fields are kept: attaching never re-reads the ticket.
+        onAiReady: async () => undefined,
+      });
+      if (!current()) return;
+      const storable = image.size <= MAX_JOB_TICKET_UPLOAD_BYTES;
+      if (storable) photo.upload = image;
+      const attachment = storable ? await this.store(image) : undefined;
+      if (!current()) return;
+      this.ports.updateTicket(key, (row) => {
+        if (!attachment?.url || !attachment.assetId)
+          return {
+            ...row,
+            attachment: "failed",
+            retryable: storable ? { attachment: true } : {},
+          };
+        const { attachment: _attachment, ...rest } = row;
+        return {
+          ...rest,
+          imageUrl: attachment.url,
+          imageAssetId: attachment.assetId,
+          retryable: {},
+        };
+      });
+    } catch {
+      if (current())
+        this.ports.updateTicket(key, (row) => ({
+          ...row,
+          attachment: "failed",
+          retryable: {},
+        }));
+    }
+  }
+
   /** Store the retained photo again; the save waits until this settles. */
   async retryAttachment(key: string): Promise<void> {
     const photo = this.photos.get(key);

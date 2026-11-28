@@ -354,17 +354,17 @@ test("Scan again resumes one live camera from a reviewed image without accepting
   await installCamera(page);
   await page.getByRole("button", { name: "Scan code", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(
-    dialog.getByText("Point the camera at a barcode or QR code."),
-  ).toBeVisible();
+  await expect(dialog.getByTestId("camera-aim")).toHaveText(
+    "Center the location QR or barcode",
+  );
   await choose(page, ["F2-L28-18"], true);
   const again = dialog.getByRole("button", { name: "Scan again" });
   await expect(again).toBeEnabled();
   expect(await activeCameraTracks(page)).toBe(0);
   await again.click();
-  await expect(
-    dialog.getByText("Point the camera at a barcode or QR code."),
-  ).toBeVisible();
+  await expect(dialog.getByTestId("camera-aim")).toHaveText(
+    "Center the location QR or barcode",
+  );
   expect(await activeCameraTracks(page)).toBe(1);
   await expect(
     dialog.getByRole("button", { name: "Use scanned code(s)" }),

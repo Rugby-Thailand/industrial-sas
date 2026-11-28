@@ -32,6 +32,7 @@ import { normalizeCode } from "../model/identifiers/normalization";
 import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
+import { deleteDraftAt } from "./jobScanDrafts";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,
@@ -84,6 +85,7 @@ import {
   type ResolvedExactCustomerMatch,
 } from "../customers/matching";
 import { canReadCustomers } from "../customers/warehouseScope";
+import { grantedPermissionsAmong } from "../lib/navigationGrants";
 const batchFormat = v.union(
   v.literal("PALLET"),
   v.literal("BOX"),
@@ -93,6 +95,7 @@ const batchFormat = v.union(
 const READ = "masterData.storageLayout.read";
 const MANAGE = "masterData.storageLayout.manage";
 const TABLE = "finishedGoodsJobScans";
+const RECEIPTS = "finishedGoodsJobScanReceipts";
 const MAX_ITEMS = MAX_JOB_SCAN_ITEMS;
 const LIST_LIMIT = 300;
 
@@ -776,6 +779,18 @@ export const saveJobScans = mutationWithOrg({
     locationText: v.string(),
     location: v.optional(mappedLocation),
     items: v.array(ticketItem),
+    /** Superseded (never released): unfenced clearing is ignored. */
+    clearDraft: v.optional(v.literal(true)),
+    /**
+     * Remove the caller's resumable draft (UX-014) in this transaction, only
+     * at the exact version the saving tab observed. A draft another tab
+     * advanced is kept.
+     */
+    clearDraftVersion: v.optional(v.number()),
+    /** The saving tab's draft token (see writeJobScanDraft). */
+    clearDraftTab: v.optional(v.string()),
+    /** The draft generation; without it nothing is cleared (fails closed). */
+    clearDraftGeneration: v.optional(v.string()),
   },
   returns: writeOutcomeValidator,
   permissionCode: MANAGE,
@@ -785,6 +800,22 @@ export const saveJobScans = mutationWithOrg({
     command(ctx, args, "finishedGoods.jobScan.save", TABLE, async () => {
       if (!args.items.length || args.items.length > MAX_ITEMS)
         return failure("SCAN_GROUP_SIZE_INVALID");
+      // A receipt outlives the generic dedupe window: a request ID reused
+      // after its idempotency record expired can never insert a second
+      // receipt (or rows) under the same identity.
+      if (
+        await ctx.tenantDb
+          .byIndex<Doc<"finishedGoodsJobScanReceipts">>(
+            RECEIPTS,
+            "by_orgId_warehouseId_requestId",
+            [
+              { field: "warehouseId", value: args.warehouseId },
+              { field: "requestId", value: args.requestId },
+            ],
+          )
+          .first()
+      )
+        return failure("REQUEST_IDENTITY_REUSED", "requestId");
       for (const item of args.items) {
         const error = jobTicketError(item);
         if (error) return failure(error);
@@ -847,6 +878,8 @@ export const saveJobScans = mutationWithOrg({
       ).slice(0, 200);
       if (!locationText && !mapped) return failure("LOCATION_REQUIRED");
       let firstId = "";
+      const stamps = created(ctx);
+      const savedIds: Id<"finishedGoodsJobScans">[] = [];
       const customerMatches = new Map<string, ResolvedExactCustomerMatch>();
       for (const item of args.items) {
         const matchText = item.customer?.trim();
@@ -874,7 +907,6 @@ export const saveJobScans = mutationWithOrg({
           customer: item.customer,
           ...customerLink,
         });
-        const stamps = created(ctx);
         const factoryOrder = item.factoryOrder.trim();
         const id = (await ctx.tenantDb.insert(TABLE, {
           ...item,
@@ -923,7 +955,22 @@ export const saveJobScans = mutationWithOrg({
           });
         }
         firstId ||= id;
+        savedIds.push(id);
       }
+      if (args.clearDraftVersion !== undefined)
+        await deleteDraftAt(ctx, args.warehouseId, {
+          generation: args.clearDraftGeneration,
+          expectedVersion: args.clearDraftVersion,
+          tabId: args.clearDraftTab,
+        });
+      // The explicit receipt: exactly these rows, for this request and actor.
+      await ctx.tenantDb.insert(RECEIPTS, {
+        warehouseId: args.warehouseId,
+        requestId: args.requestId,
+        actorUserId: ctx.tenant.actor._id,
+        scanIds: savedIds,
+        createdAt: stamps.createdAt,
+      });
       return { documentId: firstId };
     }),
 });
@@ -1145,6 +1192,8 @@ export const listJobScanCorrections = queryWithOrg({
       args.jobScanId,
     );
     if (!record || record.warehouseId !== args.warehouseId) return null;
+    // An archived record's history and current values are manager-only.
+    if (record.voided && !(await canManageJobScans(ctx))) return null;
     const history = await ctx.tenantDb
       .byIndex<Doc<"auditEvents">>(
         "auditEvents",
@@ -1272,6 +1321,13 @@ export const assignJobScanLocation = mutationWithOrg({
             return failure("STALE_REVISION");
         }
       }
+      // Archived rows are restored first; checked before any write.
+      for (const id of new Set(args.ids))
+        if (
+          (await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(TABLE, id))
+            ?.voided
+        )
+          return failure("ALREADY_ARCHIVED");
       const mapped = await mapLocation(ctx, args.warehouseId, args.location);
       if (!mapped) return failure("LOCATION_UNAVAILABLE");
       for (const id of new Set(args.ids)) {
@@ -1295,6 +1351,48 @@ export const assignJobScanLocation = mutationWithOrg({
     }),
 });
 
+/** Archived rows keep private evidence: only managers may read them. */
+async function canManageJobScans(ctx: TenantFunctionContext) {
+  return (await grantedPermissionsAmong(ctx, [MANAGE])).includes(MANAGE);
+}
+
+/** Every affected ID is audited, so a bulk change can be traced and recovered. */
+const affectedIds = (ids: readonly string[]) => ({
+  field: "ids",
+  to: JSON.stringify([...new Set(ids)]),
+});
+
+/** Permanently remove rows, releasing their photo to the attachment grace. */
+async function purgeRows(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  ids: readonly Id<"finishedGoodsJobScans">[],
+) {
+  const affectedCustomers = new Set<Id<"customers">>();
+  for (const id of new Set(ids)) {
+    const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+      TABLE,
+      id,
+    );
+    if (scan?.customerId) affectedCustomers.add(scan.customerId);
+    if (scan?.imageAssetId) {
+      const asset = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
+        "jobTicketAssets",
+        scan.imageAssetId,
+      );
+      if (asset?.jobScanId === id)
+        await ctx.tenantDb.patch("jobTicketAssets", asset._id, {
+          state: "READY",
+          jobScanId: undefined,
+          expiresAt: Date.now() + ATTACHMENT_GRACE_MS,
+        });
+    }
+    await ctx.tenantDb.delete(TABLE, id);
+  }
+  for (const customerId of affectedCustomers)
+    await refreshCustomerLatestJob(ctx.tenantDb, warehouseId, customerId);
+}
+
 export const deleteJobScans = mutationWithOrg({
   writer: inventoryWriter,
   args: {
@@ -1314,36 +1412,523 @@ export const deleteJobScans = mutationWithOrg({
         args.ids,
       );
       if (invalidSelection) return invalidSelection;
+      // Legacy, unversioned purge kept for older clients. The ledger now uses
+      // purgeArchivedJobScans, which only removes reviewed archived rows.
       const ids = [...new Set(args.ids)];
-      const affectedCustomers = new Set<Id<"customers">>();
-      for (const id of ids) {
-        const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-          TABLE,
-          id,
-        );
-        if (scan?.customerId) affectedCustomers.add(scan.customerId);
-        if (scan?.imageAssetId) {
-          const asset = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
-            "jobTicketAssets",
-            scan.imageAssetId,
-          );
-          if (asset?.jobScanId === id)
-            await ctx.tenantDb.patch("jobTicketAssets", asset._id, {
-              state: "READY",
-              jobScanId: undefined,
-              expiresAt: Date.now() + ATTACHMENT_GRACE_MS,
-            });
-        }
-        await ctx.tenantDb.delete(TABLE, id);
+      await purgeRows(ctx, args.warehouseId, ids);
+      return { documentId: ids[0]!, changes: [affectedIds(ids)] };
+    }),
+});
+
+const MAX_ARCHIVE_REASON = 200;
+const reviewedSelection = v.array(
+  v.object({ id: v.id("finishedGoodsJobScans"), version: v.number() }),
+);
+
+/**
+ * Archive and restore share one exact reviewed selection: every ID once, at
+ * the version the operator saw, in this warehouse and in the expected state.
+ */
+async function reviewedScans(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  ids: readonly Id<"finishedGoodsJobScans">[],
+  expected: readonly { id: string; version: number }[],
+  archived: boolean,
+) {
+  const invalid = await validateJobScanSelection(ctx, warehouseId, ids);
+  if (invalid) return invalid;
+  const versions = new Map(expected.map((item) => [item.id, item.version]));
+  const selected = new Set(ids);
+  if (
+    selected.size !== ids.length ||
+    versions.size !== selected.size ||
+    versions.size !== expected.length
+  )
+    return failure("STALE_REVISION");
+  const scans: Doc<"finishedGoodsJobScans">[] = [];
+  for (const id of selected) {
+    const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+      TABLE,
+      id,
+    );
+    if (!scan || versions.get(id) !== (scan.version ?? 1))
+      return failure("STALE_REVISION");
+    if (Boolean(scan.voided) !== archived)
+      return failure(archived ? "NOT_ARCHIVED" : "ALREADY_ARCHIVED");
+    scans.push(scan);
+  }
+  return scans;
+}
+
+async function refreshCustomers(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  scans: readonly Doc<"finishedGoodsJobScans">[],
+) {
+  for (const customerId of new Set(
+    scans.flatMap((scan) => (scan.customerId ? [scan.customerId] : [])),
+  ))
+    await refreshCustomerLatestJob(ctx.tenantDb, warehouseId, customerId);
+}
+
+/**
+ * Reversible removal: the row keeps its identity, version history, photo and
+ * AI link, and leaves every live view (ledger, search, customer activity and
+ * review). `deleteJobScans` remains the separate, permanent purge.
+ */
+export const archiveJobScans = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    ids: v.array(v.id("finishedGoodsJobScans")),
+    expectedVersions: reviewedSelection,
+    reason: v.optional(v.string()),
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.archive", TABLE, async () => {
+      const reason = args.reason?.trim() ?? "";
+      if (reason.length > MAX_ARCHIVE_REASON)
+        return failure("FIELD_TOO_LONG", "reason");
+      const scans = await reviewedScans(
+        ctx,
+        args.warehouseId,
+        args.ids,
+        args.expectedVersions,
+        false,
+      );
+      if (!Array.isArray(scans)) return scans;
+      const now = Date.now();
+      for (const scan of scans)
+        await ctx.tenantDb.patch(TABLE, scan._id, {
+          voided: true,
+          voidReason: reason || undefined,
+          voidedAt: now,
+          voidedByUserId: ctx.tenant.actor._id,
+          customerReviewPending: customerReviewState({ ...scan, voided: true }),
+          ...stamp(ctx),
+          version: (scan.version ?? 1) + 1,
+          updatedAt: Math.max(now, scan.updatedAt + 1),
+        });
+      await refreshCustomers(ctx, args.warehouseId, scans);
+      return {
+        documentId: scans[0]!._id,
+        changes: [
+          { field: "archived", to: String(scans.length) },
+          affectedIds(scans.map((scan) => scan._id)),
+          ...(reason ? [{ field: "reason", to: reason }] : []),
+        ],
+      };
+    }),
+});
+
+/**
+ * Restores archived rows with the same identity. A mapped row is restored
+ * only while its location still resolves in this warehouse; otherwise the
+ * operator restores after the location is fixed (no silent unmapping).
+ */
+export const restoreJobScans = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    ids: v.array(v.id("finishedGoodsJobScans")),
+    expectedVersions: reviewedSelection,
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.restore", TABLE, async () => {
+      const scans = await reviewedScans(
+        ctx,
+        args.warehouseId,
+        args.ids,
+        args.expectedVersions,
+        true,
+      );
+      if (!Array.isArray(scans)) return scans;
+      for (const scan of scans)
+        if (
+          scan.mapped &&
+          scan.locationId &&
+          !(await mapLocation(ctx, args.warehouseId, {
+            locationId: scan.locationId,
+          }))
+        )
+          return failure("LOCATION_UNAVAILABLE");
+      const now = Date.now();
+      for (const scan of scans) {
+        const restored = { ...scan, voided: undefined };
+        await ctx.tenantDb.patch(TABLE, scan._id, {
+          voided: undefined,
+          voidReason: undefined,
+          voidedAt: undefined,
+          voidedByUserId: undefined,
+          customerReviewPending: customerReviewState(restored),
+          ...stamp(ctx),
+          version: (scan.version ?? 1) + 1,
+          updatedAt: Math.max(now, scan.updatedAt + 1),
+        });
       }
-      for (const customerId of affectedCustomers) {
-        await refreshCustomerLatestJob(
-          ctx.tenantDb,
-          args.warehouseId,
-          customerId,
+      await refreshCustomers(ctx, args.warehouseId, scans);
+      return {
+        documentId: scans[0]!._id,
+        changes: [
+          { field: "restored", to: String(scans.length) },
+          affectedIds(scans.map((scan) => scan._id)),
+        ],
+      };
+    }),
+});
+
+/**
+ * Permanent purge from the archived view: only reviewed rows that are still
+ * archived at the exact version the operator saw. A row restored (or edited)
+ * in another session refuses the whole purge before anything is removed.
+ */
+export const purgeArchivedJobScans = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    ids: v.array(v.id("finishedGoodsJobScans")),
+    expectedVersions: reviewedSelection,
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.purge", TABLE, async () => {
+      const scans = await reviewedScans(
+        ctx,
+        args.warehouseId,
+        args.ids,
+        args.expectedVersions,
+        true,
+      );
+      if (!Array.isArray(scans)) return scans;
+      const ids = scans.map((scan) => scan._id);
+      await purgeRows(ctx, args.warehouseId, ids);
+      return {
+        documentId: ids[0]!,
+        changes: [
+          { field: "purged", to: String(ids.length) },
+          affectedIds(ids),
+        ],
+      };
+    }),
+});
+
+/**
+ * Suggested link targets for one ticket: products in the same warehouse whose
+ * SKU equals the ticket's product barcode, and their recent batches (a lot
+ * equal to the Job No. is flagged). Suggestions only; linking is explicit.
+ */
+export const jobScanLinkCandidates = queryWithOrg({
+  args: {
+    warehouseId: v.id("warehouses"),
+    jobScanId: v.id("finishedGoodsJobScans"),
+  },
+  returns: v.any(),
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) => {
+    const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+      TABLE,
+      args.jobScanId,
+    );
+    if (!scan || scan.warehouseId !== args.warehouseId || scan.voided)
+      return null;
+    const sku = scan.productBarcodeText.trim().toUpperCase();
+    const products = sku
+      ? (
+          await ctx.tenantDb
+            .byIndex<Doc<"finishedGoodsProducts">>(
+              "finishedGoodsProducts",
+              "by_orgId_warehouseId_sku",
+              [
+                { field: "warehouseId", value: args.warehouseId },
+                { field: "sku", value: sku },
+              ],
+            )
+            .take(5)
+        ).filter((product) => linkableProduct(product, args.warehouseId))
+      : [];
+    const lot = scan.factoryOrder.trim().toUpperCase();
+    return {
+      version: scan.version ?? 1,
+      linked: await linkView(ctx, scan),
+      products: await Promise.all(
+        products.map(async (product) => {
+          const batches = await ctx.tenantDb
+            .byIndex<Doc<"finishedGoodsBatches">>(
+              "finishedGoodsBatches",
+              "by_orgId_warehouseId_productId_updatedAt",
+              [
+                { field: "warehouseId", value: args.warehouseId },
+                { field: "productId", value: product._id },
+              ],
+            )
+            .take(10, "desc");
+          return {
+            productId: product._id,
+            updatedAt: product.updatedAt,
+            sku: product.sku,
+            name: product.name,
+            batches: await Promise.all(
+              batches.map(async (batch) => {
+                const owner = await batchTicket(
+                  ctx,
+                  args.warehouseId,
+                  batch._id,
+                );
+                return {
+                  batchId: batch._id,
+                  // The reviewed revision: linking refuses if it changed.
+                  updatedAt: batch.updatedAt,
+                  revision: batch.revision,
+                  lot: batch.lot,
+                  status: batch.status,
+                  totalQuantity: batch.totalQuantity,
+                  lotMatches:
+                    Boolean(lot) && batch.lot?.trim().toUpperCase() === lot,
+                  // Another ticket already owns this batch's link.
+                  linkedElsewhere: owner !== null && owner._id !== scan._id,
+                };
+              }),
+            ),
+          };
+        }),
+      ),
+    };
+  },
+});
+
+function linkableProduct(
+  product: Doc<"finishedGoodsProducts">,
+  warehouseId: Id<"warehouses">,
+) {
+  return (
+    product.warehouseId === warehouseId &&
+    product.status === "ACTIVE" &&
+    product.archivedAt === undefined
+  );
+}
+
+async function batchTicket(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  batchId: Id<"finishedGoodsBatches">,
+) {
+  return ctx.tenantDb
+    .byIndex<Doc<"finishedGoodsJobScans">>(
+      TABLE,
+      "by_orgId_warehouseId_linkedBatchId",
+      [
+        { field: "warehouseId", value: warehouseId },
+        { field: "linkedBatchId", value: batchId },
+      ],
+    )
+    .first();
+}
+
+/** The readable link of a ticket; a link whose target left reads as stale. */
+async function linkView(
+  ctx: TenantFunctionContext,
+  scan: Doc<"finishedGoodsJobScans">,
+) {
+  if (!scan.linkedProductId) return null;
+  const [product, batch] = await Promise.all([
+    ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+      "finishedGoodsProducts",
+      scan.linkedProductId,
+    ),
+    scan.linkedBatchId
+      ? ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
+          "finishedGoodsBatches",
+          scan.linkedBatchId,
+        )
+      : Promise.resolve(null),
+  ]);
+  const sameWarehouse = product?.warehouseId === scan.warehouseId;
+  const batchHere =
+    batch !== null && batch.warehouseId === scan.warehouseId ? batch : null;
+  return {
+    productId: scan.linkedProductId,
+    ...(scan.linkedBatchId ? { batchId: scan.linkedBatchId } : {}),
+    ...(sameWarehouse ? { sku: product!.sku, name: product!.name } : {}),
+    ...(batchHere ? { lot: batchHere.lot } : {}),
+    // Inactive/archived products and a batch that moved to another product
+    // read as unavailable; the stored link stays for reconciliation.
+    available:
+      sameWarehouse &&
+      linkableProduct(product!, scan.warehouseId) &&
+      (!scan.linkedBatchId ||
+        (batchHere !== null && batchHere.productId === scan.linkedProductId)),
+  };
+}
+
+/**
+ * Explicitly link a reviewed ticket to a same-warehouse product and,
+ * optionally, one of its batches. Idempotent per request; a ticket holds one
+ * link and a batch belongs to at most one ticket. Unlink before relinking.
+ */
+export const linkJobScan = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    jobScanId: v.id("finishedGoodsJobScans"),
+    expectedVersion: v.number(),
+    productId: v.id("finishedGoodsProducts"),
+    batchId: v.optional(v.id("finishedGoodsBatches")),
+    /**
+     * The reviewed candidate revisions (`updatedAt` from
+     * jobScanLinkCandidates). Required in practice: a link without them, or
+     * with a changed product/batch (name, lot, SKU…), is refused.
+     */
+    expectedProductUpdatedAt: v.optional(v.number()),
+    expectedBatchUpdatedAt: v.optional(v.number()),
+    /**
+     * The reviewed material values, compared directly so a same-millisecond
+     * write that keeps `updatedAt` equal still refuses: the product name,
+     * and for a batch its revision, lot, status and total quantity.
+     */
+    expectedProductName: v.optional(v.string()),
+    expectedBatchRevision: v.optional(v.number()),
+    expectedBatchLot: v.optional(v.string()),
+    expectedBatchStatus: v.optional(v.string()),
+    expectedBatchTotalQuantity: v.optional(v.number()),
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.link", TABLE, async () => {
+      const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+        TABLE,
+        args.jobScanId,
+      );
+      if (!scan || scan.warehouseId !== args.warehouseId)
+        return failure("NOT_FOUND");
+      if (scan.voided) return failure("ALREADY_ARCHIVED");
+      if ((scan.version ?? 1) !== args.expectedVersion)
+        return failure("STALE_REVISION");
+      if (scan.linkedProductId) return failure("LINK_EXISTS");
+      const product = await ctx.tenantDb.get<Doc<"finishedGoodsProducts">>(
+        "finishedGoodsProducts",
+        args.productId,
+      );
+      // The authoritative candidate set: an active same-warehouse product
+      // whose SKU is this ticket's product barcode (as suggested).
+      if (
+        !product ||
+        !linkableProduct(product, args.warehouseId) ||
+        product.sku !== scan.productBarcodeText.trim().toUpperCase()
+      )
+        return failure("LINK_TARGET_UNAVAILABLE", "productId");
+      if (
+        product.updatedAt !== args.expectedProductUpdatedAt ||
+        product.name !== args.expectedProductName
+      )
+        return failure("STALE_REVISION", "productId");
+      if (args.batchId) {
+        const batch = await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
+          "finishedGoodsBatches",
+          args.batchId,
         );
+        if (
+          !batch ||
+          batch.warehouseId !== args.warehouseId ||
+          batch.productId !== product._id
+        )
+          return failure("LINK_TARGET_UNAVAILABLE", "batchId");
+        if (
+          batch.updatedAt !== args.expectedBatchUpdatedAt ||
+          batch.revision !== args.expectedBatchRevision ||
+          batch.lot !== args.expectedBatchLot ||
+          batch.status !== args.expectedBatchStatus ||
+          batch.totalQuantity !== args.expectedBatchTotalQuantity
+        )
+          return failure("STALE_REVISION", "batchId");
+        if (await batchTicket(ctx, args.warehouseId, batch._id))
+          return failure("LINK_EXISTS", "batchId");
       }
-      return { documentId: ids[0]! };
+      const now = Date.now();
+      await ctx.tenantDb.patch(TABLE, scan._id, {
+        linkedProductId: product._id,
+        linkedBatchId: args.batchId,
+        linkedAt: now,
+        linkedByUserId: ctx.tenant.actor._id,
+        ...stamp(ctx),
+        version: (scan.version ?? 1) + 1,
+        updatedAt: Math.max(now, scan.updatedAt + 1),
+      });
+      return {
+        documentId: scan._id,
+        changes: [
+          { field: "linkedProductId", to: product._id },
+          ...(args.batchId
+            ? [{ field: "linkedBatchId", to: args.batchId }]
+            : []),
+        ],
+      };
+    }),
+});
+
+/** Remove a ticket's link at the reviewed version; confirmed history stays audited. */
+export const unlinkJobScan = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    jobScanId: v.id("finishedGoodsJobScans"),
+    expectedVersion: v.number(),
+  },
+  returns: writeOutcomeValidator,
+  permissionCode: MANAGE,
+  target: { table: TABLE },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) =>
+    command(ctx, args, "finishedGoods.jobScan.unlink", TABLE, async () => {
+      const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
+        TABLE,
+        args.jobScanId,
+      );
+      if (!scan || scan.warehouseId !== args.warehouseId)
+        return failure("NOT_FOUND");
+      if ((scan.version ?? 1) !== args.expectedVersion)
+        return failure("STALE_REVISION");
+      if (!scan.linkedProductId) return failure("NOT_LINKED");
+      const now = Date.now();
+      await ctx.tenantDb.patch(TABLE, scan._id, {
+        linkedProductId: undefined,
+        linkedBatchId: undefined,
+        linkedAt: undefined,
+        linkedByUserId: undefined,
+        ...stamp(ctx),
+        version: (scan.version ?? 1) + 1,
+        updatedAt: Math.max(now, scan.updatedAt + 1),
+      });
+      return {
+        documentId: scan._id,
+        changes: [
+          { field: "linkedProductId", from: scan.linkedProductId },
+          ...(scan.linkedBatchId
+            ? [{ field: "linkedBatchId", from: scan.linkedBatchId }]
+            : []),
+        ],
+      };
     }),
 });
 
@@ -1358,8 +1943,22 @@ export const listJobScans = queryWithOrg({
      */
     exactCode: v.optional(v.boolean()),
     searchField: v.optional(jobScanSearchField),
+    /** Archived (reversibly removed) rows instead of live rows, in every status. */
+    archived: v.optional(v.literal(true)),
     /** A resolved storage QR searches current assignments by identity. */
     locationId: optionalText,
+    /**
+     * Save receipt: the request ID of the caller's own `saveJobScans` command.
+     * Lists exactly the live rows that command inserted, in every status,
+     * ignoring the other criteria, with counts of archived/removed rows.
+     */
+    saveRequestId: optionalText,
+    /**
+     * Superseded row-anchored receipt (never released). Accepted for argument
+     * compatibility; a row ID cannot prove which save inserted a row, so it
+     * lists nothing.
+     */
+    receiptId: optionalText,
     /** Optional structured filters applied alongside status and text search. */
     facets: v.optional(jobScanSearchFacets),
     cursor: v.optional(v.union(v.string(), v.null())),
@@ -1379,8 +1978,21 @@ export const listJobScans = queryWithOrg({
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {
+    const archivedView = args.archived === true;
+    // Archived evidence (photo, AI text, reason, actor) is manager-only;
+    // refuse before any row, receipt or photo is read.
+    if (archivedView && !(await canManageJobScans(ctx)))
+      return {
+        status: "ready" as const,
+        scanned: 0,
+        items: [],
+        isDone: true,
+        continueCursor: "",
+        archivedAccess: "DENIED" as const,
+      };
+    const filter = archivedView ? ("ALL" as const) : args.filter;
     const reader =
-      args.filter === "ALL"
+      filter === "ALL"
         ? ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
             TABLE,
             "by_orgId_warehouseId_createdAt",
@@ -1391,7 +2003,7 @@ export const listJobScans = queryWithOrg({
             "by_orgId_warehouseId_mapped_createdAt",
             [
               { field: "warehouseId", value: args.warehouseId },
-              { field: "mapped", value: args.filter === "MAPPED" },
+              { field: "mapped", value: filter === "MAPPED" },
             ],
           );
     const pageSize = Math.min(
@@ -1514,8 +2126,10 @@ export const listJobScans = queryWithOrg({
       exactCodeField ||
       searchField ||
       hasFacets ||
+      archivedView ||
       args.locationId !== undefined
         ? {
+            ...(archivedView ? { archived: true } : {}),
             ...(exact ? { exactCode: true, locationCodeNeedle } : {}),
             ...(exactCodeField ? { exactCode: true } : {}),
             ...(searchField ? { searchField } : {}),
@@ -1575,7 +2189,9 @@ export const listJobScans = queryWithOrg({
     const accept = async (scan: Doc<"finishedGoodsJobScans">) => {
       if (
         scan.warehouseId !== args.warehouseId ||
-        (args.filter !== "ALL" && scan.mapped !== (args.filter === "MAPPED"))
+        // Live views never show archived rows; the archived view shows only them.
+        (scan.voided === true) !== archivedView ||
+        (filter !== "ALL" && scan.mapped !== (filter === "MAPPED"))
       )
         return false;
       if (args.locationId !== undefined) {
@@ -1663,6 +2279,8 @@ export const listJobScans = queryWithOrg({
     };
     const hydrate = (records: Doc<"finishedGoodsJobScans">[]) =>
       Promise.all(records.map(view));
+    if (args.saveRequestId !== undefined || args.receiptId !== undefined)
+      return receiptPage(args.saveRequestId ?? "");
     // Needles of 3+ code points: trigram postings propose candidates in
     // newest-first order; each is re-read and matched by `accept`, exactly as
     // the scan below would. Unready warehouses and short needles keep it.
@@ -1678,7 +2296,7 @@ export const listJobScans = queryWithOrg({
       return searchJobScans(ctx, {
         warehouseId: args.warehouseId,
         readiness: index,
-        filter: args.filter,
+        filter,
         needle,
         exactCode: exact || exactCodeField !== undefined,
         ...(exactCodeField ? { exactCodeField } : {}),
@@ -1704,7 +2322,11 @@ export const listJobScans = queryWithOrg({
       pageSize,
       cursor: args.cursor,
       scanCursor: args.scanCursor,
-      filtering: Boolean(needle) || hasFacets || args.locationId !== undefined,
+      filtering:
+        Boolean(needle) ||
+        hasFacets ||
+        archivedView ||
+        args.locationId !== undefined,
       acceptNativeCursor:
         args.locationId === undefined && searchField === undefined,
       progressive: args.progressive === true,
@@ -1725,6 +2347,60 @@ export const listJobScans = queryWithOrg({
       accept,
       hydrate,
     });
+    async function receiptPage(requestId: string) {
+      const receipt =
+        requestId.trim() && requestId.length <= 200
+          ? await ctx.tenantDb
+              .byIndex<Doc<"finishedGoodsJobScanReceipts">>(
+                RECEIPTS,
+                "by_orgId_warehouseId_requestId",
+                [
+                  { field: "warehouseId", value: args.warehouseId },
+                  { field: "requestId", value: requestId },
+                ],
+              )
+              .take(2)
+              .then((rows) => (rows.length === 1 ? rows[0]! : null))
+          : null;
+      // A receipt is the saving operator's confirmation, never another's.
+      const own =
+        receipt && receipt.actorUserId === ctx.tenant.actor._id
+          ? receipt
+          : null;
+      const rows = own
+        ? await Promise.all(
+            own.scanIds.map((id) =>
+              ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(TABLE, id),
+            ),
+          )
+        : [];
+      const live = rows.filter(
+        (scan): scan is Doc<"finishedGoodsJobScans"> =>
+          scan !== null &&
+          scan.warehouseId === args.warehouseId &&
+          !scan.voided,
+      );
+      return {
+        status: "ready" as const,
+        scanned: rows.length,
+        items: await hydrate(live),
+        isDone: true,
+        continueCursor: "",
+        receipt: own
+          ? {
+              found: true as const,
+              total: own.scanIds.length,
+              archived: rows.filter((scan) => scan?.voided).length,
+              removed: rows.filter((scan) => scan === null).length,
+            }
+          : { found: false as const },
+      };
+    }
+    async function memberName(userId: string) {
+      const key = `users:${userId}`;
+      if (!cached.has(key)) cached.set(key, ctx.members.displayName(userId));
+      return cached.get(key) as Promise<string | null>;
+    }
     async function view(scan: Doc<"finishedGoodsJobScans">) {
       const [{ building, floor }, linkedCustomer] = await Promise.all([
         parents(scan),
@@ -1767,6 +2443,17 @@ export const listJobScans = queryWithOrg({
         createdAt: scan.createdAt,
         updatedAt: scan.updatedAt,
         version: scan.version ?? 1,
+        ...(scan.linkedProductId ? { link: await linkView(ctx, scan) } : {}),
+        ...(scan.voided && archivedView
+          ? {
+              archivedAt: scan.voidedAt,
+              archiveReason: scan.voidReason,
+              // Display name of a member of this organization only.
+              archivedByName: scan.voidedByUserId
+                ? ((await memberName(scan.voidedByUserId)) ?? undefined)
+                : undefined,
+            }
+          : {}),
       };
     }
   },

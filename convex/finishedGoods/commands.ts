@@ -84,6 +84,14 @@ export async function command(
   });
   if (!replay.ok) return refusal(replay.error);
   if (replay.value.kind === "REPLAY") {
+    // Job scan saves, receipts and archive/restore/purge are actor-owned: a
+    // replay answers only the actor who made the original request. The
+    // fingerprint itself is unchanged, so same-actor retries still replay.
+    if (
+      operation.startsWith("finishedGoods.jobScan.") &&
+      replay.value.record.actorUserId !== ctx.tenant.actor._id
+    )
+      return failure("REQUEST_ARGUMENT_CONFLICT", "requestId");
     const id = await verifiedResultIdentity(replay.value.record, table);
     if (id !== null) return written({ documentId: id, replayed: true });
     const denialId = options.recordRefusals

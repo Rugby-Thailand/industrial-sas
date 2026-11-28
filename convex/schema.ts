@@ -1447,6 +1447,72 @@ const schema = defineSchema({
       jobScanId: v.optional(v.id("finishedGoodsJobScans")),
     }),
   ).index("by_orgId_state_expiresAt", byOrg("state", "expiresAt")),
+  /**
+   * Opt-in resumable Job Scan drafts (UX-014): one per actor and warehouse,
+   * text only (no photos, previews, AI output or assets). Expire by the
+   * tenant's approved retention and are swept by temporary retention.
+   */
+  jobScanDrafts: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      actorUserId: v.id("users"),
+      version: v.number(),
+      draftFormat: v.literal(1),
+      /** Random per-tab token of the latest writer (not an identity). */
+      writerTabId: v.optional(v.string()),
+      /**
+       * Non-reused token minted by the tab that created this draft. Every
+       * write and delete must present it, so a draft recreated after deletion
+       * or expiry (versions restart at 1) is never matched by an old fence.
+       * Rows without one are legacy and never fenced-deleted or updated.
+       */
+      generation: v.optional(v.string()),
+      /**
+       * Tombstone: the draft was discarded or saved. Its row (kept until
+       * retention expiry) remembers recently retired generations, so a late
+       * or replayed initial write can never resurrect a discarded group.
+       */
+      retired: v.optional(v.literal(true)),
+      retiredGenerations: v.optional(v.array(v.string())),
+      location: v.optional(v.string()),
+      tickets: v.array(
+        v.object({
+          key: v.string(),
+          source: v.union(
+            v.literal("AI"),
+            v.literal("BARCODE"),
+            v.literal("MANUAL"),
+          ),
+          storageFormat: v.optional(
+            v.union(v.literal("PALLET"), v.literal("BOX"), v.literal("OTHER")),
+          ),
+          values: v.record(v.string(), v.string()),
+          needsPhoto: v.optional(v.literal(true)),
+        }),
+      ),
+      updatedAt: v.number(),
+      expiresAt: v.number(),
+    }),
+  )
+    .index(
+      "by_orgId_warehouseId_actorUserId",
+      byOrg("warehouseId", "actorUserId"),
+    )
+    .index("by_orgId_expiresAt", byOrg("expiresAt")),
+  /**
+   * Explicit save receipts: the exact rows one `saveJobScans` command inserted,
+   * bound to its request, actor and warehouse. Written in the same transaction
+   * as the rows, so a replayed request reads the same receipt.
+   */
+  finishedGoodsJobScanReceipts: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      requestId: v.string(),
+      actorUserId: v.id("users"),
+      scanIds: v.array(v.id("finishedGoodsJobScans")),
+      createdAt: v.number(),
+    }),
+  ).index("by_orgId_warehouseId_requestId", byOrg("warehouseId", "requestId")),
   finishedGoodsJobScans: defineTable(
     tenantFields({
       version: v.optional(v.number()),
@@ -1493,6 +1559,15 @@ const schema = defineSchema({
       supportPositionId: v.optional(v.id("storagePositions")),
       locationCode: v.optional(v.string()),
       locationName: v.optional(v.string()),
+      /**
+       * Explicit, operator-confirmed link to a finished-goods product (and
+       * optionally one of its batches) in the same warehouse. Older rows have
+       * none and stay readable; one batch links to at most one ticket.
+       */
+      linkedProductId: v.optional(v.id("finishedGoodsProducts")),
+      linkedBatchId: v.optional(v.id("finishedGoodsBatches")),
+      linkedAt: v.optional(v.number()),
+      linkedByUserId: v.optional(v.id("users")),
       createdAt: v.number(),
       createdByUserId: v.id("users"),
       updatedAt: v.number(),
@@ -1500,6 +1575,11 @@ const schema = defineSchema({
     }),
   )
     .index("by_orgId_warehouseId_createdAt", byOrg("warehouseId", "createdAt"))
+    /** Reverse lookup batch → ticket, and its one-ticket-per-batch check. */
+    .index(
+      "by_orgId_warehouseId_linkedBatchId",
+      byOrg("warehouseId", "linkedBatchId"),
+    )
     .index(
       "by_orgId_warehouseId_mapped_createdAt",
       byOrg("warehouseId", "mapped", "createdAt"),

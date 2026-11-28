@@ -38,6 +38,23 @@ export const fgRefs = Object.freeze({
   ),
   saveJobScans: typedClientRef(api.finishedGoods.jobScans.saveJobScans),
   deleteJobScans: clientRef(api.finishedGoods.jobScans.deleteJobScans),
+  archiveJobScans: clientRef(api.finishedGoods.jobScans.archiveJobScans),
+  restoreJobScans: clientRef(api.finishedGoods.jobScans.restoreJobScans),
+  readJobScanDraft: clientRef(api.finishedGoods.jobScanDrafts.readJobScanDraft),
+  writeJobScanDraft: clientRef(
+    api.finishedGoods.jobScanDrafts.writeJobScanDraft,
+  ),
+  discardJobScanDraft: clientRef(
+    api.finishedGoods.jobScanDrafts.discardJobScanDraftAt,
+  ),
+  jobScanLinkCandidates: clientRef(
+    api.finishedGoods.jobScans.jobScanLinkCandidates,
+  ),
+  linkJobScan: clientRef(api.finishedGoods.jobScans.linkJobScan),
+  unlinkJobScan: clientRef(api.finishedGoods.jobScans.unlinkJobScan),
+  purgeArchivedJobScans: clientRef(
+    api.finishedGoods.jobScans.purgeArchivedJobScans,
+  ),
   assignJobScanLocation: clientRef(
     api.finishedGoods.jobScans.assignJobScanLocation,
   ),

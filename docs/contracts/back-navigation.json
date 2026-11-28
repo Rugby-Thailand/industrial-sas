@@ -2940,7 +2940,7 @@
     {
       "id": "src/features/finishedGoods/BarcodeCameraBox.tsx#BarcodeCameraBox:camera",
       "policy": "presentation",
-      "expectation": "This flag controls acquisition hardware inside the current scanner. Starting, retrying or stopping replaces the live guide, permission notice or local Start control. The enclosing package, field, ticket, location or verification dialog owns focus and Back while the camera and image picker share its content.",
+      "expectation": "This flag controls acquisition hardware inside the current scanner. Starting, retrying, switching to another video input, or stopping replaces the live guide and its on-frame aim/latest overlays (aria-hidden; the dock keeps the single live status), the permission notice or the local Start and connected-reader controls. The enclosing package, field, ticket, location or verification dialog owns focus and Back while the camera and image picker share its content.",
       "uses": ["branch", "hidden"],
       "render": [
         {
@@ -2958,13 +2958,36 @@
         },
         {
           "shape": "and",
+          "truthy": [
+            "lucide-react#Flashlight",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#SwitchCamera",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
           "shape": "conditional",
           "truthy": [
+            "div",
             "lucide-react#Flashlight",
+            "lucide-react#SwitchCamera",
             "src/components/ui/IconButton#IconButton"
           ],
           "falsy": []
@@ -2982,7 +3005,9 @@
         {
           "shape": "prop:hidden",
           "truthy": [
+            "div",
             "lucide-react#Flashlight",
+            "lucide-react#SwitchCamera",
             "src/components/ui/IconButton#IconButton",
             "src/features/finishedGoods/CameraFrame#CameraFrame"
           ],
@@ -4056,13 +4081,17 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:deletion",
       "policy": "overlay",
-      "expectation": "Record deletion confirmation is an actual shared Dialog retaining the exact chosen records and protecting its pending command.",
+      "expectation": "Record archive (live view) and permanent deletion (archived view) confirmation is an actual shared Dialog retaining the exact chosen records, their reviewed versions and an attempted archive's reason, and protecting its pending command.",
       "integration": "dialog",
       "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
           "name": "confirms individual deletion and lets the user cancel without deleting"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "restores and permanently deletes only from the archived view, and Back returns to live records"
         }
       ]
     },
@@ -4132,13 +4161,15 @@
       "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:selection",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Record checkbox selection updates the same list and shows one in-page contextual toolbar (page-scoped count, Clear, Delete confirmation opener, Location assignment opener). The toolbar is not a foreground: Delete uses its separately owned confirmation Dialog and Location assignment uses its separate owned picker step.",
+      "expectation": "Record checkbox selection updates the same list and shows one in-page contextual toolbar (page-scoped count, Clear, then Archive + Assign location in the live view or Delete permanently + Restore in the archived view). The toolbar is not a foreground: Archive/Delete use the separately owned confirmation Dialog, Location assignment its separate owned picker step, and Restore is an in-place write.",
       "render": [
         {
           "shape": "and",
           "truthy": [
             "div",
+            "lucide-react#Archive",
             "lucide-react#MapPin",
+            "lucide-react#RotateCcw",
             "lucide-react#Trash2",
             "p",
             "src/components/ui/StickyActionBar#StickyActionBar[role=toolbar]",
@@ -4181,7 +4212,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:location",
       "policy": "presentation",
-      "expectation": "The connected jobScanStep owns the ticket predecessor and retains the draft. When inactive, the location question offers a warehouse-verified shortcut and the normal picker. Use explicitly enters the same step, Change focuses search, and the details disclosure is inline.",
+      "expectation": "The connected jobScanStep owns the ticket predecessor and retains the draft. When inactive, the location question offers an inline resumable-draft notice (opt-in, server-side; Restore restores the text-only tickets and enters the same jobScanStep through pickLocation, Discard removes the draft in place), a warehouse-verified shortcut and the normal picker. Use explicitly enters the same step, Change focuses search, and the details disclosure is inline.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
@@ -4195,6 +4226,10 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "only offers a recently verified location for the current warehouse and requires an explicit Use"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "restores text-only tickets, reattaches a photo on its own row and clears the exact revision with the save"
         }
       ],
       "uses": ["branch", "return"],
@@ -4206,14 +4241,31 @@
         },
         {
           "shape": "and",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": ["span"],
           "falsy": []
         },
         {
           "shape": "early-return",
           "truthy": [
+            "div",
             "p",
+            "src/components/ui/Notice#Notice[role=status]",
             "src/components/ui/PageContainer#PageContainer",
+            "src/components/ui/button#Button",
             "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker",
             "src/features/finishedGoods/jobScan/RecentJobLocation#RecentJobLocation",
             "src/features/finishedGoods/shared#Heading"
@@ -4348,7 +4400,7 @@
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:tickets",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Retained ticket rows drive inline summaries and field disclosures. Exception buttons reveal and focus the matching retained field or duplicate row in place, with no Back entry. The Location workflow and acquisition dialogs keep using their separate owners.",
+      "expectation": "Retained ticket rows drive inline summaries and field disclosures, and an empty group shows the inline resumable-draft offer on the location question. Exception buttons reveal and focus the matching retained field or duplicate row in place, with no Back entry. The Location workflow and acquisition dialogs keep using their separate owners.",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
         "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
@@ -4377,6 +4429,20 @@
             "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
           "falsy": []
         },
         {
@@ -10181,7 +10247,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:units",
       "policy": "presentation",
-      "expectation": "The retained package queue shows inline reorder buttons only when at least two packages can move. Moving a row updates the draft and invalidates physical confirmation without opening or closing a foreground view.",
+      "expectation": "The retained package queue shows inline reorder buttons only when at least two packages can move, and an inline full-group status at the backend capacity (MAX_SCAN_UNITS). Moving a row updates the draft and invalidates physical confirmation without opening or closing a foreground view.",
       "uses": ["branch"],
       "render": [
         {
@@ -10191,6 +10257,11 @@
             "lucide-react#ChevronUp",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
           "falsy": []
         }
       ],
@@ -10209,7 +10280,7 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. An authorized batch-specific receipt can replace itself with the next current unit in the same warehouse, so Back reaches the actual earlier page without reopening the completed scanner.",
+      "expectation": "The assignment form contains a prerequisite checklist and a sticky Review action that focus existing inputs without adding history. Success consumes its owned review and shows a terminal inventory receipt. An authorized batch-specific receipt can replace itself with the next current unit in the same warehouse, so Back reaches the original page without reopening the completed scanner.",
       "uses": ["branch"],
       "render": [
         {
@@ -10224,6 +10295,7 @@
             "src/i18n/navigation#Link"
           ],
           "falsy": [
+            "AssignmentChecklist",
             "div",
             "fieldset",
             "form",
@@ -10237,6 +10309,7 @@
             "p[role=status]",
             "span",
             "src/components/ui/CheckboxControl#CheckboxControl",
+            "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button",
             "src/features/finishedGoods/shared#ErrorNotice",
             "src/features/finishedGoods/shared#Field"
@@ -10536,7 +10609,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:shown",
       "policy": "presentation",
-      "expectation": "Retained server rows drive same-page list readiness, pagination and read-only continuation, supply the current record baseline to the separately owned correction Dialog, show the single/bulk record context label inside the separately owned location Dialog, and mark per-ticket staleness inline inside the separately owned remap review Dialog. The in-page selection toolbar and native details groups in the review are presentation only. Selecting or closing correction or location assignment is independently owned; a reactive row update does not create another foreground. Loading uses the aria-hidden shared Spinner in the existing inline status; it adds no foreground or history entry.",
+      "expectation": "Retained server rows drive same-page list readiness, pagination and read-only continuation, supply the current record baseline to the separately owned correction Dialog, show the single/bulk record context label inside the separately owned location Dialog, and mark per-ticket staleness inline inside the separately owned remap review Dialog. The URL-backed archived view (Back returns to live records) renders the same rows read-only with in-place Restore and the owned permanent-delete confirmation. The in-page selection toolbar and native details groups in the review are presentation only. Selecting or closing correction or location assignment is independently owned; a reactive row update does not create another foreground. Loading uses the aria-hidden shared Spinner in the existing inline status; it adds no foreground or history entry.",
       "uses": ["branch"],
       "render": [
         {
@@ -10553,7 +10626,9 @@
           "shape": "and",
           "truthy": [
             "div",
+            "lucide-react#Archive",
             "lucide-react#MapPin",
+            "lucide-react#RotateCcw",
             "lucide-react#Trash2",
             "p",
             "src/components/ui/StickyActionBar#StickyActionBar[role=toolbar]",
@@ -14456,6 +14531,231 @@
           "name": "says what a combined group covers and labels each shown move without a pickup time"
         }
       ]
+    },
+    {
+      "id": "src/features/finishedGoods/BarcodeCameraBox.tsx#BarcodeCameraBox:reader",
+      "policy": "presentation",
+      "expectation": "Connected-reader (keyboard-wedge) mode is an alternate acquisition source inside the same scanner surface, like the camera flag: it releases the camera stream and shows one focused input whose Enter/Tab-terminated values go to the caller's scoped onCode. Exit reader mode returns to the camera-off state and restores focus to its opener. It adds no history entry; the enclosing scanner dialog owns Back, which closes the whole scanner.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "label",
+            "p",
+            "span",
+            "src/components/ui/button#Button",
+            "src/components/ui/input#Input"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/features/finishedGoods/CameraFrame#CameraGuide"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["lucide-react#Camera", "src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#Flashlight",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#ScanBarcode",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#SwitchCamera",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "lucide-react#Flashlight",
+            "lucide-react#SwitchCamera",
+            "src/components/ui/IconButton#IconButton"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": ["p[role=status]"]
+        }
+      ],
+      "tests": ["src/features/finishedGoods/useBarcodeCamera.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/useBarcodeCamera.test.tsx",
+          "name": "reads a connected reader only from its focused input, deduplicates a repeated trigger and restores focus on exit"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:lastArchive",
+      "policy": "presentation",
+      "expectation": "After a successful archive, an inline success Notice on the same ledger offers one-step Undo (restore at the archived versions). It is not a foreground: it adds no history entry, Back does not dismiss it, and switching to the archived view or a successful Undo clears it.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "lucide-react#RotateCcw",
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "archives with an optional reason and Undo restores the same records at their archived version"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:pendingArchive",
+      "policy": "presentation",
+      "expectation": "An unconfirmed archive or permanent delete from this device (count only, 24 h) renders an inline warning Notice on the ledger with Check archived records (switches to the URL-backed archived view, so Back returns) and Dismiss. It is not a foreground and adds no history entry; a confirmed result clears it.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "keeps a lost archive discoverable after its rows leave and the page remounts, without storing job data"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanRecordRow.tsx#JobScanRecordRow:menuOpen",
+      "policy": "overlay",
+      "integration": "useBackDisclosure",
+      "expectation": "The row actions menu is a Back-owned foreground: native Back dismisses it before leaving the ledger (route, query and hash kept) and Forward reopens it. Correct ticket details, Edit with AI and Change location consume the menu entry through the disclosure's complete() handoff before their Dialog opens, after moving focus to the stable trigger, so each Dialog closes back to the trigger and the next Back leaves the page without a dead entry. The trigger is aria-disabled (never natively disabled) while the ledger is busy and refuses to reopen.",
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "native Back dismisses the row actions menu before leaving, and a menu handoff leaves no dead entry"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:linking",
+      "policy": "overlay",
+      "expectation": "The selected saved record renders the JobScanLinkDialog, opened from the Back-owned row menu handoff. Back/Cancel close it and keep the ledger route, query and hash; a confirmed link completes through the Dialog entry.",
+      "integration": "delegated-overlay",
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "links a ticket only after an explicit batch choice, and native Back closes the link Dialog before leaving"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "expectation": "Linking a saved ticket to a product or batch is a real shared Dialog: native Back and Cancel close it without writing; a confirmed link or unlink protects its pending write and its completion consumes the Dialog entry before the next Back leaves the ledger.",
+      "integration": "dialog",
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "links a ticket only after an explicit batch choice, and native Back closes the link Dialog before leaving"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:picked",
+      "policy": "presentation",
+      "expectation": "The reviewed link choice, pinned to the ticket revision and to the chosen product/batch material fields and revisions, drives the radio selection and the enabled Link action. It is inside the owned Link Dialog and adds no foreground or history entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "links a ticket only after an explicit batch choice, and native Back closes the link Dialog before leaving"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "keeps a link choice retired after its candidate disappears and returns or changes in place, until it is chosen again"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:latched",
+      "policy": "presentation",
+      "expectation": "A latched invalidation of the reviewed link choice keeps the inline 'choose again' alert and the disabled Link action until the operator explicitly reselects, even if the candidate reappears unchanged. It lives inside the owned Link Dialog and adds no foreground or history entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "keeps a link choice retired after its candidate disappears and returns or changes in place, until it is chosen again"
+        }
+      ]
     }
   ],
   "overlayDelegates": [
@@ -14509,6 +14809,11 @@
     {
       "component": "src/features/finishedGoods/jobScan/JobScanRecordAssist#JobScanRecordAssist",
       "owner": "src/features/finishedGoods/jobScan/JobScanRecordAssist.tsx#JobScanRecordAssist:$overlay:Dialog:controlled",
+      "prop": "record"
+    },
+    {
+      "component": "src/features/finishedGoods/jobScan/JobScanLinkDialog#JobScanLinkDialog",
+      "owner": "src/features/finishedGoods/jobScan/JobScanLinkDialog.tsx#JobScanLinkDialog:$overlay:Dialog:controlled",
       "prop": "record"
     }
   ],

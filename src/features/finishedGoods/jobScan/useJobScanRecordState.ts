@@ -19,6 +19,13 @@ export type JobScanRecordState = {
    * `filter` stays the remembered triage view; clearing the search ends it.
    */
   allRecords?: true | undefined;
+  /**
+   * Exactly the records one save inserted (its request ID). A receipt
+   * view ignores status and search and is never remembered as a preference.
+   */
+  receipt?: string | undefined;
+  /** The archived (reversibly removed) records instead of live ones. */
+  archived?: true | undefined;
 };
 
 const initial: JobScanRecordState = { filter: "UNMAPPED", search: "" };
@@ -84,6 +91,11 @@ function read(value: unknown): JobScanRecordState {
     ...((search.trim() || facets) && state.allRecords === true
       ? { allRecords: true }
       : {}),
+    ...(typeof state.receipt === "string" &&
+    /^[a-z0-9][a-z0-9-]{0,199}$/i.test(state.receipt)
+      ? { receipt: state.receipt }
+      : {}),
+    ...(state.archived === true ? { archived: true } : {}),
   };
 }
 
@@ -100,7 +112,11 @@ const codec = {
     }
   },
   encode: (state: JobScanRecordState) =>
-    state.filter === initial.filter && !state.search && !state.facets
+    state.filter === initial.filter &&
+    !state.search &&
+    !state.facets &&
+    !state.receipt &&
+    !state.archived
       ? null
       : JSON.stringify(state),
   readPreference: read,

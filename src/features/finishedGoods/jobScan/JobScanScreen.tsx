@@ -36,6 +36,8 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanIcon } from "@/components/ui/ScanIcon";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useJobScanDraft } from "./useJobScanDraft";
+import { Notice } from "@/components/ui/Notice";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
 import { useUploadThing } from "@/lib/uploadthing";
@@ -204,6 +206,10 @@ function JobScanWorkflow({
   );
   const locationSearch = useRef<HTMLInputElement>(null);
   const ticketsRef = useRef<TicketDraft[]>([]);
+  const pinnedSave = useRef<{
+    key: string;
+    args: Parameters<typeof save>[0];
+  } | null>(null);
   function setTickets(
     change: TicketDraft[] | ((current: TicketDraft[]) => TicketDraft[]),
   ) {
@@ -248,6 +254,8 @@ function JobScanWorkflow({
   const [saved, setSaved] = useState<{
     count: number;
     location: PickedLocation;
+    /** The save's request ID: the ledger lists exactly this receipt. */
+    receipt: string;
   }>();
   const saving = operation.busy;
   // Stop late camera/file callbacks synchronously, before React commits busy UI.
@@ -316,11 +324,20 @@ function JobScanWorkflow({
     },
     { blocked: saving },
   );
+  // Opt-in server-side resumable draft (UX-014), off until tenant retention.
+  const resumable = useJobScanDraft({
+    warehouseId,
+    tickets,
+    location,
+    saving,
+  });
   const draft = useNavigationDraft({
     workflowScope: `job-scan:${warehouseId}`,
     dirty: tickets.length > 0 || photos.photos.length > 0,
     pending: saving,
     discard: () => {
+      // Discard-and-leave also discards this tab's server draft (fenced).
+      resumable.discardForDeparture();
       tickets.forEach(releasePreview);
       setTickets([]);
       setEditing({});
@@ -538,7 +555,7 @@ function JobScanWorkflow({
     )
       return;
     const mappedLocation = pickedLocationPayload(location);
-    const payload = {
+    const group = {
       warehouseId,
       locationText: location.text,
       ...(mappedLocation ? { location: mappedLocation } : {}),
@@ -546,27 +563,42 @@ function JobScanWorkflow({
     };
     acquisitionBlocked.current = true;
     closeFieldScan();
+    // The command is pinned on first dispatch: the same group retries with
+    // the exact same arguments (including its draft fence) and request ID,
+    // even if this tab's draft revision advances meanwhile (for example a
+    // first autosave landing after a lost save response). An edited group
+    // mints a new command. The request ID is also the receipt identity.
+    const groupKey = `save:${JSON.stringify(group)}`;
+    if (pinnedSave.current?.key !== groupKey) {
+      pinnedSave.current = {
+        key: groupKey,
+        args: {
+          ...group,
+          // This tab's own draft is removed in the same transaction, fenced
+          // to the generation it wrote; another tab's draft is kept.
+          ...(resumable.saveFence() ?? {}),
+          requestId: operation.request(groupKey, "ephemeral"),
+        },
+      };
+    }
+    const command = pinnedSave.current.args;
+    const requestId = command.requestId;
     const result = await operation.run(
-      async () =>
-        requireWritten(
-          await save({
-            ...payload,
-            // Convex keeps sent mutations pending across reconnects. A payload-keyed
-            // ID replays an identical retry and lets an edited batch mint anew.
-            requestId: operation.request(
-              `save:${JSON.stringify(payload)}`,
-              "ephemeral",
-            ),
-          }),
-        ),
+      async () => requireWritten(await save(command)),
       () => {
         // Current completion only: a stale or unmounted save changes nothing.
         operation.clearRequests();
+        pinnedSave.current = null;
         currentTickets.forEach(releasePreview);
         draft.settle();
+        resumable.settled();
         setTickets([]);
         setEditing({});
-        setSaved({ count: currentTickets.length, location });
+        setSaved({
+          count: currentTickets.length,
+          location,
+          receipt: requestId,
+        });
         changePanel(null);
         operation.complete(() => {
           if (scanCustomer)
@@ -622,8 +654,8 @@ function JobScanWorkflow({
               })}
             </Button>
             <Button asChild variant="outline" className="min-h-12">
-              <Link href={jobScanRecordsPath(scopedWarehouseId)}>
-                {t("viewRecords")}
+              <Link href={jobScanRecordsPath(scopedWarehouseId, saved.receipt)}>
+                {t("viewSavedRecords", { count: saved.count })}
               </Link>
             </Button>
             {scanCustomer && (
@@ -657,6 +689,60 @@ function JobScanWorkflow({
           <p className="text-sm text-muted">
             {t("customerContext", scanCustomer)}
           </p>
+        )}
+        {resumable.offer && tickets.length === 0 && (
+          <Notice
+            tone="accent"
+            role="status"
+            title={t("draft.offer", {
+              count: resumable.offer.tickets.length,
+              location:
+                resumable.offer.location?.code ??
+                resumable.offer.location?.text ??
+                "—",
+            })}
+            {...(resumable.offer.photos ||
+            resumable.offer.discardFailed ||
+            resumable.offer.discardRefused
+              ? {
+                  body: [
+                    resumable.offer.discardFailed
+                      ? t("draft.discardUnfinished")
+                      : "",
+                    resumable.offer.discardRefused
+                      ? t("draft.discardRefused")
+                      : "",
+                    resumable.offer.photos
+                      ? t("draft.photos", { count: resumable.offer.photos })
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" "),
+                }
+              : {})}
+            action={
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={!resumable.offer.location}
+                  onClick={() => {
+                    const offer = resumable.offer;
+                    if (!offer?.location) return;
+                    resumable.restore();
+                    setTickets(offer.tickets);
+                    pickLocation(offer.location);
+                  }}
+                >
+                  {t("draft.restore")}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => void resumable.discard()}
+                >
+                  {t("draft.discard")}
+                </Button>
+              </div>
+            }
+          />
         )}
         <RecentJobLocation
           storageKey={locationPreferenceKey}
@@ -941,6 +1027,13 @@ function JobScanWorkflow({
                 onCode={onBarcode}
                 closeControl={false}
                 presentation="fullscreen"
+                aim={t("aimTicket")}
+                latest={
+                  lastWrite
+                    ? Object.values(lastWrite.codes).join(" · ") || undefined
+                    : undefined
+                }
+                connectedReader
                 feedback={feedback ?? (lastWrite ? "" : undefined)}
                 progress={
                   <ScanProgress
@@ -1050,6 +1143,9 @@ function JobScanWorkflow({
                   onRetryAttachment={() =>
                     void acquisition.retryAttachment(ticket.key)
                   }
+                  onAttachPhoto={(file) =>
+                    void acquisition.attachPhoto(ticket.key, file)
+                  }
                 />
               );
             })}
@@ -1076,6 +1172,11 @@ function JobScanWorkflow({
         />
       </fieldset>
       <ErrorNotice message={operation.error} />
+      {resumable.conflict && (
+        <p role="status" className="text-sm text-warning">
+          {t("draft.conflict")}
+        </p>
+      )}
 
       {tickets.length > 0 && (
         <StickyActionBar placement="responsive">

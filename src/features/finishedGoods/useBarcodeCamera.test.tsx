@@ -6,7 +6,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useBarcodeCamera } from "./useBarcodeCamera";
+import { resetChosenCamera, useBarcodeCamera } from "./useBarcodeCamera";
+import userEvent from "@testing-library/user-event";
 import { BarcodeCameraBox } from "./BarcodeCameraBox";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
@@ -43,6 +44,7 @@ beforeEach(() => {
   });
   mocks.decode.mockReset().mockResolvedValue({ stop: mocks.stop });
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: mocks.media } });
+  resetChosenCamera();
 });
 afterEach(() => vi.unstubAllGlobals());
 function Camera({
@@ -199,7 +201,21 @@ it("offers one close control on an active frame and a flashlight only with hardw
     { locale: "en", preserveProviders: true },
   );
   await waitFor(() => expect(mocks.decode).toHaveBeenCalledOnce());
-  await screen.findByText("Point the camera at a barcode or QR code.");
+  // One prompt on the frame (decorative) and one announcement in the dock.
+  expect(await screen.findByTestId("camera-aim")).toHaveTextContent(
+    "Center the barcode in the frame",
+  );
+  expect(screen.getByTestId("camera-aim")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(
+    screen
+      .getAllByRole("status")
+      .filter((node) =>
+        node.textContent?.includes("Center the barcode in the frame"),
+      ),
+  ).toHaveLength(1);
   expect(screen.getAllByRole("button", { name: /camera/i })).toEqual([
     screen.getByRole("button", { name: "Stop camera" }),
   ]);
@@ -230,4 +246,252 @@ it("offers one close control on an active frame and a flashlight only with hardw
   fireEvent.click(screen.getByRole("button", { name: "Stop camera" }));
   expect(onClose).toHaveBeenCalledOnce();
   expect(screen.getByRole("button", { name: "Start camera" })).toBeVisible();
+});
+
+function devices(
+  list: { deviceId: string; label: string; kind?: string }[],
+  current: string,
+) {
+  const tracks = new Map<string, { stop: () => void }>();
+  mocks.media.mockImplementation(
+    async (constraints: { video: { deviceId?: { exact: string } } }) => {
+      const id = constraints.video.deviceId?.exact ?? current;
+      if (!list.some((device) => device.deviceId === id))
+        throw Object.assign(new Error("gone"), {
+          name: "OverconstrainedError",
+        });
+      const track = {
+        stop: vi.fn(),
+        getCapabilities: () => ({}),
+        getSettings: () => ({ deviceId: id }),
+      };
+      tracks.set(id, track);
+      return { getTracks: () => [track], getVideoTracks: () => [track] };
+    },
+  );
+  vi.stubGlobal("navigator", {
+    mediaDevices: {
+      getUserMedia: mocks.media,
+      enumerateDevices: async () =>
+        list.map((device) => ({ kind: "videoinput", ...device })),
+    },
+  });
+  return tracks;
+}
+
+it("offers Switch camera only with another video input, releases the old stream and remembers the choice for the session", async () => {
+  devices([{ deviceId: "back", label: "Back Camera" }], "back");
+  const single = renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={vi.fn()} />,
+    { locale: "en", preserveProviders: true },
+  );
+  await screen.findByTestId("camera-aim");
+  await waitFor(() => expect(mocks.decode).toHaveBeenCalledOnce());
+  expect(screen.queryByRole("button", { name: "Switch camera" })).toBeNull();
+  single.unmount();
+
+  mocks.decode.mockClear();
+  mocks.media.mockClear();
+  const tracks = devices(
+    [
+      { deviceId: "front", label: "Front Camera" },
+      { deviceId: "back", label: "Back Camera" },
+      { deviceId: "mic", label: "Mic", kind: "audioinput" },
+    ],
+    "back",
+  );
+  const onCode = vi.fn();
+  const view = renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={onCode} />,
+    { locale: "en", preserveProviders: true },
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Switch camera" }));
+  await waitFor(() => expect(mocks.decode).toHaveBeenCalledTimes(2));
+  expect(mocks.media.mock.calls[1]![0].video.deviceId).toEqual({
+    exact: "front",
+  });
+  expect(tracks.get("back")!.stop).toHaveBeenCalled();
+  // A late code from the released stream is never applied.
+  act(() => {
+    emit("LATE", 0);
+    emit("FO-101", 1);
+  });
+  expect(onCode.mock.calls).toEqual([["FO-101"]]);
+  view.unmount();
+
+  // The explicit choice persists for this session...
+  renderWithIntl(<BarcodeCameraBox mode="PACKAGES" onCode={vi.fn()} />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  await waitFor(() => expect(mocks.media).toHaveBeenCalledTimes(3));
+  expect(mocks.media.mock.calls[2]![0].video.deviceId).toEqual({
+    exact: "front",
+  });
+});
+
+it("reverts to the default rear camera when a remembered camera disappears", async () => {
+  devices(
+    [
+      { deviceId: "front", label: "Front Camera" },
+      { deviceId: "back", label: "Back Camera" },
+    ],
+    "back",
+  );
+  const view = renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={vi.fn()} />,
+    { locale: "en", preserveProviders: true },
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Switch camera" }));
+  await waitFor(() => expect(mocks.decode).toHaveBeenCalledTimes(2));
+  view.unmount();
+  mocks.media.mockClear();
+  devices([{ deviceId: "back", label: "Back Camera" }], "back");
+  renderWithIntl(<BarcodeCameraBox mode="PACKAGES" onCode={vi.fn()} />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  expect(await screen.findByTestId("camera-aim")).toBeInTheDocument();
+  expect(mocks.media.mock.calls.map(([args]) => args.video.deviceId)).toEqual([
+    { exact: "front" },
+    undefined,
+  ]);
+  expect(mocks.media.mock.calls[1]![0].video.facingMode).toEqual({
+    ideal: "environment",
+  });
+});
+
+it("reads a connected reader only from its focused input, deduplicates a repeated trigger and restores focus on exit", async () => {
+  const user = userEvent.setup();
+  const onCode = vi.fn();
+  renderWithIntl(
+    <>
+      <input aria-label="Other editor" />
+      <BarcodeCameraBox mode="PACKAGES" onCode={onCode} connectedReader />
+    </>,
+    { locale: "en", preserveProviders: true },
+  );
+  await waitFor(() => expect(mocks.decode).toHaveBeenCalledOnce());
+  const opener = screen.getByRole("button", {
+    name: "Scan with connected reader",
+  });
+  await user.click(opener);
+  // The camera stream is released while the reader owns acquisition.
+  expect(mocks.trackStop).toHaveBeenCalled();
+  const reader = screen.getByRole("textbox", {
+    name: "Connected reader · ready",
+  });
+  expect(reader).toHaveFocus();
+  await user.keyboard("FO-101{Enter}");
+  await user.keyboard("FO-101{Enter}");
+  await user.keyboard("LOC-7{Tab}");
+  expect(onCode.mock.calls).toEqual([["FO-101"], ["LOC-7"]]);
+  expect(reader).toHaveValue("");
+  // Ordinary typing elsewhere never becomes inventory input.
+  await user.click(screen.getByRole("textbox", { name: "Other editor" }));
+  await user.keyboard("FO-999{Enter}");
+  expect(onCode).toHaveBeenCalledTimes(2);
+  await user.click(screen.getByRole("button", { name: "Exit reader mode" }));
+  expect(
+    screen.queryByRole("textbox", { name: "Connected reader · ready" }),
+  ).toBeNull();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Scan with connected reader" }),
+    ).toHaveFocus(),
+  );
+});
+
+it("suppresses an interleaved A/B/A reader repeat within one second per code, like the camera", async () => {
+  const user = userEvent.setup();
+  const onCode = vi.fn();
+  renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={onCode} connectedReader />,
+    { locale: "en", preserveProviders: true },
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Scan with connected reader" }),
+  );
+  await user.keyboard("CODE-A{Enter}CODE-B{Enter}CODE-A{Enter}");
+  expect(onCode.mock.calls).toEqual([["CODE-A"], ["CODE-B"]]);
+  // After the window, the same code is accepted again.
+  const reader = screen.getByRole("textbox", {
+    name: "Connected reader · ready",
+  });
+  fireEvent.change(reader, { target: { value: "CODE-A" } });
+  const later = new KeyboardEvent("keydown", { key: "Enter", bubbles: true });
+  Object.defineProperty(later, "timeStamp", {
+    value: later.timeStamp + 5000,
+  });
+  act(() => {
+    reader.dispatchEvent(later);
+  });
+  expect(onCode.mock.calls.at(-1)).toEqual(["CODE-A"]);
+});
+
+it("queues a fast second reader scan behind a pending lookup and never suppresses a refused code", async () => {
+  const user = userEvent.setup();
+  const pending: ((accepted?: boolean) => void)[] = [];
+  const onCode = vi.fn(
+    () =>
+      new Promise<boolean | undefined>((resolve) => {
+        pending.push((accepted) => resolve(accepted));
+      }),
+  );
+  renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={onCode} connectedReader />,
+    { locale: "en", preserveProviders: true },
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Scan with connected reader" }),
+  );
+  await user.keyboard("PKG-A{Enter}PKG-B{Enter}");
+  // The second code waits for the first lookup instead of being dropped.
+  expect(onCode.mock.calls).toEqual([["PKG-A"]]);
+  await act(async () => pending.shift()!());
+  await waitFor(() =>
+    expect(onCode.mock.calls).toEqual([["PKG-A"], ["PKG-B"]]),
+  );
+  // The intake refuses PKG-B (busy): an immediate rescan is accepted.
+  await act(async () => pending.shift()!(false));
+  await user.keyboard("PKG-B{Enter}");
+  await waitFor(() => expect(onCode).toHaveBeenCalledTimes(3));
+  expect(onCode.mock.calls[2]).toEqual(["PKG-B"]);
+});
+
+it("never delivers codes queued in a reader session after Exit reader mode or switching to the camera", async () => {
+  const user = userEvent.setup();
+  const pending: (() => void)[] = [];
+  const onCode = vi.fn(
+    (_code: string) =>
+      new Promise<void>((resolve) => {
+        pending.push(resolve);
+      }),
+  );
+  renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={onCode} connectedReader />,
+    { locale: "en", preserveProviders: true },
+  );
+  const enterReader = () =>
+    user.click(
+      screen.getByRole("button", { name: "Scan with connected reader" }),
+    );
+  await enterReader();
+  await user.keyboard("PKG-A{Enter}PKG-B{Enter}");
+  expect(onCode.mock.calls).toEqual([["PKG-A"]]);
+  await user.click(screen.getByRole("button", { name: "Exit reader mode" }));
+  await act(async () => pending.shift()!());
+  // PKG-B belonged to the exited session.
+  expect(onCode.mock.calls).toEqual([["PKG-A"]]);
+  // Same through switching to the camera.
+  await enterReader();
+  await user.keyboard("PKG-C{Enter}PKG-D{Enter}");
+  expect(onCode.mock.calls.at(-1)).toEqual(["PKG-C"]);
+  await user.click(screen.getByRole("button", { name: "Start camera" }));
+  await act(async () => pending.shift()!());
+  expect(onCode.mock.calls.map(([code]) => code)).toEqual(["PKG-A", "PKG-C"]);
+  // A new reader session works normally afterwards.
+  await enterReader();
+  await user.keyboard("PKG-E{Enter}");
+  await waitFor(() => expect(onCode.mock.calls.at(-1)).toEqual(["PKG-E"]));
 });

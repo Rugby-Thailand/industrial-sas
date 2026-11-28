@@ -19,6 +19,7 @@ import {
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
+import { MAX_SCAN_UNITS } from "../../../convex/model/finishedGoods/scanning";
 import { PackageScanScreen } from "./PackageScanScreen";
 import { PackingCompletion } from "./PackingCompletion";
 
@@ -27,7 +28,7 @@ const mocks = vi.hoisted(() => ({
   assign: vi.fn(),
   replace: vi.fn(),
   progress: undefined as unknown,
-  decode: undefined as ((code: string) => void) | undefined,
+  decode: undefined as ((code: string) => unknown) | undefined,
 }));
 vi.mock("@/hooks/useDraftKey", () => ({ useDraftKey: () => "actor-a" }));
 vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
@@ -72,7 +73,7 @@ vi.mock("./BarcodeCameraBox", () => ({
     progress,
     actions,
   }: {
-    onCode: (code: string) => void;
+    onCode: (code: string) => unknown;
     onTypeCode: () => void;
     progress?: ReactNode;
     actions?: ReactNode;
@@ -273,6 +274,122 @@ it("retains review on conflict and retries the same uncertain assignment request
   await waitFor(() => expect(mocks.assign).toHaveBeenCalledTimes(2));
   expect(mocks.assign.mock.calls[0]).toEqual(mocks.assign.mock.calls[1]);
 });
+it("requires a fresh physical confirmation after fullness changes and returns to the reviewed value", async () => {
+  show();
+  await review();
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  );
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Confirm package storage" }),
+    ).toBeNull(),
+  );
+  const fill = () => screen.getByRole("spinbutton", { name: "Fullness (%)" });
+  // A → B → A: the same values again are still a new review.
+  fireEvent.change(fill(), { target: { value: "60" } });
+  fireEvent.change(fill(), { target: { value: "100" } });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  );
+  await screen.findByRole("dialog", { name: "Confirm package storage" });
+  expect(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  ).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Confirm stored" })).toBeDisabled();
+});
+
+it("invalidates the physical confirmation when packages or fullness change after it was checked", async () => {
+  show();
+  await review();
+  const confirm = () => screen.getByRole("button", { name: "Confirm stored" });
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  );
+  expect(confirm()).toBeEnabled();
+  // Native Back returns to editing; the reviewed fullness changes.
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Confirm package storage" }),
+    ).toBeNull(),
+  );
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Fullness (%)" }), {
+    target: { value: "60" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  );
+  await screen.findByRole("dialog", { name: "Confirm package storage" });
+  // A fresh review needs a fresh physical confirmation.
+  expect(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  ).not.toBeChecked();
+  expect(confirm()).toBeDisabled();
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  );
+  fireEvent.click(confirm());
+  await waitFor(() => expect(mocks.assign).toHaveBeenCalledOnce());
+  expect(mocks.assign.mock.calls[0]![0]).toMatchObject({
+    physicalConfirmed: true,
+    units: [expect.objectContaining({ fillPercent: 60 })],
+  });
+});
+
+it("at capacity, refreshes an existing package by any valid identity and refuses a new one visibly", async () => {
+  // Canonical QR identities and case variants resolve to the same unit.
+  const idOf = (code: string) =>
+    code
+      .toUpperCase()
+      .replace(/^ISAS:PALLET:1:/, "")
+      .replace(/^UNIT-/, "");
+  mocks.query.mockImplementation(
+    async (name: string, args: { code?: string }) =>
+      querySuccess(
+        name.endsWith(":resolvePackageCode")
+          ? {
+              ok: true,
+              unit: {
+                ...unit,
+                id: `unit-${idOf(String(args.code))}`,
+                code: idOf(String(args.code)),
+                version: 30,
+              },
+            }
+          : { ok: true, location },
+      ),
+  );
+  show();
+  fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));
+  for (let index = 1; index <= MAX_SCAN_UNITS; index++)
+    await act(async () => {
+      await mocks.decode!(`P-${index}`);
+    });
+  const dialog = screen.getByRole("dialog", { name: "Scan packages" });
+  // A new package at capacity is looked up, then refused visibly.
+  let accepted: unknown;
+  await act(async () => {
+    accepted = await mocks.decode!("P-EXTRA");
+  });
+  expect(accepted).toBe(false);
+  expect(dialog).toHaveTextContent(
+    `This group holds up to ${MAX_SCAN_UNITS} packages. Assign it, then scan the next group.`,
+  );
+  expect(dialog).toHaveTextContent(`${MAX_SCAN_UNITS} / ${MAX_SCAN_UNITS}`);
+  // An existing package scanned by its canonical QR (or lower case) still
+  // refreshes, with no refusal.
+  for (const identity of ["ISAS:PALLET:1:P-1", "p-2"]) {
+    await act(async () => {
+      accepted = await mocks.decode!(identity);
+    });
+    expect(accepted).not.toBe(false);
+  }
+  expect(dialog).not.toHaveTextContent("This group holds up to");
+  expect(dialog).toHaveTextContent(`${MAX_SCAN_UNITS} / ${MAX_SCAN_UNITS}`);
+}, 30_000);
+
 it("reports package lookup errors and queued package count inside the fullscreen scanner", async () => {
   show();
   fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));
@@ -439,6 +556,105 @@ it("ignores a previously persisted completed-assignment draft", () => {
   expect(screen.queryByRole("heading", { name: "Packages stored" })).toBeNull();
   expect(screen.queryByRole("spinbutton", { name: "Fullness (%)" })).toBeNull();
 });
+
+it("links each unmet assignment prerequisite to its input and keeps one physical confirmation", async () => {
+  show();
+  const checklist = within(screen.getByRole("list", { name: "Before review" }));
+  // Nothing scanned and no verified destination: both link to their inputs.
+  fireEvent.click(
+    checklist.getByRole("button", { name: "Add at least one package" }),
+  );
+  expect(screen.getByRole("textbox", { name: "Package code" })).toHaveFocus();
+  await add();
+  expect(checklist.getByText("1 of 50 packages scanned")).toBeInTheDocument();
+  expect(
+    checklist.getByText("Fullness set for every package"),
+  ).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Fullness (%)" }), {
+    target: { value: "0" },
+  });
+  fireEvent.click(
+    checklist.getByRole("button", { name: "Set fullness 1–100% for P-A" }),
+  );
+  expect(
+    screen.getByRole("spinbutton", { name: "Fullness (%)" }),
+  ).toHaveFocus();
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Fullness (%)" }), {
+    target: { value: "80" },
+  });
+  fireEvent.click(
+    checklist.getByRole("button", { name: "Location: pending → Verify" }),
+  );
+  expect(
+    screen.getByRole("textbox", { name: "Storage location code" }),
+  ).toHaveFocus();
+  await verify();
+  expect(
+    checklist.getByText(`Location ${location.code} · verified`),
+  ).toBeInTheDocument();
+  // Editing the destination resets verification and blocks review again.
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Storage location code" }),
+    { target: { value: "OTHER" } },
+  );
+  expect(
+    checklist.getByRole("button", { name: "Location: pending → Verify" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  ).toBeDisabled();
+  await verify();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review storage assignment" }),
+  );
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Confirm package storage" }),
+  );
+  // The irreversible step still needs the physical placement confirmation.
+  expect(dialog.getByRole("checkbox")).not.toBeChecked();
+  expect(dialog.getByRole("button", { name: "Confirm stored" })).toBeDisabled();
+});
+
+it("shows the group capacity from the backend policy and explains a full group before refusing more", async () => {
+  mocks.query.mockImplementation(
+    async (name: string, args: { code?: string }) =>
+      querySuccess(
+        name.endsWith(":resolvePackageCode")
+          ? {
+              ok: true,
+              unit: {
+                ...unit,
+                id: `unit-${args.code}`,
+                code: String(args.code),
+              },
+            }
+          : { ok: true, location },
+      ),
+  );
+  show();
+  const checklist = within(screen.getByRole("list", { name: "Before review" }));
+  for (let index = 1; index <= MAX_SCAN_UNITS; index++) {
+    fireEvent.change(screen.getByRole("textbox", { name: "Package code" }), {
+      target: { value: `P-${index}` },
+    });
+    // The lookup resolves within the same act, so no polling is needed.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add package" }));
+    });
+  }
+  expect(
+    checklist.getByText(
+      `${MAX_SCAN_UNITS} of ${MAX_SCAN_UNITS} packages scanned`,
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Add package" })).toBeDisabled();
+  expect(
+    screen.getByText(
+      `This group holds up to ${MAX_SCAN_UNITS} packages. Assign it, then scan the next group.`,
+    ),
+  ).toBeInTheDocument();
+  // Fifty real lookups through the caller.
+}, 30_000);
 
 it("ignores a location verification that resolves after the typed destination changes", async () => {
   show();
@@ -620,7 +836,10 @@ it("reorders scanned packages without another lookup and requires renewed physic
   await add();
   await addAnotherPackage("P-B", "pallet-b");
   await addAnotherPackage("P-C", "pallet-c");
-  const queue = screen.getByRole("list");
+  // The scanned queue, not the review checklist.
+  const queue = screen
+    .getAllByRole("list")
+    .find((list) => !list.hasAttribute("aria-labelledby"))!;
   fireEvent.change(
     within(queue).getAllByRole("spinbutton", { name: "Fullness (%)" })[2]!,
     { target: { value: "62" } },
