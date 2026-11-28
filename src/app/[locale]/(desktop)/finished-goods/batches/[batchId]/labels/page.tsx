@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { warehouseScopeProps } from "@/lib/workspace/warehouseScopeParam";
 import { BatchLabelSheet } from "@/features/finishedGoods/BatchLabelSheet";
 
 export default async function Page({
@@ -13,14 +14,10 @@ export default async function Page({
     searchParams,
   ]);
   setRequestLocale(locale);
-  const requestedWarehouseId =
-    typeof query.warehouseId === "string" && query.warehouseId.trim()
-      ? query.warehouseId
-      : undefined;
   return (
     <BatchLabelSheet
       batchId={batchId}
-      requestedWarehouseId={requestedWarehouseId}
+      {...warehouseScopeProps(query.warehouseId)}
     />
   );
 }

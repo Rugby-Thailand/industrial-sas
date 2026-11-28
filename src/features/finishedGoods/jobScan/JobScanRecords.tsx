@@ -7,10 +7,7 @@ import { useConvex, useMutation, useQuery } from "convex/react";
 import { MapPin, Trash2, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
-import {
-  ScopedWarehouseGate,
-  ScopedWarehouseNotice,
-} from "@/components/system/ScopedWarehouseGate";
+import { ScopedWarehouseGate } from "@/components/system/ScopedWarehouseGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
@@ -80,16 +77,13 @@ export function JobScanRecordsScreen({
           requestedWarehouseId={requestedWarehouseId}
           loadingLabel={loadingLabel}
         >
-          {({ warehouseId, scopedWarehouseId }) => (
-            <>
-              <ScopedWarehouseNotice scopedWarehouseId={scopedWarehouseId} />
-              <Records
-                key={`${viewScope}:${warehouseId}`}
-                warehouseId={warehouseId}
-                viewKey={`${viewScope}:${warehouseId}`}
-                loadingLabel={loadingLabel}
-              />
-            </>
+          {({ warehouseId }) => (
+            <Records
+              key={`${viewScope}:${warehouseId}`}
+              warehouseId={warehouseId}
+              viewKey={`${viewScope}:${warehouseId}`}
+              loadingLabel={loadingLabel}
+            />
           )}
         </ScopedWarehouseGate>
       ) : (

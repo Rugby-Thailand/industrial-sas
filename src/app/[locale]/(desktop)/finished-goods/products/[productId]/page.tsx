@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { warehouseScopeProps } from "@/lib/workspace/warehouseScopeParam";
 import { ProductScreen } from "@/features/finishedGoods/ProductScreen";
 
 export default async function Page({
@@ -7,7 +8,7 @@ export default async function Page({
 }: {
   readonly searchParams: Promise<{
     resumePalletId?: string;
-    warehouseId?: string;
+    warehouseId?: string | string[];
   }>;
   readonly params: Promise<{ locale: string; productId: string }>;
 }) {
@@ -18,7 +19,7 @@ export default async function Page({
     <ProductScreen
       productId={productId}
       {...(resumePalletId ? { resumePalletId } : {})}
-      {...(warehouseId ? { requestedWarehouseId: warehouseId } : {})}
+      {...warehouseScopeProps(warehouseId)}
     />
   );
 }

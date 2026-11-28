@@ -1,4 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
+import { warehouseScopeProps } from "@/lib/workspace/warehouseScopeParam";
 import { JobScanScreen } from "@/features/finishedGoods/jobScan/JobScanScreen";
 export default async function Page({
   params,
@@ -9,13 +10,5 @@ export default async function Page({
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
-  const requestedWarehouseId =
-    typeof query?.warehouseId === "string" && query.warehouseId.trim()
-      ? query.warehouseId
-      : undefined;
-  return (
-    <JobScanScreen
-      {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
-    />
-  );
+  return <JobScanScreen {...warehouseScopeProps(query?.warehouseId)} />;
 }

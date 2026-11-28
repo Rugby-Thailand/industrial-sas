@@ -28,10 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
-import {
-  ScopedWarehouseGate,
-  ScopedWarehouseNotice,
-} from "@/components/system/ScopedWarehouseGate";
+import { ScopedWarehouseGate } from "@/components/system/ScopedWarehouseGate";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Panel } from "@/components/ui/Panel";
@@ -108,24 +105,19 @@ export function JobScanScreen({
   readonly requestedWarehouseId?: string | undefined;
 } = {}) {
   const scope = useDraftKey("fg-job-scan");
-  const { selectedWarehouseId } = useWorkspace();
   if (!scope) return <Loading />;
   return (
-    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+    <ScopedWarehouseGate
+      requestedWarehouseId={requestedWarehouseId}
+      noticeSize="form"
+    >
       {({ warehouseId, scopedWarehouseId }) => (
-        <>
-          {scopedWarehouseId && scopedWarehouseId !== selectedWarehouseId ? (
-            <PageContainer size="form">
-              <ScopedWarehouseNotice scopedWarehouseId={scopedWarehouseId} />
-            </PageContainer>
-          ) : null}
-          <JobScanWorkflow
-            key={`${scope}:${warehouseId}`}
-            warehouseId={warehouseId}
-            scopedWarehouseId={scopedWarehouseId}
-            locationPreferenceKey={`${scope}:recent-location:${warehouseId}`}
-          />
-        </>
+        <JobScanWorkflow
+          key={`${scope}:${warehouseId}`}
+          warehouseId={warehouseId}
+          scopedWarehouseId={scopedWarehouseId}
+          locationPreferenceKey={`${scope}:recent-location:${warehouseId}`}
+        />
       )}
     </ScopedWarehouseGate>
   );

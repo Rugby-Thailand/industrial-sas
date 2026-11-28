@@ -3783,25 +3783,69 @@ describe("customer workspace navigation", () => {
     );
   });
 
-  it.each([
-    ["all permitted warehouses", ""],
-    ["a warehouse the member cannot open", "?warehouse=wh-gone"],
-  ])("starts an unscoped customer scan from %s", (_label, query) => {
-    const view = withWorkspace(`${WORKSPACE_URL}${query}`);
-    mocks.availableWarehouses = [{ id: "wh-1", name: "Bang Phli", code: "BP" }];
+  const scanShell = (override: Record<string, unknown> = {}) => {
     const data = shell().value;
-    mocks.queries.set(
-      SHELL,
-      shell({ access: { ...data.access, canScan: true } }),
-    );
+    return shell({ access: { ...data.access, canScan: true }, ...override });
+  };
+  const rerenderDetail = (view: ReturnType<typeof withWorkspace>) =>
     view.rerender(
       <DraftGuardProvider>
         <CustomerDetail customerId="customer-a" />
       </DraftGuardProvider>,
     );
+
+  it("starts an unscoped customer scan from all permitted warehouses", () => {
+    const view = withWorkspace(WORKSPACE_URL);
+    mocks.queries.set(SHELL, scanShell());
+    rerenderDetail(view);
     expect(
       screen.getByRole("link", { name: "Scan job ticket" }),
     ).toHaveAttribute("href", "/finished-goods/scan?customer=customer-a");
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+  });
+
+  it("offers no scan for a concrete warehouse scope the member cannot open, before or after revocation", () => {
+    const view = withWorkspace(`${WORKSPACE_URL}?warehouse=wh-gone`);
+    mocks.queries.set(SHELL, scanShell({ scopeAvailable: false }));
+    rerenderDetail(view);
+    expect(screen.queryByRole("link", { name: "Scan job ticket" })).toBeNull();
+    expect(screen.getByText("Warehouse unavailable")).toBeVisible();
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+
+    // An available scope that is then revoked loses the action the same way.
+    mocks.queries.set(SHELL, scanShell());
+    rerenderDetail(view);
+    expect(
+      screen.getByRole("link", { name: "Scan job ticket" }),
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/scan?customer=customer-a&warehouseId=wh-gone",
+    );
+    mocks.queries.set(SHELL, scanShell({ scopeAvailable: false }));
+    rerenderDetail(view);
+    expect(screen.queryByRole("link", { name: "Scan job ticket" })).toBeNull();
+  });
+
+  it("scopes a scan to an authorized warehouse beyond the member's listed warehouses", () => {
+    // The workspace list holds only wh-1; the server authorized wh-150.
+    const view = withWorkspace(`${WORKSPACE_URL}?warehouse=wh-150`);
+    mocks.availableWarehouses = [{ id: "wh-1", name: "Bang Phli", code: "BP" }];
+    mocks.queries.set(
+      SHELL,
+      scanShell({
+        warehouses: [
+          { warehouseId: "wh-1", name: "Bang Phli", code: "BP" },
+          { warehouseId: "wh-150", name: "Synthetic 150", code: "W150" },
+        ],
+      }),
+    );
+    rerenderDetail(view);
+    expect(
+      screen.getByRole("link", { name: "Scan job ticket" }),
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/scan?customer=customer-a&warehouseId=wh-150",
+    );
     expect(mocks.selectWarehouse).not.toHaveBeenCalled();
   });
 

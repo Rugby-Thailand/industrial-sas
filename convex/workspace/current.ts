@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
+import { canAccessWarehouse } from "../customers/warehouseScope";
 import { grantedNavigationPermissions } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { queryWithOrg } from "../lib/tenantFunctions";
@@ -10,15 +11,15 @@ const MAX_WORKSPACES = 100;
 type WarehouseDocument = Doc<"warehouses">;
 type MembershipWarehouseDocument = Doc<"membershipWarehouses">;
 
+const warehouseOptionValidator = v.object({
+  id: v.id("warehouses"),
+  code: v.string(),
+  name: v.string(),
+});
+
 const workspaceValidator = v.object({
   organization: v.object({ id: v.id("organizations"), name: v.string() }),
-  warehouses: v.array(
-    v.object({
-      id: v.id("warehouses"),
-      code: v.string(),
-      name: v.string(),
-    }),
-  ),
+  warehouses: v.array(warehouseOptionValidator),
   navigationPermissions: v.array(v.string()),
   complete: v.boolean(),
 });
@@ -82,6 +83,38 @@ export const readCurrent = queryWithOrg({
       })),
       navigationPermissions,
       complete: allowed.complete,
+    };
+  },
+});
+
+/** The shape a warehouse link may carry; anything else is never looked up. */
+const WAREHOUSE_LINK_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * One linked warehouse, checked exactly (not against the bounded
+ * `readCurrent` list): active, in this organization, and open to this member.
+ * Malformed, unknown, inactive, other-organization and unassigned IDs all
+ * return the same `null`, so a link cannot probe another tenant.
+ */
+export const readWarehouseScope = queryWithOrg({
+  args: { warehouseId: v.string() },
+  returns: v.object({ warehouse: v.union(v.null(), warehouseOptionValidator) }),
+  permissionCode: "masterData.warehouse.read",
+  target: { table: "warehouses" },
+  handler: async (ctx, { warehouseId }) => {
+    if (!WAREHOUSE_LINK_ID.test(warehouseId)) return { warehouse: null };
+    const warehouse = await ctx.tenantDb.get<WarehouseDocument>(
+      "warehouses",
+      warehouseId,
+    );
+    if (!warehouse || !(await canAccessWarehouse(ctx, warehouse._id)))
+      return { warehouse: null };
+    return {
+      warehouse: {
+        id: warehouse._id,
+        code: warehouse.code,
+        name: warehouse.name,
+      },
     };
   },
 });

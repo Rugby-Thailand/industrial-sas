@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
-import { QueryGate } from "@/components/system/QueryGate";
+import { ScopedWarehouseGate } from "@/components/system/ScopedWarehouseGate";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { Notice } from "@/components/ui/Notice";
@@ -51,29 +51,19 @@ export function BatchLabelSheet({
   batchId: string;
   requestedWarehouseId?: string | undefined;
 }) {
-  const { warehouses } = useWorkspace();
+  const { selectedWarehouseId } = useWorkspace();
   return (
-    <QueryGate scope="WAREHOUSE">
-      {(activeWarehouseId) => {
-        if (
-          requestedWarehouseId &&
-          requestedWarehouseId !== activeWarehouseId &&
-          !warehouses.some(({ id }) => id === requestedWarehouseId)
-        )
-          return <Missing />;
-        return (
-          <BatchLabelLoader
-            warehouseId={requestedWarehouseId ?? activeWarehouseId}
-            requestedWarehouseId={requestedWarehouseId}
-            batchId={batchId}
-            canFollowUnits={
-              !requestedWarehouseId ||
-              requestedWarehouseId === activeWarehouseId
-            }
-          />
-        );
-      }}
-    </QueryGate>
+    <ScopedWarehouseGate requestedWarehouseId={requestedWarehouseId}>
+      {({ warehouseId, scopedWarehouseId }) => (
+        <BatchLabelLoader
+          warehouseId={warehouseId}
+          requestedWarehouseId={scopedWarehouseId}
+          batchId={batchId}
+          // Unit pages read the shared selection only.
+          canFollowUnits={warehouseId === selectedWarehouseId}
+        />
+      )}
+    </ScopedWarehouseGate>
   );
 }
 

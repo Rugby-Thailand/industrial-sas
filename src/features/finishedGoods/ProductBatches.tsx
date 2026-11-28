@@ -50,11 +50,11 @@ import { summaryFormatText } from "./productPalletSummary";
 
 export function ProductBatches({
   warehouseId,
-  crossWarehouseId,
+  scopedWarehouseId,
   product,
 }: {
   warehouseId: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
   product: Product;
 }) {
   const { t, tr, locale } = useFGText();
@@ -414,7 +414,7 @@ export function ProductBatches({
               <div className="flex flex-wrap gap-2">
                 {canManage && batch.status === "DRAFT" && (
                   <Button asChild variant="outline">
-                    <Link href={batchPath(batch._id, crossWarehouseId)}>
+                    <Link href={batchPath(batch._id, scopedWarehouseId)}>
                       {t("copy.resume-draft")}
                     </Link>
                   </Button>
@@ -428,7 +428,7 @@ export function ProductBatches({
                 </Button>
                 {batch.status === "CREATED" ? (
                   <Button asChild variant="ghost">
-                    <Link href={batchLabelsPath(batch._id, crossWarehouseId)}>
+                    <Link href={batchLabelsPath(batch._id, scopedWarehouseId)}>
                       {t("copy.batch-labels")}
                     </Link>
                   </Button>

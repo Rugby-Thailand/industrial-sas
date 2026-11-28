@@ -1,15 +1,26 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useEffect, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { START_HREF } from "@/components/shell/pageRecovery";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
+import { PageContainer } from "@/components/ui/PageContainer";
 import { Link } from "@/i18n/navigation";
+import { readWarehouseScopeRef } from "@/lib/convex/workspaceApi";
+import { bindPageWarehouse } from "@/lib/workspace/boundWarehouse";
 import { holdWarehouseScope } from "@/lib/workspace/warehouseStore";
-import { warehouseLabel } from "@/lib/workspace/workspace";
+import { isWarehouseLinkId } from "@/lib/workspace/warehouseScopeParam";
+import {
+  warehouseLabel,
+  type WarehouseOption,
+} from "@/lib/workspace/workspace";
+import { LedgerPanelStatus } from "./LedgerPanelStatus";
 import { QueryGate } from "./QueryGate";
+
+type NoticeSize = "form" | "wide" | "full";
 
 export interface WarehouseBinding {
   /** The warehouse every read and write of the opened work uses. */
@@ -19,38 +30,59 @@ export interface WarehouseBinding {
 }
 
 /**
- * Binds opened task/record work to one warehouse. An authorized
- * `?warehouseId` link is resolved here, locally: it never changes the shared
- * selection, so Back/Forward and refresh reopen the same warehouse. A link to
- * a warehouse the member cannot open (unknown or revoked) shows a recovery
- * notice instead of falling back to the selected one. While linked work is
- * mounted, another tab's choice waits (see `holdWarehouseScope`): adopting it
- * could not rebind this work, and its draft prompt could only discard it.
+ * Binds opened task/record work to one warehouse.
+ *
+ * A `?warehouseId` link (any present value, see `warehouseScopeParam`) is
+ * resolved here, locally: it never changes the shared selection, so
+ * Back/Forward and refresh reopen the same warehouse. It is authorized from
+ * the member's warehouse list when that list is complete, otherwise by the
+ * exact server lookup, so a warehouse past the list's bound still opens.
+ * Malformed, unknown and revoked links show one recovery notice and never
+ * fall back to the selected warehouse. While linked work is mounted the
+ * shell shows its warehouse, and another tab's choice waits (see
+ * `holdWarehouseScope`).
  *
  * Without a link the shared selection binds, including QueryGate's one-time
- * initial choice, and a cross-tab change keeps the store's existing
- * draft/pending guard.
+ * initial choice, and a cross-tab change keeps the store's draft/pending
+ * guard.
  */
 export function ScopedWarehouseGate({
   requestedWarehouseId,
   loadingLabel,
+  noticeSize = "full",
   children,
 }: {
   readonly requestedWarehouseId?: string | undefined;
   readonly loadingLabel?: string;
+  /** The page's own width, so the linked-warehouse notice lines up. */
+  readonly noticeSize?: NoticeSize;
   readonly children: (binding: WarehouseBinding) => ReactNode;
 }): ReactNode {
   const workspace = useWorkspace();
-  if (requestedWarehouseId && workspace.readiness.kind === "READY_TO_QUERY") {
-    if (!workspace.warehouses.some(({ id }) => id === requestedWarehouseId))
+  if (
+    requestedWarehouseId !== undefined &&
+    workspace.readiness.kind === "READY_TO_QUERY"
+  ) {
+    if (!isWarehouseLinkId(requestedWarehouseId))
       return <ScopedWarehouseUnavailable />;
+    const listed = workspace.warehouses.find(
+      ({ id }) => id === requestedWarehouseId,
+    );
+    if (listed)
+      return (
+        <LinkedScope warehouse={listed} noticeSize={noticeSize}>
+          {children}
+        </LinkedScope>
+      );
+    if (workspace.complete) return <ScopedWarehouseUnavailable />;
     return (
-      <HeldScope>
-        {children({
-          warehouseId: requestedWarehouseId,
-          scopedWarehouseId: requestedWarehouseId,
-        })}
-      </HeldScope>
+      <LookedUpScope
+        warehouseId={requestedWarehouseId}
+        noticeSize={noticeSize}
+        {...(loadingLabel === undefined ? {} : { loadingLabel })}
+      >
+        {children}
+      </LookedUpScope>
     );
   }
   return (
@@ -63,38 +95,83 @@ export function ScopedWarehouseGate({
   );
 }
 
-function HeldScope({ children }: { readonly children: ReactNode }) {
+/** A link past the bounded list: the server checks this one warehouse. */
+function LookedUpScope({
+  warehouseId,
+  noticeSize,
+  loadingLabel,
+  children,
+}: {
+  readonly warehouseId: string;
+  readonly noticeSize: NoticeSize;
+  readonly loadingLabel?: string;
+  readonly children: (binding: WarehouseBinding) => ReactNode;
+}) {
+  const outcome = useQuery(readWarehouseScopeRef, { warehouseId });
+  if (outcome === undefined)
+    return (
+      <LedgerPanelStatus
+        state={{ kind: "LOADING" }}
+        {...(loadingLabel === undefined ? {} : { label: loadingLabel })}
+      />
+    );
+  if (!outcome.ok || !outcome.value.warehouse)
+    return <ScopedWarehouseUnavailable />;
+  return (
+    <LinkedScope warehouse={outcome.value.warehouse} noticeSize={noticeSize}>
+      {children}
+    </LinkedScope>
+  );
+}
+
+function LinkedScope({
+  warehouse,
+  noticeSize,
+  children,
+}: {
+  readonly warehouse: WarehouseOption;
+  readonly noticeSize: NoticeSize;
+  readonly children: (binding: WarehouseBinding) => ReactNode;
+}) {
+  const { id, code, name } = warehouse;
   useEffect(() => holdWarehouseScope(), []);
-  return <>{children}</>;
+  useEffect(() => bindPageWarehouse({ id, code, name }), [id, code, name]);
+  return (
+    <>
+      <ScopedWarehouseNotice warehouse={warehouse} size={noticeSize} />
+      {children({ warehouseId: id, scopedWarehouseId: id })}
+    </>
+  );
 }
 
 /**
  * Names the linked warehouse when it differs from the shared selection, so
  * the page states the warehouse its writes go to.
  */
-export function ScopedWarehouseNotice({
-  scopedWarehouseId,
+function ScopedWarehouseNotice({
+  warehouse,
+  size,
 }: {
-  readonly scopedWarehouseId: string | undefined;
+  readonly warehouse: WarehouseOption;
+  readonly size: NoticeSize;
 }): ReactNode {
   const t = useTranslations("Workspace");
   const { warehouses, selectedWarehouseId } = useWorkspace();
-  if (!scopedWarehouseId || scopedWarehouseId === selectedWarehouseId)
-    return null;
-  const scoped = warehouses.find(({ id }) => id === scopedWarehouseId);
-  if (!scoped) return null;
+  if (warehouse.id === selectedWarehouseId) return null;
   const selected = warehouses.find(({ id }) => id === selectedWarehouseId);
   return (
-    <Notice
-      tone="accent"
-      testId="scoped-warehouse"
-      title={t("scopedTitle", { warehouse: warehouseLabel(scoped) })}
-      body={
-        selected
-          ? t("scopedBody", { selected: warehouseLabel(selected) })
-          : t("scopedBodyNoSelection")
-      }
-    />
+    <PageContainer size={size}>
+      <Notice
+        tone="accent"
+        testId="scoped-warehouse"
+        title={t("scopedTitle", { warehouse: warehouseLabel(warehouse) })}
+        body={
+          selected
+            ? t("scopedBody", { selected: warehouseLabel(selected) })
+            : t("scopedBodyNoSelection")
+        }
+      />
+    </PageContainer>
   );
 }
 

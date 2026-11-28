@@ -1254,6 +1254,41 @@ describe("cross-warehouse packing context", () => {
     );
   });
 
+  it("keeps the unit handoff for a link to the selected warehouse while retaining its scope", async () => {
+    // warehouse-a is both the linked and the shared warehouse.
+    renderWithIntl(
+      <PackingScreen
+        productId="product-a"
+        requestedWarehouseId="warehouse-a"
+      />,
+      { locale: "en", workspace: false },
+    );
+    expect(screen.queryByTestId("scoped-warehouse")).toBeNull();
+    prepare();
+    review();
+    confirm();
+    await screen.findByRole("heading", { name: "Storage units created" });
+    expect(mocks.commit.mock.calls[0]?.[0]).toMatchObject({
+      warehouseId: "warehouse-a",
+    });
+    expect(
+      screen.getAllByRole("link", { name: /Find storage ·/ }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(
+        "Switch to this batch’s warehouse to continue storing its units.",
+      ),
+    ).toBeNull();
+    // Links still carry the explicit scope.
+    expect(
+      screen.getByRole("link", { name: "Product and batches" }),
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/products/product-a?warehouseId=warehouse-a",
+    );
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+  });
+
   it("keeps a linked packing warehouse, its URL and Back/Forward when the shared selection changes", async () => {
     window.history.replaceState(
       { appNavigationIndex: 0 },

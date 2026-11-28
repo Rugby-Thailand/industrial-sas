@@ -8,10 +8,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { PackagePlus } from "lucide-react";
-import {
-  ScopedWarehouseGate,
-  ScopedWarehouseNotice,
-} from "@/components/system/ScopedWarehouseGate";
+import { ScopedWarehouseGate } from "@/components/system/ScopedWarehouseGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
@@ -168,9 +165,7 @@ export function ProductScreen({
           warehouseId={warehouseId}
           {...(productId ? { productId } : {})}
           {...(resumePalletId ? { resumePalletId } : {})}
-          {...(scopedWarehouseId
-            ? { crossWarehouseId: scopedWarehouseId }
-            : {})}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
         />
       )}
     </ScopedWarehouseGate>
@@ -182,27 +177,26 @@ function ProductWarehouseView({
   warehouseId,
   productId,
   resumePalletId,
-  crossWarehouseId,
+  scopedWarehouseId,
 }: {
   draftScope: string;
   warehouseId: string;
   productId?: string;
   resumePalletId?: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
 }) {
   const canManage = useCanManage();
   const { t } = useFGText();
   const fgCrumb = useFGCrumb();
   return (
     <>
-      <ScopedWarehouseNotice scopedWarehouseId={crossWarehouseId} />
       {productId ? (
         <ProductLoader
           key={`${draftScope}:${warehouseId}:${productId}:${canManage ? "edit" : "view"}`}
           draftScope={draftScope}
           warehouseId={warehouseId}
           productId={productId}
-          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
           {...(resumePalletId ? { resumePalletId } : {})}
         />
       ) : canManage ? (
@@ -210,7 +204,7 @@ function ProductWarehouseView({
           key={`${draftScope}:${warehouseId}`}
           draftScope={draftScope}
           warehouseId={warehouseId}
-          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
         />
       ) : (
         <>
@@ -228,13 +222,13 @@ function ProductWarehouseView({
 function ProductLoader({
   draftScope,
   warehouseId,
-  crossWarehouseId,
+  scopedWarehouseId,
   productId,
   resumePalletId,
 }: {
   draftScope: string;
   warehouseId: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
   productId: string;
   resumePalletId?: string;
 }) {
@@ -279,7 +273,7 @@ function ProductLoader({
       key={`${draftScope}:${warehouseId}:${productId}:${resumePalletId ?? "new-pallet"}`}
       draftScope={draftScope}
       warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
+      {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
       product={result.value}
       {...(resumePalletId ? { resumePalletId } : {})}
     />
@@ -288,13 +282,13 @@ function ProductLoader({
 function ProductForm({
   draftScope,
   warehouseId,
-  crossWarehouseId,
+  scopedWarehouseId,
   product,
   resumePalletId,
 }: {
   draftScope: string;
   warehouseId: string;
-  crossWarehouseId?: string;
+  scopedWarehouseId?: string;
   product?: Product;
   resumePalletId?: string;
 }) {
@@ -498,8 +492,8 @@ function ProductForm({
               next && packing
                 ? productPackingPath(id, {
                     ...(product ? { draft: crypto.randomUUID() } : {}),
-                    ...(crossWarehouseId
-                      ? { warehouseId: crossWarehouseId }
+                    ...(scopedWarehouseId
+                      ? { warehouseId: scopedWarehouseId }
                       : {}),
                   })
                 : next && resumePalletId
@@ -640,7 +634,7 @@ function ProductForm({
           <ErrorNotice message={routedField ? null : op.error} />
           {op.errorCode === "DUPLICATE_KEY" && op.error && duplicateProduct ? (
             <Button asChild variant="outline">
-              <Link href={productPath(duplicateProduct._id, crossWarehouseId)}>
+              <Link href={productPath(duplicateProduct._id, scopedWarehouseId)}>
                 {t("copy.open-existing-product")}
               </Link>
             </Button>
@@ -910,7 +904,7 @@ function ProductForm({
         <ProductBatches
           warehouseId={warehouseId}
           product={product}
-          {...(crossWarehouseId ? { crossWarehouseId } : {})}
+          {...(scopedWarehouseId ? { scopedWarehouseId } : {})}
         />
       ) : null}
     </>
