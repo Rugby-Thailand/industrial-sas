@@ -11,66 +11,26 @@ import {
   addMetrics,
   contribution,
   EMPTY_METRICS,
-  reportRange,
   type Metrics,
   type ReportRange,
 } from "../model/aiUsage/metrics";
 import { FEATURES, MAX_ATTEMPTS, type Feature } from "../model/aiUsage/usage";
-import { DAY_REVISION_SHARDS } from "./projection";
 import {
-  feature,
-  reportScopeArgs,
-  reportScopePreconditions,
-} from "./validators";
+  dayRevision,
+  filterOf,
+  filters,
+  matches,
+  rangeArgs,
+  rangeOf,
+  type Dimensions,
+} from "./reportScope";
+import { reportScopeArgs, reportScopePreconditions } from "./validators";
 
 const READ = NAVIGATION_PERMISSION.aiUsage;
 const CONFIGURE = NAVIGATION_PERMISSION.aiUsageConfigure;
 /** Report label lookups are bounded independently of the rows read. */
 const MAX_ACTOR_LABELS = 200;
 const MAX_WAREHOUSE_LABELS = 100;
-
-const filters = {
-  feature: v.optional(feature),
-  actorUserId: v.optional(v.id("users")),
-  warehouseId: v.optional(v.id("warehouses")),
-  requestedModel: v.optional(v.string()),
-  environment: v.optional(v.string()),
-};
-const rangeArgs = {
-  period: v.optional(v.union(v.literal("month"), v.literal("today"))),
-  from: v.optional(v.string()),
-  to: v.optional(v.string()),
-};
-type Dimensions = Pick<
-  Doc<"aiUsageOperations">,
-  "feature" | "actorUserId" | "warehouseId" | "requestedModel" | "environment"
->;
-type Filter = { [K in keyof Dimensions]?: Dimensions[K] | undefined };
-function matches(row: Dimensions, filter: Filter) {
-  return (Object.keys(filter) as (keyof Dimensions)[]).every(
-    (key) => filter[key] === undefined || filter[key] === row[key],
-  );
-}
-const filterOf = (args: Filter): Filter => ({
-  feature: args.feature,
-  actorUserId: args.actorUserId,
-  warehouseId: args.warehouseId,
-  requestedModel: args.requestedModel,
-  environment: args.environment,
-});
-const rangeOf = (
-  ctx: TenantFunctionContext,
-  args: {
-    readonly period?: "month" | "today" | undefined;
-    readonly from?: string | undefined;
-    readonly to?: string | undefined;
-  },
-) =>
-  reportRange(ctx.tenant.organization.settings.timezone, Date.now(), {
-    ...(args.period === undefined ? {} : { period: args.period }),
-    ...(args.from === undefined ? {} : { from: args.from }),
-    ...(args.to === undefined ? {} : { to: args.to }),
-  });
 
 /** Display names of the actors and warehouses that appear in usage rows only. */
 async function dimensionLabels(
@@ -245,18 +205,6 @@ export const summary = queryWithOrg({
 
 /** Rows one staged breakdown request reads from one UTC day. */
 export const BREAKDOWN_PAGE_ROWS = 100;
-
-/** The day's revision: the sum of its shards, read in this transaction. */
-async function dayRevision(ctx: TenantFunctionContext, utcDay: number) {
-  const rows = await ctx.tenantDb
-    .byIndex<Doc<"aiUsageDayRevisions">>(
-      "aiUsageDayRevisions",
-      "by_orgId_utcDay_shard",
-      [{ field: "utcDay", value: utcDay }],
-    )
-    .take(DAY_REVISION_SHARDS);
-  return rows.reduce((sum, row) => sum + row.revision, 0);
-}
 
 /**
  * One bounded page of the breakdown's detail rows for one UTC day of the

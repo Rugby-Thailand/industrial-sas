@@ -7,6 +7,11 @@ import {
 } from "../../../convex/model/hr/calendar";
 import type { Feature } from "../../../convex/model/aiUsage/usage";
 import { addMetrics } from "../../../convex/model/aiUsage/metrics";
+import {
+  compareGroupMetrics,
+  groupKeyOf,
+  type GroupBy,
+} from "../../../convex/model/aiUsage/grouping";
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import {
   estimateInputs,
@@ -178,8 +183,7 @@ export const automaticEstimate = (
 };
 
 export type BreakdownRow = Report["breakdown"][number];
-export type BreakdownGroupBy =
-  "detail" | "user" | "warehouse" | "feature" | "model";
+export type BreakdownGroupBy = GroupBy;
 
 /** One displayed group: the dimensions it shares and its summed metrics. */
 export interface BreakdownGroup {
@@ -188,25 +192,6 @@ export interface BreakdownGroup {
   readonly row: BreakdownRow;
   readonly metrics: Metrics;
 }
-
-const groupKey = (row: BreakdownRow, by: BreakdownGroupBy) =>
-  JSON.stringify(
-    by === "user"
-      ? ["user", row.actorUserId]
-      : by === "warehouse"
-        ? ["warehouse", row.warehouseId ?? ""]
-        : by === "feature"
-          ? ["feature", row.feature]
-          : by === "model"
-            ? ["model", row.requestedModel]
-            : [
-                row.feature,
-                row.actorUserId,
-                row.warehouseId ?? "",
-                row.requestedModel,
-                row.environment,
-              ],
-  );
 
 /**
  * Regroups the report's complete breakdown before any paging, so every page
@@ -226,7 +211,7 @@ export function groupBreakdown(
 ): readonly BreakdownGroup[] | null {
   const groups = new Map<string, BreakdownGroup>();
   for (const row of rows) {
-    const key = groupKey(row, by);
+    const key = groupKeyOf(row, by);
     const existing = groups.get(key);
     if (!existing) {
       groups.set(key, { key, row, metrics: row.metrics });
@@ -236,18 +221,9 @@ export function groupBreakdown(
     if (!sum.ok) return null;
     groups.set(key, { ...existing, metrics: sum.value });
   }
-  const unknown = (group: BreakdownGroup) =>
-    costState(group.metrics) === "UNCONFIRMED" ? 1 : 0;
-  return [...groups.values()].sort(
-    (a, b) =>
-      (sort === "usd" ? unknown(a) - unknown(b) : 0) ||
-      (sort === "usd"
-        ? b.metrics.knownCostUsdNano - a.metrics.knownCostUsdNano
-        : b.metrics.attemptCount - a.metrics.attemptCount) ||
-      (sort === "usd"
-        ? b.metrics.attemptCount - a.metrics.attemptCount
-        : b.metrics.knownCostUsdNano - a.metrics.knownCostUsdNano),
-  );
+  // The shared rule; equal groups keep the report's order (stable sort).
+  const compare = compareGroupMetrics(sort);
+  return [...groups.values()].sort((a, b) => compare(a.metrics, b.metrics));
 }
 
 /** Sum of the given groups; it equals the report total of the shown features. */
