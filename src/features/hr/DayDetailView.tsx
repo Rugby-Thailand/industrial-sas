@@ -35,10 +35,16 @@ export function DayDetailView({
   detail,
   timezone,
   children,
+  timeline,
 }: {
   readonly detail: DayDetail;
   readonly timezone: string;
   readonly children?: ReactNode;
+  /**
+   * Self-service shows one day timeline instead of the bare event list:
+   * the request action sits beside the recorded state it would change.
+   */
+  readonly timeline?: { readonly onRequest?: (() => void) | undefined };
 }) {
   const t = useTranslations("Hr.day");
   return (
@@ -59,7 +65,15 @@ export function DayDetailView({
       {children}
 
       <Panel aria-labelledby="hr-day-events">
-        <DayEvents detail={detail} timezone={timezone} />
+        {timeline === undefined ? (
+          <DayEvents detail={detail} timezone={timezone} />
+        ) : (
+          <DayTimeline
+            detail={detail}
+            timezone={timezone}
+            onRequest={timeline.onRequest}
+          />
+        )}
       </Panel>
 
       <Panel aria-labelledby="hr-day-requests">
@@ -274,6 +288,184 @@ export function DayPriorDecisions({ detail, timezone }: DayPart) {
           </ol>
         </div>
       ) : null}
+    </>
+  );
+}
+
+type TimelineEntry = {
+  readonly key: string;
+  readonly at: number | undefined;
+  /** Planned rows sort before recorded rows at the same minute. */
+  readonly order: number;
+  readonly label: string;
+  readonly detail?: string;
+  readonly tone: "planned" | "recorded" | "missing";
+  /** The latest request's proposed time for this side, and its status. */
+  readonly request?: { readonly at: number; readonly status: string };
+  readonly side?: "start" | "end";
+};
+
+/**
+ * The day in time order (UX-110): planned start and end, every recorded
+ * clock event, any missing punch, and the latest correction's requested
+ * time shown with its status next to the event it changes. A correctable
+ * day offers its request action beside a missing or recorded punch.
+ */
+export function DayTimeline({
+  detail,
+  timezone,
+  onRequest,
+}: DayPart & { readonly onRequest?: (() => void) | undefined }) {
+  const t = useTranslations("Hr.day");
+  const tr = useTranslations("Hr.status");
+  const locale = useLocale();
+  const latest = detail.corrections[0];
+  const open =
+    latest !== undefined &&
+    (latest.status === "PENDING" || latest.status === "RETURNED")
+      ? latest
+      : undefined;
+  const scheduled = detail.plan.kind === "SCHEDULED";
+  const entries: TimelineEntry[] = [];
+  if (scheduled)
+    entries.push(
+      {
+        key: "plan-start",
+        at: detail.plan.startAt,
+        order: 0,
+        label: t("timelinePlannedStart"),
+        tone: "planned",
+      },
+      {
+        key: "plan-end",
+        at: detail.plan.endAt,
+        order: 0,
+        label: t("timelinePlannedEnd"),
+        tone: "planned",
+      },
+    );
+  for (const event of detail.events)
+    entries.push({
+      key: `${event.kind}-${event.occurredAt}`,
+      at: event.occurredAt,
+      order: 1,
+      label: t(`event.${event.kind}`),
+      detail: t("eventSource", {
+        name: event.actorName ?? t("unknownActor"),
+      }),
+      tone: "recorded",
+      side: event.kind === "CLOCK_IN" ? "start" : "end",
+    });
+  const has = (side: "start" | "end") =>
+    entries.some((entry) => entry.side === side);
+  if (scheduled && detail.status !== "UPCOMING") {
+    if (!has("start") && detail.originalStartAt === undefined)
+      entries.push({
+        key: "missing-start",
+        at: detail.plan.startAt,
+        order: 2,
+        label: t("timelineMissingStart"),
+        tone: "missing",
+        side: "start",
+      });
+    if (
+      !has("end") &&
+      detail.originalEndAt === undefined &&
+      detail.status !== "IN_PROGRESS"
+    )
+      entries.push({
+        key: "missing-end",
+        at: detail.plan.endAt,
+        order: 2,
+        label: t("timelineMissingEnd"),
+        tone: "missing",
+        side: "end",
+      });
+  }
+  // The latest request's times sit with the side they change.
+  const withRequest = entries.map((entry): TimelineEntry => {
+    if (open === undefined || entry.side === undefined) return entry;
+    const proposed =
+      entry.side === "start" ? open.proposedStartAt : open.proposedEndAt;
+    const last = entries.filter((other) => other.side === entry.side).at(-1);
+    return last === entry && proposed !== undefined
+      ? { ...entry, request: { at: proposed, status: open.status } }
+      : entry;
+  });
+  const sorted = [...withRequest].sort(
+    (a, b) =>
+      (a.at ?? Number.MAX_SAFE_INTEGER) - (b.at ?? Number.MAX_SAFE_INTEGER) ||
+      a.order - b.order,
+  );
+  // One request action, beside the first punch a correction would change.
+  const actionKey =
+    onRequest === undefined
+      ? undefined
+      : (
+          sorted.find((entry) => entry.tone === "missing") ??
+          sorted.find((entry) => entry.tone === "recorded")
+        )?.key;
+  return (
+    <>
+      <SectionTitle>
+        <span id="hr-day-events">{t("timeline")}</span>
+      </SectionTitle>
+      {sorted.length === 0 ? (
+        <p className="text-sm text-muted">{t("noEvents")}</p>
+      ) : (
+        <ol
+          className="divide-y divide-border text-sm"
+          data-testid="hr-day-timeline"
+        >
+          {sorted.map((entry) => (
+            <li
+              key={entry.key}
+              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2"
+              data-tone={entry.tone}
+            >
+              <span className="w-28 shrink-0 font-semibold text-text tabular-nums">
+                {entry.at === undefined
+                  ? "—"
+                  : formatDateTime(entry.at, locale, timezone)}
+              </span>
+              <span
+                className={
+                  entry.tone === "missing"
+                    ? "font-semibold text-warning"
+                    : entry.tone === "planned"
+                      ? "text-muted"
+                      : "text-text"
+                }
+              >
+                {entry.label}
+              </span>
+              {entry.detail ? (
+                <span className="text-muted">{entry.detail}</span>
+              ) : null}
+              {entry.request ? (
+                <span
+                  className="basis-full text-text sm:basis-auto"
+                  data-testid="hr-day-timeline-request"
+                >
+                  {t("timelineRequested", {
+                    time: formatDateTime(entry.request.at, locale, timezone),
+                    status: tr(`correction.${entry.request.status}`),
+                  })}
+                </span>
+              ) : null}
+              {entry.key === actionKey ? (
+                <button
+                  type="button"
+                  onClick={onRequest}
+                  className="min-h-touch text-sm font-semibold text-link underline-offset-4 focus-ring hover:underline"
+                >
+                  {t("timelineRequest")}
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      )}
     </>
   );
 }

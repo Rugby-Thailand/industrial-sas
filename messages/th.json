@@ -2500,7 +2500,14 @@
       "notCorrectable": "วันนี้ยังส่งคำขอแก้เวลาไม่ได้",
       "allRequests": "ดูคำขอทั้งหมดของวันนี้",
       "allRequestsShow": "แสดงคำขอทั้งหมดของวันนี้",
-      "allRequestsPagination": "คำขอของวันนี้"
+      "allRequestsPagination": "คำขอของวันนี้",
+      "timeline": "ไทม์ไลน์ของวัน",
+      "timelinePlannedStart": "เริ่มงานตามแผน",
+      "timelinePlannedEnd": "เลิกงานตามแผน",
+      "timelineMissingStart": "ไม่มีการลงเวลาเข้า",
+      "timelineMissingEnd": "ไม่มีการลงเวลาออก",
+      "timelineRequested": "ขอแก้เป็น {time} · {status}",
+      "timelineRequest": "ขอแก้เวลา"
     },
     "correction": {
       "title": "ขอแก้เวลา",

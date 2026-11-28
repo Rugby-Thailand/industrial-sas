@@ -65,8 +65,32 @@ function DayContent({ businessDate }: { readonly businessDate: string }) {
         const result = outcome.value;
         if (!result.ok) return <HrInlineError code={result.code} />;
         const { detail, timezone, today } = result;
+        const correctable =
+          !detail.locked &&
+          detail.pendingCorrectionId === undefined &&
+          detail.businessDate <= today &&
+          detail.status !== "UPCOMING";
         return (
-          <DayDetailView detail={detail} timezone={timezone}>
+          <DayDetailView
+            detail={detail}
+            timezone={timezone}
+            timeline={{
+              // The request action moves focus to the correction form.
+              onRequest: correctable
+                ? () => {
+                    const area = document.getElementById(
+                      FOCUS_TARGET_IDS.correction,
+                    );
+                    area?.scrollIntoView({ block: "start" });
+                    area
+                      ?.querySelector<HTMLElement>(
+                        "input, textarea, select, button",
+                      )
+                      ?.focus();
+                  }
+                : undefined,
+            }}
+          >
             <div id={FOCUS_TARGET_IDS.correction} className="rounded-xl">
               <CorrectionArea
                 key={`${detail.employeeId}:${businessDate}`}
