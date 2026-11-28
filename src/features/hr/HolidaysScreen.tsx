@@ -8,11 +8,13 @@ import {
   Download,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useId } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -70,8 +72,15 @@ function HolidaysContent() {
   );
   const thisYear = year === currentYear;
   const wholeYear = !thisYear || criteria.view === "all";
+  // Upcoming runs twelve months from today, so in December it continues
+  // into next year's calendar from the same site-scoped query.
+  const following = useHrQuery(
+    hrRefs.holidays,
+    !wholeYear && year < MAX_YEAR ? { year: year + 1 } : "skip",
+  );
   const go = (next: number) =>
     setCriteria({ year: next === currentYear ? "" : String(next), view: "" });
+  const jumpId = useId();
   return (
     <div className="space-y-group">
       <HrToolbar label={t("yearNavigation")}>
@@ -107,6 +116,38 @@ function HolidaysContent() {
             </Button>
           )}
         </div>
+        {/* A distant year in one step, in the locale's era. */}
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const typed = Number(
+              new FormData(event.currentTarget).get("year") ?? "",
+            );
+            const next = typed - yearOffset;
+            if (Number.isInteger(next) && next >= MIN_YEAR && next <= MAX_YEAR)
+              go(next);
+          }}
+        >
+          <label htmlFor={jumpId} className="text-sm text-muted">
+            {t("jumpLabel")}
+          </label>
+          <Input
+            key={year}
+            id={jumpId}
+            name="year"
+            type="number"
+            inputMode="numeric"
+            required
+            min={MIN_YEAR + yearOffset}
+            max={MAX_YEAR + yearOffset}
+            defaultValue={year + yearOffset}
+            className="w-24"
+          />
+          <Button type="submit" variant="outline" size="sm">
+            {t("jump")}
+          </Button>
+        </form>
         {thisYear ? (
           <FilterRadios
             id="hr-holidays-view"
@@ -123,11 +164,22 @@ function HolidaysContent() {
           />
         ) : null}
       </HrToolbar>
-      <OutcomeGate outcome={outcome}>
+      {/* Upcoming waits for next year's part too; if that is refused, the
+          rest of this year still shows. */}
+      <OutcomeGate
+        outcome={
+          !wholeYear && year < MAX_YEAR && following === undefined
+            ? undefined
+            : outcome
+        }
+      >
         {({ value }) => (
           <HolidayList
             result={value}
             from={wholeYear ? undefined : today}
+            following={
+              following?.ok && following.value.ok ? following.value : null
+            }
             onNextYear={year < MAX_YEAR ? () => go(year + 1) : undefined}
           />
         )}
@@ -136,24 +188,39 @@ function HolidaysContent() {
   );
 }
 
+type Calendar = Extract<RefValue<typeof hrRefs.holidays>, { ok: true }>;
+
 function HolidayList({
   result,
   from,
+  following = null,
   onNextYear,
 }: {
   readonly result: RefValue<typeof hrRefs.holidays>;
-  /** Upcoming only: holidays on or after this day. */
+  /** Upcoming only: holidays from this day through the next twelve months. */
   readonly from?: string | undefined;
+  /** Upcoming only: next year's calendar, read for the same site. */
+  readonly following?: Calendar | null;
   readonly onNextYear?: (() => void) | undefined;
 }) {
   const t = useTranslations("Hr.holidays");
   const locale = useLocale();
   if (!result.ok) return <HrInlineError code={result.code} />;
   const site = result.employee.site?.name ?? "—";
-  const shown =
+  const until =
     from === undefined
+      ? undefined
+      : `${Number(from.slice(0, 4)) + 1}${from.slice(4)}`;
+  const shown =
+    from === undefined || until === undefined
       ? result.holidays
-      : result.holidays.filter((holiday) => holiday.date >= from);
+      : [
+          ...result.holidays.filter((holiday) => holiday.date >= from),
+          ...(following?.holidays ?? []).filter(
+            (holiday) => holiday.date >= from && holiday.date < until,
+          ),
+        ];
+  const nextId = (result.nextHoliday ?? following?.nextHoliday ?? null)?.id;
   const groups = new Map<string, typeof result.holidays>();
   for (const holiday of shown) {
     const month = holiday.date.slice(0, 7);
@@ -168,7 +235,9 @@ function HolidayList({
         result.holidays,
       ),
     );
-  const past = result.holidays.length - shown.length;
+  const past = result.holidays.filter(
+    (holiday) => from !== undefined && holiday.date < from,
+  ).length;
   return (
     <div className="space-y-group">
       <SectionHeader
@@ -185,7 +254,9 @@ function HolidayList({
             disabled={!result.complete || result.holidays.length === 0}
           >
             <Download aria-hidden="true" />
-            {t("download")}
+            {t("downloadYear", {
+              year: result.year + (locale === "th" ? 543 : 0),
+            })}
           </Button>
         }
       />
@@ -243,7 +314,7 @@ function HolidayList({
                         })}
                       </time>
                     </div>
-                    {result.nextHoliday?.id === holiday.id ? (
+                    {nextId === holiday.id ? (
                       <StatusBadge tone="accent" label={t("next")} />
                     ) : null}
                   </li>
