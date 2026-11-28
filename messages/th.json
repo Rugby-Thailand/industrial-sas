@@ -2286,6 +2286,8 @@
       "timelineMissingStart": "ไม่มีการลงเวลาเข้า",
       "timelineMissingEnd": "ไม่มีการลงเวลาออก",
       "timelineRequested": "ขอแก้เป็น {time} · {status}",
+      "timelineRequestedStart": "ลงเวลาเข้าที่ขอเพิ่ม",
+      "timelineRequestedEnd": "ลงเวลาออกที่ขอเพิ่ม",
       "timelineRequest": "ขอแก้เวลา"
     },
     "correction": {

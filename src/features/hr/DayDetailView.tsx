@@ -295,21 +295,24 @@ export function DayPriorDecisions({ detail, timezone }: DayPart) {
 type TimelineEntry = {
   readonly key: string;
   readonly at: number | undefined;
-  /** Planned rows sort before recorded rows at the same minute. */
+  /** Planned, recorded, missing, then requested rows at the same minute. */
   readonly order: number;
   readonly label: string;
   readonly detail?: string;
-  readonly tone: "planned" | "recorded" | "missing";
-  /** The latest request's proposed time for this side, and its status. */
+  readonly tone: "planned" | "recorded" | "missing" | "requested";
+  /** The open request's proposed time for this side, and its status. */
   readonly request?: { readonly at: number; readonly status: string };
   readonly side?: "start" | "end";
 };
 
 /**
  * The day in time order (UX-110): planned start and end, every recorded
- * clock event, any missing punch, and the latest correction's requested
- * time shown with its status next to the event it changes. A correctable
- * day offers its request action beside a missing or recorded punch.
+ * clock event, any missing punch, and the open correction's requested time
+ * shown with its status next to the event it changes, linked to its
+ * record. A proposal with no planned, recorded or missing punch on its side
+ * (a day off, say) gets its own row at the requested time. A correctable
+ * day offers its request action beside a missing or recorded punch; a
+ * locked day keeps the same chronology without it.
  */
 export function DayTimeline({
   detail,
@@ -319,12 +322,19 @@ export function DayTimeline({
   const t = useTranslations("Hr.day");
   const tr = useTranslations("Hr.status");
   const locale = useLocale();
+  // The request the day is linked to while pending; otherwise the newest
+  // one, if it was returned and can be redone.
   const latest = detail.corrections[0];
   const open =
-    latest !== undefined &&
+    detail.corrections.find(
+      (correction) =>
+        correction.id === detail.pendingCorrectionId &&
+        correction.status === "PENDING",
+    ) ??
+    (latest !== undefined &&
     (latest.status === "PENDING" || latest.status === "RETURNED")
       ? latest
-      : undefined;
+      : undefined);
   const scheduled = detail.plan.kind === "SCHEDULED";
   const entries: TimelineEntry[] = [];
   if (scheduled)
@@ -358,8 +368,27 @@ export function DayTimeline({
     });
   const has = (side: "start" | "end") =>
     entries.some((entry) => entry.side === side);
+  // A recorded time the event list does not carry still belongs in order.
+  if (!has("start") && detail.originalStartAt !== undefined)
+    entries.push({
+      key: "recorded-start",
+      at: detail.originalStartAt,
+      order: 1,
+      label: t("event.CLOCK_IN"),
+      tone: "recorded",
+      side: "start",
+    });
+  if (!has("end") && detail.originalEndAt !== undefined)
+    entries.push({
+      key: "recorded-end",
+      at: detail.originalEndAt,
+      order: 1,
+      label: t("event.CLOCK_OUT"),
+      tone: "recorded",
+      side: "end",
+    });
   if (scheduled && detail.status !== "UPCOMING") {
-    if (!has("start") && detail.originalStartAt === undefined)
+    if (!has("start"))
       entries.push({
         key: "missing-start",
         at: detail.plan.startAt,
@@ -368,11 +397,7 @@ export function DayTimeline({
         tone: "missing",
         side: "start",
       });
-    if (
-      !has("end") &&
-      detail.originalEndAt === undefined &&
-      detail.status !== "IN_PROGRESS"
-    )
+    if (!has("end") && detail.status !== "IN_PROGRESS")
       entries.push({
         key: "missing-end",
         at: detail.plan.endAt,
@@ -382,7 +407,28 @@ export function DayTimeline({
         side: "end",
       });
   }
-  // The latest request's times sit with the side they change.
+  // A proposed time with nothing on its side is anchored at that time.
+  if (open !== undefined) {
+    if (!has("start") && open.proposedStartAt !== undefined)
+      entries.push({
+        key: "requested-start",
+        at: open.proposedStartAt,
+        order: 3,
+        label: t("timelineRequestedStart"),
+        tone: "requested",
+        side: "start",
+      });
+    if (!has("end") && open.proposedEndAt !== undefined)
+      entries.push({
+        key: "requested-end",
+        at: open.proposedEndAt,
+        order: 3,
+        label: t("timelineRequestedEnd"),
+        tone: "requested",
+        side: "end",
+      });
+  }
+  // The open request's times sit with the side they change.
   const withRequest = entries.map((entry): TimelineEntry => {
     if (open === undefined || entry.side === undefined) return entry;
     const proposed =
@@ -403,7 +449,8 @@ export function DayTimeline({
       ? undefined
       : (
           sorted.find((entry) => entry.tone === "missing") ??
-          sorted.find((entry) => entry.tone === "recorded")
+          sorted.find((entry) => entry.tone === "recorded") ??
+          sorted.find((entry) => entry.tone === "requested")
         )?.key;
   return (
     <>
@@ -432,7 +479,7 @@ export function DayTimeline({
                 className={
                   entry.tone === "missing"
                     ? "font-semibold text-warning"
-                    : entry.tone === "planned"
+                    : entry.tone === "planned" || entry.tone === "requested"
                       ? "text-muted"
                       : "text-text"
                 }
@@ -442,15 +489,20 @@ export function DayTimeline({
               {entry.detail ? (
                 <span className="text-muted">{entry.detail}</span>
               ) : null}
-              {entry.request ? (
+              {entry.request && open ? (
                 <span
-                  className="basis-full text-text sm:basis-auto"
+                  className="basis-full sm:basis-auto"
                   data-testid="hr-day-timeline-request"
                 >
-                  {t("timelineRequested", {
-                    time: formatDateTime(entry.request.at, locale, timezone),
-                    status: tr(`correction.${entry.request.status}`),
-                  })}
+                  <Link
+                    href={`${ROUTES.hrRequests}/${encodeURIComponent(open.id)}`}
+                    className="text-link underline-offset-4 focus-ring hover:underline"
+                  >
+                    {t("timelineRequested", {
+                      time: formatDateTime(entry.request.at, locale, timezone),
+                      status: tr(`correction.${entry.request.status}`),
+                    })}
+                  </Link>
                 </span>
               ) : null}
               {entry.key === actionKey ? (

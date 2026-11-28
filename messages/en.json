@@ -2286,6 +2286,8 @@
       "timelineMissingStart": "No clock-in recorded",
       "timelineMissingEnd": "No clock-out recorded",
       "timelineRequested": "Requested {time} · {status}",
+      "timelineRequestedStart": "Clock-in to be added",
+      "timelineRequestedEnd": "Clock-out to be added",
       "timelineRequest": "Request a correction"
     },
     "correction": {
