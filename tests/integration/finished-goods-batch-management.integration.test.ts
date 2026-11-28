@@ -10,6 +10,7 @@ import type { DataModel } from "../../convex/schema";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
+  seedSecondActorForOrgA,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 interface RuntimeFunction {
@@ -1422,4 +1423,170 @@ it("keeps a recorded refusal bound to its exact arguments and caller scope", asy
   await expect(
     call(world, management.overrideUnitMeasurement, refused, false),
   ).rejects.toThrow("ANONYMOUS");
+});
+
+describe("measurement replay window and actor binding", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  it.each(["override", "default"] as const)(
+    "never runs an expired %s refusal as a fresh write after a same-millisecond release and a 31-day clock advance",
+    async (kind) => {
+      const { world, request, original } = await partialWorld();
+      const unit = original[1]!;
+      const { zoneId } = await storageFixture(world);
+      const reviewedAt = unit.updatedAt;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(reviewedAt);
+      try {
+        const scoped = { warehouseId: request.warehouseId, palletId: unit._id };
+        expect(
+          await call(world, workflow.reserve, {
+            ...scoped,
+            requestId: `window-reserve-${kind}`,
+            zoneId,
+            xMm: 0,
+            yMm: 0,
+            rotation: 0,
+            expectedMeasurementUpdatedAt: unit.updatedAt,
+          }),
+        ).toMatchObject({ value: { written: true } });
+        if (kind === "default")
+          await world.t.run((ctx) =>
+            ctx.db.patch(unit._id, { heightMm: undefined }),
+          );
+        const base = {
+          warehouseId: request.warehouseId,
+          batchId: request.batchId,
+          requestId: `window-${kind}`,
+          expectedRevision: 1,
+          lengthMm: 1300,
+          widthMm: 1000,
+          heightMm: 900,
+          dimensionsChecked: true,
+          reviewedAt,
+        };
+        const fn =
+          kind === "override"
+            ? management.overrideUnitMeasurement
+            : management.applyMeasurementDefault;
+        const args =
+          kind === "override"
+            ? {
+                ...base,
+                unitId: unit._id,
+                expectedUnitVersion: unit.updatedAt,
+                contractVersion: 1,
+              }
+            : {
+                ...base,
+                unitIds: [unit._id],
+                expectedUnitVersions: [
+                  { unitId: unit._id, updatedAt: unit.updatedAt },
+                ],
+              };
+        const refused = (await call(world, fn, args)) as {
+          value: { written: boolean; error: { code: string } };
+        };
+        expect(refused.value.written).toBe(false);
+        expect(
+          await call(world, workflow.cancelReservation, {
+            ...scoped,
+            requestId: `window-cancel-${kind}`,
+          }),
+        ).toMatchObject({ value: { written: true } });
+        // Inside the window the recorded refusal replays exactly.
+        clock.mockReturnValue(reviewedAt + 28 * DAY);
+        expect(await call(world, fn, args)).toMatchObject({
+          value: { written: false, error: { code: refused.value.error.code } },
+        });
+        // After the receipt expired, the server fence refuses instead of writing.
+        clock.mockReturnValue(reviewedAt + 31 * DAY);
+        const before = await pallets(world);
+        expect(await call(world, fn, args)).toMatchObject({
+          value: {
+            written: false,
+            error: { code: "REVIEW_EXPIRED", field: "reviewedAt" },
+          },
+        });
+        expect(await pallets(world)).toEqual(before);
+        const batch = await world.t.run((ctx) => ctx.db.get(request.batchId));
+        expect(batch!.revision).toBe(1);
+      } finally {
+        clock.mockRestore();
+      }
+    },
+  );
+
+  it("accepts a current review, refuses a far-future review, and keeps unfenced older calls working", async () => {
+    const { world, request, original } = await partialWorld();
+    const unit = original[1]!;
+    await world.t.run((ctx) => ctx.db.patch(unit._id, { heightMm: undefined }));
+    const base = {
+      warehouseId: request.warehouseId,
+      batchId: request.batchId,
+      expectedRevision: 1,
+      unitIds: [unit._id],
+      lengthMm: 1300,
+      widthMm: 1000,
+      heightMm: 900,
+      dimensionsChecked: true,
+    };
+    expect(
+      await call(world, management.applyMeasurementDefault, {
+        ...base,
+        requestId: "future",
+        reviewedAt: Date.now() + 2 * DAY,
+      }),
+    ).toMatchObject({
+      value: { written: false, error: { code: "REVIEW_EXPIRED" } },
+    });
+    expect(
+      await call(world, management.applyMeasurementDefault, {
+        ...base,
+        requestId: "current",
+        reviewedAt: Date.now(),
+      }),
+    ).toMatchObject({ value: { written: true, applied: [unit._id] } });
+  });
+
+  it("binds a measurement replay to the operator who sent it", async () => {
+    const { world, request, original } = await partialWorld();
+    const unit = original[1]!;
+    await world.t.run((ctx) => ctx.db.patch(unit._id, { heightMm: undefined }));
+    const second = await seedSecondActorForOrgA(world, "ORG_ADMIN");
+    const args = {
+      warehouseId: request.warehouseId,
+      batchId: request.batchId,
+      requestId: "bound",
+      expectedRevision: 1,
+      unitIds: [unit._id],
+      lengthMm: 1300,
+      widthMm: 1000,
+      heightMm: 900,
+      dimensionsChecked: true,
+      reviewedAt: Date.now(),
+    };
+    const asSecond = (value: unknown) =>
+      world.t
+        .withIdentity({ subject: second.clerkUserId, org_id: "org_fixture_a" })
+        .run((ctx) =>
+          (
+            management.applyMeasurementDefault as unknown as RuntimeFunction
+          )._handler(ctx as GenericMutationCtx<DataModel>, value),
+        );
+    expect(
+      await call(world, management.applyMeasurementDefault, args),
+    ).toMatchObject({ value: { written: true } });
+    const before = await pallets(world);
+    expect(await asSecond(args)).toMatchObject({
+      ok: true,
+      value: {
+        written: false,
+        error: { code: "REQUEST_ARGUMENT_CONFLICT" },
+      },
+    });
+    expect(await pallets(world)).toEqual(before);
+    // The original operator still gets its exact receipt.
+    expect(
+      await call(world, management.applyMeasurementDefault, args),
+    ).toMatchObject({ value: { written: true, replayed: true } });
+  });
 });
