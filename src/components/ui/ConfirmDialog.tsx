@@ -41,6 +41,7 @@ export function ConfirmDialog({
   onConfirm,
   size = "sm",
   testId,
+  onCloseAutoFocus,
 }: {
   readonly open: boolean;
   /** Called with `false` for a dismissal; never while pending. */
@@ -62,6 +63,8 @@ export function ConfirmDialog({
   readonly onConfirm: () => void;
   readonly size?: "sm" | "md";
   readonly testId?: string;
+  /** Override focus return when the opener may be gone (e.g. a menu item). */
+  readonly onCloseAutoFocus?: (event: Event) => void;
 }) {
   const dismiss = (next: boolean) => {
     if (!next && pending) return;
@@ -74,6 +77,7 @@ export function ConfirmDialog({
         closeLabel={closeLabel ?? cancelLabel}
         showCloseButton={closeLabel !== undefined && !pending}
         {...(testId === undefined ? {} : { "data-testid": testId })}
+        {...(onCloseAutoFocus === undefined ? {} : { onCloseAutoFocus })}
       >
         <DialogHeader className={closeLabel === undefined ? "pr-0" : ""}>
           <DialogTitle>{title}</DialogTitle>

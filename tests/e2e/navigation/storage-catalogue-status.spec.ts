@@ -83,6 +83,8 @@ test("catalogue announces a rejected activation and blocks a duplicate click dur
       page.getByRole("alert").filter({ hasText: "Check your connection" }),
     ).toHaveCount(1);
     await expect(actions).toBeEnabled();
+    // Focus returns to the stable trigger, never to the document body.
+    await expect(actions).toBeFocused();
     await expect(row.getByText("Draft", { exact: true })).toBeVisible();
     await row
       .getByRole("button", { name: "Status change failed: FIXTURE" })
@@ -114,10 +116,117 @@ test("catalogue completes an accepted activation once and re-enables the row act
     ).toHaveCount(0);
     await expect(page.getByText("Saving status…")).toHaveCount(0);
     await expect(actions).toBeEnabled();
+    await expect(actions).toBeFocused();
     expect(requests).toEqual([
       expect.objectContaining({ buildingId: "fixture-building" }),
     ]);
   } finally {
     release();
   }
+});
+
+const ORIGIN = "/en/previous?from=catalogue#origin";
+const here = (page: Page) => {
+  const url = new URL(page.url());
+  return url.pathname + url.search + url.hash;
+};
+
+/** A real origin document, then the catalogue, with the trigger keyboard-focused. */
+async function focusActions(page: Page) {
+  await page.goto(ORIGIN);
+  await page.goto("/en/storage-catalogue");
+  const row = page.getByRole("article", { name: "Storage editor fixture" });
+  const actions = row.getByRole("button", {
+    name: "Building actions: FIXTURE",
+  });
+  await expect(actions).toBeEnabled();
+  await expect(page.getByText("Checking status…")).toHaveCount(0);
+  await actions.focus();
+  return { row, actions };
+}
+
+test("native Back closes the keyboard-opened building menu, then the next Back restores the origin", async ({
+  page,
+}) => {
+  const { actions } = await focusActions(page);
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(
+    menu.getByRole("menuitem", { name: "Activate building" }),
+  ).toBeFocused();
+  await expect.poll(() => page.url()).toMatch(/overlay/);
+  await page.goBack();
+  await expect(menu).toHaveCount(0);
+  await expect.poll(() => here(page)).toBe("/en/storage-catalogue");
+  await expect(actions).toBeVisible();
+  await page.goBack();
+  await expect.poll(() => here(page)).toBe(ORIGIN);
+});
+
+test("keyboard Activate hands off to the confirmation; Cancel returns focus and the next Back restores the origin", async ({
+  page,
+}) => {
+  const requests: unknown[] = [];
+  await page.route(activation, async (route) => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ status: 200, body: "{}" });
+  });
+  const { actions } = await focusActions(page);
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Activate building" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  const confirmation = page.getByRole("dialog", {
+    name: "Activate FIXTURE?",
+  });
+  await expect(
+    confirmation.getByRole("button", { name: "Cancel" }),
+  ).toBeFocused();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(confirmation).toHaveCount(0);
+  await expect(actions).toBeFocused();
+  await expect.poll(() => here(page)).toBe("/en/storage-catalogue");
+  await page.goBack();
+  await expect.poll(() => here(page)).toBe(ORIGIN);
+  expect(requests).toHaveLength(0);
+});
+
+test("native Back dismisses the handed-off confirmation, returns focus, and the next Back restores the origin", async ({
+  page,
+}) => {
+  const { actions } = await focusActions(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  const confirmation = page.getByRole("dialog", {
+    name: "Activate FIXTURE?",
+  });
+  await expect(confirmation).toBeVisible();
+  await page.goBack();
+  await expect(confirmation).toHaveCount(0);
+  await expect(actions).toBeFocused();
+  await expect.poll(() => here(page)).toBe("/en/storage-catalogue");
+  await page.goBack();
+  await expect.poll(() => here(page)).toBe(ORIGIN);
+});
+
+test("the menu's Review link consumes the menu entry before routing, so Back returns to the closed catalogue", async ({
+  page,
+}) => {
+  const { actions } = await focusActions(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  const review = page.getByRole("menuitem", { name: "Review and activate" });
+  await expect(review).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => here(page))
+    .toBe("/en/master-data/storage-layouts/fixture-building/review");
+  await page.goBack();
+  await expect.poll(() => here(page)).toBe("/en/storage-catalogue");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(actions).toBeVisible();
+  await page.goBack();
+  await expect.poll(() => here(page)).toBe(ORIGIN);
 });

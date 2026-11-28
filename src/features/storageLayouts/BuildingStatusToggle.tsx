@@ -6,8 +6,9 @@ import { useMutation, useQuery } from "convex/react";
 import { MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DropdownMenu } from "radix-ui";
-import { useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { IconButton } from "@/components/ui/IconButton";
@@ -16,7 +17,7 @@ import { StatusReason } from "@/components/ui/StatusReason";
 import { storageWriteMessage } from "./layoutActions";
 import { storageReviewPath } from "@/lib/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Notice } from "@/components/ui/Notice";
 import {
   storageLayoutRefs,
@@ -69,7 +70,16 @@ export function BuildingStatusToggle({
   readonly triggerVariant?: "ghost" | "outline";
 }) {
   const t = useTranslations("StorageLayouts");
+  const router = useRouter();
   const workspace = useWorkspace();
+  // The overflow menu is a Back-owned foreground: native Back dismisses it
+  // before leaving the page, and its items consume that entry before their
+  // successor (confirmation or Review route) runs.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useBackDisclosure(menuOpen, setMenuOpen);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const modifiedReviewClick = useRef(false);
+  const focusHost = useRef<HTMLElement | null>(null);
   const canChange =
     workspace.permissionsReady &&
     workspace.navigationPermissions.includes(
@@ -249,6 +259,36 @@ export function BuildingStatusToggle({
             ? t("statusUnavailable")
             : undefined;
   const actionDisabled = operation.busy || !control || control.blocked;
+  const reviewHref = storageReviewPath(buildingId);
+  const openConfirmation = () => {
+    if (!control || control.blocked || operation.busy) return;
+    const review = {
+      warehouseId,
+      buildingId,
+      status: current,
+      version: control.version,
+    };
+    menu.complete(() => {
+      // The confirmation's opener is the stable trigger, not the removed item.
+      trigger.current?.focus();
+      focusHost.current =
+        trigger.current?.closest<HTMLElement>("article, header, main") ?? null;
+      setConfirming(review);
+    });
+  };
+  const openReview = (event: MouseEvent<HTMLAnchorElement>) => {
+    // New-tab and download clicks keep browser behavior; the menu just closes.
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    )
+      return;
+    event.preventDefault();
+    menu.complete(() => router.push(reviewHref));
+  };
   return (
     <div
       className="relative z-10 flex min-h-touch items-center gap-2"
@@ -257,12 +297,22 @@ export function BuildingStatusToggle({
       {showBadge ? (
         <StatusBadge tone={active ? "success" : "pending"} label={label} />
       ) : null}
-      <DropdownMenu.Root>
+      <DropdownMenu.Root
+        open={menuOpen}
+        onOpenChange={(next) => {
+          // A pending write keeps its confirmation as the only foreground.
+          if (next && operation.busy) return;
+          menu.onOpenChange(next);
+        }}
+      >
         <DropdownMenu.Trigger asChild>
+          {/* Never natively disabled: it must take focus back when a
+              confirmation settles, while its items refuse duplicate writes. */}
           <IconButton
+            ref={trigger}
+            aria-disabled={operation.busy || undefined}
             variant={triggerVariant}
             label={t("layoutActions.buildingActions", { code })}
-            disabled={operation.busy}
             className="text-muted hover:text-text"
           >
             <MoreHorizontal aria-hidden="true" className="size-4" />
@@ -276,14 +326,10 @@ export function BuildingStatusToggle({
           >
             <DropdownMenu.Item
               disabled={actionDisabled}
-              onSelect={() => {
-                if (control && !control.blocked)
-                  setConfirming({
-                    warehouseId,
-                    buildingId,
-                    status: current,
-                    version: control.version,
-                  });
+              onSelect={(event) => {
+                // The disclosure, not Radix, closes the menu (one Back entry).
+                event.preventDefault();
+                openConfirmation();
               }}
               className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised data-disabled:cursor-not-allowed data-disabled:text-disabled"
             >
@@ -292,9 +338,24 @@ export function BuildingStatusToggle({
                 : t("layoutActions.statusConfirmActivate")}
             </DropdownMenu.Item>
             {!active ? (
-              <DropdownMenu.Item asChild>
+              <DropdownMenu.Item
+                asChild
+                onSelect={(event) => {
+                  if (!modifiedReviewClick.current) event.preventDefault();
+                  modifiedReviewClick.current = false;
+                }}
+              >
                 <Link
-                  href={storageReviewPath(buildingId)}
+                  href={reviewHref}
+                  onClickCapture={(event) => {
+                    modifiedReviewClick.current =
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey ||
+                      event.button !== 0;
+                  }}
+                  onClick={openReview}
                   className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
                 >
                   {t("review")}
@@ -331,6 +392,15 @@ export function BuildingStatusToggle({
         />
       ) : null}
       <StatusConfirmation
+        returnFocus={() => {
+          if (trigger.current?.isConnected) return trigger.current;
+          // The trigger left (permission or status change): use the row or
+          // page heading rather than dropping focus to the document body.
+          const host = focusHost.current?.isConnected
+            ? focusHost.current
+            : document.querySelector<HTMLElement>("main");
+          return host?.querySelector<HTMLElement>("h1, h2") ?? null;
+        }}
         open={confirming !== null}
         onOpenChange={(open) => {
           setConfirming(
@@ -369,6 +439,7 @@ export function BuildingStatusToggle({
 }
 
 function StatusConfirmation({
+  returnFocus,
   open,
   onOpenChange,
   active,
@@ -393,12 +464,22 @@ function StatusConfirmation({
   readonly ready: boolean | undefined;
   /** The building changed in another session after this review opened. */
   readonly stale: boolean;
+  /** Where focus goes once the confirmation has closed. */
+  readonly returnFocus: () => HTMLElement | null;
 }) {
   const t = useTranslations("StorageLayouts");
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
+      onCloseAutoFocus={(event) => {
+        const target = returnFocus();
+        if (!target) return;
+        event.preventDefault();
+        if (target.tagName === "H1" || target.tagName === "H2")
+          target.tabIndex = -1;
+        target.focus();
+      }}
       title={t(
         active
           ? "layoutActions.statusConfirmDraftTitle"

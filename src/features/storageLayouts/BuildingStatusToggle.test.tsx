@@ -69,13 +69,17 @@ function openActionsMenu(code = "MAIN") {
   return trigger;
 }
 
+/** A menu action consumes the menu's Back entry, then opens its confirmation. */
+async function chooseMenuAction(options: { name: string }) {
+  fireEvent.click(screen.getByRole("menuitem", options));
+  return await screen.findByRole("dialog");
+}
+
 /** The overflow action opens a whole-building confirmation; confirm runs the write. */
-function toggle(confirm = "Activate building") {
+async function toggle(confirm = "Activate building") {
   openActionsMenu();
-  fireEvent.click(screen.getByRole("menuitem", { name: confirm }));
-  fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: confirm }),
-  );
+  const dialog = await chooseMenuAction({ name: confirm });
+  fireEvent.click(within(dialog).getByRole("button", { name: confirm }));
 }
 
 type SharedControl = ComponentProps<
@@ -117,9 +121,7 @@ describe("building status control", () => {
     expect(
       screen.getByRole("menuitem", { name: "Review and activate" }),
     ).toHaveAttribute("href", "/master-data/storage-layouts/building/review");
-    fireEvent.click(
-      screen.getByRole("menuitem", { name: "Activate building" }),
-    );
+    await chooseMenuAction({ name: "Activate building" });
     const dialog = screen.getByRole("dialog", { name: "Activate MAIN?" });
     expect(within(dialog).getByTestId("status-impact")).toHaveTextContent(
       "3 storage spots · 4 exact positions · 1 registered location",
@@ -139,7 +141,7 @@ describe("building status control", () => {
     );
     await waitFor(() => expect(screen.getByText("Draft")).toBeVisible());
   });
-  it("explains the stock guard and prevents deactivation", () => {
+  it("explains the stock guard and prevents deactivation", async () => {
     state.status = "ACTIVE";
     state.blocked = true;
     renderToggle();
@@ -162,13 +164,11 @@ describe("building status control", () => {
     fireEvent.click(deactivate);
     expect(state.mutation).not.toHaveBeenCalled();
   });
-  it("withholds activation until the server preflight passes and links to review", () => {
+  it("withholds activation until the server preflight passes and links to review", async () => {
     state.ready = false;
     renderToggle();
     openActionsMenu("MAIN");
-    fireEvent.click(
-      screen.getByRole("menuitem", { name: "Activate building" }),
-    );
+    await chooseMenuAction({ name: "Activate building" });
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(/server check found issues/);
     expect(
@@ -183,19 +183,17 @@ describe("building status control", () => {
     state.status = "ACTIVE";
     renderToggle();
     openActionsMenu("MAIN");
-    fireEvent.click(
-      screen.getByRole("menuitem", { name: "Return building to Draft" }),
-    );
+    await chooseMenuAction({ name: "Return building to Draft" });
     const dialog = screen.getByRole("dialog", {
       name: "Return MAIN to Draft?",
     });
     expect(dialog).toHaveTextContent(/applies to the whole building/);
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(state.mutation).not.toHaveBeenCalled();
-    toggle("Return building to Draft");
+    await toggle("Return building to Draft");
     await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
   });
-  it("keeps status read-only without activation permission", () => {
+  it("keeps status read-only without activation permission", async () => {
     state.allowed = false;
     renderToggle();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
@@ -210,7 +208,7 @@ describe("building status control", () => {
       value: { written: false, error: { code: "STORAGE_STACK_REQUIRED" } },
     });
     renderToggle();
-    toggle();
+    await toggle();
     expect(
       await screen.findByRole("link", { name: "Review building setup · MAIN" }),
     ).toHaveAttribute("href", "/master-data/storage-layouts/building/review");
@@ -219,7 +217,7 @@ describe("building status control", () => {
   it("handles transport errors without changing the displayed state", async () => {
     state.mutation.mockRejectedValue(new Error("offline"));
     renderToggle();
-    toggle();
+    await toggle();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /Check your connection/,
     );
@@ -235,7 +233,7 @@ describe("building status control", () => {
       denial: { code: "PERMISSION_MISSING" },
     });
     renderToggle();
-    toggle();
+    await toggle();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /workspace administrator/,
     );
@@ -246,7 +244,7 @@ describe("building status control", () => {
     async (changed) => {
       state.mutation.mockRejectedValue(new Error("offline"));
       const view = renderToggle();
-      toggle();
+      await toggle();
       await screen.findByRole("alert");
       if (changed === "version") state.version = 8;
       view.rerender(
@@ -280,24 +278,25 @@ describe("building status control", () => {
       }),
     );
     renderToggle();
-    toggle();
+    await toggle();
     const confirm = within(screen.getByRole("dialog")).getByRole("button", {
       name: /Saving status/,
     });
     expect(confirm).toBeDisabled();
+    // Focusable for focus return, but announced and inert while saving.
     expect(
       screen.getByRole("button", {
         name: "Building actions: MAIN",
         hidden: true,
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(confirm);
     expect(state.mutation).toHaveBeenCalledTimes(1);
     finish({ ok: true, value: { written: true } });
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Building actions: MAIN" }),
-      ).not.toBeDisabled(),
+      ).not.toHaveAttribute("aria-disabled"),
     );
   });
 });
@@ -313,7 +312,7 @@ describe("catalogue status control", () => {
       loaded: true,
       value: { status: "DRAFT", version: 7, blocked: false },
     });
-    toggle();
+    await toggle();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /Check your connection/,
     );
@@ -332,7 +331,7 @@ describe("catalogue status control", () => {
     expect(screen.getByText("Draft")).toBeVisible();
   });
 
-  it("shows loading while occupancy is pending and explains a refused occupancy read", () => {
+  it("shows loading while occupancy is pending and explains a refused occupancy read", async () => {
     function Fixture() {
       const [loaded, setLoaded] = useState(false);
       return (
@@ -380,7 +379,7 @@ describe("catalogue status control", () => {
       loaded: true,
       value: { status: "DRAFT", version: 7, blocked: false },
     });
-    toggle();
+    await toggle();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /workspace administrator/,
     );
@@ -419,17 +418,18 @@ describe("catalogue status control", () => {
       );
     }
     renderWithIntl(<Fixture />, { locale: "en", workspace: false });
-    toggle();
+    await toggle();
     const confirm = within(screen.getByRole("dialog")).getByRole("button", {
       name: /Saving status/,
     });
     expect(confirm).toBeDisabled();
+    // Focusable for focus return, but announced and inert while saving.
     expect(
       screen.getByRole("button", {
         name: "Building actions: MAIN",
         hidden: true,
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(confirm);
     expect(state.mutation).toHaveBeenCalledTimes(1);
     fail(new Error("offline"));
@@ -437,7 +437,7 @@ describe("catalogue status control", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /Check your connection/,
     );
-    toggle();
+    await toggle();
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
@@ -452,7 +452,7 @@ describe("catalogue status control", () => {
     expect(screen.getByText("Active")).toBeVisible();
   });
 
-  it("uses shared occupancy controls without a second status subscription", () => {
+  it("uses shared occupancy controls without a second status subscription", async () => {
     renderToggle({
       loaded: true,
       value: { status: "ACTIVE", version: 9, blocked: true },
@@ -481,21 +481,17 @@ describe("catalogue status control", () => {
 
 it.each(["DRAFT", "ACTIVE"])(
   "shows the capacity reason and minimum counts before blocking %s lifecycle confirmation",
-  (status) => {
+  async (status) => {
     state.status = status;
     state.complete = false;
     state.capacityExceeded = true;
     state.canArchive = false;
     renderToggle();
     openActionsMenu("MAIN");
-    fireEvent.click(
-      screen.getByRole("menuitem", {
-        name:
-          status === "ACTIVE"
-            ? "Return building to Draft"
-            : "Activate building",
-      }),
-    );
+    await chooseMenuAction({
+      name:
+        status === "ACTIVE" ? "Return building to Draft" : "Activate building",
+    });
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
       "This building has more storage areas and positions than can be checked safely at once.",
@@ -519,20 +515,18 @@ it("uses the capacity recovery text for an actual server refusal", async () => {
     value: { written: false, error: { code: "LAYOUT_CAPACITY_LIMIT" } },
   });
   renderToggle();
-  toggle();
+  await toggle();
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Keep the current layout and contact an administrator",
   );
 });
 
-it("honors the server archive capability even without a capacity flag", () => {
+it("honors the server archive capability even without a capacity flag", async () => {
   state.status = "ACTIVE";
   state.canArchive = false;
   renderToggle();
   openActionsMenu("MAIN");
-  fireEvent.click(
-    screen.getByRole("menuitem", { name: "Return building to Draft" }),
-  );
+  await chooseMenuAction({ name: "Return building to Draft" });
   expect(
     within(screen.getByRole("dialog")).getByRole("button", {
       name: "Return building to Draft",
@@ -577,7 +571,7 @@ it.each(["DRAFT", "ACTIVE"])(
       </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
-    toggle(
+    await toggle(
       status === "ACTIVE" ? "Return building to Draft" : "Activate building",
     );
     await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
