@@ -1,0 +1,82 @@
+// Loopback smoke fixture v1. Copied only into the harness's private project
+// copy as convex/loopbackSmoke.ts; never part of the application's convex/.
+// Every entry point also refuses unless the owned backend was given the
+// per-run nonce, so a stray deployment of this file cannot seed or store.
+import { internalAction, internalMutation } from "./_generated/server";
+import { v } from "convex/values";
+import { seedAuthorizationForOrganization } from "./lib/authorizationSeedConvex";
+import { DEFAULT_ORGANIZATION_SETTINGS } from "./lib/organizationDefaults";
+
+export const FIXTURE_VERSION = "loopback-smoke-v1";
+
+function requireHarness(nonce: string) {
+  const expected = process.env.LOOPBACK_HARNESS_NONCE;
+  if (!expected || expected.length < 32 || nonce !== expected)
+    throw new Error("LOOPBACK_HARNESS_ONLY");
+}
+
+export const initialize = internalMutation({
+  args: { nonce: v.string(), subject: v.string(), orgSubject: v.string() },
+  handler: async (ctx, { nonce, subject, orgSubject }) => {
+    requireHarness(nonce);
+    const orgId = await ctx.db.insert("organizations", {
+      clerkOrganizationId: orgSubject,
+      name: "Synthetic loopback organization",
+      status: "ACTIVE",
+      settings: DEFAULT_ORGANIZATION_SETTINGS,
+    });
+    const userId = await ctx.db.insert("users", {
+      clerkUserId: subject,
+      displayName: "Synthetic loopback actor",
+      status: "ACTIVE",
+    });
+    const membershipId = await ctx.db.insert("memberships", {
+      orgId,
+      userId,
+      clerkMembershipId: `${subject}_member`,
+      status: "ACTIVE",
+      scopeMode: "ORG_WIDE",
+      effectiveFrom: 0,
+    });
+    await seedAuthorizationForOrganization(ctx, orgId);
+    const role = await ctx.db
+      .query("roles")
+      .withIndex("by_orgId_key", (q) =>
+        q.eq("orgId", orgId).eq("key", "ORG_ADMIN"),
+      )
+      .unique();
+    if (!role) throw new Error("LOOPBACK_ROLE_MISSING");
+    await ctx.db.insert("membershipRoles", {
+      orgId,
+      membershipId,
+      roleId: role._id,
+      grantedAt: 0,
+    });
+    const warehouseId = await ctx.db.insert("warehouses", {
+      orgId,
+      code: "LOOPBACK",
+      name: "Synthetic loopback warehouse",
+      status: "ACTIVE",
+    });
+    return { fixtureVersion: FIXTURE_VERSION, warehouseId };
+  },
+});
+
+/** Storage primitive sample only: store, read back and delete synthetic bytes. */
+export const storageSample = internalAction({
+  args: { nonce: v.string(), bytes: v.number() },
+  handler: async (ctx, { nonce, bytes }) => {
+    requireHarness(nonce);
+    if (!Number.isInteger(bytes) || bytes < 1 || bytes > 1024 * 1024)
+      throw new Error("LOOPBACK_STORAGE_SIZE");
+    const payload = new Uint8Array(bytes).map((_, i) => i % 251);
+    const storageId = await ctx.storage.store(
+      new Blob([payload], { type: "application/octet-stream" }),
+    );
+    const read = await ctx.storage.get(storageId);
+    const readBytes = read ? (await read.arrayBuffer()).byteLength : 0;
+    await ctx.storage.delete(storageId);
+    const afterDelete = await ctx.storage.get(storageId);
+    return { writtenBytes: bytes, readBytes, deleted: afterDelete === null };
+  },
+});

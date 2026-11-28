@@ -30,7 +30,7 @@ async function unusedPort() {
 }
 /** Run an acceptance test against its own disposable copy of the functions and database. */
 export async function withLocalConvex(
-  { issuer, fixture, allowLocalSeed },
+  { issuer, fixture, allowLocalSeed, deploymentEnv = {} },
   run,
 ) {
   const owned = mkdtempSync(join(tmpdir(), "convex-acceptance-"));
@@ -160,10 +160,12 @@ export async function withLocalConvex(
     }
     cli(["env", "set", "CLERK_JWT_ISSUER_DOMAIN", issuer]);
     if (allowLocalSeed) cli(["env", "set", "ALLOW_LOCAL_TEST_SEED", "true"]);
+    for (const [name, value] of Object.entries(deploymentEnv))
+      cli(["env", "set", name, value]);
     cli(["dev", "--once", "--typecheck", "disable", "--codegen", "disable"]);
     const admin = new ConvexHttpClient(url, { logger: false });
     admin.setAdminAuth(key);
-    return await run({ admin, key, url });
+    return await run({ admin, key, url, pid: backend.pid, instanceName });
   } finally {
     if (
       backend?.pid !== undefined &&

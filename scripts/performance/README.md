@@ -154,3 +154,23 @@ pnpm exec vitest run --project integration tests/integration/performance-measure
 They cover timer invalidation, retained hidden content, percentile inclusion
 and evidence option bounds; real authenticated application QA remains a
 separate gate.
+
+## Loopback Convex smoke and usage metrics
+
+`LOOPBACK_HARNESS_OPT_IN=1 node scripts/performance/convex-loopback-smoke.mjs`
+starts the pinned, checksum-verified local backend from
+`scripts/ci/check-convex-codegen.mjs` on 127.0.0.1 with a private `HOME`,
+a fresh instance secret and admin key, and a private copy of `convex/` plus the
+versioned fixture `fixtures/loopback-smoke.ts.txt`. Nothing is read from
+`.env*`, `.convex`, Clerk or a cloud deployment, and the fixture refuses to run
+without the per-run nonce set only on that owned backend. The owned PID is
+stopped and its scratch directory removed afterwards.
+
+It calls the real scoped `finishedGoods/workflow:saveProduct` and `getProduct`
+as an ephemeral synthetic member, plus one separate storage-primitive sample
+(64 KiB store/read/delete). Per-execution metrics come from the backend's own
+records (`GET /api/stream_function_logs`, as read by `convex logs --jsonl`):
+wall-clock `executionTime`, `userExecutionTime`, `returnBytes` and
+`usageStats` (database/storage bytes, documents, index rows). The pinned
+backend reports no per-transaction CPU time; the script reports only the owned
+process's coarse, process-wide CPU delta and labels it that way.
