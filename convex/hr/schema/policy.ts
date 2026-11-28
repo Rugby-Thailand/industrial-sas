@@ -270,6 +270,10 @@ export const hrPolicyTables = {
   ).index("by_orgId_accountId_kind", byOrg("accountId", "kind")),
   hrLeaveRequests: defineTable(tenantFields(requestFields))
     .index(
+      "by_orgId_employeeId_status_from",
+      byOrg("employeeId", "status", "from"),
+    )
+    .index(
       "by_orgId_employeeId_submittedAt",
       byOrg("employeeId", "submittedAt"),
     )

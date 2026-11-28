@@ -12,12 +12,13 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { resolveProposedInterval } from "../model/hr/attendance";
+import { evaluateDay, resolveProposedInterval } from "../model/hr/attendance";
 import {
   addDays,
   compareDates,
   inclusiveDayCount,
   isIsoDate,
+  toLocal,
   type IsoDate,
 } from "../model/hr/calendar";
 import { normalizeReason } from "../model/hr/employee";
@@ -31,7 +32,6 @@ import {
 } from "../model/hr/schedule";
 import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
 import {
-  periodLockCode,
   dayOf,
   employeeDaysInRange,
   employeeRosterInRange,
@@ -46,6 +46,8 @@ import {
   memberName,
   openDays,
   orgClock,
+  periodLockCode,
+  periodLockReader,
   planFromStored,
   planView,
   recordedDay,
@@ -61,6 +63,198 @@ export const MAX_CORRECTION_HISTORY = 200;
 export const MIN_HOLIDAY_YEAR = 1900;
 export const MAX_HOLIDAY_YEAR = 2200;
 export const MAX_REQUEST_PAGE_SIZE = 50;
+const MAX_TASKS = 20;
+const TASKS_PER_KIND = MAX_TASKS + 1;
+// Correction and announcement indexes include historical candidates. Check
+// beyond the display limit, with a bounded read and an honest overflow hint.
+const TASK_SCAN_LIMIT = 84;
+
+const taskKind = v.union(
+  v.literal("leave"),
+  v.literal("correction"),
+  v.literal("acknowledgment"),
+);
+type Task = {
+  readonly kind: "leave" | "correction" | "acknowledgment";
+  readonly id: string;
+  readonly date: IsoDate;
+  readonly title?: string;
+};
+
+/** The visible personal queue is a bounded view of authoritative HR rows. */
+export const tasks = queryWithOrg({
+  args: { orgId: v.optional(v.string()), clockRefresh: v.optional(v.number()) },
+  returns: v.object({
+    items: v.array(
+      v.object({
+        kind: taskKind,
+        id: v.string(),
+        date: v.string(),
+        title: v.optional(v.string()),
+      }),
+    ),
+    hidden: v.object({
+      leave: v.boolean(),
+      correction: v.boolean(),
+      acknowledgment: v.boolean(),
+    }),
+    count: v.number(),
+    scanLimited: v.optional(
+      v.object({
+        correction: v.boolean(),
+        acknowledgment: v.boolean(),
+      }),
+    ),
+  }),
+  permissionCode: SELF,
+  target: { table: "hrEmployees" },
+  handler: async (ctx, args) => {
+    const hidden = { leave: false, correction: false, acknowledgment: false };
+    const empty = { items: [], hidden, count: 0 };
+    const org = ctx.tenant.organization;
+    if (
+      args.orgId !== undefined &&
+      args.orgId !== org._id &&
+      args.orgId !== org.clerkOrganizationId
+    )
+      return empty;
+    const clock = orgClock(ctx);
+    if (!clock) return empty;
+    const employee = await linkedEmployee(ctx);
+    if (
+      !employee ||
+      employee.status !== "ACTIVE" ||
+      !isEmployedOn(employmentOf(employee), clock.today)
+    )
+      return empty;
+    const own = { field: "employeeId", value: employee._id };
+    const returned = { field: "status", value: "RETURNED" };
+    // Leave status and receipt acknowledgment are indexed. The correction
+    // and receipt feeds still need live cross-record checks. Only confirmed
+    // tasks contribute to the count or an overflow link.
+    const [leaves, corrections, receipts] = await Promise.all([
+      ctx.tenantDb
+        .byIndex<Doc<"hrLeaveRequests">>(
+          "hrLeaveRequests",
+          "by_orgId_employeeId_status_from",
+          [own, returned],
+        )
+        .take(TASKS_PER_KIND, "desc"),
+      ctx.tenantDb
+        .byIndex<Doc<"hrCorrectionRequests">>(
+          "hrCorrectionRequests",
+          "by_orgId_employeeId_status_businessDate",
+          [own, returned],
+          {
+            field: "businessDate",
+            upper: { value: clock.today, inclusive: true },
+          },
+        )
+        .take(TASK_SCAN_LIMIT + 1, "desc"),
+      ctx.tenantDb
+        .byIndex<Doc<"hrAnnouncementRecipients">>(
+          "hrAnnouncementRecipients",
+          "by_orgId_employeeId_acknowledgedAt_publishedAt",
+          [own, { field: "acknowledgedAt", value: undefined, missing: true }],
+        )
+        .take(TASK_SCAN_LIMIT + 1, "desc"),
+    ]);
+    const items: Task[] = leaves.map((row) => ({
+      kind: "leave",
+      id: row._id,
+      date: row.from,
+    }));
+
+    const lockFor = periodLockReader(
+      ctx,
+      employee.warehouseId,
+      corrections.map((row) => row.businessDate),
+    );
+    const checkedDates = new Set<IsoDate>();
+    let correctionCount = 0;
+    for (const row of corrections.slice(0, TASK_SCAN_LIMIT)) {
+      const date = row.businessDate;
+      if (
+        !isIsoDate(date) ||
+        !isEmployedOn(employmentOf(employee), date) ||
+        checkedDates.has(date)
+      )
+        continue;
+      checkedDates.add(date);
+      const day = await dayOf(ctx, employee._id, date);
+      if (
+        !day ||
+        day.pendingCorrectionId !== undefined ||
+        day.approvedLeaveRequestId !== undefined
+      )
+        continue;
+      const latest = await latestCorrection(ctx, day);
+      if (
+        !latest ||
+        latest.status !== "RETURNED" ||
+        latest.employeeId !== employee._id ||
+        latest.businessDate !== date
+      )
+        continue;
+      if (
+        evaluateDay({
+          ...recordedDay(day),
+          now: clock.now,
+          pendingCorrection: false,
+        }).status === "UPCOMING" ||
+        (await lockFor(date)) !== null
+      )
+        continue;
+      items.push({ kind: "correction", id: latest._id, date });
+      if (++correctionCount >= TASKS_PER_KIND) break;
+    }
+
+    const announcements = await Promise.all(
+      receipts
+        .slice(0, TASK_SCAN_LIMIT)
+        .map(async (receipt): Promise<Task | undefined> => {
+          const row = await ctx.tenantDb.get<Doc<"hrAnnouncements">>(
+            "hrAnnouncements",
+            receipt.announcementId,
+          );
+          if (
+            row?.status !== "PUBLISHED" ||
+            !row.acknowledgmentRequired ||
+            row.publishedVersion !== receipt.contentVersion
+          )
+            return undefined;
+          return {
+            kind: "acknowledgment",
+            id: row._id,
+            date: toLocal(receipt.publishedAt, clock.offset).date,
+            title: row.title,
+          };
+        }),
+    );
+    const acknowledgedTasks = announcements.filter(
+      (task) => task !== undefined,
+    );
+    items.push(...acknowledgedTasks.slice(0, TASKS_PER_KIND));
+    items.sort((a, b) => compareDates(b.date, a.date));
+    for (const task of items.slice(MAX_TASKS)) hidden[task.kind] = true;
+    const scanLimited = {
+      correction:
+        correctionCount < TASKS_PER_KIND &&
+        corrections.length > TASK_SCAN_LIMIT,
+      acknowledgment:
+        acknowledgedTasks.length < TASKS_PER_KIND &&
+        receipts.length > TASK_SCAN_LIMIT,
+    };
+    return {
+      items: items.slice(0, MAX_TASKS),
+      hidden,
+      count: items.length,
+      ...(scanLimited.correction || scanLimited.acknowledgment
+        ? { scanLimited }
+        : {}),
+    };
+  },
+});
 
 type SelfState =
   | {

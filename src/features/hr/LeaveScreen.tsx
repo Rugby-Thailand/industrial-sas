@@ -4,12 +4,21 @@ import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import {
   useDraftGuard,
   usePendingGuard,
 } from "@/components/providers/draftGuard";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useDeepLinkFocus, useQueryParams } from "@/lib/deepLink";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +32,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
-import { HR_CODES } from "@/lib/navigation";
+import { HR_CODES, ROUTES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import type { LeaveType } from "../../../convex/model/hr/policy";
 import { formatBusinessDate, formatDateTime } from "./format";
@@ -37,11 +46,20 @@ import {
   useHrBack,
   WriteFeedback,
 } from "./HrShared";
-import { useHrWrite } from "./useHrWrite";
+import {
+  ASSISTANT_ENABLED,
+  lineChatHref,
+  type LeavePrefill,
+} from "./assistantRoutes";
+import { useAssistantIdentity } from "./AssistantIdentityGuard";
+import { takeLeaveGrant } from "./leavePrefill";
+import { useLeaveDraft, type LeaveDraft } from "./useLeaveDraft";
+import { useHrWrite, type HrWriteState } from "./useHrWrite";
 import { HrStackFirst, useHrCursorStack } from "./HrPagedList";
 
 type SelfLeave = Extract<RefValue<typeof hrRefs.leaveSelf>, { ok: true }>;
 export type LeaveRequest = SelfLeave["requests"][number];
+type LeaveReceipt = { readonly documentId?: string; readonly status?: string };
 
 export function HrLeaveScreen() {
   const t = useTranslations("Hr.leave");
@@ -170,22 +188,44 @@ type ChargePreview = Extract<
   RefValue<typeof hrRefs.previewLeave>,
   { ok: true }
 >;
-export function LeaveForm({
-  employeeId,
-  types,
-  retained,
-}: {
+type LeaveFormProps = {
   readonly employeeId: string;
   readonly types: SelfLeave["types"];
   readonly retained?: LeaveRequest;
-}) {
+};
+
+export function LeaveForm(props: LeaveFormProps) {
+  return ASSISTANT_ENABLED && !props.retained ? (
+    <AssistantLeaveForm {...props} />
+  ) : (
+    <LeaveFormContent {...props} />
+  );
+}
+
+function AssistantLeaveForm(props: LeaveFormProps) {
+  const actor = useAssistantIdentity();
+  return (
+    <LeaveFormContent
+      key={actor?.identity}
+      {...props}
+      draftIdentity={actor?.identity}
+    />
+  );
+}
+
+function LeaveFormContent({
+  employeeId,
+  types,
+  retained,
+  draftIdentity,
+}: LeaveFormProps & { readonly draftIdentity?: string | undefined }) {
   const t = useTranslations("Hr.leave");
   const writeCopy = useTranslations("Hr.write");
   const id = useId();
   const client = useConvex();
   const submit = useMutation(hrRefs.submitLeave);
   const resubmit = useMutation(hrRefs.resubmitLeave);
-  const write = useHrWrite(
+  const write = useHrWrite<LeaveReceipt>(
     retained
       ? `leave-resubmit:${employeeId}:${retained._id}:${retained.version}`
       : `leave-submit:${employeeId}`,
@@ -201,14 +241,58 @@ export function LeaveForm({
     },
     [],
   );
-  const [draft, setDraft] = useState({
+  const initialDraft: LeaveDraft = {
     type: retained?.type ?? ("ANNUAL" as LeaveType),
     from: retained?.from ?? "",
     to: retained?.to ?? "",
     reason: retained?.reason ?? "",
     evidence: retained?.evidence ?? "",
     eventDate: retained?.eventDate ?? "",
-  });
+  };
+  const recovery = write.locked
+    ? "wait"
+    : write.state.kind === "RECONCILED" && write.state.status === "COMMITTED"
+      ? "committed"
+      : "resume";
+  const { draft, save, restored } = useLeaveDraft(
+    initialDraft,
+    draftIdentity,
+    recovery,
+  );
+  const assistant = useTranslations("Hr.assistant");
+  const locale = useLocale();
+  const query = useQueryParams();
+  const newRequest = !!draftIdentity && query.get("new") === "1";
+  const grantId = newRequest ? query.get("g") : null;
+  const usedGrant = useRef<string | null>(null);
+  const [prefill, setPrefill] = useState<LeavePrefill | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
+  const [lineFlow, setLineFlow] = useState<{
+    grantId: string;
+    expiresAt: number;
+    receiptId?: string;
+  }>();
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const lineAccount = useQuery(
+    hrRefs.lineContext,
+    lineFlow &&
+      lineFlow.grantId === grantId &&
+      !wide &&
+      write.state.kind === "SAVED" &&
+      lineFlow.receiptId !== undefined &&
+      lineFlow.receiptId === write.state.value.documentId
+      ? {}
+      : "skip",
+  );
+  const chatHref =
+    lineAccount?.ok && lineAccount.value.status === "linked"
+      ? lineChatHref(lineAccount.value.basicId)
+      : undefined;
+  useDeepLinkFocus(
+    newRequest ? "hr-new-leave" : null,
+    restored,
+    grantId ?? "new",
+  );
   const [invalid, setInvalid] = useState(false);
   const clearPreview = () => {
     generation.current += 1;
@@ -220,31 +304,67 @@ export function LeaveForm({
   const change = (key: keyof typeof draft, value: string) => {
     clearPreview();
     if (write.state.kind !== "IDLE") write.reset();
-    setDraft((previous) => ({ ...previous, [key]: value }));
+    setPrefilled(false);
+    save({ ...draft, [key]: value });
   };
   const reset = () => {
     clearPreview();
-    setDraft({
-      type: retained?.type ?? "ANNUAL",
-      from: retained?.from ?? "",
-      to: retained?.to ?? "",
-      reason: retained?.reason ?? "",
-      evidence: retained?.evidence ?? "",
-      eventDate: retained?.eventDate ?? "",
-    });
+    save(initialDraft);
+    setPrefill(null);
+    setPrefilled(false);
     setInvalid(false);
   };
+  const dirty =
+    (!retained && draft.type !== initialDraft.type) ||
+    draft.from !== "" ||
+    draft.to !== "" ||
+    draft.reason !== "" ||
+    draft.evidence !== "" ||
+    draft.eventDate !== "";
   useDraftGuard(
-    !write.locked &&
-      (draft.from !== "" ||
-        draft.to !== "" ||
-        draft.reason !== "" ||
-        draft.evidence !== "" ||
-        draft.eventDate !== ""),
+    !write.locked && dirty,
     reset,
     write.pending || previewing,
     retained ? undefined : `hr-leave-history:${employeeId}`,
   );
+  function applyPrefill(values: LeavePrefill) {
+    clearPreview();
+    if (write.state.kind !== "IDLE") write.reset();
+    save({ ...initialDraft, ...values });
+    setPrefill(null);
+    setPrefilled(true);
+  }
+  const receivePrefill = useEffectEvent(
+    (id: string, identity: string, language: string) => {
+      if (usedGrant.current === id) return;
+      usedGrant.current = id;
+      const bundle = takeLeaveGrant(id, identity, language);
+      if (!bundle || write.locked || previewing) return;
+      if (bundle.lineHandoffId)
+        setLineFlow({ grantId: id, expiresAt: Date.now() + 30 * 60 * 1000 });
+      const { values } = bundle;
+      if (!values.type && !values.from && !values.to) return;
+      const supportedType =
+        values.type && types.includes(values.type) ? values.type : undefined;
+      const safeValues = {
+        ...values,
+        type: supportedType ?? initialDraft.type,
+      };
+      if (dirty) setPrefill(safeValues);
+      else applyPrefill(safeValues);
+    },
+  );
+  useEffect(() => {
+    if (!grantId || !draftIdentity || !restored) return;
+    let disposed = false;
+    // The grant lives outside React. Consume it after the destination commits.
+    queueMicrotask(() => {
+      if (!disposed) receivePrefill(grantId, draftIdentity, locale);
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [grantId, draftIdentity, locale, restored]);
   const payload = () => ({
     type: draft.type,
     from: draft.from,
@@ -289,11 +409,16 @@ export function LeaveForm({
       if (generation.current === attempt) setPreviewing(false);
     }
   };
-  const complete = (result: {
-    readonly kind: string;
-    readonly code?: string;
-  }) => {
-    if (result.kind === "SAVED") reset();
+  const complete = (result: HrWriteState<LeaveReceipt>) => {
+    if (result.kind === "SAVED") {
+      const timestamp = Date.now();
+      const receiptId = result.value.documentId;
+      setLineFlow((flow) => {
+        if (!flow || flow.expiresAt <= timestamp) return undefined;
+        return flow.receiptId || !receiptId ? flow : { ...flow, receiptId };
+      });
+      reset();
+    }
     if (result.kind === "REFUSED") {
       clearPreview();
       if (result.code === "LEAVE_PREVIEW_STALE")
@@ -316,12 +441,41 @@ export function LeaveForm({
     complete(result);
   };
   return (
-    <Panel className="space-y-4">
+    <Panel id={retained ? undefined : "hr-new-leave"} className="space-y-4">
       <SectionTitle>{t(retained ? "resubmit" : "request")}</SectionTitle>
       {retained ? (
         <p className="text-sm text-muted">{t("resubmitHint")}</p>
       ) : null}
       <p className="max-w-prose text-sm text-muted">{t("wholeDaysHint")}</p>
+      {prefill ? (
+        <div
+          role="status"
+          className="space-y-2 rounded-lg border border-border p-3 text-sm"
+        >
+          <p>{assistant("draftExists")}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPrefill(null)}
+            >
+              {assistant("keepDraft")}
+            </Button>
+            <Button
+              type="button"
+              disabled={write.locked || previewing}
+              onClick={() => applyPrefill(prefill)}
+            >
+              {assistant("replaceDraft")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {prefilled ? (
+        <p role="status" className="text-sm text-muted">
+          {assistant("prefilled")}
+        </p>
+      ) : null}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -474,10 +628,39 @@ export function LeaveForm({
             ? t("submitting")
             : t(retained ? "resubmit" : "submit")}
         </Button>
-        <WriteFeedback
-          state={write.state}
-          onRetry={() => void write.retry().then(complete)}
-        />
+        {newRequest &&
+        write.state.kind === "SAVED" &&
+        write.state.value.documentId ? (
+          <div
+            role="status"
+            className="bg-surface-alt space-y-2 rounded-lg border border-border p-4"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-semibold text-text">
+                {assistant("submitted")}
+              </p>
+              <StatusBadge tone="warning" label={t("status.PENDING")} />
+            </div>
+            <Link
+              className="inline-flex min-h-touch items-center font-semibold text-link underline"
+              href={`${ROUTES.hrLeave}/${encodeURIComponent(write.state.value.documentId)}`}
+            >
+              {assistant("viewReceipt")}
+            </Link>
+            {chatHref ? (
+              <Button asChild variant="outline">
+                <a href={chatHref} rel="noreferrer">
+                  {assistant("backToLine")}
+                </a>
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <WriteFeedback
+            state={write.state}
+            onRetry={() => void write.retry().then(complete)}
+          />
+        )}
       </form>
     </Panel>
   );
@@ -635,20 +818,38 @@ function LeaveHistory({
   readonly close: () => void;
 }) {
   const t = useTranslations("Hr.leave");
-  const [cursors, , nav] = useHrCursorStack("leave-history");
-  const outcome = useQuery(hrRefs.leaveHistory, {
-    paginationOpts: { numItems: 50, cursor: cursors.at(-1) ?? null },
-  });
   return (
     <div className="space-y-4">
       <Button variant="outline" onClick={close}>
         {t("returnCurrent")}
       </Button>
+      <LeaveHistoryList today={today} scope="leave-history" />
+    </div>
+  );
+}
+
+export function LeaveHistoryList({
+  today,
+  scope,
+}: {
+  readonly today: string;
+  readonly scope: string;
+}) {
+  const t = useTranslations("Hr.leave");
+  const [cursors, , nav] = useHrCursorStack(scope);
+  const outcome = useQuery(hrRefs.leaveHistory, {
+    paginationOpts: { numItems: 50, cursor: cursors.at(-1) ?? null },
+  });
+  return (
+    <div className="space-y-4">
       <HrQueryState outcome={outcome}>
         {() =>
           outcome?.ok ? (
             outcome.value.ok ? (
               <>
+                {outcome.value.page.length === 0 ? (
+                  <EmptyState title={t("empty")} />
+                ) : null}
                 <ul className="space-y-3">
                   {outcome.value.page.map((request) => (
                     <li key={request._id}>

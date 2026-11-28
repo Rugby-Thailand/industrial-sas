@@ -31,6 +31,8 @@ import {
 import { HrInitials, HrStateChip, HrTimeCell } from "./HrUi";
 import { HrShortcuts } from "./HrShortcuts";
 import { HrHomeUpdates } from "./HrHomeUpdates";
+import { HrAssistantEntry } from "./HrAssistant";
+import { ASSISTANT_ENABLED } from "./assistantRoutes";
 import { HrUpcomingHoliday } from "./HolidaysScreen";
 import {
   clearHrClockRecoveryExcept,
@@ -321,7 +323,12 @@ function TodayView({ today }: { readonly today: TodayValue }) {
           </div>
         </Panel>
 
-        <div className="space-y-6">
+        <div className="space-y-5">
+          {ASSISTANT_ENABLED &&
+          today.employee.status === "ACTIVE" &&
+          today.state !== "OUTSIDE_EMPLOYMENT" ? (
+            <HrAssistantEntry />
+          ) : null}
           <HrUpcomingHoliday today={today.today} />
           <Panel aria-labelledby="hr-requests-heading" className="h-fit">
             <SectionTitle

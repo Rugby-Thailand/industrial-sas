@@ -37,6 +37,8 @@ export interface HrAccessValue {
   readonly sitesComplete?: boolean;
   /** Organization, actor and linked employee isolate cached write intents. */
   readonly identityKey?: string;
+  readonly clerkUserId?: string;
+  readonly clerkOrganizationId?: string;
 }
 
 const UNAVAILABLE: HrAccessValue = Object.freeze({
@@ -96,6 +98,8 @@ export function HrAccessProvider({
       ...(access.employee === undefined ? {} : { employee: access.employee }),
       sites: access.sites,
       sitesComplete: access.sitesComplete,
+      clerkUserId: access.clerkUserId,
+      clerkOrganizationId: access.clerkOrganizationId,
       identityKey: `${access.organizationId}:${access.actorUserId}:${access.employee?.id ?? "not-linked"}`,
     };
   }, [

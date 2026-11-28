@@ -11,7 +11,8 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   const env = loadHrEnvironment();
   expect(env.NEXT_PUBLIC_CONVEX_URL).toBe("http://127.0.0.1:3320");
   expect(env.ALLOW_LOCAL_TEST_SEED).toBe("true");
-  await page.goto("/en/hr/leave");
+  const assistant = env.NEXT_PUBLIC_HR_ASSISTANT_ENABLED === "true";
+  await page.goto(assistant ? "/en/hr/leave?new=1" : "/en/hr/leave");
   const api = await convexAs(page);
   const query = async (name: string, args = {}) => {
     const out = await api.query(name, args);
@@ -177,6 +178,16 @@ test("active illustrative leave submits in UI and claimed dates lock the real ro
   const request = self.requests.find(
     (r: { reason: string }) => r.reason === reason,
   );
+  if (assistant) {
+    await expect(
+      page.getByText("Request submitted", { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("link", { name: "View request details", exact: true })
+      .click();
+    await expect(page).toHaveURL(`/en/hr/leave/${request._id}`);
+    await expect(page.getByText(reason, { exact: true })).toBeVisible();
+  }
   const reserved = self.accounts.find(
     (a: { type: string }) => a.type === "ANNUAL",
   );

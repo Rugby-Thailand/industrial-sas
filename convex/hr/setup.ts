@@ -7,6 +7,7 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { linkedEmployeeOf, revokeEmployeeLineAccess } from "../hrLine/bindings";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import type { OrganizationMember } from "../lib/memberDirectory";
 import { HR_PERMISSION } from "../lib/permissions";
@@ -76,6 +77,37 @@ const scheduleValidator = v.object({
 
 type HrAccessCache = Map<string, Promise<boolean | undefined>>;
 
+async function membershipHoldsHr(
+  ctx: TenantFunctionContext,
+  membershipId: Id<"memberships">,
+  code: string,
+): Promise<boolean> {
+  const grants = await ctx.tenantDb
+    .byIndex<Doc<"membershipRoles">>(
+      "membershipRoles",
+      "by_orgId_membershipId_roleId",
+      [{ field: "membershipId", value: membershipId }],
+    )
+    .take(MEMBERSHIP_ROLE_LIMIT);
+  for (const grant of grants) {
+    if (grant.membershipId !== membershipId) continue;
+    const role = await ctx.tenantDb.get<Doc<"roles">>("roles", grant.roleId);
+    if (role === null || role.status !== "ACTIVE") continue;
+    const row = await ctx.tenantDb
+      .byIndex<Doc<"rolePermissions">>(
+        "rolePermissions",
+        "by_orgId_roleId_permissionCode",
+        [
+          { field: "roleId", value: role._id },
+          { field: "permissionCode", value: code },
+        ],
+      )
+      .unique();
+    if (row?.permissionCode === code) return true;
+  }
+  return false;
+}
+
 /**
  * Whether an active member's own active roles grant one HR permission, the
  * same rule `grantedPermissionsAmong` applies to the actor. Display only:
@@ -98,33 +130,7 @@ async function memberHoldsHr(
     entry = (async () => {
       const member = await ctx.members.get(userId);
       if (member === null || !member.active) return undefined;
-      const grants = await ctx.tenantDb
-        .byIndex<Doc<"membershipRoles">>(
-          "membershipRoles",
-          "by_orgId_membershipId_roleId",
-          [{ field: "membershipId", value: member.membershipId }],
-        )
-        .take(MEMBERSHIP_ROLE_LIMIT);
-      for (const grant of grants) {
-        if (grant.membershipId !== member.membershipId) continue;
-        const role = await ctx.tenantDb.get<Doc<"roles">>(
-          "roles",
-          grant.roleId,
-        );
-        if (role === null || role.status !== "ACTIVE") continue;
-        const row = await ctx.tenantDb
-          .byIndex<Doc<"rolePermissions">>(
-            "rolePermissions",
-            "by_orgId_roleId_permissionCode",
-            [
-              { field: "roleId", value: role._id },
-              { field: "permissionCode", value: code },
-            ],
-          )
-          .unique();
-        if (row?.permissionCode === code) return true;
-      }
-      return false;
+      return await membershipHoldsHr(ctx, member.membershipId, code);
     })();
     cache.set(key, entry);
   }
@@ -896,6 +902,20 @@ export const saveEmployee = mutationWithOrg({
             updatedAt: now,
             updatedByUserId: actor,
           });
+          // Edits to employment dates can restore eligibility after a gap
+          // during which no LINE request arrived to observe the loss.
+          if (
+            before.userId !== fields.userId ||
+            before.status !== fields.status ||
+            before.employmentStartDate !== fields.employmentStartDate ||
+            before.employmentEndDate !== fields.employmentEndDate
+          ) {
+            await revokeEmployeeLineAccess(
+              ctx.tenantDb,
+              id,
+              "EMPLOYEE_ACCESS_CHANGED",
+            );
+          }
         }
         return {
           documentId: id,
@@ -1255,7 +1275,29 @@ export const setMemberAccess = mutationWithOrg({
           };
         }
         if (!args.granted && existing !== null) {
+          const employee = await linkedEmployeeOf(ctx.tenantDb, args.userId);
+          const hadSelfAccess =
+            employee !== null &&
+            (await membershipHoldsHr(
+              ctx,
+              member.membershipId,
+              HR_PERMISSION.selfAccess,
+            ));
           await ctx.tenantDb.delete("membershipRoles", existing._id);
+          if (
+            hadSelfAccess &&
+            !(await membershipHoldsHr(
+              ctx,
+              member.membershipId,
+              HR_PERMISSION.selfAccess,
+            ))
+          ) {
+            await revokeEmployeeLineAccess(
+              ctx.tenantDb,
+              employee._id,
+              "SELF_ACCESS_REVOKED",
+            );
+          }
           return {
             documentId: existing._id,
             changes: [{ field: args.role, from: "true", to: "false" }],

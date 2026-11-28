@@ -41,6 +41,8 @@ describe("uniqueness and bounded-lookup contracts", () => {
           "users",
           "permissions",
           "customerLineRoutes",
+          "hrLineRoutes",
+          "lineOaClaims",
         ].includes(contract.table),
     );
     const unscoped = tenantContracts.filter(

@@ -12,6 +12,8 @@ export const GLOBAL_TABLES = [
   "users",
   "permissions",
   "customerLineRoutes",
+  "hrLineRoutes",
+  "lineOaClaims",
 ] as const;
 
 export const TENANT_TABLES = [
@@ -25,6 +27,13 @@ export const TENANT_TABLES = [
   "customerLineContacts",
   "customerLineQuestions",
   "customerLineEvents",
+  "hrLineConnections",
+  "hrLineFences",
+  "hrLineLinkAttempts",
+  "hrLineBindings",
+  "hrLineEvents",
+  "hrLineWork",
+  "hrLineHandoffs",
   "memberships",
   "membershipRoles",
   "membershipWarehouses",
@@ -345,6 +354,31 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   { table: "permissions", key: ["code"], condition: ALWAYS },
   { table: "customerLineRoutes", key: ["webhookKey"], condition: ALWAYS },
   { table: "customerLineRoutes", key: ["botUserId"], condition: ALWAYS },
+  { table: "hrLineRoutes", key: ["webhookKey"], condition: ALWAYS },
+  { table: "hrLineRoutes", key: ["botUserId"], condition: ALWAYS },
+  { table: "hrLineRoutes", key: ["ownerOrganizationId"], condition: ALWAYS },
+  { table: "lineOaClaims", key: ["botUserId"], condition: ALWAYS },
+  // One HR OA per organization.
+  { table: "hrLineConnections", key: ["orgId"], condition: ALWAYS },
+  { table: "hrLineFences", key: ["orgId", "employeeId"], condition: ALWAYS },
+  { table: "hrLineLinkAttempts", key: ["orgId", "refHash"], condition: ALWAYS },
+  {
+    table: "hrLineLinkAttempts",
+    key: ["orgId", "nonceHash"],
+    condition: whenPresent("nonceHash"),
+  },
+  {
+    table: "hrLineLinkAttempts",
+    key: ["orgId", "connectionId", "lineUserId", "seq"],
+    condition: ALWAYS,
+  },
+  {
+    table: "hrLineEvents",
+    key: ["orgId", "connectionId", "eventId"],
+    condition: ALWAYS,
+  },
+  { table: "hrLineWork", key: ["orgId", "eventId"], condition: ALWAYS },
+  { table: "hrLineHandoffs", key: ["orgId", "refHash"], condition: ALWAYS },
   {
     table: "customerLineConnections",
     key: ["orgId", "webhookKey"],
@@ -485,6 +519,22 @@ export const BOUNDED_LOOKUP_CONTRACTS: readonly LookupContract[] = [
   {
     table: "customerLineEvents",
     key: ["orgId", "connectionId", "unsentMessageId"],
+  },
+  // Active rows are unique per key; revoked history rows share it.
+  {
+    table: "hrLineBindings",
+    key: ["orgId", "connectionId", "lineUserId", "state"],
+  },
+  {
+    table: "hrLineBindings",
+    key: ["orgId", "connectionId", "employeeId", "state"],
+  },
+  { table: "hrLineBindings", key: ["orgId", "employeeId", "state"] },
+  { table: "hrLineBindings", key: ["orgId", "userId", "state"] },
+  { table: "hrLineLinkAttempts", key: ["orgId", "userId", "createdAt"] },
+  {
+    table: "hrLineWork",
+    key: ["orgId", "connectionId", "lineUserId", "receivedAt"],
   },
   { table: "hrDepartments", key: ["orgId", "managerEmployeeId"] },
   { table: "supportGrants", key: ["orgId", "ticketRef"] },

@@ -4,6 +4,8 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ThemeProvider } from "next-themes";
 
+import { AssistantIdentityGuard } from "@/features/hr/AssistantIdentityGuard";
+import { ASSISTANT_ENABLED } from "@/features/hr/assistantRoutes";
 import type { AppEnvironment } from "@/lib/environment";
 
 import { AiUsageAccessProvider } from "./AiUsageAccessProvider";
@@ -29,6 +31,7 @@ export function EnvironmentAwareWorkspaceProvider({
   return environment.backendConfigured && environment.identityConfigured ? (
     <WorkspaceProvider>
       <HrAccessProvider allowPartialAccess={allowPartialAccess}>
+        {ASSISTANT_ENABLED ? <AssistantIdentityGuard /> : null}
         <AiUsageAccessProvider allowPartialAccess={allowPartialAccess}>
           <CustomerNavigationAccessProvider>
             {children}

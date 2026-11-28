@@ -26,7 +26,7 @@ import {
   type DestinationTarget,
 } from "@/lib/navigation";
 import { MODULE_ENTRY_PERMISSION } from "../../../../convex/model/home/quickMenu";
-import { guardedNavigate } from "@/lib/navigationGuard";
+import { dispatchFromForeground } from "@/lib/foregroundDispatch";
 import type { PageSearchContext } from "@/lib/search/resolveIntent";
 
 import { PageContextSetter } from "./pageContext";
@@ -162,23 +162,23 @@ export function GlobalSearchProvider({
       // together would traverse while the push is pending, and Next's restore
       // of the origin would cancel it. Results render only inside the
       // dialog, so its handle is mounted.
-      completion.current?.complete(() => {
-        if (!isValid()) return;
-        // Normally already closed by its own Back; never left open otherwise.
-        setState((current) =>
-          current.open ? { ...current, open: false } : current,
-        );
-        guardedNavigate(
-          () => {
-            if (!isValid()) return;
-            // Only a destination actually opened is offered as recent.
-            rememberRecent(recentKey, target);
-            setAnnouncement(t("navigating", { trail }));
-            router.push(href);
-          },
-          { isValid },
-        );
-      });
+      dispatchFromForeground(
+        completion.current,
+        isValid,
+        () => {
+          // Only a destination actually opened is offered as recent.
+          rememberRecent(recentKey, target);
+          setAnnouncement(t("navigating", { trail }));
+          router.push(href);
+        },
+        {
+          // Normally already closed by its own Back.
+          onClose: () =>
+            setState((current) =>
+              current.open ? { ...current, open: false } : current,
+            ),
+        },
+      );
       return true;
     },
     [granted, recentKey, router, t],

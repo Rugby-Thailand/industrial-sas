@@ -8,6 +8,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
+import { ASSISTANT_ENABLED, ASSISTANT_ROOT } from "./assistantRoutes";
 import { HR_CODES } from "@/lib/navigation";
 
 import { formatBusinessDate, weekdayName } from "./format";
@@ -17,9 +20,16 @@ import { HrInitials } from "./HrUi";
 export function HrProfileScreen() {
   const t = useTranslations("Hr.profile");
   const back = useHrBack();
+  const assistant = useTranslations("Hr.assistant");
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back} />
+      <PageHeader title={t("title")} summary={t("summary")} {...back}>
+        {ASSISTANT_ENABLED ? (
+          <Button asChild variant="outline">
+            <Link href={ASSISTANT_ROOT.line}>{assistant("actions.line")}</Link>
+          </Button>
+        ) : null}
+      </PageHeader>
       <HrGate code={HR_CODES.self}>
         <ProfileContent />
       </HrGate>

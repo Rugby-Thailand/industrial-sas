@@ -47,14 +47,17 @@ describe("schema table classification", () => {
     expect(missingTables(facts)).toEqual([]);
   });
 
-  it("allows exactly organizations, users, permissions, and the LINE webhook route to omit orgId", () => {
-    // `customerLineRoutes` resolves a signed webhook to its single owning
-    // organization before any tenant row is read; it holds no tenant data.
+  it("allows exactly organizations, users, permissions, the LINE webhook routes and OA claims to omit orgId", () => {
+    // LINE routes resolve a signed webhook to its single owning organization
+    // before any tenant row is read; `lineOaClaims` makes one bot belong to
+    // one (domain, organization). Neither holds tenant data.
     expect([...GLOBAL_TABLES]).toEqual([
       "organizations",
       "users",
       "permissions",
       "customerLineRoutes",
+      "hrLineRoutes",
+      "lineOaClaims",
     ]);
     expect(globalFacts.map((table) => table.name).sort()).toEqual(
       [...GLOBAL_TABLES].sort(),

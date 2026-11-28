@@ -1,0 +1,95 @@
+{
+  "size": {
+    "width": 2500,
+    "height": 843
+  },
+  "selected": false,
+  "name": "Yongkit HR",
+  "chatBarText": "เมนู HR",
+  "areas": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 833,
+        "height": 421
+      },
+      "action": {
+        "type": "postback",
+        "label": "ขอลา",
+        "data": "hr:LEAVE",
+        "displayText": "ขอลา"
+      }
+    },
+    {
+      "bounds": {
+        "x": 833,
+        "y": 0,
+        "width": 834,
+        "height": 421
+      },
+      "action": {
+        "type": "postback",
+        "label": "ลากิจ",
+        "data": "hr:PERSONAL_LEAVE",
+        "displayText": "ลากิจ"
+      }
+    },
+    {
+      "bounds": {
+        "x": 1667,
+        "y": 0,
+        "width": 833,
+        "height": 421
+      },
+      "action": {
+        "type": "postback",
+        "label": "ขอแก้เวลา",
+        "data": "hr:CORRECTION",
+        "displayText": "ขอแก้เวลา"
+      }
+    },
+    {
+      "bounds": {
+        "x": 0,
+        "y": 421,
+        "width": 833,
+        "height": 422
+      },
+      "action": {
+        "type": "postback",
+        "label": "คำขอของฉัน",
+        "data": "hr:REQUESTS",
+        "displayText": "คำขอของฉัน"
+      }
+    },
+    {
+      "bounds": {
+        "x": 833,
+        "y": 421,
+        "width": 834,
+        "height": 422
+      },
+      "action": {
+        "type": "postback",
+        "label": "งานที่ต้องทำ",
+        "data": "hr:TASKS",
+        "displayText": "งานที่ต้องทำ"
+      }
+    },
+    {
+      "bounds": {
+        "x": 1667,
+        "y": 421,
+        "width": 833,
+        "height": 422
+      },
+      "action": {
+        "type": "postback",
+        "label": "ทุกเมนู",
+        "data": "hr:MENU",
+        "displayText": "ทุกเมนู"
+      }
+    }
+  ]
+}

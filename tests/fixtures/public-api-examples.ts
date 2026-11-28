@@ -250,6 +250,13 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("customers/workspace:getCustomerWorkspace", "query", () => ({
     customerId: "missing-customer",
   })),
+  example("hrLine/self:context", "query", () => ({ link: "A".repeat(22) })),
+  example("hrLine/self:resolveHandoff", "mutation", () => ({
+    ref: "A".repeat(22),
+  })),
+  example("hrLine/admin:status", "query", () => ({})),
+  example("hrLine/transport:remove", "action", () => ({})),
+  example("hr/assistant:resolve", "action", () => ({ text: "คำขอของฉัน" })),
   example("hr/access:display", "query", () => ({})),
   example("hr/access:sitesPage", "query", () => ({ search: "a" })),
   example("hr/navigationIntent:interpret", "action", () => ({

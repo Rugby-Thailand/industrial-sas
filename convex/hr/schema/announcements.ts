@@ -63,6 +63,10 @@ export const hrAnnouncementTables = {
       "by_orgId_employeeId_publishedAt",
       byOrg("employeeId", "publishedAt"),
     )
+    .index(
+      "by_orgId_employeeId_acknowledgedAt_publishedAt",
+      byOrg("employeeId", "acknowledgedAt", "publishedAt"),
+    )
     .index("by_orgId_announcementId", byOrg("announcementId"))
     .index(
       "by_orgId_employeeId_pinned_publishedAt",

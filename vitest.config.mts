@@ -59,7 +59,11 @@ export default defineConfig({
         test: {
           name: "unit-node",
           environment: "node",
-          include: ["src/**/*.test.ts", "convex/model/**/*.test.ts"],
+          include: [
+            "src/**/*.test.ts",
+            "convex/model/**/*.test.ts",
+            "convex/lib/hrAssistantProvider.test.ts",
+          ],
           exclude: [a11yTests, ...domUnitTests],
         },
       },

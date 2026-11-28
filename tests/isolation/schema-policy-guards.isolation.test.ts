@@ -174,12 +174,14 @@ describe("a global table masquerading as tenant-scoped is caught", () => {
     ).toEqual([]);
   });
 
-  it("keeps the root allowlist at exactly four tables", () => {
+  it("keeps the root allowlist at exactly the reviewed six tables", () => {
     expect([...GLOBAL_TABLES]).toEqual([
       "organizations",
       "users",
       "permissions",
       "customerLineRoutes",
+      "hrLineRoutes",
+      "lineOaClaims",
     ]);
     expect(classifyTable("organizations")).toBe("global");
     expect(classifyTable("users")).toBe("global");

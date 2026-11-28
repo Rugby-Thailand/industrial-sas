@@ -1608,6 +1608,38 @@
           "name": "direct child %s uses its exact module parent"
         }
       ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/hr/tasks/page.tsx",
+      "policy": "parent",
+      "parent": "/hr/today",
+      "targets": ["src/features/hr/HrAssistant#HrTasksScreen"],
+      "expectation": "Direct entry returns to Today. An app origin preserves its locale, query and hash. Links go to the exact employee action.",
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "the tasks page links to the exact returned request and announcement and has a Today parent"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/hr/line/page.tsx",
+      "policy": "parent",
+      "parent": "/hr/profile",
+      "targets": ["src/features/hr/HrLineScreen#HrLineScreen"],
+      "expectation": "A denied or direct account page returns to Profile. A verified LINE handoff replaces its landing entry with the allowed destination.",
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "LINE link failures render the same neutral page and never dispatch"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "LINE status replaces the authenticated landing with My Requests at the same depth"
+        }
+      ]
     }
   ],
   "states": [
@@ -7632,7 +7664,7 @@
       ]
     },
     {
-      "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:preview",
+      "id": "src/features/hr/LeaveScreen.tsx#LeaveFormContent:preview",
       "policy": "presentation",
       "expectation": "Charge preview and its acknowledgment checkbox remain inline in the same retained leave form; this is supporting validation data rather than a replacement view.",
       "uses": ["branch"],
@@ -7654,7 +7686,7 @@
       ]
     },
     {
-      "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:previewError",
+      "id": "src/features/hr/LeaveScreen.tsx#LeaveFormContent:previewError",
       "policy": "presentation",
       "expectation": "Preview refusal changes inline error feedback in the retained leave form.",
       "uses": ["branch"],
@@ -7680,23 +7712,7 @@
       ]
     },
     {
-      "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:draft",
-      "policy": "presentation",
-      "expectation": "Leave fields reveal conditional evidence/date inputs within the same guarded form.",
-      "uses": ["branch"],
-      "render": [
-        {
-          "shape": "conditional",
-          "truthy": [
-            "src/components/ui/FormField#FormField",
-            "src/components/ui/input#Input"
-          ],
-          "falsy": []
-        }
-      ]
-    },
-    {
-      "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:invalid",
+      "id": "src/features/hr/LeaveScreen.tsx#LeaveFormContent:invalid",
       "policy": "presentation",
       "expectation": "Invalid leave fields display an inline alert in the same form.",
       "uses": ["branch"],
@@ -12464,6 +12480,277 @@
           "name": "reopens a locally disconnected LINE group and Back restores the filtered inbox"
         }
       ]
+    },
+    {
+      "id": "src/features/hr/HrAssistant.tsx#HrAssistantEntry:$overlay:Dialog:surface",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "The shared Dialog owns the foreground entry. Native Back dismisses it. Close consumes it. An accepted dispatch consumes it before changing routes and preserves the complete caller URL.",
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "assistant uses a shared foreground and native Back restores exact Today origin (desktop=%s)"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "closing the assistant consumes its entry before the next native Back"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "assistant dispatch consumes its Sheet and Back restores the full Today URL"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "keeps the assistant open and does not mint a grant when a pending write blocks dispatch"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrAssistant.tsx#HrAssistantEntry:$overlay:Sheet:surface",
+      "policy": "overlay",
+      "integration": "sheet",
+      "expectation": "The shared Sheet owns the foreground entry. Native Back dismisses it. Close consumes it. An accepted dispatch consumes it before changing routes and preserves the complete caller URL.",
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "assistant uses a shared foreground and native Back restores exact Today origin (desktop=%s)"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "closing the assistant consumes its entry before the next native Back"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "assistant dispatch consumes its Sheet and Back restores the full Today URL"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "keeps the assistant open and does not mint a grant when a pending write blocks dispatch"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrAssistant.tsx#HrAssistantEntry:surface",
+      "policy": "presentation",
+      "uses": ["open", "return"],
+      "expectation": "The breakpoint selects the shared foreground implementation. Its type stays stable until the overlay closes. Each overlay has separately declared ownership.",
+      "render": [
+        {
+          "shape": "early-return",
+          "truthy": [
+            "src/components/ui/dialog#Dialog",
+            "src/components/ui/dialog#DialogContent",
+            "src/components/ui/dialog#DialogDescription",
+            "src/components/ui/dialog#DialogTitle",
+            "src/components/ui/dialog#DialogTrigger"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "prop:open",
+          "truthy": ["src/components/ui/dialog#Dialog"],
+          "falsy": []
+        },
+        {
+          "shape": "prop:open",
+          "truthy": ["src/components/ui/sheet#Sheet"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "assistant uses a shared foreground and native Back restores exact Today origin (desktop=%s)"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrAssistant.tsx#AssistantBody:result",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Interpretation renders inline choices inside the existing assistant; choosing a result is an explicit guarded route dispatch.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "lucide-react#ArrowRight",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "shows typed results inside the assistant without routing or submitting"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "typed service failure offers a retry without closing the assistant"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrLineScreen.tsx#LineHandoff:unavailable",
+      "policy": "presentation",
+      "uses": ["return"],
+      "expectation": "A failed authenticated handoff shows the neutral landing in the same route and leaves the Profile parent available.",
+      "render": [
+        {
+          "shape": "early-return",
+          "truthy": ["LineUnavailable"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "LINE link failures render the same neutral page and never dispatch"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrLineScreen.tsx#LineAccount:failed",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Confirmation errors render inline in the same protected account panel.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "requires explicit replace consent on the LINE account link"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrLineScreen.tsx#LineAdmin:error",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "An OA setup failure stays inside the connection form and shows fixed copy.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "an organization administrator sees a fixed conflict when an OA is already claimed"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/LeaveScreen.tsx#LeaveFormContent:prefill",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "A one-use prefill on this employee form requires consent before replacing a retained draft, with no additional history entry.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "div[role=status]",
+            "p",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "leave consumes a grant once and protects a restored draft before prefilling"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/LeaveScreen.tsx#LeaveFormContent:prefilled",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "A successful prefill reports editable field changes inline while preserving the form and its submission guard.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "leave consumes a grant once and protects a restored draft before prefilling"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/RequestsScreen.tsx#RequestsTabs:tab",
+      "policy": "presentation",
+      "uses": ["branch", "url-state"],
+      "expectation": "The selected request list follows the URL tab and browser restoration. Leave and correction list criteria remain in their own history entries.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Panel#Panel",
+            "src/features/hr/LeaveScreen#LeaveHistoryList"
+          ],
+          "falsy": ["RequestsContent"]
+        }
+      ],
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "direct My Requests links select the URL tab and keep the correction links separate"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/LeaveScreen.tsx#LeaveFormContent:lineFlow",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["a", "src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "expectation": "The original LINE handoff enables a live account lookup for the same leave receipt. Its chat link appears after a saved write without creating a workflow entry.",
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "saved LINE leave links to its exact request and chat after explicit confirmation"
+        }
+      ]
     }
   ],
   "overlayDelegates": [
@@ -13153,6 +13440,42 @@
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",
           "name": "replaces workspace scope without a Back step and pushes the jobs filter with a fresh cursor"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrAssistant.tsx#dispatch:$navigate:push:$dynamic",
+      "intent": "dispatch",
+      "expectation": "Confirm any underlay guard first, consume the owning assistant foreground, revalidate caller and employee, then push a fixed self-service destination. Same-origin Back returns to the exact Today URL.",
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "assistant dispatch consumes its Sheet and Back restores the full Today URL"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "keeps the assistant open and does not mint a grant when a pending write blocks dispatch"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrLineScreen.tsx#LineHandoff:$navigate:replace:$dynamic",
+      "intent": "dispatch",
+      "expectation": "The authenticated opaque handoff can only replace its own landing with an allowlisted self-service target while the employee and page stay current.",
+      "tests": ["src/features/hr/HrAssistantNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "LINE status replaces the authenticated landing with My Requests at the same depth"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "a LINE handoff settling after an identity switch is ignored"
+        },
+        {
+          "file": "src/features/hr/HrAssistantNavigation.test.tsx",
+          "name": "LINE link failures render the same neutral page and never dispatch"
         }
       ]
     }

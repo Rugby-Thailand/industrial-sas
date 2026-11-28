@@ -41,6 +41,8 @@ allowed. The sessionless ingress exceptions are:
 
 `convex/customerLine/transport.ts#connectPrimary` and `#testConnection` use the raw action context to call internal authorization and persistence across LINE API requests. Both require the active tenant actor and the LINE settings grant. The final mutation rechecks the actor and connection before recording setup. The exact registration owner test covers these actions. The authenticated internal `connectAdditional` action registers a separate account with its own webhook and credentials without changing the primary account shown in v1.
 
+`convex/hrLine/transport.ts#connect` and `#remove` use the raw action context for the same reason: `connect` verifies the bot with LINE before `hrLine/admin:saveConnection` rechecks the `hr.admin.manage` actor and writes the cross-domain `lineOaClaims` row. `remove` deletes global route and claim rows. `convex/hrLine/webhook.ts#hrLineWebhook` is sessionless signed ingress, like the Customer webhook. See `convex/hrLine/README.md`.
+
 The navigation cycle check follows runtime edges through intermediate frontend
 modules, starting at each of the four history-core modules. Only whole-statement `import type` / `export type` and import-type expressions
 are erased edges. Inline `import { type X }` / `export { type X }` retain runtime

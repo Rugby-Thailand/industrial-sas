@@ -4,6 +4,12 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 
+import type { Id } from "../_generated/dataModel";
+import {
+  linkedEmployeeOf,
+  revokeEmployeeLineAccess,
+  tenantWriter,
+} from "../hrLine/bindings";
 import type { DataModel } from "../schema";
 import { seedAuthorizationForOrganization } from "./authorizationSeedConvex";
 import { DEFAULT_ORGANIZATION_SETTINGS } from "./organizationDefaults";
@@ -83,6 +89,16 @@ function createConvexIdentityMirrorPort(
         query.eq("clerkUserId", clerkUserId),
       )
       .unique();
+
+  async function revokeMembershipLineAccess(
+    orgId: Id<"organizations">,
+    userId: Id<"users">,
+  ) {
+    const tdb = tenantWriter(ctx.db, orgId);
+    const employee = await linkedEmployeeOf(tdb, userId);
+    if (employee !== null)
+      await revokeEmployeeLineAccess(tdb, employee._id, "MEMBERSHIP_CHANGED");
+  }
 
   return {
     findOrganization: async (clerkOrganizationId) => {
@@ -253,8 +269,25 @@ function createConvexIdentityMirrorPort(
           clerkMembershipId: value.clerkMembershipId,
           ...mirrored,
         });
+        // A re-add uses a different Clerk ID. Fence any employee artifacts
+        // that predate the new membership, including after a legacy removal.
+        if (mirrored.status === "ACTIVE")
+          await revokeMembershipLineAccess(
+            foundOrganization._id,
+            foundUser._id,
+          );
       } else {
         await ctx.db.patch("memberships", found._id, mirrored);
+        if (
+          found.status !== mirrored.status ||
+          found.userId !== mirrored.userId
+        )
+          await revokeMembershipLineAccess(foundOrganization._id, found.userId);
+        if (found.userId !== mirrored.userId && mirrored.status === "ACTIVE")
+          await revokeMembershipLineAccess(
+            foundOrganization._id,
+            foundUser._id,
+          );
       }
     },
   };

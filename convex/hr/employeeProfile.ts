@@ -11,6 +11,7 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { revokeEmployeeLineAccess } from "../hrLine/bindings";
 import { HR_PERMISSION } from "../lib/permissions";
 import {
   mutationWithOrg,
@@ -472,6 +473,13 @@ export const recordEmploymentEvent = mutationWithOrg({
           updatedAt: now,
           updatedByUserId: actor,
         });
+        if (args.kind !== "CONFIRM_PROBATION") {
+          await revokeEmployeeLineAccess(
+            ctx.tenantDb,
+            employee._id,
+            args.kind === "OFFBOARD" ? "OFFBOARDED" : "REINSTATED",
+          );
+        }
         await ctx.tenantDb.insert("hrEmploymentEvents", {
           employeeId: employee._id,
           warehouseId: employee.warehouseId,

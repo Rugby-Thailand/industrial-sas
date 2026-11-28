@@ -230,6 +230,9 @@ const RAW_PUBLIC_OWNERS: Readonly<Record<string, string>> = {
   "convex/customerLine/transportWebhook.ts#lineWebhook": "httpAction",
   "convex/customerLine/transport.ts#connectPrimary": "action",
   "convex/customerLine/transport.ts#testConnection": "action",
+  "convex/hrLine/webhook.ts#hrLineWebhook": "httpAction",
+  "convex/hrLine/transport.ts#connect": "action",
+  "convex/hrLine/transport.ts#remove": "action",
   "convex/finishedGoods/attachments.ts#finalizeUpload": "mutation",
 };
 

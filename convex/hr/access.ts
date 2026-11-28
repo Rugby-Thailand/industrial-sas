@@ -57,6 +57,8 @@ async function accessFacts(ctx: TenantFunctionContext) {
     ...(offset.ok ? { offsetMinutes: offset.value } : {}),
     organizationId: ctx.tenant.organization._id,
     actorUserId: ctx.tenant.actor._id,
+    clerkUserId: ctx.tenant.actor.clerkUserId,
+    clerkOrganizationId: ctx.tenant.organization.clerkOrganizationId,
     employee:
       employee === null
         ? undefined

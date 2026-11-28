@@ -24,6 +24,7 @@ import { SheetTrigger } from "@/components/ui/sheet";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { Link } from "@/i18n/navigation";
+import { useQueryParams, useUrlBackedState } from "@/lib/deepLink";
 import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { HR_CODES, ROUTES, hrDayPath } from "@/lib/navigation";
@@ -37,6 +38,8 @@ import {
   TimeText,
   useHrBack,
 } from "./HrShared";
+import { ASSISTANT_ENABLED, REQUEST_TAB } from "./assistantRoutes";
+import { LeaveHistoryList } from "./LeaveScreen";
 import { HrActionCard } from "./HrActionCard";
 import { useHrListCriteria } from "./HrListCriteria";
 import { HrToolbar } from "./HrUi";
@@ -45,24 +48,71 @@ import { filterRangeIssue, HrFilterRange } from "./HrFilterRange";
 
 export function HrRequestsScreen() {
   const t = useTranslations("Hr.requests");
+  const assistant = useTranslations("Hr.assistant");
   const back = useHrBack();
   return (
     <>
-      <PageHeader title={t("title")} summary={t("summary")} {...back}>
+      <PageHeader
+        title={t("title")}
+        summary={
+          ASSISTANT_ENABLED ? assistant("requestsSummary") : t("summary")
+        }
+        {...back}
+      >
         <Button asChild variant="outline">
           <Link href={ROUTES.hrTime}>
             <Plus aria-hidden="true" />
             {t("newCorrection")}
           </Link>
         </Button>
-        <Button asChild variant="outline">
-          <Link href={ROUTES.hrLeave}>{t("leaveRequests")}</Link>
-        </Button>
+        {ASSISTANT_ENABLED ? null : (
+          <Button asChild variant="outline">
+            <Link href={ROUTES.hrLeave}>{t("leaveRequests")}</Link>
+          </Button>
+        )}
       </PageHeader>
       <HrGate code={HR_CODES.self}>
-        <RequestsContent />
+        {ASSISTANT_ENABLED ? <RequestsTabs /> : <RequestsContent />}
       </HrGate>
     </>
+  );
+}
+
+function RequestsTabs() {
+  const t = useTranslations("Hr.assistant");
+  const access = useHrAccess();
+  const params = useQueryParams();
+  const activeTab = params.get("tab") === "leave" ? "leave" : "time";
+  const [tab] = useUrlBackedState(activeTab, activeTab);
+  return (
+    <div className="space-y-4">
+      <nav
+        aria-label={t("requestKinds")}
+        className="bg-surface-alt flex w-fit gap-1 rounded-xl border border-border p-1"
+      >
+        {(["leave", "time"] as const).map((target) => (
+          <Link
+            key={target}
+            href={REQUEST_TAB[target]}
+            aria-current={tab === target ? "page" : undefined}
+            className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold text-muted focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-surface aria-[current=page]:text-text aria-[current=page]:shadow-sm"
+          >
+            {t(`tabs.${target}`)}
+          </Link>
+        ))}
+      </nav>
+      {tab === "leave" ? (
+        <Panel>
+          <LeaveHistoryList
+            key={access.identityKey}
+            today={access.today ?? ""}
+            scope="my-requests-leave"
+          />
+        </Panel>
+      ) : (
+        <RequestsContent key={access.identityKey} />
+      )}
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import {
   customerLineGlobalTables,
   customerLineTables,
 } from "./customerLine/schema";
+import { hrLineGlobalTables, hrLineTables } from "./hrLine/schema";
 import {
   customerAliasFields,
   customerFields,
@@ -225,6 +226,8 @@ const schema = defineSchema({
   ...aiUsageTables,
   ...customerLineTables,
   ...customerLineGlobalTables,
+  ...hrLineTables,
+  ...hrLineGlobalTables,
   hrEmployees: defineTable(
     tenantFields({
       ...employeeOrgFields,

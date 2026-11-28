@@ -20,6 +20,7 @@ import {
   type Group,
   type Question,
 } from "./policy";
+import { checkLineOaClaim, writeLineOaClaim } from "../hrLine/claims";
 import { deliverReplyReference } from "./transportReferences";
 import { connectionView, lineEvent } from "./validators";
 
@@ -157,6 +158,14 @@ export const saveConnection = internalMutation({
     // One owner per bot: another organization's OA is never adopted.
     if (route !== null && route.ownerOrganizationId !== orgId)
       return refuse("BOT_CLAIMED");
+    // The same bot may not also serve another domain (HR LINE).
+    const claimant = {
+      botUserId: args.botUserId,
+      domain: "customer" as const,
+      ownerOrganizationId: orgId,
+    };
+    if ((await checkLineOaClaim(ctx.db, claimant)) !== "ok")
+      return refuse("BOT_CLAIMED");
     const fields = {
       name: label(args.name, "LINE Official Account", LIMITS.groupName),
       basicId: label(args.basicId, "", 64),
@@ -205,6 +214,7 @@ export const saveConnection = internalMutation({
         connectionId,
       });
     }
+    await writeLineOaClaim(ctx.db, { ...claimant, connectionId });
     // A replaced OA keeps its groups and jobs but can no longer send.
     for (const other of primary ? await primaries(ctx, orgId) : []) {
       if (other._id === connectionId) continue;

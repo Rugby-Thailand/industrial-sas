@@ -105,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(47);
+    expect(coveredModules).toHaveLength(51);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -126,16 +126,17 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 56 representative functions, not every public export
+    // The inventory covers 60 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(56);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(61);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
   for (const example of PUBLIC_API_EXAMPLES) {
     describe(example.name, () => {
       const rawLineAction =
-        example.name === "customerLine/transport:connectPrimary";
+        example.name === "customerLine/transport:connectPrimary" ||
+        example.name === "hrLine/transport:remove";
       const denied = rawLineAction ? connectionDenied : contextDenied;
       it("denies an anonymous registered call with valid arguments", async () => {
         const world = await createPublicApiWorld(MODULES);
@@ -171,7 +172,7 @@ describe("representative registered coverage of every shipping public module", (
         ).rejects.toThrow(/Validator error|extra field/i);
         expect(transport).not.toHaveBeenCalled();
       });
-      if (rawLineAction) {
+      if (example.name === "customerLine/transport:connectPrimary") {
         it("denies an active workspace actor without the LINE connection grant", async () => {
           const world = await createPublicApiWorld(MODULES);
           await connectionDenied(
@@ -184,6 +185,7 @@ describe("representative registered coverage of every shipping public module", (
         !example.name.startsWith("aiUsage/") &&
         !example.name.startsWith("customers/") &&
         !example.name.startsWith("customerLine/") &&
+        !example.name.startsWith("hrLine/") &&
         !example.name.startsWith("workspace/")
       ) {
         it("denies another tenant's warehouse without leaking its owner", async () => {
@@ -256,6 +258,13 @@ describe("representative registered payloads and safe HR capability gates", () =
           AI_SEARCH: { operationCount: 0 },
         },
       },
+      "hrLine/self:context": {
+        available: false,
+        status: "none",
+        link: { ok: false },
+      },
+      "hrLine/self:resolveHandoff": { ok: false },
+      "hrLine/admin:status": { connection: null },
       "hr/access:display": {
         organizationId: world.orgA,
         permissions: expect.any(Array),
