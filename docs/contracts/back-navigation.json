@@ -7130,7 +7130,7 @@
     {
       "id": "src/features/aiUsage/AiUsageScreen.tsx#UsageReport:saved",
       "policy": "presentation",
-      "expectation": "Save view feedback (saving, saved link, refusal, or a timezone conflict with Retry report) is inline status under the report controls for the view it saved; it opens no foreground. A save writes the view key by replacing the current entry only while the same mounted report, Clerk scope, route and view that dispatched it are current; otherwise it writes, copies and reports nothing.",
+      "expectation": "Save view feedback (saving, saved link, refusal, or a timezone conflict with Retry report) is inline status under the report controls for the view it saved; it opens no foreground. A save writes the view key by replacing the current entry only while the mounted report's save epoch and exact href are unchanged since dispatch; the epoch advances on any committed URL entry, Clerk scope, view or report-denial change and never returns, so A to B to A also invalidates it; otherwise it writes, copies and reports nothing.",
       "uses": ["branch"],
       "tests": ["src/features/aiUsage/AiUsageScreen.test.tsx"],
       "cases": [
@@ -7157,6 +7157,18 @@
         {
           "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
           "name": "offers a rerun when the organization timezone changed before the save"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "ignores a save that finishes after the report was denied while access stayed ready"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "ignores a save after the view changed and came back (A to B to A)"
+        },
+        {
+          "file": "src/features/aiUsage/AiUsageScreen.test.tsx",
+          "name": "ignores a save after a same-path history change it was not told about"
         }
       ],
       "render": [
