@@ -23,7 +23,7 @@ export function PackingEligibleReapply({
   blocks,
   issue,
   ready,
-  unitHref,
+  manageHref,
   summary,
   onReview,
 }: {
@@ -32,7 +32,12 @@ export function PackingEligibleReapply({
   blocks: readonly ReapplyBlock[];
   issue: string;
   ready: boolean;
-  unitHref: (unitId: string) => string;
+  /**
+   * The in-scope batch management page. Locked units cannot be corrected
+   * from a unit link (correction requires an editable unit), so they are
+   * inspected there with their lock reasons.
+   */
+  manageHref: string;
   /** Exportable unsaved work; omitted where the changed-batch review has it. */
   summary?: string;
   onReview: () => void;
@@ -73,16 +78,16 @@ export function PackingEligibleReapply({
           <ul className="list-disc space-y-1 pl-5">
             {locked.map((unit) => (
               <li key={unit.unitId}>
-                {unit.label}: {unit.after} ·{" "}
-                <Link
-                  className="text-link underline"
-                  href={unitHref(unit.unitId)}
-                >
-                  {t("copy.open-this-unit")}
-                </Link>
+                {unit.label}: {unit.after}
               </li>
             ))}
           </ul>
+          <p className="text-muted">
+            {t("copy.locked-units-are-reserved-moving-stored-or-supporting")}{" "}
+            <Link className="text-link underline" href={manageHref}>
+              {t("copy.view-locked-units-in-batch-management")}
+            </Link>
+          </p>
         </div>
       )}
       {blocks.map((block) => (

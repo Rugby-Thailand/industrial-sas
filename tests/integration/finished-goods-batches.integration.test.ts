@@ -1207,6 +1207,97 @@ it("reapplies only eligible edited units with the exact client payload and leave
   );
 });
 
+it("saves an eligible edit at a newer revision after another session replaced only an unedited unit (UX-019)", async () => {
+  const { world, args } = await setup();
+  await call(world, batches.commitBatch, {
+    ...args,
+    totalQuantity: 75,
+    packages: Array.from({ length: 3 }, () => ({ ...row, quantity: 25 })),
+  });
+  const [batch] = await batchRows(world);
+  type Detail = {
+    batch: Parameters<typeof savedSnapshot>[0] & { revision: number };
+    units: { _id: string; quantity: number; editable: boolean }[];
+  };
+  const read = async () =>
+    (
+      (await call(world, batches.getBatch, {
+        warehouseId: args.warehouseId,
+        batchId: batch!._id,
+      })) as { value: Detail }
+    ).value;
+  const start = await read();
+  const ids = provenUnitIds(start.batch.packages, start.units)!;
+  const base = savedSnapshot(start.batch, 1, ids);
+  const [a, b, c] = ids as Id<"finishedGoodsPallets">[];
+  // Another session repacks only C (unchanged values) into D.
+  expect(
+    await call(world, management.repackAvailable, {
+      warehouseId: args.warehouseId,
+      batchId: batch!._id,
+      requestId: "other-c",
+      expectedRevision: 1,
+      unitIds: [c],
+      packages: [{ ...row, quantity: 25 }],
+    }),
+  ).toMatchObject({ ok: true, value: { written: true } });
+  await world.t.run((ctx) => ctx.db.patch(a!, { status: "STORED" }));
+  const live = await read();
+  const liveIds = provenUnitIds(live.batch.packages, live.units)!;
+  expect(liveIds.slice(0, 2)).toEqual([a, b]);
+  expect(liveIds[2]).not.toBe(c);
+  // This draft (still at revision 1) edited only B and carries A and C.
+  const local = packingSnapshot({
+    total: "75",
+    capacity: "",
+    count: "2",
+    storageFormat: "PALLET",
+    lot: "",
+    mode: "MANUAL",
+    simplePacking: false,
+    sameSize: true,
+    groupFill: "100",
+    rows: start.batch.packages.map((p, i) => ({
+      ...rowFromPackage(p, ids[i]),
+      ...(i === 1 ? { length: "1.3" } : {}),
+    })),
+  });
+  const plan = reapplyPlan(
+    base,
+    local,
+    savedSnapshot(live.batch, live.batch.revision, liveIds),
+    (id) => live.units.find((u) => u._id === id)?.editable === true,
+    "PCS",
+  );
+  expect(plan).toMatchObject({ ready: true, eligible: [{ unitId: b }] });
+  const before = await world.t.run((ctx) =>
+    Promise.all(
+      [a!, liveIds[2] as Id<"finishedGoodsPallets">].map((id) =>
+        ctx.db.get(id),
+      ),
+    ),
+  );
+  expect(
+    await call(world, management.repackAvailable, {
+      warehouseId: args.warehouseId,
+      ...repackPayload(plan, batch!._id, live.batch.revision, "mine-b"),
+    }),
+  ).toMatchObject({ ok: true, value: { written: true } });
+  // The stored unit and the other session's replacement are untouched.
+  expect(
+    await world.t.run((ctx) =>
+      Promise.all(
+        [a!, liveIds[2] as Id<"finishedGoodsPallets">].map((id) =>
+          ctx.db.get(id),
+        ),
+      ),
+    ),
+  ).toEqual(before);
+  const after = await read();
+  expect(after.batch.revision).toBe(3);
+  expect(after.units.reduce((sum, u) => sum + u.quantity, 0)).toBe(75);
+});
+
 it("commits unmeasured mixed-size packages with fullness while preserving stock totals", async () => {
   const { world, args } = await setup();
   const simple = {

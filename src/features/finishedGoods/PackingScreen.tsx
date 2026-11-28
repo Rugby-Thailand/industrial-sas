@@ -52,7 +52,6 @@ import {
   productPackingPath,
   productPath,
   palletPath,
-  unitCorrectionPath,
   storagePath,
   useCanManage,
   useDraftKey,
@@ -353,7 +352,12 @@ function readDraft(key: string, fallback: Draft, productId: string): Draft {
           !fallback.batchId ||
           r.batchId !== fallback.batchId ||
           r.batchId !== draft.batchId ||
-          r.expectedRevision !== draft.revision ||
+          // A partial repack may target a newer revision the plan proved
+          // safe; it is never older than the draft's own baseline revision.
+          typeof r.expectedRevision !== "number" ||
+          !Number.isInteger(r.expectedRevision) ||
+          draft.revision === undefined ||
+          r.expectedRevision < draft.revision ||
           typeof r.requestId !== "string" ||
           !/^[0-9a-f-]{36}$/.test(r.requestId) ||
           !Array.isArray(r.unitIds) ||
@@ -990,9 +994,7 @@ function PackingForm({
   function continueReapplied() {
     if (!batch || !draft.reapplied) return;
     const latest = latestDraft();
-    const keep = draft.reapplied.keep;
-    const exact =
-      batch.revision === draft.reapplied.revision && latest.base?.unitIds;
+    const { keep, revision: receiptRevision } = draft.reapplied;
     const rows = latest.rows.map((row) => {
       const kept = keep.find((k) => k.unitId && k.unitId === row.unitId);
       return kept ? { ...kept, id: row.id } : row;
@@ -1001,15 +1003,23 @@ function PackingForm({
     const orphans = keep
       .filter((k) => !latest.rows.some((row) => row.unitId === k.unitId))
       .map(({ unitId: _gone, ...row }) => row);
+    const proven =
+      batch.revision === receiptRevision && Boolean(latest.base?.unitIds);
     const next: Draft = {
       ...latest,
       rows: [...rows, ...orphans],
       customized: true,
       ...(keep.length ? { mode: "MANUAL" as const } : {}),
     };
-    // A later revision than the receipt: no common baseline is proven, so
-    // every kept difference becomes an explicit choice.
-    if (!exact && keep.length) delete next.base;
+    if (keep.length && !proven) {
+      // The receipt's revision is no longer the live one (or its units are
+      // unproven), so no common baseline holds for the kept edits. Record
+      // them against the revision they were made at, with no baseline: the
+      // live batch is then newer, and every difference needs an explicit
+      // review before any ordinary write. This survives refresh and rollback.
+      delete next.base;
+      next.revision = receiptRevision - 1;
+    }
     if (persist(next)) setMerged("loaded");
   }
   /** Exportable copy of the unsaved work, so Load latest never loses it silently. */
@@ -1291,7 +1301,22 @@ function PackingForm({
           title={t("copy.available-units-saved")}
           description={`${product.sku} · ${product.name}`}
         />
-        {batch.revision < draft.reapplied.revision ? (
+        {batch.revision > draft.reapplied.revision ? (
+          // The receipt's labels may already be retired: guide to the current
+          // batch instead, and review it before printing anything.
+          <Notice
+            tone="warning"
+            title={t("copy.this-batch-changed-again-after-your-save")}
+            body={t(
+              "copy.continue-to-review-the-current-batch-before-printing-labels",
+            )}
+            action={
+              <Button onClick={continueReapplied}>
+                {t("copy.continue-with-the-saved-batch")}
+              </Button>
+            }
+          />
+        ) : batch.revision < draft.reapplied.revision ? (
           <Notice
             tone="neutral"
             title={t("copy.waiting-for-the-saved-version-to-load")}
@@ -1310,26 +1335,41 @@ function PackingForm({
             }
           />
         )}
-        {reapplyLabels?.ok && reapplyLabels.value && (
-          <section className={`${panel} space-y-2 text-sm`}>
-            <h2 className="font-semibold">{t("copy.new-labels")}</h2>
-            <ul className="flex flex-wrap gap-3">
-              {reapplyLabels.value.replacements.map(
-                (unit: { id: string; code: string; quantity: number }) => (
-                  <li key={unit.id}>
-                    <Link
-                      className="text-link underline"
-                      href={palletPath(unit.id)}
-                    >
-                      {unit.code}
-                    </Link>{" "}
-                    · {unit.quantity} {product.unit}
-                  </li>
-                ),
+        {batch.revision === draft.reapplied.revision &&
+          reapplyLabels?.ok &&
+          reapplyLabels.value && (
+            <section className={`${panel} space-y-2 text-sm`}>
+              <h2 className="font-semibold">{t("copy.new-labels")}</h2>
+              <ul className="flex flex-wrap gap-3">
+                {reapplyLabels.value.replacements.map(
+                  (unit: { id: string; code: string; quantity: number }) => (
+                    <li key={unit.id}>
+                      {/* The unit page reads the active warehouse only. */}
+                      {crossWarehouseId ? (
+                        unit.code
+                      ) : (
+                        <Link
+                          className="text-link underline"
+                          href={palletPath(unit.id)}
+                        >
+                          {unit.code}
+                        </Link>
+                      )}{" "}
+                      · {unit.quantity} {product.unit}
+                    </li>
+                  ),
+                )}
+              </ul>
+              {crossWarehouseId && (
+                <Link
+                  className="text-link underline"
+                  href={productPath(product._id, crossWarehouseId)}
+                >
+                  {t("copy.print-labels-from-batch-management")}
+                </Link>
               )}
-            </ul>
-          </section>
-        )}
+            </section>
+          )}
       </>
     );
   if (draft.completed)
@@ -1488,7 +1528,7 @@ function PackingForm({
                 : ""
             }
             ready={plan.ready && !op.busy}
-            unitHref={(unitId) => unitCorrectionPath(product._id, unitId)}
+            manageHref={productPath(product._id, crossWarehouseId)}
             {...(comparison || !localSnapshot
               ? {}
               : { summary: unsavedSummary(localSnapshot) })}

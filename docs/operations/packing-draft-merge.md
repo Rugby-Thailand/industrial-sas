@@ -77,15 +77,25 @@ A unit edit is offered only when all of these hold:
 - no units were added or removed in the draft;
 - every batch-wide value (total, format, lot, simple packing, same size)
   equals the saved one;
-- the saved version has not changed that unit since the baseline;
+- the saved version has not changed that unit since the baseline. A unit the
+  saved version no longer has blocks the plan only if this draft edited it.
+  An unedited unit another session replaced is ignored and never remapped;
 - the unit is currently eligible (`getBatch` `units[].editable`);
 - the eligible units' new quantities add up to their current ones, and they
   pass `validatePacking` in the batch's own packing mode.
 
-Edited units that are locked are listed with a link to that exact unit
-(`unitCorrectionPath`, which opens BatchManager for it). Anything else that
-cannot be saved alone is listed with its reason. The unsaved summary is
-exportable throughout.
+The plan may target a live revision newer than the draft's baseline (for
+example after another session repacked an unedited unit). The pending write
+then records that newer `expectedRevision`, and the draft keeps its own
+baseline revision. Stored recovery accepts a pending `expectedRevision` that
+is at or above the draft's revision, so a refresh still retries exactly.
+
+Edited units that are locked are listed, with their reason, and one link to
+the batch-management page in the validated warehouse scope
+(`productPath(product, crossWarehouseId)`). A unit correction link is not
+used: that route requires an editable unit, so a locked unit would open as
+unavailable. Anything else that cannot be saved alone is listed with its
+reason. The unsaved summary is exportable throughout.
 
 The write sends exactly `batchId`, `expectedRevision`, `unitIds` and
 `packages` (`repackPayload`). It never sends `simplePacking` or `sameSize`, so
@@ -103,11 +113,20 @@ a lost response retries with the same `requestId`, and the server replays the
 same immutable receipt. A definite refusal (for example `STALE_REVISION` or
 `BATCH_NOT_EDITABLE`) releases the retry and keeps every draft edit. A
 successful save records the receipt and the next revision (`reapplied`). It
-then waits until the live batch reaches that revision, lists the new labels
-(`replacementLabels`), and on **Continue** rebuilds on the saved batch. The
-locked units' edits are carried over by unit ID. If the batch moved past the
-receipt revision, there is no proven common baseline, so the kept edits
-become explicit choices.
+then waits until the live batch reaches that revision. While that revision
+is current, it lists the new labels (`replacementLabels`). The labels link to
+the unit page only in the active warehouse, because that page reads only the
+active scope. Cross-warehouse, the codes are plain text with a scoped link to
+batch management. **Continue** rebuilds on the saved batch and carries the
+locked units' edits over by unit ID.
+
+If the live batch is already past the receipt revision, its labels may be
+retired, so no labels are shown and the screen guides to a review. On
+**Continue** the kept edits are recorded against the revision they were made
+at (receipt − 1), with no baseline. The live batch is then newer, so the
+changed-batch review must resolve every difference explicitly before any
+ordinary write. This holds across refresh, whether the batch is now editable
+or still locked, and an older client also sees the draft as stale.
 
 ## Remaining limits
 
@@ -122,8 +141,17 @@ become explicit choices.
   physical unit, and a wrong mapping would move it to the other. If the
   invariant were broken, identity would have to come from the revision
   receipt (`palletIds`), which `getBatch` does not return today.
-- No synthetic browser (Playwright) fixture exists for packing. Keyboard,
-  focus and axe evidence come from jsdom in `PackingScreen.test.tsx`.
+- `repackAvailable` (backend, shared with batch measurement) rebuilds each
+  retained unit's package in the receipt with `dimensionsChecked` set from
+  whether all three dimensions exist, not from the earlier confirmation. The
+  physical unit documents are unchanged. After a partial repack, a retained
+  unit can therefore look "Checked" in the saved batch, and the review shows
+  that as a saved change. This screen does not change that reconstruction or
+  hide it. Its own partial save sends only its own packages, with the
+  operator's confirmation. Like any load of such a batch (before this change
+  too), a later full repack started from the saved rows carries that saved
+  value forward unless the operator unchecks it. Fixing the reconstruction is a backend change, to
+  coordinate with the batch-measurement owner.
 
 ## Draft format migration
 
