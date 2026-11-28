@@ -72,13 +72,19 @@ export function StickyActionBar({
       placement === "sticky"
         ? null
         : bar.closest<HTMLElement>("[data-action-scope]");
-    const scroller = coveredScroller(bar);
+    // The covered scroller can change with the viewport: the desktop shell's
+    // short-height rule turns <main> visible and scrolls its inset instead.
+    // Re-resolve on every measure and move only this bar's contribution.
+    let scroller: HTMLElement | undefined;
     const measure = () => {
       const height = bar.getBoundingClientRect().height;
       if (height > 0)
         scope?.style.setProperty("--sticky-action-height", `${height}px`);
       const pinned = /^(fixed|sticky)$/.test(getComputedStyle(bar).position);
-      setInset(scroller, bar, pinned ? height : 0);
+      const current = coveredScroller(bar);
+      if (scroller && scroller !== current) setInset(scroller, bar, 0);
+      scroller = current;
+      setInset(current, bar, pinned ? height : 0);
     };
     measure();
     const observer =
@@ -91,7 +97,7 @@ export function StickyActionBar({
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       scope?.style.removeProperty("--sticky-action-height");
-      setInset(scroller, bar, 0);
+      if (scroller) setInset(scroller, bar, 0);
     };
   }, [placement]);
   return (
