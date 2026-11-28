@@ -577,6 +577,35 @@ describe("customer list", () => {
     expect(screen.getByRole("radio", { name: "Archived" })).toBeChecked();
   });
 
+  it("summarizes a non-default status under search, removes it in one step and Back restores it", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      `/en/master-data/customers?customers=${encodeURIComponent(JSON.stringify({ search: "acme", status: "ARCHIVED" }))}`,
+    );
+    mocks.queries.set(LIST, page([summary]));
+    render(<CustomerCatalogue />);
+    const filters = await screen.findByRole("group", { name: "Filter · 1" });
+    fireEvent.click(
+      within(filters).getByRole("button", { name: "Remove Status: Archived" }),
+    );
+    const search = screen.getByRole("searchbox", {
+      name: "Search name, code, alias or tax ID",
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "Active" })).toBeChecked(),
+    );
+    // The other criterion stays.
+    expect(search).toHaveValue("acme");
+    expect(screen.queryByTestId("active-filters")).toBeNull();
+    expect(search).toHaveFocus();
+    await nativeBack();
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "Archived" })).toBeChecked(),
+    );
+    expect(screen.getByRole("group", { name: "Filter · 1" })).toBeVisible();
+  });
+
   it("typing a search is one history entry: Back leaves the search, not one keystroke", async () => {
     openFrom("/en/master-data/customers", "/en/master-data/customers");
     mocks.queries.set(LIST, page([summary]));
