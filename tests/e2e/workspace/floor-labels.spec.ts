@@ -1,5 +1,35 @@
 import { expect, test } from "@playwright/test";
 
+test("keeps area legend search within a short viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 850, height: 460 });
+  await page.goto("/?fixture=fg1&locale=en");
+  await page.getByRole("button", { name: "Display options" }).click();
+
+  const legend = page.getByTestId("floor-area-legend");
+  await legend.getByText("All area names (14)").click();
+  const search = legend.getByRole("searchbox", { name: "Search area names" });
+  await search.scrollIntoViewIfNeeded();
+  await search.fill("FG1-R01");
+
+  await expect(legend.getByRole("status")).toHaveText("Showing 1 of 14");
+  await expect
+    .poll(() =>
+      search.evaluate((field) => {
+        const popup = field.closest('[role="dialog"]');
+        if (!popup) return false;
+        const bounds = popup.getBoundingClientRect();
+        const input = field.getBoundingClientRect();
+        return (
+          bounds.top >= 0 &&
+          bounds.bottom <= window.innerHeight &&
+          input.top >= bounds.top &&
+          input.bottom <= bounds.bottom
+        );
+      }),
+    )
+    .toBe(true);
+});
+
 for (const locale of ["en", "th"]) {
   test(`keeps FG1 location codes at 14 px without status text across zoom (${locale})`, async ({
     page,

@@ -103,7 +103,7 @@ export function FloorMapCameraControls({
           <Popover.Content
             align="end"
             sideOffset={8}
-            className={`${styles.theme} z-50 flex w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg`}
+            className={`${styles.theme} z-50 flex max-h-[var(--radix-popover-content-available-height)] w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface p-2 shadow-lg`}
           >
             <DisplayOption
               name={t("mapShowLocationLabels")}
