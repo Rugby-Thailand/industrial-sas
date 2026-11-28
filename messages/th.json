@@ -3290,7 +3290,8 @@
       "overlapNone": "ไม่มีคนอื่นในสถานที่ทำงานนี้ลาวันเดียวกัน",
       "overlapUnknown": "นับคนที่ลาวันเดียวกันได้ไม่ครบ",
       "overlap": "ลาวันเดียวกัน {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
-      "overlapAtLeast": "ลาวันเดียวกันอย่างน้อย {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})"
+      "overlapAtLeast": "ลาวันเดียวกันอย่างน้อย {count} คน (อนุมัติแล้ว {approved} · รออนุมัติ {pending})",
+      "contextLoading": "กำลังตรวจสิทธิ์คงเหลือและคนที่ลาวันเดียวกันก่อนตัดสิน…"
     },
     "announcements": {
       "title": "ประกาศ",

@@ -130,3 +130,7 @@ Compatibility:
 - An older frontend never shows reviewer notices: its `list` call no longer returns them. Rolling a frontend back therefore only hides the To review view; reviewers still have the live queues.
 - To stop creating reviewer notices without touching data (for example during an incident), set `HR_REVIEW_NOTICES_DISABLED=true` on the deployment. Existing notices keep resolving and stay live-checked. Remove the variable to resume.
 - Retirement, if ever needed: stop creation as above, wait until no client calls `reviewList` for seven days, then remove the frontend view. Keep the table and the `hrNotifications` variants; schema removal needs its own expand/migrate/contract plan.
+
+## Leave review queue filters (UX-141/142)
+
+`hr/leave:queuePage` gains optional `warehouseId`, `type` and `search` and now orders by leave start. Its paging cursor is bound to those criteria, so a cursor an older tab minted under the previous (criteria-free, submission-ordered) queue answers `reset`, and the client starts again at page 1 rather than paging a different order. A site filter whose grant was revoked answers `SITE_UNAVAILABLE`; without a filter the revoked site's requests simply stop appearing. `hr/leave:reviewContext` is new and read-only. Current clients keep Approve/Return/Confirm/Keep unavailable until a request's context has loaded, and while it is refused; an older tab without it keeps its earlier behavior until reloaded.

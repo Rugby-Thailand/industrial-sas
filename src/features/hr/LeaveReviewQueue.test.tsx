@@ -205,6 +205,37 @@ describe("leave review queue", () => {
     expect(daysUntil("2026-10-12", "2026-10-05")).toBe(-7);
   });
 
+  it("keeps quick decisions unavailable while the review context loads or is refused", () => {
+    let answer: unknown = undefined;
+    state.query.mockImplementation((name: string) =>
+      name === queueName
+        ? envelope(page([request("annual", "ANNUAL", "2026-10-20")]))
+        : name === contextName
+          ? answer
+          : undefined,
+    );
+    window.history.pushState({}, "", "/en/hr/leave/review");
+    const view = renderWithIntl(<App />, {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    expect(screen.getByTestId("leave-review-context-loading")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+    answer = envelope({ ok: false, code: "NOT_FOUND" });
+    view.rerender(<App />);
+    expect(screen.getByTestId("hr-error")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+    answer = envelope({
+      ok: true,
+      today: "2026-10-12",
+      balance: null,
+      overlap: { approved: 0, pending: 0, complete: true },
+    });
+    view.rerender(<App />);
+    expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled();
+  });
+
   it("shows when each leave starts, the balance after the decision and same-site overlap", () => {
     window.history.pushState({}, "", "/en/hr/leave/review");
     renderWithIntl(<App />, { locale: "en", workspace: false });

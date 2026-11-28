@@ -280,4 +280,113 @@ describe("leave review context", () => {
       ),
     ).toEqual({ ok: false, code: "NOT_FOUND" });
   });
+
+  it("never counts a record that once belonged to the reviewer, but counts the reviewer's own", async () => {
+    const { world } = await fixture();
+    const request = await submit(world, "ANNUAL", "2026-10-13");
+    const former = await colleagueRequest(world, request, {
+      code: "FORMER",
+      status: "APPROVED",
+      from: "2026-10-13",
+      dates: ["2026-10-13"],
+    });
+    const own = await colleagueRequest(world, request, {
+      code: "OWN",
+      status: "APPROVED",
+      from: "2026-10-13",
+      dates: ["2026-10-13"],
+      supervisorUserId: null,
+    });
+    await world.t.run(async (ctx) => {
+      // The reviewer was once linked to FORMER; OWN is their current record.
+      await ctx.db.patch("hrEmployees", former.colleague, {
+        reviewExcludedUserIds: [world.userA],
+      });
+      await ctx.db.patch("hrEmployees", own.colleague, {
+        userId: world.userA,
+      });
+    });
+    expect(
+      result(
+        await call(world, leave.reviewContext, { leaveRequestId: request }),
+      ),
+    ).toMatchObject({
+      ok: true,
+      overlap: { approved: 1, pending: 0, complete: true },
+    });
+  });
+});
+
+describe("leave review queue transitions", () => {
+  it("answers reset for a cursor minted under other criteria, as an older tab's would", async () => {
+    const { world } = await fixture();
+    for (let day = 13; day <= 16; day += 1)
+      await submit(world, "ANNUAL", `2026-10-${day}`);
+    // A continuation from the unfiltered queue (before filters existed the
+    // queue had no criteria at all)...
+    let first: any;
+    let scanCursor: string | undefined;
+    do {
+      first = result(
+        await call(world, leave.queuePage, {
+          pageSize: 20,
+          ...(scanCursor ? { scanCursor } : {}),
+        }),
+      );
+      scanCursor = first.scanCursor;
+    } while (first.status === "scanning");
+    expect(first.page).toHaveLength(4);
+    // ...never pages a different filter: it is reset to the first page.
+    for (const cursor of [
+      first.continueCursor,
+      JSON.stringify({ v: 2, scope: "old-criteria", lane: "" }),
+      "{}",
+    ].filter((value) => value !== "")) {
+      expect(
+        result(
+          await call(world, leave.queuePage, {
+            pageSize: 20,
+            type: "SICK",
+            cursor,
+          }),
+        ),
+      ).toMatchObject({ status: "reset", page: [] });
+    }
+  });
+
+  it("refuses a site filter once its grant is revoked, and stops listing that site's requests", async () => {
+    const { world, membershipA } = await fixture();
+    const request = await submit(world, "ANNUAL", "2026-10-13");
+    const grant = await world.t.run(async (ctx) => {
+      await ctx.db.patch("memberships", membershipA, {
+        scopeMode: "WAREHOUSE_SCOPED",
+      });
+      return await ctx.db.insert("membershipWarehouses", {
+        orgId: world.orgA,
+        membershipId: membershipA,
+        warehouseId: world.warehouses.alphaA,
+      });
+    });
+    expect(
+      (await readAll(world, { warehouseId: world.warehouses.alphaA })).map(
+        (row: any) => row._id,
+      ),
+    ).toEqual([request]);
+    // Revoke every grant of that site (the seed may hold one too).
+    await world.t.run(async (ctx) => {
+      const grants = await ctx.db
+        .query("membershipWarehouses")
+        .withIndex("by_orgId_membershipId_warehouseId", (q) =>
+          q.eq("orgId", world.orgA).eq("membershipId", membershipA),
+        )
+        .collect();
+      for (const row of grants)
+        if (row._id === grant || row.warehouseId === world.warehouses.alphaA)
+          await ctx.db.delete(row._id);
+    });
+    expect(
+      await readAll(world, { warehouseId: world.warehouses.alphaA }),
+    ).toEqual({ ok: false, code: "SITE_UNAVAILABLE" });
+    expect(await readAll(world)).toEqual([]);
+  });
 });

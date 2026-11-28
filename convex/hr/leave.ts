@@ -376,10 +376,12 @@ export const reviewContext = queryWithOrg({
       "hrEmployees",
       request.employeeId,
     );
-    if (
-      !employee ||
-      (await reviewAccess(ctx, scope, employee, grants)) !== null
-    )
+    const access = employee
+      ? await reviewAccess(ctx, scope, employee, grants)
+      : "NOT_FOUND";
+    if (access === "LIMIT_EXCEEDED")
+      return { ok: false as const, code: "LIMIT_EXCEEDED" };
+    if (!employee || access !== null)
       return { ok: false as const, code: "NOT_FOUND" };
     const clock = orgClock(ctx);
     if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
@@ -391,6 +393,11 @@ export const reviewContext = queryWithOrg({
       : null;
     const requests = new Map<string, Promise<Request | null>>();
     const people = new Map<string, Promise<boolean>>();
+    let complete = request.dates.length <= MAX_OVERLAP_DATES;
+    // Someone else's leave counts only when the reviewer may review them;
+    // the reviewer's own current record counts as their own leave. A record
+    // refused because it once belonged to the reviewer is someone else's and
+    // stays hidden; an identity scan beyond its bound makes the count partial.
     const counted = (row: Request) => {
       let entry = people.get(row.employeeId);
       if (entry === undefined) {
@@ -400,8 +407,10 @@ export const reviewContext = queryWithOrg({
             row.employeeId,
           );
           if (other === null) return false;
+          if (other.userId === scope.actorUserId) return true;
           const blocker = await reviewAccess(ctx, scope, other, grants);
-          return blocker === null || blocker === "SELF_REVIEW";
+          if (blocker === "LIMIT_EXCEEDED") complete = false;
+          return blocker === null;
         })();
         people.set(row.employeeId, entry);
       }
@@ -409,7 +418,6 @@ export const reviewContext = queryWithOrg({
     };
     const approved = new Set<string>();
     const pending = new Set<string>();
-    let complete = request.dates.length <= MAX_OVERLAP_DATES;
     for (const date of request.dates.slice(0, MAX_OVERLAP_DATES)) {
       const claims = await ctx.tenantDb
         .byIndex<Doc<"hrLeaveDayClaims">>(

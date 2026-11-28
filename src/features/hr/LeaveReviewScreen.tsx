@@ -19,6 +19,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { hrRefs } from "@/lib/convex/hrApi";
+import type { RefValue } from "@/lib/convex/clientRef";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 import {
   compareDates,
@@ -191,20 +192,41 @@ function StartsIn({ from }: { readonly from: string }) {
  * The balance left once this request is decided and who else at the same
  * site is off on its dates, read live for this one request.
  */
-function ReviewContext({
-  item,
-}: {
-  readonly item: Pick<QueueItem, "_id" | "status" | "days">;
-}) {
-  const t = useTranslations("Hr.leave");
-  const outcome = useHrQuery(hrRefs.leaveReviewContext, {
-    leaveRequestId: item._id,
-  });
-  const context =
+type ReviewContextValue = Extract<
+  RefValue<typeof hrRefs.leaveReviewContext>,
+  { ok: true }
+>;
+
+/**
+ * The live review context of one reviewable request: its loaded value,
+ * or the refusal code, or neither while it loads.
+ */
+function useReviewContext(id: string, reviewable: boolean) {
+  const outcome = useHrQuery(
+    hrRefs.leaveReviewContext,
+    reviewable ? { leaveRequestId: id } : "skip",
+  );
+  const context: ReviewContextValue | null =
     outcome?.ok && outcome.value.ok && outcome.value.overlap !== undefined
       ? outcome.value
       : null;
-  if (context === null) return null;
+  const refused =
+    outcome === undefined || context !== null
+      ? null
+      : outcome.ok && !outcome.value.ok
+        ? outcome.value.code
+        : "UNKNOWN";
+  return { context, refused };
+}
+
+function ReviewContext({
+  item,
+  context,
+}: {
+  readonly item: Pick<QueueItem, "_id" | "status" | "days">;
+  readonly context: ReviewContextValue;
+}) {
+  const t = useTranslations("Hr.leave");
   const balance = context.balance;
   const otherPending =
     balance === null ? 0 : Math.max(0, balance.reserved - item.days);
@@ -261,6 +283,13 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
   const [reason, setReason] = useState("");
   const decide = useMutation(hrRefs.decideLeave);
   const write = useHrWrite(`leave-review:${item._id}`);
+  const reviewable =
+    item.status === "PENDING" || item.status === "CANCELLATION_REQUESTED";
+  // A decision waits for its balance and overlap: no quick approval while
+  // that context is loading or was refused.
+  const { context, refused } = useReviewContext(item._id, reviewable);
+  const held = reviewable && context === null;
+  const locked = write.locked || held;
   useDraftGuard(
     reason !== "" && write.state.kind !== "SAVED",
     () => setReason(""),
@@ -287,9 +316,19 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
           <StartsIn from={item.from} />
         ) : null}
       </p>
-      {item.status === "PENDING" || item.status === "CANCELLATION_REQUESTED" ? (
-        <ReviewContext item={item} />
-      ) : null}
+      {!reviewable ? null : context !== null ? (
+        <ReviewContext item={item} context={context} />
+      ) : refused !== null ? (
+        <HrInlineError code={refused} />
+      ) : (
+        <p
+          className="text-sm text-muted"
+          role="status"
+          data-testid="leave-review-context-loading"
+        >
+          {t("contextLoading")}
+        </p>
+      )}
       <LeaveRequestCard
         request={item}
         actions={
@@ -314,14 +353,14 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
                 {item.status === "CANCELLATION_REQUESTED" ? (
                   <>
                     <Button
-                      disabled={write.locked}
+                      disabled={locked}
                       onClick={() => decision("CONFIRM_CANCEL")}
                     >
                       {t("confirmCancel")}
                     </Button>
                     <Button
                       variant="outline"
-                      disabled={write.locked || reason.trim().length < 3}
+                      disabled={locked || reason.trim().length < 3}
                       onClick={() => decision("KEEP")}
                     >
                       {t("keep")}
@@ -330,7 +369,7 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
                 ) : item.status === "PENDING" ? (
                   <>
                     <Button
-                      disabled={write.locked}
+                      disabled={locked}
                       onClick={() => decision("APPROVE")}
                     >
                       {t("approve")}
@@ -338,7 +377,7 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
                     <Button
                       variant="outline"
                       disabled={
-                        write.locked ||
+                        locked ||
                         reason.trim().length < 3 ||
                         !["ANNUAL", "PERSONAL", "TRAINING"].includes(item.type)
                       }

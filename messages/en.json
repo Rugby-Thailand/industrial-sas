@@ -3290,7 +3290,8 @@
       "overlapNone": "Nobody else at this workplace is off on these dates",
       "overlapUnknown": "Others off on these dates could not be fully counted",
       "overlap": "{count, plural, one {# other person} other {# other people}} off on these dates ({approved} approved · {pending} pending)",
-      "overlapAtLeast": "{count, plural, other {At least # other people}} off on these dates ({approved} approved · {pending} pending)"
+      "overlapAtLeast": "{count, plural, other {At least # other people}} off on these dates ({approved} approved · {pending} pending)",
+      "contextLoading": "Checking the balance and who else is off before a decision…"
     },
     "announcements": {
       "title": "Announcements",
