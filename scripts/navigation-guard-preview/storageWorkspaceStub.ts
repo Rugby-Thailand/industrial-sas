@@ -30,8 +30,23 @@ const catalogueWorkspace: WorkspaceContextValue = {
   ],
 };
 
+/** Batch measurement fixture: one synthetic organization and warehouse. */
+const measureWorkspace: WorkspaceContextValue = {
+  ...workspace,
+  organization: { id: "fixture-org", name: "Navigation fixture" },
+  warehouses: [{ id: "fixture-warehouse", code: "FX", name: "Fixture" }],
+  selectedWarehouseId: "fixture-warehouse",
+};
+
 export const CatalogueWorkspaceContext = createContext(false);
+export const MeasureWorkspaceContext = createContext(false);
 
 export function useWorkspace() {
-  return useContext(CatalogueWorkspaceContext) ? catalogueWorkspace : workspace;
+  const catalogue = useContext(CatalogueWorkspaceContext);
+  const measure = useContext(MeasureWorkspaceContext);
+  return measure
+    ? measureWorkspace
+    : catalogue
+      ? catalogueWorkspace
+      : workspace;
 }
