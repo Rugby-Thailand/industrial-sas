@@ -1726,7 +1726,16 @@
       "applied": "{count, plural, one {Dimensions applied to # unit} other {Dimensions applied to # units}}",
       "skipped": "{count, plural, one {# unit was skipped} other {# units were skipped}}",
       "apply-another": "Apply another size",
-      "override-hint": "A unit with a different size can be measured on its own: leave it unselected, or use Edit unit to correct it later."
+      "override-hint": "A unit with a different size can be measured on its own: leave it unselected, or use Edit unit to correct it later.",
+      "opened-unit": "Opened unit",
+      "use-current": "Use the current batch",
+      "pending-title": "A confirmed request may already be saved",
+      "pending-body": "The last confirmation did not return a result. Retry sends exactly the same request and shows what was saved. The form stays locked until you retry or discard it.",
+      "review-pending": "Review confirmed request",
+      "retry": "Retry confirmed request",
+      "discard-pending": "Discard and start again",
+      "none-applied": "No unit was changed",
+      "measure-action": "Measure same-size units"
     }
   },
   "JobScan": {

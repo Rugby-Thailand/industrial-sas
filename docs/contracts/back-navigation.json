@@ -3021,14 +3021,36 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:receipt",
+      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:frozen",
+      "policy": "workflow",
+      "expectation": "The exact reviewed command snapshot backs the named same-size review. Dismissing an unsent review unfreezes it through the step's predecessor callback; once sent, the pinned request ID and arguments lock the form and only that request can be reviewed and retried or explicitly discarded. Another actor's snapshot is never replayed.",
+      "integration": "useWorkflowStep",
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "replays the exact pinned request after a lost response and a live update, then consumes Back"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "never opens an empty or hidden same-size review from a direct marker, remount or Forward"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:outcome",
       "policy": "presentation",
-      "expectation": "A successful same-size measurement replaces the editable form with its terminal applied/skipped receipt inside the retained batch Dialog after the review entry is consumed; Apply another size only resets the local form and cannot replay the command.",
+      "expectation": "A successful or all-skipped same-size measurement replaces the editable form with its terminal applied/skipped outcome, using the reviewed labels, after the review entry is consumed; Apply another size only resets the local form and cannot replay the command.",
       "uses": ["branch", "return"],
       "render": [
         {
           "shape": "and",
           "truthy": ["div", "li", "p", "ul"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p"],
           "falsy": []
         },
         {
@@ -3042,13 +3064,60 @@
         {
           "file": "src/features/finishedGoods/BatchManager.test.tsx",
           "name": "applies one verified same-size measurement to the selected unmeasured units in one write"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "reports an all-skipped refusal per unit with its reviewed label and writes nothing"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:selected",
+      "policy": "presentation",
+      "expectation": "Selected unit IDs keep a unit that became ineligible visible and checked inside the same form, and decide the empty notice and unchanged-units disclosure; the reviewed set is sent exactly.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["details", "li", "summary", "ul"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["div", "src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "div",
+            "fieldset",
+            "input",
+            "label",
+            "legend",
+            "li",
+            "p",
+            "span",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/PackingDimensionFields#PackingDimensionFields",
+            "src/features/finishedGoods/shared#Field",
+            "ul"
+          ]
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "sends the exact reviewed units even when one becomes held before confirmation"
         }
       ]
     },
     {
       "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:reviewStep",
       "policy": "workflow",
-      "expectation": "Named same-size measurement review Back returns to the same retained selection and dimensions; live success consumes review before the containing Dialog closes.",
+      "expectation": "Named same-size measurement review is available only with a verified snapshot on the visible same-size tab; Back returns to the retained selection and dimensions, and live success, including a pinned replay, consumes review before the containing Dialog closes.",
       "integration": "useWorkflowStep",
       "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
       "cases": [
@@ -3065,12 +3134,16 @@
     {
       "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:revision",
       "policy": "presentation",
-      "expectation": "The batch revision observed when the form opened controls only an inline stale-batch notice in the same form; the server also refuses a stale revision.",
+      "expectation": "The batch revision observed when the form opened controls only an inline stale-batch notice with an explicit Use the current batch rebase in the same form; a sent request keeps its pinned revision and the server refuses a stale fresh request.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "and",
-          "truthy": ["src/features/finishedGoods/shared#ErrorNotice"],
+          "truthy": [
+            "div",
+            "src/components/ui/button#Button",
+            "src/features/finishedGoods/shared#ErrorNotice"
+          ],
           "falsy": []
         }
       ]
@@ -3092,6 +3165,50 @@
         {
           "file": "src/features/finishedGoods/BatchManager.test.tsx",
           "name": "sends a same-size weight only when the operator opts into it"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:measureState",
+      "policy": "presentation",
+      "expectation": "The same-size form's reported dirty/pending/review state only disables the other batch tabs inside the same Dialog; it has its own guard registration, and only one batch form may hold a draft at a time.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "locks repack editing while a same-size draft is dirty and unlocks it once the measurement settles"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "keeps an open same-size review visible by locking the batch tabs"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/BatchManager.tsx#BatchManager:repackState",
+      "policy": "presentation",
+      "expectation": "The repack form's reported dirty/pending/review state only disables the other batch tabs inside the same Dialog; it has its own guard registration, so settling the same-size form never clears it.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "locks same-size dimensions while repack corrections are dirty and native Back still protects them"
         }
       ]
     },
@@ -3262,7 +3379,7 @@
     {
       "id": "src/features/finishedGoods/BatchManager.tsx#StorageView:selected",
       "policy": "presentation",
-      "expectation": "Selected unit identity only updates the retained storage detail, loading/refusal explanation and inventory links inside the containing owned BatchManager Dialog; it does not open a new editor. The selected row also renders an aria-hidden lucide Check as a visual selection marker without owning navigation.",
+      "expectation": "Selected unit identity only updates the retained storage detail, loading/refusal explanation and inventory links inside the containing owned BatchManager Dialog; it does not open a new editor. The selected row also renders an aria-hidden lucide Check as a visual selection marker without owning navigation. A still-unmeasured selected unit also offers an in-dialog Measure same-size units action that only switches the same Dialog to its same-size tab.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -3286,6 +3403,11 @@
             "src/components/ui/button#Button",
             "src/i18n/navigation#Link"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
@@ -3342,7 +3464,14 @@
           "truthy": ["p"],
           "falsy": []
         }
-      ]
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "reaches same-size dimensions from a direct unit entry without preselecting the unit"
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"]
     },
     {
       "id": "src/features/finishedGoods/CatalogueFilterControls.tsx#CatalogueFilterBar:$overlay:Sheet:editing",

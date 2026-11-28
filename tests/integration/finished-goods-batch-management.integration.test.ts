@@ -3,6 +3,7 @@ import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import * as batches from "../../convex/finishedGoods/batches";
 import * as management from "../../convex/finishedGoods/batchManagement";
+import * as scanning from "../../convex/finishedGoods/scanning";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import {
@@ -689,6 +690,41 @@ describe("batch same-size measurement default (UX-148)", () => {
       expect(unit).toMatchObject({ ...dims, weightKg: 55 });
   });
 
+  it("moves 8 older AWAITING_MEASUREMENT units to AWAITING_PLACEMENT in one confirmed write", async () => {
+    const { world, units, request } = await eightUnits();
+    await world.t.run(async (ctx) => {
+      for (const unit of units)
+        await ctx.db.patch(unit._id, { status: "AWAITING_MEASUREMENT" });
+    });
+    const before = await active(world);
+    expect(before.every((u) => u.status === "AWAITING_MEASUREMENT")).toBe(true);
+    const result = (await call(
+      world,
+      management.applyMeasurementDefault,
+      request,
+    )) as Applied;
+    expect(result.value).toMatchObject({ revision: 2, skipped: [] });
+    expect(result.value.applied).toHaveLength(8);
+    const after = await active(world);
+    expect(after.map((u) => [u._id, u.code, u.quantity])).toEqual(
+      before.map((u) => [u._id, u.code, u.quantity]),
+    );
+    expect(
+      after.every(
+        (u) =>
+          u.status === "AWAITING_PLACEMENT" &&
+          u.measurementBatchRevision === 2 &&
+          u.lengthMm === dims.lengthMm &&
+          u.widthMm === dims.widthMm &&
+          u.heightMm === dims.heightMm,
+      ),
+    ).toBe(true);
+    const revisions = await world.t.run((ctx) =>
+      ctx.db.query("finishedGoodsBatchRevisions").collect(),
+    );
+    expect(revisions.map((r) => r.revision)).toEqual([1, 2]);
+  });
+
   it("treats an older AWAITING_MEASUREMENT unit and a partial AWAITING_PLACEMENT unit as still unmeasured", async () => {
     const { world, units, request } = await eightUnits();
     await world.t.run(async (ctx) => {
@@ -750,7 +786,14 @@ describe("batch same-size measurement default (UX-148)", () => {
         unitIds: [units[0]!._id],
       }),
     ).toMatchObject({
-      value: { written: false, error: { code: "NO_ELIGIBLE_UNITS" } },
+      value: {
+        written: false,
+        error: {
+          code: "NO_ELIGIBLE_UNITS",
+          field: "unitIds",
+          reason: JSON.stringify([{ unitId: units[0]!._id, reason: "STORED" }]),
+        },
+      },
     });
     expect(await pallets(world)).toEqual(before);
   });
@@ -838,5 +881,67 @@ describe("batch same-size measurement default (UX-148)", () => {
       value: { written: false, error: { code: "NOT_FOUND" } },
     });
     expect(await pallets(world)).toEqual(before);
+  });
+
+  it("replays the exact landed request after later live revisions and keeps physical labels usable", async () => {
+    const { world, units, request } = await eightUnits();
+    const first = (await call(world, management.applyMeasurementDefault, {
+      ...request,
+      unitIds: request.unitIds.slice(0, 4),
+    })) as Applied;
+    // The response is lost; the live batch then moves on twice.
+    expect(
+      await call(world, management.applyMeasurementDefault, {
+        ...request,
+        requestId: "later-default",
+        expectedRevision: 2,
+        unitIds: request.unitIds.slice(4),
+        heightMm: 950,
+      }),
+    ).toMatchObject({ value: { written: true } });
+    const replay = (await call(world, management.applyMeasurementDefault, {
+      ...request,
+      unitIds: request.unitIds.slice(0, 4),
+    })) as Applied;
+    expect(replay.value).toMatchObject({
+      replayed: true,
+      documentId: first.value.documentId,
+      revision: 2,
+      applied: first.value.applied,
+      skipped: [],
+    });
+    const batch = await world.t.run((ctx) => ctx.db.get(request.batchId));
+    expect(batch!.revision).toBe(3);
+    // The same printed labels and QR identities still resolve to current units.
+    const after = await active(world);
+    expect(after.map((u) => u.code)).toEqual(units.map((u) => u.code));
+    for (const [index, unit] of after.entries()) {
+      for (const code of [unit.code, `ISAS:PALLET:1:${unit._id}`])
+        expect(
+          await call(world, scanning.resolvePackageCode, {
+            warehouseId: request.warehouseId,
+            code,
+          }),
+        ).toMatchObject({
+          ok: true,
+          value: {
+            ok: true,
+            unit: {
+              id: unit._id,
+              code: units[index]!.code,
+              batchId: request.batchId,
+              status: "AWAITING_PLACEMENT",
+              version: unit.updatedAt,
+            },
+          },
+        });
+    }
+    const managed = (await call(world, management.get, {
+      warehouseId: request.warehouseId,
+      batchId: request.batchId,
+    })) as { value: { units: { _id: string; editable: boolean }[] } };
+    expect(managed.value.units.map((u) => [u._id, u.editable])).toEqual(
+      units.map((u) => [u._id, true]),
+    );
   });
 });
