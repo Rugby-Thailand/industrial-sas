@@ -1801,6 +1801,20 @@
   ],
   "states": [
     {
+      "id": "src/features/hr/ApprovalsScreen.tsx#ApprovalsContent:dateDraft",
+      "policy": "presentation",
+      "expectation": "Partial and invalid dates stay in the inline range fields. Only a complete valid range updates the queue criteria. Traversal restores the dates from the destination entry.",
+      "uses": ["url-state"],
+      "render": [],
+      "tests": ["src/features/hr/ApprovalsScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/ApprovalsScreen.test.tsx",
+          "name": "keeps a partial date draft until both Approvals bounds are valid"
+        }
+      ]
+    },
+    {
       "id": "src/features/hr/HolidaysScreen.tsx#HolidaysContent:followingClock",
       "policy": "presentation",
       "expectation": "Retries only the next-year holidays read. Its inline notice and button, combined count, empty state, holiday rows and next badge update on the existing calendar page. The year and view in the URL, the selected-year export and native history remain unchanged.",

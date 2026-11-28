@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { useUrlBackedState } from "@/lib/deepLink";
 import { HR_CODES, ROUTES, hrReviewPath } from "@/lib/navigation";
 
 import { formatBusinessDate } from "./format";
@@ -71,6 +72,10 @@ function ApprovalsContent() {
     isDate(criteria.from) && isDate(criteria.to)
       ? { from: criteria.from, to: criteria.to }
       : rangeFor(today, undefined);
+  const [dateDraft, setDateDraft] = useUrlBackedState(
+    JSON.stringify([entry, range.from, range.to]),
+    range,
+  );
   const days =
     type === undefined || type === "CORRECTION" || type === "OPEN_DAY";
   // Type chips carry no counts: the bounded live totals are not scoped to
@@ -132,14 +137,17 @@ function ApprovalsContent() {
         {days ? (
           <HrFilterRange
             id={`${id}-range`}
-            {...range}
+            {...dateDraft}
             max={today}
             onChange={(next) => {
-              // Only a complete valid range becomes the URL's criteria.
+              setDateDraft(next);
               if (filterRangeIssue(next, today) === undefined)
                 setCriteria({ from: next.from, to: next.to }, true);
             }}
-            onPreset={(next) => setCriteria({ from: next.from, to: next.to })}
+            onPreset={(next) => {
+              setDateDraft(next);
+              setCriteria({ from: next.from, to: next.to });
+            }}
           />
         ) : null}
       </HrToolbar>

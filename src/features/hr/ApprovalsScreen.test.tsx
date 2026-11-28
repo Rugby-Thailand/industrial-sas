@@ -191,6 +191,36 @@ afterEach(() => {
 });
 
 describe("approvals inbox", () => {
+  it("keeps a partial date draft until both Approvals bounds are valid", async () => {
+    window.history.pushState(
+      {},
+      "",
+      "/en/hr/approvals?type=CORRECTION&q=som&from=2026-10-08&to=2026-10-10#inbox",
+    );
+    renderWithIntl(<App />, { locale: "en", workspace: false });
+    const from = screen.getByRole("textbox", { name: "From" });
+    const to = screen.getByRole("textbox", { name: "To" });
+    fireEvent.change(to, { target: { value: "2026-10-0" } });
+    expect(to).toHaveValue("2026-10-0");
+    fireEvent.change(to, { target: { value: "2026-10-02" } });
+    fireEvent.blur(to);
+    expect(to).toHaveValue("2026-10-02");
+    expect(lastArgs()).toMatchObject({ from: "2026-10-08", to: "2026-10-10" });
+    fireEvent.change(from, { target: { value: "2026-09-29" } });
+    await waitFor(() =>
+      expect(lastArgs()).toMatchObject({
+        type: "CORRECTION",
+        search: "som",
+        from: "2026-09-29",
+        to: "2026-10-02",
+      }),
+    );
+    expect(window.location.hash).toBe("#inbox");
+    await nativeHistory("back");
+    expect(from).toHaveValue("2026-10-08");
+    expect(to).toHaveValue("2026-10-10");
+  });
+
   it("lists every kind of waiting work behind plain type chips", () => {
     window.history.pushState({}, "", "/en/hr/approvals");
     renderWithIntl(<App />, { locale: "en", workspace: false });
