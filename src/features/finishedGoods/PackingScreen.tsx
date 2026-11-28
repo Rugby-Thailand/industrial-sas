@@ -2372,7 +2372,10 @@ function PackingForm({
               {t("copy.back-to-edit")}
             </Button>
             <Button
-              disabled={op.busy || (!draft.repackPending && !plan?.ready)}
+              // Stays focusable while the write is in flight: a disabled
+              // button drops keyboard focus to the page in Firefox and WebKit.
+              disabled={!op.busy && !draft.repackPending && !plan?.ready}
+              aria-disabled={op.busy || undefined}
               onClick={() => void sendRepack()}
             >
               {op.busy
