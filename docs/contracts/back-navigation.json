@@ -326,13 +326,18 @@
       "parent": "trackAppHistory",
       "functions": ["consumeRetiredOverlays"],
       "capabilities": ["history-traversal"],
-      "reason": "After the mounted-controller registry gives same-key React commit re-registration a grace, coalesced cleanup consumes one retired foreground traversal at a time; native pops and initialization retain a route mount frame.",
-      "expectation": "Retired foreground cleanup consumes invisible entries before first-frame Back, preserves actual query/hash, coalesces nested retirement without overshooting, and does not steal a still-live StrictMode controller.",
+      "reason": "After the mounted-controller registry gives same-key React commit re-registration a grace, coalesced cleanup consumes one retired foreground traversal at a time. The 404 search opts into retiring entries present at mount because its dialog starts closed even if React reuses the overlay key.",
+      "expectation": "Retired foreground cleanup consumes invisible entries, preserves actual query and hash, and coalesces nested retirement without overshooting. The first mount frame includes controller registrations. Outside the 404's initially closed search, a live StrictMode controller retains ownership.",
       "tests": [
         "src/lib/taskNavigation.test.tsx",
-        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx"
+        "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
+        "tests/e2e/navigation/not-found-search.spec.ts"
       ],
       "cases": [
+        {
+          "file": "tests/e2e/navigation/not-found-search.spec.ts",
+          "name": "reloading a 404 with search open retires its Back entry"
+        },
         {
           "file": "src/lib/taskNavigation.test.tsx",
           "name": "completion back to the source consumes both foregrounds and restores its query/hash"
@@ -1421,7 +1426,7 @@
         "src/components/ui/PageHeader#PageHeader",
         "src/components/ui/theme-toggle#ThemeToggle"
       ],
-      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark. A retired address with an audited successor offers one plain link to that hub (its own gate decides access; no record identity is carried), with the start page as the secondary link; every other address offers only the start route, named neutrally as the start page. A signed-in member of a configured app also gets the shell's own global search (NotFoundSearch mounts the shared history tracker and GlobalSearchProvider; nothing is read for the address and it is never put in the query). Opening it adds the search Dialog's own foreground entry; Back dismisses it to the same unknown path with its locale, query and hash, and the next Back returns to the real origin. A permitted result consumes that entry before its guarded push. Signing out disables the provider, which closes an open dialog through its own entry and stops the shortcut; signed out or unconfigured, only the public ways out remain. The footer's public About/Privacy/Terms links are plain pushes that add a normal history entry, so Back returns to this page. The wordmark's language button replaces the entry with the same path, query and hash in the other locale, adding no history entry. The header theme toggle is a visual preference and creates no history entry.",
+      "expectation": "Unknown routes render the locale not-found boundary under the product wordmark. A retired address with an audited successor offers one plain link to that hub (its own gate decides access; no record identity is carried), with the start page as the secondary link; every other address offers only the start route, named neutrally as the start page. A signed-in member of a configured app also gets the shell's own global search (NotFoundSearch mounts the shared history tracker and GlobalSearchProvider; nothing is read for the address and it is never put in the query). Opening it adds the search Dialog's own foreground entry; Back dismisses it to the same unknown path with its locale, query and hash, and the next Back returns to the real origin. Reload starts with search closed; the tracker consumes the stale foreground entry so the first Back leaves the 404. A permitted result consumes that entry before its guarded push. Signing out disables the provider, which closes an open dialog through its own entry and stops the shortcut; signed out or unconfigured, only the public ways out remain. The footer's public About/Privacy/Terms links are plain pushes that add a normal history entry, so Back returns to this page. The wordmark's language button replaces the entry with the same path, query and hash in the other locale, adding no history entry. The header theme toggle is a visual preference and creates no history entry.",
       "tests": [
         "src/app/[locale]/not-found.test.tsx",
         "tests/e2e/navigation/not-found-search.spec.ts"
@@ -1434,6 +1439,10 @@
         {
           "file": "tests/e2e/navigation/not-found-search.spec.ts",
           "name": "a signed-in th reader searches from an unknown address and Back dismisses search before leaving"
+        },
+        {
+          "file": "tests/e2e/navigation/not-found-search.spec.ts",
+          "name": "reloading a 404 with search open retires its Back entry"
         },
         {
           "file": "tests/e2e/navigation/not-found-search.spec.ts",

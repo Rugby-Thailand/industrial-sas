@@ -270,7 +270,11 @@ function install(history: History): Tracker {
  * navigation, by stamping depth at the history write itself. Returns the
  * shell's cleanup. Holds no payload, cache or account data.
  */
-export function trackAppHistory(): () => void {
+export function trackAppHistory({
+  retireInitialOverlays = false,
+}: {
+  retireInitialOverlays?: boolean;
+} = {}): () => void {
   const history = window.history;
   const owner = {};
   installed ??= install(history);
@@ -281,6 +285,13 @@ export function trackAppHistory(): () => void {
   let consumingOrphans = false;
   let currentPath = window.location.pathname;
   let initializing = true;
+  const initialOverlays = new Map<string, unknown>();
+  if (retireInitialOverlays) {
+    for (const key of new URLSearchParams(window.location.search).keys()) {
+      if (key.startsWith("overlay"))
+        initialOverlays.set(key, history.state?.[`${key}Entry`]);
+    }
+  }
   const onPopState = (event?: Event) => {
     if (currentPath !== window.location.pathname) {
       workflowRouteChanged();
@@ -304,8 +315,12 @@ export function trackAppHistory(): () => void {
       const missing = [...destination.searchParams.keys()].filter(
         (key) =>
           key.startsWith("overlay") &&
-          !hasWorkflowController(key) &&
-          (initial || isRetiredWorkflowController(key, destination.pathname)),
+          ((initial &&
+            initialOverlays.has(key) &&
+            initialOverlays.get(key) === history.state?.[`${key}Entry`]) ||
+            (!hasWorkflowController(key) &&
+              (initial ||
+                isRetiredWorkflowController(key, destination.pathname)))),
       );
       if (missing.length === 0) return;
       const indices = missing.flatMap((key) => {
@@ -348,7 +363,12 @@ export function trackAppHistory(): () => void {
     if (!initial && event?.type === WORKFLOW_CONTROLLERS_EVENT) {
       orphanFrame = undefined;
       queueMicrotask(consumeRetiredOverlays);
-    } else orphanFrame = requestAnimationFrame(consumeRetiredOverlays);
+    } else {
+      orphanFrame = requestAnimationFrame(() => {
+        initializing = false;
+        consumeRetiredOverlays();
+      });
+    }
   };
 
   // Omit the URL: a metadata write must not dispatch a router transition.
@@ -356,7 +376,6 @@ export function trackAppHistory(): () => void {
   window.addEventListener("popstate", onPopState);
   window.addEventListener(WORKFLOW_CONTROLLERS_EVENT, onPopState);
   onPopState();
-  initializing = false;
   return () => {
     orphanCheckVersion++;
     window.removeEventListener("popstate", onPopState);

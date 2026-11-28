@@ -55,6 +55,27 @@ test("a signed-in th reader searches from an unknown address and Back dismisses 
   await searchThenBack(page, "th", "ค้นหาเมนู");
 });
 
+test("reloading a 404 with search open retires its Back entry", async ({
+  page,
+}) => {
+  const origin = "/th/previous";
+  const unknown = "/th/fixture-unknown/no-such/page?from=mail#top";
+  await page.goto(origin);
+  await ready(page);
+  await page.goto(unknown);
+  await ready(page);
+  await page.getByTestId("not-found-search").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(address(page)).not.toBe(unknown);
+
+  await page.reload();
+  await ready(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => address(page)).toBe(unknown);
+  await page.goBack();
+  await expect.poll(() => address(page)).toBe(origin);
+});
+
 test("a permitted search result opens after the dialog consumes its entry", async ({
   page,
 }) => {
