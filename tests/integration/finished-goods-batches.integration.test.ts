@@ -4,6 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import * as batches from "../../convex/finishedGoods/batches";
+import { provenUnitIds } from "../../src/features/finishedGoods/packingRows";
 import * as workflow from "../../convex/finishedGoods/workflow";
 import type { DataModel } from "../../convex/schema";
 import {
@@ -926,6 +927,101 @@ it("rechecks revision, locks and conservation for a draft merged onto a concurre
     [60, 1100, "KEPT"],
     [40, 1200, "KEPT"],
   ]);
+});
+
+it("proves unit identity from live units and saved packages across full and partial repacks (UX-019)", async () => {
+  const { world, args } = await setup();
+  await call(world, batches.commitBatch, {
+    ...args,
+    packages: [
+      { ...row, quantity: 50, lengthMm: 1100 },
+      { ...row, quantity: 50 },
+    ],
+  });
+  const [batch] = await batchRows(world);
+  const read = async () => {
+    const result = (await call(world, batches.getBatch, {
+      warehouseId: args.warehouseId,
+      batchId: batch!._id,
+    })) as {
+      value: {
+        batch: {
+          revision: number;
+          packages: { quantity?: number; dimensionsChecked: boolean }[];
+        };
+        units: {
+          _id: string;
+          quantity: number;
+          lengthMm?: number;
+          editable: boolean;
+        }[];
+      };
+    };
+    return result.value;
+  };
+  const first = await read();
+  const receipt = await world.t.run((ctx) =>
+    ctx.db.query("finishedGoodsBatchRevisions").collect(),
+  );
+  // Live units, in index order, are exactly the receipt's package order.
+  const firstIds = provenUnitIds(first.batch.packages, first.units);
+  expect(firstIds).toEqual(receipt[0]!.palletIds);
+  const [a, b] = first.units;
+  // Lock B, then repack only eligible A: retained B is listed first.
+  await world.t.run((ctx) =>
+    ctx.db.patch(b!._id as Id<"finishedGoodsPallets">, { status: "STORED" }),
+  );
+  const partial = {
+    warehouseId: args.warehouseId,
+    batchId: batch!._id,
+    requestId: "partial",
+    expectedRevision: 1,
+    unitIds: [a!._id],
+    packages: [{ ...row, quantity: 50, lengthMm: 1100 }],
+  };
+  expect(await call(world, management.repackAvailable, partial)).toMatchObject({
+    ok: true,
+    value: { written: true },
+  });
+  // A concurrent writer on the old revision and a locked unit are refused.
+  expect(
+    await call(world, management.repackAvailable, {
+      ...partial,
+      requestId: "stale",
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { written: false, error: { code: "STALE_REVISION" } },
+  });
+  const second = await read();
+  expect(
+    await call(world, management.repackAvailable, {
+      ...partial,
+      requestId: "locked",
+      expectedRevision: second.batch.revision,
+      unitIds: [b!._id],
+      packages: [{ ...row, quantity: 50 }],
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { written: false, error: { code: "BATCH_NOT_EDITABLE" } },
+  });
+  const secondIds = provenUnitIds(second.batch.packages, second.units);
+  // Same count, but retained B moved to position 0 and A's replacement is a
+  // new unit at position 1: positions are not identity, proven IDs are.
+  expect(second.units.map((u) => u.quantity)).toEqual([50, 50]);
+  expect(secondIds?.[0]).toBe(b!._id);
+  expect(secondIds?.[1]).not.toBe(a!._id);
+  const receipts = await world.t.run((ctx) =>
+    ctx.db.query("finishedGoodsBatchRevisions").collect(),
+  );
+  expect(secondIds).toEqual(receipts.find((r) => r.revision === 2)!.palletIds);
+  // The locked unit was not touched.
+  const locked = await world.t.run((ctx) =>
+    ctx.db.get(b!._id as Id<"finishedGoodsPallets">),
+  );
+  expect(locked).toMatchObject({ status: "STORED", quantity: 50 });
+  expect(locked!.retiredAt).toBeUndefined();
 });
 
 it("commits unmeasured mixed-size packages with fullness while preserving stock totals", async () => {

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  isPackingSnapshot,
   mergePacking,
+  newPackingRow,
+  packingSnapshot,
+  provenUnitIds,
+  savedSnapshot,
+  trustedBaseline,
   type PackingSnapshot,
 } from "./packingRows";
 
@@ -11,6 +15,7 @@ const unit = (quantity: number, lengthMm = 1000) => ({
   dimensionsChecked: true,
 });
 const base: PackingSnapshot = {
+  revision: 1,
   total: "100",
   capacity: "50",
   count: "",
@@ -21,6 +26,7 @@ const base: PackingSnapshot = {
   sameSize: true,
   packages: [unit(50), unit(50)],
 };
+const withIds = (s: PackingSnapshot, unitIds: string[]) => ({ ...s, unitIds });
 
 describe("mergePacking", () => {
   it("keeps local-only edits and takes saved-only changes", () => {
@@ -36,36 +42,61 @@ describe("mergePacking", () => {
       conflicts: [],
     });
   });
-  it("merges same-count unit lists position by position", () => {
+  it("never matches same-count units by position without proven identity", () => {
+    // Each side changed a different position; with no unit IDs that does not
+    // prove they are different physical units, so the sequence is one choice.
     expect(
       mergePacking(
         base,
         { ...base, packages: [unit(50, 900), unit(50)] },
         { ...base, packages: [unit(50), unit(50, 1200)] },
       ),
-    ).toEqual({ kept: ["package:0"], updated: ["package:1"], conflicts: [] });
+    ).toEqual({ kept: [], updated: [], conflicts: ["packages"] });
+  });
+  it("forces a whole-sequence choice when a same-count repack replaced or reordered units", () => {
+    const b = withIds(base, ["A", "B"]);
+    // Another operator replaced A; the partial repack lists retained B first.
+    const replaced = withIds({ ...base, packages: [unit(50), unit(50)] }, [
+      "B",
+      "C",
+    ]);
+    const local = withIds({ ...base, packages: [unit(50, 900), unit(50)] }, [
+      "A",
+      "B",
+    ]);
+    expect(mergePacking(b, local, replaced)).toEqual({
+      kept: [],
+      updated: [],
+      conflicts: ["packages"],
+    });
+    // Same values, but different physical units, is still a saved change.
+    expect(mergePacking(b, b, replaced).updated).toEqual(["packages"]);
+  });
+  it("merges unit by unit only by proven ID, independent of order", () => {
+    const b = withIds({ ...base, packages: [unit(50), unit(50)] }, ["A", "B"]);
+    const local = withIds({ ...base, packages: [unit(50, 900), unit(50)] }, [
+      "A",
+      "B",
+    ]);
+    // Same physical units, listed in another order, with B changed.
+    const remote = withIds({ ...base, packages: [unit(50, 1200), unit(50)] }, [
+      "B",
+      "A",
+    ]);
+    expect(mergePacking(b, local, remote)).toEqual({
+      kept: ["unit:A"],
+      updated: ["unit:B"],
+      conflicts: [],
+    });
   });
   it("reports a both-sides change as a conflict, including split values", () => {
     expect(
       mergePacking(
         base,
-        { ...base, capacity: "25", packages: [unit(60, 900), unit(40)] },
-        { ...base, capacity: "20", packages: [unit(70), unit(30)] },
+        { ...base, capacity: "25" },
+        { ...base, capacity: "20" },
       ),
-    ).toEqual({
-      kept: [],
-      updated: [],
-      conflicts: ["mode", "package:0", "package:1"],
-    });
-  });
-  it("treats a changed unit count on both sides as one list conflict", () => {
-    expect(
-      mergePacking(
-        base,
-        { ...base, packages: [unit(100)] },
-        { ...base, packages: [unit(25), unit(25), unit(50)] },
-      ).conflicts,
-    ).toEqual(["packages"]);
+    ).toEqual({ kept: [], updated: [], conflicts: ["mode"] });
   });
   it("asks for every difference when a legacy draft has no baseline", () => {
     expect(
@@ -76,12 +107,66 @@ describe("mergePacking", () => {
       ),
     ).toEqual({ kept: [], updated: [], conflicts: ["lot", "sameSize"] });
   });
-  it("accepts only a well-formed stored baseline", () => {
-    expect(isPackingSnapshot(base)).toBe(true);
-    expect(isPackingSnapshot(undefined)).toBe(false);
-    expect(isPackingSnapshot({ ...base, mode: "OTHER" })).toBe(false);
-    expect(isPackingSnapshot({ ...base, packages: [{ quantity: "50" }] })).toBe(
-      false,
+});
+
+describe("baseline and identity evidence", () => {
+  it("compares simple packing exactly as the save payload fills group fullness", () => {
+    const saved = savedSnapshot(
+      {
+        totalQuantity: 100,
+        storageFormat: "BOX",
+        splitMode: "MANUAL",
+        simplePacking: true,
+        packages: [
+          { quantity: 100, fillPercent: 75, dimensionsChecked: false },
+        ],
+      },
+      3,
     );
+    const local = packingSnapshot({
+      total: "100",
+      capacity: "",
+      count: "2",
+      storageFormat: "BOX",
+      lot: "",
+      mode: "MANUAL",
+      simplePacking: true,
+      sameSize: true,
+      groupFill: "75",
+      rows: [newPackingRow("100")],
+    });
+    expect(mergePacking(saved, local, saved)).toEqual({
+      kept: [],
+      updated: [],
+      conflicts: [],
+    });
+  });
+  it("proves unit identity only from matching count and stored values", () => {
+    const packages = [unit(60), unit(40)];
+    expect(
+      provenUnitIds(packages, [
+        { _id: "A", quantity: 60, lengthMm: 1000 },
+        { _id: "B", quantity: 40, lengthMm: 1000 },
+      ]),
+    ).toEqual(["A", "B"]);
+    expect(
+      provenUnitIds(packages, [
+        { _id: "B", quantity: 40, lengthMm: 1000 },
+        { _id: "A", quantity: 60, lengthMm: 1000 },
+      ]),
+    ).toBeUndefined();
+    expect(
+      provenUnitIds(packages, [{ _id: "A", quantity: 100 }]),
+    ).toBeUndefined();
+    expect(provenUnitIds(packages, undefined)).toBeUndefined();
+  });
+  it("trusts a stored baseline only at the draft's own revision", () => {
+    expect(trustedBaseline(base, 1)).toBe(true);
+    // An older client kept `base` while its own edit advanced the revision.
+    expect(trustedBaseline(base, 2)).toBe(false);
+    expect(trustedBaseline({ ...base, revision: undefined }, 1)).toBe(false);
+    expect(trustedBaseline({ ...base, mode: "OTHER" }, 1)).toBe(false);
+    expect(trustedBaseline({ ...base, unitIds: ["A"] }, 1)).toBe(false);
+    expect(trustedBaseline(undefined, 1)).toBe(false);
   });
 });
