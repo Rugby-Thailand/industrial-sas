@@ -639,6 +639,13 @@ function Recommendations({
           )}
           breadcrumbs={crumbs}
         />
+        {detail.pallet.preparationBatchId ? (
+          <BatchIntakeProgress
+            warehouseId={warehouseId}
+            palletId={detail.pallet._id}
+            stage="measure"
+          />
+        ) : null}
         <Notice
           layout="panel"
           title={tr("Measurements are incomplete", "ยังวัดขนาดไม่ครบ")}
@@ -1468,6 +1475,15 @@ function LocationOnlyPalletDetail({
           "บันทึกจุดจัดเก็บและลำดับจากบนลงล่างแล้ว",
         )}
       />
+      {detail.pallet.preparationBatchId ? (
+        <BatchIntakeProgress
+          warehouseId={warehouseId}
+          palletId={detail.pallet._id}
+          storageFormat={
+            detail.pallet.storageFormat ?? detail.product?.storageFormat
+          }
+        />
+      ) : null}
       <Summary detail={detail} />
       <section className={`${panel} space-y-4`}>
         <h2 className="text-lg leading-7 font-semibold">

@@ -9099,16 +9099,18 @@
     {
       "id": "src/features/finishedGoods/PackageScanScreen.tsx#PackageAssignment:receiptId",
       "policy": "presentation",
-      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back.",
+      "expectation": "Successful assignment replaces command fields with a terminal inventory receipt. Completion closes its owned review, and the receipt cannot resurrect an editable assignment on Back. An authorized batch-specific receipt can link to the next current unit in the same warehouse.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
           "truthy": [
+            "div[role=status]",
             "h2",
             "p",
-            "section[role=status]",
+            "section",
             "src/components/ui/button#Button",
+            "src/features/finishedGoods/BatchIntakeProgress#BatchIntakeProgress",
             "src/i18n/navigation#Link"
           ],
           "falsy": [
@@ -9129,6 +9131,20 @@
             "src/features/finishedGoods/shared#ErrorNotice",
             "src/features/finishedGoods/shared#Field"
           ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/finishedGoods/BatchIntakeProgress#BatchIntakeProgress"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "shows the correct batch and next package on a confirmed scoped scan receipt"
         }
       ]
     },

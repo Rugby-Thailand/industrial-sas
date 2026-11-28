@@ -1782,6 +1782,8 @@
       "batch-intake-row": "Pallet {row} of {total} in this batch",
       "batch-intake-measured": "Measured {done}/{total}",
       "batch-intake-stored": "Stored {done}/{total}",
+      "batch-intake-switch-warehouse": "Switch to this batch’s warehouse to continue storing its units.",
+      "batch-intake-resume": "Continue with {code}",
       "batch-intake-next": "Next: {code} · row {row}",
       "batch-intake-open-batch": "Open preparation batch"
     },

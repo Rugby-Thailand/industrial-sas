@@ -149,18 +149,16 @@ beforeEach(() => {
   mocks.push.mockReset();
   mocks.replace.mockReset();
   mocks.write.mockReset().mockResolvedValue(success("pallet-a"));
-  mocks.query
-    .mockReset()
-    .mockImplementation((name) =>
-      name.endsWith(":getPallet")
-        ? querySuccess(currentDetail)
-        : name.endsWith(":batchIntakeProgress")
-          ? querySuccess(null)
-          : querySuccess({
-              candidates: [finishedGoodDestination],
-              reasons: [],
-            }),
-    );
+  mocks.query.mockReset().mockImplementation((name) =>
+    name.endsWith(":getPallet")
+      ? querySuccess(currentDetail)
+      : name.endsWith(":batchIntakeProgress")
+        ? querySuccess(null)
+        : querySuccess({
+            candidates: [finishedGoodDestination],
+            reasons: [],
+          }),
+  );
 });
 
 describe("contextual location corrections", () => {
@@ -1718,7 +1716,11 @@ it("does not offer pallet stacking for a stored box", () => {
 it("reads saved location-only group order without inventing a geometric scene", () => {
   currentDetail = {
     ...reservedPalletDetail,
-    pallet: { ...reservedPalletDetail.pallet, status: "STORED" },
+    pallet: {
+      ...reservedPalletDetail.pallet,
+      status: "STORED",
+      preparationBatchId: "batch-a",
+    },
     destination: null,
     placement: {
       _id: "scan-placement",
@@ -1764,14 +1766,36 @@ it("reads saved location-only group order without inventing a geometric scene", 
             },
           ],
         })
-      : querySuccess(currentDetail),
+      : name.endsWith(":batchIntakeProgress")
+        ? querySuccess({
+            batchId: "batch-a",
+            currentStored: true,
+            total: 6,
+            stored: 2,
+            measured: 0,
+            row: 2,
+            simplePacking: true,
+            next: {
+              palletId: "pallet-c",
+              code: "P-C",
+              row: 3,
+              status: "AWAITING_PLACEMENT",
+            },
+          })
+        : querySuccess(currentDetail),
   );
   renderPallet();
   expect(screen.getByText("LOC-1 · Packing zone")).toBeVisible();
-  // The breadcrumb trail is also a list; the saved group order is the other one.
+  expect(screen.getByText("Stored 2/6")).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Next: P-C · row 3" }),
+  ).toHaveAttribute(
+    "href",
+    "/finished-goods/packages/scan?unitId=pallet-c&batchId=batch-a",
+  );
   const group = screen
     .getAllByRole("list")
-    .find((list) => !list.closest("nav"))!;
+    .find((list) => list.textContent?.includes("Item A"))!;
   expect(within(group).getAllByRole("listitem")[0]).toHaveTextContent(
     "1 · TopAItem A75% full",
   );

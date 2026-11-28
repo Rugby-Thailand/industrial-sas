@@ -5,25 +5,20 @@ import { useQuery } from "convex/react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
-import { packageScanPath } from "@/lib/navigation";
 import { IntakeStages } from "./IntakeStages";
-import {
-  batchPath,
-  measurePath,
-  palletPath,
-  storagePath,
-  useCanManage,
-  useUnitText,
-} from "./shared";
+import { intakeUnitPath } from "./intakeNavigation";
+import { batchPath, useCanManage, useUnitText } from "./shared";
 
 export function BatchIntakeProgress({
   warehouseId,
   palletId,
+  batchId,
   storageFormat,
   stage = "storage",
 }: {
   warehouseId: string;
   palletId: string;
+  batchId?: string | undefined;
   storageFormat?: string | undefined;
   stage?: "measure" | "storage";
 }) {
@@ -36,6 +31,7 @@ export function BatchIntakeProgress({
   if (!outcome?.ok || !outcome.value) return null;
 
   const progress = outcome.value;
+  if (batchId && batchId !== progress.batchId) return null;
   const next =
     stage === "storage" && canManage && progress.currentStored
       ? progress.next
@@ -44,16 +40,9 @@ export function BatchIntakeProgress({
     stage === "storage" &&
     progress.currentStored &&
     progress.stored === progress.total;
-  let href;
-  if (next) {
-    if (next.status === "RESERVED") href = palletPath(next.palletId);
-    else if (progress.simplePacking)
-      href = packageScanPath({ unitId: next.palletId });
-    else
-      href = next.needsDimensions
-        ? measurePath(next.palletId)
-        : storagePath(next.palletId);
-  }
+  const href = next
+    ? intakeUnitPath(next, progress.batchId, progress.simplePacking)
+    : undefined;
   return (
     <section aria-label={t("copy.batch-intake-progress")} className="mb-3">
       <IntakeStages

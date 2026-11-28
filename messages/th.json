@@ -1782,6 +1782,8 @@
       "batch-intake-row": "พาเลทที่ {row} จาก {total} ในชุดนี้",
       "batch-intake-measured": "วัดขนาด {done}/{total}",
       "batch-intake-stored": "จัดเก็บ {done}/{total}",
+      "batch-intake-switch-warehouse": "สลับไปยังคลังสินค้าของชุดนี้เพื่อจัดเก็บหน่วยต่อ",
+      "batch-intake-resume": "ต่อที่ {code}",
       "batch-intake-next": "ต่อ: {code} · แถว {row}",
       "batch-intake-open-batch": "เปิดชุดจัดเตรียมสินค้า"
     },

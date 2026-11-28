@@ -15,6 +15,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  type DialogCompletionHandle,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -35,6 +36,8 @@ import {
   written,
   Loading,
 } from "./shared";
+
+import { BatchIntakeProgress } from "./BatchIntakeProgress";
 
 type Context = { unitId?: string; batchId?: string };
 type ResolvedUnit = Extract<
@@ -160,6 +163,7 @@ export function PackageAssignment({
   const manualCodeTarget = useRef<HTMLInputElement | null>(null);
   const lastScanner = useRef<"PACKAGES" | "LOCATION">("PACKAGES");
   const [review, setReview] = useState(restored?.uncertain ?? false);
+  const reviewCompletion = useRef<DialogCompletionHandle>(null);
   const [uncertain, setUncertain] = useState(restored?.uncertain ?? false);
   const [storageWarning, setStorageWarning] = useState(false);
   const [receiptId, setReceiptId] = useState<string>();
@@ -403,12 +407,23 @@ export function PackageAssignment({
         scan(null);
         draft.settle();
         op.complete(() => {
-          setReview(false);
-          setReceiptId(id);
+          const finish = () => {
+            setReview(false);
+            setReceiptId(id);
+          };
+          if (review) reviewCompletion.current?.complete(finish);
+          else finish();
         });
       },
     );
   }
+  const storedUnitIds = receipt?.ok ? receipt.value?.orderedUnitIds : undefined;
+  const intakeAnchor =
+    unitId && storedUnitIds?.includes(unitId)
+      ? unitId
+      : batchId
+        ? storedUnitIds?.[0]
+        : undefined;
   const parent = unitId
     ? palletPath(unitId)
     : batchId
@@ -427,15 +442,24 @@ export function PackageAssignment({
       {!canManage ? (
         <ViewOnlyNotice />
       ) : receiptId ? (
-        <section className="space-y-3" role="status">
-          <h2 className="font-semibold">
-            {tr("Packages stored", "บันทึกการจัดเก็บแล้ว")}
-          </h2>
-          <p>
-            {receipt?.ok && receipt.value
-              ? `${receipt.value.locationCode} · ${receipt.value.orderedUnitIds.length}`
-              : tr("Loading receipt…", "กำลังโหลดใบยืนยัน…")}
-          </p>
+        <section className="space-y-3">
+          <div role="status">
+            <h2 className="font-semibold">
+              {tr("Packages stored", "บันทึกการจัดเก็บแล้ว")}
+            </h2>
+            <p>
+              {receipt?.ok && receipt.value
+                ? `${receipt.value.locationCode} · ${receipt.value.orderedUnitIds.length}`
+                : tr("Loading receipt…", "กำลังโหลดใบยืนยัน…")}
+            </p>
+          </div>
+          {intakeAnchor ? (
+            <BatchIntakeProgress
+              warehouseId={warehouseId}
+              palletId={intakeAnchor}
+              batchId={batchId}
+            />
+          ) : null}
           <Button asChild variant="outline">
             <Link href={parent}>{tr("View inventory", "ดูสินค้าคงคลัง")}</Link>
           </Button>
@@ -734,6 +758,7 @@ export function PackageAssignment({
       </Dialog>
       <Dialog
         open={review}
+        completionRef={reviewCompletion}
         backPending={op.busy}
         onOpenChange={(open) => {
           if (!receiptId && !op.busy && (!uncertain || open)) setReview(open);

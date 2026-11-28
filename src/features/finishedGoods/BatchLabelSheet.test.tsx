@@ -8,6 +8,7 @@ import type { BatchDetail } from "@/lib/convex/finishedGoodsApi";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn<(name: string, args?: unknown) => unknown>(),
+  canManage: true,
 }));
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
@@ -18,7 +19,13 @@ vi.mock("@/components/system/QueryGate", () => ({
     children("warehouse-a"),
 }));
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
-  useWorkspace: () => ({ warehouses: [{ id: "warehouse-b" }] }),
+  useWorkspace: () => ({
+    warehouses: [{ id: "warehouse-b" }],
+    permissionsReady: true,
+    navigationPermissions: mocks.canManage
+      ? ["masterData.storageLayout.manage"]
+      : ["masterData.storageLayout.read"],
+  }),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
@@ -74,7 +81,10 @@ function show(outcome: unknown, locale = "en", warehouseId?: string) {
     </NextIntlClientProvider>,
   );
 }
-beforeEach(() => mocks.query.mockReset());
+beforeEach(() => {
+  mocks.query.mockReset();
+  mocks.canManage = true;
+});
 
 describe("batch package label sheet", () => {
   it("prints one label per current unit in row order with the per-unit QR payload", () => {
@@ -101,6 +111,36 @@ describe("batch package label sheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Print labels" }));
     expect(print).toHaveBeenCalledTimes(1);
     print.mockRestore();
+  });
+
+  it("resumes the first actionable unit from the saved batch without a browser draft", () => {
+    show(
+      querySuccess({
+        ...detail,
+        units: [
+          unit("unit-a", "P-000001", 1, { status: "STORED" }),
+          unit("unit-b", "P-000002", 2, {
+            status: "AWAITING_PLACEMENT",
+            lengthMm: 10,
+            widthMm: 10,
+            heightMm: 10,
+          }),
+        ],
+      }),
+    );
+    expect(screen.getByText("Stored 1/2")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Continue with P-000002" }),
+    ).toHaveAttribute("href", "/finished-goods/pallets/unit-b/storage");
+  });
+
+  it("offers no resume action for another selected warehouse or a read-only member", () => {
+    const { unmount } = show(querySuccess(detail), "en", "warehouse-b");
+    expect(screen.queryByRole("link", { name: /Continue with/ })).toBeNull();
+    unmount();
+    mocks.canManage = false;
+    show(querySuccess(detail));
+    expect(screen.queryByRole("link", { name: /Continue with/ })).toBeNull();
   });
 
   it("switches to 100 × 50 mm thermal labels and sizes the printed page", () => {

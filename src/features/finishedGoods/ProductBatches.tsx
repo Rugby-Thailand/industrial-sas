@@ -1,6 +1,6 @@
 "use client";
 import { completeTask } from "@/lib/taskNavigation";
-import { packageScanPath } from "@/lib/navigation";
+import { batchLabelsPath, packageScanPath } from "@/lib/navigation";
 import { updateBrowserQuery } from "@/lib/browser/history";
 
 import { useEffect, useRef, useState } from "react";
@@ -428,6 +428,13 @@ export function ProductBatches({
                   >
                     {t("copy.view-storage")}
                   </Button>
+                  {batch.status === "CREATED" ? (
+                    <Button asChild variant="ghost">
+                      <Link href={batchLabelsPath(batch._id, crossWarehouseId)}>
+                        {t("copy.batch-labels")}
+                      </Link>
+                    </Button>
+                  ) : null}
                   {canManage && batch.status === "CREATED" && (
                     <Button
                       variant="outline"

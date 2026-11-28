@@ -109,7 +109,10 @@ describe("batch intake handoff", () => {
     expect(screen.queryByText(/Measured|^Measure$/)).toBeNull();
     expect(
       screen.getByRole("link", { name: "Next: P-000003 · row 3" }),
-    ).toHaveAttribute("href", "/finished-goods/packages/scan?unitId=pallet-c");
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/packages/scan?unitId=pallet-c&batchId=batch-a",
+    );
   });
 
   it("links a completed batch back to its preparation batch and offers no next unit to read-only users", () => {

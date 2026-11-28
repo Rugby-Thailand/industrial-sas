@@ -1261,9 +1261,8 @@ function PackingForm({
     );
   if (
     draft.completed &&
-    !batch &&
-    draft.batchId &&
-    completedBatchResult === undefined
+    ((!batch && draft.batchId && completedBatchResult === undefined) ||
+      (currentBatch && currentBatch.revision < (draft.revision ?? 0)))
   )
     return <Loading />;
   if (draft.completed && !currentBatch) return <Missing />;
@@ -1389,6 +1388,7 @@ function PackingForm({
               }
             : {})}
           simplePacking={draft.simplePacking}
+          canContinue={!crossWarehouseId}
           units={draft.completed.map((id, i) => ({
             id,
             href: draft.simplePacking ? palletPath(id) : storagePath(id),

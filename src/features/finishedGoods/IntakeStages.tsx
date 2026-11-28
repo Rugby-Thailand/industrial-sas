@@ -42,6 +42,7 @@ export function IntakeStages({
   ];
   return (
     <ol
+      role="list"
       aria-label={t("creation-steps")}
       className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug"
     >

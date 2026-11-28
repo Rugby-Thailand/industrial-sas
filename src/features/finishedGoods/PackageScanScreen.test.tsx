@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   assign: vi.fn(),
   replace: vi.fn(),
+  progress: undefined as unknown,
   decode: undefined as ((code: string) => void) | undefined,
 }));
 vi.mock("@/hooks/useDraftKey", () => ({ useDraftKey: () => "actor-a" }));
@@ -51,10 +52,12 @@ vi.mock("convex/react", () => ({
       ? undefined
       : getFunctionName(ref).endsWith(":getPallet")
         ? querySuccess(measuredPalletDetail)
-        : querySuccess({
-            locationCode: "ZONE-A",
-            orderedUnitIds: ["pallet-a"],
-          }),
+        : getFunctionName(ref).endsWith(":batchIntakeProgress")
+          ? querySuccess(mocks.progress ?? null)
+          : querySuccess({
+              locationCode: "ZONE-A",
+              orderedUnitIds: ["pallet-a"],
+            }),
 }));
 vi.mock("./BarcodeCameraBox", () => ({
   BarcodeCameraBox: ({
@@ -110,6 +113,7 @@ afterEach(async () => {
 });
 beforeEach(() => {
   localStorage.clear();
+  mocks.progress = undefined;
   window.history.replaceState(
     { __NA: true, appNavigationIndex: 0 },
     "",
@@ -374,6 +378,39 @@ it("completed assignment consumes its draft so a later visit starts a fresh assi
   expect(screen.getByRole("textbox", { name: "Package code" })).toBeVisible();
   expect(screen.queryByRole("spinbutton", { name: "Fullness (%)" })).toBeNull();
 });
+it("shows the correct batch and next package on a confirmed scoped scan receipt", async () => {
+  mocks.progress = {
+    batchId: "batch-a",
+    currentStored: true,
+    total: 6,
+    stored: 2,
+    measured: 0,
+    row: 2,
+    simplePacking: true,
+    next: {
+      palletId: "pallet-c",
+      code: "P-C",
+      row: 3,
+      status: "AWAITING_PLACEMENT",
+    },
+  };
+  show();
+  await review();
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I placed these packages/ }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Confirm stored" }));
+  const next = await screen.findByRole("link", { name: "Next: P-C · row 3" });
+  expect(next).toHaveAttribute(
+    "href",
+    "/finished-goods/packages/scan?unitId=pallet-c&batchId=batch-a",
+  );
+  expect(screen.getByText("Stored 2/6")).toBeVisible();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(window.location.search).toBe("?batchId=batch-a");
+  expect(window.location.hash).toBe("#queue");
+});
+
 it("ignores a previously persisted completed-assignment draft", () => {
   localStorage.setItem(
     "actor-a:warehouse-a::batch-a",

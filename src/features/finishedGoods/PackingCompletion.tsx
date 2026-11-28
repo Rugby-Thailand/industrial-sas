@@ -41,6 +41,7 @@ export function PackingCompletion({
   summary,
   units,
   simplePacking,
+  canContinue = true,
   batchId,
   labelMap,
   labelSheetHref,
@@ -51,6 +52,7 @@ export function PackingCompletion({
   summary: string;
   units: readonly UnitAction[];
   simplePacking: boolean;
+  canContinue?: boolean;
   batchId?: string;
   labelSheetHref?: string;
   labelMap?: {
@@ -69,9 +71,13 @@ export function PackingCompletion({
         <p>{summary}</p>
       </div>
       <p className="text-sm text-muted">
-        {simplePacking
-          ? t("copy.scan-the-package-labels-in-order-then-scan-their-location")
-          : t("copy.choose-an-exact-storage-position-for-each-unit")}
+        {!canContinue
+          ? t("copy.batch-intake-switch-warehouse")
+          : simplePacking
+            ? t(
+                "copy.scan-the-package-labels-in-order-then-scan-their-location",
+              )
+            : t("copy.choose-an-exact-storage-position-for-each-unit")}
       </p>
       {labelMap && labelMap.retired.length > 0 && (
         <div className="space-y-2 text-sm">
@@ -85,29 +91,31 @@ export function PackingCompletion({
           </p>
         </div>
       )}
-      <ul className="flex flex-col items-start md:flex-row md:flex-wrap md:items-center md:gap-x-4">
-        {units.map((unit, index) => (
-          <li key={unit.id} className="max-w-full">
-            {!simplePacking && index === 0 ? (
-              <PrimaryLink href={unit.href} label={unit.label} arrow />
-            ) : (
-              <Button
-                asChild
-                variant="link"
-                size="sm"
-                className="max-w-full justify-start gap-1.5 px-0 text-[0.8rem] font-medium whitespace-normal underline"
-              >
-                <Link href={unit.href}>
-                  <span>{unit.label}</span>
-                  <ArrowRight className="size-3.5" aria-hidden />
-                </Link>
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+      {canContinue && units.length > 0 ? (
+        <ul className="flex flex-col items-start md:flex-row md:flex-wrap md:items-center md:gap-x-4">
+          {units.map((unit, index) => (
+            <li key={unit.id} className="max-w-full">
+              {!simplePacking && index === 0 ? (
+                <PrimaryLink href={unit.href} label={unit.label} arrow />
+              ) : (
+                <Button
+                  asChild
+                  variant="link"
+                  size="sm"
+                  className="max-w-full justify-start gap-1.5 px-0 text-[0.8rem] font-medium whitespace-normal underline"
+                >
+                  <Link href={unit.href}>
+                    <span>{unit.label}</span>
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </Link>
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div className="flex flex-wrap items-center gap-x-4 border-t border-border pt-1">
-        {simplePacking ? (
+        {simplePacking && canContinue ? (
           <PrimaryLink
             href={packageScanPath(batchId ? { batchId } : {})}
             label={t("copy.scan-packages")}
