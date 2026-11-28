@@ -7135,10 +7135,10 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:$overlay:Dialog:createDialogOpen",
+      "id": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:$overlay:Sheet:createDialogOpen",
       "policy": "overlay",
-      "expectation": "The actual spot editor Dialog protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
-      "integration": "dialog",
+      "expectation": "The actual spot editor side Sheet (docked over the floor map, UX-122) protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
+      "integration": "sheet",
       "tests": [
         "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
         "src/features/storageLayouts/useWorkspaceQuery.test.tsx",
@@ -7196,14 +7196,34 @@
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
           "name": "mobile spot Cancel retains a dirty draft on Keep and consumes it on Discard before the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "desktop spot editor docks opposite the draft beside the visible map; Escape closes it before the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "phone spot editor keeps the draft's floor context in its own live preview"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "table view spot editor keeps the draft's floor context in its own live preview"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "a panned map docks the spot editor opposite where the spot is drawn"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "a rotated 3D map docks the spot editor opposite where the spot is drawn"
         }
       ]
     },
     {
       "id": "src/features/storageLayouts/StorageZonesPanel.tsx#StorageZonesPanel:createDialogOpen",
       "policy": "overlay",
-      "expectation": "The actual spot editor Dialog protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
-      "integration": "dialog",
+      "expectation": "The actual spot editor side Sheet (docked over the floor map, UX-122) protects its exact dirty/pending draft. Live operation completion consumes only the generation that sent the write, preserves newer edit intent, and Forward restores the same saved spot; explicit closure precedes the next Back. Workspace URL intent is published after native history listeners finish, so Close/Cancel cannot replay a transient editZone command.",
+      "integration": "sheet",
       "tests": [
         "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
         "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
@@ -7274,6 +7294,26 @@
         {
           "file": "tests/e2e/navigation/storage-editor.spec.ts",
           "name": "mobile spot Cancel retains a dirty draft on Keep and consumes it on Discard before the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "desktop spot editor docks opposite the draft beside the visible map; Escape closes it before the next Back"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "phone spot editor keeps the draft's floor context in its own live preview"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "table view spot editor keeps the draft's floor context in its own live preview"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "a panned map docks the spot editor opposite where the spot is drawn"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "a rotated 3D map docks the spot editor opposite where the spot is drawn"
         }
       ]
     },
@@ -11827,6 +11867,74 @@
         {
           "file": "src/features/storageLayouts/StorageLayoutNavigation.test.tsx",
           "name": "a saved position edit returns to the manager, then Back closes the manager, then leaves"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/FloorLabels.tsx#PrintFloorLabels:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "The floor QR label sheet is a shared Back-aware Dialog: native Back closes it before page departure and the next Back restores the real origin locale/query/hash. Printing opens a separate print-only window and writes nothing.",
+      "tests": [
+        "src/features/storageLayouts/FloorLabels.test.tsx",
+        "tests/e2e/navigation/storage-editor.spec.ts"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/FloorLabels.test.tsx",
+          "name": "native Back closes the floor label sheet before the next Back restores the origin"
+        },
+        {
+          "file": "src/features/storageLayouts/FloorLabels.test.tsx",
+          "name": "prints every label of a 20-spot floor in three actions without writing"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "the map toolbar prints floor QR labels from the production workspace, and Back closes the sheet first"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "one floor print action in map and table views prints every label in a print-only window"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/FloorLabels.tsx#PrintFloorLabels:blocked",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Whether the browser blocked the print window only shows an inline alert inside the open label sheet; it owns no history entry and is cleared when the sheet opens or closes.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/storageLayouts/FloorLabels.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/FloorLabels.test.tsx",
+          "name": "explains a blocked print window and keeps the label sheet open"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/FloorLabels.tsx#SpotQrButton:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "A spot's or exact position's QR opens on demand in a shared Back-aware Dialog: native Back closes it before page departure and the next Back restores the real origin locale/query/hash.",
+      "tests": [
+        "src/features/storageLayouts/FloorLabels.test.tsx",
+        "tests/e2e/navigation/storage-editor.spec.ts"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/FloorLabels.test.tsx",
+          "name": "opens a spot QR on demand and native Back closes it before the next Back restores the origin"
+        },
+        {
+          "file": "tests/e2e/navigation/storage-editor.spec.ts",
+          "name": "the production location inspector opens a spot QR on demand, and Back closes only that dialog"
         }
       ]
     },

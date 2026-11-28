@@ -106,11 +106,14 @@ function Sheet({
   backPending = false,
   backRevocationEpoch,
   completionRef,
+  draftScope,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Root> & {
   backPending?: boolean;
   backRevocationEpoch?: number;
   completionRef?: React.Ref<SheetCompletionHandle>;
+  /** Shares a guarded draft's scope with its foreground, as Dialog does. */
+  draftScope?: string;
 }) {
   const [local, setLocal] = React.useState(defaultOpen);
   const disclosure = useBackDisclosure(
@@ -124,6 +127,7 @@ function Sheet({
       ...(backRevocationEpoch === undefined
         ? {}
         : { revocationEpoch: backRevocationEpoch }),
+      ...(draftScope ? { draftScope } : {}),
     },
   );
   useCompletionHandle(
@@ -193,6 +197,7 @@ function SheetContent({
   onFocus,
   onAnimationEnd,
   onTransitionEnd,
+  overlayClassName,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
@@ -200,10 +205,16 @@ function SheetContent({
 
   closeLabel?: string;
   size?: "sm" | "md" | "lg" | "wide";
+  /** Tune the modal scrim, e.g. keep context beside a docked editor legible. */
+  overlayClassName?: string;
 }) {
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay
+        {...(overlayClassName === undefined
+          ? {}
+          : { className: overlayClassName })}
+      />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         data-side={side}

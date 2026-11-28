@@ -15,7 +15,10 @@ import {
   millimetres,
   squareMetres,
 } from "./storageLayoutShared";
-import { StorageZonesPanel } from "./StorageZonesPanel";
+import {
+  StorageZonesPanel,
+  type StorageDraftFootprint,
+} from "./StorageZonesPanel";
 import type { EditableBlock } from "./types";
 import { useFloorSelection } from "./useFloorSelection";
 import { useWorkspaceQuery, workspaceStateEvent } from "./useWorkspaceQuery";
@@ -42,6 +45,7 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { BuildingSetupProgress, LayoutTaskBar } from "./LayoutTaskBar";
+import { PrintFloorLabels } from "./FloorLabels";
 import {
   BlockedImpact,
   layoutFailure,
@@ -2178,6 +2182,9 @@ function FloorForm({
   const { baseline, geometryContext, width, depth, height, blocks } = draft;
   const [areaEditorOpen, setAreaEditorOpen] = useState(false);
   const [zoneEditorOpen, setZoneEditorOpen] = useState(false);
+  const [draftFootprint, setDraftFootprint] = useState<
+    StorageDraftFootprint | undefined
+  >(undefined);
   const [zonePending, setZonePending] = useState(false);
   const [zoneReceiptHost, setZoneReceiptHost] = useState<HTMLDivElement | null>(
     null,
@@ -2386,6 +2393,7 @@ function FloorForm({
       compact={workspace !== undefined}
       selectedZoneId={selectedZoneId}
       onEditorOpenChange={setZoneEditorOpen}
+      onDraftChange={setDraftFootprint}
       onSavingChange={setZonePending}
       receiptHost={zoneReceiptHost}
       editRequest={mapEditRequest}
@@ -2415,23 +2423,35 @@ function FloorForm({
             buildingCode={detail.building.code}
             floorSelector={floorSelector}
             buildingViewSwitch={buildingViewSwitch}
+            draftZone={draftFootprint}
             locationInspector={workspace ? locationInspector : undefined}
             locationActions={
-              // Adding is an editing task; viewing stays read-only (F28).
-              workspace && editable && showEditing ? (
-                <IconButton
-                  label={t("addStorageZone")}
-                  tooltip={t("addStorageZone")}
-                  disabled={
-                    !editable ||
-                    hasUnsavedFloorChanges ||
-                    pending ||
-                    zonePending
-                  }
-                  onClick={() => zonePanelRef.current?.create()}
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                </IconButton>
+              workspace ? (
+                <>
+                  {/* Printing labels is read-only, so it is offered in view
+                      and edit modes alike (UX-124). */}
+                  <PrintFloorLabels
+                    floorNumber={floor.floorNumber}
+                    zones={floor.storageZones}
+                    iconOnly
+                  />
+                  {/* Adding is an editing task; viewing stays read-only (F28). */}
+                  {editable && showEditing ? (
+                    <IconButton
+                      label={t("addStorageZone")}
+                      tooltip={t("addStorageZone")}
+                      disabled={
+                        !editable ||
+                        hasUnsavedFloorChanges ||
+                        pending ||
+                        zonePending
+                      }
+                      onClick={() => zonePanelRef.current?.create()}
+                    >
+                      <Plus aria-hidden="true" className="size-4" />
+                    </IconButton>
+                  ) : null}
+                </>
               ) : undefined
             }
             selectedZoneId={selectedZoneId}
@@ -2688,6 +2708,7 @@ export function FloorPlan(
   props: Parameters<typeof FloorOffsetPlan>[0] & {
     readonly floorSelector?: ReactNode;
     readonly buildingViewSwitch?: ReactNode;
+    readonly draftZone?: StorageDraftFootprint | undefined;
     readonly buildingCode?: string;
     readonly locationActions?: ReactNode;
     readonly locationInspector?: ReactNode;

@@ -107,6 +107,23 @@ describe("canvas first workspace", () => {
       false,
     );
   });
+  it("keeps one owner for location actions in map, table and split views (UX-124)", () => {
+    renderWithIntl(
+      <FloorMap
+        {...floorMapDemo(false, false)}
+        locationActions={
+          <button type="button" aria-label="Print QR labels for floor 2" />
+        }
+      />,
+      { locale: "en", workspace: false },
+    );
+    for (const view of ["Table view", "Split view", "Map view"]) {
+      fireEvent.click(screen.getByRole("button", { name: view }));
+      expect(
+        screen.getAllByRole("button", { name: "Print QR labels for floor 2" }),
+      ).toHaveLength(1);
+    }
+  });
   it("retains camera and selection between panels, and hides details without deselecting", () => {
     const view = show();
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));

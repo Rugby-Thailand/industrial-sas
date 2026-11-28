@@ -24,7 +24,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { QrCode as LocationQrCode } from "@/features/storageKit/QrCode";
+import { PrintFloorLabels, SpotQrButton } from "./FloorLabels";
 import {
   useContext,
   useEffect,
@@ -38,17 +38,16 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { type DialogCompletionHandle } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  type DialogCompletionHandle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
@@ -87,6 +86,13 @@ import type { StorageAreaMode } from "@/lib/convex/storageLayoutApi";
 import type { EditableBlock } from "./types";
 import { PlacementStatusBadge } from "@/features/storageKit/PlacementStatusBadge";
 
+export type StorageDraftFootprint = {
+  readonly xMm: number;
+  readonly yMm: number;
+  readonly widthMm: number;
+  readonly depthMm: number;
+};
+
 export function StorageZonesPanel({
   panelRef,
   onSelectionClose,
@@ -104,6 +110,7 @@ export function StorageZonesPanel({
   layoutStatus = "DRAFT",
   blocked = false,
   onEditorOpenChange,
+  onDraftChange,
   onSavingChange,
   receiptHost,
 }: {
@@ -126,6 +133,8 @@ export function StorageZonesPanel({
   readonly layoutStatus?: StorageLayoutStatus;
   readonly blocked?: boolean;
   readonly onEditorOpenChange?: (open: boolean) => void;
+  /** The open editor's measured footprint, drawn on the floor map (UX-122). */
+  readonly onDraftChange?: (draft: StorageDraftFootprint | undefined) => void;
   readonly onSavingChange?: (saving: boolean) => void;
   /** Where a compact panel shows a receipt that no location details carry. */
   readonly receiptHost?: HTMLElement | null;
@@ -339,6 +348,86 @@ export function StorageZonesPanel({
     widthMm: measuredMillimetres(zoneWidth),
     depthMm: measuredMillimetres(zoneDepth),
   };
+  // The editor docks opposite the spot as it is actually drawn (UX-122):
+  // the on-screen box of the edited spot (or, for a new spot, its draft
+  // outline) after projection, rotation, pan and zoom decides the side.
+  // Measured once per opening, before paint, so the sheet never jumps while
+  // editing. With the map hidden (table view, phones) nothing is measured
+  // and the sheet's own live preview carries the floor context.
+  const [dockSide, setDockSide] = useState<"left" | "right">("right");
+  const dockMeasured = useRef(false);
+  const editingZoneId = editingZone?.zoneId;
+  useLayoutEffect(() => {
+    if (!editorOpen) {
+      dockMeasured.current = false;
+      return;
+    }
+    if (dockMeasured.current) return;
+    const measure = () => {
+      if (dockMeasured.current) return true;
+      const candidates = [
+        ...(editingZoneId
+          ? document.querySelectorAll(
+              `[data-map-zone-id="${CSS.escape(editingZoneId)}"]`,
+            )
+          : []),
+        ...document.querySelectorAll("[data-draft-zone]"),
+      ];
+      const box = candidates
+        .map((element) => element.getBoundingClientRect())
+        .find((rect) => rect.width > 0 && rect.height > 0);
+      if (!box) return false;
+      dockMeasured.current = true;
+      // The sheet is at most 34rem wide; prefer the side that leaves the
+      // drawn spot fully uncovered, else the side away from its centre.
+      const viewport = window.innerWidth;
+      const rem = parseFloat(
+        getComputedStyle(document.documentElement).fontSize || "16",
+      );
+      const sheetWidth = Math.min(viewport, 34 * rem);
+      const clearOnLeftDock = box.left >= sheetWidth;
+      const clearOnRightDock = box.right <= viewport - sheetWidth;
+      setDockSide(
+        clearOnLeftDock !== clearOnRightDock
+          ? clearOnLeftDock
+            ? "left"
+            : "right"
+          : box.left + box.width / 2 > viewport / 2
+            ? "left"
+            : "right",
+      );
+      return true;
+    };
+    if (measure()) return;
+    // A new spot's outline appears once its draft is published.
+    const frame = requestAnimationFrame(() => {
+      if (!measure()) dockMeasured.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+  const draftFootprint =
+    editorOpen &&
+    measured.xMm !== null &&
+    measured.yMm !== null &&
+    measured.widthMm !== null &&
+    measured.depthMm !== null
+      ? `${measured.xMm}:${measured.yMm}:${measured.widthMm}:${measured.depthMm}`
+      : "";
+  useLayoutEffect(() => {
+    if (!onDraftChange) return;
+    if (!draftFootprint) {
+      onDraftChange(undefined);
+      return;
+    }
+    const [xMm, yMm, widthMm, depthMm] = draftFootprint.split(":").map(Number);
+    onDraftChange({
+      xMm: xMm!,
+      yMm: yMm!,
+      widthMm: widthMm!,
+      depthMm: depthMm!,
+    });
+  }, [draftFootprint, onDraftChange]);
+  useLayoutEffect(() => () => onDraftChange?.(undefined), [onDraftChange]);
   const zoneDraft = {
     xMm: measured.xMm ?? Number.NaN,
     yMm: measured.yMm ?? Number.NaN,
@@ -675,7 +764,7 @@ export function StorageZonesPanel({
   };
 
   const editorDialog = (
-    <Dialog
+    <Sheet
       open={editorOpen}
       draftScope={editorScope}
       completionRef={editorDialogRef}
@@ -711,7 +800,7 @@ export function StorageZonesPanel({
       }}
     >
       {!compact ? (
-        <DialogTrigger asChild>
+        <SheetTrigger asChild>
           <Button
             type="button"
             variant="outline"
@@ -724,26 +813,35 @@ export function StorageZonesPanel({
             <Plus className="size-4" />
             <span className="hidden sm:inline">{t("addStorageZone")}</span>
           </Button>
-        </DialogTrigger>
+        </SheetTrigger>
       ) : null}
-      <DialogContent closeLabel={t("closeDialog")} className="max-w-5xl">
-        <DialogHeader>
-          <DialogTitle>
+      {/* A side sheet docked over the floor map (UX-122): at 1024px the map
+          stays visible beside the editor, and Back closes the sheet first. */}
+      <SheetContent
+        side={dockSide}
+        closeLabel={t("closeDialog")}
+        // Still modal (focus and pointer stay in the editor), but the floor
+        // beside it, with the draft outlined, stays legible: light scrim, no blur.
+        overlayClassName="bg-black/15 supports-backdrop-filter:backdrop-blur-none"
+        className="gap-4 overflow-y-auto p-4 data-[side=left]:w-full data-[side=right]:w-full sm:p-6 sm:data-[side=left]:w-[min(100vw,34rem)] sm:data-[side=right]:w-[min(100vw,34rem)]"
+      >
+        <SheetHeader className="p-0 pr-10">
+          <SheetTitle>
             {t(
               editingZone === undefined
                 ? "addStorageZoneTitle"
                 : "editStorageZoneTitle",
             )}
-          </DialogTitle>
-          <DialogDescription>
+          </SheetTitle>
+          <SheetDescription>
             {t(
               editingZone === undefined
                 ? "addStorageZoneDescription"
                 : "editStorageZoneDescription",
             )}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(19rem,0.95fr)]">
+          </SheetDescription>
+        </SheetHeader>
+        <div className="grid gap-5">
           <StorageZoneDraftPreview
             floorWidthMm={floorWidthMm}
             floorDepthMm={floorDepthMm}
@@ -998,12 +1096,12 @@ export function StorageZonesPanel({
             onBack={() => setConfirmingImpact(false)}
           />
         ) : null}
-        <DialogFooter>
-          <DialogClose asChild>
+        <div className="mt-auto flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+          <SheetClose asChild>
             <Button type="button" variant="outline">
               {t("cancel")}
             </Button>
-          </DialogClose>
+          </SheetClose>
           {confirmingImpact ? null : (
             <Button
               type="button"
@@ -1034,9 +1132,9 @@ export function StorageZonesPanel({
                       )}
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 
   const locationDetails = (
@@ -1137,19 +1235,11 @@ export function StorageZonesPanel({
             ) : (
               <>
                 <div className="flex flex-wrap items-start gap-3">
-                  <details className="shrink-0">
-                    <summary className="cursor-pointer text-sm text-link">
-                      QR
-                    </summary>
-                    <LocationQrCode
-                      value={zone.qrValue}
-                      size={80}
-                      padding={8}
-                      level="M"
-                      label={t("qrForZone", { code: zone.code })}
-                      className="size-24 shrink-0 self-start p-2"
-                    />{" "}
-                  </details>
+                  <SpotQrButton
+                    code={zone.code}
+                    name={zone.label}
+                    qrValue={zone.qrValue}
+                  />
 
                   <div className="min-w-0 flex-1">
                     <h3 className="font-semibold break-words text-text">
@@ -1299,13 +1389,14 @@ export function StorageZonesPanel({
                 )}
               </p>
               {compact && (
-                <LocationQrCode
-                  value={zone.qrValue}
-                  size={128}
-                  padding={8}
-                  label={t("qrForZone", { code: zone.code })}
-                  className="mt-2"
-                />
+                // On demand (UX-124): no QR is mounted until it is opened.
+                <div className="mt-2">
+                  <SpotQrButton
+                    code={zone.code}
+                    name={zone.label}
+                    qrValue={zone.qrValue}
+                  />
+                </div>
               )}
               <code className="mt-2 block text-xs break-all text-muted">
                 {zone.qrValue}
@@ -1320,11 +1411,10 @@ export function StorageZonesPanel({
                       key={position.locationId}
                       className="flex items-center gap-3 rounded-lg border border-border p-2"
                     >
-                      <LocationQrCode
-                        value={position.qrValue}
-                        size={56}
-                        padding={4}
-                        label={t("qrForZone", { code: position.code })}
+                      <SpotQrButton
+                        code={position.code}
+                        name={position.label}
+                        qrValue={position.qrValue}
                       />
                       <div className="min-w-0">
                         <p className="text-xs text-muted">
@@ -1648,7 +1738,10 @@ export function StorageZonesPanel({
             <p className="mt-1 text-sm text-muted">{t("storageZonesHelp")}</p>
           </div>
         </div>
-        {editorDialog}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <PrintFloorLabels floorNumber={floorNumber} zones={zones} />
+          {editorDialog}
+        </div>
         {lifecycleDialogs}
       </div>
 

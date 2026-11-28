@@ -977,6 +977,15 @@
         "title": "This floor was saved elsewhere",
         "description": "Your draft is kept and nothing was saved. Saving it now is refused; load the latest floor to start again from the saved version.",
         "reload": "Load latest floor (discard my draft)"
+      },
+      "labels": {
+        "showQr": "Show QR for {code}",
+        "printFloor": "Print QR labels for floor {floor}",
+        "printShort": "Print labels",
+        "title": "QR labels · Floor {floor}",
+        "description": "{count, plural, one {# label} other {# labels}} for every spot and exact position on this floor.",
+        "print": "Print",
+        "popupBlocked": "Your browser blocked the print window. Allow pop-ups for this site, then try again."
       }
     }
   },

@@ -104,6 +104,15 @@ export interface FloorMapProps {
   readonly locationInspector?: ReactNode;
   readonly floorSelector?: ReactNode;
   readonly buildingViewSwitch?: ReactNode;
+  /** An open spot editor's footprint, outlined on the plan (not interactive). */
+  readonly draftZone?:
+    | {
+        readonly xMm: number;
+        readonly yMm: number;
+        readonly widthMm: number;
+        readonly depthMm: number;
+      }
+    | undefined;
   readonly previewOnly?: boolean;
   readonly selectedZoneId?: string | undefined;
   readonly onSelectionChange?: ((id: string | undefined) => void) | undefined;
@@ -882,6 +891,7 @@ export function FloorMap(props: FloorMapProps) {
                   baseLabel={props.baseLabel}
                   zones={props.zones}
                   blocks={props.blocks}
+                  draftZone={props.draftZone}
                   view={view}
                   rotation={rotation}
                   zoom={zoom}
@@ -925,7 +935,8 @@ export function FloorMap(props: FloorMapProps) {
               groupedPositions={legacyPositionCount > 0}
               search={search}
               onClearSelection={clearSelection}
-              actions={props.locationActions}
+              // The workspace toolbar is the one owner of location actions
+              // (add, print) in every view; the table repeats none of them.
               selectedId={selected?.zoneId}
               onSelect={(id) =>
                 selectedId === id ? clearSelection() : select(id)
