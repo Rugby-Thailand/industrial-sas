@@ -468,6 +468,19 @@ describe("timed Undo for a direct pin change", () => {
       ),
     );
     expect(readQuickMenuCommand(clerkScope, actorUserId)).toBeNull();
+
+    // The live read already shows the undone pins. Undo again must target
+    // the prior committed state, never use that latest read as its baseline.
+    fireEvent.click(undoButton());
+    expect(sentAt(3)).toMatchObject({
+      expectedVersion: 5,
+      pinnedKeys: ["planner.finishedGoods", "planner.customers"],
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("pin-undo")).toHaveTextContent(
+        "Pinned Customers to Home.",
+      ),
+    );
   });
 
   it("expires after its window, but not while its button has focus", async () => {

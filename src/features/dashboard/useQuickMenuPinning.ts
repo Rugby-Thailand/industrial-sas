@@ -62,6 +62,8 @@ interface Change {
   readonly kind: ChangeKind;
   /** The pins before this change: what Undo restores. */
   readonly before: readonly QuickMenuKey[];
+  /** The pins returned with this receipt, even if the live read is behind or ahead. */
+  readonly after: readonly QuickMenuKey[];
   /** The version this change committed; Undo expects exactly this one. */
   readonly version: number;
   readonly expiresAt: number;
@@ -238,6 +240,7 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
               key,
               kind,
               before,
+              after: outcome.pinnedKeys,
               version: outcome.version,
               expiresAt: Date.now() + PIN_UNDO_WINDOW_MS,
             },
@@ -312,7 +315,7 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
       },
       change.key,
       reverse(change.kind),
-      pinned,
+      change.after,
       change,
       false,
     );
@@ -326,7 +329,7 @@ export function useQuickMenuPinning(enabled: boolean): QuickMenuPinning {
       ownUndo.command,
       ownUndo.change.key,
       reverse(ownUndo.change.kind),
-      pinned,
+      ownUndo.change.after,
       ownUndo.change,
       true,
     );
