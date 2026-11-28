@@ -11203,13 +11203,17 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:$overlay:Dialog:deletion",
       "policy": "overlay",
-      "expectation": "Record deletion confirmation is an actual shared Dialog retaining the exact chosen records and protecting its pending command.",
+      "expectation": "The shared record deletion Dialog retains the exact chosen records and blocks departure from the confirmation click through hashing and the pending write. Unmount during hashing retires the command before dispatch.",
       "integration": "dialog",
       "tests": ["src/features/finishedGoods/jobScan/JobScanRecords.test.tsx"],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
           "name": "confirms individual deletion and lets the user cancel without deleting"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanRecords.test.tsx",
+          "name": "holds %s confirmation during hashing and drops it on unmount"
         }
       ]
     },

@@ -193,7 +193,6 @@ function Records({
   const [assigning, setAssigning] = useState(false);
   const remapCompletion = useRef<DialogCompletionHandle>(null);
   const deletionCompletion = useRef<DialogCompletionHandle>(null);
-  const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState<RecordPage["items"][number] | null>(
     null,
   );
@@ -363,7 +362,6 @@ function Records({
     !deletion.sent &&
     fresh &&
     !operation.busy &&
-    !deleting &&
     !deletionVisible
   )
     setDeletion(null);
@@ -522,44 +520,40 @@ function Records({
     // A confirmation opened on fresh rows waits while they are being updated.
     if (!deletion || !canManage || operation.busy) return;
     if (!deletion.sent && (!actionable || !deletionVisible)) return;
-    // Live query rows can disappear as soon as the write commits. Preserve the
-    // owned confirmation until the successful operation consumes its entry.
-    setDeleting(true);
-    // The first attempt mints a request identity keyed by the exact reviewed
-    // selection; every retry resends that same immutable command.
-    // The key is a SHA-256 of the exact command, including the trimmed
-    // reason: a different reason is a different command, never a replay of
-    // one with another reason, and storage never holds its text.
-    const command = deletion.sent
-      ? deletion
-      : {
-          ...deletion,
-          sent: true as const,
-          requestId: operation.request(
-            `${deletion.kind}:${await commandDigest([
-              deletion.kind,
-              deletion.expectedVersions,
-              deletion.reason.trim(),
-            ])}`,
-            "durable",
-          ),
-        };
-    const reason = command.reason.trim();
-    setDeletion(command);
-    // Until the result is confirmed, this device remembers (count only) that
-    // an archive may have completed, so it stays discoverable after the rows
-    // leave the live list and the page remounts.
-    if (!deletion.sent && pendingKey) {
-      const pending = {
-        kind: command.kind,
-        count: command.ids.length,
-        at: Date.now(),
-      };
-      drafts.write(pendingKey, pending);
-      setPendingArchive(pending);
-    }
-    const saved = await operation.run(
-      async () =>
+    await operation.run(
+      async (isCurrent) => {
+        // Keep the confirmation busy while hashing the exact reviewed command.
+        // Only the digest is stored in the durable key, never the reason.
+        let command = deletion;
+        if (!command.sent) {
+          const digest = await commandDigest([
+            command.kind,
+            command.expectedVersions,
+            command.reason.trim(),
+          ]);
+          if (!isCurrent()) return;
+          command = {
+            ...command,
+            sent: true,
+            requestId: operation.request(
+              `${command.kind}:${digest}`,
+              "durable",
+            ),
+          };
+          setDeletion(command);
+          // Remember only the count until the result can be confirmed, even
+          // if the rows leave the live list and the page remounts.
+          if (pendingKey) {
+            const pending = {
+              kind: command.kind,
+              count: command.ids.length,
+              at: Date.now(),
+            };
+            drafts.write(pendingKey, pending);
+            setPendingArchive(pending);
+          }
+        }
+        const reason = command.reason.trim();
         requireWritten(
           command.kind === "PURGE"
             ? await purgeScans({
@@ -575,8 +569,11 @@ function Records({
                 expectedVersions: command.expectedVersions,
                 ...(reason ? { reason } : {}),
               }),
-        ),
-      () => {
+        );
+        return command;
+      },
+      (command) => {
+        if (!command) return;
         operation.complete(() =>
           deletionCompletion.current?.complete(() => {
             updateSelection((current) =>
@@ -584,7 +581,6 @@ function Records({
             );
             setLocationSelection(null);
             setDeletion(null);
-            setDeleting(false);
             operation.clearRequests();
             if (pendingKey) drafts.remove(pendingKey);
             setPendingArchive(null);
@@ -606,7 +602,6 @@ function Records({
         );
       },
     );
-    if (saved === null) setDeleting(false);
   }
 
   async function restore(

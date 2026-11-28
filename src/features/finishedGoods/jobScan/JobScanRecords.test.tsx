@@ -443,6 +443,7 @@ describe("scanned record deletion", () => {
         expectedVersions: expect.any(Array),
       }),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(mocks.records.some((record) => record.id === "scan-a")).toBe(true);
   });
 
@@ -474,6 +475,7 @@ describe("scanned record deletion", () => {
         expectedVersions: expect.any(Array),
       }),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("locks the assignment workflow until saving completes", async () => {
@@ -714,6 +716,62 @@ describe("scanned record deletion", () => {
     finish(writeSuccess("scan-a"));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
+
+  it.each(["archive", "purge"] as const)(
+    "holds %s confirmation during hashing and drops it on unmount",
+    async (kind) => {
+      const user = userEvent.setup();
+      const view = renderWithIntl(<JobScanRecordsScreen />, {
+        locale: "en",
+        workspace: false,
+      });
+      if (kind === "purge") {
+        mocks.archived = [mocks.records[0]!];
+        await user.click(
+          screen.getByRole("button", { name: "Archived records" }),
+        );
+      }
+      await user.click(
+        screen.getByRole("button", {
+          name:
+            kind === "archive"
+              ? "Archive record FO001"
+              : "Delete record FO001 permanently",
+        }),
+      );
+      let finish!: (value: ArrayBuffer) => void;
+      const digest = vi.spyOn(crypto.subtle, "digest").mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      try {
+        const dialog = screen.getByRole("dialog");
+        await user.click(
+          within(dialog).getByRole("button", {
+            name: kind === "archive" ? "Archive" : "Delete permanently",
+          }),
+        );
+        const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+        const disabledDuringDigest = (cancel as HTMLButtonElement).disabled;
+        await user.click(cancel);
+        await user.keyboard("{Escape}");
+        const stayedOpen = dialog.isConnected;
+        view.unmount();
+        await act(async () => finish(new ArrayBuffer(32)));
+        expect(mocks.archiveScans).not.toHaveBeenCalled();
+        expect(mocks.purgeScans).not.toHaveBeenCalled();
+        expect(Object.keys(localStorage).join(" ")).not.toMatch(
+          /fg-job-scan-archive-pending/,
+        );
+        expect(disabledDuringDigest).toBe(true);
+        expect(stayedOpen).toBe(true);
+      } finally {
+        digest.mockRestore();
+      }
+    },
+  );
 
   it("shows Thai deletion labels and hides write controls for viewers", () => {
     const view = renderWithIntl(<JobScanRecordsScreen />, {

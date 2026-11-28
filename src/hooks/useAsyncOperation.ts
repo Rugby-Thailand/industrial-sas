@@ -101,9 +101,9 @@ export function useAsyncOperation(options: AsyncOperationOptions) {
       };
     });
   };
-  /** Put synchronous UI/navigation effects in onSuccess, never inside action. */
+  /** Check isCurrent after async preparation. Apply success effects in onSuccess. */
   async function run<T>(
-    action: () => Promise<T>,
+    action: (isCurrent: OperationTicket["isCurrent"]) => Promise<T>,
     onSuccess?: (value: T) => void,
   ): Promise<T | null> {
     const ticket = lifecycle.acquire();
@@ -128,7 +128,7 @@ export function useAsyncOperation(options: AsyncOperationOptions) {
       state: { busy: true, error: "", errorCode: "" },
     });
     try {
-      const value = await action();
+      const value = await action(ticket.isCurrent);
       if (!ticket.isCurrent()) return null;
       release();
       successful.current = ticket;
