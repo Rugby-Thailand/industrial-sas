@@ -504,6 +504,8 @@ export const applyMeasurementDefault = mutationWithOrg({
           ],
         };
       },
+      // Refusals are final: an exact replay repeats them, never re-evaluates.
+      { recordRefusals: true },
     );
     if (!outcome.written) return outcome;
     // Initial and replayed requests report the same immutable receipt.
@@ -598,6 +600,8 @@ export const overrideUnitMeasurement = mutationWithOrg({
           ],
         };
       },
+      // Refusals are final: an exact replay repeats them, never re-evaluates.
+      { recordRefusals: true },
     );
     if (!outcome.written) return outcome;
     const receipt = await receiptOf(ctx, outcome.documentId);
