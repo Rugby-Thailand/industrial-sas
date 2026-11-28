@@ -414,6 +414,7 @@
     "height": "Floor height (m)",
     "floors": "Floors",
     "floorList": "Floors",
+    "catalogueOccupancy": "Space used",
     "create": "Create building",
     "creating": "Creating…",
     "saveBuilding": "Save building",

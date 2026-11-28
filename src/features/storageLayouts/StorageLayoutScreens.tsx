@@ -95,6 +95,7 @@ import { FloorMap } from "@/components/storageLayouts/FloorMap";
 import { StoragePlacementLayer } from "@/components/storageLayouts/StorageZoneVisualizer";
 import { QueryGate } from "@/components/system/QueryGate";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Table,
   TableBody,
@@ -352,15 +353,7 @@ function CatalogueContent({
           <EmptyState title={t("noMatches")} body={t("noMatchesBody")} />
         )
       ) : (
-        <div className="divide-y divide-border border-y border-border">
-          {buildings.map((building) => (
-            <BuildingCatalogueRow
-              key={building.buildingId}
-              building={building}
-              batch={occupancy}
-            />
-          ))}
-        </div>
+        <BuildingCatalogueRows buildings={buildings} batch={occupancy} />
       )}
       <CursorPagination
         page={paging.page}
@@ -412,6 +405,117 @@ function useBuildingRowState(
       value: batch.value.buildings[building.buildingId] ?? null,
     } as typeof single;
   return single;
+}
+
+/**
+ * Desktop (lg and up) compares buildings in aligned, captioned table columns
+ * (UX-159); below lg each building stays a card.
+ */
+function BuildingCatalogueRows({
+  buildings,
+  batch,
+}: {
+  readonly buildings: readonly StorageBuildingRow[];
+  readonly batch: OccupancyBatch;
+}) {
+  const t = useTranslations("StorageLayouts");
+  const mobile = useIsMobile();
+  if (mobile)
+    return (
+      <div className="divide-y divide-border border-y border-border">
+        {buildings.map((building) => (
+          <BuildingCatalogueRow
+            key={building.buildingId}
+            building={building}
+            batch={batch}
+          />
+        ))}
+      </div>
+    );
+  return (
+    <TableScroller label={t("title")}>
+      <Table scroll={false} className="min-w-[56rem] border-collapse">
+        <TableCaption className="sr-only">{t("title")}</TableCaption>
+        <TableHeader>
+          <TableRow className="border-b border-border-strong text-left">
+            {(
+              [
+                "code",
+                "name",
+                "locationStatus",
+                "floors",
+                "dimensions",
+                "catalogueOccupancy",
+              ] as const
+            ).map((key) => (
+              <TableHead
+                key={key}
+                scope="col"
+                className="px-3 py-2 text-left font-semibold whitespace-nowrap"
+              >
+                {t(key)}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {buildings.map((building) => (
+            <BuildingCatalogueTableRow
+              key={building.buildingId}
+              building={building}
+              batch={batch}
+            />
+          ))}
+        </TableBody>
+      </Table>
+    </TableScroller>
+  );
+}
+
+function BuildingCatalogueTableRow({
+  building,
+  batch,
+}: {
+  readonly building: StorageBuildingRow;
+  readonly batch: OccupancyBatch;
+}) {
+  const outcome = useBuildingRowState(building, batch);
+  return (
+    <TableRow className="border-b border-border last:border-0">
+      <TableCell className="px-3 py-2 align-middle font-mono text-xs whitespace-nowrap text-muted">
+        {building.code}
+      </TableCell>
+      <TableHead scope="row" className="px-3 py-2 text-left align-middle">
+        <Link
+          href={storageBuildingPath(building.buildingId)}
+          className="inline-flex min-h-11 items-center rounded-md font-semibold break-words hover:text-link focus-visible:outline-2 focus-visible:outline-link"
+        >
+          {building.name}
+        </Link>
+      </TableHead>
+      <TableCell className="px-3 py-2 align-middle">
+        <BuildingStatusToggle
+          warehouseId={building.warehouseId}
+          buildingId={building.buildingId}
+          code={building.code}
+          status={building.status}
+          sharedControl={{
+            loaded: outcome !== undefined,
+            value: outcome?.ok ? outcome.value : null,
+          }}
+        />
+      </TableCell>
+      <TableCell className="px-3 py-2 align-middle tabular-nums">
+        {building.floorCount}
+      </TableCell>
+      <TableCell className="px-3 py-2 align-middle whitespace-nowrap tabular-nums">
+        {`${metres(building.widthMm)} × ${metres(building.depthMm)} m`}
+      </TableCell>
+      <TableCell className="min-w-56 px-3 py-2 align-middle">
+        <BuildingCatalogueOccupancy outcome={outcome} />
+      </TableCell>
+    </TableRow>
+  );
 }
 
 function BuildingCatalogueRow({

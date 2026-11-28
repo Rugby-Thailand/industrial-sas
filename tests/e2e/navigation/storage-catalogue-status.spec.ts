@@ -2,6 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 const activation = "**/fixture-save?write=activate-building";
 
+/** The building is a table row at lg and up and a card article below (UX-159). */
+const buildingRow = (page: Page) =>
+  page
+    .getByRole("row", { name: /Storage editor fixture/ })
+    .or(page.getByRole("article", { name: "Storage editor fixture" }));
+
 /** Holds the activation request until the test releases it. */
 async function holdActivation(page: Page, outcome: "abort" | "fulfil") {
   const requests: unknown[] = [];
@@ -22,7 +28,7 @@ async function holdActivation(page: Page, outcome: "abort" | "fulfil") {
 async function startActivation(page: Page) {
   await page.goto("/en/storage-catalogue");
   await expect(page.getByRole("switch")).toHaveCount(0);
-  const row = page.getByRole("article", { name: "Storage editor fixture" });
+  const row = buildingRow(page);
   // Status is a read-only badge in the row; the filter's "Draft" option is outside it.
   await expect(row.getByText("Draft", { exact: true })).toBeVisible();
   const actions = row.getByRole("button", {
@@ -135,7 +141,7 @@ const here = (page: Page) => {
 async function focusActions(page: Page) {
   await page.goto(ORIGIN);
   await page.goto("/en/storage-catalogue");
-  const row = page.getByRole("article", { name: "Storage editor fixture" });
+  const row = buildingRow(page);
   const actions = row.getByRole("button", {
     name: "Building actions: FIXTURE",
   });
