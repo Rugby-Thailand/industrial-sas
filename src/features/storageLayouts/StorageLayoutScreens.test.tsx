@@ -667,7 +667,7 @@ describe("BuildingModelWorkspace", () => {
       workspace: false,
     });
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-    const row = screen.getByRole("article", { name: building.name });
+    const row = screen.getByRole("row", { name: new RegExp(building.name) });
     expect(within(row).getByText("Draft")).toBeVisible();
     // UX-089: a list with rows carries no persistent notices.
     expect(
@@ -693,6 +693,67 @@ describe("BuildingModelWorkspace", () => {
     );
   });
 
+  it("compares buildings in an aligned, captioned table on desktop (UX-159)", () => {
+    localStorage.clear();
+    layoutAccess.activate = true;
+    catalogueWithOccupancy("ready");
+    renderWithIntl(<StorageBuildingCatalogue />, {
+      locale: "en",
+      workspace: false,
+    });
+    const table = screen.getByRole("table", { name: "Buildings & spots" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      "Building code",
+      "Building name",
+      "Status",
+      "Floors",
+      "Building dimensions",
+      "Space used",
+    ]);
+    const row = within(table).getByRole("row", {
+      name: new RegExp(building.name),
+    });
+    const cells = within(row).getAllByRole("cell");
+    expect(cells[0]).toHaveTextContent(building.code);
+    expect(
+      within(row).getByRole("rowheader", { name: building.name }),
+    ).toBeVisible();
+    expect(
+      within(row).getByRole("link", { name: building.name }),
+    ).toHaveAttribute(
+      "href",
+      `/master-data/storage-layouts/${building.buildingId}`,
+    );
+    expect(cells[2]).toHaveTextContent(String(building.floorCount));
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+
+  it("keeps building cards below the desktop breakpoint (UX-159)", () => {
+    localStorage.clear();
+    catalogueWithOccupancy("ready");
+    const original = window.matchMedia;
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...original(query),
+      matches: query === "(max-width: 1023px)",
+    }));
+    try {
+      renderWithIntl(<StorageBuildingCatalogue />, {
+        locale: "en",
+        workspace: false,
+      });
+      expect(screen.queryByRole("table")).toBeNull();
+      expect(
+        screen.getByRole("article", { name: building.name }),
+      ).toBeVisible();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("reads the visible page's occupancy in one batch without per-row subscriptions (UX-092)", () => {
     localStorage.clear();
     layoutAccess.activate = true;
@@ -701,7 +762,7 @@ describe("BuildingModelWorkspace", () => {
       locale: "en",
       workspace: false,
     });
-    const row = screen.getByRole("article", { name: building.name });
+    const row = screen.getByRole("row", { name: new RegExp(building.name) });
     expect(within(row).getByText("Draft")).toBeVisible();
     const reads = occupancyReads();
     expect(reads.length).toBeGreaterThan(0);
@@ -720,7 +781,7 @@ describe("BuildingModelWorkspace", () => {
       locale: "en",
       workspace: false,
     });
-    const row = screen.getByRole("article", { name: building.name });
+    const row = screen.getByRole("row", { name: new RegExp(building.name) });
     expect(within(row).getByText("Draft")).toBeVisible();
     expect(occupancyReads().map(([, args]) => args)).toContainEqual({
       warehouseId: building.warehouseId,
@@ -737,7 +798,7 @@ describe("BuildingModelWorkspace", () => {
       locale: "en",
       workspace: false,
     });
-    const row = screen.getByRole("article", { name: building.name });
+    const row = screen.getByRole("row", { name: new RegExp(building.name) });
     expect(
       within(row).getByRole("button", {
         name: `Building actions: ${building.code}`,
