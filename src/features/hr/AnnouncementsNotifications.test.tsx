@@ -29,6 +29,24 @@ vi.mock("convex/react", () => ({
   // Like the real hook, a skipped query never runs.
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === "skip" ? undefined : state.query(getFunctionName(ref), args),
+  // Like the real non-throwing hook: a thrown query error becomes a status.
+  useQuery_experimental: ({
+    query,
+    args,
+  }: {
+    query: Parameters<typeof getFunctionName>[0];
+    args: unknown;
+  }) => {
+    if (args === "skip") return { status: "pending" };
+    try {
+      const data = state.query(getFunctionName(query), args);
+      return data === undefined
+        ? { status: "pending" }
+        : { status: "success", data };
+    } catch (error) {
+      return { status: "error", error };
+    }
+  },
   useMutation:
     (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
       state.mutation(getFunctionName(ref), args),
@@ -1259,4 +1277,139 @@ it("Try again retries only the counts read: pin feedback, a pending pin and focu
     settlePin(envelope({ written: true, documentId: "notice-1", version: 6 }));
   });
   expect(state.mutation).toHaveBeenCalledTimes(2);
+});
+it("a pending reminder keeps Next, guarded navigation and native Back held across an HR access reload that remounts the screen", async () => {
+  const stop = trackAppHistory();
+  const access = state.access as { status: string };
+  try {
+    window.history.pushState({}, "", "/en/hr/announcements/manage");
+    state.query.mockImplementation((name: string, args: unknown) =>
+      name === "hr/announcements:manage"
+        ? envelope({ ...manage([announcement()]), nextCursor: "manage-2" })
+        : followUpQueries(counted())(name, args),
+    );
+    let settle: (value: unknown) => void = () => undefined;
+    state.mutation.mockReturnValueOnce(
+      new Promise((resolve) => {
+        settle = resolve;
+      }),
+    );
+    const ui = () => (
+      <DraftGuardProvider>
+        <HrAnnouncementManageScreen />
+      </DraftGuardProvider>
+    );
+    const view = renderWithIntl(ui(), {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const next = () => screen.getAllByRole("button", { name: "Next" }).at(-1)!;
+    fireEvent.click(screen.getByRole("button", { name: "Remind again" }));
+    await waitFor(() => expect(state.mutation).toHaveBeenCalledTimes(1));
+    // HR access reloads: the whole manage content unmounts and remounts.
+    access.status = "LOADING";
+    view.rerender(ui());
+    expect(screen.queryByText("Safety briefing")).toBeNull();
+    access.status = "READY";
+    view.rerender(ui());
+    expect(screen.getByRole("button", { name: "Remind again" })).toBeDisabled();
+    expect(next()).toBeDisabled();
+    const navigate = vi.fn();
+    act(() => guardedNavigate(navigate));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("navigation-guard-pending")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await act(async () => {
+      window.history.back();
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    });
+    // Native Back is held on this page.
+    expect(window.location.pathname).toBe("/en/hr/announcements/manage");
+    const notice = screen.queryByTestId("navigation-guard-pending");
+    if (notice)
+      fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(next()).toBeDisabled();
+    await act(async () => {
+      settle(envelope(reminderResult));
+    });
+    await screen.findByText("Reminder sent to 2 recipients");
+    expect(next()).toBeEnabled();
+    act(() => guardedNavigate(navigate));
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+    // Once settled, the next Back leaves the manage page.
+    await act(async () => {
+      window.history.back();
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    });
+    expect(window.location.pathname).toBe("/en/hr/leave");
+  } finally {
+    access.status = "READY";
+    stop();
+  }
+});
+it("a reminder without an answer becomes result unknown after the deadline, releases paging and retries the same request", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    state.query.mockImplementation((name: string, args: unknown) =>
+      name === "hr/announcements:manage"
+        ? envelope({ ...manage([announcement()]), nextCursor: "manage-2" })
+        : followUpQueries(counted())(name, args),
+    );
+    state.mutation
+      .mockReturnValueOnce(new Promise(() => undefined))
+      .mockResolvedValueOnce(envelope({ ...reminderResult, replayed: true }));
+    renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+    const next = () => screen.getAllByRole("button", { name: "Next" }).at(-1)!;
+    fireEvent.click(screen.getByRole("button", { name: "Remind again" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(state.mutation).toHaveBeenCalledTimes(1);
+    expect(next()).toBeDisabled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(screen.getByTestId("hr-write-uncertain")).toBeInTheDocument();
+    expect(next()).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again safely" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(state.mutation).toHaveBeenCalledTimes(2);
+    expect(state.mutation.mock.calls[1]).toEqual(state.mutation.mock.calls[0]);
+    expect(
+      screen.getByText("Reminder sent to 2 recipients"),
+    ).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it("turns a thrown on-demand count error into the inline, retryable, focused status", () => {
+  let throwCount = true;
+  state.query.mockImplementation((name: string, args: unknown) => {
+    if (name === "hr/announcementFollowUp:countOnDemand" && throwCount)
+      throw new Error(
+        "[CONVEX Q(hr/announcementFollowUp:countOnDemand)] Server Error",
+      );
+    return followUpQueries(uncounted)(name, args);
+  });
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Count acknowledgments" }),
+  );
+  const region = screen.getByTestId("announcement-ack-summary");
+  expect(region).toHaveFocus();
+  expect(region).toHaveAttribute("role", "status");
+  expect(region).toHaveTextContent(
+    "Acknowledgment counts could not be loaded.",
+  );
+  expect(screen.getByText("Safety briefing")).toBeInTheDocument();
+  throwCount = false;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(state.query).toHaveBeenLastCalledWith(
+    "hr/announcementFollowUp:countOnDemand",
+    { announcementId: "notice-1", attempt: 1 },
+  );
+  expect(region).toHaveFocus();
+  expect(region).toHaveTextContent("Acknowledged 1/3");
 });

@@ -105,9 +105,12 @@ function ownerFor(key: string): Owner {
   owners.set(key, owner);
   return owner;
 }
+/** Notified on every owner state change, for screen-level pending reads. */
+const anyOwnerListeners = new Set<() => void>();
 function publish(owner: Owner, state: HrWriteState<unknown>) {
   owner.state = state;
   for (const listener of owner.listeners) listener();
+  for (const listener of anyOwnerListeners) listener();
 }
 function clearOwner(owner: Owner, key: string) {
   owner.record = undefined;
@@ -720,4 +723,28 @@ export function useHrClockWrite<Value = Record<string, unknown>>(
     pending: state.kind === "PENDING",
     locked: state.kind === "PENDING" || state.kind === "UNCERTAIN",
   };
+}
+
+const subscribeAnyOwner = (listener: () => void) => {
+  anyOwnerListeners.add(listener);
+  return () => {
+    anyOwnerListeners.delete(listener);
+  };
+};
+/**
+ * Whether any of this actor's requests whose intent starts with
+ * `intentPrefix` is in flight. It reads the same durable owners the writes
+ * use, which outlive the component that started them (a row dropped by
+ * paging, a live list update or an access reload), so a screen can hold its
+ * own navigation until each request settles without a second registry.
+ */
+export function useHrIntentPending(intentPrefix: string): boolean {
+  const identity = useHrAccess().identityKey ?? "anonymous";
+  const prefix = `${STORAGE_PREFIX}${identity}|${intentPrefix}`;
+  const snapshot = useCallback(() => {
+    for (const [key, owner] of owners)
+      if (key.startsWith(prefix) && owner.state.kind === "PENDING") return true;
+    return false;
+  }, [prefix]);
+  return useSyncExternalStore(subscribeAnyOwner, snapshot, () => false);
 }

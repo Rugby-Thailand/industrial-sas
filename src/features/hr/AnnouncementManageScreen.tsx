@@ -2,11 +2,12 @@
 
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useQuery_experimental } from "convex/react";
 import { Megaphone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -47,7 +48,7 @@ import {
   useHrError,
   WriteFeedback,
 } from "./HrShared";
-import { useHrWrite } from "./useHrWrite";
+import { useHrIntentPending, useHrWrite } from "./useHrWrite";
 import { useHrCursorStack, type HrCursorNav } from "./HrPagedList";
 import { HrSiteChecklist } from "./HrSiteSelect";
 
@@ -87,23 +88,40 @@ export function HrAnnouncementManageScreen() {
   );
 }
 /**
- * Follow-up work owned by the manage screen, which outlives any row: rows
- * report an unresolved on-demand count, and every reminder request is
- * tracked by its request ID until the mutation's own promise settles (never
- * on unmount), so a row dropped by paging or a live list update cannot
- * release paging, guarded navigation or native Back early.
+ * Rows report an unresolved on-demand count here so paging cannot drop it.
+ * Reminder writes need no registry: their durable `useHrWrite` owners already
+ * outlive any row (paging, a live list update, an access reload), and the
+ * screen reads them directly.
  */
-interface FollowUpOwner {
-  readonly reportCounting: (announcementId: string, counting: boolean) => void;
-  readonly trackReminder: <Value>(
-    requestId: string,
-    operation: Promise<Value>,
-  ) => Promise<Value>;
+const FollowUpCountingContext = createContext<
+  (announcementId: string, counting: boolean) => void
+>(() => undefined);
+const REMIND_INTENT = "announcement-remind:";
+/**
+ * A reminder that has not answered after this long becomes "result unknown":
+ * useHrWrite's existing UNCERTAIN state keeps its request ID and offers a
+ * safe retry (durable replay answers with the original run), and paging and
+ * navigation are released.
+ */
+export const REMINDER_RESPONSE_DEADLINE_MS = 30_000;
+function withResponseDeadline<Value>(operation: Promise<Value>) {
+  return new Promise<Value>((resolve, reject) => {
+    const timer = window.setTimeout(
+      () => reject(new Error("REMINDER_RESPONSE_DEADLINE")),
+      REMINDER_RESPONSE_DEADLINE_MS,
+    );
+    operation.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        window.clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
-const FollowUpOwnerContext = createContext<FollowUpOwner>({
-  reportCounting: () => undefined,
-  trackReminder: (_requestId, operation) => operation,
-});
 const withEntry = (set: ReadonlySet<string>, key: string, present: boolean) => {
   if (set.has(key) === present) return set;
   const next = new Set(set);
@@ -121,42 +139,30 @@ function ManageContent() {
   const [counting, setCounting] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const [reminders, setReminders] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const owner = useMemo<FollowUpOwner>(
-    () => ({
-      reportCounting: (announcementId, isCounting) =>
-        setCounting((current) =>
-          withEntry(current, announcementId, isCounting),
-        ),
-      trackReminder: (requestId, operation) => {
-        setReminders((current) => withEntry(current, requestId, true));
-        const settle = () =>
-          setReminders((current) => withEntry(current, requestId, false));
-        operation.then(settle, settle);
-        return operation;
-      },
-    }),
+  const reportCounting = useCallback(
+    (announcementId: string, isCounting: boolean) =>
+      setCounting((current) => withEntry(current, announcementId, isCounting)),
     [],
   );
-  usePendingGuard(reminders.size > 0);
+  // One source of truth for reminders in flight: the durable write owners.
+  const reminding = useHrIntentPending(REMIND_INTENT);
+  usePendingGuard(reminding);
   return (
-    <FollowUpOwnerContext.Provider value={owner}>
+    <FollowUpCountingContext.Provider value={reportCounting}>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
             <ManagePage
               result={value}
               nav={nav}
-              pagingLocked={reminders.size > 0 || counting.size > 0}
+              pagingLocked={reminding || counting.size > 0}
             />
           ) : (
             <HrInlineError code={value.code} />
           )
         }
       </OutcomeGate>
-    </FollowUpOwnerContext.Provider>
+    </FollowUpCountingContext.Provider>
   );
 }
 function ManagePage({
@@ -856,9 +862,13 @@ function FollowUpCountsLoader({
   readonly onResult: (result: CountsResult) => void;
 }) {
   const ids = rows.filter(needsFollowUp).map((row) => row._id);
+  // A retry passes a new `attempt` (ignored by the server) so it is a new
+  // subscription; an unchanged key could re-throw the cached failure.
   const outcome = useQuery(
     hrRefs.announcementAcknowledgmentCounts,
-    ids.length ? { announcementIds: ids } : "skip",
+    ids.length
+      ? { announcementIds: ids, ...(attempt ? { attempt } : {}) }
+      : "skip",
   );
   const items =
     outcome?.ok && outcome.value.ok
@@ -893,8 +903,9 @@ function AcknowledgmentFollowUp({
   const t = useTranslations("Hr.announcements");
   const message = useHrError();
   const [countRequested, setCountRequested] = useState(false);
+  const [countAttempt, setCountAttempt] = useState(0);
   const remind = useMutation(hrRefs.remindAnnouncementAcknowledgments);
-  const { reportCounting, trackReminder } = useContext(FollowUpOwnerContext);
+  const reportCounting = useContext(FollowUpCountingContext);
   const recovery = useMemo(
     () => ({
       decode: (payload: unknown): ReminderPayload | undefined => {
@@ -909,22 +920,42 @@ function AcknowledgmentFollowUp({
           : undefined;
       },
       send: (payload: ReminderPayload, requestId: string) =>
-        trackReminder(requestId, remind({ requestId, ...payload })),
+        withResponseDeadline(remind({ requestId, ...payload })),
     }),
-    [remind, trackReminder],
+    [remind],
   );
   // The request and its payload survive a reload, so an uncertain reminder
   // is retried verbatim and answers with the original run's counts.
   const write = useHrWrite<ReminderResult, ReminderPayload>(
-    `announcement-remind:${row._id}`,
+    `${REMIND_INTENT}${row._id}`,
     recovery,
   );
-  const onDemand = useQuery(
-    hrRefs.announcementCountOnDemand,
-    countRequested && counts?.status === "UNCOUNTED"
-      ? { announcementId: row._id }
-      : "skip",
-  );
+  // Non-throwing: a thrown query error becomes the same inline, retryable
+  // status as a returned refusal instead of escaping the screen. Each retry
+  // is a distinct subscription (`attempt`), never a cached failure.
+  const onDemand = useQuery_experimental({
+    query: hrRefs.announcementCountOnDemand,
+    args:
+      countRequested && counts?.status === "UNCOUNTED"
+        ? {
+            announcementId: row._id,
+            ...(countAttempt ? { attempt: countAttempt } : {}),
+          }
+        : "skip",
+  });
+  const demandValue =
+    onDemand.status === "success" && onDemand.data?.ok
+      ? onDemand.data.value
+      : undefined;
+  // A refusal names its reason; a thrown or transport failure is a read
+  // that could not load (never a write error).
+  const demandFailure: string | null | undefined =
+    onDemand.status === "error" ||
+    (onDemand.status === "success" && onDemand.data && !onDemand.data.ok)
+      ? null
+      : demandValue && !demandValue.ok
+        ? (demandValue.code as string)
+        : undefined;
   // Count acknowledgments replaces the focused button with this region in
   // the same render. It stays the one focus target and polite status while
   // the count loads, is refused, or is superseded by the live counter.
@@ -933,7 +964,9 @@ function AcknowledgmentFollowUp({
     if (countRequested) regionRef.current?.focus();
   }, [countRequested]);
   const counting =
-    countRequested && counts?.status === "UNCOUNTED" && onDemand === undefined;
+    countRequested &&
+    counts?.status === "UNCOUNTED" &&
+    onDemand.status === "pending";
   useEffect(
     () => reportCounting(row._id, counting),
     [counting, reportCounting, row._id],
@@ -945,10 +978,9 @@ function AcknowledgmentFollowUp({
   );
   if (counts === undefined || counts.status === "UNAVAILABLE") return null;
   const live = counts.status === "COUNTED" ? counts : undefined;
-  const fromDemand =
-    onDemand?.ok && onDemand.value.ok
-      ? (onDemand.value as CountedFollowUp)
-      : undefined;
+  const fromDemand = demandValue?.ok
+    ? (demandValue as CountedFollowUp)
+    : undefined;
   const effective: CountedFollowUp | undefined = live ?? fromDemand;
   const saved = write.state.kind === "SAVED" ? write.state.value : undefined;
   return (
@@ -970,16 +1002,30 @@ function AcknowledgmentFollowUp({
                   total: effective.recipientCount,
                 })}
               />
-            ) : onDemand === undefined ? (
+            ) : demandFailure === undefined ? (
               <span className="text-sm text-muted">
                 {t("countingAcknowledgments")}
               </span>
             ) : (
               <span className="text-sm text-danger">
-                {message(onDemand.ok ? onDemand.value.code : undefined)}
+                {demandFailure === null
+                  ? t("countsUnavailable")
+                  : message(demandFailure)}
               </span>
             )}
           </p>
+          {!effective && demandFailure !== undefined ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                // Focus stays on the status region, which announces the retry.
+                regionRef.current?.focus();
+                setCountAttempt((value) => value + 1);
+              }}
+            >
+              {t("countsRetry")}
+            </Button>
+          ) : null}
           {effective ? (
             <RemindControl
               counts={effective}
