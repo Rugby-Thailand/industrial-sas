@@ -4,7 +4,8 @@ import { BatchManager } from "@/features/finishedGoods/BatchManager";
 import { MeasureWorkspaceContext } from "./storageWorkspaceStub";
 
 export function BatchMeasureFixture() {
-  const [open, setOpen] = useState(true);
+  // Open after hydration, as the product page does after an operator action.
+  const [open, setOpen] = useState(false);
   return (
     <MeasureWorkspaceContext.Provider value={true}>
       <h1>Batch measurement fixture</h1>
@@ -16,7 +17,9 @@ export function BatchMeasureFixture() {
           onClose={() => setOpen(false)}
         />
       ) : (
-        <p>Batch closed</p>
+        <button type="button" onClick={() => setOpen(true)}>
+          Open batch
+        </button>
       )}
     </MeasureWorkspaceContext.Provider>
   );

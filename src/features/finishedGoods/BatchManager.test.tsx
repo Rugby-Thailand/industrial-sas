@@ -2157,3 +2157,32 @@ it("resets the form and recovery when the live actor changes, keeping each actor
   expect(ui.getByLabelText(/^Length \(m\)(?! ·)/)).toHaveValue(null);
   expect(mocks.write).not.toHaveBeenCalled();
 });
+
+it("retries a lost same-size response in place and consumes the review before the next native Back", async () => {
+  sameSizeBatch();
+  mocks.write
+    .mockRejectedValueOnce(new Error("OFFLINE"))
+    .mockResolvedValueOnce(sameSizeReceipt);
+  const { view, stop } = showOwned("view");
+  try {
+    reviewAllSameSize();
+    fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Retry confirmed request" }),
+    );
+    await screen.findByText("Dimensions applied to 2 units");
+    expect(mocks.write.mock.calls[1]![1]).toEqual(
+      mocks.write.mock.calls[0]![1],
+    );
+    await waitFor(() =>
+      expect(
+        new URLSearchParams(window.location.search).has("batchMeasureReview"),
+      ).toBe(false),
+    );
+    expect(mocks.close).not.toHaveBeenCalled();
+    expect(storedPins()).toEqual([]);
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
