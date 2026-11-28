@@ -80,7 +80,7 @@ describe("shared destination search", () => {
       fireEvent.change(search, { target: { value: "SHIP-Z02" } });
       const option = screen.getByRole("button", { name: /Dispatch/ });
       expect(option).toHaveAttribute("aria-pressed", "false");
-      expect(option).not.toHaveTextContent("Recommended");
+      expect(option).not.toHaveTextContent("Best fit");
       expect(onSelect).not.toHaveBeenCalled();
       fireEvent.click(option);
       expect(onSelect).toHaveBeenCalledExactlyOnceWith(
@@ -97,7 +97,7 @@ describe("shared destination search", () => {
         "aria-pressed",
         "true",
       );
-      expect(options.getByText("Recommended")).toBeVisible();
+      expect(options.getByText("Best fit")).toBeVisible();
     },
   );
 
@@ -211,5 +211,36 @@ describe("paged destination choices", () => {
     ]);
     // A short result needs no pager.
     expect(screen.queryByRole("navigation")).toBeNull();
+  });
+});
+
+describe("ranked destination reasons", () => {
+  it("marks the first ranked option Best fit and gives every option a reason chip", () => {
+    const tooTall: Candidate = {
+      ...destination,
+      checks: {
+        ...destination.checks,
+        height: false,
+        storageCondition: "UNKNOWN",
+      },
+    };
+    render(
+      <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+        <DestinationPicker
+          candidates={[finishedGoodDestination, tooTall]}
+          selected=""
+          onSelect={vi.fn()}
+          recommended={finishedGoodDestination}
+        />
+      </NextIntlClientProvider>,
+    );
+    const best = screen.getByRole("button", { name: /FG-1/ });
+    expect(best).toHaveTextContent("Best fit");
+    expect(best).toHaveTextContent(/Fits height · [\d.]+ m spare/);
+    expect(best).toHaveTextContent("Lowest floor");
+    const other = screen.getByRole("button", { name: /Dispatch/ });
+    expect(other).not.toHaveTextContent("Best fit");
+    expect(other).toHaveTextContent("Too tall");
+    expect(other).not.toHaveTextContent("Lowest floor");
   });
 });

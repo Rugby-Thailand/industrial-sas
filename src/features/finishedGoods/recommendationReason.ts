@@ -96,3 +96,48 @@ export function recommendationReasons(
 ) {
   return [...new Set(codes.map((code) => recommendationReason(code, tr)))];
 }
+
+/** Why a ranked destination suits the unit, as short chips (ux-128). */
+export interface CandidateChip {
+  readonly key:
+    | "condition"
+    | "height"
+    | "lowest-floor"
+    | "too-tall"
+    | "occupied"
+    | "outside";
+  readonly tone: "success" | "neutral" | "warning";
+  /** Spare clearance above the unit, for the height chip. */
+  readonly spareMm?: number;
+}
+export function candidateChips(
+  candidate: {
+    readonly floorNumber: number;
+    readonly heightMm: number;
+    readonly support: { readonly heightMm: number };
+    readonly checks: {
+      readonly boundary: boolean;
+      readonly height: boolean;
+      readonly collision: boolean;
+      readonly storageCondition: "UNKNOWN" | "MATCH" | "MISMATCH";
+    };
+  },
+  lowestFloor: number | undefined,
+): CandidateChip[] {
+  const { checks } = candidate;
+  const chips: CandidateChip[] = [];
+  if (!checks.boundary) chips.push({ key: "outside", tone: "warning" });
+  if (!checks.collision) chips.push({ key: "occupied", tone: "warning" });
+  if (!checks.height) chips.push({ key: "too-tall", tone: "warning" });
+  if (checks.storageCondition === "MATCH")
+    chips.push({ key: "condition", tone: "success" });
+  if (checks.height)
+    chips.push({
+      key: "height",
+      tone: "neutral",
+      spareMm: Math.max(0, candidate.support.heightMm - candidate.heightMm),
+    });
+  if (lowestFloor !== undefined && candidate.floorNumber === lowestFloor)
+    chips.push({ key: "lowest-floor", tone: "neutral" });
+  return chips;
+}

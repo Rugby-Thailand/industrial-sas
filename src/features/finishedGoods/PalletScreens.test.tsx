@@ -615,7 +615,7 @@ describe("exact storage recommendations", () => {
           .querySelectorAll("button"),
       ).toHaveLength(1);
       const option = screen.getByRole("button", { name: /Other spot/ });
-      expect(option).not.toHaveTextContent("Recommended");
+      expect(option).not.toHaveTextContent("Best fit");
       expect(screen.getByRole("spinbutton", { name: "X (m)" })).toHaveValue(
         0.7,
       );
@@ -986,7 +986,7 @@ describe("exact storage recommendations", () => {
       screen.getByRole("heading", { name: "No suitable space found" }),
     ).toBeVisible();
     expect(
-      screen.queryByText("Recommended", { exact: true }),
+      screen.queryByText("Best fit", { exact: true }),
     ).not.toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "Inspect unavailable areas" }),

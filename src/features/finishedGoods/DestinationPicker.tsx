@@ -9,6 +9,7 @@ import {
   PageSizeSelect,
 } from "@/components/system/PageSizeSelect";
 import type { ListedCandidate } from "@/lib/convex/finishedGoodsApi";
+import { candidateChips } from "./recommendationReason";
 import { mmText, useFGText } from "./shared";
 import { usePreviewState } from "./usePreviewState";
 
@@ -91,6 +92,15 @@ export function DestinationPicker({
       ),
   );
   const moving = context === "move";
+  const recommendedKey = recommended ? destinationKey(recommended) : "";
+  const lowestFloor = candidates.length
+    ? Math.min(...candidates.map((candidate) => candidate.floorNumber))
+    : undefined;
+  const chipTone = {
+    success: "bg-success/10 text-success",
+    neutral: "bg-raised text-muted",
+    warning: "bg-warning/10 text-warning",
+  } as const;
   return (
     <section className="min-w-0 space-y-3">
       <h2 className="text-lg leading-7 font-semibold">
@@ -156,6 +166,7 @@ export function DestinationPicker({
         >
           {[...pinned, ...shown].map((candidate) => {
             const key = destinationKey(candidate);
+            const best = key === recommendedKey;
             return (
               <Button
                 variant="ghost"
@@ -163,7 +174,7 @@ export function DestinationPicker({
                 type="button"
                 aria-pressed={key === selected}
                 onClick={() => onSelect(key)}
-                className={`min-w-52 shrink-0 rounded-xl border border-border p-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset 2xl:min-w-0 ${key === selected ? "bg-accent-surface hover:bg-accent-surface" : "bg-surface hover:bg-raised"}`}
+                className={`min-w-52 shrink-0 rounded-xl border p-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset 2xl:min-w-0 ${best ? "border-success" : "border-border"} ${key === selected ? "bg-accent-surface hover:bg-accent-surface" : "bg-surface hover:bg-raised"}`}
               >
                 <span className="flex flex-wrap items-center gap-2">
                   {key === selected ? (
@@ -179,11 +190,23 @@ export function DestinationPicker({
                       {t("paging.otherPage")}
                     </span>
                   )}
-                  {recommended && key === destinationKey(recommended) && (
-                    <span className="rounded-full bg-success/10 px-2 py-1 text-[10px] text-success">
-                      {t("copy.recommended")}
+                  {best && (
+                    <span className="rounded-full bg-success/10 px-2 py-1 text-[10px] font-semibold text-success">
+                      {t("copy.best-fit")}
                     </span>
                   )}
+                </span>
+                <span className="mt-2 flex flex-wrap gap-1">
+                  {candidateChips(candidate, lowestFloor).map((chip) => (
+                    <span
+                      key={chip.key}
+                      className={`rounded-full px-2 py-0.5 text-[10px] ${chipTone[chip.tone]}`}
+                    >
+                      {t(`copy.destination-chip-${chip.key}`, {
+                        spare: mmText(chip.spareMm ?? 0),
+                      })}
+                    </span>
+                  ))}
                 </span>
                 {candidate.measuredAreaPartial && (
                   <span className="mt-2 block text-xs text-warning">
