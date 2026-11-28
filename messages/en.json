@@ -4494,7 +4494,7 @@
     "sortUsdRule": "Sorted by confirmed US$, highest first. Groups without any cost data are listed last.",
     "sortCallsRule": "Sorted by provider calls, most first.",
     "groupsInvalid": "These groups could not be totaled. Retry the report.",
-    "groupsPartial": "These groups include only the usage rows read before the report limit. Some groups may be missing or ranked differently. Choose a shorter period to see all rows.",
+    "groupsPartial": "This report stopped at its read limit. Groups may be missing or ranked differently. Confirmed US$ and counts are lower bounds. Averages cover only the rows read. Try a shorter period.",
     "breakdownTotal": "Total",
     "breakdownTotalPartial": "Total of rows read · report incomplete",
     "breakdownCoverage": "Cost data for {known} of {total} calls",
