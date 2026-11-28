@@ -4134,7 +4134,7 @@
     "sortUsdRule": "Sorted by confirmed US$, highest first. Groups without any cost data are listed last.",
     "sortCallsRule": "Sorted by provider calls, most first.",
     "groupsInvalid": "These groups could not be totaled. Retry the report.",
-    "groupsPartial": "This report stopped at its read limit, so groups may be missing or ranked differently than for the full period. For each group shown, the confirmed US$ and the counts are lower bounds; averages cover only the rows read. Choose a shorter period for complete groups.",
+    "groupsPartial": "This report stopped at its read limit, so groups may be missing or ranked differently than for the full period. For each group shown, the confirmed US$ and the counts are lower bounds; averages cover only the rows read. Narrower dates or filters read fewer rows, but a single day can also exceed the limit.",
     "exactReading": "This report stopped at its read limit. Reading every usage row for exact groups… {pages, plural, one {# request} other {# requests}} so far.",
     "exactReady": "Groups and totals below are exact for the full period, verified at {time}. The summary above still covers only the rows read.",
     "exactChanging": "Usage kept changing while every row was read, so the groups below stay partial.",
