@@ -11583,6 +11583,12 @@
             "tableName": "finishedGoodsProducts"
           },
           "optional": false
+        },
+        "draftsFirst": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     },

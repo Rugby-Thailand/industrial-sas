@@ -74,7 +74,10 @@ export function ProductBatches({
   }, [correctionError]);
   const actor = useDraftKey("batches");
   const scope = `${actor}:${warehouseId}:${product._id}`;
-  const paging = useCursorPagination({ scope, criteria: {} });
+  const paging = useCursorPagination({
+    scope,
+    criteria: { draftsFirst: true },
+  });
   const legacyPaging = useCursorPagination({
     scope: `${scope}:legacy`,
     criteria: {},
@@ -92,6 +95,7 @@ export function ProductBatches({
           warehouseId,
           productId: product._id,
           pageSize: paging.pageSize,
+          draftsFirst: true,
           ...(paging.cursor ? { cursor: paging.cursor } : {}),
           ...(scan.cursor ? { scanCursor: scan.cursor } : {}),
         }
@@ -392,69 +396,61 @@ export function ProductBatches({
         )
       )}
       <div className="divide-y divide-border border-y border-border">
-        {[...batches]
-          .sort(
-            (a, b) =>
-              Number(b.batch.status === "DRAFT") -
-              Number(a.batch.status === "DRAFT"),
-          )
-          .map(({ batch, unitCount }) => (
-            <article key={batch._id} className="py-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-semibold">
-                    {t("copy.batch")} · {batch._id.slice(-8)}
-                  </h3>
-                  <p className="mt-1 text-sm text-muted">
-                    {batch.totalQuantity ?? "—"} {product.unit} ·{" "}
-                    {batch.status === "DRAFT"
-                      ? t("copy.draft-no-units-created")
-                      : unitCountLabel(batch.storageFormat, unitCount, tr)}
-                    {batch.lot ? ` · ${t("copy.lot")} ${batch.lot}` : ""}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {canManage && batch.status === "DRAFT" && (
-                    <Button asChild variant="outline">
-                      <Link href={batchPath(batch._id, crossWarehouseId)}>
-                        {t("copy.resume-draft")}
-                      </Link>
-                    </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    aria-label={`${t("copy.view-storage")} ${batch._id.slice(-8)}`}
-                    onClick={() => openManager({ id: batch._id, mode: "view" })}
-                  >
-                    {t("copy.view-storage")}
-                  </Button>
-                  {batch.status === "CREATED" ? (
-                    <Button asChild variant="ghost">
-                      <Link href={batchLabelsPath(batch._id, crossWarehouseId)}>
-                        {t("copy.batch-labels")}
-                      </Link>
-                    </Button>
-                  ) : null}
-                  {canManage && batch.status === "CREATED" && (
-                    <Button
-                      variant="outline"
-                      aria-label={`${t("copy.edit-available-units")} ${batch._id.slice(-8)}`}
-                      onClick={() =>
-                        openManager({ id: batch._id, mode: "edit" })
-                      }
-                    >
-                      {t("copy.edit-available-units")}
-                    </Button>
-                  )}
-                </div>
+        {batches.map(({ batch, unitCount }) => (
+          <article key={batch._id} className="py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold">
+                  {t("copy.batch")} · {batch._id.slice(-8)}
+                </h3>
+                <p className="mt-1 text-sm text-muted">
+                  {batch.totalQuantity ?? "—"} {product.unit} ·{" "}
+                  {batch.status === "DRAFT"
+                    ? t("copy.draft-no-units-created")
+                    : unitCountLabel(batch.storageFormat, unitCount, tr)}
+                  {batch.lot ? ` · ${t("copy.lot")} ${batch.lot}` : ""}
+                </p>
               </div>
-              <BatchHistory
-                warehouseId={warehouseId}
-                batchId={batch._id}
-                unit={product.unit}
-              />
-            </article>
-          ))}
+              <div className="flex flex-wrap gap-2">
+                {canManage && batch.status === "DRAFT" && (
+                  <Button asChild variant="outline">
+                    <Link href={batchPath(batch._id, crossWarehouseId)}>
+                      {t("copy.resume-draft")}
+                    </Link>
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  aria-label={`${t("copy.view-storage")} ${batch._id.slice(-8)}`}
+                  onClick={() => openManager({ id: batch._id, mode: "view" })}
+                >
+                  {t("copy.view-storage")}
+                </Button>
+                {batch.status === "CREATED" ? (
+                  <Button asChild variant="ghost">
+                    <Link href={batchLabelsPath(batch._id, crossWarehouseId)}>
+                      {t("copy.batch-labels")}
+                    </Link>
+                  </Button>
+                ) : null}
+                {canManage && batch.status === "CREATED" && (
+                  <Button
+                    variant="outline"
+                    aria-label={`${t("copy.edit-available-units")} ${batch._id.slice(-8)}`}
+                    onClick={() => openManager({ id: batch._id, mode: "edit" })}
+                  >
+                    {t("copy.edit-available-units")}
+                  </Button>
+                )}
+              </div>
+            </div>
+            <BatchHistory
+              warehouseId={warehouseId}
+              batchId={batch._id}
+              unit={product.unit}
+            />
+          </article>
+        ))}
       </div>
       <CursorPagination
         label={tr(

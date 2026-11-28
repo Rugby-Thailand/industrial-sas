@@ -2,6 +2,12 @@
 
 The production workflow installs the Convex backend before promoting the frontend. Tabs with an older frontend can remain open after either step. Public validator compatibility is checked by `tests/integration/public-function-contract.integration.test.ts`; passing that check does not prove that a runtime behavior change is compatible.
 
+## Preparation batch ordering
+
+Deploy the added batch status index and optional `draftsFirst` argument before promoting the frontend. This puts drafts before created batches across the whole list. Older clients may omit the argument and keep their update-time order and existing cursors. The new sort uses a separate cursor sequence. Each mode keeps its current page when the batch manager closes.
+
+Rolling back the frontend restores update-time ordering. Keep the index and additive argument for already-open tabs. No records need changing.
+
 ## Preparation batch intake progress
 
 Deploy `finishedGoods/intake:batchIntakeProgress` before promoting the frontend. The query reads only current units of one authorized warehouse batch and requires the existing Storage read capability. Unit handoff still uses the existing measurement, package scanning, and storage routes.

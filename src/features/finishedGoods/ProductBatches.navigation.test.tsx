@@ -112,6 +112,7 @@ function batchResponse(name: string, args: unknown): unknown {
     continueCursor: "",
     scanned: 1,
   };
+  if (name.endsWith(":pageProductBatches") && "page" in value) return result;
   if (name.endsWith(":pageProductBatches"))
     return querySuccess({
       ...page,
@@ -462,6 +463,51 @@ it("does not navigate to a retired or foreign return unit", () => {
   expect(screen.getByText(/This unit was replaced/)).toBeVisible();
   expect(mocks.push).not.toHaveBeenCalled();
   expect(mocks.replace).not.toHaveBeenCalled();
+});
+
+it("asks for draft-first pages and keeps the second page when the batch manager closes", async () => {
+  navigate("?filter=keep#batches");
+  mocks.query.mockImplementation((name, args) => {
+    if (!name.endsWith(":pageProductBatches")) return batches();
+    const second = Boolean((args as { cursor?: string }).cursor);
+    return querySuccess({
+      status: "ready",
+      isDone: second,
+      continueCursor: second ? "" : "older-batches",
+      scanned: 1,
+      page: [
+        {
+          batch: {
+            _id: second ? "batch-b" : "batch-a",
+            totalQuantity: 500,
+            storageFormat: "PALLET",
+            status: second ? "CREATED" : "DRAFT",
+          },
+          unitCount: second ? 1 : 0,
+        },
+      ],
+    });
+  });
+  render(component());
+  expect(screen.getByRole("link", { name: "Resume draft" })).toHaveAttribute(
+    "href",
+    "/finished-goods/batches/batch-a",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+  fireEvent.click(screen.getByRole("button", { name: "View storage batch-b" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Close editor" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "View storage batch-b" }),
+    ).toBeVisible(),
+  );
+  expect(screen.queryByRole("link", { name: "Resume draft" })).toBeNull();
+  expect(mocks.query).toHaveBeenCalledWith(
+    expect.stringContaining("pageProductBatches"),
+    expect.objectContaining({ draftsFirst: true, cursor: "older-batches" }),
+  );
+  expect(window.location.search).toBe("?filter=keep");
+  expect(window.location.hash).toBe("#batches");
 });
 
 it("loads revision history only when expanded and pages without changing locale query or hash", async () => {

@@ -450,7 +450,11 @@ export const cancelLegacyUnit = mutationWithOrg({
 
 /** Catalogue pages intentionally omit unit detail and revision history. */
 export const pageProductBatches = queryWithOrg({
-  args: { ...cataloguePageArgs, productId: v.id("finishedGoodsProducts") },
+  args: {
+    ...cataloguePageArgs,
+    productId: v.id("finishedGoodsProducts"),
+    draftsFirst: v.optional(v.boolean()),
+  },
   returns: v.any(),
   permissionCode: READ,
   target: { table: "finishedGoodsBatches" },
@@ -463,8 +467,9 @@ export const pageProductBatches = queryWithOrg({
         (await summaryReadiness(ctx.tenantDb, args.warehouseId))?.generation ??
           0,
       );
+    const scope = ["batches", args.warehouseId, args.productId];
     return paginatedScan(ctx, {
-      scope: ["batches", args.warehouseId, args.productId],
+      scope: args.draftsFirst ? [...scope, "draftsFirst"] : scope,
       generation,
       pageSize: args.pageSize,
       cursor: args.cursor,
@@ -473,7 +478,10 @@ export const pageProductBatches = queryWithOrg({
         ctx.tenantDb
           .byIndex<Doc<"finishedGoodsBatches">>(
             "finishedGoodsBatches",
-            "by_orgId_warehouseId_productId_updatedAt",
+            // Descending order reads DRAFT before CREATED, then latest first.
+            args.draftsFirst
+              ? "by_orgId_warehouseId_productId_status_updatedAt"
+              : "by_orgId_warehouseId_productId_updatedAt",
             [
               { field: "warehouseId", value: args.warehouseId },
               { field: "productId", value: args.productId },

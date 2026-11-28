@@ -649,6 +649,10 @@ const schema = defineSchema({
     .index(
       "by_orgId_warehouseId_productId_updatedAt",
       byOrg("warehouseId", "productId", "updatedAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_productId_status_updatedAt",
+      byOrg("warehouseId", "productId", "status", "updatedAt"),
     ),
   finishedGoodsBatchRevisions: defineTable(
     tenantFields({

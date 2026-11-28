@@ -659,7 +659,7 @@ describe("bounded finished goods catalogue pages", () => {
           warehouseId: world.warehouses.alphaA,
           productId: product!._id,
           revision: 1,
-          status: "DRAFT",
+          status: i < 2 ? "DRAFT" : "CREATED",
           storageFormat: "BOX",
           packages: [{ dimensionsChecked: false }],
           createdAt: i,
@@ -685,6 +685,35 @@ describe("bounded finished goods catalogue pages", () => {
     });
     expect(next.page).toHaveLength(1);
     expect(next.isDone).toBe(true);
+    expect(next.page[0]).toMatchObject({
+      batch: { status: "DRAFT", updatedAt: 0 },
+    });
+
+    const draftOrder = { ...args, draftsFirst: true };
+    const draftPage = await call<Page>(
+      world,
+      batches.pageProductBatches,
+      draftOrder,
+    );
+    expect(draftPage.page.slice(0, 2)).toMatchObject([
+      { batch: { status: "DRAFT", updatedAt: 1 } },
+      { batch: { status: "DRAFT", updatedAt: 0 } },
+    ]);
+    expect(draftPage.page).toHaveLength(20);
+    const createdTail = await call<Page>(world, batches.pageProductBatches, {
+      ...draftOrder,
+      cursor: draftPage.continueCursor,
+    });
+    expect(createdTail.page).toMatchObject([
+      { batch: { status: "CREATED", updatedAt: 2 } },
+    ]);
+    expect(createdTail.isDone).toBe(true);
+    const mismatched = await call<Page>(world, batches.pageProductBatches, {
+      ...draftOrder,
+      cursor: first.continueCursor,
+    });
+    expect(mismatched.status).toBe("reset");
+
     const legacy = await call<Page>(world, batches.pageLegacyUnits, args);
     expect(legacy.page).toHaveLength(1);
   });
