@@ -838,6 +838,15 @@
         "generating": "Generating…",
         "generated": "{count, plural, one {# rack position} other {# rack positions}} created, each with its own QR."
       },
+      "practice": {
+        "title": "Practice with demo data",
+        "note": "Demo data only. Nothing you do here is saved.",
+        "find": "Find spot {code}",
+        "select": "Select it",
+        "move": "Move to a neighbour",
+        "view": "Zoom and fit",
+        "floors": "Switch to floor {floor}"
+      },
       "labels": {
         "showQr": "Show QR for {code}",
         "printFloor": "Print QR labels for floor {floor}",
