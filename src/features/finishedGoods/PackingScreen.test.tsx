@@ -1582,6 +1582,55 @@ describe("changed batch merge (UX-019)", () => {
     });
   });
 
+  it("sends no group fullness for a chosen saved unit that has none", async () => {
+    const simple = (fillPercent?: number) => ({
+      quantity: 50,
+      dimensionsChecked: false,
+      ...(fillPercent === undefined ? {} : { fillPercent }),
+    });
+    mocks.batch = {
+      ...serverBatch(),
+      simplePacking: true,
+      splitMode: "MANUAL",
+      packages: [simple(50), simple(50)],
+    };
+    const view = show("batch-a", "en", true);
+    fireEvent.click(screen.getByRole("button", { name: "¾ (75%)" }));
+    view.unmount();
+    // Another session saved the same units without any fullness.
+    mocks.batch = {
+      ...serverBatch("DRAFT", 2),
+      simplePacking: true,
+      splitMode: "MANUAL",
+      packages: [simple(), simple()],
+    };
+    show("batch-a", "en", true);
+    fireEvent.click(
+      screen.getByRole("radio", { name: /^Use saved: 2 pallets/ }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Apply to the latest version" }),
+    );
+    expect(
+      screen.getByRole("spinbutton", { name: "Fullness (%) · pallet 1" }),
+    ).toHaveValue(null);
+    fireEvent.click(screen.getByRole("button", { name: "Review and create" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm create 2 pallets" }),
+    );
+    await waitFor(() => expect(mocks.commit).toHaveBeenCalledOnce());
+    const sent = mocks.commit.mock.calls[0]?.[0];
+    expect(sent).toMatchObject({
+      batchId: "batch-a",
+      expectedRevision: 2,
+      simplePacking: true,
+    });
+    expect(sent.packages).toEqual([
+      { quantity: 50, dimensionsChecked: false },
+      { quantity: 50, dimensionsChecked: false },
+    ]);
+  });
+
   it("distrusts a baseline an older client kept while advancing the draft revision", () => {
     mocks.batch = serverBatch();
     const view = show("batch-a");

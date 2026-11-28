@@ -69,6 +69,7 @@ import {
   packedUnit,
   packingReviewGroups,
   updatePackingRow,
+  effectiveRow,
   mergePacking,
   packingSnapshot,
   provenUnitIds,
@@ -224,6 +225,7 @@ function readDraft(key: string, fallback: Draft, productId: string): Draft {
             ].every((v) => typeof v === "string") &&
             typeof row.checked === "boolean" &&
             (row.unitId === undefined || typeof row.unitId === "string") &&
+            (row.noFill === undefined || row.noFill === true) &&
             (row.fillPercent === undefined ||
               typeof row.fillPercent === "string"),
         ) ||
@@ -562,9 +564,7 @@ function PackingForm({
   const selected =
     draft.rows.find((r) => r.id === draft.selected) ?? draft.rows[0];
   const effectiveRows = draft.rows.map((row) =>
-    draft.simplePacking
-      ? { ...row, fillPercent: row.fillPercent ?? draft.groupFill }
-      : row,
+    effectiveRow(row, draft.simplePacking, draft.groupFill),
   );
   const packages = effectiveRows.map(packageDraft);
   const issue = validatePacking(
@@ -844,8 +844,17 @@ function PackingForm({
     // A confirmation only holds for the format it was measured in.
     const confirmed = (row: Row, format: Format) =>
       next.storageFormat === format ? row : { ...row, checked: false };
-    const saved = (i: number) =>
-      confirmed(remoteDraft.rows[i]!, latest.storageFormat);
+    const saved = (i: number) => {
+      const row = remoteDraft.rows[i]!;
+      // A chosen saved unit without fullness stays without it: the local
+      // group value is not a saved value and must not fill it in.
+      return confirmed(
+        next.simplePacking && row.fillPercent === undefined
+          ? { ...row, noFill: true as const }
+          : row,
+        latest.storageFormat,
+      );
+    };
     const mine = (row: Row): Row => {
       // A kept row never claims a physical unit the saved version no longer has.
       if (row.unitId && !remote.unitIds?.includes(row.unitId)) {
@@ -855,7 +864,8 @@ function PackingForm({
       return confirmed(row, draft.storageFormat);
     };
     const unitIds = remote.unitIds ?? [];
-    const rows = unitIds.some((id) => listed(`unit:${id}`))
+    const listedUnits = unitIds.some((id) => listed(`unit:${id}`));
+    const rows = listedUnits
       ? // Proven identity: each saved unit is matched by its ID, in saved order.
         unitIds.map((id, i) => {
           const row = draft.rows.find((r) => r.unitId === id);
@@ -871,6 +881,16 @@ function PackingForm({
           ? splitEqually(Number(next.total), Number(next.count), product.unit)
           : null;
     next.rows = rows;
+    if (take("packages") === "remote" && !listedUnits) {
+      // The whole saved sequence replaced the local one: its group value no
+      // longer describes these rows, so recompute it from the saved units.
+      const fills = new Set(latest.packages.map((unit) => unit.fillPercent));
+      const [only] = fills;
+      next.groupFill =
+        fills.size === 1 && only !== undefined
+          ? String(only)
+          : remoteDraft.groupFill;
+    }
     next.selected = rows.some((r) => r.id === draft.selected)
       ? draft.selected
       : (rows[0]?.id ?? "");
@@ -1486,7 +1506,9 @@ function PackingForm({
                       max={100}
                       step="1"
                       required
-                      value={row.fillPercent ?? draft.groupFill}
+                      value={
+                        row.fillPercent ?? (row.noFill ? "" : draft.groupFill)
+                      }
                       onChange={(fillPercent) =>
                         updateRow(row.id, { fillPercent })
                       }

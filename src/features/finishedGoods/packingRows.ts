@@ -17,7 +17,21 @@ export type PackingRow = {
   fillPercent?: string;
   /** The saved physical unit this row was loaded from, when that is proven. */
   unitId?: string;
+  /**
+   * The chosen saved unit deliberately has no fullness, so simple packing must
+   * not substitute the group value. An explicit `fillPercent` still wins.
+   */
+  noFill?: true;
 };
+/** The row exactly as a simple-packing write sends it. */
+export const effectiveRow = <T extends PackingRow>(
+  row: T,
+  simplePacking: boolean,
+  groupFill: string,
+): T =>
+  simplePacking && row.fillPercent === undefined && !row.noFill
+    ? { ...row, fillPercent: groupFill }
+    : row;
 export const textNumber = (value: number | undefined, divisor = 1) =>
   value === undefined ? "" : String(value / divisor);
 export const newPackingRow = (quantity = ""): PackingRow => ({
@@ -93,8 +107,10 @@ export function updatePackingRow<T extends PackingRow>(
   row: T,
   changes: Partial<PackingRow>,
 ): T {
+  const { noFill: _noFill, ...rest } = row;
   return {
-    ...row,
+    // An explicit fullness replaces a deliberate saved absence.
+    ...("fillPercent" in changes ? (rest as T) : row),
     ...changes,
     ...(["quantity", "length", "width", "height"].some(
       (field) => field in changes,
@@ -192,11 +208,7 @@ export function packingSnapshot(fields: {
   return {
     ...scalarSnapshot(fields),
     packages: fields.rows.map((row) =>
-      packageDraft(
-        fields.simplePacking
-          ? { ...row, fillPercent: row.fillPercent ?? fields.groupFill }
-          : row,
-      ),
+      packageDraft(effectiveRow(row, fields.simplePacking, fields.groupFill)),
     ),
     ...(ids.every((id): id is string => Boolean(id)) && ids.length
       ? { unitIds: ids }

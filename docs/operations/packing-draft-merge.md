@@ -13,6 +13,11 @@ only **Load latest batch**. It compares three versions:
   the server just accepted. Physical unit IDs are included when proven.
 - **local**: the draft as its next write would send it. Simple packing fills
   each unit's fullness from the group value, the same way the payload does.
+  The exception is a saved unit chosen in the review that has no fullness. It
+  keeps that absence (`noFill` on the row), so the local group value is not
+  sent for it. Typing a fullness for that row clears the marker. When the
+  whole saved sequence is chosen, the group value is recomputed from the saved
+  units: their shared fullness, or the normal default of 100.
 - **saved**: the authoritative revision.
 
 Values only the operator changed are kept. Values only the saved version
@@ -32,11 +37,15 @@ Positions are never treated as identity.
 - A draft batch has no physical units. Any change to its unit list is one
   whole-sequence choice.
 - A created batch maps a package to a unit ID only with proof. The live
-  current units (index creation order) must have the same count as the saved
-  packages and the same stored values at every position. Both writers create
-  units in package order. `repackAvailable` writes retained units first, then
-  replacements, so its receipt `palletIds` follow the same order. Integration
-  tests check this against the receipts.
+  current units must have the same count as the saved packages and the same
+  stored values at every position.
+- The provenance invariant this relies on is writer order. The current-unit
+  index reads in creation order. `commitBatch` creates units in package
+  order. `repackAvailable` keeps retained units in that order and appends
+  replacements, and its receipt `palletIds` follow the same order.
+  Integration tests check this against the receipts. Any new writer that
+  creates or reorders current units must keep this invariant, or this proof
+  becomes unsound.
 - Units are compared one by one only when the baseline, local draft and saved
   version all carry IDs for the same set of units. They are matched by ID, in
   saved order. If a unit was replaced or reordered, or identity is unknown,
@@ -77,9 +86,13 @@ unit's lock.
   That needs its own pending kind, review dialog and catch-up step. For now,
   eligible edits go through the existing BatchManager.
 
-- Identity proof cannot tell apart two units with identical stored values. For
-  those, creation order alone decides the mapping. Any mapping is harmless
-  there, because the compared values are identical.
+- The value check cannot tell apart two units with identical stored values.
+  For those, only the writer-order invariant above decides which ID belongs to
+  which package. Identical values do not make an arbitrary mapping safe: an
+  edit made to one of those units (for example its dimensions) belongs to one
+  physical unit, and a wrong mapping would move it to the other. If the
+  invariant were broken, identity would have to come from the revision
+  receipt (`palletIds`), which `getBatch` does not return today.
 - No synthetic browser (Playwright) fixture exists for packing. Keyboard,
   focus and axe evidence come from jsdom in `PackingScreen.test.tsx`.
 
