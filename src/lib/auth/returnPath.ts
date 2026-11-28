@@ -49,7 +49,12 @@ export function returnDestinationLabel(
   if (pathname === ROUTES.aiUsage) return "returnAiUsage";
   if (pathname === ROUTES.dashboard) return "returnHome";
   if (
-    [ROUTES.finishedGoods, ROUTES.storageLayouts, ROUTES.customers].some(
+    pathname === ROUTES.customers ||
+    pathname.startsWith(`${ROUTES.customers}/`)
+  )
+    return "returnCustomers";
+  if (
+    [ROUTES.finishedGoods, ROUTES.storageLayouts].some(
       (root) => pathname === root || pathname.startsWith(`${root}/`),
     )
   )

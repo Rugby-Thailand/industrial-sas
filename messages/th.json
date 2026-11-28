@@ -162,6 +162,7 @@
     "returnPeople": "ไปยังบุคลากร",
     "returnAiUsage": "ไปยังการใช้งาน AI",
     "returnHome": "ไปยังหน้าแรก",
+    "returnCustomers": "ไปยังลูกค้า",
     "returnWarehouse": "ไปยังคลังสินค้า"
   },
   "Workspace": {
@@ -210,6 +211,7 @@
     "returnPeople": "เข้าสู่ระบบเพื่อไปยังบุคลากร",
     "returnAiUsage": "เข้าสู่ระบบเพื่อดูการใช้งาน AI",
     "returnHome": "เข้าสู่ระบบเพื่อไปยังหน้าแรก",
+    "returnCustomers": "เข้าสู่ระบบเพื่อไปยังลูกค้า",
     "returnWarehouse": "เข้าสู่ระบบเพื่อไปยังคลังสินค้า"
   },
   "Panel": {

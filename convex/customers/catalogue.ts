@@ -170,20 +170,45 @@ export const findSimilarCustomers = queryWithOrg({
   handler: async (ctx, { name, excludeCustomerId }) => {
     const normalizedName = normalizeCustomerName(name);
     if (!normalizedName) return [];
-    // Name-prefix matches are contiguous after the lower bound. One extra row
-    // leaves room for the optional self-exclusion.
-    const rows = await ctx.tenantDb
-      .byIndex<Doc<"customers">>("customers", "by_orgId_normalizedName", [], {
-        field: "normalizedName",
-        lower: { value: normalizedName, inclusive: true },
-      })
-      .take(excludeCustomerId ? 6 : 5);
-    return rows
-      .filter(
+    const limit = excludeCustomerId ? 6 : 5;
+    // An active exact match belongs in the visible suggestions, even if
+    // several older archived customers have the same normalized name.
+    const exact = (
+      await ctx.tenantDb
+        .byIndex<Doc<"customers">>(
+          "customers",
+          "by_orgId_status_normalizedName",
+          [
+            { field: "status", value: "ACTIVE" },
+            { field: "normalizedName", value: normalizedName },
+          ],
+        )
+        .take(limit)
+    ).filter((row) => row._id !== excludeCustomerId);
+    const rows =
+      exact.length >= 5
+        ? []
+        : await ctx.tenantDb
+            .byIndex<Doc<"customers">>(
+              "customers",
+              "by_orgId_normalizedName",
+              [],
+              {
+                field: "normalizedName",
+                lower: { value: normalizedName, inclusive: true },
+              },
+            )
+            .take(limit);
+    const exactIds = new Set(exact.map((row) => row._id));
+    return [
+      ...exact,
+      ...rows.filter(
         (row) =>
           row._id !== excludeCustomerId &&
+          !exactIds.has(row._id) &&
           row.normalizedName.startsWith(normalizedName),
-      )
+      ),
+    ]
       .slice(0, 5)
       .map(({ _id, code, name, status }) => ({
         customerId: _id,

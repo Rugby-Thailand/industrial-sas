@@ -108,10 +108,10 @@ export function DesktopShell({
                     notices and navigation cannot take all the height. */}
                 <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
                   <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
-                    <div className="flex items-center gap-1 sm:gap-2">
+                    <div className="flex flex-wrap items-center gap-1 sm:gap-2">
                       <MobileNavigationDisclosure menuOpener={menuOpener} />
                       <HeaderBrand />
-                      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+                      <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 sm:gap-2">
                         <HeaderSearchTrigger />
                         <LocaleSwitcher />
                         <ThemeToggle />

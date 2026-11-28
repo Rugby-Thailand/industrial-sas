@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { plannerReturnPath } from "./returnPath";
+import { plannerReturnPath, returnDestinationLabel } from "./returnPath";
 
 it("retains task IDs, filters and floor selection for sign-in", () => {
   const path = "/th/master-data/storage-layouts/building-a?floor=2&editing=1";
@@ -53,3 +53,12 @@ it.each([
 ])("rejects an unsafe or unrelated destination %s", (path) => {
   expect(plannerReturnPath(path, "th")).toBeUndefined();
 });
+
+it.each(["en", "th"])(
+  "names a %s Customer destination without exposing its private URL",
+  (locale) => {
+    const path = `/${locale}/master-data/customers/private-customer?section=jobs#top`;
+    expect(plannerReturnPath(path, locale)).toBe(path);
+    expect(returnDestinationLabel(path, locale)).toBe("returnCustomers");
+  },
+);

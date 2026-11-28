@@ -918,6 +918,41 @@ describe("customer catalogue", () => {
     ).toEqual([]);
   });
 
+  it("prioritizes a newer active exact customer ahead of older archived exact matches", async () => {
+    const { actorA, create } = await setup();
+    for (let index = 0; index < 7; index += 1) {
+      const archived = await create({
+        requestId: `older-${index}`,
+        name: "Acme",
+      });
+      await actorA.mutation(writes.archiveCustomer, {
+        requestId: `archive-${index}`,
+        customerId: archived.customerId,
+        expectedVersion: 1,
+      });
+    }
+    const active = await create({
+      requestId: "active-exact",
+      name: "ＡＣＭＥ",
+    });
+    const matches = allowed(
+      await actorA.query(catalogue.findSimilarCustomers, { name: " acme " }),
+    );
+    expect(matches).toHaveLength(5);
+    expect(matches[0]).toMatchObject({
+      customerId: active.customerId,
+      status: "ACTIVE",
+    });
+    const others = allowed(
+      await actorA.query(catalogue.findSimilarCustomers, {
+        name: "Acme",
+        excludeCustomerId: active.customerId,
+      }),
+    );
+    expect(others).toHaveLength(5);
+    expect(others.every(({ status }) => status === "ARCHIVED")).toBe(true);
+  });
+
   it("settles 19 of 100 matches within the customer read and call budget", async () => {
     const world = await seedCustomerSearch((index) => index < 19);
     const { result, requests, stats } = await settlePage<ListPage>(

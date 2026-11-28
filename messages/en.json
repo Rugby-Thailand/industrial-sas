@@ -162,6 +162,7 @@
     "returnPeople": "Continue to People",
     "returnAiUsage": "Continue to AI usage",
     "returnHome": "Continue to Home",
+    "returnCustomers": "Continue to Customers",
     "returnWarehouse": "Continue to Warehouse"
   },
   "Workspace": {
@@ -210,6 +211,7 @@
     "returnPeople": "Sign in to continue to People",
     "returnAiUsage": "Sign in to continue to AI usage",
     "returnHome": "Sign in to continue to Home",
+    "returnCustomers": "Sign in to continue to Customers",
     "returnWarehouse": "Sign in to continue to Warehouse"
   },
   "Panel": {

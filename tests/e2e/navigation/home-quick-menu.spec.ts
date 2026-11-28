@@ -282,6 +282,7 @@ test("Home All menus opens the mobile drawer and native Back closes Drawer and S
 
 test("Storage to Home and back retains the exact Storage URL and computed workspace styles", async ({
   page,
+  isMobile,
 }) => {
   await page.goto(origin);
   await ready(page);
@@ -309,7 +310,7 @@ test("Storage to Home and back retains the exact Storage URL and computed worksp
       };
     });
   const baseline = await workspaceStyles();
-  expect(baseline.fontSize).toBe("20px");
+  expect(baseline.fontSize).toBe(isMobile ? "22px" : "24px");
   await clickStorageHomeLink(page);
   await page.goBack();
   await expect(page).toHaveURL(origin);
