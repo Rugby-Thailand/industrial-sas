@@ -512,8 +512,11 @@ export const BOUNDED_LOOKUP_CONTRACTS: readonly LookupContract[] = [
     table: "hrReviewNotices",
     key: ["orgId", "recipientUserId", "unread", "event"],
   },
-  // Resolution of one request's notices for every recipient.
-  { table: "hrReviewNotices", key: ["orgId", "resourceId", "event"] },
+  // Resolution drains one request's unsettled notices in bounded batches.
+  {
+    table: "hrReviewNotices",
+    key: ["orgId", "resourceId", "event", "resolvedAt"],
+  },
 ] as const;
 
 export type IndexFacts = {

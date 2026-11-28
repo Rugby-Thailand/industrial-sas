@@ -153,7 +153,11 @@ export const hrAnnouncementTables = {
       "by_orgId_recipientUserId_eventKey",
       byOrg("recipientUserId", "eventKey"),
     )
-    .index("by_orgId_resourceId_event", byOrg("resourceId", "event")),
+    // Resolution reads only a request's unsettled notices, oldest first.
+    .index(
+      "by_orgId_resourceId_event_resolvedAt",
+      byOrg("resourceId", "event", "resolvedAt"),
+    ),
   hrNotificationBatches: defineTable(
     tenantFields({
       employeeId: v.id("hrEmployees"),

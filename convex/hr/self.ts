@@ -30,7 +30,7 @@ import {
   type DayPlan,
 } from "../model/hr/schedule";
 import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
-import { notifyReviewers } from "./notifications";
+import { notifyReviewers, reviewersNotifiedChanges } from "./notifications";
 import {
   periodLockCode,
   dayOf,
@@ -940,7 +940,7 @@ export const submitCorrection = mutationWithOrg({
             { field: "proposedStartAt", to: String(interval.value.startAt) },
             { field: "proposedEndAt", to: String(interval.value.endAt) },
             { field: "reason", to: reason },
-            { field: "reviewersNotified", to: String(notified) },
+            ...reviewersNotifiedChanges(notified),
           ],
         };
       },

@@ -30,6 +30,7 @@ import { leaveTypeValidator } from "./schema/policy";
 import {
   deliverNotification,
   notifyReviewers,
+  reviewersNotifiedChanges,
   resolveReviewNotifications,
 } from "./notifications";
 import {
@@ -964,7 +965,7 @@ export const submit = mutationWithOrg({
             { field: "type", to: args.type },
             { field: "status", to: "PENDING" },
             // Never silent: who could be told is part of the audit.
-            { field: "reviewersNotified", to: String(notified) },
+            ...reviewersNotifiedChanges(notified),
           ],
         };
       },
@@ -1068,7 +1069,7 @@ export const resubmit = mutationWithOrg({
               from: String(retained.row.version),
               to: String(version),
             },
-            { field: "reviewersNotified", to: String(notified) },
+            ...reviewersNotifiedChanges(notified),
           ],
         };
       },

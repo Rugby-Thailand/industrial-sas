@@ -33,17 +33,24 @@ import {
 } from "./shared";
 
 type Notification = Doc<"hrNotifications">;
-/** Complete bounded reads use take internally, avoiding a second reactive paginate call. */
-export async function completeRows500<T extends TenantOwnedDocument>(
+/** All rows when at most `limit`, else null; never a second paginate call. */
+async function completeRows<T extends TenantOwnedDocument>(
   reader: TenantIndexReader<T>,
+  limit: number,
 ): Promise<readonly T[] | null> {
   try {
-    return await reader.all(500);
+    return await reader.all(limit);
   } catch (error) {
     if (error instanceof TenantDbError && error.code === "CAPACITY_DATA_LIMIT")
       return null;
     throw error;
   }
+}
+/** Complete bounded reads use take internally, avoiding a second reactive paginate call. */
+export async function completeRows500<T extends TenantOwnedDocument>(
+  reader: TenantIndexReader<T>,
+): Promise<readonly T[] | null> {
+  return await completeRows(reader, 500);
 }
 export async function deliverNotification(
   ctx: TenantFunctionContext,
@@ -74,11 +81,28 @@ export async function deliverNotification(
 /** Reviewers told about one submission at most. */
 export const MAX_REVIEW_RECIPIENTS = 3;
 /**
- * HR administrators examined, by role grant, when nobody closer can review.
- * The lookup follows role grants rather than scanning every member, so it
- * works the same in an organization of any size.
+ * Eligible HR administrators whose full review access is checked when
+ * nobody closer can review. Only members already known to cover the
+ * employee's site and to hold an administering role count against it.
  */
 export const REVIEW_FALLBACK_CANDIDATES = 60;
+/**
+ * Index rows read on each path of the fallback search (the site's scoped
+ * members; organization-wide role holders). Members of other sites are
+ * never read, so they cannot use up the search.
+ */
+export const REVIEW_FALLBACK_SCAN = 200;
+/** Roles granting HR administration read before the search is partial. */
+const MAX_ADMIN_ROLES = 25;
+/** Who was told about a submission, and whether the search was exhaustive. */
+export type ReviewersNotified = {
+  readonly notified: number;
+  /**
+   * False when nobody was found and a bound stopped the search before every
+   * possible reviewer was read; the request still waits in Approvals.
+   */
+  readonly complete: boolean;
+};
 export type ReviewEvent = "LEAVE_SUBMITTED" | "CORRECTION_SUBMITTED";
 /** Review events live in `hrReviewNotices`; never in an employee's own list. */
 export const REVIEW_EVENTS: ReadonlySet<string> = new Set<ReviewEvent>([
@@ -123,11 +147,12 @@ export async function userMayReview(
  * employee's supervisor when they may review them; otherwise HR reviewers
  * already associated with the employee (earlier reviewers, the HR member
  * who keeps the record); otherwise up to `MAX_REVIEW_RECIPIENTS` HR
- * reviewers covering the site from a bounded member scan. Notices are bound
- * to the reviewer's user (an employee row is not needed and relinking one
- * moves nothing) and are idempotent per recipient and `eventKey`. Reads
- * re-check access, so a notice never outlives the reviewer's scope.
- * Returns how many reviewers were notified.
+ * administrators covering the site, found through the site and role-grant
+ * indexes (`hrAdministratorCandidates`). Notices are bound to the
+ * reviewer's user (an employee row is not needed and relinking one moves
+ * nothing) and are idempotent per recipient and `eventKey`. Reads re-check
+ * access, so a notice never outlives the reviewer's scope. Returns how many
+ * reviewers were notified and whether a bound cut the search short.
  */
 export async function notifyReviewers(
   ctx: TenantFunctionContext,
@@ -138,8 +163,9 @@ export async function notifyReviewers(
     readonly resourceId: string;
     readonly businessDate?: string;
   },
-): Promise<number> {
-  if (!reviewNoticesEnabled()) return 0;
+): Promise<ReviewersNotified> {
+  if (!reviewNoticesEnabled()) return { notified: 0, complete: true };
+  let complete = true;
   const tried = new Set<string>();
   const recipients: Id<"users">[] = [];
   const consider = async (userId: string) => {
@@ -157,11 +183,14 @@ export async function notifyReviewers(
       employee.createdByUserId,
     ])
       await consider(userId);
-  if (recipients.length === 0)
-    for (const userId of await hrAdministratorCandidates(ctx)) {
+  if (recipients.length === 0) {
+    const fallback = await hrAdministratorCandidates(ctx, employee);
+    for (const userId of fallback.users) {
       if (recipients.length >= MAX_REVIEW_RECIPIENTS) break;
       await consider(userId);
     }
+    complete = recipients.length > 0 || fallback.complete;
+  }
   for (const recipientUserId of recipients) {
     const existing = await ctx.tenantDb
       .byIndex<ReviewNotice>(
@@ -187,79 +216,195 @@ export async function notifyReviewers(
       createdAt: Date.now(),
     });
   }
-  return recipients.length;
+  return { notified: recipients.length, complete };
 }
 
 /**
- * Users holding a role that grants HR administration, through the role
- * grant indexes (bounded). `userMayReview` still verifies each one's live
- * membership, site coverage, permissions and identity exclusions.
+ * Up to `limit` rows of one index prefix, oldest first, in keyset batches
+ * of the tenant read size; `more` says whether rows remain beyond it.
+ */
+async function keysetRows<
+  T extends TenantOwnedDocument & { _creationTime: number },
+>(
+  read: (after: number | undefined) => TenantIndexReader<T>,
+  limit: number,
+): Promise<{ rows: T[]; more: boolean }> {
+  const rows: T[] = [];
+  let after: number | undefined;
+  for (;;) {
+    const want = Math.min(100, limit - rows.length);
+    const batch = await read(after).take(want);
+    rows.push(...batch);
+    if (batch.length < want) return { rows, more: false };
+    after = batch[batch.length - 1]!._creationTime;
+    if (rows.length >= limit)
+      return { rows, more: (await read(after).first()) !== null };
+  }
+}
+
+/** The audit lines that record who was told: never silent. */
+export const reviewersNotifiedChanges = (result: ReviewersNotified) => [
+  { field: "reviewersNotified", to: String(result.notified) },
+  ...(result.complete
+    ? []
+    : [{ field: "reviewerSearchComplete", to: "false" }]),
+];
+
+/**
+ * Active members who hold a role granting HR administration and whose scope
+ * covers the employee's site, read through indexes that never visit
+ * another site's members: the site's scoped members
+ * (`membershipWarehouses` by site), then organization-wide holders of each
+ * administering role (`membershipRoles` by role). Each path reads at most
+ * `REVIEW_FALLBACK_SCAN` rows; `complete` is false when a bound stopped it.
+ * `userMayReview` still verifies each one's live membership, permissions
+ * and identity exclusions.
  */
 async function hrAdministratorCandidates(
   ctx: TenantFunctionContext,
-): Promise<string[]> {
-  const users: string[] = [];
+  employee: Employee,
+): Promise<{ users: string[]; complete: boolean }> {
   const grants = await ctx.tenantDb
     .byIndex<Doc<"rolePermissions">>(
       "rolePermissions",
       "by_orgId_permissionCode",
       [{ field: "permissionCode", value: HR_PERMISSION.adminManage }],
     )
-    .take(25);
-  for (const grant of grants) {
-    const holders = await ctx.tenantDb
-      .byIndex<Doc<"membershipRoles">>("membershipRoles", "by_orgId_roleId", [
-        { field: "roleId", value: grant.roleId },
-      ])
-      .take(REVIEW_FALLBACK_CANDIDATES);
-    for (const holder of holders) {
+    .take(MAX_ADMIN_ROLES + 1);
+  let complete = grants.length <= MAX_ADMIN_ROLES;
+  const roleIds = new Set<string>(
+    grants.slice(0, MAX_ADMIN_ROLES).map((grant) => grant.roleId),
+  );
+  const users: string[] = [];
+  const add = (membership: Doc<"memberships"> | null) => {
+    if (
+      membership?.status === "ACTIVE" &&
+      !users.includes(membership.userId) &&
+      users.length < REVIEW_FALLBACK_CANDIDATES
+    )
+      users.push(membership.userId);
+  };
+  // Members scoped to this site who hold an administering role.
+  const sited = await keysetRows(
+    (after) =>
+      ctx.tenantDb.byIndex<Doc<"membershipWarehouses">>(
+        "membershipWarehouses",
+        "by_orgId_warehouseId",
+        [{ field: "warehouseId", value: employee.warehouseId }],
+        after === undefined
+          ? undefined
+          : {
+              field: "_creationTime",
+              lower: { value: after, inclusive: false },
+            },
+      ),
+    REVIEW_FALLBACK_SCAN,
+  );
+  if (sited.more) complete = false;
+  for (const row of sited.rows) {
+    if (users.length >= REVIEW_FALLBACK_CANDIDATES) break;
+    const roles = await ctx.tenantDb
+      .byIndex<Doc<"membershipRoles">>(
+        "membershipRoles",
+        "by_orgId_membershipId_roleId",
+        [{ field: "membershipId", value: row.membershipId }],
+      )
+      .take(32);
+    if (roles.some((grant) => roleIds.has(grant.roleId)))
+      add(
+        await ctx.tenantDb.get<Doc<"memberships">>(
+          "memberships",
+          row.membershipId,
+        ),
+      );
+  }
+  // Organization-wide holders; scoped holders were read by site above.
+  let budget = REVIEW_FALLBACK_SCAN;
+  for (const roleId of roleIds) {
+    if (users.length >= REVIEW_FALLBACK_CANDIDATES) break;
+    if (budget === 0) {
+      complete = false;
+      break;
+    }
+    const holders = await keysetRows(
+      (after) =>
+        ctx.tenantDb.byIndex<Doc<"membershipRoles">>(
+          "membershipRoles",
+          "by_orgId_roleId",
+          [{ field: "roleId", value: roleId }],
+          after === undefined
+            ? undefined
+            : {
+                field: "_creationTime",
+                lower: { value: after, inclusive: false },
+              },
+        ),
+      budget,
+    );
+    if (holders.more) complete = false;
+    for (const holder of holders.rows) {
       const membership = await ctx.tenantDb.get<Doc<"memberships">>(
         "memberships",
         holder.membershipId,
       );
-      if (membership?.status === "ACTIVE" && !users.includes(membership.userId))
-        users.push(membership.userId);
-      if (users.length >= REVIEW_FALLBACK_CANDIDATES) return users;
+      if (membership?.scopeMode === "ORG_WIDE") add(membership);
     }
+    budget -= holders.rows.length;
   }
-  return users;
+  if (users.length >= REVIEW_FALLBACK_CANDIDATES) complete = false;
+  return { users, complete };
 }
 
-/** Bounded: a request reaches at most `MAX_REVIEW_RECIPIENTS` per version. */
-const MAX_RESOLVED_PER_REQUEST = 50;
+/** Unsettled notices one resolution settles; any beyond wait for the next. */
+export const MAX_RESOLVED_PER_REQUEST = 500;
+/** Legacy employee-row copies settled per resolution, newest first. */
+const MAX_LEGACY_RESOLVED = 50;
 
 /**
  * Settle every recipient's notice for one request once it is decided,
  * withdrawn or adjusted by HR: it leaves their unread badges and records
- * when the work was resolved. Legacy copies stored as employee
+ * when the work was resolved. Only unsettled notices are read (an index on
+ * `resolvedAt`), in batches, so a request returned and resubmitted many
+ * times still settles its newest copies. Legacy copies stored as employee
  * notifications (before reviewer notices had their own table) are settled
- * too; nothing is deleted.
+ * newest first; nothing is deleted. Returns false when a bound left some
+ * unsettled.
  */
 export async function resolveReviewNotifications(
   ctx: TenantFunctionContext,
   event: ReviewEvent,
   resourceId: string,
-): Promise<void> {
+): Promise<boolean> {
   const at = Date.now();
-  const notices = await ctx.tenantDb
-    .byIndex<ReviewNotice>("hrReviewNotices", "by_orgId_resourceId_event", [
-      { field: "resourceId", value: resourceId },
-      { field: "event", value: event },
-    ])
-    .take(MAX_RESOLVED_PER_REQUEST);
-  for (const row of notices)
-    if (row.resolvedAt === undefined || row.unread)
+  const unsettled = () =>
+    ctx.tenantDb.byIndex<ReviewNotice>(
+      "hrReviewNotices",
+      "by_orgId_resourceId_event_resolvedAt",
+      [
+        { field: "resourceId", value: resourceId },
+        { field: "event", value: event },
+        { field: "resolvedAt", value: undefined, missing: true },
+      ],
+    );
+  let budget = MAX_RESOLVED_PER_REQUEST;
+  while (budget > 0) {
+    // Settled rows leave the index range, so each batch reads new ones.
+    const rows = await unsettled().take(Math.min(100, budget));
+    for (const row of rows)
       await ctx.tenantDb.patch("hrReviewNotices", row._id, {
         unread: false,
         readAt: row.readAt ?? at,
-        resolvedAt: row.resolvedAt ?? at,
+        resolvedAt: at,
       });
+    budget -= rows.length;
+    if (rows.length < 100) break;
+  }
   const legacy = await ctx.tenantDb
     .byIndex<Notification>("hrNotifications", "by_orgId_resourceId_event", [
       { field: "resourceId", value: resourceId },
       { field: "event", value: event },
     ])
-    .take(MAX_RESOLVED_PER_REQUEST);
+    .take(MAX_LEGACY_RESOLVED, "desc");
   for (const row of legacy)
     if (row.resolvedAt === undefined || row.unread)
       await ctx.tenantDb.patch("hrNotifications", row._id, {
@@ -267,6 +412,7 @@ export async function resolveReviewNotifications(
         readAt: row.readAt ?? at,
         resolvedAt: row.resolvedAt ?? at,
       });
+  return budget > 0 || (await unsettled().first()) === null;
 }
 
 /**
@@ -443,6 +589,52 @@ export const reviewMarkOne = mutationWithOrg({
     }),
 });
 
+/** The employee's own events: never reviewer work stored against them. */
+const OWN_EVENTS = HR_NOTIFICATION_EVENTS.filter(
+  (event) => !REVIEW_EVENTS.has(event),
+);
+/** Own unread notifications counted (and marked by Mark all) per call. */
+export const OWN_UNREAD_LIMIT = 500;
+const ownUnread = (
+  ctx: TenantFunctionContext,
+  employeeId: Id<"hrEmployees">,
+  event: HrNotificationEvent,
+) =>
+  ctx.tenantDb.byIndex<Notification>(
+    "hrNotifications",
+    "by_orgId_employeeId_unread_event_createdAt",
+    [
+      { field: "employeeId", value: employeeId },
+      { field: "unread", value: true },
+      { field: "event", value: event },
+    ],
+  );
+/**
+ * The employee's own unread count, read per own event so legacy reviewer
+ * rows stored against them never fill the bound; "at least" past it.
+ */
+async function ownUnreadCount(
+  ctx: TenantFunctionContext,
+  employeeId: Id<"hrEmployees">,
+): Promise<{ count: number; complete: boolean }> {
+  let count = 0;
+  for (const event of OWN_EVENTS) {
+    const remaining = OWN_UNREAD_LIMIT - count;
+    if (remaining === 0) {
+      if ((await ownUnread(ctx, employeeId, event).first()) !== null)
+        return { count, complete: false };
+      continue;
+    }
+    const rows = await completeRows(
+      ownUnread(ctx, employeeId, event),
+      remaining,
+    );
+    if (rows === null) return { count: OWN_UNREAD_LIMIT, complete: false };
+    count += rows.length;
+  }
+  return { count, complete: true };
+}
+
 export const list = queryWithOrg({
   args: {
     cursor: v.optional(v.string()),
@@ -472,16 +664,7 @@ export const list = queryWithOrg({
         order: "desc",
         ...(args.cursor ? { cursor: args.cursor } : {}),
       });
-    const unread = await completeRows500(
-      ctx.tenantDb.byIndex<Notification>(
-        "hrNotifications",
-        "by_orgId_employeeId_unread_createdAt",
-        [
-          { field: "employeeId", value: employee._id },
-          { field: "unread", value: true },
-        ],
-      ),
-    );
+    const unread = await ownUnreadCount(ctx, employee._id);
     // Reviewer work never appears among an employee's own notices; legacy
     // copies stored here before `hrReviewNotices` stay, unshown.
     const items = page.page.filter((row) => !REVIEW_EVENTS.has(row.event));
@@ -491,9 +674,8 @@ export const list = queryWithOrg({
       /** Rows of this page not shown; the next page may still hold some. */
       hiddenOnPage: page.page.length - items.length,
       nextCursor: page.isDone ? null : page.continueCursor,
-      unreadCount:
-        unread?.filter((row) => !REVIEW_EVENTS.has(row.event)).length ?? 500,
-      unreadCountComplete: unread !== null,
+      unreadCount: unread.count,
+      unreadCountComplete: unread.complete,
     };
   },
 });
@@ -537,25 +719,13 @@ export const unreadSummary = queryWithOrg({
         total: 0,
         reviewTotal,
       };
+    // The same own-event index as the list's count and Mark all.
     const entries = await Promise.all(
-      HR_NOTIFICATION_EVENTS.filter((event) => !REVIEW_EVENTS.has(event)).map(
-        async (event): Promise<[HrNotificationEvent, number]> => [
-          event,
-          (
-            await ctx.tenantDb
-              .byIndex<Notification>(
-                "hrNotifications",
-                "by_orgId_employeeId_unread_event_createdAt",
-                [
-                  { field: "employeeId", value: employee._id },
-                  { field: "unread", value: true },
-                  { field: "event", value: event },
-                ],
-              )
-              .take(UNREAD_BADGE_CAP)
-          ).length,
-        ],
-      ),
+      OWN_EVENTS.map(async (event): Promise<[HrNotificationEvent, number]> => [
+        event,
+        (await ownUnread(ctx, employee._id, event).take(UNREAD_BADGE_CAP))
+          .length,
+      ]),
     );
     const counts = {
       ...ZERO_UNREAD_COUNTS,
@@ -645,23 +815,12 @@ export const markAll = mutationWithOrg({
       run: async () => {
         // Only the employee's own events: legacy reviewer rows stored here
         // stay untouched and never count as unread for the employee.
-        const own = HR_NOTIFICATION_EVENTS.filter(
-          (event) => !REVIEW_EVENTS.has(event),
-        );
         const readerOf = (event: HrNotificationEvent) =>
-          ctx.tenantDb.byIndex<Notification>(
-            "hrNotifications",
-            "by_orgId_employeeId_unread_event_createdAt",
-            [
-              { field: "employeeId", value: employee._id },
-              { field: "unread", value: true },
-              { field: "event", value: event },
-            ],
-          );
+          ownUnread(ctx, employee._id, event);
         const at = Date.now();
         let markedCount = 0;
-        let budget = 500;
-        for (const event of own) {
+        let budget = OWN_UNREAD_LIMIT;
+        for (const event of OWN_EVENTS) {
           const reader = readerOf(event);
           while (budget > 0) {
             const rows = await reader.take(Math.min(100, budget));
@@ -677,7 +836,7 @@ export const markAll = mutationWithOrg({
           if (budget === 0) break;
         }
         let moreUnread = false;
-        for (const event of own)
+        for (const event of OWN_EVENTS)
           if ((await readerOf(event).first()) !== null) {
             moreUnread = true;
             break;

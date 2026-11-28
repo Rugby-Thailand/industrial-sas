@@ -552,6 +552,263 @@ describe("reviewer notice remediation", () => {
   });
 });
 
+/** Active members of tenant A with one role, scoped to one site, in bulk. */
+const bulkMembers = (
+  world: ConvexTenantWorld,
+  prefix: string,
+  count: number,
+  roleKey: string,
+  warehouseId: Id<"warehouses">,
+) =>
+  world.t.run(async (ctx) => {
+    const role = await ctx.db
+      .query("roles")
+      .withIndex("by_orgId_key", (q) =>
+        q.eq("orgId", world.orgA).eq("key", roleKey),
+      )
+      .unique();
+    const users: Id<"users">[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const userId = await ctx.db.insert("users", {
+        clerkUserId: `${prefix}_${index}`,
+        displayName: `${prefix} ${index}`,
+        status: "ACTIVE",
+      });
+      const membershipId = await ctx.db.insert("memberships", {
+        orgId: world.orgA,
+        userId,
+        clerkMembershipId: `member_${prefix}_${index}`,
+        status: "ACTIVE",
+        scopeMode: "WAREHOUSE_SCOPED",
+        effectiveFrom: 0,
+      });
+      await ctx.db.insert("membershipWarehouses", {
+        orgId: world.orgA,
+        membershipId,
+        warehouseId,
+      });
+      await ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId,
+        roleId: role!._id,
+        grantedAt: 0,
+      });
+      users.push(userId);
+    }
+    return users;
+  });
+/** Nobody closer can review: no supervisor, the record keeper is not HR. */
+const onlyFallback = async (
+  world: ConvexTenantWorld,
+  employeeId: Id<"hrEmployees">,
+  membershipA: Id<"memberships">,
+) => {
+  await setRole(world, membershipA, "HR_EMPLOYEE");
+  const keeper = await member(world, "user_keeper", "HR_EMPLOYEE");
+  await world.t.run((ctx) =>
+    ctx.db.patch("hrEmployees", employeeId, {
+      supervisorUserId: undefined,
+      createdByUserId: keeper.userId,
+      updatedByUserId: keeper.userId,
+    }),
+  );
+};
+const submitAudit = async (world: ConvexTenantWorld) =>
+  (
+    await world.t.run((ctx) =>
+      ctx.db
+        .query("auditEvents")
+        .filter((q) => q.eq(q.field("action"), "hr.leave.submit"))
+        .collect(),
+    )
+  ).at(-1)?.changes;
+
+describe("reviewer fallback, resolution and own counts at scale", () => {
+  it("reaches the site's HR administrators after 60 earlier administrators of another site", async () => {
+    const { world, employeeId, membershipA } = await fixture();
+    // Sixty HR administrators of another site hold the role first.
+    const elsewhere = await bulkMembers(
+      world,
+      "user_bravo_hr",
+      60,
+      "HR_ADMIN",
+      world.warehouses.bravoA,
+    );
+    const [sited] = await bulkMembers(
+      world,
+      "user_alpha_hr",
+      1,
+      "HR_ADMIN",
+      world.warehouses.alphaA,
+    );
+    const orgWide = await member(world, "user_org_hr", "HR_ADMIN");
+    await onlyFallback(world, employeeId, membershipA);
+    await submit(world, "ANNUAL", "2026-10-13");
+    expect(await noticesFor(world, sited!)).toHaveLength(1);
+    expect(await noticesFor(world, orgWide.userId)).toHaveLength(1);
+    for (const userId of elsewhere)
+      expect(await noticesFor(world, userId)).toEqual([]);
+    const changes = await submitAudit(world);
+    expect(changes).toContainEqual({ field: "reviewersNotified", to: "2" });
+    expect(changes).not.toContainEqual(
+      expect.objectContaining({ field: "reviewerSearchComplete" }),
+    );
+  });
+
+  it("records a partial search when nobody is found within its bounds", async () => {
+    const { world, employeeId, membershipA } = await fixture();
+    // More scoped members of the site than one search reads, none HR.
+    await bulkMembers(
+      world,
+      "user_alpha_staff",
+      201,
+      "HR_EMPLOYEE",
+      world.warehouses.alphaA,
+    );
+    await onlyFallback(world, employeeId, membershipA);
+    await submit(world, "ANNUAL", "2026-10-13");
+    const changes = await submitAudit(world);
+    expect(changes).toContainEqual({ field: "reviewersNotified", to: "0" });
+    expect(changes).toContainEqual({
+      field: "reviewerSearchComplete",
+      to: "false",
+    });
+  });
+
+  it("says nothing about the search when it read everyone and found nobody", async () => {
+    const { world, employeeId, membershipA } = await fixture();
+    await onlyFallback(world, employeeId, membershipA);
+    await submit(world, "ANNUAL", "2026-10-13");
+    const changes = await submitAudit(world);
+    expect(changes).toContainEqual({ field: "reviewersNotified", to: "0" });
+    expect(changes).not.toContainEqual(
+      expect.objectContaining({ field: "reviewerSearchComplete" }),
+    );
+  });
+
+  it("settles a request's newest unread copies behind more than 50 settled ones", async () => {
+    const { world, employeeId } = await fixture();
+    const request = await submit(world, "ANNUAL", "2026-10-13");
+    // Repeated returns left 60 settled copies; 120 unsettled ones follow
+    // (more than one batch), the newest last.
+    await world.t.run(async (ctx) => {
+      for (let index = 0; index < 180; index += 1)
+        await ctx.db.insert("hrReviewNotices", {
+          orgId: world.orgA,
+          recipientUserId: world.userA,
+          event: "LEAVE_SUBMITTED",
+          eventKey: `leave-review:${request}:history-${index}`,
+          resourceId: request,
+          subjectEmployeeId: employeeId,
+          unread: index >= 60,
+          createdAt: index,
+          ...(index < 60 ? { readAt: 1, resolvedAt: 1 } : {}),
+        });
+    });
+    written(
+      await call(world, leave.decide, {
+        requestId: rid(),
+        leaveRequestId: request,
+        expectedVersion: 1,
+        decision: "APPROVE",
+      }),
+    );
+    const rows = await noticesFor(world, world.userA);
+    expect(rows).toHaveLength(181);
+    expect(rows.filter((row) => row.unread)).toEqual([]);
+    expect(rows.filter((row) => row.resolvedAt === undefined)).toEqual([]);
+    expect(await summaryOf(world)).toMatchObject({ reviewTotal: 0 });
+  });
+
+  it("counts, badges and marks only the employee's own unread past 501 hidden reviewer rows", async () => {
+    const { world, employeeId } = await fixture();
+    const insert = (event: string, count: number, from = 0) =>
+      world.t.run(async (ctx) => {
+        for (let index = from; index < from + count; index += 1)
+          await ctx.db.insert("hrNotifications", {
+            orgId: world.orgA,
+            employeeId,
+            event: event as never,
+            title: `${event} ${index}`,
+            eventKey: `${event}-${index}`,
+            resourceId: `${event}-${index}`,
+            unread: true,
+            createdAt: index,
+          });
+      });
+    // Legacy reviewer copies stored against the employee, newest of all.
+    await insert("LEAVE_SUBMITTED", 501, 10_000);
+    await insert("LEAVE_DECIDED", 2);
+    const listOf = async () =>
+      result(await call(world, notifications.list, {}, EMPLOYEE));
+    expect(await listOf()).toMatchObject({
+      unreadCount: 2,
+      unreadCountComplete: true,
+    });
+    expect(await summaryOf(world, EMPLOYEE)).toMatchObject({ total: 2 });
+    expect(
+      written(
+        await call(
+          world,
+          notifications.markAll,
+          { requestId: rid() },
+          EMPLOYEE,
+        ),
+      ),
+    ).toMatchObject({ markedCount: 2, moreUnread: false });
+    expect(await listOf()).toMatchObject({
+      unreadCount: 0,
+      unreadCountComplete: true,
+    });
+    // Own boundaries across events: exactly 500 is exact, one more is not.
+    await insert("LEAVE_DECIDED", 300, 100);
+    await insert("CORRECTION_DECIDED", 200);
+    expect(await listOf()).toMatchObject({
+      unreadCount: 500,
+      unreadCountComplete: true,
+    });
+    await insert("ANNOUNCEMENT_PUBLISHED", 1);
+    expect(await listOf()).toMatchObject({
+      unreadCount: 500,
+      unreadCountComplete: false,
+    });
+    expect(
+      written(
+        await call(
+          world,
+          notifications.markAll,
+          { requestId: rid() },
+          EMPLOYEE,
+        ),
+      ),
+    ).toMatchObject({ markedCount: 500, moreUnread: true });
+    expect(await listOf()).toMatchObject({
+      unreadCount: 1,
+      unreadCountComplete: true,
+    });
+    // One event alone past the bound is "at least" too.
+    await insert("CORRECTION_DECIDED", 501, 1_000);
+    expect(await listOf()).toMatchObject({
+      unreadCount: 500,
+      unreadCountComplete: false,
+    });
+    // The hidden reviewer rows were never touched.
+    const hidden = await world.t.run((ctx) =>
+      ctx.db
+        .query("hrNotifications")
+        .withIndex("by_orgId_employeeId_unread_event_createdAt", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("employeeId", employeeId)
+            .eq("unread", true)
+            .eq("event", "LEAVE_SUBMITTED"),
+        )
+        .collect(),
+    );
+    expect(hidden).toHaveLength(501);
+  });
+});
+
 describe("reviewer summary on Today", () => {
   it("counts pending leave and corrections the reviewer may decide, live", async () => {
     const { world } = await fixture();
