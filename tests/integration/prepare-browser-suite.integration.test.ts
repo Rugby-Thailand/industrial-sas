@@ -243,18 +243,23 @@ describe.skipIf(process.platform === "win32")(
       world.child.kill("SIGTERM");
       expect(await world.closed, world.stderr()).toBe(143);
       for (const processInfo of started) {
-        await eventually(
-          async () => {
-            try {
-              process.kill(-processInfo.pid, 0);
-              return false;
-            } catch {
-              return true;
-            }
-          },
-          (value) => value,
-        );
-        expect(() => process.kill(processInfo.descendant, 0)).toThrow();
+        // Signal delivery is synchronous, but the OS may reap a descendant
+        // after it removes the process group leader.
+        for (const pid of [-processInfo.pid, processInfo.descendant]) {
+          await eventually(
+            async () => {
+              try {
+                process.kill(pid, 0);
+                return false;
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code === "ESRCH")
+                  return true;
+                throw error;
+              }
+            },
+            (value) => value,
+          );
+        }
       }
     });
   },
