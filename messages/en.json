@@ -391,7 +391,6 @@
     "clearChoiceSearch": "Clear {field} search",
     "noMatchingChoices": "No matching choices. Try a different search.",
     "clearFilters": "Clear filters",
-    "planningNotice": "Buildings are planning master data",
     "planningNoticeBody": "Drafts define building dimensions, floors, and storage spots. Activate a layout when the plan is ready.",
     "code": "Building code",
     "name": "Building name",
@@ -399,6 +398,7 @@
     "depth": "Depth (m)",
     "height": "Floor height (m)",
     "floors": "Floors",
+    "floorList": "Floors",
     "create": "Create building",
     "creating": "Creating…",
     "saveBuilding": "Save building",
@@ -534,7 +534,7 @@
     "saveReservedBeforeStorageHelp": "This keeps the server plan and the canvas in sync and prevents overlapping locations.",
     "archivedLayoutReadOnly": "This layout is archived and cannot be changed.",
     "layoutViewOnly": "View-only access. A warehouse manager can change this layout.",
-    "quickChangeActive": "Quick Change is available",
+    "quickChangeActive": "Saved changes apply immediately",
     "quickChangeActiveHelp": "Edit dimensions and spot positions while keeping the layout active.",
     "reviewImpact": "Review impact",
     "occupiedChangeBlocked": "This area has reserved or stored pallets. Release reservations or reassign pallets before changing its structure.",
@@ -854,7 +854,6 @@
         "floorLocked": "Registered on floor {floor}. Job records keep that floor, so the layout must be on it."
       },
       "vocab": {
-        "title": "How the layout is organised",
         "body": "Building › Floor › Storage spot › Exact position. A storage spot is one QR-addressed place on a floor. Racks, platforms and marked floor grids add exact positions inside a spot. Unavailable areas are floor space where nothing can be stored."
       },
       "openLocation": "View {label} on its floor",

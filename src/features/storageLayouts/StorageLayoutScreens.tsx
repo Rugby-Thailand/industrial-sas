@@ -306,6 +306,7 @@ function CatalogueContent({
     resetKey: resetScope,
     hasRows: (value) => Boolean(value.page?.length),
   });
+  const canManage = useCan("masterData.storageLayout.manage");
   const ready = outcome?.ok && outcome.value.status === "ready";
   const buildings = ready ? outcome.value.page : [];
   return (
@@ -324,7 +325,20 @@ function CatalogueContent({
       ) : buildings.length === 0 ? (
         settled.trim() === "" && status === "ALL" ? (
           // A warehouse without buildings: first-use guidance, not a mismatch.
-          <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
+          // The layout vocabulary is taught here once instead of on every page.
+          <EmptyState
+            title={t("emptyTitle")}
+            body={
+              <>
+                {t("emptyBody")}
+                <span className="mt-2 block text-xs">
+                  {t("layoutActions.vocab.body")}
+                </span>
+              </>
+            }
+            action={canManage ? <NewBuildingAction /> : undefined}
+            testId="storage-buildings-empty"
+          />
         ) : (
           <EmptyState title={t("noMatches")} body={t("noMatchesBody")} />
         )
@@ -350,16 +364,6 @@ function CatalogueContent({
         canNext={Boolean(ready && !outcome.value.isDone)}
         loading={!ready}
         locale={locale === "th" ? "th" : "en"}
-      />
-      <Notice
-        tone="muted"
-        title={t("planningNotice")}
-        body={t("planningNoticeBody")}
-      />
-      <Notice
-        tone="muted"
-        title={t("layoutActions.vocab.title")}
-        body={t("layoutActions.vocab.body")}
       />
     </div>
   );

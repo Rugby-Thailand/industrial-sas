@@ -1143,34 +1143,6 @@ export function StorageZonesPanel({
                       {metres(zone.widthMm)} × {metres(zone.depthMm)} m ·{" "}
                       {metres(zone.maxStackHeightMm)} m
                     </p>
-                    {compact && (
-                      <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted">
-                        <div>
-                          <dt>{t("floors")}</dt>
-                          <dd>{t("floor", { floor: floorNumber })}</dd>
-                        </div>
-                        <div>
-                          <dt>{t("locationArea")}</dt>
-                          <dd>
-                            {(
-                              (zone.widthMm * zone.depthMm) /
-                              1_000_000
-                            ).toLocaleString()}{" "}
-                            m²
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t("locationStatus")}</dt>
-                          <dd>
-                            {locationInventory(zone).incomplete
-                              ? t("locationTable.unmeasured")
-                              : locationInventory(zone).units > 0
-                                ? t("locationTable.stored")
-                                : t("locationTable.vacant")}
-                          </dd>
-                        </div>
-                      </dl>
-                    )}
                     <div className="mt-2 flex flex-wrap gap-2">
                       {!compact && (
                         <Button
@@ -1189,9 +1161,10 @@ export function StorageZonesPanel({
                             label: zone.label,
                           })}
                           title={t("editStorageZone", { label: zone.label })}
-                          className="size-11 bg-transparent p-0 hover:border-accent hover:bg-transparent disabled:bg-transparent"
+                          className="min-h-11 min-w-11 bg-transparent px-0 hover:border-accent hover:bg-transparent disabled:bg-transparent sm:px-3"
                         >
-                          <PencilLine className="size-3.5" />
+                          <PencilLine aria-hidden="true" className="size-4" />
+                          <span className="hidden sm:inline">{t("edit")}</span>
                         </Button>
                       )}
                       {zone.mode !== "SIMPLE" ? (
@@ -1210,9 +1183,23 @@ export function StorageZonesPanel({
                             code: zone.code,
                           })}
                           title={t("layoutActions.positions.manage")}
-                          className="size-11 p-0"
+                          className="min-h-11 min-w-11 px-0 sm:px-3"
                         >
-                          <ListTree className="size-3.5" />
+                          <ListTree aria-hidden="true" className="size-4" />
+                          <span className="hidden sm:inline">
+                            {t("layoutActions.positions.manage")}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            data-testid="zone-position-count"
+                            className="rounded-full bg-raised px-1.5 text-xs tabular-nums"
+                          >
+                            {
+                              zone.positions.filter(
+                                (position) => !position.isDefault,
+                              ).length
+                            }
+                          </span>
                         </Button>
                       ) : null}
                       <Button
