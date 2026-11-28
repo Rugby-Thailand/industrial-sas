@@ -8,11 +8,13 @@ import type { BatchDetail } from "@/lib/convex/finishedGoodsApi";
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn<(name: string, args?: unknown) => unknown>(),
+  replace: vi.fn(),
   canManage: true,
 }));
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    mocks.query(getFunctionName(ref), args),
+    // A skipped query reads nothing.
+    args === "skip" ? undefined : mocks.query(getFunctionName(ref), args),
 }));
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
@@ -37,7 +39,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
     <a {...props}>{children}</a>
   ),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: mocks.replace, back: vi.fn() }),
   usePathname: () => "/finished-goods/batches/batch-a/labels",
 }));
 
@@ -89,6 +91,7 @@ function show(outcome: unknown, locale = "en", warehouseId?: string) {
 }
 beforeEach(() => {
   mocks.query.mockReset();
+  mocks.replace.mockReset();
   mocks.canManage = true;
 });
 
@@ -198,11 +201,21 @@ describe("batch package label sheet", () => {
   });
 
   it("does not query labels for an unavailable warehouse override", () => {
+    // A direct link to this sheet with a refused warehouse.
+    window.history.replaceState(
+      null,
+      "",
+      "/en/finished-goods/batches/batch-a/labels?warehouseId=another-warehouse",
+    );
     show(querySuccess(detail), "en", "another-warehouse");
     expect(mocks.query).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Print labels" })).toBeNull();
     expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Back" })).toBeVisible();
+    // Header Back goes to the batch's declared parent, without the refused warehouse.
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      "/finished-goods/batches/batch-a",
+    );
   });
 
   it("shows denial and an empty batch without a print action", () => {

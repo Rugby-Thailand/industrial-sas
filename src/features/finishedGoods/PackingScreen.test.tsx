@@ -64,6 +64,8 @@ vi.mock("convex/react", () => ({
     args: { batchId?: string },
   ) => {
     const name = getFunctionName(_ref);
+    // A skipped query reads nothing.
+    if ((args as unknown) === "skip") return undefined;
     mocks.queryCalls.push({ name, args });
     return name.endsWith(":replacementLabels")
       ? undefined
@@ -1427,6 +1429,11 @@ describe("cross-warehouse packing context", () => {
     mocks.extraWarehouses = [
       { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
     ];
+    window.history.replaceState(
+      null,
+      "",
+      "/en/finished-goods/products/product-a/packing?warehouseId=warehouse-b",
+    );
     const screenAt = () => (
       <PackingScreen productId="product-a" requestedWarehouseId="warehouse-b" />
     );
@@ -1443,7 +1450,12 @@ describe("cross-warehouse packing context", () => {
     expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
     expect(mocks.queryCalls).toEqual([]);
     expect(mocks.save).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Back" })).toBeVisible();
+    // Header Back goes to the product, without the revoked warehouse.
+    mocks.replace.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      "/finished-goods/products/product-a",
+    );
   });
 });
 

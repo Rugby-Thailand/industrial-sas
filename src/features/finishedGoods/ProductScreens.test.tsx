@@ -2773,7 +2773,12 @@ describe("product screen customer v2 linking", () => {
     );
   });
 
-  it("refuses a product link to a warehouse the member cannot open", () => {
+  it("refuses a product link to a warehouse the member cannot open", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/en/finished-goods/products/product-a?warehouseId=warehouse-z",
+    );
     renderWithIntl(
       <ProductScreen
         productId="product-a"
@@ -2782,7 +2787,10 @@ describe("product screen customer v2 linking", () => {
       { locale: "en", workspace: false },
     );
     expect(screen.getByTestId("scoped-warehouse-unavailable")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Back" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenLastCalledWith("/finished-goods"),
+    );
     expect(mocks.query).not.toHaveBeenCalledWith(
       "finishedGoods/workflow:getProduct",
       expect.anything(),
