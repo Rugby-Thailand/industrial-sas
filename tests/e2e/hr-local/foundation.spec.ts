@@ -40,7 +40,7 @@ async function openSettingsLink(page: Page) {
   const menu = page.getByRole("button", { name: "Open menu", exact: true });
   if ((page.viewportSize()?.width ?? 1280) < 1024) await menu.click();
   const administration = page.getByRole("button", {
-    name: "HR administration",
+    name: "Manage team",
     exact: true,
   });
   if ((await administration.getAttribute("aria-expanded")) !== "true")

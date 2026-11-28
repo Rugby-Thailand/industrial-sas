@@ -111,11 +111,6 @@
     "jobScan": "สแกนใบ Job",
     "jobScanRecords": "รายการที่สแกนแล้ว",
     "sectionHr": "บุคลากร",
-    "hrAttendance": "การลงเวลา",
-    "hrAdministration": "จัดการบุคคล",
-    "hrMyLeave": "การลาของฉัน",
-    "hrAnnouncementsFeed": "ประกาศทั้งหมด",
-    "hrMyPayslips": "สลิปเงินเดือนของฉัน",
     "hrToday": "วันนี้",
     "hrTime": "ประวัติการลงเวลา",
     "hrProfile": "โปรไฟล์",
@@ -153,7 +148,10 @@
     "hrFrozenPeriods": "งวดที่ปิดแล้ว",
     "openAccountMenu": "เปิดเมนูบัญชี",
     "closeAccountMenu": "ปิดเมนูบัญชี",
-    "currentWarehouse": "คลังที่ใช้งาน"
+    "currentWarehouse": "คลังที่ใช้งาน",
+    "hrMyWork": "ของฉัน",
+    "hrManage": "จัดการทีม",
+    "hrReviewAttendance": "ตรวจการลงเวลา"
   },
   "Access": {
     "organizationChoose": "เลือกองค์กร",

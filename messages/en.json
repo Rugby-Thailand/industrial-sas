@@ -111,11 +111,6 @@
     "jobScan": "Scan job tickets",
     "jobScanRecords": "Scanned records",
     "sectionHr": "People",
-    "hrAttendance": "Attendance",
-    "hrAdministration": "HR administration",
-    "hrMyLeave": "My leave",
-    "hrAnnouncementsFeed": "All announcements",
-    "hrMyPayslips": "My payslips",
     "hrToday": "Today",
     "hrTime": "Attendance history",
     "hrProfile": "Profile",
@@ -153,7 +148,10 @@
     "hrFrozenPeriods": "Closed periods",
     "openAccountMenu": "Open account menu",
     "closeAccountMenu": "Close account menu",
-    "currentWarehouse": "Current warehouse"
+    "currentWarehouse": "Current warehouse",
+    "hrMyWork": "My work",
+    "hrManage": "Manage team",
+    "hrReviewAttendance": "Review attendance"
   },
   "Access": {
     "organizationChoose": "Choose an organization",

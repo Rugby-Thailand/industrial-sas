@@ -419,13 +419,7 @@ describe("sidebar hierarchy", () => {
 
   it("keeps subpages inside closed parent menus until the user expands them", () => {
     renderShell();
-    for (const name of [
-      "Attendance",
-      "Leave",
-      "Announcements",
-      "Payslips",
-      "HR administration",
-    ]) {
+    for (const name of ["My work", "Manage team"]) {
       expect(screen.getByRole("button", { name })).toHaveAttribute(
         "aria-expanded",
         "false",
@@ -436,24 +430,26 @@ describe("sidebar hierarchy", () => {
       screen.queryByRole("link", { name: "Manage announcements" }),
     ).toBeNull();
     expect(screen.queryByRole("link", { name: "Import payslips" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.getByRole("link", { name: "My leave" })).toHaveAttribute(
+    fireEvent.click(screen.getByRole("button", { name: "My work" }));
+    expect(screen.getByRole("link", { name: "Leave" })).toHaveAttribute(
       "href",
       "/hr/leave",
-    );
-    expect(screen.getByRole("link", { name: "Review leave" })).toHaveAttribute(
-      "href",
-      "/hr/leave/review",
     );
     expect(
       screen.getByRole("link", { name: "Company holidays" }),
     ).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
+    expect(screen.getByRole("link", { name: "Review leave" })).toHaveAttribute(
+      "href",
+      "/hr/leave/review",
+    );
   });
 
   it("opens and highlights the correct submenu on a direct child route", () => {
     state.pathname = "/hr/leave/review";
     renderShell();
-    expect(screen.getByRole("button", { name: "Leave" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Manage team" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -461,26 +457,23 @@ describe("sidebar hierarchy", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: "My leave" })).not.toHaveAttribute(
-      "aria-current",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(
+      screen.getByRole("link", { name: "Review attendance" }),
+    ).not.toHaveAttribute("aria-current");
+    fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
     expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
   });
 
   it("filters permissions before grouping so employee menus never expose management links", () => {
     state.hrPermissions = ["hr.self.access"];
     renderShell();
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.getByRole("link", { name: "My leave" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "My work" }));
+    expect(screen.getByRole("link", { name: "Leave" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Payslips" })).toBeVisible();
     expect(
       screen.queryByRole("link", { name: "Review leave", hidden: true }),
     ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "HR administration" }),
-    ).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Payslips" }));
-    expect(screen.getByRole("link", { name: "My payslips" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Manage team" })).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Import payslips", hidden: true }),
     ).toBeNull();
@@ -489,7 +482,8 @@ describe("sidebar hierarchy", () => {
   it("hides the HR menu without the grant required by HR access display", () => {
     state.hrPermissions = ["hr.team.review"];
     renderShell();
-    expect(screen.queryByRole("button", { name: "Leave" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "My work" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Manage team" })).toBeNull();
     expect(
       screen.queryByRole("link", { name: "Review leave", hidden: true }),
     ).toBeNull();
@@ -505,7 +499,7 @@ describe("sidebar hierarchy", () => {
       screen.getByRole("button", { name: "Expand sidebar" }),
     );
     expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
     expect(
       screen.getByRole("button", { name: "Collapse sidebar" }),
     ).toBeInTheDocument();
@@ -515,14 +509,16 @@ describe("sidebar hierarchy", () => {
   it("names each destination list by its section and nests submenus as lists", () => {
     renderShell();
     const people = screen.getByRole("list", { name: "People" });
-    const toggle = within(people).getByRole("button", { name: "Leave" });
-    const leave = document.getElementById(
+    const toggle = within(people).getByRole("button", { name: "Manage team" });
+    const manage = document.getElementById(
       toggle.getAttribute("aria-controls")!,
     );
-    expect(leave).not.toBeVisible();
+    expect(manage).not.toBeVisible();
     fireEvent.click(toggle);
-    expect(within(people).getByRole("list", { name: "Leave" })).toBe(leave);
-    expect(within(leave!).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(people).getByRole("list", { name: "Manage team" })).toBe(
+      manage,
+    );
+    expect(within(manage!).getAllByRole("listitem")).toHaveLength(7);
   });
 
   it.each([
@@ -639,7 +635,7 @@ describe("sidebar hierarchy", () => {
       locale: "en",
       preserveProviders: true,
     });
-    const leave = screen.getByRole("button", { name: "Leave" });
+    const leave = screen.getByRole("button", { name: "Manage team" });
     fireEvent.click(screen.getByRole("button", { name: SEARCH_ROW }));
     const dialog = await screen.findByTestId("global-search");
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Search" }), {
@@ -654,7 +650,7 @@ describe("sidebar hierarchy", () => {
     state.pathname = "/hr/leave/review";
     view.rerender(shell());
     await waitFor(() => expect(searchDialog()).toBeNull());
-    expect(screen.getByRole("button", { name: "Leave" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Manage team" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -775,7 +771,7 @@ describe("phone drawer search", () => {
 
   it("closes the drawer after selecting a nested destination", async () => {
     const { sheet } = await openDrawer(renderShell());
-    fireEvent.click(within(sheet).getByRole("button", { name: "Leave" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Manage team" }));
     fireEvent.click(within(sheet).getByRole("link", { name: "Review leave" }));
     await waitFor(() => expect(drawer()).toBeNull());
     expect(searchDialog()).toBeNull();
@@ -818,12 +814,12 @@ describe("phone drawer reopening", () => {
       { locale: "en" },
     );
     fireEvent.click(screen.getByText("Open fixture"));
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
     expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
     fireEvent.click(screen.getByText("Close fixture"));
     fireEvent.click(screen.getByText("Open fixture"));
     expect(screen.getByRole("link", { name: "Review leave" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    fireEvent.click(screen.getByRole("button", { name: "Manage team" }));
     expect(screen.queryByRole("link", { name: "Review leave" })).toBeNull();
   });
 
