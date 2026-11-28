@@ -2357,6 +2357,44 @@ describe("AI usage link and combobox release checks", () => {
     ).toBeVisible();
   });
 
+  it("keeps the filter sheet open when Escape ends an input-method composition", async () => {
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
+    const dialog = await screen.findByRole("dialog");
+    const box = within(dialog).getByRole("combobox", { name: "Warehouse" });
+    fireEvent.compositionStart(box);
+    fireEvent.keyDown(box, { key: "Escape", isComposing: true });
+    fireEvent.keyDown(box, { key: "Escape", keyCode: 229 });
+    expect(screen.getByRole("dialog")).toBeVisible();
+    // A plain Escape on an empty search still dismisses the sheet.
+    fireEvent.keyDown(box, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("removes copy feedback once the applied view changes", async () => {
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error("no")) },
+    });
+    window.history.replaceState(
+      null,
+      "",
+      "/en/ai-usage?period=today&feature=JOB_TICKET_SCAN",
+    );
+    renderWithIntl(<AiUsageScreen />, { locale: "en" });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Copy link to this period, feature and grouping",
+      }),
+    );
+    const stale = await screen.findByText(/Copy is unavailable/);
+    expect(stale).toHaveTextContent("feature=JOB_TICKET_SCAN");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Feature" }));
+    expect(window.location.search).toBe("?period=today");
+    expect(stale).not.toBeInTheDocument();
+    expect(screen.queryByText(/Copy is unavailable/)).toBeNull();
+  });
+
   it("pages grouped rows with a constant total and labels a capped report", async () => {
     const users = Array.from({ length: 30 }, (_, n) => ({
       id: `user-${n}`,
