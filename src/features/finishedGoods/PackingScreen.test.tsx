@@ -3,6 +3,7 @@ import { guardedNavigate } from "@/lib/navigationGuard";
 import userEvent from "@testing-library/user-event";
 import {
   act,
+  cleanup,
   fireEvent,
   screen,
   waitFor,
@@ -25,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   unit: "pieces",
   save: vi.fn(),
   commit: vi.fn(),
+  repack: vi.fn(),
   push: vi.fn(),
   replace: vi.fn(),
   batch: null as unknown,
@@ -52,7 +54,11 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
 }));
 vi.mock("convex/react", () => ({
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(ref).endsWith("saveBatchDraft") ? mocks.save : mocks.commit,
+    getFunctionName(ref).endsWith("saveBatchDraft")
+      ? mocks.save
+      : getFunctionName(ref).endsWith("repackAvailable")
+        ? mocks.repack
+        : mocks.commit,
   useQuery: (
     _ref: Parameters<typeof getFunctionName>[0],
     args: { batchId?: string },
@@ -210,6 +216,7 @@ beforeEach(() => {
   mocks.deniedRead = undefined;
   mocks.save.mockReset().mockResolvedValue(success());
   mocks.commit.mockReset().mockResolvedValue(success(["unit-a", "unit-b"]));
+  mocks.repack.mockReset();
   mocks.push.mockReset();
   mocks.replace.mockReset();
 });
@@ -1716,5 +1723,243 @@ describe("changed batch merge (UX-019)", () => {
     expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
     expect(lot()).toHaveValue("LOT-9");
     expect(mocks.save).toHaveBeenCalledTimes(2);
+  });
+
+  describe("locked batch: save edited units that are still available", () => {
+    const doc = (id: string, editable = true, lengthMm = 1001) => ({
+      _id: id,
+      code: `P-${id}`,
+      quantity: 50,
+      lengthMm,
+      widthMm: 1000,
+      heightMm: 1400,
+      editable,
+    });
+    const receipt = (replayed = false) => ({
+      ok: true,
+      requestId: "repack",
+      value: { written: true, documentId: "receipt-2", replayed },
+    });
+    /** Edit both units while editable, then reopen after A was locked. */
+    function editThenLock(
+      edit = () => {
+        input("Length (m)", "1.1");
+        check();
+        selectUnit(2);
+        input("Length (m)", "1.2");
+        check();
+      },
+    ) {
+      mocks.batch = serverBatch("CREATED");
+      mocks.units = [doc("A"), doc("B")];
+      const view = show("batch-a");
+      edit();
+      view.unmount();
+      mocks.units = [doc("A", false), doc("B")];
+      mocks.batchEditable = false;
+      return show("batch-a");
+    }
+    const panel = () =>
+      screen.getByRole("region", {
+        name: "Save edited units that are still available",
+      });
+
+    it("saves only still-available edited units through the partial repack and keeps locked edits", async () => {
+      editThenLock();
+      expect(
+        within(panel()).getByText(
+          "pallet 2 (P-B): 50 pieces · 1.2 × 1 × 1.4 m · Checked",
+        ),
+      ).toBeVisible();
+      expect(
+        within(panel()).getByRole("link", { name: "Open this unit" }),
+      ).toHaveAttribute("href", expect.stringContaining("editUnit=A"));
+      mocks.repack.mockResolvedValueOnce(receipt());
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review available unit changes" }),
+      );
+      const dialog = screen.getByRole("dialog", {
+        name: "Save available units",
+      });
+      expect(
+        within(dialog).getByText(/The batch split method becomes Manual/),
+      ).toBeVisible();
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Confirm save" }),
+      );
+      await waitFor(() => expect(mocks.repack).toHaveBeenCalledOnce());
+      // Exactly the eligible subset: no batch-wide values are sent.
+      expect(mocks.repack.mock.calls[0]?.[0]).toEqual({
+        warehouseId: "warehouse-a",
+        batchId: "batch-a",
+        expectedRevision: 1,
+        unitIds: ["B"],
+        packages: [
+          {
+            quantity: 50,
+            lengthMm: 1200,
+            widthMm: 1000,
+            heightMm: 1400,
+            dimensionsChecked: true,
+          },
+        ],
+        requestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      });
+      expect(mocks.commit).not.toHaveBeenCalled();
+      expect(
+        await screen.findByRole("heading", { name: "Available units saved" }),
+      ).toBeVisible();
+      // The live query has not caught up yet: wait, never apply backward.
+      expect(
+        screen.getByText(
+          "Waiting for the saved version to load. Editing resumes when it arrives.",
+        ),
+      ).toBeVisible();
+      cleanup();
+      // Revision 2: retained locked A first, then B's replacement C.
+      mocks.batch = {
+        ...serverBatch("CREATED", 2),
+        splitMode: "MANUAL",
+        capacity: undefined,
+        packages: [packageValue, { ...packageValue, lengthMm: 1200 }],
+      };
+      mocks.units = [doc("A", false), doc("C", true, 1200)];
+      show("batch-a");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Continue with the saved batch" }),
+      );
+      const stored = JSON.parse(localStorage.getItem(batchKey)!);
+      expect(stored.reapplied).toBeUndefined();
+      expect(stored.base).toMatchObject({ revision: 2, unitIds: ["A", "C"] });
+      expect(
+        stored.rows.map((row: { unitId?: string; length: string }) => [
+          row.unitId,
+          row.length,
+        ]),
+      ).toEqual([
+        ["A", "1.1"],
+        ["C", "1.2"],
+      ]);
+      // A's edit is still unsaved and still locked.
+      expect(
+        within(panel()).getByText(/^pallet 1 \(P-A\): 50 pieces · 1.1 ×/),
+      ).toBeVisible();
+    });
+
+    it("retries a lost partial repack with the identical request", async () => {
+      editThenLock();
+      mocks.repack.mockRejectedValueOnce(new Error("offline"));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review available unit changes" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+      await waitFor(() => expect(mocks.repack).toHaveBeenCalledOnce());
+      cleanup();
+      show("batch-a");
+      mocks.repack.mockResolvedValueOnce(receipt(true));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Retry saved request" }),
+      );
+      await waitFor(() => expect(mocks.repack).toHaveBeenCalledTimes(2));
+      expect(mocks.repack.mock.calls[1]?.[0]).toEqual(
+        mocks.repack.mock.calls[0]?.[0],
+      );
+      expect(
+        await screen.findByRole("heading", { name: "Available units saved" }),
+      ).toBeVisible();
+    });
+
+    it("releases a refused partial repack and keeps every draft edit", async () => {
+      editThenLock();
+      mocks.repack.mockResolvedValueOnce(writeFailure("STALE_REVISION"));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review available unit changes" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+      await waitFor(() => expect(mocks.repack).toHaveBeenCalledOnce());
+      await waitFor(() =>
+        expect(
+          JSON.parse(localStorage.getItem(batchKey)!).repackPending,
+        ).toBeUndefined(),
+      );
+      const stored = JSON.parse(localStorage.getItem(batchKey)!);
+      expect(stored.rows.map((row: { length: string }) => row.length)).toEqual([
+        "1.1",
+        "1.2",
+      ]);
+      expect(stored.reapplied).toBeUndefined();
+    });
+
+    it("does not offer a partial save that moves quantity from a locked unit or changes a batch-wide value", () => {
+      editThenLock(() => {
+        selectUnit(2);
+        input("Unit quantity", "40");
+        lot("NEW");
+      });
+      expect(
+        within(panel()).getByText(
+          "A batch-wide value changed (total, format, lot, packing mode or same size). Saving only some units cannot change it.",
+        ),
+      ).toBeVisible();
+      expect(
+        within(panel()).getByText(
+          "The available units no longer add up to their current quantity. Quantity cannot move to or from a locked unit.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Review available unit changes" }),
+      ).toBeDisabled();
+      expect(
+        within(panel()).getByText(/Batch lot \(optional\): NEW/),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("keeps a saved simple unit's absent fullness on a cold load and shows it as optional", async () => {
+    mocks.batch = {
+      ...serverBatch(),
+      simplePacking: true,
+      splitMode: "MANUAL",
+      packages: [
+        { quantity: 50, dimensionsChecked: false },
+        { quantity: 50, dimensionsChecked: false },
+      ],
+    };
+    show("batch-a", "en", true);
+    const fullness = screen.getByRole("spinbutton", {
+      name: "Fullness (%) · pallet 1",
+    });
+    expect(fullness).toHaveValue(null);
+    expect(fullness).not.toBeRequired();
+    expect(
+      screen.getByRole("button", { name: "Full (100%)", pressed: false }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Review and create" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm create 2 pallets" }),
+    );
+    await waitFor(() => expect(mocks.commit).toHaveBeenCalledOnce());
+    expect(mocks.commit.mock.calls[0]?.[0].packages).toEqual([
+      { quantity: 50, dimensionsChecked: false },
+      { quantity: 50, dimensionsChecked: false },
+    ]);
+  });
+
+  it("does not offer Undo across a newly accepted revision", async () => {
+    mocks.batch = serverBatch();
+    mocks.save.mockResolvedValueOnce(savedAt(2));
+    show("batch-a");
+    input("Quantity per pallet", "25");
+    fireEvent.click(screen.getByRole("button", { name: "Apply this split" }));
+    expect(
+      screen.getByRole("button", { name: "Undo row change" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Undo row change" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 });

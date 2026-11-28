@@ -4,6 +4,8 @@ import {
   newPackingRow,
   packingSnapshot,
   provenUnitIds,
+  reapplyPlan,
+  repackPayload,
   savedSnapshot,
   trustedBaseline,
   type PackingSnapshot,
@@ -27,6 +29,7 @@ const base: PackingSnapshot = {
   packages: [unit(50), unit(50)],
 };
 const withIds = (s: PackingSnapshot, unitIds: string[]) => ({ ...s, unitIds });
+const withoutIds = ({ unitIds: _ids, ...s }: PackingSnapshot) => s;
 
 describe("mergePacking", () => {
   it("keeps local-only edits and takes saved-only changes", () => {
@@ -168,5 +171,69 @@ describe("baseline and identity evidence", () => {
     expect(trustedBaseline({ ...base, mode: "OTHER" }, 1)).toBe(false);
     expect(trustedBaseline({ ...base, unitIds: ["A"] }, 1)).toBe(false);
     expect(trustedBaseline(undefined, 1)).toBe(false);
+  });
+});
+
+describe("reapplyPlan", () => {
+  const saved = withIds(
+    // Simple packing: the subset is validated without dimensions.
+    { ...base, mode: "MANUAL", capacity: "", simplePacking: true },
+    ["A", "B"],
+  );
+  const open = (id: string) => id !== "A";
+  const plan = (local: PackingSnapshot, remote = saved) =>
+    reapplyPlan(saved, local, remote, open, "PCS");
+  it("plans only eligible edits and lists locked ones", () => {
+    expect(
+      plan(
+        withIds({ ...saved, packages: [unit(50, 900), unit(50, 1200)] }, [
+          "A",
+          "B",
+        ]),
+      ),
+    ).toEqual({
+      eligible: [{ unitId: "B", index: 1, next: unit(50, 1200) }],
+      locked: [{ unitId: "A", index: 0 }],
+      blocks: [],
+      issue: null,
+      ready: true,
+    });
+  });
+  it("blocks unproven identity, added rows, batch-wide changes, server changes and moved quantity", () => {
+    expect(
+      reapplyPlan(base, withoutIds(saved), saved, open, "PCS").blocks,
+    ).toEqual(["IDENTITY"]);
+    expect(
+      plan({
+        ...saved,
+        packages: [...saved.packages, unit(1)],
+        unitIds: ["A", "B", "C"],
+      }).blocks,
+    ).toContain("ROWS");
+    expect(plan({ ...saved, lot: "X" }).blocks).toEqual(["GLOBAL"]);
+    expect(
+      plan(
+        withIds({ ...saved, packages: [unit(50), unit(50, 1300)] }, ["A", "B"]),
+        withIds({ ...saved, packages: [unit(50), unit(50, 1200)] }, ["A", "B"]),
+      ).blocks,
+    ).toEqual(["CONFLICT"]);
+    const moved = plan(
+      withIds({ ...saved, packages: [unit(60), unit(40)] }, ["A", "B"]),
+    );
+    expect(moved.blocks).toEqual(["SUBTOTAL"]);
+    expect(moved.ready).toBe(false);
+  });
+  it("produces exactly the eligible unit IDs and packages, never batch-wide values", () => {
+    const ready = plan(
+      withIds({ ...saved, packages: [unit(50), unit(50, 1200)] }, ["A", "B"]),
+    );
+    expect(repackPayload(ready, "batch-a", 3, "req")).toEqual({
+      batchId: "batch-a",
+      expectedRevision: 3,
+      unitIds: ["B"],
+      packages: [unit(50, 1200)],
+      requestId: "req",
+    });
+    expect(() => repackPayload(plan(saved), "batch-a", 3, "req")).toThrow();
   });
 });

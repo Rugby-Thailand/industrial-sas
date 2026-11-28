@@ -348,3 +348,136 @@ it("Packing native Back protects the pending create and the successful receipt c
   await back();
   await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
 });
+const lockedDoc = (id: string, editable: boolean) => ({
+  ...unit,
+  _id: id,
+  code: `P-${id}`,
+  quantity: 25,
+  lengthMm: 1000,
+  widthMm: 1000,
+  heightMm: 1000,
+  weightKg: undefined,
+  fillPercent: undefined,
+  editable,
+});
+/** Edit unit B while editable, then reopen after unit A was locked. */
+function openLockedAvailableReview() {
+  const shared = {
+    quantity: 25,
+    lengthMm: 1000,
+    widthMm: 1000,
+    heightMm: 1000,
+  };
+  const created = {
+    ...batch,
+    totalQuantity: 50,
+    packages: [
+      { ...shared, dimensionsChecked: true },
+      { ...shared, dimensionsChecked: true },
+    ],
+  };
+  const answer = (locked: boolean) => (name: string) =>
+    name.endsWith(":getBatch")
+      ? querySuccess({
+          batch: created,
+          product: finishedGoodProduct,
+          units: [lockedDoc("A", !locked), lockedDoc("B", true)],
+          editable: !locked,
+        })
+      : name.endsWith(":replacementLabels")
+        ? querySuccess({
+            revision: 2,
+            retired: [{ id: "B", code: "P-B", quantity: 25 }],
+            replacements: [{ id: "C", code: "P-C", quantity: 25 }],
+          })
+        : querySuccess(finishedGoodProduct);
+  mocks.query.mockImplementation(answer(false));
+  const path = "/en/finished-goods/batches/batch-a?search=keep#units";
+  window.history.pushState({}, "", path);
+  const first = show(<PackingScreen batchId="batch-a" />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "pallet 2", pressed: false }),
+  );
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Length (m)" }), {
+    target: { value: "1.1" },
+  });
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I checked this unit/ }),
+  );
+  first.unmount();
+  mocks.query.mockImplementation(answer(true));
+  show(<PackingScreen batchId="batch-a" />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review available unit changes" }),
+  );
+  expect(
+    screen.getByRole("dialog", { name: "Save available units" }),
+  ).toBeVisible();
+  return path;
+}
+it("native Back closes the available-units review before page departure and retains the locked draft", async () => {
+  const path = openLockedAvailableReview();
+  await back();
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Save available units" }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(url()).toBe(path);
+  expect(
+    screen.getByRole("button", { name: "Review available unit changes" }),
+  ).toBeEnabled();
+  expect(mocks.write).not.toHaveBeenCalled();
+});
+it("explicit available-units review Close consumes its entry before the next Back", async () => {
+  openLockedAvailableReview();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  await back();
+  await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
+});
+it("the accepted available-units save consumes its review entry before the next Back", async () => {
+  openLockedAvailableReview();
+  let resolveWrite: ((value: unknown) => void) | undefined;
+  const pending = new Promise<unknown>((resolve) => {
+    resolveWrite = resolve;
+  });
+  mocks.write.mockReturnValue(pending);
+  fireEvent.click(screen.getByRole("button", { name: "Confirm save" }));
+  await waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
+  // While the partial repack is in flight, Back stays on the review.
+  const blocked = vi.fn();
+  const unsubscribe = onNavigationBlocked(blocked);
+  try {
+    await back();
+    await waitFor(() => expect(blocked).toHaveBeenCalled());
+    expect(
+      screen.getByRole("dialog", { name: "Save available units" }),
+    ).toBeVisible();
+  } finally {
+    unsubscribe();
+  }
+  await act(async () => {
+    resolveWrite?.({
+      ok: true,
+      requestId: "repack",
+      value: { written: true, documentId: "receipt-2", replayed: false },
+    });
+    await pending;
+  });
+  await waitFor(() =>
+    expect(
+      screen.getByRole("heading", { name: "Available units saved" }),
+    ).toBeVisible(),
+  );
+  expect(mocks.write.mock.calls[0]?.[0]).toMatchObject({
+    unitIds: ["B"],
+    expectedRevision: 1,
+  });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "P-C" })).toBeVisible();
+  await back();
+  await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
+});

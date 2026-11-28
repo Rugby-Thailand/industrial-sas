@@ -4,7 +4,14 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import * as batches from "../../convex/finishedGoods/batches";
-import { provenUnitIds } from "../../src/features/finishedGoods/packingRows";
+import {
+  packingSnapshot,
+  provenUnitIds,
+  reapplyPlan,
+  repackPayload,
+  rowFromPackage,
+  savedSnapshot,
+} from "../../src/features/finishedGoods/packingRows";
 import * as workflow from "../../convex/finishedGoods/workflow";
 import type { DataModel } from "../../convex/schema";
 import {
@@ -1022,6 +1029,182 @@ it("proves unit identity from live units and saved packages across full and part
   );
   expect(locked).toMatchObject({ status: "STORED", quantity: 50 });
   expect(locked!.retiredAt).toBeUndefined();
+});
+
+it("reapplies only eligible edited units with the exact client payload and leaves stored, reserved and moving units unchanged (UX-019)", async () => {
+  const { world, args } = await setup();
+  await call(world, batches.commitBatch, {
+    ...args,
+    packages: Array.from({ length: 4 }, () => ({ ...row, quantity: 25 })),
+  });
+  const [batch] = await batchRows(world);
+  type Detail = {
+    batch: Parameters<typeof savedSnapshot>[0] & { revision: number };
+    units: {
+      _id: string;
+      quantity: number;
+      lengthMm?: number;
+      editable: boolean;
+    }[];
+  };
+  const read = async () =>
+    (
+      (await call(world, batches.getBatch, {
+        warehouseId: args.warehouseId,
+        batchId: batch!._id,
+      })) as { value: Detail }
+    ).value;
+  const start = await read();
+  const ids = provenUnitIds(start.batch.packages, start.units)!;
+  const base = savedSnapshot(start.batch, start.batch.revision, ids);
+  const [a, b, c, d] = ids as Id<"finishedGoodsPallets">[];
+  // B stored, C held by a reserved placement, D in transit.
+  const location = await seedLocation(world);
+  await world.t.run(async (ctx) => {
+    await ctx.db.patch(b!, { status: "STORED" });
+    const placement = {
+      orgId: world.orgA,
+      warehouseId: args.warehouseId,
+      ...location,
+      qrValue: "hold",
+      xMm: 0,
+      yMm: 0,
+      zMm: 0,
+      widthMm: 1000,
+      depthMm: 1200,
+      heightMm: 1400,
+      rotation: 0 as const,
+      createdAt: 1,
+      updatedAt: 1,
+      createdByUserId: world.userA,
+      updatedByUserId: world.userA,
+    };
+    await ctx.db.insert("finishedGoodsPlacements", {
+      ...placement,
+      palletId: c!,
+      positionCode: "POS-C",
+      status: "RESERVED",
+    });
+    const source = await ctx.db.insert("finishedGoodsPlacements", {
+      ...placement,
+      palletId: d!,
+      positionCode: "POS-D",
+      status: "RELEASED",
+    });
+    await ctx.db.insert("finishedGoodsMoves", {
+      orgId: world.orgA,
+      warehouseId: args.warehouseId,
+      palletId: d!,
+      sourcePlacementId: source,
+      targetPlacementId: source,
+      sourceUpdatedAt: 1,
+      targetUpdatedAt: 1,
+      palletUpdatedAt: 1,
+      ownerUserId: world.userA,
+      status: "IN_TRANSIT",
+      createdAt: 1,
+      updatedAt: 1,
+      createdByUserId: world.userA,
+      updatedByUserId: world.userA,
+    });
+  });
+  const locked = await read();
+  expect(locked.units.map((u) => u.editable)).toEqual([
+    true,
+    false,
+    false,
+    false,
+  ]);
+  // The draft edited A and stored B, exactly as the screen builds it.
+  const rows = start.batch.packages.map((p, i) => ({
+    ...rowFromPackage(p, ids[i]),
+    ...(i === 0 ? { length: "1.1" } : i === 1 ? { length: "1.3" } : {}),
+  }));
+  const local = packingSnapshot({
+    total: "100",
+    capacity: "",
+    count: "2",
+    storageFormat: "PALLET",
+    lot: "",
+    mode: "MANUAL",
+    simplePacking: false,
+    sameSize: true,
+    groupFill: "100",
+    rows,
+  });
+  const latest = savedSnapshot(locked.batch, locked.batch.revision, ids);
+  const plan = reapplyPlan(
+    base,
+    local,
+    latest,
+    (id) => locked.units.find((u) => u._id === id)?.editable === true,
+    "PCS",
+  );
+  expect(plan).toMatchObject({
+    ready: true,
+    blocks: [],
+    eligible: [{ unitId: a }],
+    locked: [{ unitId: b }],
+  });
+  const lockedBefore = await world.t.run((ctx) =>
+    Promise.all([b!, c!, d!].map((id) => ctx.db.get(id))),
+  );
+  const request = {
+    warehouseId: args.warehouseId,
+    ...repackPayload(plan, batch!._id, 1, "reapply-1"),
+  };
+  expect(Object.keys(request).sort()).toEqual([
+    "batchId",
+    "expectedRevision",
+    "packages",
+    "requestId",
+    "unitIds",
+    "warehouseId",
+  ]);
+  const first = (await call(world, management.repackAvailable, request)) as {
+    value: { written: boolean; documentId: string; replayed: boolean };
+  };
+  expect(first.value).toMatchObject({ written: true, replayed: false });
+  // Exact retry after a lost response replays the same immutable receipt.
+  expect(await call(world, management.repackAvailable, request)).toMatchObject({
+    ok: true,
+    value: {
+      written: true,
+      replayed: true,
+      documentId: first.value.documentId,
+    },
+  });
+  // A writer still on revision 1 is refused.
+  expect(
+    await call(world, management.repackAvailable, {
+      ...request,
+      requestId: "reapply-stale",
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { written: false, error: { code: "STALE_REVISION" } },
+  });
+  // Stored, reserved and moving units are byte-for-byte unchanged.
+  expect(
+    await world.t.run((ctx) =>
+      Promise.all([b!, c!, d!].map((id) => ctx.db.get(id))),
+    ),
+  ).toEqual(lockedBefore);
+  const after = await read();
+  expect(after.batch).toMatchObject({ revision: 2, splitMode: "MANUAL" });
+  expect(after.batch.capacity).toBeUndefined();
+  expect(after.units.map((u) => [u._id, u.lengthMm])).toEqual([
+    [b, 1200],
+    [c, 1200],
+    [d, 1200],
+    [expect.not.stringMatching(a!), 1100],
+  ]);
+  expect(after.units.reduce((sum, u) => sum + u.quantity, 0)).toBe(100);
+  expect((await world.t.run((ctx) => ctx.db.get(a!)))!.retiredAt).toBeDefined();
+  // The saved result still proves identity for the next merge.
+  expect(provenUnitIds(after.batch.packages, after.units)).toEqual(
+    after.units.map((u) => u._id),
+  );
 });
 
 it("commits unmeasured mixed-size packages with fullness while preserving stock totals", async () => {
