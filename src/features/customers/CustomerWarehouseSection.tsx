@@ -141,8 +141,9 @@ function ContinuedWarehouseOverview({
     customerId: args.customerId,
     cursor,
   });
+  // A continuation under rows already shown: one quiet line, no new block.
   if (outcome === undefined)
-    return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
+    return <LedgerPanelStatus state={{ kind: "LOADING" }} layout="inline" />;
   if (!outcome.ok)
     return (
       <LedgerPanelStatus

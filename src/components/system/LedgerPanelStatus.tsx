@@ -51,12 +51,24 @@ export function LedgerPanelStatus({
   state,
   action,
   label,
+  layout = "panel",
+  placeholder,
 }: {
   readonly state: LedgerFailureState;
 
   readonly action?: ReactNode;
   /** Names what is loading, e.g. "กำลังโหลดสินค้าสำเร็จรูป…". */
   readonly label?: string;
+  /**
+   * Loading only. `inline` is one quiet line for a small figure, picker or
+   * continuation; `panel` (default) is the bordered block with placeholder bars.
+   */
+  readonly layout?: "panel" | "inline";
+  /**
+   * Loading only: a structural placeholder shaped like the content ahead
+   * (e.g. the caller's table rows), drawn in place of the generic bars.
+   */
+  readonly placeholder?: ReactNode;
 }) {
   const t = useTranslations("Panel");
   const app = useTranslations("App");
@@ -71,10 +83,13 @@ export function LedgerPanelStatus({
         key={waiting ? "waiting" : "loading"}
         {...(waiting ? { "data-waiting": "connection" } : { role: "status" })}
         data-testid="panel-LOADING"
+        data-layout={layout}
         className={
-          waiting
+          waiting || layout === "inline"
             ? "py-2"
-            : "flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+            : placeholder === undefined
+              ? "flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+              : "flex flex-col gap-2"
         }
       >
         <span className="flex items-center gap-2 text-sm font-semibold text-muted">
@@ -86,16 +101,22 @@ export function LedgerPanelStatus({
           {waiting ? app("dataPending") : (label ?? t("loading"))}
         </span>
         {waiting ? null : <span className="sr-only">{t("loadingHint")}</span>}
-        <div
-          hidden={waiting}
-          aria-hidden="true"
-          className="flex flex-col gap-2"
-        >
-          <Skeleton className="h-6 w-1/3" />
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-2/3" />
-        </div>
+        {layout === "inline" ? null : (
+          <div
+            hidden={waiting}
+            aria-hidden="true"
+            className="flex flex-col gap-2"
+          >
+            {placeholder ?? (
+              <>
+                <Skeleton className="h-6 w-1/3" />
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-6 w-2/3" />
+              </>
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -190,5 +211,37 @@ export function LedgerPanelStatus({
         </div>
       )}
     </Notice>
+  );
+}
+
+/** Placeholder rows shaped like a list or table: a header line and rows. */
+export function TableRowsPlaceholder({
+  rows = 5,
+  columns = 3,
+}: {
+  readonly rows?: number;
+  readonly columns?: number;
+}) {
+  const cells = (height: string) =>
+    Array.from({ length: columns }, (_, column) => (
+      <Skeleton
+        key={column}
+        className={`${height} ${column === 0 ? "flex-[2]" : "flex-1"}`}
+      />
+    ));
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="flex gap-4 border-b border-border px-3 py-2.5">
+        {cells("h-4")}
+      </div>
+      {Array.from({ length: rows }, (_, row) => (
+        <div
+          key={row}
+          className="flex min-h-11 items-center gap-4 border-b border-border px-3 last:border-b-0"
+        >
+          {cells("h-5")}
+        </div>
+      ))}
+    </div>
   );
 }
