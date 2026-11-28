@@ -2034,7 +2034,7 @@ describe("AI usage grouping and reproducible links", () => {
     renderWithIntl(<AiUsageScreen />, { locale: "en" });
     await screen.findByTestId("usage-estimate");
     // A complete report carries no lower-bound warning.
-    expect(screen.queryByText(/before the report limit/)).toBeNull();
+    expect(screen.queryByText(/stopped at its read limit/)).toBeNull();
     // The footer equals the report total of the shown features.
     expect(footer().getByText("US$0.45")).toBeInTheDocument();
     expect(footer().getByText("14")).toBeInTheDocument();
@@ -2542,7 +2542,7 @@ describe("AI usage link and combobox release checks", () => {
     // The groups themselves are never presented as exact.
     expect(
       screen.getByText(
-        /These groups include only the usage rows read before the report limit/,
+        "This report stopped at its read limit, so groups may be missing or ranked differently than for the full period. For each group shown, the confirmed US$ and the counts are lower bounds; averages cover only the rows read. Choose a shorter period for complete groups.",
       ),
     ).toBeVisible();
     expect(foot().getByText("60")).toBeInTheDocument();
