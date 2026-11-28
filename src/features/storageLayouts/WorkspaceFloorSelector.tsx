@@ -48,7 +48,7 @@ function FloorSelector({
       className="flex min-w-0 flex-col gap-1"
     >
       <p className="px-2 py-1 text-xs font-semibold text-muted">
-        {t("floors")}
+        {t("floorList")}
       </p>
       <div
         ref={rail}

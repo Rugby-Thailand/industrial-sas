@@ -199,14 +199,36 @@ describe("StorageBuildingCatalogue empty states", () => {
         locale,
         workspace: false,
       });
-      expect(screen.getByText(text.emptyTitle)).toBeVisible();
-      expect(screen.getByText(text.emptyBody)).toBeVisible();
+      const empty = screen.getByTestId("storage-buildings-empty");
+      expect(within(empty).getByText(text.emptyTitle)).toBeVisible();
+      expect(within(empty).getByText(text.emptyBody)).toBeVisible();
+      // The layout vocabulary is taught once, in first-use guidance.
+      expect(
+        within(empty).getByText(text.layoutActions.vocab.body),
+      ).toBeVisible();
+      expect(
+        within(empty).getByRole("link", { name: text.newBuilding }),
+      ).toHaveAttribute("href", "/master-data/storage-layouts/new");
       expect(screen.queryByText(text.noMatches)).toBeNull();
       expect(
         screen.queryByRole("button", { name: text.clearFilters }),
       ).toBeNull();
     },
   );
+
+  it("offers read-only users first-use guidance without a create action", () => {
+    localStorage.clear();
+    layoutAccess.manage = false;
+    layoutAccess.query.mockReturnValue(emptyPage);
+    renderWithIntl(<StorageBuildingCatalogue />, {
+      locale: "en",
+      workspace: false,
+    });
+    const empty = screen.getByTestId("storage-buildings-empty");
+    expect(within(empty).getByText(en.emptyTitle)).toBeVisible();
+    expect(within(empty).queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("link", { name: en.newBuilding })).toBeNull();
+  });
 
   it("keeps the mismatch copy for an applied filter and clears it in one history step", async () => {
     localStorage.clear();
@@ -645,8 +667,17 @@ describe("BuildingModelWorkspace", () => {
       workspace: false,
     });
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-    const row = screen.getByRole("article");
+    const row = screen.getByRole("article", { name: building.name });
     expect(within(row).getByText("Draft")).toBeVisible();
+    // UX-089: a list with rows carries no persistent notices.
+    expect(
+      screen.queryByText(messagesFor("en").StorageLayouts.planningNoticeBody),
+    ).toBeNull();
+    expect(
+      screen.queryByText(
+        messagesFor("en").StorageLayouts.layoutActions.vocab.body,
+      ),
+    ).toBeNull();
     const actionsTrigger = within(row).getByRole("button", {
       name: `Building actions: ${building.code}`,
     });
@@ -1718,7 +1749,7 @@ describe("StorageZonesPanel", () => {
     expect(
       screen.getByRole("button", { name: "Add storage spot" }),
     ).toBeEnabled();
-    expect(screen.getByText("Quick Change is available")).toBeVisible();
+    expect(screen.getByText("Saved changes apply immediately")).toBeVisible();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Edit Live finished goods stack" }),
@@ -2266,6 +2297,45 @@ describe("searchable storage spots", () => {
       screen.getByRole("button", { name: "Add storage spot" }),
     ).toBeEnabled();
   });
+  it("labels spot card Edit and Positions actions with text, size-4 icons and a position count", () => {
+    const zone = occupiedTestZone();
+    const position = {
+      locationId: zone.locationId,
+      code: zone.code,
+      label: zone.label,
+      qrValue: zone.qrValue,
+      kind: "DEFAULT" as const,
+      isDefault: true,
+      breadcrumb: "Floor 1",
+      placements: [],
+    };
+    show([
+      {
+        ...zone,
+        mode: "RACK",
+        positions: [
+          position,
+          { ...position, locationId: "slot-a", code: "R-1", isDefault: false },
+          { ...position, locationId: "slot-b", code: "R-2", isDefault: false },
+        ],
+      },
+    ]);
+    const card = screen.getByRole("article");
+    const edit = within(card).getByRole("button", {
+      name: `Edit ${zone.label}`,
+    });
+    expect(edit).toHaveTextContent("Edit");
+    expect(edit.querySelector("svg")).toHaveClass("size-4");
+    const positions = within(card).getByRole("button", {
+      name: `Exact positions · ${zone.code}`,
+    });
+    expect(positions).toHaveTextContent("Exact positions");
+    expect(positions.querySelector("svg")).toHaveClass("size-4");
+    expect(
+      within(positions).getByTestId("zone-position-count"),
+    ).toHaveTextContent("2");
+  });
+
   it("keeps the zone QR scannable in compact details without child positions", async () => {
     const zone = { ...occupiedTestZone(), positions: [] };
     show([zone], "en", true);

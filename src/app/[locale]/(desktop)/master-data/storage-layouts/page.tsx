@@ -16,6 +16,7 @@ export default async function StorageLayoutsPage({
       <PageHeader
         title={t("title")}
         summary={t("description")}
+        helpText={`${t("planningNoticeBody")} ${t("layoutActions.vocab.body")}`}
         backFallbackHref={null}
       />
       {/* New building sits beside the search field in each catalogue view. */}
