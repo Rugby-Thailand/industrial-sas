@@ -513,6 +513,8 @@ function JobScanWorkflow({
       currentTickets.some(
         (ticket) =>
           ticket.status === "reading" ||
+          ticket.reading === "retrying" ||
+          ticket.attachment === "retrying" ||
           !isComplete(ticket) ||
           ticketFieldError(ticket),
       ) ||
@@ -654,7 +656,12 @@ function JobScanWorkflow({
       </PageContainer>
     );
 
-  const reading = tickets.some((ticket) => ticket.status === "reading");
+  const reading = tickets.some(
+    (ticket) =>
+      ticket.status === "reading" ||
+      ticket.reading === "retrying" ||
+      ticket.attachment === "retrying",
+  );
   const photoBlocker = photos.photos.length
     ? t("sendPhotosFirst")
     : reading
@@ -1019,6 +1026,12 @@ function JobScanWorkflow({
                     update(ticket.key, (row) => ({ ...row, storageFormat }));
                   }}
                   onRemove={() => removeTicket(ticket)}
+                  onRetryReading={() =>
+                    void acquisition.retryReading(ticket.key)
+                  }
+                  onRetryAttachment={() =>
+                    void acquisition.retryAttachment(ticket.key)
+                  }
                 />
               );
             })}

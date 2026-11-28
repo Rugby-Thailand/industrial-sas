@@ -2311,7 +2311,14 @@
     "mergeKeepYours": "ใช้ค่าของคุณ: {value}",
     "mergeSave": "บันทึกค่าที่รวมแล้ว",
     "mergeEmpty": "(ว่าง)",
-    "mergeYourCustomer": "ลูกค้าที่คุณเลือก"
+    "mergeYourCustomer": "ลูกค้าที่คุณเลือก",
+    "stage": {
+      "readingAgain": "กำลังอ่านรูปอีกครั้ง…",
+      "retryReading": "อ่านอีกครั้ง",
+      "storingAgain": "กำลังจัดเก็บรูปอีกครั้ง…",
+      "retryAttachment": "แนบรูปอีกครั้ง",
+      "editsKept": "ช่องที่คุณพิมพ์ไว้จะคงอยู่เมื่ออ่านอีกครั้ง"
+    }
   },
   "Hr": {
     "duration": "{hours} ชม. {minutes} น.",

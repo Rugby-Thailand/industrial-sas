@@ -89,6 +89,14 @@ export type TicketDraft = {
     | "aiRateLimited"
     | "uploadFailed"
     | "photoProcessingFailed";
+  /**
+   * Stage recovery, scoped to this ticket. Reading and attachment fail and
+   * retry independently; manual edits are never overwritten by a re-read.
+   */
+  reading?: "failed" | "rateLimited" | "retrying";
+  attachment?: "failed" | "retrying";
+  /** The acquisition retained what a retry needs (AI input / stored photo). */
+  retryable?: { reading?: true; attachment?: true };
 };
 
 export const newTicket = (

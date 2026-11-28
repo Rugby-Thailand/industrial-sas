@@ -387,3 +387,64 @@ it("keeps a typed identifier, uses the other decoded barcode, and sends the clos
   });
   h.controller.dispose();
 });
+
+it("retries reading and attachment independently, keeps typed fields and ignores superseded responses", async () => {
+  const h = harness();
+  h.ports.extract.mockResolvedValueOnce({
+    ok: true,
+    requestId: "extract-failed",
+    value: { ok: false, error: { code: "AI_FAILED" } },
+  } as Extraction);
+  h.ports.upload.mockRejectedValueOnce(new Error("network"));
+  await h.controller.acquire(file);
+  const key = h.first().key;
+  expect(h.first()).toMatchObject({
+    status: "ready",
+    reading: "failed",
+    attachment: "failed",
+    retryable: { reading: true, attachment: true },
+  });
+  // The operator types a Job No. before retrying the read.
+  h.ports.updateTicket(key, (row) => ({
+    ...row,
+    values: { ...row.values, factoryOrder: "TYPED-1" },
+  }));
+  const late = deferred<Extraction>();
+  h.ports.extract.mockImplementationOnce(() => late.promise);
+  const superseded = h.controller.retryReading(key);
+  expect(h.first().reading).toBe("retrying");
+  const latest = h.controller.retryReading(key);
+  await latest;
+  late.resolve({
+    ok: true,
+    requestId: "late",
+    value: {
+      ok: true,
+      mock: false,
+      fields: { factoryOrder: "LATE", productBarcodeText: "LATE-SKU" },
+      raw: "{late}",
+      aiUsageOperationId: "usage-late",
+    },
+  });
+  await superseded;
+  expect(h.first()).toMatchObject({
+    values: { factoryOrder: "TYPED-1", productBarcodeText: "PRODUCT-A" },
+    aiUsageOperationId: "usage-a",
+    attachment: "failed",
+    retryable: { attachment: true },
+  });
+  expect(h.first()).not.toHaveProperty("reading");
+  // Only the attachment stage is retried; the photo becomes attached.
+  await h.controller.retryAttachment(key);
+  expect(h.ports.upload).toHaveBeenCalledTimes(2);
+  expect(h.first()).toMatchObject({
+    imageUrl: attachment.url,
+    imageAssetId: attachment.assetId,
+    notice: "aiFilled",
+  });
+  expect(h.first()).not.toHaveProperty("attachment");
+  // A released ticket ignores any retry.
+  h.controller.release(key);
+  await h.controller.retryReading(key);
+  expect(h.ports.extract).toHaveBeenCalledTimes(3);
+});
