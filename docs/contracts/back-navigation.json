@@ -3136,7 +3136,7 @@
     {
       "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:pendings",
       "policy": "presentation",
-      "expectation": "Recovered uncertain requests for this batch, one immutable storage entry per request and verified for this account, organization, warehouse and batch, are listed inline; each opens the named same-size review only through its explicit Review confirmed request action and locks fresh commands until it is resolved or discarded.",
+      "expectation": "Recovered uncertain requests for this batch, one immutable storage entry per request and verified for this account, organization, warehouse and batch, are listed inline; each opens the named same-size review only through its explicit Review confirmed request action and locks fresh commands until it is resolved or discarded. The list follows storage changes from other tabs and views in this exact scope, shows copies past the server replay window as expired with only Discard, and restarts from a clean form when the live actor changes.",
       "uses": ["branch"],
       "render": [
         {
@@ -3175,6 +3175,18 @@
         {
           "file": "src/features/finishedGoods/BatchManager.test.tsx",
           "name": "re-offers an answered request whose cleanup failed, only to its own account, and replays it"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "keeps two mounted views of one batch in step as pins are added and removed, in this tab and others"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "never resends a recovery copy once it is past the server replay window"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "resets the form and recovery when the live actor changes, keeping each actor's copies on disk"
         }
       ]
     },

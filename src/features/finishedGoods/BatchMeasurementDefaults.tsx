@@ -16,6 +16,7 @@ import {
   measured,
   validDimension,
 } from "../../../convex/model/finishedGoods/placement";
+import { reviewExpired } from "../../../convex/model/finishedGoods/measurementReview";
 import { PackingDimensionFields } from "./PackingDimensionFields";
 import {
   millimetres,
@@ -56,6 +57,7 @@ type DefaultArgs = Size & {
   unitIds: string[];
   expectedUnitVersions: { unitId: string; updatedAt: number }[];
   dimensionsChecked: true;
+  reviewedAt: number;
 };
 type OverrideArgs = Size & {
   warehouseId: string;
@@ -64,6 +66,7 @@ type OverrideArgs = Size & {
   unitId: string;
   expectedUnitVersion: number;
   dimensionsChecked: true;
+  reviewedAt: number;
   contractVersion: 1;
 };
 /** The exact confirmed command. Once sent, only this snapshot may be replayed. */
@@ -140,6 +143,7 @@ function decodePin(
     args.batchId !== expected.batchId ||
     !Number.isSafeInteger(args.expectedRevision) ||
     args.dimensionsChecked !== true ||
+    !Number.isSafeInteger(args.reviewedAt) ||
     ![args.lengthMm, args.widthMm, args.heightMm].every(validDimension) ||
     (args.weightKg !== undefined &&
       !(
@@ -178,6 +182,14 @@ function decodePin(
   if (value.key !== JSON.stringify(args)) return null;
   return value as unknown as Frozen;
 }
+
+/** Same-tab notice; the browser's storage event covers other tabs. */
+const PINS_CHANGED = "fg-batch-measure-pins";
+const announcePins = (prefix: string) =>
+  window.dispatchEvent(new CustomEvent(PINS_CHANGED, { detail: prefix }));
+/** A recovery copy past the server's replay window can only be discarded. */
+const expiredPin = (pin: Frozen) =>
+  reviewExpired(pin.args.reviewedAt, Date.now());
 
 /** Still-unmeasured units this command can change; held or measured units cannot. */
 export function needsDimensions(unit: Unit) {
@@ -272,20 +284,62 @@ export function BatchMeasurementDefaults({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [storageFailed, setStorageFailed] = useState(false);
+  const readPendings = (): Frozen[] =>
+    pinPrefix && actor && orgId
+      ? drafts.keys(pinPrefix).flatMap((key) => {
+          const pin = drafts.read(
+            key,
+            (value) => decodePin(value, { actor, orgId, warehouseId, batchId }),
+            null,
+          );
+          return pin && key === pinPrefix + pin.requestId ? [pin] : [];
+        })
+      : [];
   // Recover sent requests after refresh or remount, for this account only.
-  if (pinPrefix && restoredFor !== pinPrefix && actor && orgId) {
-    setRestoredFor(pinPrefix);
-    setPendings(
-      drafts.keys(pinPrefix).flatMap((key) => {
-        const pin = drafts.read(
-          key,
-          (value) => decodePin(value, { actor, orgId, warehouseId, batchId }),
-          null,
-        );
-        return pin && key === pinPrefix + pin.requestId ? [pin] : [];
-      }),
-    );
+  // A different live actor or organization starts from a clean form; the
+  // other account's verified recovery copies stay untouched on disk.
+  const scopeId = pinPrefix ?? "signed-out";
+  if (restoredFor !== scopeId) {
+    if (restoredFor !== null) {
+      setRevision(data.batch.revision);
+      setSelected([]);
+      setSelectedLabels({});
+      setTarget(null);
+      setSize(newPackingRow());
+      setConfirmed(false);
+      setWithWeight(false);
+      setWeight("");
+      setFrozen(null);
+      setReviewOpened(false);
+      setOutcome(null);
+      setRefusal(null);
+      setStorageFailed(false);
+    }
+    setRestoredFor(scopeId);
+    setPendings(readPendings());
   }
+  // Other tabs (storage event) and other views in this tab (custom event)
+  // add or clear pins; re-read only this exact scope.
+  const latestRead = useRef(readPendings);
+  useLayoutEffect(() => {
+    latestRead.current = readPendings;
+  });
+  useEffect(() => {
+    if (!pinPrefix) return;
+    const refresh = () => setPendings(latestRead.current());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key.startsWith(pinPrefix)) refresh();
+    };
+    const onLocal = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === pinPrefix) refresh();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(PINS_CHANGED, onLocal);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(PINS_CHANGED, onLocal);
+    };
+  }, [pinPrefix]);
   const op = useOperation(`batch-measure:${warehouseId}:${batchId}`);
   // The containing BatchManager guards own this workflow scope.
   const workflowScope = `batch-repack:${warehouseId}:${batchId}`;
@@ -393,7 +447,7 @@ export function BatchMeasurementDefaults({
         (value) => isRecord(value) && value.requestId === pin.requestId,
         false,
       );
-      if (owned) drafts.remove(key);
+      if (owned && drafts.remove(key)) announcePins(pinPrefix);
     }
     setPendings((old) => old.filter((p) => p.requestId !== pin.requestId));
     setFrozen((old) => (old?.requestId === pin.requestId ? null : old));
@@ -439,6 +493,7 @@ export function BatchMeasurementDefaults({
       ...dims,
       ...weightPart,
       dimensionsChecked: true as const,
+      reviewedAt: Date.now(),
     };
     const labels = Object.fromEntries(chosen.map((id) => [id, label(id)]));
     const version = (id: string) => unitOf(id)!.updatedAt;
@@ -491,7 +546,8 @@ export function BatchMeasurementDefaults({
   };
 
   async function commit() {
-    if (!pinned || !canManage || !pinPrefix) return;
+    // An expired copy may have outlived its receipt: never send it again.
+    if (!pinned || !canManage || !pinPrefix || expiredPin(pinned)) return;
     // Pin the full request and its identity before transport: a lost
     // response, refresh or remount can then only replay this exact request.
     const requestId = pinned.requestId ?? op.request(pinned.key, "durable");
@@ -503,8 +559,13 @@ export function BatchMeasurementDefaults({
     }
     setStorageFailed(false);
     if (!pinned.requestId) {
+      announcePins(pinPrefix);
       setFrozen(snapshot);
-      setPendings((old) => [...old, snapshot]);
+      setPendings((old) =>
+        old.some((pin) => pin.requestId === requestId)
+          ? old
+          : [...old, snapshot],
+      );
     }
     await op.run(
       async () => {
@@ -681,13 +742,17 @@ export function BatchMeasurementDefaults({
                   <span>
                     {codes} · {sizeText(pin.args)}
                   </span>
-                  <Button
-                    disabled={op.busy}
-                    aria-label={`${t("review-pending")} · ${codes}`}
-                    onClick={() => reviewPending(pin)}
-                  >
-                    {t("review-pending")}
-                  </Button>
+                  {expiredPin(pin) ? (
+                    <span className="text-danger">{t("pending-expired")}</span>
+                  ) : (
+                    <Button
+                      disabled={op.busy}
+                      aria-label={`${t("review-pending")} · ${codes}`}
+                      onClick={() => reviewPending(pin)}
+                    >
+                      {t("review-pending")}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     disabled={op.busy}
@@ -960,7 +1025,7 @@ export function BatchMeasurementDefaults({
               : `${t("weight-kg")}: ${pinned.args.weightKg}`}
           </p>
           <Button
-            disabled={op.busy || !canManage}
+            disabled={op.busy || !canManage || expiredPin(pinned)}
             onClick={() => void commit()}
           >
             {op.busy

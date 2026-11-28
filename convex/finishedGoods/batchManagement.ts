@@ -7,7 +7,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
-import { IDEMPOTENCY_RETENTION_MS } from "../lib/idempotency";
+import { reviewExpired } from "../model/finishedGoods/measurementReview";
 import {
   quantityToMinor,
   validatePacking,
@@ -260,13 +260,6 @@ const measurementArgs = {
    */
   reviewedAt: v.optional(v.number()),
 };
-/**
- * Receipts live IDEMPOTENCY_RETENTION_MS from commit. A review accepted up to
- * one day in the future (clock skew) and refused one day before retention ends
- * keeps every accepted retry inside the life of an earlier receipt.
- */
-const DAY_MS = 24 * 60 * 60 * 1000;
-export const MEASUREMENT_REVIEW_WINDOW_MS = IDEMPOTENCY_RETENTION_MS - DAY_MS;
 type MeasurementInput = {
   warehouseId: Id<"warehouses">;
   batchId: Id<"finishedGoodsBatches">;
@@ -291,15 +284,12 @@ function measurementRefusal(args: MeasurementInput) {
   )
     return failure("FIELD_INVALID", "weightKg");
   if (!args.dimensionsChecked) return failure("DIMENSIONS_UNCHECKED");
-  if (args.reviewedAt !== undefined) {
-    const now = Date.now();
-    if (
-      !Number.isSafeInteger(args.reviewedAt) ||
-      args.reviewedAt > now + DAY_MS ||
-      now - args.reviewedAt > MEASUREMENT_REVIEW_WINDOW_MS
-    )
-      return failure("REVIEW_EXPIRED", "reviewedAt");
-  }
+  // Receipts live IDEMPOTENCY_RETENTION_MS from commit; see measurementReview.
+  if (
+    args.reviewedAt !== undefined &&
+    reviewExpired(args.reviewedAt, Date.now())
+  )
+    return failure("REVIEW_EXPIRED", "reviewedAt");
   return null;
 }
 /** The created batch at exactly the revision the operator reviewed. */

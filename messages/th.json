@@ -1752,7 +1752,8 @@
       "apply-correction": "แก้ {code}",
       "corrected": "แก้ {code} แล้ว",
       "suggested": "ขนาดแนะนำจาก {code}: {size}",
-      "use-suggested": "ใช้ขนาดแนะนำ"
+      "use-suggested": "ใช้ขนาดแนะนำ",
+      "pending-expired": "เก่าเกินกว่าจะยืนยันได้อย่างปลอดภัย: ตรวจสอบชุดแล้วยกเลิกคำขอนี้"
     }
   },
   "JobScan": {

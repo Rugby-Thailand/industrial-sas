@@ -5,6 +5,12 @@ import * as batches from "../../convex/finishedGoods/batches";
 import * as management from "../../convex/finishedGoods/batchManagement";
 import * as scanning from "../../convex/finishedGoods/scanning";
 import * as workflow from "../../convex/finishedGoods/workflow";
+import { IDEMPOTENCY_RETENTION_MS } from "../../convex/lib/idempotency";
+import {
+  MEASUREMENT_RECEIPT_RETENTION_MS,
+  MEASUREMENT_REVIEW_SKEW_MS,
+  MEASUREMENT_REVIEW_WINDOW_MS,
+} from "../../convex/model/finishedGoods/measurementReview";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import {
@@ -1427,6 +1433,12 @@ it("keeps a recorded refusal bound to its exact arguments and caller scope", asy
 
 describe("measurement replay window and actor binding", () => {
   const DAY = 24 * 60 * 60 * 1000;
+  it("keeps the shared review window inside the server receipt retention", () => {
+    expect(MEASUREMENT_RECEIPT_RETENTION_MS).toBe(IDEMPOTENCY_RETENTION_MS);
+    expect(MEASUREMENT_REVIEW_WINDOW_MS + MEASUREMENT_REVIEW_SKEW_MS).toBe(
+      IDEMPOTENCY_RETENTION_MS,
+    );
+  });
   it.each(["override", "default"] as const)(
     "never runs an expired %s refusal as a fresh write after a same-millisecond release and a 31-day clock advance",
     async (kind) => {
