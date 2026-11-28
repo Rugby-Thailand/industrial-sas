@@ -768,7 +768,7 @@ it.each(["en", "th"] as const)(
     const drawer = await screen.findByRole("dialog", { name: labels.primary });
     if (!within(drawer).queryByRole("link", { name: labels.hrToday }))
       fireEvent.click(
-        within(drawer).getByRole("button", { name: labels.hrAttendance }),
+        within(drawer).getByRole("button", { name: labels.hrMyWork }),
       );
     fireEvent.click(
       within(drawer).getByRole("button", {
