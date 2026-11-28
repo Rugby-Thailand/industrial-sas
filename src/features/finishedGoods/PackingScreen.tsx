@@ -69,9 +69,19 @@ import {
   packedUnit,
   packingReviewGroups,
   updatePackingRow,
+  isPackingSnapshot,
+  mergePacking,
+  packingSnapshot,
+  PACKING_MERGE_FIELDS,
+  type PackingMergeKey,
+  type PackingSnapshot,
   type PackingRow as Row,
   type PackageDraft,
 } from "./packingRows";
+import {
+  PackingConflictReview,
+  type PackingMergeChoice,
+} from "./PackingConflictReview";
 import { PackingDimensionFields } from "./PackingDimensionFields";
 import { PackingCompletion } from "./PackingCompletion";
 
@@ -123,13 +133,15 @@ type Draft = {
   displayUnit: "m" | "cm";
   batchId?: string;
   revision?: number;
+  /** Saved values at `revision`; absent in legacy drafts. */
+  base?: PackingSnapshot;
   pending?: { kind: "save" | "commit"; payload: Payload } | undefined;
   completed?: readonly string[];
   recoveryBlocked?: boolean;
 };
 function initialDraft(_product: Product, batch?: Batch): Draft {
   const rows = batch ? batch.packages.map(rowFromPackage) : [newRow()];
-  return {
+  const draft: Draft = {
     simplePacking: batch ? (batch.simplePacking ?? false) : true,
     sameSize: batch?.sameSize ?? true,
     groupFill: "100",
@@ -146,6 +158,7 @@ function initialDraft(_product: Product, batch?: Batch): Draft {
     displayUnit: "m",
     ...(batch ? { batchId: batch._id, revision: batch.revision } : {}),
   };
+  return batch ? { ...draft, base: packingSnapshot(draft) } : draft;
 }
 function readDraft(key: string, fallback: Draft, productId: string): Draft {
   return drafts.read(
@@ -271,11 +284,15 @@ function readDraft(key: string, fallback: Draft, productId: string): Draft {
           !draft.completed.every((id) => typeof id === "string"))
       )
         return invalid();
+      // A missing or damaged baseline is not trusted: every difference then
+      // becomes an explicit choice instead of blocking the whole recovery.
+      const { base, ...rest } = draft;
       return {
-        ...draft,
+        ...rest,
         simplePacking: draft.simplePacking ?? false,
         sameSize: draft.sameSize ?? true,
         groupFill: draft.groupFill ?? "100",
+        ...(isPackingSnapshot(base) ? { base } : {}),
       };
     },
     { ...fallback, recoveryBlocked: true },
@@ -406,7 +423,7 @@ function BatchLoader({
       />
     );
   if (!result.value) return <Missing />;
-  const { batch, product, editable, blockedReason } = result.value;
+  const { batch, product, editable, blockedReason, units } = result.value;
   return (
     <PackingForm
       scope={scope}
@@ -416,6 +433,11 @@ function BatchLoader({
       batch={batch}
       batchEditable={editable}
       blockedReason={blockedReason}
+      lockedUnits={
+        (units as readonly { editable: boolean }[] | undefined)?.filter(
+          (unit) => !unit.editable,
+        ).length ?? 0
+      }
     />
   );
 }
@@ -427,6 +449,7 @@ function PackingForm({
   batch,
   batchEditable = true,
   blockedReason,
+  lockedUnits = 0,
   draftToken,
 }: {
   scope: string;
@@ -436,6 +459,7 @@ function PackingForm({
   batch?: Batch;
   batchEditable?: boolean;
   blockedReason?: string | undefined;
+  lockedUnits?: number;
   draftToken?: string | undefined;
 }) {
   const { t, tr, locale } = useFGText();
@@ -474,6 +498,7 @@ function PackingForm({
   const [localError, setLocalError] = useState("");
   const [storageWarning, setStorageWarning] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [merged, setMerged] = useState(false);
   const [review, setReview] = useState(false);
   const reviewCompletion = useRef<DialogCompletionHandle>(null);
   const [copyTargets, setCopyTargets] = useState<string[]>([]);
@@ -568,6 +593,7 @@ function PackingForm({
     if (!persisted && required) return false;
     setDraft(next);
     setSaved(false);
+    setMerged(false);
     return true;
   }
   function revise(changes: Partial<Draft>) {
@@ -618,6 +644,176 @@ function PackingForm({
       customized: false,
     });
     setCopyTargets([]);
+  }
+  function mergeReview(latest: Batch) {
+    const remoteDraft = initialDraft(product, latest);
+    const remote = remoteDraft.base!;
+    const local = packingSnapshot(draft);
+    const merge = mergePacking(draft.base, local, remote);
+    if (latest.status === "CREATED") {
+      // A created batch's total is locked by the server: never offer to keep it.
+      merge.kept = merge.kept.filter((key) => key !== "total");
+      merge.conflicts = merge.conflicts.filter((key) => key !== "total");
+      if (local.total !== remote.total && !merge.updated.includes("total"))
+        merge.updated.unshift("total");
+    }
+    return { merge, local, remote, remoteDraft };
+  }
+  const formatLabel = (format: Format) =>
+    format === "PALLET"
+      ? t("copy.pallet-4bb673")
+      : format === "BOX"
+        ? t("copy.box-529a37")
+        : t("copy.other-storage-unit");
+  const modeLabel = (mode: Mode) =>
+    mode === "CAPACITY"
+      ? t("copy.by-quantity-per-unit")
+      : mode === "EQUAL"
+        ? t("copy.split-equally")
+        : t("copy.manual");
+  const unitText = (unit: PackageDraft | undefined) =>
+    unit
+      ? [
+          `${unit.quantity ?? "—"} ${product.unit}`,
+          [unit.lengthMm, unit.widthMm, unit.heightMm].some(
+            (v) => v !== undefined,
+          )
+            ? `${[unit.lengthMm, unit.widthMm, unit.heightMm].map((v) => (v === undefined ? "—" : v / 1000)).join(" × ")} ${t("copy.m")}`
+            : "",
+          unit.weightKg === undefined
+            ? ""
+            : `${unit.weightKg} ${tr("kg", "กก.")}`,
+          unit.fillPercent === undefined ? "" : `${unit.fillPercent}%`,
+          unit.dimensionsChecked ? t("copy.checked") : t("copy.needs-checking"),
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "—";
+  function snapshotValue(snapshot: PackingSnapshot, key: PackingMergeKey) {
+    if (key === "packages")
+      return `${snapshot.packages.length} ${plural}: ${snapshot.packages.map((u) => u.quantity ?? "—").join(" + ")}`;
+    if (key.startsWith("package:"))
+      return unitText(snapshot.packages[Number(key.slice(8))]);
+    const field = key as (typeof PACKING_MERGE_FIELDS)[number];
+    const value = snapshot[field];
+    if (field === "storageFormat") return formatLabel(snapshot.storageFormat);
+    if (field === "mode")
+      return [
+        modeLabel(snapshot.mode),
+        snapshot.mode === "CAPACITY" && snapshot.capacity
+          ? `${snapshot.capacity} ${product.unit}`
+          : snapshot.mode === "EQUAL"
+            ? snapshot.count
+            : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    if (field === "simplePacking")
+      return value
+        ? t("copy.simple-packing")
+        : t("copy.exact-measurements-optional");
+    if (field === "sameSize") return value ? t("copy.yes") : t("copy.no");
+    if (field === "total")
+      return value === "" ? "—" : `${String(value)} ${product.unit}`;
+    return value === "" ? "—" : String(value);
+  }
+  function changeLabel(key: PackingMergeKey) {
+    if (key === "packages") return t("copy.packing-summary");
+    if (key.startsWith("package:")) return rowName(Number(key.slice(8)));
+    return {
+      total: t("copy.batch-total-quantity"),
+      storageFormat: t("copy.packing-format"),
+      lot: t("copy.batch-lot-optional"),
+      mode: t("copy.split-method"),
+      simplePacking: t("copy.preparation-mode"),
+      sameSize: t("copy.are-all-packages-pallets-a-similar-size"),
+    }[key as (typeof PACKING_MERGE_FIELDS)[number]];
+  }
+  function describeChange(key: PackingMergeKey) {
+    const { local, remote } = mergeReview(batch!);
+    return {
+      key,
+      label: changeLabel(key),
+      local: snapshotValue(local, key),
+      remote: snapshotValue(remote, key),
+    };
+  }
+  /** Exportable copy of the unsaved work, so Load latest never loses it silently. */
+  function unsavedSummary() {
+    const local = packingSnapshot(draft);
+    return [
+      `${product.sku} · ${product.name}`,
+      ...PACKING_MERGE_FIELDS.map(
+        (field) => `${changeLabel(field)}: ${snapshotValue(local, field)}`,
+      ),
+      ...local.packages.map((unit, i) => `${rowName(i)}: ${unitText(unit)}`),
+    ].join("\n");
+  }
+  /**
+   * Rebuild the draft on the authoritative revision. Only the local draft
+   * changes; the normal write then rechecks revision, locks and totals.
+   */
+  function applyMerge(
+    latest: Batch,
+    choices: Partial<Record<PackingMergeKey, PackingMergeChoice>>,
+  ) {
+    if (!batchEditable) return;
+    const { merge, remote, remoteDraft } = mergeReview(latest);
+    const take = (key: PackingMergeKey): PackingMergeChoice =>
+      merge.updated.includes(key)
+        ? "remote"
+        : merge.conflicts.includes(key)
+          ? (choices[key] ?? "remote")
+          : "local";
+    if (merge.conflicts.some((key) => !choices[key])) return;
+    const next: Draft = {
+      ...draft,
+      revision: latest.revision,
+      base: remote,
+      customized: true,
+    };
+    for (const field of PACKING_MERGE_FIELDS)
+      if (take(field) === "remote")
+        Object.assign(
+          next,
+          field === "mode"
+            ? {
+                mode: remoteDraft.mode,
+                capacity: remoteDraft.capacity,
+                count: remoteDraft.count,
+              }
+            : { [field]: remoteDraft[field] },
+        );
+    // A confirmation only holds for the format it was measured in.
+    const confirmed = (row: Row, format: Format) =>
+      next.storageFormat === format ? row : { ...row, checked: false };
+    const rows =
+      take("packages") === "remote"
+        ? remoteDraft.rows.map((row) => confirmed(row, latest.storageFormat))
+        : draft.rows.map((row, i) =>
+            take(`package:${i}`) === "remote"
+              ? confirmed(
+                  { ...remoteDraft.rows[i]!, id: row.id },
+                  latest.storageFormat,
+                )
+              : confirmed(row, draft.storageFormat),
+          );
+    const q =
+      next.mode === "CAPACITY"
+        ? splitPackages(Number(next.total), Number(next.capacity), product.unit)
+        : next.mode === "EQUAL"
+          ? splitEqually(Number(next.total), Number(next.count), product.unit)
+          : null;
+    next.rows = rows;
+    next.selected = rows.some((r) => r.id === draft.selected)
+      ? draft.selected
+      : (rows[0]?.id ?? "");
+    next.splitPending = Boolean(
+      q &&
+      (q.length !== rows.length ||
+        q.some((n, i) => n !== Number(rows[i]?.quantity))),
+    );
+    if (persist(next)) setMerged(true);
   }
   function payload(): Payload {
     const totalQuantity = optionalNumber(draft.total),
@@ -686,6 +882,8 @@ function PackingForm({
               pending: undefined,
               batchId: result.batchId,
               revision: result.revision,
+              // The written values are the new baseline for a later merge.
+              base: packingSnapshot(draft),
               ...(pending.kind === "commit"
                 ? { completed: result.palletIds }
                 : {}),
@@ -864,16 +1062,23 @@ function PackingForm({
             }
           />
         )}
-        {stale && (
-          <Notice
-            tone="warning"
-            title={t("copy.this-batch-changed-in-another-session")}
-            action={
-              <Button onClick={() => persist(initialDraft(product, batch))}>
-                {t("copy.load-latest-batch")}
-              </Button>
-            }
+        {stale && batch && (
+          <PackingConflictReview
+            key={`${draft.revision}:${batch.revision}`}
+            merge={mergeReview(batch).merge}
+            describe={describeChange}
+            legacy={!draft.base}
+            eligible={batchEditable && product.status === "ACTIVE"}
+            lockedUnits={lockedUnits}
+            summary={unsavedSummary()}
+            onApply={(choices) => applyMerge(batch, choices)}
+            onLoadLatest={() => persist(initialDraft(product, batch))}
           />
+        )}
+        {merged && (
+          <p role="status" className="text-sm text-success">
+            {t("copy.changes-applied-to-the-latest-version-review-then-save")}
+          </p>
         )}
         {storageWarning && (
           <Notice
