@@ -1452,7 +1452,7 @@ it("archives with an optional reason and Undo restores the same records at their
     reason: "Duplicate ticket",
   });
   expect(screen.queryByText("FO001")).not.toBeInTheDocument();
-  expect(screen.getByText("Archived 1 record")).toBeInTheDocument();
+  expect(await screen.findByText("Archived 1 record")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(() =>
     expect(mocks.restoreScans).toHaveBeenCalledWith({
