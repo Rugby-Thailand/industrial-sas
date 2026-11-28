@@ -1086,7 +1086,7 @@ describe("AiUsageScreen CSV export lifecycle", () => {
     await waitFor(() => expect(exportButton).toBeEnabled());
     fireEvent.click(exportButton);
     const message = await screen.findByText(
-      "The organization timezone changed during the export, so no file was downloaded. Retry the report, then export again.",
+      "The organization timezone changed. Retry the report before exporting.",
     );
     expect(message.closest("[role=alert]")).not.toBeNull();
     expect(seen[0]).toMatchObject({ expectedTimezone: "Asia/Bangkok" });
@@ -1101,6 +1101,34 @@ describe("AiUsageScreen CSV export lifecycle", () => {
         retryKey: 1,
       }),
     );
+  });
+
+  it("stops export and disables retry if the live timezone changes during the final attempt", async () => {
+    state.access = { ...state.access, timezone: "Asia/Bangkok" };
+    const pending = deferred<unknown>();
+    route({
+      "aiUsage/reports:operations": async () => opsPage([exportOp("op-a")]),
+      "aiUsage/reports:attempts": () => pending.promise,
+    });
+    const view = renderWithIntl(<AiUsageScreen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const button = await screen.findByRole("button", { name: EXPORT_NAME });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(exportCalls()).toContain("aiUsage/reports:attempts"),
+    );
+    state.access = { ...state.access, timezone: "UTC" };
+    // Live access has updated. The independent summary has yet to update.
+    view.rerender(<AiUsageScreen />);
+    await act(async () =>
+      pending.resolve({ ok: true, value: [exportAttempt] }),
+    );
+    expect(clicks).toEqual([]);
+    expect(button).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Retry report" })).toBeEnabled();
   });
 
   it("downloads one CSV for the organization and estimate snapshot it started with", async () => {
@@ -2895,6 +2923,46 @@ describe("saved AI usage views", () => {
         );
       });
       expect(window.location.search).toBe("?tab=x");
+    });
+
+    it("ignores a save after its answered timezone changes", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      const view = renderWithIntl(<AiUsageScreen />, {
+        locale: "en",
+        preserveProviders: true,
+      });
+      fireEvent.click(await pickPrivate());
+      state.access = { ...state.access, timezone: "UTC" };
+      state.summary = ok({
+        ...report,
+        range: { ...report.range, timezone: "UTC" },
+      });
+      view.rerender(<AiUsageScreen />);
+      expect(
+        screen.getByRole("button", { name: /Export.*UTC/ }),
+      ).toBeInTheDocument();
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(window.location.search).toBe("?tab=x");
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it("keeps a later explicit public copy while committing a saved view", async () => {
+      const pending = deferred<unknown>();
+      state.createView.mockReturnValue(pending.promise);
+      renderWithIntl(<AiUsageScreen />, { locale: "en" });
+      fireEvent.click(await pickPrivate());
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Copy link to this period, feature and grouping",
+        }),
+      );
+      expect(writeText).toHaveBeenCalledTimes(1);
+      await act(async () => pending.resolve(ok({ ok: true, viewKey: KEY })));
+      expect(writeText).toHaveBeenCalledExactlyOnceWith(
+        `${window.location.origin}/en/ai-usage`,
+      );
+      expect(window.location.search).toBe(`?tab=x&view=${KEY}`);
     });
 
     it("ignores a save that finishes after the report was denied while access stayed ready", async () => {

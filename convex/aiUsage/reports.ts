@@ -451,18 +451,28 @@ export const operations = queryWithOrg({
   },
 });
 export const attempts = queryWithOrg({
-  args: { operationId: v.string(), ...reportScopeArgs },
+  args: {
+    operationId: v.string(),
+    expectedTimezone: v.optional(v.string()),
+    ...reportScopeArgs,
+  },
   preconditions: reportScopePreconditions,
   permissionCode: READ,
   target: { table: "aiUsageEvents" },
-  handler: (ctx, args) =>
-    ctx.tenantDb
+  handler: (ctx, args) => {
+    if (
+      args.expectedTimezone !== undefined &&
+      args.expectedTimezone !== ctx.tenant.organization.settings.timezone
+    )
+      return { error: "TIMEZONE_CHANGED" as const };
+    return ctx.tenantDb
       .byIndex<Doc<"aiUsageEvents">>(
         "aiUsageEvents",
         "by_orgId_operationId_attemptNo",
         [{ field: "operationId", value: args.operationId }],
       )
-      .all(MAX_ATTEMPTS),
+      .all(MAX_ATTEMPTS);
+  },
 });
 /**
  * Retired. Baht estimates now use the automatic daily USD/THB rate and

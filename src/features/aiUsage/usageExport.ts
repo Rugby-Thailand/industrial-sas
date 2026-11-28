@@ -222,12 +222,14 @@ export async function exportUsage(
           if (!isCurrent()) return CANCELLED;
           const attempts = await source.attempts({
             operationId: op.operationId,
+            expectedTimezone: scope.timezone,
             ...(scope.filter.expectedClerkScope
               ? { expectedClerkScope: scope.filter.expectedClerkScope }
               : {}),
           });
           if (!isCurrent()) return CANCELLED;
           if (!attempts.ok) return failed("DENIED");
+          if ("error" in attempts.value) return failed("TIMEZONE_CHANGED");
           for (const a of attempts.value) {
             const baht =
               rate !== null && a.costUsdNano !== undefined

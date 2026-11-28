@@ -300,8 +300,13 @@ function UsageReport({
   const format = useUsageFormat(estimate ?? null);
   const label = (kind: Feature) => t(FEATURE_LABEL_KEYS[kind]);
   const shownFeatures = FEATURES.filter((kind) => !feature || feature === kind);
+  const exportTimezoneChanged = Boolean(
+    data && accessTimezone && data.range.timezone !== accessTimezone,
+  );
   const exportJob = useReportExport(
-    data ? JSON.stringify([criteria, data.range]) : null,
+    data && !exportTimezoneChanged
+      ? JSON.stringify([criteria, data.range, accessTimezone])
+      : null,
   );
   const activeExport = exportJob.status;
   const applyCriteria = (next: UsageCriteria) => {
@@ -352,10 +357,27 @@ function UsageReport({
     outcome?.ok === false ||
     isOrganizationAccessDenial(authFailure) ||
     authFailure === "TENANT_SCOPE_MISMATCH";
+  const copyOperation = useRef(0);
+  function startCopy() {
+    const operation = ++copyOperation.current;
+    return () => copyOperation.current === operation;
+  }
   const epoch = useRef(0);
+  const rangeFrom = data?.range.from;
+  const rangeTo = data?.range.to;
+  const rangeTimezone = data?.range.timezone;
   useLayoutEffect(() => {
     epoch.current += 1;
-  }, [snapshot, scopeIdentity, viewIdentity, reportDenied]);
+  }, [
+    snapshot,
+    scopeIdentity,
+    viewIdentity,
+    reportDenied,
+    accessTimezone,
+    rangeFrom,
+    rangeTo,
+    rangeTimezone,
+  ]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -365,6 +387,7 @@ function UsageReport({
   }, []);
   async function saveView() {
     if (!data || saved?.status === "saving") return;
+    const ownsClipboard = startCopy();
     const dispatch = {
       operation: ++saveOperation.current,
       epoch: epoch.current,
@@ -409,18 +432,21 @@ function UsageReport({
         criteria: dispatch.criteria,
       });
     const viewKey = result.value.viewKey;
-    // The URL write and the clipboard request happen together, right after
-    // the check: no await separates them from it.
+    // Commit the saved URL while this report still owns the result. A later
+    // explicit Copy can supersede the clipboard intent without undoing Save.
     updateBrowserQuery((query) => writeViewKey(query, viewKey), {
       mode: "replace",
       event: LINK_EVENT,
     });
     const href = `${window.location.origin}${dispatch.path}?view=${viewKey}`;
-    let copied = true;
-    try {
-      await navigator.clipboard.writeText(href);
-    } catch {
-      copied = false;
+    let copied = false;
+    if (ownsClipboard()) {
+      try {
+        await navigator.clipboard.writeText(href);
+        copied = ownsClipboard();
+      } catch {
+        // A saved link can still be copied by hand.
+      }
     }
     if (mounted.current && saveOperation.current === dispatch.operation)
       setSaved({ status: "saved", viewKey, href, copied });
@@ -433,7 +459,7 @@ function UsageReport({
       ? saved.status
       : null;
   const exportCsv = () => {
-    if (data && estimate)
+    if (data && estimate && !exportTimezoneChanged)
       void exportJob.run(usageExportScope(data, scopedFilter, estimate));
   };
   if (reportDenied) {
@@ -487,7 +513,10 @@ function UsageReport({
                       },
                     )
               }
-              disabled={!estimate && activeExport !== "pending"}
+              disabled={
+                (!estimate || exportTimezoneChanged) &&
+                activeExport !== "pending"
+              }
               onClick={
                 activeExport === "pending" ? exportJob.cancel : exportCsv
               }
@@ -496,6 +525,7 @@ function UsageReport({
             </Button>
           ) : null
         }
+        startCopy={startCopy}
         viewLink={() =>
           usageViewHref(window.location, {
             period,
@@ -627,7 +657,7 @@ function UsageReport({
                 </Button>
               }
             />
-          ) : activeExport === "timezone" ? (
+          ) : activeExport === "timezone" || exportTimezoneChanged ? (
             // The answered dates belong to the old timezone: rerun the report
             // first; exporting again would only repeat the conflict.
             <Notice

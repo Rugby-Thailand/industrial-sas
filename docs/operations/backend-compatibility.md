@@ -28,7 +28,7 @@ Deploy the backend first, then the frontend. If the frontend rolls back, leave t
 
 Deploy the backend first, then the frontend. A frontend running before this release ignores the unknown `view` query parameter and opens the standard report. If the frontend rolls back, keep the table and both functions deployed: saved links then open the standard report until the frontend returns, and no stored view is lost. Do not drop the table as an incidental rollback; retiring views needs its own expand/migrate/contract plan and a check for remaining links.
 
-`aiUsage/reports:operations` (the CSV page reader) gains an optional `expectedTimezone`. The current client sends the timezone its export froze; a different organization timezone answers `{ error: "TIMEZONE_CHANGED" }` for that page instead of reinterpreting the dates. Older clients omit it and keep their existing behavior.
+`aiUsage/reports:operations` and `aiUsage/reports:attempts` accept an optional `expectedTimezone`. The current CSV client sends the frozen timezone on both reads. A timezone mismatch returns `{ error: "TIMEZONE_CHANGED" }` and the report offers a fresh read. Older clients omit the argument and retain the existing result shape. Deploy the backend first and keep both optional arguments when rolling back the frontend.
 
 ## Home quick menus
 

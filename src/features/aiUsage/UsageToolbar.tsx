@@ -253,6 +253,7 @@ export function UsageToolbar({
   featureLabel,
   exportAction,
   viewLink,
+  startCopy,
 }: {
   readonly period: Period;
   readonly dates: DateRange | null;
@@ -269,6 +270,7 @@ export function UsageToolbar({
   readonly exportAction?: ReactNode;
   /** The shareable link of the applied view; offers Copy link when given. */
   readonly viewLink?: () => string;
+  readonly startCopy: () => () => boolean;
 }) {
   const t = useTranslations("AiUsage"),
     locale = useLocale();
@@ -294,10 +296,9 @@ export function UsageToolbar({
   );
   // Each copy is one operation; only the latest dispatched may report, so
   // an older copy settling late never replaces newer feedback.
-  const copyOperation = useRef(0);
   async function copyLink() {
     if (!viewLink) return;
-    const operation = ++copyOperation.current;
+    const ownsClipboard = startCopy();
     const href = viewLink();
     let ok = true;
     try {
@@ -305,7 +306,7 @@ export function UsageToolbar({
     } catch {
       ok = false;
     }
-    if (operation === copyOperation.current) setCopied({ ok, href });
+    if (ownsClipboard()) setCopied({ ok, href });
   }
 
   const conditionCount = activeConditionCount(period, filters);

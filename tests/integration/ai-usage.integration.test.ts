@@ -389,6 +389,26 @@ describe("AI usage ledger through authorized actions", () => {
       }),
     ).toMatchObject({ ok: true, value: { error: "TIMEZONE_CHANGED" } });
   });
+  it("only serves export attempts in the frozen reporting timezone", async () => {
+    const timezone = await world.t.run(
+      async (ctx) =>
+        (await ctx.db.get("organizations", world.orgA))!.settings.timezone,
+    );
+    const read = { operationId: "synthetic-operation" };
+    for (const args of [read, { ...read, expectedTimezone: timezone }])
+      expect(
+        await auth().query(api.aiUsage.reports.attempts, args),
+      ).toMatchObject({
+        ok: true,
+        value: [],
+      });
+    expect(
+      await auth().query(api.aiUsage.reports.attempts, {
+        ...read,
+        expectedTimezone: "UTC",
+      }),
+    ).toMatchObject({ ok: true, value: { error: "TIMEZONE_CHANGED" } });
+  });
   it("does not give reports or FX configuration to warehouse managers", async () => {
     const other = await createConvexTenantWorld(modules);
     await seedConvexAuthorization(other, { roleA: "WAREHOUSE_MANAGER" });
