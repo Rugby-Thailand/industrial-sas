@@ -299,7 +299,15 @@ function NotificationsPage({
           title={t("lastPageHidden")}
           testId="hr-notifications-last-page-hidden"
           action={
-            <Button variant="outline" size="sm" onClick={nav.first}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // This notice, and its button, leave with the page.
+                fallbackFocus.current?.focus();
+                nav.first();
+              }}
+            >
               {tp("first")}
             </Button>
           }

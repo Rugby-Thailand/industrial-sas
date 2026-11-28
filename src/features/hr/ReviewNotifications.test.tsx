@@ -367,9 +367,14 @@ it("a fully hidden last page says earlier pages may still hold notices and retur
     await screen.findByTestId("hr-notifications-last-page-hidden"),
   ).toHaveTextContent("Earlier pages may still have notices.");
   expect(screen.queryByText("Nothing waiting for your review")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "First page" }));
+  const first = screen.getByRole("button", { name: "First page" });
+  first.focus();
+  fireEvent.click(first);
   expect(
     await screen.findByRole("link", { name: /Somchai · E1/ }),
   ).toBeInTheDocument();
   expect(screen.queryByTestId("hr-notifications-last-page-hidden")).toBeNull();
+  // Its button left with the notice; focus waits on the view switch.
+  expect(document.activeElement).not.toBe(document.body);
+  expect(screen.getByRole("button", { name: "Unread" })).toHaveFocus();
 });
