@@ -32,6 +32,18 @@ describe("LedgerPanelStatus", () => {
     expect(screen.getByText(/req_0191f2c1/)).toBeInTheDocument();
   });
 
+  it("offers to copy an opaque reference when a screen renders a denial directly", () => {
+    render({
+      kind: "DENIED",
+      requestId: "0d793225-209a-438e-9fa5-a9b0615370f8",
+    });
+    expect(
+      screen.getByRole("button", {
+        name: "คัดลอกเลขอ้างอิงเพื่อขอความช่วยเหลือ",
+      }),
+    ).toBeVisible();
+  });
+
   it("interrupts for a denial and stays polite for a wait", () => {
     const denied = render({ kind: "DENIED", requestId: "req_1" });
     expect(denied.getByRole("alert")).toBeInTheDocument();
@@ -52,6 +64,9 @@ describe("LedgerPanelStatus", () => {
     expect(
       screen.getByText("BUCKET_OUT_OF_WAREHOUSE_SCOPE"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /โหลดข้อมูลไม่สำเร็จ.*req_2/,
+    );
   });
 
   it("never speculates about which permission was missing", () => {

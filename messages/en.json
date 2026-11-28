@@ -219,6 +219,7 @@
     "emptyHint": "No records are available yet. Use the page actions to add the first record if your role allows it.",
     "error": "Something went wrong",
     "errorHint": "The read did not complete.",
+    "errorHintWithReference": "The data could not load. Technical reference: {requestId}",
     "retry": "Try again",
     "denied": "Access denied",
     "deniedHint": "You do not have permission for this action. Ask an organization administrator for access. Technical reference: {requestId}",

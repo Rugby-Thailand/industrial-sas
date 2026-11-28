@@ -1,9 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
 import type { TenantOutcome } from "@/lib/convex/ledgerApi";
 
 import { LedgerPanelStatus } from "./LedgerPanelStatus";
@@ -16,36 +14,6 @@ import { LedgerPanelStatus } from "./LedgerPanelStatus";
  */
 export type GateOutcome =
   { readonly ok: true } | { readonly ok: false; readonly requestId: string };
-
-const opaqueRequestId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-function CopyDenialReference({ requestId }: { readonly requestId: string }) {
-  const t = useTranslations("Panel");
-  const [feedback, setFeedback] = useState("");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(requestId);
-      setFeedback(t("referenceCopied"));
-    } catch {
-      setFeedback(t("copyRequestManually"));
-    }
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={t("copySupportReference")}
-        onClick={() => void copy()}
-      >
-        {t("copyReference")}
-      </Button>
-      <span role="status" className="text-sm text-muted">
-        {feedback}
-      </span>
-    </div>
-  );
-}
 
 /**
  * Presents loading (`undefined`) and refused outcomes, then renders the
@@ -66,16 +34,6 @@ export function OutcomeGate<Outcome extends GateOutcome>({
     return (
       <LedgerPanelStatus
         state={{ kind: "DENIED", requestId: outcome.requestId }}
-        {...(opaqueRequestId.test(outcome.requestId)
-          ? {
-              action: (
-                <CopyDenialReference
-                  key={outcome.requestId}
-                  requestId={outcome.requestId}
-                />
-              ),
-            }
-          : {})}
       />
     );
   }

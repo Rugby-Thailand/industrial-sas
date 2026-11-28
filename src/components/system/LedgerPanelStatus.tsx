@@ -2,10 +2,11 @@
 
 import { CloudOff } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { Notice } from "@/components/ui/Notice";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import type { BadgeTone } from "@/components/ui/StatusBadge";
@@ -15,6 +16,36 @@ export type LedgerFailureState = Exclude<
   LedgerPanelState<unknown>,
   { kind: "READY" }
 >;
+
+const opaqueRequestId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function CopySupportReference({ requestId }: { readonly requestId: string }) {
+  const t = useTranslations("Panel");
+  const [feedback, setFeedback] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(requestId);
+      setFeedback(t("referenceCopied"));
+    } catch {
+      setFeedback(t("copyRequestManually"));
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={t("copySupportReference")}
+        onClick={() => void copy()}
+      >
+        {t("copyReference")}
+      </Button>
+      <span role="status" className="text-sm text-muted">
+        {feedback}
+      </span>
+    </div>
+  );
+}
 
 export function LedgerPanelStatus({
   state,
@@ -110,7 +141,7 @@ export function LedgerPanelStatus({
           tone: "danger",
           role: "alert",
           title: t("error"),
-          body: t("deniedHint", { requestId: state.requestId }),
+          body: t("errorHintWithReference", { requestId: state.requestId }),
           code: state.code,
         };
       case "ERROR":
@@ -123,11 +154,21 @@ export function LedgerPanelStatus({
         };
     }
   })();
+  const requestId =
+    state.kind === "DENIED" || state.kind === "LEDGER_ERROR"
+      ? state.requestId
+      : undefined;
+  const recovery =
+    action === undefined && requestId && opaqueRequestId.test(requestId) ? (
+      <CopySupportReference key={requestId} requestId={requestId} />
+    ) : (
+      action
+    );
 
   return (
     <Notice
       layout={
-        presentation.code === undefined && action === undefined
+        presentation.code === undefined && recovery === undefined
           ? "row"
           : "panel"
       }
@@ -138,14 +179,14 @@ export function LedgerPanelStatus({
 
       testId={`panel-${state.kind}`}
     >
-      {presentation.code === undefined && action === undefined ? undefined : (
+      {presentation.code === undefined && recovery === undefined ? undefined : (
         <div className="flex flex-wrap items-center gap-3">
           {presentation.code === undefined ? null : (
             <code className="min-w-0 rounded bg-raised px-2 py-1 font-mono text-xs wrap-anywhere text-text">
               {presentation.code}
             </code>
           )}
-          {action}
+          {recovery}
         </div>
       )}
     </Notice>

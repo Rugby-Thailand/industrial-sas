@@ -6699,6 +6699,30 @@
       ]
     },
     {
+      "id": "src/components/system/LedgerPanelStatus.tsx#CopySupportReference:feedback",
+      "policy": "presentation",
+      "expectation": "Copying the opaque support reference updates the existing polite status text. Clipboard denial gives a manual-copy instruction in the same notice.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["code", "div"]
+        }
+      ],
+      "tests": ["src/components/system/DataGate.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/system/DataGate.test.tsx",
+          "name": "copies a denied read's opaque reference without revealing the record"
+        },
+        {
+          "file": "src/components/system/DataGate.test.tsx",
+          "name": "localizes denial recovery under the People route provider (%s)"
+        }
+      ]
+    },
+    {
       "id": "src/components/shell/ConnectionNotice.tsx#useForegroundStall:view",
       "policy": "presentation",
       "expectation": "Controls when the shell shows its inline connection status and reload action after a foreground return. An existing warning remains visible until the connection recovers.",
