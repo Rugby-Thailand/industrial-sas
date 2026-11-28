@@ -2681,6 +2681,11 @@ describe("saved AI usage views", () => {
     renderWithIntl(<AiUsageScreen />, { locale: "en" });
     expect(state.viewArgs).toHaveLength(1);
     expect(state.summaryArgs).toHaveLength(0);
+    expect(
+      screen.queryByRole("button", {
+        name: "Copy link to this period, feature and grouping",
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it.each([

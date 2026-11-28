@@ -526,15 +526,18 @@ function UsageReport({
           ) : null
         }
         startCopy={startCopy}
-        viewLink={() =>
-          usageViewHref(window.location, {
-            period,
-            dates,
-            feature,
-            group,
-            sort,
-          })
-        }
+        {...(viewPending
+          ? {}
+          : {
+              viewLink: () =>
+                usageViewHref(window.location, {
+                  period,
+                  dates,
+                  feature,
+                  group,
+                  sort,
+                }),
+            })}
       />
       {savedView || privateFilterActive ? (
         <div className="-mt-3 space-y-1 text-xs text-muted sm:-mt-6">
