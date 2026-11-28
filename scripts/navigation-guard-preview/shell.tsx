@@ -1,7 +1,11 @@
 "use client";
 import { usePathname } from "@/i18n/navigation";
 import { HomeFixtureShell } from "./homeFixture";
-import { CatalogueWorkspaceContext } from "./storageWorkspaceStub";
+import {
+  CatalogueWorkspaceContext,
+  StoreWorkspaceContext,
+  StoreWorkspaceProvider,
+} from "./storageWorkspaceStub";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import {
@@ -29,6 +33,23 @@ export function Shell({ children }: { readonly children: ReactNode }) {
   );
   const storageFailure =
     pathname === "/master-data/storage-layouts/fixture-failure";
+  // Warehouse-scope fixtures run the real provider and warehouse store.
+  if (
+    pathname === "/finished-goods" ||
+    pathname === "/finished-goods/fixture-scope-task" ||
+    pathname === "/master-data/customers/fixture-scope"
+  ) {
+    return (
+      <StoreWorkspaceContext.Provider value={true}>
+        <StoreWorkspaceProvider>
+          <HomeFixtureShell>
+            {marker}
+            {children}
+          </HomeFixtureShell>
+        </StoreWorkspaceProvider>
+      </StoreWorkspaceContext.Provider>
+    );
+  }
   if (
     pathname === "/dashboard" ||
     pathname === "/master-data/customers/new" ||
