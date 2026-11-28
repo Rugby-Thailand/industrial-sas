@@ -18,7 +18,7 @@ import type { RefValue } from "@/lib/convex/clientRef";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES, destinationHref, hrDayPath } from "@/lib/navigation";
 
-import { addDays, formatBusinessDate, formatTime } from "./format";
+import { formatBusinessDate, formatTime } from "./format";
 import { inclusiveDayCount } from "../../../convex/model/hr/calendar";
 import { useHrListCriteria } from "./HrListCriteria";
 import { HrSiteSelect } from "./HrSiteSelect";
@@ -76,27 +76,25 @@ export function HrTodayScreen() {
  * What waits for a reviewer (UX-134), above their own day: live counts
  * that open the queues. Employees without review permission never query it.
  */
-/** The review queue reads at most 31 days. */
-const MAX_WINDOW_DAYS = 31;
 const approvalsHref = (
   type: "CORRECTION" | "OPEN_DAY",
-  window: { readonly from: string; readonly to: string },
-) => `${ROUTES.hrApprovals}?type=${type}&from=${window.from}&to=${window.to}`;
-/** The later of `date` and the earliest day a 31-day window ending `to` reaches. */
-function earliestWithin(date: string, to: string): string {
-  const floor = addDays(to, -(MAX_WINDOW_DAYS - 1));
-  return date < floor ? floor : date;
-}
+  range: { readonly from: string; readonly to: string },
+) => `${ROUTES.hrApprovals}?type=${type}&from=${range.from}&to=${range.to}`;
+/** The select value that adds "+" to a count read up to its bound. */
+const marker = (complete: boolean) => (complete ? "exact" : "plus");
 
 function ReviewerStrip() {
   const t = useTranslations("Hr.today");
+  const locale = useLocale();
   const outcome = useHrQuery(hrRefs.reviewSummary, {});
   const summary =
     outcome?.ok && outcome.value.ok && typeof outcome.value.leave === "number"
       ? outcome.value
       : null;
   if (summary === null) return null;
-  const atLeast = summary.complete ? "" : "+";
+  const leaveMore = marker(summary.leaveComplete ?? summary.complete);
+  const day = (date: string) =>
+    formatBusinessDate(date, locale, { short: true });
   // Each count opens the Approvals inbox filtered to that kind of work.
   // An older server reports only the leave total.
   const leavePending =
@@ -105,61 +103,71 @@ function ReviewerStrip() {
       : summary.leave;
   const cancellations =
     typeof summary.cancellations === "number" ? summary.cancellations : 0;
+  const earlier = summary.earlierCorrections;
+  const older = summary.olderCorrections;
   const items = [
     {
       key: "leave",
-      count: leavePending,
+      show: leavePending > 0,
       href: `${ROUTES.hrApprovals}?type=LEAVE`,
-      label: t("reviewLeaveWaiting", { count: leavePending, more: atLeast }),
+      label: t("reviewLeaveWaiting", { count: leavePending, more: leaveMore }),
     },
     {
       key: "cancellations",
-      count: cancellations,
+      show: cancellations > 0,
       href: `${ROUTES.hrApprovals}?type=CANCELLATION`,
       label: t("reviewCancellationsWaiting", {
         count: cancellations,
-        more: atLeast,
+        more: leaveMore,
       }),
     },
-    // Corrections are counted for the inbox's own day window and link to
-    // exactly that window; earlier ones link to the range they start from.
-    ...(summary.window === undefined
+    // Corrections are counted per exact date range and open exactly it:
+    // the inbox's own window, then the 31 days before it. Older work is
+    // flagged with the range it starts from, without a number.
+    ...(summary.window === undefined || earlier === undefined
       ? [
           {
             key: "corrections",
-            count: summary.corrections,
+            show: summary.corrections > 0,
             href: `${ROUTES.hrApprovals}?type=CORRECTION`,
             label: t("reviewCorrectionsWaiting", {
               count: summary.corrections,
-              more: atLeast,
+              more: marker(summary.complete),
             }),
           },
         ]
       : [
           {
             key: "corrections",
-            count: summary.correctionsInWindow ?? 0,
+            show: (summary.correctionsInWindow ?? 0) > 0,
             href: approvalsHref("CORRECTION", summary.window),
             label: t("reviewCorrectionsInWindow", {
               count: summary.correctionsInWindow ?? 0,
-              more: atLeast,
+              more: marker(summary.correctionsInWindowComplete ?? true),
               days: inclusiveDayCount(summary.window.from, summary.window.to),
             }),
           },
           {
             key: "earlier",
-            count: summary.correctionsEarlier ?? 0,
-            href: approvalsHref("CORRECTION", {
-              from: earliestWithin(
-                summary.earliestCorrection ?? summary.window.from,
-                summary.window.to,
-              ),
-              to: summary.window.to,
-            }),
+            show: earlier.count > 0,
+            href: approvalsHref("CORRECTION", earlier),
             label: t("reviewCorrectionsEarlier", {
-              count: summary.correctionsEarlier ?? 0,
-              more: atLeast,
+              count: earlier.count,
+              more: marker(earlier.complete),
+              from: day(earlier.from),
+              to: day(earlier.to),
             }),
+          },
+          {
+            key: "older",
+            show: older != null,
+            href: older == null ? "" : approvalsHref("CORRECTION", older),
+            label:
+              older == null
+                ? ""
+                : older.known
+                  ? t("reviewCorrectionsOlder", { date: day(older.from) })
+                  : t("reviewCorrectionsOlderUnknown"),
           },
         ]),
     ...(summary.draftPeriods === undefined
@@ -167,15 +175,15 @@ function ReviewerStrip() {
       : [
           {
             key: "periods",
-            count: summary.draftPeriods.count,
+            show: summary.draftPeriods.count > 0,
             href: `${ROUTES.hrPeriods}?status=DRAFT`,
             label: t("reviewDraftPeriods", {
               count: summary.draftPeriods.count,
-              more: summary.draftPeriods.complete ? "" : "+",
+              more: marker(summary.draftPeriods.complete),
             }),
           },
         ]),
-  ].filter((item) => item.count > 0);
+  ].filter((item) => item.show);
   return (
     <nav
       aria-label={t("reviewWaiting")}

@@ -835,8 +835,10 @@ describe("reviewer summary on Today", () => {
       cancellations: 0,
       corrections: 1,
       correctionsInWindow: 1,
-      correctionsEarlier: 0,
-      earliestCorrection: null,
+      correctionsInWindowComplete: true,
+      earlierCorrections: { count: 0, complete: true },
+      olderCorrections: null,
+      leaveComplete: true,
       complete: true,
     });
     written(
@@ -875,9 +877,11 @@ describe("reviewer summary on Today", () => {
     });
   });
 
-  it("counts corrections for the inbox's own window, so the count and its linked list agree", async () => {
+  it("counts each linked range exactly: the inbox window, the 31 days before, and flags older", async () => {
     const { world } = await fixture();
-    for (const businessDate of ["2026-10-09", "2026-09-20"])
+    // One correction in each range: window, the adjacent earlier 31 days,
+    // and older than both.
+    for (const businessDate of ["2026-10-09", "2026-09-20", "2026-08-10"])
       written(
         await call(
           world,
@@ -894,22 +898,28 @@ describe("reviewer summary on Today", () => {
       );
     const summary = result(await call(world, review.summary, {}));
     expect(summary).toMatchObject({
-      corrections: 2,
       window: { from: "2026-09-29", to: "2026-10-12" },
       correctionsInWindow: 1,
-      correctionsEarlier: 1,
-      earliestCorrection: "2026-09-20",
+      correctionsInWindowComplete: true,
+      earlierCorrections: {
+        from: "2026-08-29",
+        to: "2026-09-28",
+        count: 1,
+        complete: true,
+      },
+      olderCorrections: { from: "2026-08-10", to: "2026-08-28", known: true },
     });
-    // The linked Approvals lists exactly what each count claims.
-    const listed = async (from: string, to: string) => {
+    // The linked Approvals lists exactly what each count claims, and the
+    // ranges never overlap.
+    const listed = async (range: { from: string; to: string }) => {
       let page: any;
       let scanCursor: string | undefined;
       do {
         page = result(
           await call(world, review.approvalsPage, {
             type: "CORRECTION",
-            from,
-            to,
+            from: range.from,
+            to: range.to,
             ...(scanCursor ? { scanCursor } : {}),
           }),
         );
@@ -917,8 +927,71 @@ describe("reviewer summary on Today", () => {
       } while (page.status === "scanning");
       return page.page.flatMap((row: any) => row.items).length;
     };
-    expect(await listed(summary.window.from, summary.window.to)).toBe(1);
-    expect(await listed(summary.earliestCorrection, summary.window.to)).toBe(2);
+    expect(await listed(summary.window)).toBe(1);
+    expect(await listed(summary.earlierCorrections)).toBe(1);
+    expect(await listed(summary.olderCorrections)).toBe(1);
+  });
+
+  it("never lets rows outside a range take its bound, and says only 'older may exist' past one", async () => {
+    const { world, employeeId } = await fixture();
+    written(
+      await call(
+        world,
+        self.submitCorrection,
+        correction("2026-10-09"),
+        EMPLOYEE,
+      ),
+    );
+    const [first] = await world.t.run((ctx) =>
+      ctx.db.query("hrCorrectionRequests").collect(),
+    );
+    const bulk = (employee: Id<"hrEmployees">, prefix: string) =>
+      world.t.run(async (ctx) => {
+        for (let index = 0; index < 100; index += 1) {
+          const day = String(1 + (index % 28)).padStart(2, "0");
+          await ctx.db.insert("hrCorrectionRequests", {
+            ...first!,
+            _id: undefined as never,
+            _creationTime: undefined as never,
+            employeeId: employee,
+            businessDate: `2026-07-${day}`,
+            reason: `${prefix} ${index}`,
+            // Submitted before everything else.
+            submittedAt: index,
+          });
+        }
+      });
+    // A hundred older pending corrections, submitted first, that the
+    // reviewer may decide: the window still counts its own exactly.
+    await bulk(employeeId, "reviewable");
+    expect(result(await call(world, review.summary, {}))).toMatchObject({
+      correctionsInWindow: 1,
+      correctionsInWindowComplete: true,
+      earlierCorrections: { count: 0, complete: true },
+      olderCorrections: { from: "2026-07-01", known: true },
+    });
+    // Only rows the reviewer may not decide, past the bound: no number and
+    // no claimed day, just the adjacent older range to look in.
+    await world.t.run(async (ctx) => {
+      for (const row of await ctx.db.query("hrCorrectionRequests").collect())
+        if (row.businessDate < "2026-08-01") await ctx.db.delete(row._id);
+    });
+    const hidden = await world.t.run(async (ctx) =>
+      ctx.db.insert("hrEmployees", {
+        ...(await ctx.db.get(employeeId))!,
+        _id: undefined as never,
+        _creationTime: undefined as never,
+        code: "GONE",
+        userId: undefined,
+        reviewExcludedUserIds: [world.userA],
+      } as never),
+    );
+    await bulk(hidden, "hidden");
+    expect(result(await call(world, review.summary, {}))).toMatchObject({
+      correctionsInWindow: 1,
+      earlierCorrections: { count: 0 },
+      olderCorrections: { from: "2026-07-29", to: "2026-08-28", known: false },
+    });
   });
 
   it("counts periods not yet closed for those who may close them, as the Draft list shows", async () => {

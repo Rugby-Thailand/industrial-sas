@@ -1323,41 +1323,96 @@ export const summary = queryWithOrg({
     const leavePending = await leaveOf("PENDING");
     const cancellations = await leaveOf("CANCELLATION_REQUESTED");
     const leave = leavePending + cancellations;
-    // Corrections are counted for the same day window the Approvals inbox
-    // opens with (its default range), so a count and its list agree; older
-    // pending ones are counted apart with the earliest day they start from.
-    const clock = orgClock(ctx);
-    const window =
-      clock === null
-        ? null
-        : {
-            from: addDays(clock.today, -(APPROVALS_DEFAULT_DAYS - 1)),
-            to: clock.today,
-          };
-    const pendingCorrections = await ctx.tenantDb
-      .byIndex<Doc<"hrCorrectionRequests">>(
-        "hrCorrectionRequests",
-        "by_orgId_status_submittedAt",
-        [{ field: "status", value: "PENDING" }],
-      )
-      .take(SUMMARY_SCAN + 1);
-    const corrections = await count(pendingCorrections);
-    const inWindow = (date: string) =>
-      window !== null &&
-      compareDates(date, window.from) >= 0 &&
-      compareDates(date, window.to) <= 0;
-    const correctionsInWindow = await count(
-      pendingCorrections.filter((row) => inWindow(row.businessDate)),
+    // Leave counts' own completeness, before the legacy correction total.
+    const leaveComplete = complete;
+    // The legacy total, for older clients; it reads by submission order.
+    const corrections = await count(
+      await ctx.tenantDb
+        .byIndex<Doc<"hrCorrectionRequests">>(
+          "hrCorrectionRequests",
+          "by_orgId_status_submittedAt",
+          [{ field: "status", value: "PENDING" }],
+        )
+        .take(SUMMARY_SCAN + 1),
     );
-    let earliestCorrection: string | null = null;
-    for (const row of pendingCorrections.slice(0, SUMMARY_SCAN))
-      if (
-        !inWindow(row.businessDate) &&
-        (await reviewable(row.employeeId)) === null &&
-        (earliestCorrection === null ||
-          compareDates(row.businessDate, earliestCorrection) < 0)
-      )
-        earliestCorrection = row.businessDate;
+    // Corrections are counted per exact business-date range that Today links
+    // to (UX-134): the Approvals default window ending today, and the
+    // adjacent 31 days before it (the most one queue range reads). Each is
+    // read by date, so the count and its list cover the same days and rows
+    // outside one range never take another's bound. Anything older is
+    // flagged with the range it starts from, never a number.
+    const clock = orgClock(ctx);
+    const pendingIn = (from: string | undefined, to: string) =>
+      ctx.tenantDb.byIndex<Doc<"hrCorrectionRequests">>(
+        "hrCorrectionRequests",
+        "by_orgId_status_businessDate",
+        [{ field: "status", value: "PENDING" }],
+        {
+          field: "businessDate",
+          ...(from === undefined
+            ? {}
+            : { lower: { value: from, inclusive: true } }),
+          upper: { value: to, inclusive: true },
+        },
+      );
+    const countIn = async (from: string, to: string) => {
+      const rows = await pendingIn(from, to).take(SUMMARY_SCAN + 1);
+      let exact = scope.sites.complete && rows.length <= SUMMARY_SCAN;
+      let total = 0;
+      for (const row of rows.slice(0, SUMMARY_SCAN)) {
+        const blocker = await reviewable(row.employeeId);
+        if (blocker === "LIMIT_EXCEEDED") exact = false;
+        if (blocker === null) total += 1;
+      }
+      return { from, to, count: total, complete: exact };
+    };
+    let ranges:
+      | {
+          window: { from: string; to: string };
+          current: Awaited<ReturnType<typeof countIn>>;
+          earlier: Awaited<ReturnType<typeof countIn>>;
+          older: { from: string; to: string; known: boolean } | null;
+        }
+      | undefined;
+    if (clock !== null) {
+      const window = {
+        from: addDays(clock.today, -(APPROVALS_DEFAULT_DAYS - 1)),
+        to: clock.today,
+      };
+      const current = await countIn(window.from, window.to);
+      const earlierTo = addDays(window.from, -1);
+      const earlier = await countIn(
+        addDays(window.from, -MAX_QUEUE_DAYS),
+        earlierTo,
+      );
+      // The earliest older day the reviewer may decide, oldest first; past
+      // the bound without one, only "older may exist" is said.
+      const olderTo = addDays(earlier.from, -1);
+      const olderRows = await pendingIn(undefined, olderTo).take(
+        SUMMARY_SCAN + 1,
+      );
+      let older: { from: string; to: string; known: boolean } | null = null;
+      let unknown = olderRows.length > SUMMARY_SCAN;
+      for (const row of olderRows.slice(0, SUMMARY_SCAN)) {
+        const blocker = await reviewable(row.employeeId);
+        if (blocker === "LIMIT_EXCEEDED") unknown = true;
+        if (blocker !== null) continue;
+        const end = addDays(row.businessDate, MAX_QUEUE_DAYS - 1);
+        older = {
+          from: row.businessDate,
+          to: compareDates(end, olderTo) > 0 ? olderTo : end,
+          known: true,
+        };
+        break;
+      }
+      if (older === null && (unknown || !scope.sites.complete))
+        older = {
+          from: addDays(earlier.from, -MAX_QUEUE_DAYS),
+          to: olderTo,
+          known: false,
+        };
+      ranges = { window, current, earlier, older };
+    }
     // Periods not yet closed, as the Periods list filtered to Draft shows
     // them (same newest-first registry and site authorization), for those
     // who may close periods. Readiness needs each period's preview, so
@@ -1384,13 +1439,15 @@ export const summary = queryWithOrg({
       leavePending,
       cancellations,
       corrections,
-      ...(window === null
+      leaveComplete,
+      ...(ranges === undefined
         ? {}
         : {
-            window,
-            correctionsInWindow,
-            correctionsEarlier: corrections - correctionsInWindow,
-            earliestCorrection,
+            window: ranges.window,
+            correctionsInWindow: ranges.current.count,
+            correctionsInWindowComplete: ranges.current.complete,
+            earlierCorrections: ranges.earlier,
+            olderCorrections: ranges.older,
           }),
       ...(draftPeriods === undefined ? {} : { draftPeriods }),
       complete,

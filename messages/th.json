@@ -2193,8 +2193,8 @@
       "recoveredEarlier": "กู้คืนการบันทึกเวลาของ {date} แล้ว วันนี้ยังต้องบันทึกเวลาแยกต่างหาก",
       "reviewWaiting": "รอคุณตรวจ",
       "reviewNothing": "ไม่มีรายการรอตรวจ",
-      "reviewLeaveWaiting": "คำขอลา {count}{more} รายการ",
-      "reviewCorrectionsWaiting": "คำขอแก้เวลา {count}{more} รายการ",
+      "reviewLeaveWaiting": "คำขอลา {count}{more, select, plus {+} other {}} รายการ",
+      "reviewCorrectionsWaiting": "คำขอแก้เวลา {count}{more, select, plus {+} other {}} รายการ",
       "teamTitle": "ทีมวันนี้",
       "teamCounts": "ทีมวันนี้แยกตามสถานะ",
       "teamEmpty": "วันนี้ไม่มีใครในทีมที่มีตารางงาน",
@@ -2213,11 +2213,13 @@
         "ON_LEAVE": "ลา",
         "OFF": "หยุด"
       },
-      "reviewCancellationsWaiting": "ขอยกเลิกการลา {count}{more} รายการ",
+      "reviewCancellationsWaiting": "ขอยกเลิกการลา {count}{more, select, plus {+} other {}} รายการ",
       "reviewAll": "เปิดหน้าอนุมัติ",
-      "reviewCorrectionsInWindow": "คำขอแก้เวลา {count}{more} รายการ ({days} วันล่าสุด)",
-      "reviewCorrectionsEarlier": "คำขอแก้เวลาก่อนหน้านั้น {count}{more} รายการ",
-      "reviewDraftPeriods": "งวดที่ยังไม่ปิด {count}{more} งวด",
+      "reviewCorrectionsInWindow": "คำขอแก้เวลา {count}{more, select, plus {+} other {}} รายการ ({days} วันล่าสุด)",
+      "reviewCorrectionsEarlier": "คำขอแก้เวลา {count}{more, select, plus {+} other {}} รายการ ({from} – {to})",
+      "reviewCorrectionsOlderUnknown": "ดูคำขอแก้เวลาที่เก่ากว่า",
+      "reviewCorrectionsOlder": "คำขอแก้เวลาที่เก่ากว่า ตั้งแต่ {date}",
+      "reviewDraftPeriods": "งวดที่ยังไม่ปิด {count}{more, select, plus {+} other {}} งวด",
       "reviewOpenDays": "วันที่ค้าง {days} วันล่าสุด"
     },
     "history": {

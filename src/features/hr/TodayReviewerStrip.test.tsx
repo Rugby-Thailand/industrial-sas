@@ -201,7 +201,7 @@ it("an employee without review permission sees no strip and never reads reviewer
   );
 });
 
-it("links each count to exactly the list it counts: the inbox window, earlier corrections, open days and draft periods", () => {
+it("links each count to exactly the disjoint range it counts, flags older work without a number, and opens draft periods", () => {
   state.permissions = [
     "hr.self.access",
     "hr.team.review",
@@ -214,37 +214,81 @@ it("links each count to exactly the list it counts: the inbox window, earlier co
     leavePending: 0,
     cancellations: 0,
     corrections: 3,
+    leaveComplete: true,
     window: { from: "2026-09-29", to: "2026-10-12" },
     correctionsInWindow: 1,
-    correctionsEarlier: 2,
-    earliestCorrection: "2026-08-01",
+    correctionsInWindowComplete: true,
+    earlierCorrections: {
+      from: "2026-08-29",
+      to: "2026-09-28",
+      count: 2,
+      complete: true,
+    },
+    olderCorrections: { from: "2026-08-10", to: "2026-08-28", known: true },
     draftPeriods: { count: 3, complete: true },
     complete: true,
   };
-  renderWithIntl(<HrTodayScreen />, { locale: "en" });
-  const strip = screen.getByTestId("hr-today-review-strip");
-  expect(
-    within(strip).getByRole("link", {
-      name: "1 time correction (last 14 days)",
-    }),
-  ).toHaveAttribute(
-    "href",
+  const view = renderWithIntl(<HrTodayScreen />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  const strip = () => screen.getByTestId("hr-today-review-strip");
+  const hrefOf = (name: RegExp | string) =>
+    within(strip()).getByRole("link", { name }).getAttribute("href");
+  expect(hrefOf("1 time correction (last 14 days)")).toBe(
     "/hr/approvals?type=CORRECTION&from=2026-09-29&to=2026-10-12",
   );
-  // The earliest day is clamped to the 31 days the queue can read.
-  expect(
-    within(strip).getByRole("link", { name: "2 earlier time corrections" }),
-  ).toHaveAttribute(
-    "href",
-    "/hr/approvals?type=CORRECTION&from=2026-09-12&to=2026-10-12",
+  // The earlier count opens exactly its own 31 days, never the window too.
+  expect(hrefOf(/^2 time corrections, /)).toBe(
+    "/hr/approvals?type=CORRECTION&from=2026-08-29&to=2026-09-28",
   );
-  expect(
-    within(strip).getByRole("link", { name: "Open days, last 14 days" }),
-  ).toHaveAttribute(
-    "href",
+  expect(hrefOf(/^Older time corrections, from /)).toBe(
+    "/hr/approvals?type=CORRECTION&from=2026-08-10&to=2026-08-28",
+  );
+  expect(hrefOf("Open days, last 14 days")).toBe(
     "/hr/approvals?type=OPEN_DAY&from=2026-09-29&to=2026-10-12",
   );
+  expect(hrefOf("3 periods not yet closed")).toBe("/hr/periods?status=DRAFT");
+  // A single count read up to its bound keeps its "+"; older work that
+  // could not be located says only where to look.
+  summary = {
+    ...summary,
+    correctionsInWindowComplete: false,
+    earlierCorrections: {
+      from: "2026-08-29",
+      to: "2026-09-28",
+      count: 1,
+      complete: false,
+    },
+    olderCorrections: { from: "2026-07-29", to: "2026-08-28", known: false },
+    draftPeriods: { count: 1, complete: false },
+  };
+  view.rerender(<HrTodayScreen />);
+  expect(hrefOf("1+ time corrections (last 14 days)")).toBe(
+    "/hr/approvals?type=CORRECTION&from=2026-09-29&to=2026-10-12",
+  );
+  expect(hrefOf(/^1\+ time corrections, /)).toBe(
+    "/hr/approvals?type=CORRECTION&from=2026-08-29&to=2026-09-28",
+  );
+  expect(hrefOf("Look for older time corrections")).toBe(
+    "/hr/approvals?type=CORRECTION&from=2026-07-29&to=2026-08-28",
+  );
+  expect(hrefOf("1+ periods not yet closed")).toBe("/hr/periods?status=DRAFT");
+  expect(within(strip()).queryByText(/^Older time corrections/)).toBeNull();
+});
+
+it("keeps the Thai at-least marker on every count", () => {
+  summary = {
+    ok: true,
+    leave: 1,
+    leavePending: 1,
+    cancellations: 0,
+    corrections: 0,
+    leaveComplete: false,
+    complete: false,
+  };
+  renderWithIntl(<HrTodayScreen />, { locale: "th" });
   expect(
-    within(strip).getByRole("link", { name: "3 periods not yet closed" }),
-  ).toHaveAttribute("href", "/hr/periods?status=DRAFT");
+    screen.getByRole("link", { name: "คำขอลา 1+ รายการ" }),
+  ).toBeInTheDocument();
 });

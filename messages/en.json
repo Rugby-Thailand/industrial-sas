@@ -2193,8 +2193,8 @@
       "recoveredEarlier": "Recovered the clock for {date}. Today still needs its own clock.",
       "reviewWaiting": "Waiting for your review",
       "reviewNothing": "Nothing waiting",
-      "reviewLeaveWaiting": "{count, plural, one {# leave request} other {#{more} leave requests}}",
-      "reviewCorrectionsWaiting": "{count, plural, one {# time correction} other {#{more} time corrections}}",
+      "reviewLeaveWaiting": "{more, select, plus {{count, number}+ leave requests} other {{count, plural, one {# leave request} other {# leave requests}}}}",
+      "reviewCorrectionsWaiting": "{more, select, plus {{count, number}+ time corrections} other {{count, plural, one {# time correction} other {# time corrections}}}}",
       "teamTitle": "Team today",
       "teamCounts": "Team today by status",
       "teamEmpty": "No one is scheduled in your team today",
@@ -2213,11 +2213,13 @@
         "ON_LEAVE": "On leave",
         "OFF": "Day off"
       },
-      "reviewCancellationsWaiting": "{count, plural, one {# leave cancellation} other {#{more} leave cancellations}}",
+      "reviewCancellationsWaiting": "{more, select, plus {{count, number}+ leave cancellations} other {{count, plural, one {# leave cancellation} other {# leave cancellations}}}}",
       "reviewAll": "Open Approvals",
-      "reviewCorrectionsInWindow": "{count, plural, one {# time correction} other {#{more} time corrections}} (last {days} days)",
-      "reviewCorrectionsEarlier": "{count, plural, one {# earlier time correction} other {#{more} earlier time corrections}}",
-      "reviewDraftPeriods": "{count, plural, one {# period not yet closed} other {#{more} periods not yet closed}}",
+      "reviewCorrectionsInWindow": "{more, select, plus {{count, number}+ time corrections} other {{count, plural, one {# time correction} other {# time corrections}}}} (last {days} days)",
+      "reviewCorrectionsEarlier": "{more, select, plus {{count, number}+ time corrections} other {{count, plural, one {# time correction} other {# time corrections}}}}, {from} – {to}",
+      "reviewCorrectionsOlderUnknown": "Look for older time corrections",
+      "reviewCorrectionsOlder": "Older time corrections, from {date}",
+      "reviewDraftPeriods": "{more, select, plus {{count, number}+ periods not yet closed} other {{count, plural, one {# period not yet closed} other {# periods not yet closed}}}}",
       "reviewOpenDays": "Open days, last {days} days"
     },
     "history": {
