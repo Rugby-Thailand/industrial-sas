@@ -179,4 +179,16 @@ describe("approvals inbox", () => {
       { ok: false, denial: { code: "AUTHORIZATION_DENIED" } },
     );
   });
+
+  it("calls the registered query, so argument validator drift fails", async () => {
+    const { world } = await fixture();
+    await seed(world);
+    // The arguments Approvals sends, including its clock refresh.
+    expect(
+      (await readAll(world, { type: "LEAVE", clockRefresh: 1 })).flat(),
+    ).toHaveLength(2);
+    await expect(
+      call(world, review.approvalsPage, { clockRefreshed: 1 }),
+    ).rejects.toThrow(/clockRefreshed/);
+  });
 });

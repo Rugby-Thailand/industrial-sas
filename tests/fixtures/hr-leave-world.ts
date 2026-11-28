@@ -1,28 +1,33 @@
-import type { GenericMutationCtx } from "convex/server";
 import { expect } from "vitest";
 
 import * as leave from "../../convex/hr/leave";
+import * as notifications from "../../convex/hr/notifications";
 import * as policies from "../../convex/hr/policies";
+import * as review from "../../convex/hr/review";
+import * as self from "../../convex/hr/self";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { DataModel } from "../../convex/schema";
 import { thailandDefaults } from "../../convex/model/hr/policy";
+import { callRegistered, registeredModules } from "./convex-registered";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "./convex-tenant-world";
 
+/** Every HR module these scenarios call, by its registered path. */
+const MODULES = {
+  "hr/leave": leave,
+  "hr/notifications": notifications,
+  "hr/policies": policies,
+  "hr/review": review,
+  "hr/self": self,
+};
+
 /**
  * One HR admin (user_fixture_a, org-wide) and one linked employee with an
  * active Thai leave policy and opening balances on 2026-10-12, for leave
  * review and reviewer-notification integration tests.
  */
-export type Runtime = {
-  _handler: (
-    ctx: GenericMutationCtx<DataModel>,
-    args: unknown,
-  ) => Promise<unknown>;
-};
 export type Outcome = { ok: boolean; value?: any };
 export const ADMIN = { subject: "user_fixture_a", org_id: "org_fixture_a" };
 export const EMPLOYEE = {
@@ -31,17 +36,17 @@ export const EMPLOYEE = {
 };
 let sequence = 0;
 export const rid = () => `leave-queue-test-${++sequence}`;
+/**
+ * Calls the function through its registered query or mutation, so argument
+ * and return validator drift fails these scenarios.
+ */
 export async function call(
   world: ConvexTenantWorld,
   fn: unknown,
   args: unknown,
   identity = ADMIN,
 ) {
-  return (await world.t
-    .withIdentity(identity)
-    .run((ctx) =>
-      (fn as Runtime)._handler(ctx as GenericMutationCtx<DataModel>, args),
-    )) as Outcome;
+  return (await callRegistered(world, MODULES, fn, args, identity)) as Outcome;
 }
 export function result(outcome: Outcome) {
   expect(outcome.ok, JSON.stringify(outcome)).toBe(true);
@@ -55,10 +60,15 @@ export function written(outcome: Outcome) {
 export const today = "2026-10-12";
 
 export async function fixture() {
-  const world = await createConvexTenantWorld({
-    "../convex/hr/review.ts": () => import("../../convex/hr/review"),
-    "../convex/hr/leave.ts": () => import("../../convex/hr/leave"),
-  });
+  const world = await createConvexTenantWorld(
+    registeredModules({
+      "hr/leave": () => import("../../convex/hr/leave"),
+      "hr/notifications": () => import("../../convex/hr/notifications"),
+      "hr/policies": () => import("../../convex/hr/policies"),
+      "hr/review": () => import("../../convex/hr/review"),
+      "hr/self": () => import("../../convex/hr/self"),
+    }),
+  );
   const auth = await seedConvexAuthorization(world, {
     roleA: "HR_ADMIN",
     roleB: "HR_ADMIN",

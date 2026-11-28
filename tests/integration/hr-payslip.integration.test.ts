@@ -1,7 +1,5 @@
-import type { GenericMutationCtx } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as payslips from "../../convex/hr/payslips";
-import type { DataModel } from "../../convex/schema";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
   PAYSLIP_CSV_HEADER,
@@ -14,12 +12,10 @@ import {
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
-type Runtime = {
-  _handler: (
-    ctx: GenericMutationCtx<DataModel>,
-    args: unknown,
-  ) => Promise<unknown>;
-};
+import {
+  callRegistered,
+  registeredModules,
+} from "../fixtures/convex-registered";
 type Outcome = {
   ok: boolean;
   value?: Record<string, unknown> & {
@@ -52,6 +48,7 @@ const fresh = (identity = ADMIN): Identity => ({
 });
 let sequence = 0;
 const rid = () => `payslip-private-test-${++sequence}`;
+/** Through the registered function, so validator drift fails these tests. */
 async function call(
   world: ConvexTenantWorld,
   fn: unknown,
@@ -64,11 +61,13 @@ async function call(
     args !== null
   )
     args = { requestId: rid(), ...args };
-  return (await world.t
-    .withIdentity(identity)
-    .run((ctx) =>
-      (fn as Runtime)._handler(ctx as GenericMutationCtx<DataModel>, args),
-    )) as Outcome;
+  return (await callRegistered(
+    world,
+    { "hr/payslips": payslips },
+    fn,
+    args,
+    identity,
+  )) as Outcome;
 }
 function result(outcome: Outcome) {
   expect(outcome.ok, JSON.stringify(outcome)).toBe(true);
@@ -83,7 +82,11 @@ function refused(outcome: Outcome, code: string) {
   expect(result(outcome)).toMatchObject({ written: false, error: { code } });
 }
 async function fixture(requireFileHash = true) {
-  const world = await createConvexTenantWorld();
+  const world = await createConvexTenantWorld(
+    registeredModules({
+      "hr/payslips": () => import("../../convex/hr/payslips"),
+    }),
+  );
   const auth = await seedConvexAuthorization(world, {
     roleA: "HR_ADMIN",
     roleB: "HR_ADMIN",
@@ -213,6 +216,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 describe("private immutable payroll imports", () => {
+  it("calls the registered mutation, so argument validator drift fails", async () => {
+    const { world } = await fixture();
+    await expect(
+      call(world, payslips.stage, { ...(await source()), lineItemsFile: "" }),
+    ).rejects.toThrow(/lineItemsFile/);
+  });
   it("reconciles source amounts and PDFs before a single staged write; staging stays hidden from employees", async () => {
     const { world } = await fixture();
     const args = await source();
