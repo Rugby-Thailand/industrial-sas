@@ -244,11 +244,12 @@ describe("workspace/quickMenus:current", () => {
       "hr.review",
       "planner.customers",
     ]);
+    // Hidden pins keep their stored positions: the lead tile stays the lead.
     expect((await read({ catalog: 2 })).pinnedKeys).toEqual([
-      "hr.review",
-      "planner.customers",
       "planner.openWork",
       "hr.approvals",
+      "hr.review",
+      "planner.customers",
     ]);
     // A v2 client can still explicitly remove those v2 pins.
     const v2Save = await save(world, {

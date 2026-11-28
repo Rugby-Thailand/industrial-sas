@@ -303,14 +303,18 @@ export const save = mutationWithOrg({
       });
     } else {
       // Preserve saved keys introduced after the caller's catalog so an older
-      // client editing visible shortcuts never deletes newer Home pins.
-      const hidden = stored.pinnedKeys.filter(
-        (key): key is QuickMenuKey =>
-          isQuickMenuKey(key) &&
-          !knownToCatalog(key, callerCatalog) &&
-          !pinnedKeys.includes(key),
-      );
-      const persistedKeys = [...pinnedKeys, ...hidden];
+      // client editing visible shortcuts never deletes newer Home pins. Each
+      // keeps its stored slot; the caller's keys fill the others in order.
+      const hidden = (key: string): key is QuickMenuKey =>
+        isQuickMenuKey(key) &&
+        !knownToCatalog(key, callerCatalog) &&
+        !pinnedKeys.includes(key);
+      const visible = [...pinnedKeys];
+      const persistedKeys: QuickMenuKey[] = [];
+      for (const key of stored.pinnedKeys)
+        if (hidden(key)) persistedKeys.push(key);
+        else if (visible.length > 0) persistedKeys.push(visible.shift()!);
+      persistedKeys.push(...visible);
       documentId = stored._id;
       await ctx.tenantDb.patch(TABLE, documentId, {
         pinnedKeys: persistedKeys,
