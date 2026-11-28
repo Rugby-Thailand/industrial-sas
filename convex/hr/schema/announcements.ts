@@ -53,6 +53,13 @@ export const hrAnnouncementTables = {
       warehouseId: v.id("warehouses"),
       readAt: v.optional(v.number()),
       acknowledgedAt: v.optional(v.number()),
+      /**
+       * True while this recipient still owes a formal acknowledgment of a
+       * published notice; false once acknowledged, archived or not required.
+       * Rows published before this field existed are filled by
+       * `hr/announcementAcknowledgmentBackfill:backfill`.
+       */
+      acknowledgmentDue: v.optional(v.boolean()),
     }),
   )
     .index(
@@ -67,6 +74,10 @@ export const hrAnnouncementTables = {
     .index(
       "by_orgId_employeeId_pinned_publishedAt",
       byOrg("employeeId", "pinned", "publishedAt"),
+    )
+    .index(
+      "by_orgId_employeeId_acknowledgmentDue_publishedAt",
+      byOrg("employeeId", "acknowledgmentDue", "publishedAt"),
     ),
   hrNotifications: defineTable(
     tenantFields({

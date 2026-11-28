@@ -151,12 +151,37 @@ it("pinned filtering resets the server cursor and retains loaded notices when th
     "hr/announcements:self",
     expect.objectContaining({ cursor: "next-page" }),
   );
-  fireEvent.click(screen.getByLabelText("Pinned announcements only"));
+  fireEvent.click(screen.getByRole("button", { name: "Pinned" }));
   expect(state.query).toHaveBeenLastCalledWith("hr/announcements:self", {
     limit: 20,
     pinnedOnly: true,
   });
   expect(screen.getByText("Safety briefing")).toBeInTheDocument();
+});
+it("Needs acknowledgment reads the scoped server view and marks outstanding rows compactly", () => {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      items: [
+        {
+          announcement: { ...announcement(), pinned: true },
+          receipt: { _id: "receipt-1", contentVersion: 2 },
+          authorName: "HR",
+        },
+      ],
+      nextCursor: null,
+      gate: null,
+    }),
+  );
+  renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("button", { name: "Needs acknowledgment" }));
+  expect(state.query).toHaveBeenLastCalledWith("hr/announcements:self", {
+    limit: 20,
+    acknowledgmentDueOnly: true,
+  });
+  const row = screen.getByRole("link", { name: /Safety briefing/ });
+  expect(row).toHaveTextContent("Needs acknowledgment");
+  expect(row).toHaveTextContent("Pinned");
 });
 it("allows drafts without policy activation but refuses publication", async () => {
   state.query.mockReturnValue(envelope(manage([], false)));

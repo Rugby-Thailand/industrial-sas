@@ -88,7 +88,11 @@ export const manage = queryWithOrg({
   },
 });
 export const self = queryWithOrg({
-  args: { ...pageArgs, pinnedOnly: v.optional(v.boolean()) },
+  args: {
+    ...pageArgs,
+    pinnedOnly: v.optional(v.boolean()),
+    acknowledgmentDueOnly: v.optional(v.boolean()),
+  },
   returns: v.any(),
   permissionCode: SELF,
   target: { table: "hrAnnouncementRecipients" },
@@ -97,15 +101,23 @@ export const self = queryWithOrg({
     if (!employee) return { ok: false as const, code: "HR_NOT_LINKED" };
     const clock = orgClock(ctx);
     if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    // One server filter at a time (Needs acknowledgment wins): each is an
+    // exact index prefix, so a page is never thinned after the read.
+    const pinnedOnly = args.pinnedOnly === true && !args.acknowledgmentDueOnly;
     const page = await ctx.tenantDb
       .byIndex<Recipient>(
         "hrAnnouncementRecipients",
-        args.pinnedOnly
-          ? "by_orgId_employeeId_pinned_publishedAt"
-          : "by_orgId_employeeId_publishedAt",
+        args.acknowledgmentDueOnly
+          ? "by_orgId_employeeId_acknowledgmentDue_publishedAt"
+          : pinnedOnly
+            ? "by_orgId_employeeId_pinned_publishedAt"
+            : "by_orgId_employeeId_publishedAt",
         [
           { field: "employeeId", value: employee._id },
-          ...(args.pinnedOnly ? [{ field: "pinned", value: true }] : []),
+          ...(pinnedOnly ? [{ field: "pinned", value: true }] : []),
+          ...(args.acknowledgmentDueOnly
+            ? [{ field: "acknowledgmentDue", value: true }]
+            : []),
         ],
       )
       .page({
@@ -400,6 +412,7 @@ export async function publishAnnouncement(
       contentVersion: version,
       pinned: row.pinned,
       publishedAt: clock.now,
+      acknowledgmentDue: acknowledgmentRequired,
     });
     await deliverNotification(ctx, {
       employeeId: employee._id,
@@ -464,6 +477,21 @@ export const archive = mutationWithOrg({
           return fail("NOT_FOUND");
         if (row.version !== args.expectedVersion || row.status !== "PUBLISHED")
           return fail("ANNOUNCEMENT_STALE");
+        // An archived notice can no longer be acknowledged, so it leaves every
+        // recipient's Needs acknowledgment view with it.
+        const due = await completeRows500(
+          ctx.tenantDb.byIndex<Recipient>(
+            "hrAnnouncementRecipients",
+            "by_orgId_announcementId",
+            [{ field: "announcementId", value: row._id }],
+          ),
+        );
+        if (!due) return fail("ANNOUNCEMENT_AUDIENCE_LIMIT");
+        for (const receipt of due)
+          if (receipt.acknowledgmentDue)
+            await ctx.tenantDb.patch("hrAnnouncementRecipients", receipt._id, {
+              acknowledgmentDue: false,
+            });
         const version = row.version + 1;
         await ctx.tenantDb.patch("hrAnnouncements", row._id, {
           status: "ARCHIVED",
@@ -538,7 +566,9 @@ export const recordReceipt = mutationWithOrg({
               : row.acknowledgedAt;
         await ctx.tenantDb.patch("hrAnnouncementRecipients", row._id, {
           readAt,
-          ...(acknowledgedAt === undefined ? {} : { acknowledgedAt }),
+          ...(acknowledgedAt === undefined
+            ? {}
+            : { acknowledgedAt, acknowledgmentDue: false }),
         });
         return {
           documentId: row._id,

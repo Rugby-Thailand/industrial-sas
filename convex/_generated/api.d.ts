@@ -64,6 +64,7 @@ import type * as finishedGoods_summaryMaintenance from "../finishedGoods/summary
 import type * as finishedGoods_totalsBackfill from "../finishedGoods/totalsBackfill.js";
 import type * as finishedGoods_workflow from "../finishedGoods/workflow.js";
 import type * as hr_access from "../hr/access.js";
+import type * as hr_announcementAcknowledgmentBackfill from "../hr/announcementAcknowledgmentBackfill.js";
 import type * as hr_announcementSchedule from "../hr/announcementSchedule.js";
 import type * as hr_announcements from "../hr/announcements.js";
 import type * as hr_dayDetail from "../hr/dayDetail.js";
@@ -271,6 +272,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/totalsBackfill": typeof finishedGoods_totalsBackfill;
   "finishedGoods/workflow": typeof finishedGoods_workflow;
   "hr/access": typeof hr_access;
+  "hr/announcementAcknowledgmentBackfill": typeof hr_announcementAcknowledgmentBackfill;
   "hr/announcementSchedule": typeof hr_announcementSchedule;
   "hr/announcements": typeof hr_announcements;
   "hr/dayDetail": typeof hr_dayDetail;

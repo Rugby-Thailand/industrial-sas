@@ -3679,7 +3679,12 @@
       "scheduleFailureHint": "The notice has not been published. Return it to draft, resolve the problem, then publish or schedule again.",
       "cancelSchedule": "Cancel schedule and return to draft",
       "needsAcknowledgment": "Needs acknowledgment",
-      "acknowledgedReceipt": "Acknowledged on"
+      "acknowledgedReceipt": "Acknowledged on",
+      "viewAll": "All",
+      "viewPinned": "Pinned",
+      "pinnedTag": "Pinned",
+      "emptyDue": "Nothing to acknowledge",
+      "emptyDueHint": "Notices that need your formal acknowledgment appear here."
     },
     "notifications": {
       "title": "Notifications",

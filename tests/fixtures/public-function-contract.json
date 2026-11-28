@@ -21830,6 +21830,85 @@
       ]
     }
   },
+  "hr/announcementAcknowledgmentBackfill:backfill": {
+    "kind": "mutation",
+    "visibility": "internal",
+    "args": {
+      "type": "object",
+      "value": {
+        "cursor": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "batchSize": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "dryRun": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "object",
+      "value": {
+        "announcements": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "missing": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "written": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "oversized": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "string"
+            }
+          },
+          "optional": false
+        },
+        "isDone": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": false
+        },
+        "continueCursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        }
+      }
+    }
+  },
   "hr/announcements:archive": {
     "kind": "mutation",
     "visibility": "public",
@@ -22904,6 +22983,12 @@
           "optional": true
         },
         "pinnedOnly": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": true
+        },
+        "acknowledgmentDueOnly": {
           "fieldType": {
             "type": "boolean"
           },

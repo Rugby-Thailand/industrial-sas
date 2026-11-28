@@ -8,7 +8,6 @@ import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
@@ -133,40 +132,71 @@ export function HrAnnouncementsScreen() {
     </>
   );
 }
+type FeedView = "ALL" | "ACKNOWLEDGMENT_DUE" | "PINNED";
+const FEED_VIEWS: Readonly<
+  Record<FeedView, { readonly ack: string; readonly pinned: string }>
+> = {
+  ACKNOWLEDGMENT_DUE: { ack: "due", pinned: "" },
+  ALL: { ack: "", pinned: "" },
+  PINNED: { ack: "", pinned: "1" },
+};
+const FEED_LABELS = {
+  ACKNOWLEDGMENT_DUE: "needsAcknowledgment",
+  ALL: "viewAll",
+  PINNED: "viewPinned",
+} as const;
 function AnnouncementsFeed() {
   const t = useTranslations("Hr.announcements");
-  // The filter lives in the URL, so Back, reload and returning from an
-  // announcement restore it together with its page.
+  // The view lives in the URL (`?ack=due` or the earlier `?pinned=1`), so
+  // Back, reload and returning from an announcement restore it with its page.
   const [criteria, setCriteria, entry] = useHrListCriteria(
-    { pinned: "" },
+    { ack: "", pinned: "" },
     "announcements",
   );
-  const pinnedOnly = criteria.pinned === "1";
+  const view: FeedView =
+    criteria.ack === "due"
+      ? "ACKNOWLEDGMENT_DUE"
+      : criteria.pinned === "1"
+        ? "PINNED"
+        : "ALL";
+  const pinnedOnly = view === "PINNED";
+  const acknowledgmentDueOnly = view === "ACKNOWLEDGMENT_DUE";
   const [cursors, , nav] = useHrCursorStack("announcements", {
     pinnedOnly,
+    acknowledgmentDueOnly,
     entry,
   });
   const cursor = cursors.at(-1);
   const outcome = useQuery(hrRefs.announcements, {
     limit: 20,
-    pinnedOnly,
+    ...(acknowledgmentDueOnly ? { acknowledgmentDueOnly } : { pinnedOnly }),
     ...(cursor ? { cursor } : {}),
   });
   return (
     <div className="space-y-section">
       <HrToolbar label={t("filters")}>
-        <CheckboxField
-          label={t("pinnedOnly")}
-          checked={pinnedOnly}
-          onChange={(event) =>
-            setCriteria({ pinned: event.target.checked ? "1" : "" })
-          }
-        />
+        <div className="flex flex-wrap gap-2">
+          {(["ACKNOWLEDGMENT_DUE", "ALL", "PINNED"] as const).map((value) => (
+            <Button
+              key={value}
+              type="button"
+              variant={view === value ? "active" : "ghost"}
+              aria-pressed={view === value}
+              onClick={() => setCriteria(FEED_VIEWS[value])}
+            >
+              {t(FEED_LABELS[value])}
+            </Button>
+          ))}
+        </div>
       </HrToolbar>
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
-            <AnnouncementFeedPage result={value} nav={nav} />
+            <AnnouncementFeedPage
+              result={value}
+              nav={nav}
+              acknowledgmentDueOnly={acknowledgmentDueOnly}
+            />
           ) : (
             <HrInlineError code={value.code} />
           )
@@ -178,6 +208,7 @@ function AnnouncementsFeed() {
 function AnnouncementFeedPage({
   result,
   nav,
+  acknowledgmentDueOnly,
 }: {
   readonly result: {
     readonly items: readonly AnnouncementItem[];
@@ -185,6 +216,7 @@ function AnnouncementFeedPage({
     readonly gate: string | null;
   };
   readonly nav: HrCursorNav;
+  readonly acknowledgmentDueOnly: boolean;
 }) {
   const t = useTranslations("Hr.announcements");
   return (
@@ -192,45 +224,56 @@ function AnnouncementFeedPage({
       {result.gate ? <Notice tone="warning" title={t("policyGate")} /> : null}
       {result.items.length ? (
         <ul className="space-y-3">
-          {result.items.map(({ announcement, receipt, authorName }) => (
-            <li key={announcement._id}>
-              <HrActionCard
-                icon={Megaphone}
-                label={announcement.title}
-                href={`/hr/announcements/${encodeURIComponent(announcement._id)}`}
-                description={
-                  <>
-                    {authorName ?? t("unknownAuthor")} ·{" "}
-                    <AnnouncementTime at={announcement.publishedAt} />
-                  </>
-                }
-                value={
-                  <StatusBadge
-                    tone={
-                      receipt.acknowledgedAt
-                        ? "success"
-                        : receipt.readAt
-                          ? "muted"
-                          : "accent"
-                    }
-                    label={t(
-                      receipt.acknowledgedAt
-                        ? "acknowledged"
-                        : receipt.readAt
-                          ? "read"
-                          : "unread",
-                    )}
-                  />
-                }
-              />
-            </li>
-          ))}
+          {result.items.map(({ announcement, receipt, authorName }) => {
+            const due =
+              announcement.acknowledgmentRequired &&
+              announcement.status === "PUBLISHED" &&
+              !receipt.acknowledgedAt;
+            return (
+              <li key={announcement._id}>
+                <HrActionCard
+                  icon={Megaphone}
+                  label={announcement.title}
+                  href={`/hr/announcements/${encodeURIComponent(announcement._id)}`}
+                  description={
+                    <>
+                      {authorName ?? t("unknownAuthor")} ·{" "}
+                      <AnnouncementTime at={announcement.publishedAt} />
+                      {announcement.pinned ? <> · {t("pinnedTag")}</> : null}
+                    </>
+                  }
+                  value={
+                    <StatusBadge
+                      tone={
+                        due
+                          ? "accent"
+                          : receipt.acknowledgedAt
+                            ? "success"
+                            : receipt.readAt
+                              ? "muted"
+                              : "accent"
+                      }
+                      label={t(
+                        due
+                          ? "needsAcknowledgment"
+                          : receipt.acknowledgedAt
+                            ? "acknowledged"
+                            : receipt.readAt
+                              ? "read"
+                              : "unread",
+                      )}
+                    />
+                  }
+                />
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <EmptyState
           icon={<Megaphone />}
-          title={t("empty")}
-          body={t("emptyHint")}
+          title={t(acknowledgmentDueOnly ? "emptyDue" : "empty")}
+          body={t(acknowledgmentDueOnly ? "emptyDueHint" : "emptyHint")}
         />
       )}
       <AnnouncementPager nav={nav} nextCursor={result.nextCursor} />

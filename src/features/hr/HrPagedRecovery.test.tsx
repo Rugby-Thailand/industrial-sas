@@ -434,65 +434,84 @@ describe("filter flags restored with their pages", () => {
   });
   const FEED = "hr/announcements:self";
 
-  it("restores Pinned only and its second page after Back, reload and history traversal", () => {
-    state.query.mockImplementation((name: string, args: Args) => {
-      if (name !== FEED) return undefined;
-      const prefix = args.pinnedOnly ? "pinned" : "all";
-      return envelope({
-        ok: true,
-        items: [notice(`${prefix}-${String(args.cursor ?? "1")}`, true)],
-        nextCursor: args.cursor ? null : `${prefix}-2`,
-        gate: null,
+  it.each([
+    ["Pinned", "?pinned=1", { pinnedOnly: true }, "pinned"],
+    [
+      "Needs acknowledgment",
+      "?ack=due",
+      { acknowledgmentDueOnly: true },
+      "due",
+    ],
+  ] as const)(
+    "restores the %s view and its second page after Back, reload and history traversal",
+    (label, search, filter, prefix) => {
+      state.query.mockImplementation((name: string, args: Args) => {
+        if (name !== FEED) return undefined;
+        const kind = args.acknowledgmentDueOnly
+          ? "due"
+          : args.pinnedOnly
+            ? "pinned"
+            : "all";
+        return envelope({
+          ok: true,
+          items: [notice(`${kind}-${String(args.cursor ?? "1")}`, true)],
+          nextCursor: args.cursor ? null : `${kind}-2`,
+          gate: null,
+        });
       });
-    });
-    window.history.replaceState(null, "", "/en/hr/announcements");
-    const first = renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-    const pinned = () => screen.getByLabelText("Pinned announcements only");
-    fireEvent.click(pinned());
-    expect(window.location.search).toBe("?pinned=1");
-    expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: true });
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(callsOf(FEED).at(-1)).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
-    const filtered = {
-      url: window.location.href,
-      state: window.history.state,
-    };
-    // Open an announcement and come Back (remount, same entry): the flag
-    // and the page come back together. A reload reads the same state.
-    first.unmount();
-    state.query.mockClear();
-    renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-    expect(pinned()).toBeChecked();
-    expect(callsOf(FEED)[0]).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
-    expect(screen.getByText("Page 2")).toBeInTheDocument();
+      window.history.replaceState(null, "", "/en/hr/announcements");
+      const first = renderWithIntl(<HrAnnouncementsScreen />, {
+        locale: "en",
+      });
+      const view = () => screen.getByRole("button", { name: label });
+      const all = () => screen.getByRole("button", { name: "All" });
+      expect(all()).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(view());
+      expect(window.location.search).toBe(search);
+      expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, ...filter });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(callsOf(FEED).at(-1)).toEqual({
+        limit: 20,
+        ...filter,
+        cursor: `${prefix}-2`,
+      });
+      const filtered = {
+        url: window.location.href,
+        state: window.history.state,
+      };
+      // Open an announcement and come Back (remount, same entry): the view
+      // and the page come back together. A reload reads the same state.
+      first.unmount();
+      state.query.mockClear();
+      renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
+      expect(view()).toHaveAttribute("aria-pressed", "true");
+      expect(callsOf(FEED)[0]).toEqual({
+        limit: 20,
+        ...filter,
+        cursor: `${prefix}-2`,
+      });
+      expect(screen.getByText("Page 2")).toBeInTheDocument();
 
-    // Clearing the flag is a new entry at page 1 ...
-    fireEvent.click(pinned());
-    expect(window.location.search).toBe("");
-    expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: false });
-    expect(pinned()).not.toBeChecked();
-    // ... and Back to the filtered entry restores its flag and page.
-    act(() => {
-      window.history.replaceState(filtered.state, "", filtered.url);
-      window.dispatchEvent(
-        new PopStateEvent("popstate", { state: filtered.state }),
-      );
-    });
-    expect(pinned()).toBeChecked();
-    expect(callsOf(FEED).at(-1)).toEqual({
-      limit: 20,
-      pinnedOnly: true,
-      cursor: "pinned-2",
-    });
-  });
+      // Returning to All is a new entry at page 1 ...
+      fireEvent.click(all());
+      expect(window.location.search).toBe("");
+      expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: false });
+      expect(view()).toHaveAttribute("aria-pressed", "false");
+      // ... and Back to the filtered entry restores its view and page.
+      act(() => {
+        window.history.replaceState(filtered.state, "", filtered.url);
+        window.dispatchEvent(
+          new PopStateEvent("popstate", { state: filtered.state }),
+        );
+      });
+      expect(view()).toHaveAttribute("aria-pressed", "true");
+      expect(callsOf(FEED).at(-1)).toEqual({
+        limit: 20,
+        ...filter,
+        cursor: `${prefix}-2`,
+      });
+    },
+  );
 
   it("restores Unread only and its page for notifications", () => {
     const LIST = "hr/notifications:list";
