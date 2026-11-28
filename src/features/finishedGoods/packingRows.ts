@@ -15,6 +15,8 @@ export type PackingRow = {
   weight: string;
   checked: boolean;
   fillPercent?: string;
+  /** The saved physical unit this row was loaded from, when that is proven. */
+  unitId?: string;
 };
 export const textNumber = (value: number | undefined, divisor = 1) =>
   value === undefined ? "" : String(value / divisor);
@@ -27,8 +29,12 @@ export const newPackingRow = (quantity = ""): PackingRow => ({
   weight: "",
   checked: false,
 });
-export const rowFromPackage = (unit: PackageDraft): PackingRow => ({
+export const rowFromPackage = (
+  unit: PackageDraft,
+  unitId?: string,
+): PackingRow => ({
   ...newPackingRow(textNumber(unit.quantity)),
+  ...(unitId ? { unitId } : {}),
   length: textNumber(unit.lengthMm, 1000),
   width: textNumber(unit.widthMm, 1000),
   height: textNumber(unit.heightMm, 1000),
@@ -100,10 +106,13 @@ export function updatePackingRow<T extends PackingRow>(
 }
 
 /**
- * The saved values a draft was started from. Comparing it with the local
- * draft and the authoritative batch separates local edits from saved changes.
+ * The exact values a write sends (or the saved batch holds) at one revision.
+ * Comparing the common baseline, the local draft and the authoritative batch
+ * separates local edits from saved changes.
  */
 export type PackingSnapshot = {
+  /** The revision these values were saved at (baseline/authoritative only). */
+  revision?: number;
   total: string;
   capacity: string;
   count: string;
@@ -113,6 +122,11 @@ export type PackingSnapshot = {
   simplePacking: boolean;
   sameSize: boolean;
   packages: PackageDraft[];
+  /**
+   * Physical unit per package, present only when identity is proven. Without
+   * it, units are never matched by position.
+   */
+  unitIds?: string[];
 };
 /** Compared values. `mode` includes its capacity or unit count. */
 export const PACKING_MERGE_FIELDS = [
@@ -126,8 +140,7 @@ export const PACKING_MERGE_FIELDS = [
 export type PackingMergeField = (typeof PACKING_MERGE_FIELDS)[number];
 const compared = (s: PackingSnapshot | undefined, field: PackingMergeField) =>
   field === "mode" && s ? `${s.mode}:${s.capacity}:${s.count}` : s?.[field];
-export type PackingMergeKey =
-  PackingMergeField | "packages" | `package:${number}`;
+export type PackingMergeKey = PackingMergeField | "packages" | `unit:${string}`;
 export type PackingMerge = {
   /** Local edits the saved version did not touch. */
   kept: PackingMergeKey[];
@@ -140,7 +153,29 @@ const canonical = (value: string) =>
   value.trim() && Number.isFinite(Number(value))
     ? String(Number(value))
     : value.trim();
-/** Normalise a draft-shaped value so only what a write would send is compared. */
+const scalarSnapshot = (fields: {
+  total: string;
+  capacity: string;
+  count: string;
+  storageFormat: PackingSnapshot["storageFormat"];
+  lot: string;
+  mode: PackingSnapshot["mode"];
+  simplePacking: boolean;
+  sameSize: boolean;
+}) => ({
+  total: canonical(fields.total),
+  capacity: fields.mode === "CAPACITY" ? canonical(fields.capacity) : "",
+  count: fields.mode === "EQUAL" ? canonical(fields.count) : "",
+  storageFormat: fields.storageFormat,
+  lot: fields.lot.trim(),
+  mode: fields.mode,
+  simplePacking: fields.simplePacking,
+  sameSize: fields.sameSize,
+});
+/**
+ * The local draft as its next write would send it: simple packing fills each
+ * unit's fullness from the group value exactly as the save payload does.
+ */
 export function packingSnapshot(fields: {
   total: string;
   capacity: string;
@@ -150,19 +185,92 @@ export function packingSnapshot(fields: {
   mode: PackingSnapshot["mode"];
   simplePacking: boolean;
   sameSize: boolean;
+  groupFill: string;
   rows: readonly PackingRow[];
 }): PackingSnapshot {
+  const ids = fields.rows.map((row) => row.unitId);
   return {
-    total: canonical(fields.total),
-    capacity: fields.mode === "CAPACITY" ? canonical(fields.capacity) : "",
-    count: fields.mode === "EQUAL" ? canonical(fields.count) : "",
-    storageFormat: fields.storageFormat,
-    lot: fields.lot.trim(),
-    mode: fields.mode,
-    simplePacking: fields.simplePacking,
-    sameSize: fields.sameSize,
-    packages: fields.rows.map(packageDraft),
+    ...scalarSnapshot(fields),
+    packages: fields.rows.map((row) =>
+      packageDraft(
+        fields.simplePacking
+          ? { ...row, fillPercent: row.fillPercent ?? fields.groupFill }
+          : row,
+      ),
+    ),
+    ...(ids.every((id): id is string => Boolean(id)) && ids.length
+      ? { unitIds: ids }
+      : {}),
   };
+}
+/** The saved values of a batch revision (or of the exact payload just written). */
+export function savedSnapshot(
+  saved: {
+    totalQuantity?: number | undefined;
+    capacity?: number | undefined;
+    unitCount?: number | undefined;
+    storageFormat: PackingSnapshot["storageFormat"];
+    lot?: string | undefined;
+    splitMode?: PackingSnapshot["mode"] | undefined;
+    simplePacking?: boolean | undefined;
+    sameSize?: boolean | undefined;
+    packages: readonly PackageDraft[];
+  },
+  revision: number,
+  unitIds?: readonly string[],
+): PackingSnapshot {
+  return {
+    revision,
+    ...scalarSnapshot({
+      total: textNumber(saved.totalQuantity),
+      capacity: textNumber(saved.capacity),
+      count: textNumber(saved.unitCount ?? 2),
+      storageFormat: saved.storageFormat,
+      lot: saved.lot ?? "",
+      mode: saved.splitMode ?? "CAPACITY",
+      simplePacking: saved.simplePacking ?? false,
+      sameSize: saved.sameSize ?? true,
+    }),
+    packages: saved.packages.map((unit) => ({ ...unit })),
+    ...(unitIds && unitIds.length === saved.packages.length
+      ? { unitIds: [...unitIds] }
+      : {}),
+  };
+}
+type SavedUnit = {
+  _id: string;
+  quantity: number;
+  lengthMm?: number;
+  widthMm?: number;
+  heightMm?: number;
+  weightKg?: number;
+  fillPercent?: number;
+};
+/**
+ * Prove which physical unit holds each saved package. Both writers create the
+ * current units in package order (a partial repack writes retained units
+ * first, then replacements), and the current-unit index reads in creation
+ * order. The proof additionally requires the same count and the same stored
+ * values at every position; anything else is unknown identity.
+ */
+export function provenUnitIds(
+  packages: readonly PackageDraft[],
+  units: readonly SavedUnit[] | undefined,
+) {
+  if (!units?.length || units.length !== packages.length) return undefined;
+  const fields = [
+    "quantity",
+    "lengthMm",
+    "widthMm",
+    "heightMm",
+    "weightKg",
+    "fillPercent",
+  ] as const;
+  return units.every((unit, i) =>
+    fields.every((field) => unit[field] === packages[i]![field]),
+  )
+    ? units.map((unit) => unit._id)
+    : undefined;
 }
 export const packageIdentity = (unit: PackageDraft) =>
   JSON.stringify([
@@ -174,12 +282,20 @@ export const packageIdentity = (unit: PackageDraft) =>
     unit.fillPercent,
     unit.dimensionsChecked,
   ]);
-const sameList = (a: readonly PackageDraft[], b: readonly PackageDraft[]) =>
-  a.length === b.length &&
-  a.every((unit, i) => packageIdentity(unit) === packageIdentity(b[i]!));
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id, i) => id === b[i]);
+/** Same values in the same order, and the same physical units when both are known. */
+const sameSequence = (a: PackingSnapshot, b: PackingSnapshot) =>
+  a.packages.length === b.packages.length &&
+  a.packages.every(
+    (unit, i) => packageIdentity(unit) === packageIdentity(b.packages[i]!),
+  ) &&
+  (!a.unitIds || !b.unitIds || sameIds(a.unitIds, b.unitIds));
 /**
  * Three-way comparison. Without a baseline (a legacy draft) every difference
- * is a conflict, so nothing is silently taken from either side.
+ * is a conflict. Units are compared one by one only with proven identity on
+ * every side and the same set of physical units; otherwise the whole unit
+ * sequence is one explicit choice. Positions are never treated as identity.
  */
 export function mergePacking(
   base: PackingSnapshot | undefined,
@@ -190,46 +306,36 @@ export function mergePacking(
   const decide = (
     key: PackingMergeKey,
     same: (
-      a: "local" | "remote" | "base",
-      b: "local" | "remote" | "base",
+      a: PackingSnapshot | undefined,
+      b: PackingSnapshot | undefined,
     ) => boolean,
   ) => {
-    if (same("local", "remote")) return;
-    if (base && same("local", "base")) merge.updated.push(key);
-    else if (base && same("remote", "base")) merge.kept.push(key);
+    if (same(local, remote)) return;
+    if (base && same(local, base)) merge.updated.push(key);
+    else if (base && same(remote, base)) merge.kept.push(key);
     else merge.conflicts.push(key);
   };
-  const sides = { local, remote, base };
   for (const field of PACKING_MERGE_FIELDS)
-    decide(
-      field,
-      (a, b) => compared(sides[a], field) === compared(sides[b], field),
-    );
-  const lists = {
-    local: local.packages,
-    remote: remote.packages,
-    base: base?.packages ?? [],
-  };
-  if (sameList(local.packages, remote.packages)) return merge;
+    decide(field, (a, b) => compared(a, field) === compared(b, field));
+  if (sameSequence(local, remote)) return merge;
+  const baseIds = base?.unitIds;
   if (
-    base &&
-    !sameList(local.packages, base.packages) &&
-    !sameList(remote.packages, base.packages) &&
-    local.packages.length === base.packages.length &&
-    remote.packages.length === base.packages.length
+    baseIds &&
+    remote.unitIds &&
+    local.unitIds &&
+    sameIds(local.unitIds, baseIds) &&
+    remote.unitIds.length === baseIds.length &&
+    remote.unitIds.every((id) => baseIds.includes(id))
   ) {
-    // Same unit count on every side: positions are the saved unit identity,
-    // so unrelated edits to different units can both be kept.
-    base.packages.forEach((_, i) =>
-      decide(
-        `package:${i}`,
-        (a, b) =>
-          packageIdentity(lists[a][i]!) === packageIdentity(lists[b][i]!),
-      ),
-    );
+    const byId = (s: PackingSnapshot | undefined, id: string) => {
+      const i = s?.unitIds?.indexOf(id) ?? -1;
+      return i < 0 ? undefined : packageIdentity(s!.packages[i]!);
+    };
+    for (const id of remote.unitIds)
+      decide(`unit:${id}`, (a, b) => byId(a, id) === byId(b, id));
     return merge;
   }
-  decide("packages", (a, b) => sameList(lists[a], lists[b]));
+  decide("packages", (a, b) => Boolean(a && b && sameSequence(a, b)));
   return merge;
 }
 const DIMENSIONS = [
@@ -240,11 +346,20 @@ const DIMENSIONS = [
   "fillPercent",
   "quantity",
 ] as const;
-/** Legacy drafts have no baseline; a damaged one is dropped, never trusted. */
-export function isPackingSnapshot(value: unknown): value is PackingSnapshot {
-  if (!value || typeof value !== "object") return false;
+/**
+ * A stored baseline is trusted only when well formed and recorded at the
+ * draft's own revision: an older client can keep an unknown `base` while its
+ * edit advances `revision`. Anything else is treated as a legacy draft.
+ */
+export function trustedBaseline(
+  value: unknown,
+  revision: number | undefined,
+): value is PackingSnapshot {
+  if (!value || typeof value !== "object" || revision === undefined)
+    return false;
   const s = value as PackingSnapshot;
   return (
+    s.revision === revision &&
     [s.total, s.capacity, s.count, s.lot].every((v) => typeof v === "string") &&
     ["PALLET", "BOX", "OTHER"].includes(s.storageFormat) &&
     ["CAPACITY", "EQUAL", "MANUAL"].includes(s.mode) &&
@@ -262,6 +377,10 @@ export function isPackingSnapshot(value: unknown): value is PackingSnapshot {
             p[k] === undefined ||
             (typeof p[k] === "number" && Number.isFinite(p[k])),
         ),
-    )
+    ) &&
+    (s.unitIds === undefined ||
+      (Array.isArray(s.unitIds) &&
+        s.unitIds.length === s.packages.length &&
+        s.unitIds.every((id) => typeof id === "string" && id.length > 0)))
   );
 }

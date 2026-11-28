@@ -1395,6 +1395,11 @@ describe("changed batch merge (UX-019)", () => {
     apply.focus();
     await user.keyboard("{Enter}");
     expect(lot()).toHaveValue("SAVED");
+    expect(
+      screen.getByText(
+        "Changes applied to the latest version. Review them, then save or confirm.",
+      ),
+    ).toHaveFocus();
     expect(JSON.parse(localStorage.getItem(batchKey)!)).toMatchObject({
       revision: 2,
       lot: "SAVED",
@@ -1402,7 +1407,7 @@ describe("changed batch merge (UX-019)", () => {
     });
   });
 
-  it("merges unit by unit and still enforces conservation after the merge", () => {
+  it("does not map same-count draft units by position and still enforces conservation", () => {
     editThenReopen(
       () => input("Unit quantity", "40"),
       revisionTwo({
@@ -1412,26 +1417,95 @@ describe("changed batch merge (UX-019)", () => {
         ],
       }),
     );
-    // Split method was changed only locally; pallet 2 only by the saved
-    // version; pallet 1 by both.
+    // A draft batch has no physical units, so "pallet 2 changed only on the
+    // server" is not evidence of identity: the sequence is one choice.
     expect(
       screen.getByText(
-        "1 draft edits kept · 1 saved changes · 1 need a choice",
+        "1 draft edits kept · 0 saved changes · 1 need a choice",
       ),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole("radio", { name: /^Keep mine: 40 / }));
+    expect(
+      screen.getByRole("radio", {
+        name: /^Use saved: 2 pallets\s+pallet 1: 60 pieces/,
+      }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("radio", { name: /^Keep mine: 2 pallets/ }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Apply to the latest version" }),
     );
-    // 40 + 40 no longer conserves the batch total of 100.
+    // 40 + 50 does not conserve the batch total of 100.
     expect(
       screen.getByRole("button", { name: "Review and create" }),
     ).toBeDisabled();
-    input("Unit quantity", "60");
+    input("Unit quantity", "50");
     check();
     expect(
       screen.getByRole("button", { name: "Review and create" }),
     ).toBeEnabled();
+  });
+
+  it("forces a whole-sequence choice when another operator replaced a unit of a same-count created batch", async () => {
+    const saved = (id: string, lengthMm = 1001) => ({
+      _id: id,
+      code: `P-${id}`,
+      quantity: 50,
+      lengthMm,
+      widthMm: 1000,
+      heightMm: 1400,
+      editable: true,
+    });
+    mocks.batch = serverBatch("CREATED");
+    mocks.units = [saved("A"), saved("B")];
+    const view = show("batch-a");
+    input("Length (m)", "1.1");
+    check();
+    view.unmount();
+    expect(
+      JSON.parse(localStorage.getItem(batchKey)!).rows.map(
+        (row: { unitId?: string }) => row.unitId,
+      ),
+    ).toEqual(["A", "B"]);
+    // A partial repack replaced A with C (same values) and listed retained B
+    // first: same count, but position 1 is now a different physical unit.
+    mocks.units = [saved("B"), saved("C")];
+    mocks.batch = serverBatch("CREATED", 2);
+    show("batch-a");
+    expect(
+      screen.getByText(
+        "0 draft edits kept · 0 saved changes · 1 need a choice",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("radio", {
+        // Retired unit A has no current code; the draft's B row keeps its own.
+        name: /pallet 1: 50 pieces · 1.1 ×.*\s+pallet 2 \(P-B\)/,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("radio", {
+        name: /pallet 1 \(P-B\): 50 pieces · 1.001 ×/,
+      }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: /^Keep mine/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Apply to the latest version" }),
+    );
+    const stored = JSON.parse(localStorage.getItem(batchKey)!);
+    // The kept row no longer claims retired unit A, and is never mapped to B.
+    expect(stored.rows.map((row: { unitId?: string }) => row.unitId)).toEqual([
+      undefined,
+      "B",
+    ]);
+    expect(stored.base).toMatchObject({ revision: 2, unitIds: ["B", "C"] });
+    fireEvent.click(screen.getByRole("button", { name: "Review repacking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
+    await waitFor(() => expect(mocks.commit).toHaveBeenCalledOnce());
+    expect(mocks.commit.mock.calls[0]?.[0]).toMatchObject({
+      expectedRevision: 2,
+      packages: [{ lengthMm: 1100 }, { lengthMm: 1001 }],
+    });
   });
 
   it("does not reapply edits while a unit is reserved, moving or stored, and keeps an exportable summary", () => {
@@ -1460,8 +1534,15 @@ describe("changed batch merge (UX-019)", () => {
     expect(
       screen.getByText(/Batch lot \(optional\): HELD/),
     ).toBeInTheDocument();
+    // Eligible units are repacked where each unit's lock is shown.
+    expect(
+      screen.getByRole("link", {
+        name: "Repack available units in batch management",
+      }),
+    ).toHaveAttribute("href", expect.stringContaining("product-a"));
     fireEvent.click(screen.getByRole("button", { name: "Load latest batch" }));
     expect(lot()).toHaveValue("MOVED");
+    expect(screen.getByText("Latest batch loaded.")).toHaveFocus();
     expect(mocks.commit).not.toHaveBeenCalled();
   });
 
@@ -1501,6 +1582,42 @@ describe("changed batch merge (UX-019)", () => {
     });
   });
 
+  it("distrusts a baseline an older client kept while advancing the draft revision", () => {
+    mocks.batch = serverBatch();
+    const view = show("batch-a");
+    lot("OLD");
+    view.unmount();
+    const stored = JSON.parse(localStorage.getItem(batchKey)!);
+    // Rolled-back client: saved revision 2 but carried the revision-1 base.
+    localStorage.setItem(batchKey, JSON.stringify({ ...stored, revision: 2 }));
+    mocks.batch = revisionTwo({ revision: 3, lot: "NEW" });
+    show("batch-a");
+    expect(
+      screen.getByText(
+        "This draft was kept by an earlier version without its starting values, so every difference needs a choice.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("waits for a live snapshot still behind its own accepted save instead of applying it backward", async () => {
+    mocks.batch = serverBatch();
+    mocks.save.mockResolvedValueOnce(savedAt(2));
+    show("batch-a");
+    lot("LOT-8");
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(
+      await screen.findByText(
+        "Waiting for the saved version to load. Editing resumes when it arrives.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("This batch changed in another session."),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(lot()).toHaveValue("LOT-8");
+    expect(JSON.parse(localStorage.getItem(batchKey)!).revision).toBe(2);
+  });
+
   it("replays a lost-response save exactly instead of treating its own revision as a conflict", async () => {
     mocks.batch = serverBatch();
     mocks.save.mockRejectedValueOnce(new Error("offline"));
@@ -1509,10 +1626,10 @@ describe("changed batch merge (UX-019)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     view.unmount();
-    // The lost write did commit: the server is now at revision 2.
-    mocks.batch = revisionTwo({ lot: "LOT-9" });
+    // The lost write did commit at revision 2, but the live query still
+    // serves revision 1: the exact replay wins over that transient staleness.
     mocks.save.mockResolvedValueOnce(savedAt(2, true));
-    show("batch-a");
+    const retry = show("batch-a");
     expect(
       screen.queryByText("This batch changed in another session."),
     ).not.toBeInTheDocument();
@@ -1529,11 +1646,26 @@ describe("changed batch merge (UX-019)", () => {
       ),
     ).toBeVisible();
     expect(
+      screen.getByText(
+        "Waiting for the saved version to load. Editing resumes when it arrives.",
+      ),
+    ).toBeVisible();
+    expect(
       screen.queryByText("This batch changed in another session."),
     ).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(batchKey)!)).toMatchObject({
       revision: 2,
-      base: { lot: "LOT-9" },
+      base: { revision: 2, lot: "LOT-9" },
     });
+    retry.unmount();
+    // The live revision arrives: editing resumes with no review or rewrite.
+    mocks.batch = revisionTwo({ lot: "LOT-9" });
+    show("batch-a");
+    expect(
+      screen.queryByText("This batch changed in another session."),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+    expect(lot()).toHaveValue("LOT-9");
+    expect(mocks.save).toHaveBeenCalledTimes(2);
   });
 });

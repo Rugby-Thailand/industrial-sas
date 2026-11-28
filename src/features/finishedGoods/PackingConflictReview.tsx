@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { Notice } from "@/components/ui/Notice";
 import { choiceTargetClassName } from "@/components/ui/CheckboxControl";
 import { panel, useFGText } from "./shared";
@@ -26,6 +27,7 @@ export function PackingConflictReview({
   eligible,
   lockedUnits,
   summary,
+  manageHref,
   onApply,
   onLoadLatest,
 }: {
@@ -35,6 +37,8 @@ export function PackingConflictReview({
   eligible: boolean;
   lockedUnits: number;
   summary: string;
+  /** Locked created batch: eligible units are repacked in batch management. */
+  manageHref?: string;
   onApply: (
     choices: Partial<Record<PackingMergeKey, PackingMergeChoice>>,
   ) => void;
@@ -50,7 +54,7 @@ export function PackingConflictReview({
       {keys.map((key) => {
         const item = describe(key);
         return (
-          <li key={key}>
+          <li key={key} className="whitespace-pre-line">
             {item.label}: {item[side]}
           </li>
         );
@@ -124,7 +128,10 @@ export function PackingConflictReview({
               {item.label} · {t("copy.changed-in-both-choose-one")}
             </legend>
             {(["local", "remote"] as const).map((side) => (
-              <label key={side} className={choiceTargetClassName}>
+              <label
+                key={side}
+                className={`${choiceTargetClassName} whitespace-pre-line`}
+              >
                 <input
                   type="radio"
                   className="size-4 accent-link focus-ring"
@@ -147,6 +154,13 @@ export function PackingConflictReview({
         >
           {t("copy.apply-to-the-latest-version")}
         </Button>
+        {manageHref && (
+          <Button asChild variant="outline">
+            <Link href={manageHref}>
+              {t("copy.repack-available-units-in-batch-management")}
+            </Link>
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={onLoadLatest}>
           {t("copy.load-latest-batch")}
         </Button>
