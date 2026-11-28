@@ -647,7 +647,7 @@ function PackingForm({
   );
   const [localError, setLocalError] = useState("");
   const [storageWarning, setStorageWarning] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savedRevision, setSavedRevision] = useState<number>();
   // Which command owns `op.error`: only a save's answer belongs to its receipt.
   const [sentKind, setSentKind] = useState<"save" | "commit" | "repack">();
   const organizationId = useWorkspace().organization?.id;
@@ -673,7 +673,7 @@ function PackingForm({
       !draft.completed
     )
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the one-time session notice is claimed after commit, so a second mount cannot show it too
-      setSaved(true);
+      setSavedRevision(notice.revision);
   }, [noticeKey, batch, draft]);
   const [merged, setMerged] = useState<"applied" | "loaded" | false>(false);
   const mergedStatus = useRef<HTMLParagraphElement>(null);
@@ -803,7 +803,7 @@ function PackingForm({
     setStorageWarning(!persisted);
     if (!persisted && required) return false;
     setDraft(next);
-    setSaved(false);
+    setSavedRevision(undefined);
     setMerged(false);
     return true;
   }
@@ -1279,7 +1279,7 @@ function PackingForm({
                 : {}),
             };
             persist(next);
-            setSaved(true);
+            if (pending.kind === "save") setSavedRevision(result.revision);
             setLocalError("");
             if (!batch && pending.kind === "save") {
               const destination = `${scope}:${warehouseId}:batch:${result.batchId}`;
@@ -1344,7 +1344,8 @@ function PackingForm({
         }
     : saveOwned && op.error && !localError
       ? { kind: "refused", title: op.error }
-      : saved
+      : savedRevision !== undefined &&
+          (currentBatch?.revision ?? 0) <= savedRevision
         ? {
             kind: "saved",
             title: t("copy.draft-saved-no-storage-units-have-been-created"),
