@@ -1,5 +1,7 @@
 import {
+  MAX_LINE_ITEMS_CSV_BYTES,
   MAX_PDF_BYTES,
+  MAX_STAGED_CSV_BYTES,
   MAX_STAGED_EXCLUSIONS,
   MAX_STAGED_IMPORT_ROWS,
   parsePayslipLineItems,
@@ -15,8 +17,6 @@ import { PayslipAccessError } from "./payslipClient";
 /** Matches `payslipStaging` attach limits. */
 export const ATTACH_DOCUMENTS = 8;
 const ATTACH_ENCODED_BYTES = 4 * 1024 * 1024;
-const MAX_CSV_BYTES = 150_000;
-const MAX_LINE_ITEMS_BYTES = 500_000;
 
 export interface PreparedPayslipImport {
   readonly csv: string;
@@ -51,7 +51,7 @@ export async function preparePayslipImport(
   exclusions: readonly PayslipExclusion[] = [],
   lineItemsFile: File | null = null,
 ): Promise<PreparedPayslipImport> {
-  if (csvFile.size > MAX_CSV_BYTES)
+  if (csvFile.size > MAX_STAGED_CSV_BYTES)
     throw new PayslipAccessError("PAYSLIP_SOURCE_INVALID");
   const csv = await csvFile.text();
   const parsed = selectPayslipSource(
@@ -77,8 +77,8 @@ export async function preparePayslipImport(
   let lineItemsCsv: string | undefined;
   let lineItems = new Map<string, PayslipLineItem[]>();
   if (lineItemsFile) {
-    if (lineItemsFile.size > MAX_LINE_ITEMS_BYTES)
-      throw new PayslipAccessError("PAYSLIP_SOURCE_INVALID");
+    if (lineItemsFile.size > MAX_LINE_ITEMS_CSV_BYTES)
+      throw new PayslipAccessError("PAYSLIP_SOURCE_TOO_LARGE");
     lineItemsCsv = await lineItemsFile.text();
     const lines = parsePayslipLineItems(
       lineItemsCsv,

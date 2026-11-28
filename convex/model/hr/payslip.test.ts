@@ -1,6 +1,11 @@
 import { selectPayslipSource } from "./payslip";
 import { describe, expect, it } from "vitest";
 import {
+  MAX_LINE_ITEM_LABEL_BYTES,
+  MAX_LINE_ITEMS_CSV_BYTES,
+  MAX_STAGED_CSV_BYTES,
+  stagedSourceBudget,
+  utf8Bytes,
   MAX_PDF_BYTES,
   MAX_STAGED_EXCLUSIONS,
   MAX_STAGED_IMPORT_ROWS,
@@ -226,5 +231,52 @@ describe("staged import limits and organization line items", () => {
       ),
     ).toBe(true);
     expect(sameLineItems(undefined, [])).toBe(true);
+  });
+});
+
+describe("stored UTF-8 budgets for staged sources", () => {
+  it("bounds labels and sources in bytes, not JavaScript characters", () => {
+    const rows = parsePayslipCsv(
+      `${PAYSLIP_CSV_HEADER}\nE1,2026-10-01,2026-10-31,2026-10-30,1.00,0.00,1.00`,
+    ).rows;
+    const thai80 = "ก".repeat(80);
+    // 80 Thai characters are 240 bytes: exactly at the label limit.
+    expect(utf8Bytes(thai80)).toBe(MAX_LINE_ITEM_LABEL_BYTES);
+    expect(
+      parsePayslipLineItems(
+        `${PAYSLIP_LINE_ITEMS_HEADER}\nE1,earning,${thai80},1.00`,
+        rows,
+      ).errors,
+    ).toEqual([]);
+    expect(
+      parsePayslipLineItems(
+        `${PAYSLIP_LINE_ITEMS_HEADER}\nE1,earning,${"ก".repeat(79)}éé,1.00`,
+        rows,
+      ).errors,
+    ).toEqual(["LINE_ITEM_INVALID:2"]);
+    // 200,000 Thai characters pass a 500,000-character check but are 600 KB.
+    const lineItemsCsv = "ก".repeat(200_000);
+    expect(lineItemsCsv.length).toBeLessThan(500_000);
+    expect(
+      stagedSourceBudget({ sourceName: "s", csv: "x", lineItemsCsv }),
+    ).toBe("PAYSLIP_SOURCE_TOO_LARGE");
+    expect(
+      stagedSourceBudget({
+        sourceName: "s",
+        csv: "x".repeat(MAX_STAGED_CSV_BYTES),
+        lineItemsCsv: "x".repeat(MAX_LINE_ITEMS_CSV_BYTES),
+      }),
+    ).toBeNull();
+    expect(
+      stagedSourceBudget({
+        sourceName: "s",
+        csv: "x".repeat(MAX_STAGED_CSV_BYTES),
+        lineItemsCsv: "x".repeat(MAX_LINE_ITEMS_CSV_BYTES),
+        exclusions: Array.from({ length: 100 }, (_, rowNumber) => ({
+          rowNumber,
+          reason: "ก".repeat(500),
+        })),
+      }),
+    ).toBe("PAYSLIP_SOURCE_TOO_LARGE");
   });
 });

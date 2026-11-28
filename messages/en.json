@@ -3149,7 +3149,8 @@
       "PAYSLIP_LINE_ITEMS_INVALID": "Line items must add up exactly to each employee's gross pay and deductions.",
       "PAYSLIP_IMPORT_STEP_STALE": "This upload moved on in another tab or request. Continue to send the next step.",
       "PAYSLIP_IMPORT_NOT_UPLOADING": "This staged import is no longer accepting PDFs.",
-      "PAYSLIP_IMPORT_STAGED_FLOW": "Publish this staged import from its own batch card."
+      "PAYSLIP_IMPORT_STAGED_FLOW": "Publish this staged import from its own batch card.",
+      "PAYSLIP_SOURCE_TOO_LARGE": "The payroll CSV and line items together exceed the storage limit for one import. Split it into smaller batches."
     },
     "selfService": {
       "title": "Your tasks",
@@ -3722,7 +3723,8 @@
       "allRows": "Review all rows",
       "lineItems": "Statement lines",
       "amount": "Amount",
-      "pdfOfficial": "Lines come from your employer's payroll. The PDF is the official copy."
+      "pdfOfficial": "Lines come from your employer's payroll. The PDF is the official copy.",
+      "sourceTooLarge": "The source files are too large to store as one import. Split the import into smaller batches or shorten line labels."
     },
     "pager": {
       "perPage": "Records per page",

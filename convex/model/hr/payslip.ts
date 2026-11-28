@@ -177,6 +177,42 @@ export function inspectPayslipSource(
   }));
 }
 
+export const utf8Bytes = (text: string) =>
+  new TextEncoder().encode(text).length;
+/** UTF-8 bytes of the staged payroll CSV the import document retains. */
+export const MAX_STAGED_CSV_BYTES = 150 * 1024;
+/** UTF-8 bytes of the optional line-items CSV the import document retains. */
+export const MAX_LINE_ITEMS_CSV_BYTES = 512 * 1024;
+/**
+ * Every retained source field of one staged import together. Convex caps a
+ * document at 1 MiB; this leaves room for field names, hashes and metadata.
+ */
+export const MAX_STAGED_SOURCE_BYTES = 768 * 1024;
+/**
+ * The shared byte budget the browser, the dry run and `begin` all apply, so a
+ * source the check accepts can always be stored. Null when within budget.
+ */
+export function stagedSourceBudget(source: {
+  sourceName: string;
+  csv: string;
+  lineItemsCsv?: string | undefined;
+  exclusions?: readonly { rowNumber: number; reason: string }[] | undefined;
+}): "PAYSLIP_SOURCE_TOO_LARGE" | null {
+  const csv = utf8Bytes(source.csv);
+  const lines =
+    source.lineItemsCsv === undefined ? 0 : utf8Bytes(source.lineItemsCsv);
+  const total =
+    utf8Bytes(source.sourceName) +
+    csv +
+    lines +
+    utf8Bytes(JSON.stringify(source.exclusions ?? []));
+  return csv > MAX_STAGED_CSV_BYTES ||
+    lines > MAX_LINE_ITEMS_CSV_BYTES ||
+    total > MAX_STAGED_SOURCE_BYTES
+    ? "PAYSLIP_SOURCE_TOO_LARGE"
+    : null;
+}
+
 /**
  * Optional organization-supplied statement lines (UX-171). Labels and amounts
  * are copied from the employer's own payroll output; nothing here classifies,
@@ -187,6 +223,8 @@ export function inspectPayslipSource(
 export const PAYSLIP_LINE_ITEMS_HEADER = "employee_code,kind,label,amount";
 export const MAX_LINE_ITEMS_PER_ROW = 40;
 export const MAX_LINE_ITEM_LABEL = 80;
+/** Labels are also bounded in stored UTF-8 bytes (Thai is 3 bytes a char). */
+export const MAX_LINE_ITEM_LABEL_BYTES = 240;
 export type PayslipLineItem = {
   kind: "EARNING" | "DEDUCTION";
   label: string;
@@ -222,6 +260,7 @@ export function parsePayslipLineItems(
       !kind ||
       !label ||
       label.length > MAX_LINE_ITEM_LABEL ||
+      utf8Bytes(label) > MAX_LINE_ITEM_LABEL_BYTES ||
       // Plain-text labels only; quoting is not part of this narrow contract.
       /["\u0000-\u001f\u007f]/.test(label) ||
       amount === null

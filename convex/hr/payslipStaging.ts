@@ -51,6 +51,7 @@ import {
   pdfHash,
   sameLineItems,
   selectPayslipSource,
+  stagedSourceBudget,
   type PayslipLineItem,
 } from "../model/hr/payslip";
 import { deliverNotification } from "./notifications";
@@ -77,8 +78,6 @@ export const ATTACH_ENCODED_BYTES = 4 * 1024 * 1024;
 export const DISCARD_ROWS = 8;
 /** Rows one review page returns. */
 export const ROWS_PAGE = 50;
-const MAX_CSV = 150_000;
-const MAX_LINE_ITEMS_CSV = 500_000;
 const HASH = /^[a-f0-9]{64}$/;
 
 const sourceArgs = {
@@ -166,11 +165,12 @@ async function validateSource(ctx: TenantFunctionContext, args: SourceArgs) {
   if (
     !args.sourceName.trim() ||
     args.sourceName.length > 120 ||
-    args.csv.length > MAX_CSV ||
-    (args.lineItemsCsv?.length ?? 0) > MAX_LINE_ITEMS_CSV ||
     args.documents.length > MAX_STAGED_IMPORT_ROWS
   )
     return fail("PAYSLIP_SOURCE_INVALID");
+  // Stored UTF-8 bytes, not JS characters: Thai text is 3 bytes a character.
+  const budget = stagedSourceBudget(args);
+  if (budget) return fail(budget);
   const source = canonical(args.csv, args.exclusions, args.lineItemsCsv);
   if (isRefusal(source)) return source;
   const documents = new Map(

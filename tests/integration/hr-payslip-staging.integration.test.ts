@@ -761,3 +761,94 @@ describe("staged site-sized payslip imports", () => {
     ).toMatchObject({ ok: false, code: "NOT_FOUND" });
   });
 });
+
+/** Per employee: one salary line, filler earnings of 0.00, one deduction. */
+function thaiLineItems(
+  source: Awaited<ReturnType<typeof register>>["source"],
+  perEmployee: number,
+  labelChars: number,
+) {
+  const label = (n: number) =>
+    `${"ก".repeat(labelChars - String(n).length)}${n}`;
+  const lines = [PAYSLIP_LINE_ITEMS_HEADER];
+  for (const row of source.csv.split("\n").slice(1)) {
+    const [code, , , , gross, deductions] = row.split(",");
+    lines.push(`${code},earning,${label(0)},${gross}`);
+    for (let n = 1; n < perEmployee - 1; n += 1)
+      lines.push(`${code},earning,${label(n)},0.00`);
+    lines.push(`${code},deduction,${label(perEmployee)},${deductions}`);
+  }
+  return lines.join("\n");
+}
+describe("stored byte budgets of organization line items", () => {
+  it("refuses 120 × 40 Thai 80-character lines in both the dry run and begin, writing nothing", async () => {
+    const world = await fixture();
+    const { source } = await register();
+    const lineItemsCsv = thaiLineItems(source, 40, 80);
+    // Under the old 500,000-character check, but over 1 MiB in UTF-8.
+    expect(lineItemsCsv.length).toBeLessThan(500_000);
+    expect(new TextEncoder().encode(lineItemsCsv).length).toBeGreaterThan(
+      1024 * 1024,
+    );
+    const before = await counts(world);
+    expect(
+      result(await call(world, staging.check, { ...source, lineItemsCsv })),
+    ).toMatchObject({ ok: false, code: "PAYSLIP_SOURCE_TOO_LARGE" });
+    refused(
+      await call(world, staging.begin, {
+        requestId: rid(),
+        sourceConfirmed: true,
+        ...source,
+        lineItemsCsv,
+      }),
+      "PAYSLIP_SOURCE_TOO_LARGE",
+    );
+    const after = await counts(world);
+    expect(after).toMatchObject({
+      imports: before.imports,
+      rows: before.rows,
+      payloads: before.payloads,
+      idempotency: before.idempotency,
+    });
+  });
+  it("stores and reveals Thai labels exactly when the source fits its byte budget", async () => {
+    const world = await fixture();
+    const { source, files } = await register();
+    // 120 × 10 lines of 80 Thai characters ≈ 300 KB of UTF-8.
+    const lineItemsCsv = thaiLineItems(source, 10, 80);
+    expect(
+      result(await call(world, staging.check, { ...source, lineItemsCsv })),
+    ).toMatchObject({ ok: true, lineItemRows: ROWS });
+    const begin = written(
+      await call(world, staging.begin, {
+        requestId: rid(),
+        sourceConfirmed: true,
+        ...source,
+        lineItemsCsv,
+      }),
+    );
+    const importId = String(begin.documentId);
+    await attachAll(world, importId, files);
+    written(
+      await call(world, staging.publish, {
+        requestId: rid(),
+        importId,
+        replacementConfirmed: false,
+      }),
+    );
+    const id = (
+      result(await call(world, payslips.list, {})).items as { id: string }[]
+    )[0]!.id;
+    const detail = written(
+      await call(
+        world,
+        payslips.detail,
+        { requestId: rid(), rowId: id },
+        fresh(),
+      ),
+    );
+    const items = detail.lineItems as { label: string }[];
+    expect(items).toHaveLength(10);
+    expect(items[0]!.label).toBe(`${"ก".repeat(79)}0`);
+  });
+});

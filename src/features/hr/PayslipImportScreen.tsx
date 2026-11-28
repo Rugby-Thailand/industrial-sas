@@ -39,6 +39,7 @@ import {
   PAYSLIP_LINE_ITEMS_HEADER,
   inspectPayslipSource,
   selectPayslipSource,
+  stagedSourceBudget,
   type PayslipExclusion,
 } from "../../../convex/model/hr/payslip";
 
@@ -272,11 +273,11 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
         exclusions,
         lineItemsFile,
       );
-      if (validation.current === operation)
-        setPrepared({
-          ...result,
-          source: stagedSource(result, from, to, sourceName),
-        });
+      const source = stagedSource(result, from, to, sourceName);
+      // The same stored-byte budget the server check and begin apply.
+      const budget = stagedSourceBudget(source);
+      if (budget) throw new PayslipAccessError(budget);
+      if (validation.current === operation) setPrepared({ ...result, source });
     } catch (error) {
       if (validation.current === operation)
         setError(
@@ -568,10 +569,12 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                       ? "exclusionsInvalid"
                       : error === "PAYSLIP_LINE_ITEMS_INVALID"
                         ? "lineItemsInvalid"
-                        : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
-                            error === "PAYSLIP_PDF_INVALID"
-                          ? "filesInvalid"
-                          : "sourceInvalid",
+                        : error === "PAYSLIP_SOURCE_TOO_LARGE"
+                          ? "sourceTooLarge"
+                          : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
+                              error === "PAYSLIP_PDF_INVALID"
+                            ? "filesInvalid"
+                            : "sourceInvalid",
             )}
           />
         ) : null}

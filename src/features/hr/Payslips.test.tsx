@@ -1009,3 +1009,43 @@ it("reviews every row of a large staged import one page at a time", async () => 
     cursor: "page-2",
   });
 });
+it("refuses a line-items source over its stored byte budget before any server check", async () => {
+  importQueries();
+  render(<HrPayslipImportScreen />);
+  fireEvent.change(screen.getByLabelText(/Source name/), {
+    target: { value: "Payroll September" },
+  });
+  fireEvent.change(screen.getByLabelText(/Period start/), {
+    target: { value: "2026-09-01" },
+  });
+  fireEvent.change(screen.getByLabelText(/Period end/), {
+    target: { value: "2026-09-30" },
+  });
+  fireEvent.change(screen.getByLabelText(/Payroll CSV/), {
+    target: { files: [file("source.csv", csv)] },
+  });
+  // 200,000 Thai characters: under a character limit, about 600 KB stored.
+  const label = "ก".repeat(80);
+  const lines = [
+    "employee_code,kind,label,amount",
+    `EMP-1,earning,${label},30000.00`,
+    `EMP-1,deduction,${label},1500.00`,
+    ...Array.from({ length: 2500 }, () => `EMP-1,earning,${label},0.00`),
+  ].join("\n");
+  fireEvent.change(screen.getByLabelText(/Line items CSV/), {
+    target: { files: [file("lines.csv", lines)] },
+  });
+  fireEvent.change(screen.getByLabelText(/PDF documents/), {
+    target: { files: [file("EMP-1.pdf", "%PDF-source")] },
+  });
+  await screen.findByLabelText("Include row 2 · EMP-1");
+  fireEvent.click(screen.getByRole("button", { name: "Validate files" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "too large to store as one import",
+  );
+  expect(
+    state.query.mock.calls.some(
+      ([name, args]) => name === "hr/payslipStaging:check" && args !== "skip",
+    ),
+  ).toBe(false);
+});

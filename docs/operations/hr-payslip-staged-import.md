@@ -69,9 +69,16 @@ transaction (≤ 4 MiB encoded). `hr/payslipStaging` adds a staged path for up t
 
 ## Limits
 
-- 500 rows per import, 100 documented exclusions, 150 KB payroll CSV, 500 KB
-  line-items CSV, 40 lines per employee, 80-character labels without commas or
-  quotes.
+- 100 documented exclusions, 40 lines per employee, labels of at most 80
+  characters **and** 240 UTF-8 bytes, without commas or quotes.
+- Retained sources are bounded in stored UTF-8 bytes, not JavaScript
+  characters (Thai text is 3 bytes a character), by one shared
+  `stagedSourceBudget` the browser, the dry run and `begin` all apply: payroll
+  CSV ≤ 150 KiB, line-items CSV ≤ 512 KiB, and source name + both CSVs +
+  exclusions ≤ 768 KiB, below Convex's 1 MiB document limit. A source over
+  budget is refused with `PAYSLIP_SOURCE_TOO_LARGE` before any write. For
+  example 120 employees × 40 lines × 80 Thai characters (≈ 1.2 MiB) is
+  refused; split such an import into smaller batches.
 - PDFs live in the browser tab between `begin` and the last `attach`; after a
   reload the same files must be chosen again to resume.
 - PDFs stay private tenant payload documents rather than Convex file storage,
