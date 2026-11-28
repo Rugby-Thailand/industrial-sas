@@ -103,7 +103,9 @@ export function BarcodeCameraBox({
   const [reader, setReader] = useState(false);
   const readerInput = useRef<HTMLInputElement>(null);
   const readerOpener = useRef<HTMLButtonElement>(null);
-  const readerSeen = useRef<{ code: string; at: number } | null>(null);
+  // Per-code repeat window, matching the camera: A, B, A within 1 s keeps
+  // only the first A.
+  const readerSeen = useRef(new Map<string, number>());
   if (disabled && reader) setReader(false);
   const {
     videoRef,
@@ -146,9 +148,11 @@ export function BarcodeCameraBox({
     const code = raw.trim();
     if (!code || disabled) return;
     // Readers can repeat one trigger; the camera applies the same 1 s window.
-    const last = readerSeen.current;
-    if (last && last.code === code && now - last.at < 1000) return;
-    readerSeen.current = { code, at: now };
+    const seen = readerSeen.current;
+    if (now - (seen.get(code) ?? -Infinity) < 1000) return;
+    for (const [oldCode, time] of seen)
+      if (now - time >= 1000) seen.delete(oldCode);
+    seen.set(code, now);
     receive(code);
   }
   function openReader() {

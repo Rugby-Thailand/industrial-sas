@@ -401,3 +401,30 @@ it("reads a connected reader only from its focused input, deduplicates a repeate
     ).toHaveFocus(),
   );
 });
+
+it("suppresses an interleaved A/B/A reader repeat within one second per code, like the camera", async () => {
+  const user = userEvent.setup();
+  const onCode = vi.fn();
+  renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" onCode={onCode} connectedReader />,
+    { locale: "en", preserveProviders: true },
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Scan with connected reader" }),
+  );
+  await user.keyboard("CODE-A{Enter}CODE-B{Enter}CODE-A{Enter}");
+  expect(onCode.mock.calls).toEqual([["CODE-A"], ["CODE-B"]]);
+  // After the window, the same code is accepted again.
+  const reader = screen.getByRole("textbox", {
+    name: "Connected reader · ready",
+  });
+  fireEvent.change(reader, { target: { value: "CODE-A" } });
+  const later = new KeyboardEvent("keydown", { key: "Enter", bubbles: true });
+  Object.defineProperty(later, "timeStamp", {
+    value: later.timeStamp + 5000,
+  });
+  act(() => {
+    reader.dispatchEvent(later);
+  });
+  expect(onCode.mock.calls.at(-1)).toEqual(["CODE-A"]);
+});
