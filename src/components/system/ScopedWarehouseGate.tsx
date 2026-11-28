@@ -165,9 +165,7 @@ function ResolvedLinkedScope({
     if (refused) focusOnResolve.current = false;
     if (shown === undefined || !focusOnResolve.current) return;
     focusOnResolve.current = false;
-    const focused = document.activeElement;
-    if (!focused || focused === document.body || !focused.isConnected)
-      focusResolvedPage();
+    return focusResolvedPage();
   }, [refused, shown]);
   return refused ? (
     <ScopedWarehouseUnavailable header={unavailableHeader} />
@@ -196,20 +194,49 @@ function ResolvedLinkedScope({
 
 /**
  * After a retry resolves, as elsewhere when a control leaves: the page's main
- * heading, else the first focusable control of the main content.
+ * heading, else the first focusable control of the main content. A page whose
+ * own query still loads renders these later, so the handoff waits for them
+ * until the page unmounts, the user acts, or a few seconds pass. It never
+ * takes focus that something else has placed.
  */
-function focusResolvedPage() {
-  const main = document.querySelector<HTMLElement>("main") ?? document.body;
-  const heading = main.querySelector<HTMLElement>("h1");
-  const target =
-    heading ??
-    main.querySelector<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    );
-  if (!target) return;
-  if (target === heading && !target.hasAttribute("tabindex"))
-    target.tabIndex = -1;
-  target.focus({ preventScroll: true });
+function focusResolvedPage(): () => void {
+  const place = () => {
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && focused.isConnected)
+      return true;
+    const main = document.querySelector<HTMLElement>("main") ?? document.body;
+    const heading = main.querySelector<HTMLElement>("h1");
+    const target =
+      heading ??
+      main.querySelector<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+    if (!target) return false;
+    if (target === heading && !target.hasAttribute("tabindex"))
+      target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    return true;
+  };
+  if (place()) return () => {};
+  const observer = new MutationObserver(() => {
+    if (place()) stop();
+  });
+  const timer = setTimeout(() => stop(), 5000);
+  function stop() {
+    observer.disconnect();
+    clearTimeout(timer);
+    window.removeEventListener("pointerdown", stop, true);
+    window.removeEventListener("keydown", stop, true);
+  }
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["disabled", "tabindex", "href"],
+  });
+  window.addEventListener("pointerdown", stop, true);
+  window.addEventListener("keydown", stop, true);
+  return stop;
 }
 
 /**

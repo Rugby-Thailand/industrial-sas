@@ -329,4 +329,81 @@ describe("ScopedWarehouseGate list-boundary stability", () => {
       ),
     );
   });
+
+  it("keeps the retry focus handoff until a page whose own query loads later renders its heading", async () => {
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = new Error("[Request ID: w] Server Error");
+    // The page's own query: still loading when the warehouse resolves.
+    const ui = (loaded: boolean) => (
+      <main>
+        <ScopedWarehouseGate requestedWarehouseId="wh-101">
+          {({ warehouseId }) =>
+            loaded ? (
+              <h1>Batch labels</h1>
+            ) : (
+              <p data-testid="page-loading">{warehouseId}</p>
+            )
+          }
+        </ScopedWarehouseGate>
+      </main>
+    );
+    const view = renderWithIntl(ui(false), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const retry = screen.getByRole("button", { name: "Try again" });
+    retry.focus();
+    mocks.lookupOutcome = { ok: true, value: { warehouse: WH_101 } };
+    fireEvent.click(retry);
+    view.rerender(ui(false));
+    await waitFor(() =>
+      expect(screen.getByTestId("page-loading")).toHaveTextContent("wh-101"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
+    view.rerender(ui(true));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "Batch labels" }),
+      ),
+    );
+  });
+
+  it("drops a pending retry focus handoff once the user acts", async () => {
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = new Error("[Request ID: w] Server Error");
+    const ui = (loaded: boolean) => (
+      <main>
+        <ScopedWarehouseGate requestedWarehouseId="wh-101">
+          {({ warehouseId }) =>
+            loaded ? (
+              <h1>Batch labels</h1>
+            ) : (
+              <p data-testid="page-loading">{warehouseId}</p>
+            )
+          }
+        </ScopedWarehouseGate>
+      </main>
+    );
+    const view = renderWithIntl(ui(false), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const retry = screen.getByRole("button", { name: "Try again" });
+    retry.focus();
+    mocks.lookupOutcome = { ok: true, value: { warehouse: WH_101 } };
+    fireEvent.click(retry);
+    view.rerender(ui(false));
+    await waitFor(() =>
+      expect(screen.getByTestId("page-loading")).toHaveTextContent("wh-101"),
+    );
+    fireEvent.keyDown(window, { key: "Tab" });
+    view.rerender(ui(true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
+  });
 });
