@@ -36,11 +36,7 @@ for (const locale of ["en", "th"] as const) {
     await page.keyboard.press("Enter");
     await expect(comparison).toHaveCount(0);
     await expect(lot).toHaveValue("LOT-LOCAL");
-    await expect(
-      page.getByText(
-        copy["changes-applied-to-the-latest-version-review-then-save"],
-      ),
-    ).toBeFocused();
+    await expect(page.getByText(copy["packing-merge-applied"])).toBeFocused();
     const location = new URL(page.url());
     expect(location.pathname + location.search + location.hash).toBe(url);
   });

@@ -47,16 +47,16 @@ export function PackingEligibleReapply({
     IDENTITY: t("copy.reapply-identity-unproven"),
     ROWS: t("copy.reapply-units-added-or-removed"),
     GLOBAL: t("copy.reapply-batch-wide-value-changed"),
-    CONFLICT: t("copy.reapply-saved-version-changed-an-edited-unit"),
+    CONFLICT: t("copy.packing-reapply-conflict"),
     SUBTOTAL: t("copy.reapply-subtotal-not-conserved"),
   };
   return (
     <section
       className={`${panel} space-y-3 text-sm`}
-      aria-label={t("copy.save-edited-units-that-are-still-available")}
+      aria-label={t("copy.packing-save-available-edits")}
     >
       <h2 className="text-base font-semibold">
-        {t("copy.save-edited-units-that-are-still-available")}
+        {t("copy.packing-save-available-edits")}
       </h2>
       {eligible.length > 0 && (
         <div className="space-y-1">
@@ -83,7 +83,7 @@ export function PackingEligibleReapply({
             ))}
           </ul>
           <p className="text-muted">
-            {t("copy.locked-units-are-reserved-moving-stored-or-supporting")}{" "}
+            {t("copy.packing-unit-locks")}{" "}
             <Link className="text-link underline" href={manageHref}>
               {t("copy.view-locked-units-in-batch-management")}
             </Link>

@@ -1307,9 +1307,7 @@ function PackingForm({
           <Notice
             tone="warning"
             title={t("copy.this-batch-changed-again-after-your-save")}
-            body={t(
-              "copy.continue-to-review-the-current-batch-before-printing-labels",
-            )}
+            body={t("copy.packing-review-superseded-labels")}
             action={
               <Button onClick={continueReapplied}>
                 {t("copy.continue-with-the-saved-batch")}
@@ -1325,9 +1323,7 @@ function PackingForm({
           <Notice
             tone="success"
             title={t("copy.available-units-saved")}
-            body={t(
-              "copy.print-and-attach-the-new-labels-before-moving-these-units",
-            )}
+            body={t("copy.packing-attach-replacement-labels")}
             action={
               <Button onClick={continueReapplied}>
                 {t("copy.continue-with-the-saved-batch")}
@@ -1488,7 +1484,7 @@ function PackingForm({
             className="text-sm text-success"
           >
             {merged === "applied"
-              ? t("copy.changes-applied-to-the-latest-version-review-then-save")
+              ? t("copy.packing-merge-applied")
               : t("copy.latest-batch-loaded")}
           </p>
         )}

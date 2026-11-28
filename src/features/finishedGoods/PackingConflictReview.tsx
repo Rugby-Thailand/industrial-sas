@@ -71,10 +71,8 @@ export function PackingConflictReview({
         title={t("copy.this-batch-changed-in-another-session")}
         body={
           legacy
-            ? t(
-                "copy.this-draft-has-no-saved-baseline-every-difference-needs-a-choice",
-              )
-            : t("copy.compare-your-draft-with-the-saved-version")
+            ? t("copy.packing-merge-legacy-baseline")
+            : t("copy.packing-merge-explanation")
         }
       />
       <p className="text-sm font-medium" role="status">
@@ -86,9 +84,7 @@ export function PackingConflictReview({
       {!eligible && (
         <Notice
           tone="danger"
-          title={t(
-            "copy.your-changes-cannot-be-applied-while-units-are-reserved-moving-or-stored",
-          )}
+          title={t("copy.packing-merge-locked")}
           body={
             lockedUnits > 0
               ? tr(
@@ -157,7 +153,7 @@ export function PackingConflictReview({
         {manageHref && (
           <Button asChild variant="outline">
             <Link href={manageHref}>
-              {t("copy.repack-available-units-in-batch-management")}
+              {t("copy.packing-manage-available-units")}
             </Link>
           </Button>
         )}

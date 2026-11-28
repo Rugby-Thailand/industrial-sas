@@ -62,7 +62,7 @@ for (const locale of ["en", "th"] as const) {
     );
 
     const panel = page.getByRole("region", {
-      name: copy["save-edited-units-that-are-still-available"],
+      name: copy["packing-save-available-edits"],
     });
     // Listed units only (the export summary repeats every unit).
     const item = (text: RegExp) =>
