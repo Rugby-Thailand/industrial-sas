@@ -75,8 +75,13 @@ const LIST_DEFAULTS = { from: "", to: "", site: "", q: "" } as const;
 
 const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-/** A correction opened from Approvals is a cross-route selection. */
-function hasAdjacentApprovalsOrigin(): boolean {
+/**
+ * A correction opened from another page (Approvals, Notifications, Today…)
+ * is a cross-route selection: its list is that tracked origin, one entry
+ * back, with its own locale, query and hash. Review as its own origin is an
+ * in-place selection instead.
+ */
+function hasAdjacentRouteOrigin(): boolean {
   const origin = window.history.state?.[APP_ROUTE_ORIGIN_KEY];
   const index = appHistoryIndex();
   if (
@@ -87,11 +92,12 @@ function hasAdjacentApprovalsOrigin(): boolean {
   )
     return false;
   const href = safeInternalReturnHref(origin.href, "");
+  if (!href) return false;
   return (
     new URL(href, window.location.origin).pathname.replace(
       /^\/(en|th)(?=\/|$)/,
       "",
-    ) === ROUTES.hrApprovals
+    ) !== ROUTES.hrReview
   );
 }
 
@@ -385,7 +391,7 @@ function ReviewContent() {
                 variant="outline"
                 className="@3xl:hidden"
                 onClick={() => {
-                  if (hasAdjacentApprovalsOrigin()) traverseBack();
+                  if (hasAdjacentRouteOrigin()) traverseBack();
                   else select(undefined);
                 }}
               >

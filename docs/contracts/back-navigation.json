@@ -869,10 +869,11 @@
       "file": "src/app/[locale]/(desktop)/hr/review/page.tsx",
       "policy": "hub",
       "targets": ["src/features/hr/ReviewScreen#HrReviewScreen"],
-      "expectation": "A direct module hub has no synthetic parent; actual-origin and foreground Back remain available. The mobile Back to the list button traverses to an adjacent tracked Approvals origin with its locale, query and hash. Review-owned selections consume their own entry; direct detail links clear only the selection.",
+      "expectation": "A direct module hub has no synthetic parent; actual-origin and foreground Back remain available. The mobile Back to the list button traverses to the adjacent tracked origin that opened the record (Approvals, Notifications, Today or another page) with its locale, query and hash. Review-owned selections consume their own entry; direct detail links clear only the selection.",
       "tests": [
         "src/features/hr/HrBack.test.tsx",
-        "src/features/hr/ApprovalsScreen.test.tsx"
+        "src/features/hr/ApprovalsScreen.test.tsx",
+        "src/features/hr/ReviewBackToList.test.tsx"
       ],
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
       "cases": [
@@ -883,6 +884,10 @@
         {
           "file": "src/features/hr/ApprovalsScreen.test.tsx",
           "name": "Review's mobile Back to the list restores the filtered Approvals origin"
+        },
+        {
+          "file": "src/features/hr/ReviewBackToList.test.tsx",
+          "name": "Review's mobile Back to the list restores the Notifications origin in one step"
         }
       ]
     },
@@ -6916,12 +6921,17 @@
       "id": "src/features/hr/ReviewScreen.tsx#ReviewContent:selected",
       "policy": "workflow",
       "integration": "useUrlBackedState",
-      "expectation": "Back restores the predecessor owned by ReviewContent.selected, preserving route intent and retained drafts; pending writes remain protected. The mobile return action traverses to an adjacent tracked Approvals origin when it opened the selection.",
+      "expectation": "Back restores the predecessor owned by ReviewContent.selected, preserving route intent and retained drafts; pending writes remain protected. The mobile return action traverses to the adjacent tracked origin that opened the selection from another page (Approvals, Notifications, Today…); it clears the selection in place only when Review itself is the origin.",
       "tests": [
         "src/features/hr/HrBackNavigation.test.tsx",
-        "src/features/hr/ApprovalsScreen.test.tsx"
+        "src/features/hr/ApprovalsScreen.test.tsx",
+        "src/features/hr/ReviewBackToList.test.tsx"
       ],
       "cases": [
+        {
+          "file": "src/features/hr/ReviewBackToList.test.tsx",
+          "name": "Review's mobile Back to the list restores the Notifications origin in one step"
+        },
         {
           "file": "src/features/hr/ApprovalsScreen.test.tsx",
           "name": "Review's mobile Back to the list restores the filtered Approvals origin"
