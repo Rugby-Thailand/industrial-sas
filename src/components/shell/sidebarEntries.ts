@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Clock,
   Contact,
+  ListTodo,
   Megaphone,
   ReceiptText,
   Send,
@@ -27,6 +28,7 @@ import { ROUTES, type NavigationItem } from "@/lib/navigation";
  */
 const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
   [ROUTES.finishedGoods]: Boxes,
+  [ROUTES.openWork]: ListTodo,
   [ROUTES.jobScan]: ScanIcon,
   [ROUTES.jobScanRecords]: ClipboardList,
   [ROUTES.storageLayouts]: Building2,

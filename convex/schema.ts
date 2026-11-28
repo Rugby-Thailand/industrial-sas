@@ -1190,6 +1190,11 @@ const schema = defineSchema({
     .index(
       "by_orgId_warehouseId_productId_updatedAt",
       byOrg("warehouseId", "productId", "updatedAt"),
+    )
+    // Open work queue: unretired units per state, oldest activity first.
+    .index(
+      "by_orgId_warehouseId_status_retiredAt_updatedAt",
+      byOrg("warehouseId", "status", "retiredAt", "updatedAt"),
     ),
   finishedGoodsPlacements: defineTable(
     v.union(
@@ -1806,6 +1811,12 @@ const schema = defineSchema({
     .index(
       "by_orgId_warehouseId_buildingIndexVersion_status",
       byOrg("warehouseId", "buildingIndexVersion", "status"),
+    )
+    // Open work queue: moves in transit by actual pickup, older records
+    // without a pickup time first.
+    .index(
+      "by_orgId_warehouseId_status_pickedUpAt",
+      byOrg("warehouseId", "status", "pickedUpAt"),
     ),
   finishedGoodsCounters: defineTable(
     tenantFields({

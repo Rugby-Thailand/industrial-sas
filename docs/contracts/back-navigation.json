@@ -30,7 +30,8 @@
     "hrPayslipImport": "/hr/payslips/import",
     "hrFrozenPeriods": "/hr/time/periods",
     "hrShifts": "/hr/shifts",
-    "hrRoster": "/hr/roster"
+    "hrRoster": "/hr/roster",
+    "openWork": "/finished-goods/work"
   },
   "destinationConstants": ["FG_PATH"],
   "destinationBuilders": [
@@ -1712,6 +1713,20 @@
         {
           "file": "src/features/finishedGoods/BatchLabelSheet.test.tsx",
           "name": "keeps the warehouse override in the label query and batch link"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/work/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods",
+      "targets": ["src/features/finishedGoods/OpenWorkScreen#OpenWorkScreen"],
+      "expectation": "The read-only Open work queue keeps the actual origin's locale/query/hash on Back; a direct link uses the finished-goods hub as its parent. Resume links push the existing pallet, storage, scan and move screens, which own their own Back.",
+      "tests": ["src/features/finishedGoods/OpenWorkScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/OpenWorkScreen.test.tsx",
+          "name": "groups held work by state with age, owner and a resume action into the existing screens"
         }
       ]
     }
@@ -13967,6 +13982,93 @@
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",
           "name": "keeps a view-only queue link and qualifies an empty catalogue during a connection stall"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/OpenWorkScreen.tsx#OpenWorkLoader:scope",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Owner and location filters narrow the visible queue in place and, over a partially read queue, show a partial-results notice; they are not predecessors, and the route's actual origin governs Back.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/Notice#Notice"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/EmptyState#EmptyState"],
+          "falsy": [
+            "WorkRow",
+            "div",
+            "h2",
+            "span",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/Panel#Panel",
+            "ul"
+          ]
+        }
+      ],
+      "tests": ["src/features/finishedGoods/OpenWorkScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/OpenWorkScreen.test.tsx",
+          "name": "filters to my work and to one building without changing the query"
+        },
+        {
+          "file": "src/features/finishedGoods/OpenWorkScreen.test.tsx",
+          "name": "tells a filtered view that unchecked work may match even when nothing is visible"
+        },
+        {
+          "file": "src/features/finishedGoods/OpenWorkScreen.test.tsx",
+          "name": "says what a combined group covers and labels each shown move without a pickup time"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/OpenWorkScreen.tsx#OpenWorkLoader:where",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Owner and location filters narrow the visible queue in place and, over a partially read queue, show a partial-results notice; they are not predecessors, and the route's actual origin governs Back.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["div", "src/components/ui/Notice#Notice"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/EmptyState#EmptyState"],
+          "falsy": [
+            "WorkRow",
+            "div",
+            "h2",
+            "span",
+            "src/components/ui/Notice#Notice",
+            "src/components/ui/Panel#Panel",
+            "ul"
+          ]
+        }
+      ],
+      "tests": ["src/features/finishedGoods/OpenWorkScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/OpenWorkScreen.test.tsx",
+          "name": "filters to my work and to one building without changing the query"
+        },
+        {
+          "file": "src/features/finishedGoods/OpenWorkScreen.test.tsx",
+          "name": "tells a filtered view that unchecked work may match even when nothing is visible"
+        },
+        {
+          "file": "src/features/finishedGoods/OpenWorkScreen.test.tsx",
+          "name": "says what a combined group covers and labels each shown move without a pickup time"
         }
       ]
     }

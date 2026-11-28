@@ -308,6 +308,9 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     warehouseId: w.warehouses.alphaA,
     palletId: w.palletId,
   })),
+  example("finishedGoods/openWork:openWork", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
   example("finishedGoods/history:palletMoveHistory", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     palletId: w.palletId,

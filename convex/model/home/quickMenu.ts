@@ -44,6 +44,7 @@ export type QuickMenuBadge = HrNotificationEvent | "AGGREGATE";
  */
 export const QUICK_MENU_KEYS = [
   "planner.finishedGoods",
+  "planner.openWork",
   "planner.jobScan",
   "planner.jobScanRecords",
   "planner.storageLayouts",
@@ -100,6 +101,7 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
   (
     [
       planner("planner.finishedGoods"),
+      planner("planner.openWork"),
       planner("planner.jobScan"),
       planner("planner.jobScanRecords"),
       planner("planner.storageLayouts"),

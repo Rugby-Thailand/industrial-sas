@@ -20,6 +20,8 @@ import {
 
 const PAGE_HELP: Readonly<Record<(typeof PAGE_KEYS)[number], string>> = {
   "planner.finishedGoods": "finished-goods products, batches and pallets",
+  "planner.openWork":
+    "warehouse open work: units awaiting measurement or storage, held reservations, moves and reported move issues",
   "planner.newProduct": "create a finished-goods product",
   "planner.jobScan": "scan job ticket photos",
   "planner.jobScanRecords": "list of scanned job tickets",
