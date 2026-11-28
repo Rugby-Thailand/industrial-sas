@@ -1394,6 +1394,42 @@ const schema = defineSchema({
     }),
   ).index("by_orgId_state_expiresAt", byOrg("state", "expiresAt")),
   /**
+   * Opt-in resumable Job Scan drafts (UX-014): one per actor and warehouse,
+   * text only (no photos, previews, AI output or assets). Expire by the
+   * tenant's approved retention and are swept by temporary retention.
+   */
+  jobScanDrafts: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      actorUserId: v.id("users"),
+      version: v.number(),
+      draftFormat: v.literal(1),
+      location: v.optional(v.string()),
+      tickets: v.array(
+        v.object({
+          key: v.string(),
+          source: v.union(
+            v.literal("AI"),
+            v.literal("BARCODE"),
+            v.literal("MANUAL"),
+          ),
+          storageFormat: v.optional(
+            v.union(v.literal("PALLET"), v.literal("BOX"), v.literal("OTHER")),
+          ),
+          values: v.record(v.string(), v.string()),
+          needsPhoto: v.optional(v.literal(true)),
+        }),
+      ),
+      updatedAt: v.number(),
+      expiresAt: v.number(),
+    }),
+  )
+    .index(
+      "by_orgId_warehouseId_actorUserId",
+      byOrg("warehouseId", "actorUserId"),
+    )
+    .index("by_orgId_expiresAt", byOrg("expiresAt")),
+  /**
    * Explicit save receipts: the exact rows one `saveJobScans` command inserted,
    * bound to its request, actor and warehouse. Written in the same transaction
    * as the rows, so a replayed request reads the same receipt.

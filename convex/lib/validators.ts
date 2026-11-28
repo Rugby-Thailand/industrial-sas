@@ -96,6 +96,13 @@ export const organizationSettings = v.object({
   negativeAvailableAllowed: v.boolean(),
 
   supportGrantsEnabled: v.boolean(),
+
+  /**
+   * Approved retention (minutes) for resumable Job Scan drafts. Absent means
+   * drafts are disabled: there is no default, and a review or test duration is
+   * never a production policy. Set only through the operator mutation.
+   */
+  jobScanDraftRetentionMinutes: v.optional(v.number()),
 });
 export type OrganizationSettings = Infer<typeof organizationSettings>;
 

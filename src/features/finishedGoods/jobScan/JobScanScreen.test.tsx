@@ -1,3 +1,4 @@
+import { getFunctionName } from "convex/server";
 import {
   getTestMutation,
   registerTestMutation,
@@ -15,7 +16,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode, type ComponentProps, type ReactNode } from "react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { querySuccess, writeSuccess } from "@tests/fixtures/finished-goods-ui";
@@ -440,6 +441,100 @@ it("links the saved receipt to exactly this batch without changing the ledger pr
   expect(
     screen.getByRole("button", { name: "Keep scanning at DEMO-L01" }),
   ).toBeVisible();
+});
+
+describe("opt-in resumable draft", () => {
+  const draftQuery = (draft: unknown) =>
+    mocks.customerQuery.mockImplementation((query) =>
+      getFunctionName(query as never).endsWith(":readJobScanDraft")
+        ? querySuccess({ enabled: true, draft })
+        : undefined,
+    );
+
+  it("restores text-only tickets for reselection and clears the draft with the save", async () => {
+    const write = vi.fn().mockResolvedValue(writeSuccess("draft-a"));
+    registerTestMutation(fgRefs.writeJobScanDraft, write);
+    registerTestMutation(fgRefs.discardJobScanDraft, vi.fn());
+    draftQuery({
+      version: 3,
+      location: JSON.stringify({ text: "DEMO-L01" }),
+      tickets: [
+        {
+          key: "draft-ticket",
+          source: "AI",
+          values: { factoryOrder: "FO-DRAFT", productBarcodeText: "SKU-D" },
+          needsPhoto: true,
+        },
+      ],
+    });
+    renderWithIntl(<JobScanScreen />, { locale: "en" });
+    expect(
+      screen.getByText("Resume 1 unsaved ticket at DEMO-L01?"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("1 photo was not kept and needs to be chosen again."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    expect(
+      await screen.findByText(
+        "Photo not kept. Choose it again if this ticket needs one.",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+    expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+      clearDraft: true,
+      items: [{ factoryOrder: "FO-DRAFT", productBarcodeText: "SKU-D" }],
+    });
+    // Any autosave carried text only, at the restored version.
+    for (const [args] of write.mock.calls) {
+      expect(args.expectedVersion).toBe(3);
+      expect(JSON.stringify(args)).not.toMatch(
+        /blob:|data:image|imageUrl|aiRaw/,
+      );
+    }
+  });
+
+  it("autosaves text only once enabled, and never writes or sends clearDraft while disabled", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const write = vi.fn().mockResolvedValue(writeSuccess("draft-a"));
+    registerTestMutation(fgRefs.writeJobScanDraft, write);
+    try {
+      mocks.customerQuery.mockImplementation((query) =>
+        getFunctionName(query as never).endsWith(":readJobScanDraft")
+          ? querySuccess({ enabled: false })
+          : undefined,
+      );
+      const view = start();
+      addTicket();
+      await act(async () => vi.advanceTimersByTimeAsync(1500));
+      expect(write).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+      expect(mocks.save.mock.calls[0]![0]).not.toHaveProperty("clearDraft");
+      view.unmount();
+
+      draftQuery(null);
+      start();
+      addTicket();
+      await act(async () => vi.advanceTimersByTimeAsync(1500));
+      await waitFor(() => expect(write).toHaveBeenCalled());
+      const args = write.mock.calls.at(-1)![0];
+      expect(args).toMatchObject({
+        warehouseId: "warehouse-a",
+        expectedVersion: 0,
+        location: JSON.stringify({ text: "DEMO-L01" }),
+        tickets: [
+          {
+            source: "MANUAL",
+            values: { factoryOrder: "FO69070073" },
+          },
+        ],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 it("gives an intentional identical batch its own request after a save succeeds", async () => {

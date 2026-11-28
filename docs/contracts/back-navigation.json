@@ -3640,7 +3640,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:location",
       "policy": "presentation",
-      "expectation": "The connected jobScanStep owns the ticket predecessor and retains the draft. When inactive, the location question offers a warehouse-verified shortcut and the normal picker. Use explicitly enters the same step, Change focuses search, and the details disclosure is inline.",
+      "expectation": "The connected jobScanStep owns the ticket predecessor and retains the draft. When inactive, the location question offers an inline resumable-draft notice (opt-in, server-side; Restore restores the text-only tickets and enters the same jobScanStep through pickLocation, Discard removes the draft in place), a warehouse-verified shortcut and the normal picker. Use explicitly enters the same step, Change focuses search, and the details disclosure is inline.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
@@ -3654,6 +3654,10 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "only offers a recently verified location for the current warehouse and requires an explicit Use"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "restores text-only tickets for reselection and clears the draft with the save"
         }
       ],
       "uses": ["branch", "return"],
@@ -3665,14 +3669,31 @@
         },
         {
           "shape": "and",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": ["span"],
           "falsy": []
         },
         {
           "shape": "early-return",
           "truthy": [
+            "div",
             "p",
+            "src/components/ui/Notice#Notice[role=status]",
             "src/components/ui/PageContainer#PageContainer",
+            "src/components/ui/button#Button",
             "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker",
             "src/features/finishedGoods/jobScan/RecentJobLocation#RecentJobLocation",
             "src/features/finishedGoods/shared#Heading"
@@ -3807,7 +3828,7 @@
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:tickets",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Retained ticket rows drive inline summaries and field disclosures. Exception buttons reveal and focus the matching retained field or duplicate row in place, with no Back entry. The Location workflow and acquisition dialogs keep using their separate owners.",
+      "expectation": "Retained ticket rows drive inline summaries and field disclosures, and an empty group shows the inline resumable-draft offer on the location question. Exception buttons reveal and focus the matching retained field or duplicate row in place, with no Back entry. The Location workflow and acquisition dialogs keep using their separate owners.",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
         "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
@@ -3836,6 +3857,20 @@
             "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "div",
+            "src/components/ui/Notice#Notice[role=status]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["p[role=status]"],
           "falsy": []
         },
         {

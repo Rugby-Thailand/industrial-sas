@@ -35,6 +35,8 @@ import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanIcon } from "@/components/ui/ScanIcon";
 import { Link, useRouter } from "@/i18n/navigation";
 import { jobScanReceiptQuery } from "./useJobScanRecordState";
+import { useJobScanDraft } from "./useJobScanDraft";
+import { Notice } from "@/components/ui/Notice";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
 import { useUploadThing } from "@/lib/uploadthing";
@@ -306,6 +308,13 @@ function JobScanWorkflow({
     },
     { blocked: saving },
   );
+  // Opt-in server-side resumable draft (UX-014), off until tenant retention.
+  const resumable = useJobScanDraft({
+    warehouseId,
+    tickets,
+    location,
+    saving,
+  });
   const draft = useNavigationDraft({
     workflowScope: `job-scan:${warehouseId}`,
     dirty: tickets.length > 0 || photos.photos.length > 0,
@@ -533,6 +542,8 @@ function JobScanWorkflow({
       locationText: location.text,
       ...(mappedLocation ? { location: mappedLocation } : {}),
       items: currentTickets.map(toPayload),
+      // The saved group's draft is removed in the same transaction.
+      ...(resumable.enabled ? { clearDraft: true as const } : {}),
     };
     acquisitionBlocked.current = true;
     closeFieldScan();
@@ -550,6 +561,7 @@ function JobScanWorkflow({
         operation.clearRequests();
         currentTickets.forEach(releasePreview);
         draft.settle();
+        resumable.settled();
         setTickets([]);
         setEditing({});
         setSaved({
@@ -652,6 +664,44 @@ function JobScanWorkflow({
           <p className="text-sm text-muted">
             {t("customerContext", scanCustomer)}
           </p>
+        )}
+        {resumable.offer && tickets.length === 0 && (
+          <Notice
+            tone="accent"
+            role="status"
+            title={t("draft.offer", {
+              count: resumable.offer.tickets.length,
+              location:
+                resumable.offer.location?.code ??
+                resumable.offer.location?.text ??
+                "—",
+            })}
+            {...(resumable.offer.photos
+              ? { body: t("draft.photos", { count: resumable.offer.photos }) }
+              : {})}
+            action={
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={!resumable.offer.location}
+                  onClick={() => {
+                    const offer = resumable.offer;
+                    if (!offer?.location) return;
+                    resumable.restore();
+                    setTickets(offer.tickets);
+                    pickLocation(offer.location);
+                  }}
+                >
+                  {t("draft.restore")}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => void resumable.discard()}
+                >
+                  {t("draft.discard")}
+                </Button>
+              </div>
+            }
+          />
         )}
         <RecentJobLocation
           storageKey={locationPreferenceKey}
@@ -1078,6 +1128,11 @@ function JobScanWorkflow({
         />
       </fieldset>
       <ErrorNotice message={operation.error} />
+      {resumable.conflict && (
+        <p role="status" className="text-sm text-warning">
+          {t("draft.conflict")}
+        </p>
+      )}
 
       {tickets.length > 0 && (
         <StickyActionBar placement="responsive">
