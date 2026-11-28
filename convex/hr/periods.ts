@@ -401,6 +401,7 @@ export const preview = queryWithOrg({
     const versionsComplete = period.latestClosedVersion <= MAX_VERSIONS;
     const header = {
       id: period._id,
+      warehouseId: period.warehouseId,
       siteCode: site?.code ?? "",
       siteName: site?.name ?? "",
       startDate: period.startDate,

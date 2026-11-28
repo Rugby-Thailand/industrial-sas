@@ -411,6 +411,7 @@ function period(input: {
       ok: true,
       period: {
         id: "p1",
+        warehouseId: "site-1",
         siteCode: "HQ",
         siteName: "Head office",
         startDate: "2026-09-01",
@@ -475,7 +476,7 @@ const renderPeriod = () =>
   );
 
 describe("period next action", () => {
-  it("sends a blocked draft to the open day in Review, with no close or draft export", () => {
+  it("sends a blocked draft to the period's open days in Review, with no close or draft export", () => {
     period({
       status: "DRAFT",
       draftVersion: 2,
@@ -484,6 +485,8 @@ describe("period next action", () => {
       view: draftView("PERIOD_NOT_READY", [
         row("A", "2026-09-02", "READY"),
         row("B", "2026-09-03", "EXCEPTION", "MISSING_RECORD"),
+        row("C", "2026-09-03", "EXCEPTION", "MISSING_RECORD"),
+        row("C", "2026-09-04", "EXCEPTION", "PENDING_CORRECTION"),
       ]),
     });
     renderPeriod();
@@ -493,9 +496,15 @@ describe("period next action", () => {
     expect(screen.getByTestId("hr-period-blocker")).toHaveTextContent(
       "Cannot close yet: some days need review",
     );
-    expect(screen.getByTestId("hr-period-review")).toHaveAttribute(
+    // UX-138: the queue opens on exactly this period's site and days.
+    const review = screen.getByTestId("hr-period-review");
+    expect(review).toHaveAttribute(
       "href",
-      "/hr/review?employee=B&date=2026-09-03",
+      "/hr/review?site=site-1&from=2026-09-01&to=2026-09-07",
+    );
+    expect(review).toHaveTextContent("Resolve 3 open days");
+    expect(screen.getByTestId("hr-period-issues")).toHaveTextContent(
+      "No attendance · 2Request pending · 1",
     );
     expect(screen.getByRole("link", { name: /Employee B/ })).toHaveAttribute(
       "href",
@@ -710,7 +719,10 @@ describe("staged period close", () => {
     expect(failed).toHaveTextContent("nothing was published");
     expect(
       within(failed).getByRole("link", { name: /Review open days/ }),
-    ).toHaveAttribute("href", expect.stringContaining("employee=e9"));
+    ).toHaveAttribute(
+      "href",
+      "/hr/review?site=site-1&from=2026-09-01&to=2026-09-07&employee=e9&date=2026-09-03",
+    );
     expect(screen.getByText("Employee 9")).toBeVisible();
     fireEvent.click(screen.getByTestId("hr-period-close"));
     fireEvent.click(screen.getByRole("button", { name: "Confirm closing v7" }));

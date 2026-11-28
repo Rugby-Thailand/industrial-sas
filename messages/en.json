@@ -2611,7 +2611,9 @@
       "cancelClose": "Return to draft",
       "frozenRows": "Frozen rows",
       "frozenRowsPagination": "Frozen row pages",
-      "date": "Date"
+      "date": "Date",
+      "reviewOpenCount": "{count, plural, one {Resolve # open day} other {Resolve # open days}}",
+      "openIssues": "Open days by issue"
     },
     "settings": {
       "title": "HR settings",

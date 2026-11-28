@@ -913,16 +913,28 @@ export function destinationHref(target: DestinationTarget): string | null {
   }
 }
 
-/** The Review URL for a selection, tab and focus (all optional). */
+/**
+ * The Review URL for a selection, tab and focus, optionally narrowed to a
+ * site and date range (the queue's own `site`/`from`/`to` list criteria).
+ */
 export function hrReviewPath(
   state: {
     readonly employeeId?: string;
     readonly date?: string;
     readonly tab?: ReviewTab;
     readonly focus?: ReviewFocus;
+    readonly site?: string;
+    readonly from?: string;
+    readonly to?: string;
   } = {},
 ): string {
   const params = new URLSearchParams();
+  if (state.site !== undefined && isRecordId(state.site))
+    params.set("site", state.site);
+  if (isIsoDate(state.from) && isIsoDate(state.to)) {
+    params.set("from", state.from);
+    params.set("to", state.to);
+  }
   if (state.employeeId !== undefined && state.date !== undefined) {
     params.set("employee", state.employeeId);
     params.set("date", state.date);

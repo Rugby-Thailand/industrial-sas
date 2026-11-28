@@ -17,7 +17,7 @@ import {
   useDraftGuard,
   usePendingGuard,
 } from "@/components/providers/draftGuard";
-import { useHrCan } from "@/components/providers/HrAccessProvider";
+import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { FormField } from "@/components/ui/FormField";
@@ -57,6 +57,7 @@ import {
 
 import { ReasonField } from "./CorrectionForm";
 import { formatBusinessDate, formatDateTime } from "./format";
+import { compareDates } from "../../../convex/model/hr/calendar";
 import {
   DayStatusBadge,
   Duration,
@@ -240,6 +241,7 @@ function PeriodView({
   const id = useId();
   const { period, view, versions } = preview;
   const canExport = useHrCan(HR_CODES.export);
+  const access = useHrAccess();
   usePageSearchContext({
     page: "hr.period",
     period: {
@@ -309,6 +311,18 @@ function PeriodView({
     `${version ?? ""}:${view.kind}`,
     version !== undefined || view.kind === "TIMEZONE_UNSUPPORTED",
   );
+  // Review opens on this period's site and days (never the future).
+  const today = access.today ?? undefined;
+  const reviewScope: ReviewScope = {
+    ...(typeof period.warehouseId === "string"
+      ? { site: period.warehouseId }
+      : {}),
+    from: period.startDate,
+    to:
+      today !== undefined && compareDates(period.endDate, today) > 0
+        ? today
+        : period.endDate,
+  };
   const closeFailure =
     (view.kind === "DRAFT" || view.kind === "PAGED") &&
     "closeFailure" in view &&
@@ -373,7 +387,7 @@ function PeriodView({
           <Totals view={view} />
         ) : null}
         {closeFailure === null ? null : (
-          <CloseFailureNotice failure={closeFailure} />
+          <CloseFailureNotice failure={closeFailure} scope={reviewScope} />
         )}
         {/* The one next step for the version on screen. */}
         {view.kind === "DRAFT" ? (
@@ -383,13 +397,15 @@ function PeriodView({
             blocker={view.blocker}
             fingerprint={view.fingerprint}
             rows={view.rows}
+            scope={reviewScope}
           />
         ) : view.kind === "PAGED" ? (
           <CloseControls
             periodId={period.id}
             version={period.draftVersion}
             blocker={view.blocker}
-            rows={[]}
+            rows={null}
+            scope={reviewScope}
           />
         ) : view.kind === "CLOSING" ? (
           view.state === "UNAVAILABLE" ? (
@@ -690,21 +706,51 @@ const BLOCKER_KEYS = new Set([
   "PERIOD_EMPTY",
 ]);
 
+/** The Review queue criteria that cover one period. */
+type ReviewScope = {
+  readonly site?: string;
+  readonly from: string;
+  readonly to: string;
+};
+
+/** Open days of a complete draft per issue, in the order a reviewer fixes them. */
+const ISSUE_ORDER = [
+  "MISSING_RECORD",
+  "MISSING_END",
+  "PENDING_CORRECTION",
+  "UNPLANNED_WORK",
+  "IMPLAUSIBLE",
+] as const;
+export function openIssueCounts(rows: readonly Row[]) {
+  const counts = new Map<string, number>();
+  for (const row of rows)
+    if (row.status === "EXCEPTION" && row.issue)
+      counts.set(row.issue, (counts.get(row.issue) ?? 0) + 1);
+  return ISSUE_ORDER.filter((issue) => counts.has(issue)).map((issue) => ({
+    issue,
+    count: counts.get(issue)!,
+  }));
+}
+
 function CloseControls({
   periodId,
   version,
   blocker,
   fingerprint,
   rows,
+  scope,
 }: {
   readonly periodId: string;
   readonly version: number;
   readonly blocker: string | null;
   /** A complete preview's fingerprint; absent for a paged (large) draft. */
   readonly fingerprint?: string;
-  readonly rows: readonly Row[];
+  /** Every row of a complete draft; null for a paged (large) draft. */
+  readonly rows: readonly Row[] | null;
+  readonly scope: ReviewScope;
 }) {
   const t = useTranslations("Hr.period");
+  const ts = useTranslations("Hr.status");
   const message = useHrError();
   const canReview = useHrCan(HR_CODES.review);
   const close = useMutation(hrRefs.beginClose);
@@ -730,18 +776,16 @@ function CloseControls({
       }),
     );
   };
-  // Open days are resolved in Review: go straight to the first one.
-  const firstOpen = rows.find((row) => row.status === "EXCEPTION");
+  // Open days are resolved in Review, listed for exactly this period's
+  // site and days; Back returns here, where the blocker updates live.
+  const openCount =
+    rows === null
+      ? null
+      : rows.filter((row) => row.status === "EXCEPTION").length;
+  const issues = rows === null ? [] : openIssueCounts(rows);
   const reviewHref =
     blocker === "PERIOD_NOT_READY" && canReview
-      ? hrReviewPath(
-          firstOpen === undefined
-            ? {}
-            : {
-                employeeId: firstOpen.employeeId,
-                date: firstOpen.businessDate,
-              },
-        )
+      ? hrReviewPath({ ...scope, tab: "OPEN" })
       : null;
   return (
     <section
@@ -766,7 +810,9 @@ function CloseControls({
             reviewHref === null ? null : (
               <Button asChild>
                 <Link href={reviewHref} data-testid="hr-period-review">
-                  {t("reviewOpen")}
+                  {openCount === null || openCount === 0
+                    ? t("reviewOpen")
+                    : t("reviewOpenCount", { count: openCount })}
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
@@ -774,6 +820,22 @@ function CloseControls({
           }
         />
       )}
+      {blocker === "PERIOD_NOT_READY" && issues.length > 0 ? (
+        <ul
+          aria-label={t("openIssues")}
+          className="flex flex-wrap gap-2 text-sm"
+          data-testid="hr-period-issues"
+        >
+          {issues.map(({ issue, count }) => (
+            <li
+              key={issue}
+              className="rounded-full border border-border bg-raised px-3 py-1 text-text"
+            >
+              {ts(`issue.${issue}`)} · {count}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {blocker !== null ? null : (
         <div className="flex flex-wrap items-center gap-3">
           {confirming ? (
@@ -814,16 +876,27 @@ function CloseControls({
 }
 
 /** Why the last close attempt was discarded, with the day to fix first. */
-function CloseFailureNotice({ failure }: { readonly failure: CloseFailure }) {
+function CloseFailureNotice({
+  failure,
+  scope,
+}: {
+  readonly failure: CloseFailure;
+  readonly scope: ReviewScope;
+}) {
   const t = useTranslations("Hr.period");
   const message = useHrError();
   const canReview = useHrCan(HR_CODES.review);
+  // The named day opens inside this period's filtered queue.
   const reviewHref =
     failure.code === "PERIOD_NOT_READY" && canReview
       ? hrReviewPath(
           failure.employeeId === undefined || failure.businessDate === undefined
-            ? {}
-            : { employeeId: failure.employeeId, date: failure.businessDate },
+            ? scope
+            : {
+                ...scope,
+                employeeId: failure.employeeId,
+                date: failure.businessDate,
+              },
         )
       : null;
   return (
