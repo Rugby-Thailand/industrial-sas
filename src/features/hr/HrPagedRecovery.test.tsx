@@ -41,7 +41,9 @@ const state = vi.hoisted(() => ({
       { id: "w2", code: "BR", name: "Branch" },
     ],
     sitesComplete: true,
-    identityKey: "org-a:user-a:not-linked",
+    // Linked: the own-notifications list needs an employee record.
+    employee: { id: "self", code: "ME", displayName: "Me" },
+    identityKey: "org-a:user-a:self",
   } as Record<string, unknown>,
 }));
 
@@ -608,7 +610,7 @@ describe("bounded cursor stack floor", () => {
     window.history.replaceState(
       {
         hrCursorStacks: {
-          "hr:notifications:org-a:user-a:not-linked": {
+          "hr:notifications:org-a:user-a:self": {
             criteria: JSON.stringify({ unreadOnly: false, entry: "e1" }),
             cursors: ["c7"],
             offset: 6,
