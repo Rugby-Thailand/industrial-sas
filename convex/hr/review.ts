@@ -1087,7 +1087,7 @@ export const SUMMARY_SCAN = 99;
  * "at least". Read-only and live.
  */
 export const summary = queryWithOrg({
-  args: {},
+  args: { clockRefresh: v.optional(v.number()) },
   returns: v.any(),
   permissionCode: REVIEW,
   target: { table: "hrLeaveRequests" },

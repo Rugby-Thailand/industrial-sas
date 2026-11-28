@@ -4,6 +4,7 @@ import * as leave from "../../convex/hr/leave";
 import * as notifications from "../../convex/hr/notifications";
 import * as review from "../../convex/hr/review";
 import * as self from "../../convex/hr/self";
+import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ConvexTenantWorld } from "../fixtures/convex-tenant-world";
 import {
@@ -897,7 +898,7 @@ describe("reviewer fallback, resolution and own counts at scale", () => {
 });
 
 describe("reviewer summary on Today", () => {
-  it("counts pending leave and corrections the reviewer may decide, live", async () => {
+  it("counts pending leave and corrections from Today's registered clock-refresh query", async () => {
     const { world } = await fixture();
     const first = await submit(world, "ANNUAL", "2026-10-13");
     await submit(world, "SICK", "2026-10-20");
@@ -915,7 +916,11 @@ describe("reviewer summary on Today", () => {
         EMPLOYEE,
       ),
     );
-    expect(result(await call(world, review.summary, {}))).toMatchObject({
+    const reviewer = world.t.withIdentity(ADMIN);
+    const args = { clockRefresh: Date.now() };
+    expect(
+      result(await reviewer.query(api.hr.review.summary, args)),
+    ).toMatchObject({
       ok: true,
       leave: 2,
       leavePending: 2,

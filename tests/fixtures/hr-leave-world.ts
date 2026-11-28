@@ -55,7 +55,10 @@ export function written(outcome: Outcome) {
 export const today = "2026-10-12";
 
 export async function fixture() {
-  const world = await createConvexTenantWorld();
+  const world = await createConvexTenantWorld({
+    "../convex/hr/review.ts": () => import("../../convex/hr/review"),
+    "../convex/hr/leave.ts": () => import("../../convex/hr/leave"),
+  });
   const auth = await seedConvexAuthorization(world, {
     roleA: "HR_ADMIN",
     roleB: "HR_ADMIN",
