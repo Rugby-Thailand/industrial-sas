@@ -21,6 +21,7 @@ import {
 } from "@tests/fixtures/finished-goods-ui";
 import { JobScanRecordsScreen } from "./JobScanRecords";
 import { trackAppHistory } from "@/lib/browser/appHistory";
+import { jobScanRecordSearchPath } from "@/lib/navigation";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 
 const mocks = vi.hoisted(() => ({
@@ -2143,6 +2144,68 @@ it("keeps linked job scan records in their warehouse, URL and Back/Forward when 
     workspace: false,
   });
   expect(mocks.listCalls.at(-1)).toMatchObject({ warehouseId: "warehouse-b" });
+});
+
+it("keeps a linked warehouse with the ledger state, through criteria changes and Back", async () => {
+  // The combined shape a saved receipt or record search opens.
+  const user = userEvent.setup();
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/finished-goods/scan?warehouseId=warehouse-b",
+  );
+  const stop = trackAppHistory();
+  const opened = `/en${jobScanRecordSearchPath("warehouse-b", "FO00")}`;
+  window.history.pushState({}, "", opened);
+  mocks.extraWarehouses = [
+    { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+  ];
+  try {
+    renderWithIntl(
+      <JobScanRecordsScreen requestedWarehouseId="warehouse-b" />,
+      {
+        locale: "en",
+        workspace: false,
+        preserveProviders: true,
+      },
+    );
+    await waitFor(() =>
+      expect(mocks.listCalls.at(-1)).toMatchObject({
+        warehouseId: "warehouse-b",
+        search: "FO00",
+      }),
+    );
+    await user.clear(
+      screen.getByRole("textbox", { name: /Search Job No/, hidden: true }),
+    );
+    await waitFor(() =>
+      expect(
+        JSON.parse(
+          new URLSearchParams(window.location.search).get("scans") ?? "{}",
+        ),
+      ).toMatchObject({ search: "" }),
+    );
+    expect(new URLSearchParams(window.location.search).get("warehouseId")).toBe(
+      "warehouse-b",
+    );
+    expect(
+      mocks.listCalls.filter(
+        (args) =>
+          (args as unknown) !== "skip" &&
+          (args as { warehouseId?: string }).warehouseId !== "warehouse-b",
+      ),
+    ).toEqual([]);
+    expect(mocks.selectWarehouse).not.toHaveBeenCalled();
+    // Back leaves the ledger for the exact linked origin.
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toMatch(
+        /warehouseId=warehouse-b/,
+      ),
+    );
+  } finally {
+    stop();
+  }
 });
 
 it("refuses linked job scan records for a warehouse the member cannot open", () => {
