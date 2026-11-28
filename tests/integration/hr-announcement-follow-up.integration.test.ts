@@ -197,6 +197,7 @@ describe("acknowledgment counts (UX-177)", () => {
         pending: rows.length - acknowledged,
         remindable: true,
         remindedByYouOn: null,
+        remindedByYouSent: null,
       },
       { announcementId: info, status: "UNAVAILABLE" },
       { announcementId: "missing-notice", status: "UNAVAILABLE" },
@@ -852,5 +853,36 @@ describe("upgrade path into the final schema (UX-177)", () => {
         } as never),
       ),
     ).rejects.toThrow(/requestId/);
+  });
+});
+
+describe("caller's stored run outcome (UX-177)", () => {
+  it("reports how many reminders the caller's run today actually sent, including none", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(DAY_1);
+    const f = await fixture();
+    const sentRun = await f.published();
+    const emptyRun = await f.published();
+    value(await f.remind(sentRun, "outcome_sent_run"));
+    await f.world.t.run(async (ctx) => {
+      for (const row of await ctx.db
+        .query("hrAnnouncementRecipients")
+        .withIndex("by_orgId_announcementId", (q) =>
+          q.eq("orgId", f.world.orgA).eq("announcementId", emptyRun),
+        )
+        .collect())
+        await ctx.db.patch(row._id, { lastReminderDate: "2026-11-02" });
+    });
+    expect(value(await f.remind(emptyRun, "outcome_empty_run"))).toMatchObject({
+      sent: 0,
+      alreadyReminded: 4,
+    });
+    expect(await f.counts([sentRun, emptyRun])).toMatchObject([
+      { remindedByYouOn: "2026-11-02", remindedByYouSent: 4 },
+      { remindedByYouOn: "2026-11-02", remindedByYouSent: 0 },
+    ]);
+    expect(
+      value(await f.admin.query(refs.onDemand, { announcementId: emptyRun })),
+    ).toMatchObject({ remindedByYouOn: "2026-11-02", remindedByYouSent: 0 });
   });
 });

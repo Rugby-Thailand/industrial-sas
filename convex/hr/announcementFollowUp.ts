@@ -112,16 +112,17 @@ async function audienceOf(ctx: TenantFunctionContext, announcementId: string) {
   );
 }
 /**
- * The local date of the caller's latest run on this notice, when it ran under
- * the caller's current scope; after it, every recipient this caller can
- * remind has been reminded that day.
+ * The caller's latest run on this notice, when it ran under the caller's
+ * current scope: its local date and how many reminders it actually sent.
+ * After it, every recipient this caller could remind was reminded that day.
  */
-async function remindedByCallerOn(
+async function callerLastRun(
   ctx: TenantFunctionContext,
   announcement: Announcement,
   scopeKey: string,
 ) {
-  if (scopeKey === "PARTIAL") return null;
+  const none = { remindedByYouOn: null, remindedByYouSent: null };
+  if (scopeKey === "PARTIAL") return none;
   // One indexed row per notice: never a paginated read, since a query may
   // paginate only once and the manage page asks for up to 30 notices.
   const [batch] = await ctx.tenantDb
@@ -137,8 +138,8 @@ async function remindedByCallerOn(
   return batch &&
     batch.scopeKey === scopeKey &&
     batch.contentVersion === announcement.publishedVersion
-    ? batch.localDate
-    : null;
+    ? { remindedByYouOn: batch.localDate, remindedByYouSent: batch.sent }
+    : none;
 }
 
 /**
@@ -172,7 +173,7 @@ export const acknowledgmentCounts = queryWithOrg({
         continue;
       }
       const counts = await acknowledgmentCountsOf(ctx, announcement._id);
-      const remindedOn = await remindedByCallerOn(ctx, announcement, scopeKey);
+      const lastRun = await callerLastRun(ctx, announcement, scopeKey);
       items.push(
         counts && counts.contentVersion === announcement.publishedVersion
           ? {
@@ -182,7 +183,7 @@ export const acknowledgmentCounts = queryWithOrg({
               acknowledged: counts.acknowledgedCount,
               pending: counts.recipientCount - counts.acknowledgedCount,
               remindable: remindable(announcement),
-              remindedByYouOn: remindedOn,
+              ...lastRun,
             }
           : {
               announcementId,
@@ -224,11 +225,7 @@ export const countOnDemand = queryWithOrg({
       acknowledged,
       pending: recipients.length - acknowledged,
       remindable: remindable(announcement),
-      remindedByYouOn: await remindedByCallerOn(
-        ctx,
-        announcement,
-        scopeKeyOf(scope),
-      ),
+      ...(await callerLastRun(ctx, announcement, scopeKeyOf(scope))),
     };
   },
 });
