@@ -52,7 +52,7 @@ Deploy the backend first (standard order, see `backend-compatibility.md`), then 
 ## Not covered yet
 
 - Retention-based purge of archived rows (with photo expiry) is a separate scheduled job. It needs the tenant retention policy first.
-- The archived view shows the archive time and reason. The actor is stored and audited but is not resolved to a display name.
+- If the archiving member has no membership in the organization (for example, removed with no tombstone), the archived view shows no actor name. The user ID stays in the row and in the audit event.
 - Legacy compatibility: rows archived before this change don't exist (nothing wrote `voided` before UX-016). Older clients that call `deleteJobScans` keep working.
 
 # Job ticket ↔ finished-goods link (UX-040)
