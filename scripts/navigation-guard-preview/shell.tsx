@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "@/i18n/navigation";
 import { HomeFixtureShell } from "./homeFixture";
+import { CatalogueWorkspaceContext } from "./storageWorkspaceStub";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import {
@@ -26,18 +27,23 @@ export function Shell({ children }: { readonly children: ReactNode }) {
   const marker = (
     <span hidden data-testid="navigation-ready" data-ready={ready} />
   );
+  const storageFailure =
+    pathname === "/master-data/storage-layouts/fixture-failure";
   if (
     pathname === "/dashboard" ||
     pathname === "/master-data/customers/new" ||
     pathname === "/master-data/storage-layouts" ||
     pathname === "/master-data/storage-layouts/fixture-building" ||
-    pathname === "/finished-goods/batches/fixture-packing"
+    pathname === "/finished-goods/batches/fixture-packing" ||
+    storageFailure
   ) {
     return (
-      <HomeFixtureShell>
-        {marker}
-        {children}
-      </HomeFixtureShell>
+      <CatalogueWorkspaceContext.Provider value={storageFailure}>
+        <HomeFixtureShell>
+          {marker}
+          {children}
+        </HomeFixtureShell>
+      </CatalogueWorkspaceContext.Provider>
     );
   }
   // Match Pattern: progress/tracker outside the guard, with content inside it.

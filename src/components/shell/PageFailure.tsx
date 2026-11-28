@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +47,13 @@ export function PageFailure({
   // Presentation only: the same mounted button/status nodes change copy,
   // styling and busy attributes; no foreground or history entry is created.
   const [retrying, setRetrying] = useState(false);
+  const retryButton = useRef<HTMLButtonElement>(null);
   const t = useTranslations("Error");
+  useEffect(() => {
+    // Next replaces the failed boundary after a retry. Restore its action
+    // when that replacement left focus on the document.
+    if (document.activeElement === document.body) retryButton.current?.focus();
+  }, []);
   useEffect(() => {
     if (!retrying) return;
     const timer = window.setTimeout(
@@ -71,6 +77,7 @@ export function PageFailure({
          * stays on it for the next attempt.
          */}
         <Button
+          ref={retryButton}
           type="button"
           aria-disabled={retrying || undefined}
           aria-busy={retrying || undefined}

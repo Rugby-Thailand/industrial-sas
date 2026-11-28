@@ -1344,8 +1344,11 @@
         "src/components/shell/FailureReference#FailureReference",
         "src/components/shell/PageFailure#PageFailure"
       ],
-      "expectation": "A page that fails inside the app shell keeps the sidebar, header and search. Recovery and the breadcrumb use the nearest destination above the failed path in the member's permitted menu; without one, Home for members with visible menus; while access loads, the same route named neutrally. Never the failed page itself or a page that redirects back into it. Retry stays primary; native browser history remains available without inventing an unsafe parent. Under the actions, a copyable reference (Next's digest, else a generated ID) with the page and time opens nothing and adds no history entry.",
-      "tests": ["src/app/[locale]/(desktop)/error.test.tsx"],
+      "expectation": "A page that fails inside the app shell keeps the sidebar, header and search. Recovery and the breadcrumb use the nearest destination above the failed path in the member's permitted menu; without one, Home for members with visible menus; while access loads, the same route named neutrally. Never the failed page itself or a page that redirects back into it. Retry stays primary and receives focus if the remounted fallback has lost it to the document. Native browser history remains available without inventing an unsafe parent. Under the actions, a copyable reference (Next's digest, else a generated ID) with the page and time opens nothing and adds no history entry.",
+      "tests": [
+        "src/app/[locale]/(desktop)/error.test.tsx",
+        "tests/e2e/navigation/route-error.spec.ts"
+      ],
       "cases": [
         {
           "file": "src/app/[locale]/(desktop)/error.test.tsx",
@@ -1374,6 +1377,10 @@
         {
           "file": "src/app/[locale]/(desktop)/error.test.tsx",
           "name": "offers retry as the only action when the start page itself failed"
+        },
+        {
+          "file": "tests/e2e/navigation/route-error.spec.ts",
+          "name": "repeated desktop route failure retains keyboard focus and safe recovery"
         }
       ]
     },

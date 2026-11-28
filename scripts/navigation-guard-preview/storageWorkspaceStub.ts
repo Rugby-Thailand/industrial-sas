@@ -25,6 +25,7 @@ const catalogueWorkspace: WorkspaceContextValue = {
   selectedWarehouseId: "fixture-warehouse",
   navigationPermissions: [
     ...workspace.navigationPermissions,
+    "masterData.storageLayout.read",
     "masterData.storageLayout.activate",
   ],
 };
