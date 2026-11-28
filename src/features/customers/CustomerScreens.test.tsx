@@ -551,6 +551,32 @@ describe("customer list", () => {
     );
   });
 
+  it("clears a filtered empty list in one step and returns focus to search", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      `/en/master-data/customers?customers=${encodeURIComponent(JSON.stringify({ search: "zz", status: "ARCHIVED" }))}`,
+    );
+    mocks.queries.set(LIST, page([]));
+    render(<CustomerCatalogue />);
+    const row = await screen.findByTestId("customer-filtered-empty");
+    expect(within(row).getByRole("status")).toHaveTextContent(
+      "No customers match",
+    );
+    expect(screen.queryByText("No customers yet")).not.toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Clear filters" }));
+    const search = screen.getByRole("searchbox", {
+      name: "Search name, code, alias or tax ID",
+    });
+    await waitFor(() => expect(search).toHaveValue(""));
+    expect(search).toHaveFocus();
+    expect(screen.getByRole("radio", { name: "Active" })).toBeChecked();
+    // Clearing is one history entry: Back restores the narrowed criteria.
+    await nativeBack();
+    await waitFor(() => expect(search).toHaveValue("zz"));
+    expect(screen.getByRole("radio", { name: "Archived" })).toBeChecked();
+  });
+
   it("typing a search is one history entry: Back leaves the search, not one keystroke", async () => {
     openFrom("/en/master-data/customers", "/en/master-data/customers");
     mocks.queries.set(LIST, page([summary]));

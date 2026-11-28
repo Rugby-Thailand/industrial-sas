@@ -4,14 +4,14 @@ import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { ChevronRight, Link2, Plus } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState, FilteredEmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { choiceTargetClassName } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -154,6 +154,7 @@ function CatalogueContent() {
     stalled || (emptyRead !== null && staleEmptyRead === emptyRead);
   const filtered = settled.trim() !== "" || filters.status !== "ACTIVE";
   const statusGroup = useId();
+  const searchInput = useRef<HTMLInputElement>(null);
   const canViewWarehouseData = Boolean(
     review?.ok && review.value.canViewWarehouseData,
   );
@@ -180,6 +181,7 @@ function CatalogueContent() {
         onValueChange={(search) => update({ search })}
         searchLabel={t("search")}
         clearLabel={t("clearSearch")}
+        inputRef={searchInput}
         actions={
           // Full width on phones wraps status and Add below a full-width
           // search, so the placeholder is never clipped.
@@ -243,27 +245,26 @@ function CatalogueContent() {
         />
       ) : !ready ? (
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
+      ) : customers.length === 0 && filtered && !lastResult ? (
+        <FilteredEmptyState
+          title={t("noMatches")}
+          body={t("noMatchesBody")}
+          resetLabel={t("clearFilters")}
+          testId="customer-filtered-empty"
+          onReset={() => {
+            update({ search: "", status: "ACTIVE" });
+            searchInput.current?.focus();
+          }}
+        />
       ) : customers.length === 0 ? (
         <EmptyState
           compact
           announce={!lastResult}
-          title={t(
-            lastResult
-              ? "lastResultEmpty"
-              : filtered
-                ? "noMatches"
-                : "emptyTitle",
-          )}
+          title={t(lastResult ? "lastResultEmpty" : "emptyTitle")}
           body={
             lastResult
               ? undefined
-              : t(
-                  filtered
-                    ? "noMatchesBody"
-                    : canManage
-                      ? "emptyBody"
-                      : "emptyBodyViewOnly",
-                )
+              : t(canManage ? "emptyBody" : "emptyBodyViewOnly")
           }
         />
       ) : (
