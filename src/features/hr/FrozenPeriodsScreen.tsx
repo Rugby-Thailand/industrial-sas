@@ -3,13 +3,14 @@
 import { useQuery } from "convex/react";
 import { ArrowLeft, ArrowRight, Archive, Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/DescriptionList";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   Table,
   TableBody,
@@ -122,29 +123,112 @@ export function HrFrozenPeriodDetailScreen({
   readonly versionId: string;
 }) {
   const t = useTranslations("Hr.frozen");
+  const locale = useLocale();
+  const access = useHrAccess();
+  const allowed =
+    access.status === "READY" && access.permissions.includes(HR_CODES.self);
+  // One authorized, employee-scoped read drives both the title area and the
+  // body, so the heading, version and CSV always describe the same snapshot.
+  const outcome = useQuery(
+    hrRefs.selfPeriodDetail,
+    allowed ? { versionId } : "skip",
+  );
+  const loaded = outcome?.ok && outcome.value.ok ? outcome.value : undefined;
+  const version = loaded?.version;
   return (
     <>
       <PageHeader
-        title={t("detailTitle")}
-        summary={t("detailSummary")}
+        title={
+          version
+            ? `${formatBusinessDate(version.from, locale)} – ${formatBusinessDate(version.to, locale)}`
+            : t("detailTitle")
+        }
+        summary={version ? t("immutableHint") : t("detailSummary")}
+        meta={
+          version ? (
+            <>
+              <StatusBadge
+                tone="accent"
+                label={t("frozenVersion", { version: version.revision })}
+              />
+              <span>
+                {t("closedOn", {
+                  date: formatDateTime(
+                    version.closedAt,
+                    locale,
+                    version.timezone,
+                  ),
+                })}
+              </span>
+            </>
+          ) : undefined
+        }
         backFallbackHref={ROUTES.hrFrozenPeriods}
       >
+        {loaded ? (
+          <Button onClick={() => downloadFrozenCsv(loaded)}>
+            <Download aria-hidden />
+            {t("download")}
+          </Button>
+        ) : null}
         <Button asChild variant="outline">
-          <Link href={ROUTES.hrFrozenPeriods}>{t("title")}</Link>
+          <Link href={ROUTES.hrFrozenPeriods}>{t("versionHistory")}</Link>
         </Button>
       </PageHeader>
       <HrGate code={HR_CODES.self} allowUnsupportedTimezone>
-        <FrozenDetail versionId={versionId} />
+        <OutcomeGate outcome={outcome}>
+          {({ value }) => <FrozenDetailView result={value} />}
+        </OutcomeGate>
       </HrGate>
     </>
   );
 }
-function FrozenDetail({ versionId }: { readonly versionId: string }) {
-  const outcome = useQuery(hrRefs.selfPeriodDetail, { versionId });
-  return (
-    <OutcomeGate outcome={outcome}>
-      {({ value }) => <FrozenDetailView result={value} />}
-    </OutcomeGate>
+type FrozenDetail = Extract<
+  RefValue<typeof hrRefs.selfPeriodDetail>,
+  { ok: true }
+>;
+/** Export only this already-authorized employee snapshot; no live/org totals. */
+function downloadFrozenCsv({ version, rows }: FrozenDetail) {
+  const data = [
+    [
+      "business_date",
+      "original_captured",
+      "original_in",
+      "original_out",
+      "effective_in",
+      "effective_out",
+      "worked_minutes",
+      "outside_shift_minutes",
+      "disposition",
+    ],
+    ...rows.map((row) => [
+      row.date,
+      String(row.originalCaptured),
+      row.originalStart === undefined
+        ? ""
+        : new Date(row.originalStart).toISOString(),
+      row.originalEnd === undefined
+        ? ""
+        : new Date(row.originalEnd).toISOString(),
+      row.effectiveStart === undefined
+        ? ""
+        : new Date(row.effectiveStart).toISOString(),
+      row.effectiveEnd === undefined
+        ? ""
+        : new Date(row.effectiveEnd).toISOString(),
+      String(row.workedMinutes),
+      String(row.outsideShiftMinutes),
+      row.disposition,
+    ]),
+  ];
+  downloadCsv(
+    `attendance-${version.from}-${version.to}-v${version.revision}.csv`,
+    "\uFEFF" +
+      data
+        .map((row) =>
+          row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","),
+        )
+        .join("\r\n"),
   );
 }
 function FrozenDetailView({
@@ -158,53 +242,8 @@ function FrozenDetailView({
   if (!result.ok) return <HrInlineError code={result.code} />;
   const { version, rows, summary } = result;
   const timeZone = version.timezone;
-  const download = () => {
-    // Export only this already-authorized employee snapshot; no live/org totals.
-    const data = [
-      [
-        "business_date",
-        "original_captured",
-        "original_in",
-        "original_out",
-        "effective_in",
-        "effective_out",
-        "worked_minutes",
-        "outside_shift_minutes",
-        "disposition",
-      ],
-      ...rows.map((row) => [
-        row.date,
-        String(row.originalCaptured),
-        row.originalStart === undefined
-          ? ""
-          : new Date(row.originalStart).toISOString(),
-        row.originalEnd === undefined
-          ? ""
-          : new Date(row.originalEnd).toISOString(),
-        row.effectiveStart === undefined
-          ? ""
-          : new Date(row.effectiveStart).toISOString(),
-        row.effectiveEnd === undefined
-          ? ""
-          : new Date(row.effectiveEnd).toISOString(),
-        String(row.workedMinutes),
-        String(row.outsideShiftMinutes),
-        row.disposition,
-      ]),
-    ];
-    downloadCsv(
-      `attendance-${version.from}-${version.to}-v${version.revision}.csv`,
-      "\uFEFF" +
-        data
-          .map((row) =>
-            row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","),
-          )
-          .join("\r\n"),
-    );
-  };
   return (
     <div className="space-y-section">
-      <Notice tone="accent" title={t("immutable")} body={t("immutableHint")} />
       <Panel>
         <DescriptionList
           items={[
@@ -246,10 +285,6 @@ function FrozenDetailView({
           ]}
         />
       </Panel>
-      <Button variant="outline" onClick={download}>
-        <Download aria-hidden />
-        {t("download")}
-      </Button>
       <TableScroller label={t("detailTitle")}>
         <Table scroll={false}>
           <TableHeader>

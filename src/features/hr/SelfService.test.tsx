@@ -13,6 +13,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 const state = vi.hoisted(() => ({
   query: vi.fn(),
+  download: vi.fn(),
   access: {
     status: "READY",
     permissions: ["hr.self.access"],
@@ -25,6 +26,9 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === "skip" ? undefined : state.query(getFunctionName(ref), args),
+}));
+vi.mock("@/lib/csv", () => ({
+  downloadCsv: (name: string, content: string) => state.download(name, content),
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
@@ -67,6 +71,7 @@ const calendar = {
 
 beforeEach(() => {
   state.query.mockReset();
+  state.download.mockReset();
   state.access.permissions = ["hr.self.access"];
 });
 afterEach(() => cleanup());
@@ -487,4 +492,113 @@ it("does not request frozen employee data without permission", () => {
     locale: "en",
   });
   expect(state.query).not.toHaveBeenCalled();
+});
+
+const frozenDetail = (id: string, revision: number, workedMinutes: number) =>
+  envelope({
+    ok: true,
+    version: {
+      id,
+      periodId: "period-oct",
+      from: "2026-10-01",
+      to: "2026-10-31",
+      revision,
+      closedAt: Date.parse("2026-11-01T03:00:00Z"),
+      timezone: "Asia/Bangkok",
+      siteCode: "S1",
+      siteName: "Synthetic site",
+      ...(revision > 1 ? { revisionReason: "Synthetic correction" } : {}),
+    },
+    employee: { code: "EMP-1", name: "Synthetic employee" },
+    summary: {
+      workedMinutes,
+      outsideShiftMinutes: 0,
+      leaveDays: 0,
+      absentDays: 0,
+    },
+    rows: [
+      {
+        date: "2026-10-01",
+        originalCaptured: false,
+        workedMinutes,
+        outsideShiftMinutes: 0,
+        disposition: "WORKED",
+      },
+    ],
+  });
+it("puts the date span, exact frozen version and Download in one header for an older superseded version", () => {
+  // v1 was later superseded by v2; the viewed URL still names v1 exactly.
+  state.query.mockImplementation(
+    (_name: string, args: { versionId: string }) =>
+      args.versionId === "version-1"
+        ? frozenDetail("version-1", 1, 420)
+        : frozenDetail("version-2", 2, 480),
+  );
+  renderWithIntl(<HrFrozenPeriodDetailScreen versionId="version-1" />, {
+    locale: "en",
+  });
+  expect(state.query).toHaveBeenCalledTimes(1);
+  const header = screen.getByRole("banner");
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(
+    within(header).getByRole("heading", {
+      level: 1,
+      name: "1 October 2026 – 31 October 2026",
+    }),
+  ).toBeInTheDocument();
+  expect(within(header).getByText("Frozen v1")).toBeInTheDocument();
+  expect(
+    within(header).getByRole("link", { name: "Version history" }),
+  ).toHaveAttribute("href", "/hr/time/periods");
+  // Download lives once, in the header, and exports the viewed v1 rows only.
+  expect(
+    screen.getAllByRole("button", { name: "Download my frozen CSV" }),
+  ).toHaveLength(1);
+  fireEvent.click(
+    within(header).getByRole("button", { name: "Download my frozen CSV" }),
+  );
+  expect(state.download).toHaveBeenCalledTimes(1);
+  const [name, content] = state.download.mock.calls[0] as [string, string];
+  expect(name).toBe("attendance-2026-10-01-2026-10-31-v1.csv");
+  expect(content).toContain(
+    '"2026-10-01","false","","","","","420","0","WORKED"',
+  );
+  expect(content).not.toContain('"480"');
+  // Lineage stays in the details; no separate immutable notice remains.
+  expect(screen.getByText("Version 1")).toBeInTheDocument();
+  expect(screen.queryByText("This version stays unchanged")).toBeNull();
+});
+it("a newer revision keeps its reason in details and Thai header copy", () => {
+  state.query.mockReturnValue(frozenDetail("version-2", 2, 480));
+  renderWithIntl(<HrFrozenPeriodDetailScreen versionId="version-2" />, {
+    locale: "th",
+  });
+  const header = screen.getByRole("banner");
+  expect(within(header).getByText("ปิดงวดแล้ว v2")).toBeInTheDocument();
+  expect(
+    within(header).getByRole("link", { name: "ประวัติเวอร์ชัน" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Synthetic correction")).toBeInTheDocument();
+  fireEvent.click(
+    within(header).getByRole("button", { name: "ดาวน์โหลด CSV ของฉัน" }),
+  );
+  expect(state.download.mock.calls[0]?.[0]).toBe(
+    "attendance-2026-10-01-2026-10-31-v2.csv",
+  );
+});
+it("offers no header Download for a refused frozen version", () => {
+  state.query.mockReturnValue(envelope({ ok: false, code: "NOT_FOUND" }));
+  renderWithIntl(<HrFrozenPeriodDetailScreen versionId="gone" />, {
+    locale: "en",
+  });
+  expect(
+    screen.getByRole("heading", {
+      level: 1,
+      name: "Closed attendance snapshot",
+    }),
+  ).toBeInTheDocument();
+  expect(screen.getByTestId("hr-error")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Download my frozen CSV" }),
+  ).toBeNull();
 });
