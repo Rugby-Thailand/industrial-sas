@@ -1,6 +1,6 @@
 import { Profiler, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider, useTranslations } from "next-intl";
 import {
   FloorMap,
   type FloorMapProps,
@@ -20,6 +20,64 @@ declare global {
 }
 window.__storageWorkspaceProfile = [];
 declare const __STORAGE_REFERENCE_LAYOUTS__: FloorMapProps[] | null;
+
+/**
+ * Named, no-write practice scenarios (UX-161), shown with `?scenarios=1`.
+ * Sandbox only: this harness has no Convex, auth or inventory, and every
+ * target is synthetic demo data. Control names come from the same message
+ * keys as the production map and its Layout help.
+ */
+function PracticeScenarios({
+  code,
+  otherFloor,
+}: {
+  readonly code: string;
+  readonly otherFloor: number;
+}) {
+  const t = useTranslations("StorageLayouts");
+  const steps = [
+    [
+      t("layoutActions.practice.find", { code }),
+      t("layoutActions.help.mapFind", { search: t("locationTable.search") }),
+    ],
+    [t("layoutActions.practice.select"), t("layoutActions.help.mapSelect")],
+    [t("layoutActions.practice.move"), t("layoutActions.help.mapMove")],
+    [
+      t("layoutActions.practice.view"),
+      t("layoutActions.help.mapView", {
+        zoomIn: t("mapZoomIn"),
+        zoomOut: t("mapZoomOut"),
+        fit: t("mapFit"),
+        display: t("mapDisplayOptions"),
+      }),
+    ],
+    [
+      t("layoutActions.practice.floors", { floor: otherFloor }),
+      t("layoutActions.help.mapFloors", { floors: t("floorSelector") }),
+    ],
+  ] as const;
+  return (
+    <section
+      aria-labelledby="practice-title"
+      data-testid="practice-scenarios"
+      data-target-code={code}
+      className="mb-3 rounded-lg border border-border p-3 text-sm"
+    >
+      <h2 id="practice-title" className="font-semibold">
+        {t("layoutActions.practice.title")}
+      </h2>
+      <p className="text-xs text-muted">{t("layoutActions.practice.note")}</p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5">
+        {steps.map(([name, how]) => (
+          <li key={name}>
+            <span className="font-medium">{name}</span>
+            <span className="text-muted"> · {how}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 function App() {
   const locale =
     new URLSearchParams(window.location.search).get("locale") === "th"
@@ -155,6 +213,13 @@ function App() {
               Light / dark
             </button>
           </header>
+          {new URLSearchParams(window.location.search).get("scenarios") ===
+          "1" ? (
+            <PracticeScenarios
+              code={layouts[1]!.zones[7]?.code ?? layouts[1]!.zones[0]!.code}
+              otherFloor={1}
+            />
+          ) : null}
           <Profiler
             id="workspace"
             onRender={(_id, phase, actualDuration) =>

@@ -8,6 +8,9 @@ PD geometry with 198 positions; two demo pallets exercise stored/reserved
 filters. Floor 1 uses the existing four-location demo. `?fixture=empty` removes
 PD demo inventory for profiling. `?fixture=fg1&locale=th` uses the approved FG1
 geometry with synthetic occupancy for the single-line label regressions.
+`?scenarios=1` shows named practice scenarios (find, select, move, view,
+switch floor) for this demo data, worded with the production map's own control
+names; nothing is saved. `storage-practice.spec.ts` drives each one.
 
 Run `pnpm test:e2e:workspace` for the maintained Playwright checks; it starts
 this harness automatically. Chromium must be installed

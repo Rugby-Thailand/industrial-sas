@@ -850,6 +850,15 @@
         "generating": "Generating…",
         "generated": "{count, plural, one {# rack position} other {# rack positions}} created, each with its own QR."
       },
+      "practice": {
+        "title": "Practice with demo data",
+        "note": "Demo data only. Nothing you do here is saved.",
+        "find": "Find spot {code}",
+        "select": "Select it",
+        "move": "Move to a neighbour",
+        "view": "Zoom and fit",
+        "floors": "Switch to floor {floor}"
+      },
       "qr": {
         "area": "Spot QR · scanning asks for an exact position",
         "areaAuto": "Spot QR · scanning selects this spot directly",
