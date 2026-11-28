@@ -3,6 +3,12 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { getFunctionName } from "convex/server";
 import { fixtureBuilding } from "./storageFixtureData";
+import {
+  applyMeasurementDefault,
+  managedBatch,
+  readMeasureState,
+  subscribeMeasure,
+} from "./batchMeasureServer";
 
 import type {
   HrUnreadSummary,
@@ -56,6 +62,8 @@ export function useConvex() {
 
 export function useMutation(reference: Reference) {
   const name = getFunctionName(reference);
+  if (name === "finishedGoods/batchManagement:applyMeasurementDefault")
+    return applyMeasurementDefault;
   if (name === "storageLayouts/writes:activateStorageBuilding") {
     return async (args: unknown) => {
       const response = await fetch("/fixture-save?write=activate-building", {
@@ -121,8 +129,16 @@ const catalogueReads = {
 };
 
 export function useQuery(reference: Reference, args: unknown) {
+  const measure = useSyncExternalStore(
+    subscribeMeasure,
+    readMeasureState,
+    () => null,
+  );
   if (args === "skip") return undefined;
   const name = getFunctionName(reference);
+  if (name === "finishedGoods/batchManagement:get")
+    return measure ? managedBatch(measure) : undefined;
+  if (name === "finishedGoods/workflow:getPallet") return loaded(null);
   return catalogueReads[name as keyof typeof catalogueReads];
 }
 
