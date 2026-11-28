@@ -2357,7 +2357,21 @@
       "openOnPage": "{count} รายการรอตรวจสอบในหน้านี้",
       "certifiedOnPage": "{count} รายการรับรองแล้วในหน้านี้",
       "disposed": "บันทึกผลแล้ว",
-      "returnedHint": "พนักงานแก้ไขคำขอและส่งใหม่ได้"
+      "returnedHint": "พนักงานแก้ไขคำขอและส่งใหม่ได้",
+      "bulkLabel": "ตัดสินวันที่เลือก",
+      "bulkSelected": "เลือกแล้ว {count} วัน",
+      "bulkAbsent": "บันทึกว่าขาดงาน",
+      "bulkNonworking": "บันทึกว่าเป็นวันไม่ทำงาน",
+      "bulkClear": "ล้างที่เลือก",
+      "bulkCancel": "ยกเลิก",
+      "bulkTitleAbsent": "บันทึกขาดงาน {count} วัน",
+      "bulkTitleNonworking": "บันทึกวันไม่ทำงาน {count} วัน",
+      "bulkHint": "รวมเฉพาะวันที่ไม่มีการลงเวลาเลย วันที่มีคนทำงานจริงยังต้องระบุเวลาทีละวัน",
+      "bulkDays": "วันที่จะบันทึก",
+      "bulkReason": "เหตุผลสำหรับทุกวันที่เลือก",
+      "bulkConfirmAbsent": "รับรองขาดงาน {count} วัน",
+      "bulkConfirmNonworking": "รับรองวันไม่ทำงาน {count} วัน",
+      "bulkPick": "เลือก {name} วันที่ {date}"
     },
     "employees": {
       "title": "พนักงาน",
@@ -2903,7 +2917,11 @@
       "PERIOD_CLOSE_UNAVAILABLE": "อ่านการปิดงวดที่กำลังดำเนินอยู่ไม่ได้ โปรดติดต่อผู้ดูแลระบบ",
       "PERIOD_PREVIEW_INCOMPLETE": "งวดนี้ใหญ่เกินกว่าจะตรวจในครั้งเดียว โปรดปิดจากมุมมองแบบแบ่งหน้า",
       "PERIOD_NOT_DRAFT": "งวดนี้ไม่ใช่ฉบับร่างแล้ว",
-      "LEAVE_TYPE_INVALID": "ไม่มีประเภทการลานี้"
+      "LEAVE_TYPE_INVALID": "ไม่มีประเภทการลานี้",
+      "DAY_NOT_MISSING_RECORD": "มีวันที่เลือกซึ่งตอนนี้มีการลงเวลาหรือปัญหาอื่นแล้ว กรุณาตรวจวันนั้นแยก",
+      "DAYS_TOO_MANY": "เลือกได้ครั้งละไม่เกิน 31 วัน",
+      "DAYS_REQUIRED": "เลือกอย่างน้อยหนึ่งวัน",
+      "DAY_DUPLICATE": "มีวันที่ถูกเลือกซ้ำ"
     },
     "selfService": {
       "title": "งานของคุณ",

@@ -996,6 +996,159 @@ export const disposeDay = mutationWithOrg({
     }),
 });
 
+/** Days one bulk disposition may certify at once. */
+export const MAX_BULK_DAYS = 31;
+
+/**
+ * Certify several days that have no attendance record at all as absent or
+ * as non-working with one shared reason (UX-031). Only MISSING_RECORD
+ * exceptions qualify; worked time still needs a per-day decision. Every day
+ * is validated first (scope, self-review, employment, period lock, leave,
+ * pending request, its loaded revision and issue) and nothing is written
+ * unless all pass, so a refusal names the first failing day and changes
+ * nothing. Each day keeps its earlier certification in its history; the
+ * command is idempotent per request ID.
+ */
+export const disposeDays = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    disposition: v.union(v.literal("ABSENT"), v.literal("NONWORKING")),
+    reason: v.string(),
+    days: v.array(
+      v.object({
+        employeeId: v.id("hrEmployees"),
+        businessDate: v.string(),
+        expectedRevision: v.number(),
+      }),
+    ),
+  },
+  returns: v.any(),
+  permissionCode: REVIEW,
+  target: { table: "hrAttendanceDays" },
+  handler: async (ctx, args) =>
+    hrCommand(ctx, {
+      operation: "hr.attendance.disposeMany",
+      requestId: args.requestId,
+      payload: {
+        disposition: args.disposition,
+        reason: args.reason,
+        days: args.days,
+      },
+      table: "hrAttendanceDays",
+      run: async () => {
+        const clock = orgClock(ctx);
+        if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
+        if (args.days.length === 0) return fail("DAYS_REQUIRED", "days");
+        if (args.days.length > MAX_BULK_DAYS)
+          return fail("DAYS_TOO_MANY", "days");
+        const reason = normalizeReason(args.reason);
+        if (reason === null) return fail("REASON_REQUIRED", "reason");
+        const keys = new Set<string>();
+        const employees = new Map<string, Employee>();
+        const targets: {
+          employee: Employee;
+          date: string;
+          existing: Doc<"hrAttendanceDays"> | null;
+          issue: string | undefined;
+        }[] = [];
+        // Validate every day before writing anything.
+        for (const [index, input] of args.days.entries()) {
+          const field = `days.${index}`;
+          const key = `${input.employeeId}:${input.businessDate}`;
+          if (keys.has(key)) return fail("DAY_DUPLICATE", field);
+          keys.add(key);
+          let employee = employees.get(input.employeeId);
+          if (employee === undefined) {
+            const target = await reviewTarget(ctx, input.employeeId);
+            if ("written" in target)
+              return fail(target.error.code, field, target.error.reason);
+            employee = target;
+            employees.set(input.employeeId, employee);
+          }
+          const date = input.businessDate;
+          if (!isIsoDate(date)) return fail("DATE_INVALID", field);
+          if (!isEmployedOn(employmentOf(employee), date))
+            return fail("HR_OUTSIDE_EMPLOYMENT", field);
+          const periodLock = await periodLockCode(
+            ctx,
+            employee.warehouseId,
+            date,
+          );
+          if (periodLock !== null) return fail(periodLock, field);
+          const existing = await dayOf(ctx, employee._id, date);
+          if (existing?.approvedLeaveRequestId !== undefined)
+            return fail("HR_DAY_ON_APPROVED_LEAVE", field);
+          if ((existing?.revision ?? 0) !== input.expectedRevision)
+            return fail("DECISION_STALE", field);
+          if (existing?.pendingCorrectionId !== undefined)
+            return fail("DAY_HAS_PENDING_CORRECTION", field);
+          if (existing !== null && historyFull(existing))
+            return fail("CERTIFICATION_HISTORY_LIMIT", field);
+          const plan = existing
+            ? planFromStored(existing.plan)
+            : await livePlan(ctx, employee, date, clock.offset);
+          const evaluation = evaluateDay({
+            plan,
+            now: clock.now,
+            revision: existing?.revision ?? 0,
+            clockInAt: existing?.clockInAt,
+            clockOutAt: existing?.clockOutAt,
+            certification: existing?.certification,
+            pendingCorrection: false,
+          });
+          if (
+            evaluation.status !== "EXCEPTION" ||
+            evaluation.issue !== "MISSING_RECORD"
+          )
+            return fail("DAY_NOT_MISSING_RECORD", field);
+          targets.push({ employee, date, existing, issue: evaluation.issue });
+        }
+        const actorUserId = ctx.tenant.actor._id;
+        let first: string | undefined;
+        for (const target of targets) {
+          const day =
+            target.existing ??
+            (await ensureDay(ctx, target.employee, target.date, clock.offset));
+          const revision = day.revision + 1;
+          await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
+            ...retainedCertification(day),
+            certification: {
+              disposition: args.disposition,
+              revision,
+              reason,
+              decidedByUserId: actorUserId,
+              decidedAt: clock.now,
+            },
+            revision,
+            open: false,
+            updatedAt: clock.now,
+          });
+          first ??= day._id;
+        }
+        for (const employee of employees.values())
+          await retainReviewer(ctx, employee);
+        const sites = new Set(targets.map((t) => t.employee.warehouseId));
+        return {
+          documentId: first!,
+          ...(sites.size === 1
+            ? { warehouseId: targets[0]!.employee.warehouseId }
+            : {}),
+          extra: { count: targets.length },
+          changes: [
+            { field: "disposition", to: args.disposition },
+            { field: "reason", to: reason },
+            { field: "count", to: String(targets.length) },
+            ...targets.map((target) => ({
+              field: "day",
+              from: target.issue,
+              to: `${target.employee.code}:${target.date}`,
+            })),
+          ],
+        };
+      },
+    }),
+});
+
 /** Requests one summary lane reads; more means its count is a lower bound. */
 export const SUMMARY_SCAN = 99;
 

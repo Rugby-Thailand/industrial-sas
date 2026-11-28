@@ -12775,6 +12775,75 @@
           "falsy": []
         }
       ]
+    },
+    {
+      "id": "src/features/hr/ReviewBulkResolve.tsx#BulkResolveBar:review",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "Mark absent / Mark non-working open the shared Back-aware Dialog over the retained Open queue with a snapshot of exactly the ticked missing-record days and their loaded revisions. Native Back or Cancel closes a clean review and keeps the selection; a typed shared reason asks before it is discarded (Keep editing retains it); a pending batch blocks dismissal; a certified batch settles through the live Dialog completion owner, consuming the Dialog entry before clearing the selection, so the next Back restores the actual origin with its locale, query and hash.",
+      "tests": ["src/features/hr/ReviewBulkResolve.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "bulk Mark absent certifies only the ticked missing days and consumes its dialog before the next native Back restores the origin"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "native Back closes a clean bulk review and keeps the selection before the next Back leaves"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "a typed bulk reason asks before Back discards it"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/ReviewBulkResolve.tsx#BulkResolveBar:$overlay:Dialog:review",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "The bulk disposition shared Dialog owns its foreground entry: native Back and Cancel close it through its reason draft guard, a pending batch blocks dismissal, and completion consumes the entry before the next Back.",
+      "tests": ["src/features/hr/ReviewBulkResolve.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "bulk Mark absent certifies only the ticked missing days and consumes its dialog before the next native Back restores the origin"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "native Back closes a clean bulk review and keeps the selection before the next Back leaves"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "a typed bulk reason asks before Back discards it"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/ReviewScreen.tsx#ReviewContent:picked",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Ticked missing-record days are a selection inside the current Open queue: the conditional label/CheckboxControl appears only on Open-tab rows without any record, and the selection reveals the inline bulk action bar, never a predecessor. It is pruned to rows still listed with that issue, survives closing the bulk Dialog, and clears after a certified batch.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "label",
+            "src/components/ui/CheckboxControl#CheckboxControl"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/ReviewBulkResolve.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "native Back closes a clean bulk review and keeps the selection before the next Back leaves"
+        },
+        {
+          "file": "src/features/hr/ReviewBulkResolve.test.tsx",
+          "name": "bulk Mark absent certifies only the ticked missing days and consumes its dialog before the next native Back restores the origin"
+        }
+      ]
     }
   ],
   "overlayDelegates": [

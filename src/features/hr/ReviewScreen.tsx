@@ -10,6 +10,7 @@ import { guardedNavigate, traverseBack } from "@/lib/navigationGuard";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
+import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -37,7 +38,11 @@ import {
 } from "./HrPagedList";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrInitials, HrToolbar } from "./HrUi";
+import { BulkResolveBar, bulkKey, type BulkDay } from "./ReviewBulkResolve";
 import { ReviewDetail } from "./ReviewDetail";
+
+/** Days one bulk decision covers at most (the server's own bound). */
+const MAX_BULK_DAYS = 31;
 
 export function HrReviewScreen() {
   const t = useTranslations("Hr.review");
@@ -193,6 +198,20 @@ function ReviewContent() {
           })),
         )
       : [];
+  // Missing-record days ticked for one shared decision (UX-031). Only rows
+  // still listed with that issue count, at the revision on screen.
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  const bulkDays: readonly BulkDay[] =
+    tab === "OPEN"
+      ? items.filter((item) => bulkEligible(item) && picked.has(bulkKey(item)))
+      : [];
+  const toggle = (item: QueueItem, on: boolean) =>
+    setPicked((previous) => {
+      const next = new Set(previous);
+      if (on) next.add(bulkKey(item));
+      else next.delete(bulkKey(item));
+      return next;
+    });
   const isSelected = (item: QueueItem) =>
     selected !== undefined &&
     item.employeeId === selected.employeeId &&
@@ -329,11 +348,20 @@ function ReviewContent() {
                     testId="hr-review-outside-list"
                   />
                 ) : null}
+                {tab === "OPEN" ? (
+                  <BulkResolveBar
+                    days={bulkDays}
+                    onClear={() => setPicked(new Set())}
+                  />
+                ) : null}
                 <QueueList
                   items={items}
                   tab={tab}
                   selected={selected}
                   busy={busy}
+                  picked={tab === "OPEN" ? picked : undefined}
+                  pickFull={bulkDays.length >= MAX_BULK_DAYS}
+                  onPick={toggle}
                   onSelect={(item) =>
                     select({
                       employeeId: item.employeeId,
@@ -387,18 +415,31 @@ function ReviewContent() {
   );
 }
 
+/** A day with no attendance record at all can join a bulk decision. */
+const bulkEligible = (item: QueueItem) =>
+  item.status === "EXCEPTION" &&
+  item.issue === "MISSING_RECORD" &&
+  item.pendingCorrectionId === undefined;
+
 /** A review URL that keeps the queue's range, site and search. */
 function QueueList({
   items,
   tab,
   selected,
   busy,
+  picked,
+  pickFull,
+  onPick,
   onSelect,
 }: {
   readonly items: readonly QueueItem[];
   readonly tab: "OPEN" | "CERTIFIED";
   /** Rows of a previous page while the next loads: not selectable. */
   readonly busy: boolean;
+  /** Ticked missing-record days; absent where bulk decisions do not apply. */
+  readonly picked?: ReadonlySet<string> | undefined;
+  readonly pickFull: boolean;
+  readonly onPick: (item: QueueItem, on: boolean) => void;
   readonly selected: { employeeId: string; businessDate: string } | undefined;
   readonly onSelect: (item: {
     employeeId: string;
@@ -424,8 +465,24 @@ function QueueList({
           return (
             <li
               key={`${item.employeeId}:${item.businessDate}`}
-              className="@container"
+              className="@container flex items-stretch gap-2"
             >
+              {picked !== undefined && bulkEligible(item) ? (
+                <label className="flex min-h-touch shrink-0 cursor-pointer items-center px-1">
+                  <CheckboxControl
+                    checked={picked.has(bulkKey(item))}
+                    disabled={busy || (pickFull && !picked.has(bulkKey(item)))}
+                    onChange={(event) => onPick(item, event.target.checked)}
+                    aria-label={t("bulkPick", {
+                      name: item.employeeName,
+                      date: formatBusinessDate(item.businessDate, locale, {
+                        weekday: true,
+                        short: true,
+                      }),
+                    })}
+                  />
+                </label>
+              ) : null}
               <button
                 type="button"
                 onClick={() => onSelect(item)}

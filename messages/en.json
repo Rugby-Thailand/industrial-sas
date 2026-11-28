@@ -2357,7 +2357,21 @@
       "openOnPage": "{count, plural, one {# item needs review on this page} other {# items need review on this page}}",
       "certifiedOnPage": "{count, plural, one {# certified item on this page} other {# certified items on this page}}",
       "disposed": "Decision saved",
-      "returnedHint": "The employee can correct the request and send it again."
+      "returnedHint": "The employee can correct the request and send it again.",
+      "bulkLabel": "Decide selected days",
+      "bulkSelected": "{count, plural, one {# day selected} other {# days selected}}",
+      "bulkAbsent": "Mark absent",
+      "bulkNonworking": "Mark non-working",
+      "bulkClear": "Clear selection",
+      "bulkCancel": "Cancel",
+      "bulkTitleAbsent": "{count, plural, one {Mark # day absent} other {Mark # days absent}}",
+      "bulkTitleNonworking": "{count, plural, one {Mark # day non-working} other {Mark # days non-working}}",
+      "bulkHint": "Only days with no attendance record are included. Days someone worked still need their own times.",
+      "bulkDays": "Affected days",
+      "bulkReason": "Reason for all selected days",
+      "bulkConfirmAbsent": "{count, plural, one {Certify # day absent} other {Certify # days absent}}",
+      "bulkConfirmNonworking": "{count, plural, one {Certify # day non-working} other {Certify # days non-working}}",
+      "bulkPick": "Select {name}, {date}"
     },
     "employees": {
       "title": "Employees",
@@ -2903,7 +2917,11 @@
       "PERIOD_CLOSE_UNAVAILABLE": "The close in progress cannot be read. Contact the administrator",
       "PERIOD_PREVIEW_INCOMPLETE": "This period is too large for a single review. Close it from the paged view",
       "PERIOD_NOT_DRAFT": "This period is no longer a draft",
-      "LEAVE_TYPE_INVALID": "This leave type is not available"
+      "LEAVE_TYPE_INVALID": "This leave type is not available",
+      "DAY_NOT_MISSING_RECORD": "A selected day now has attendance or another issue. Review it on its own",
+      "DAYS_TOO_MANY": "Select at most 31 days at once",
+      "DAYS_REQUIRED": "Select at least one day",
+      "DAY_DUPLICATE": "A day was selected twice"
     },
     "selfService": {
       "title": "Your tasks",
