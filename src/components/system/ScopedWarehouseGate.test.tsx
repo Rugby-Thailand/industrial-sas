@@ -293,4 +293,40 @@ describe("ScopedWarehouseGate list-boundary stability", () => {
       expect(document.activeElement).toHaveAttribute("data-retry-focus");
     },
   );
+
+  it("moves focus to the page heading when Try again after a first exact lookup fails resolves", async () => {
+    mocks.warehouses = [WH_A];
+    mocks.complete = false;
+    mocks.lookupOutcome = new Error("[Request ID: w] Server Error");
+    const ui = () => (
+      <main>
+        <ScopedWarehouseGate requestedWarehouseId="wh-101">
+          {({ warehouseId }) => (
+            <>
+              <h1>Job scan</h1>
+              <DraftScanner warehouseId={warehouseId} />
+            </>
+          )}
+        </ScopedWarehouseGate>
+      </main>
+    );
+    const view = renderWithIntl(ui(), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const retry = screen.getByRole("button", { name: "Try again" });
+    retry.focus();
+    mocks.lookupOutcome = { ok: true, value: { warehouse: WH_101 } };
+    fireEvent.click(retry);
+    view.rerender(ui());
+    await waitFor(() =>
+      expect(screen.getByTestId("active-wh")).toHaveTextContent("wh-101"),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "Job scan" }),
+      ),
+    );
+  });
 });

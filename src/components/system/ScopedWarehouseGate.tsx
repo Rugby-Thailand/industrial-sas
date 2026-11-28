@@ -3,7 +3,7 @@
 import { useQueries } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { START_HREF } from "@/components/shell/pageRecovery";
 import { Button } from "@/components/ui/button";
@@ -132,7 +132,11 @@ function ResolvedLinkedScope({
     FunctionReturnType<typeof readWarehouseScopeRef> | Error | undefined;
   const failed = answer instanceof Error;
   const outcome = failed ? undefined : answer;
+  // A retry from the loading state: its focus wrapper leaves when the
+  // warehouse resolves, so focus then moves into the resolved page.
+  const focusOnResolve = useRef(false);
   const retry = () => {
+    if (warehouse === null) focusOnResolve.current = true;
     setRetrying(true);
     setTimeout(() => setRetrying(false), 0);
   };
@@ -156,6 +160,15 @@ function ResolvedLinkedScope({
   const warehouse = refused
     ? null
     : (resolved ?? (retained?.id === warehouseId ? retained : null));
+  const shown = warehouse?.id;
+  useEffect(() => {
+    if (refused) focusOnResolve.current = false;
+    if (shown === undefined || !focusOnResolve.current) return;
+    focusOnResolve.current = false;
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || !focused.isConnected)
+      focusResolvedPage();
+  }, [refused, shown]);
   return refused ? (
     <ScopedWarehouseUnavailable header={unavailableHeader} />
   ) : warehouse === null ? (
@@ -179,6 +192,24 @@ function ResolvedLinkedScope({
       {children}
     </LinkedScope>
   );
+}
+
+/**
+ * After a retry resolves, as elsewhere when a control leaves: the page's main
+ * heading, else the first focusable control of the main content.
+ */
+function focusResolvedPage() {
+  const main = document.querySelector<HTMLElement>("main") ?? document.body;
+  const heading = main.querySelector<HTMLElement>("h1");
+  const target =
+    heading ??
+    main.querySelector<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+  if (!target) return;
+  if (target === heading && !target.hasAttribute("tabindex"))
+    target.tabIndex = -1;
+  target.focus({ preventScroll: true });
 }
 
 /**
