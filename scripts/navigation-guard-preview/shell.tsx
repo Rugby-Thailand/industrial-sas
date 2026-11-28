@@ -36,6 +36,7 @@ export function Shell({ children }: { readonly children: ReactNode }) {
     pathname === "/master-data/storage-layouts/fixture-building" ||
     pathname === "/finished-goods/batches/fixture-packing" ||
     pathname === "/finished-goods/batches/fixture-packing-locked" ||
+    pathname === "/finished-goods/batches/fixture-packing-locked/labels" ||
     storageFailure
   ) {
     return (

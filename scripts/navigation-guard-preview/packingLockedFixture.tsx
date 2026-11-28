@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { PackingScreen } from "@/features/finishedGoods/PackingScreen";
+import { BatchLabelSheet } from "@/features/finishedGoods/BatchLabelSheet";
 import { finishedGoodProduct } from "@tests/fixtures/finished-goods-ui";
 import {
   PackingBatchFixtureContext,
@@ -147,7 +148,11 @@ declare global {
   }
 }
 
-export function PackingLockedFixture() {
+export function PackingLockedFixture({
+  showLabels = false,
+}: {
+  readonly showLabels?: boolean;
+} = {}) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     window.__packingFixtureRepack = repackAvailable;
@@ -238,7 +243,11 @@ export function PackingLockedFixture() {
             },
           }}
         >
-          <PackingScreen batchId={batch._id} />
+          {showLabels ? (
+            <BatchLabelSheet batchId={batch._id} />
+          ) : (
+            <PackingScreen batchId={batch._id} />
+          )}
         </PackingBatchFixtureContext.Provider>
       </PackingReadFixtureContext.Provider>
     </CatalogueWorkspaceContext.Provider>

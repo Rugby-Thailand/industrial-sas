@@ -1688,6 +1688,24 @@
           "name": "direct child %s uses its exact module parent"
         }
       ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/finished-goods/batches/[batchId]/labels/page.tsx",
+      "policy": "parent",
+      "parent": "/finished-goods/batches/[batchId]",
+      "targets": ["src/features/finishedGoods/BatchLabelSheet#BatchLabelSheet"],
+      "expectation": "The read-only label sheet keeps the actual origin's locale/query/hash on Back; a direct link uses its preparation batch as the parent. The sheet-size toggle and browser printing create no history entry.",
+      "tests": ["src/features/finishedGoods/BatchLabelSheet.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchLabelSheet.test.tsx",
+          "name": "prints one label per current unit in row order with the per-unit QR payload"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchLabelSheet.test.tsx",
+          "name": "keeps the warehouse override in the label query and batch link"
+        }
+      ]
     }
   ],
   "states": [

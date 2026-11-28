@@ -167,6 +167,34 @@ for (const locale of ["en", "th"] as const) {
       window.dispatchEvent(new Event("packing-fixture-sync")),
     );
     await expect(page.getByRole("link", { name: "P-N20" })).toBeVisible();
+    await page
+      .getByRole("link", { name: copy["batch-labels-print-all"] })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: copy["batch-labels"] }),
+    ).toBeVisible();
+    const labels = page.getByRole("list", { name: copy["batch-labels"] });
+    await expect(labels.getByRole("listitem")).toHaveCount(4);
+    await expect(labels.getByRole("img", { name: "P-N20" })).toBeVisible();
+    await expect(labels.getByRole("img", { name: "P-D" })).toHaveCount(0);
+    await page
+      .getByRole("button", { name: copy["batch-labels-thermal"] })
+      .click();
+    await expect(labels).toHaveAttribute("data-label-sheet", "thermal");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.emulateMedia({ media: "print" });
+    const printRows = page.locator("body > [data-label-print] li");
+    await expect(printRows).toHaveCount(4);
+    const printed = await printRows.first().boundingBox();
+    expect(printed?.width).toBeCloseTo((100 * 96) / 25.4, 0);
+    expect(printed?.height).toBeCloseTo((50 * 96) / 25.4, 0);
+    await page.emulateMedia({ media: "screen" });
+    await nativeBack(page);
+    expect(path(page)).toBe(url);
     const proceed = page.getByRole("button", {
       name: copy["continue-with-the-saved-batch"],
     });

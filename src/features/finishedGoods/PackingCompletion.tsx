@@ -43,6 +43,7 @@ export function PackingCompletion({
   simplePacking,
   batchId,
   labelMap,
+  labelSheetHref,
   productHref,
   onReviewBatch,
   onPrepareAnother,
@@ -51,6 +52,7 @@ export function PackingCompletion({
   units: readonly UnitAction[];
   simplePacking: boolean;
   batchId?: string;
+  labelSheetHref?: string;
   labelMap?: {
     retired: readonly { id: string; code: string }[];
     replacements: readonly { id: string; code: string }[];
@@ -115,6 +117,13 @@ export function PackingCompletion({
             <Link href={productHref}>{t("copy.product-and-batches")}</Link>
           </Button>
         )}
+        {labelSheetHref ? (
+          <Button asChild variant="link" size="sm" className={secondaryAction}>
+            <Link href={labelSheetHref}>
+              {t("copy.batch-labels-print-all")}
+            </Link>
+          </Button>
+        ) : null}
         <Button
           variant="link"
           size="sm"

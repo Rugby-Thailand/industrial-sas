@@ -1,0 +1,170 @@
+import { messagesFor } from "@/i18n/messages";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ComponentProps, ReactNode } from "react";
+import { getFunctionName } from "convex/server";
+import { NextIntlClientProvider } from "next-intl";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BatchDetail } from "@/lib/convex/finishedGoodsApi";
+
+const mocks = vi.hoisted(() => ({
+  query: vi.fn<(name: string, args?: unknown) => unknown>(),
+}));
+vi.mock("convex/react", () => ({
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
+    mocks.query(getFunctionName(ref), args),
+}));
+vi.mock("@/components/system/QueryGate", () => ({
+  QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
+    children("warehouse-a"),
+}));
+vi.mock("@/components/providers/WorkspaceProvider", () => ({
+  useWorkspace: () => ({ warehouses: [{ id: "warehouse-b" }] }),
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, ...props }: ComponentProps<"a">) => (
+    <a {...props}>{children}</a>
+  ),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/finished-goods/batches/batch-a/labels",
+}));
+
+import {
+  finishedGoodPallet,
+  finishedGoodProduct,
+  queryDenied,
+  querySuccess,
+} from "@tests/fixtures/finished-goods-ui";
+import {
+  BatchLabelSheet,
+  labelRows,
+  unitLabelPayload,
+} from "./BatchLabelSheet";
+
+const unit = (id: string, code: string, creation: number, extra = {}) => ({
+  ...finishedGoodPallet,
+  _id: id,
+  _creationTime: creation,
+  code,
+  quantity: 50,
+  ...extra,
+});
+const detail = {
+  batch: {
+    _id: "batch-a",
+    lot: "FO-7781",
+    storageFormat: "PALLET",
+  },
+  product: { ...finishedGoodProduct, _id: "product-a" },
+  editable: true,
+  units: [
+    unit("unit-b", "P-000002", 2, { lot: undefined }),
+    unit("unit-a", "P-000001", 1),
+    unit("unit-r", "P-000009", 3, { retiredAt: 10 }),
+  ],
+} as unknown as BatchDetail;
+function show(outcome: unknown, locale = "en", warehouseId?: string) {
+  mocks.query.mockImplementation(() => outcome);
+  return render(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={messagesFor(locale)}
+      timeZone="Asia/Bangkok"
+    >
+      <BatchLabelSheet batchId="batch-a" requestedWarehouseId={warehouseId} />
+    </NextIntlClientProvider>,
+  );
+}
+beforeEach(() => mocks.query.mockReset());
+
+describe("batch package label sheet", () => {
+  it("prints one label per current unit in row order with the per-unit QR payload", () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    show(querySuccess(detail));
+    expect(mocks.query).toHaveBeenCalledWith(
+      expect.stringContaining("getBatch"),
+      { warehouseId: "warehouse-a", batchId: "batch-a" },
+    );
+    const sheet = screen.getByRole("list", { name: "Package labels" });
+    const labels = within(sheet).getAllByRole("listitem");
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toHaveTextContent("P-000001");
+    expect(labels[0]).toHaveTextContent("Row 1/2");
+    // A unit's own lot wins; otherwise the batch lot is printed.
+    expect(labels[0]).toHaveTextContent("Lot LOT-001");
+    expect(labels[1]).toHaveTextContent("Row 2/2");
+    expect(labels[1]).toHaveTextContent("Lot FO-7781");
+    expect(sheet).not.toHaveTextContent("P-000009");
+    expect(
+      within(labels[0]!).getByRole("img", { name: "P-000001" }),
+    ).toBeVisible();
+    expect(unitLabelPayload("unit-a")).toBe("ISAS:PALLET:1:unit-a");
+    fireEvent.click(screen.getByRole("button", { name: "Print labels" }));
+    expect(print).toHaveBeenCalledTimes(1);
+    print.mockRestore();
+  });
+
+  it("switches to 100 × 50 mm thermal labels and sizes the printed page", () => {
+    const { container } = show(querySuccess(detail));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Thermal 100 × 50 mm" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Thermal 100 × 50 mm" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("list", { name: "Package labels" }),
+    ).toHaveAttribute("data-label-sheet", "thermal");
+    expect(container.querySelector("style")?.textContent).toContain(
+      "size: 100mm 50mm",
+    );
+    // The printed copy sits directly in <body>, outside the app layout.
+    const printed = document.querySelector("body > [data-label-print]");
+    expect(printed).toHaveAttribute("aria-hidden", "true");
+    expect(printed?.querySelectorAll("li")).toHaveLength(2);
+    expect(printed?.querySelector("[data-label-sheet]")).toHaveAttribute(
+      "data-label-sheet",
+      "thermal",
+    );
+  });
+
+  it("excludes retired units and shows Thai copy", () => {
+    expect(labelRows(detail.units).map((row) => row.code)).toEqual([
+      "P-000001",
+      "P-000002",
+    ]);
+    show(querySuccess(detail), "th");
+    expect(screen.getByRole("button", { name: "พิมพ์ฉลาก" })).toBeEnabled();
+    expect(screen.getByText(/ไม่รวมฉลากที่ยกเลิกแล้ว/)).toBeInTheDocument();
+  });
+
+  it("keeps the warehouse override in the label query and batch link", () => {
+    show(querySuccess(detail), "en", "warehouse-b");
+    expect(mocks.query).toHaveBeenCalledWith(
+      expect.stringContaining("getBatch"),
+      { warehouseId: "warehouse-b", batchId: "batch-a" },
+    );
+    expect(
+      screen.getByRole("link", { name: "Preparation batch" }),
+    ).toHaveAttribute(
+      "href",
+      "/finished-goods/batches/batch-a?warehouseId=warehouse-b",
+    );
+  });
+
+  it("does not query labels for an unavailable warehouse override", () => {
+    show(querySuccess(detail), "en", "another-warehouse");
+    expect(mocks.query).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Print labels" })).toBeNull();
+  });
+
+  it("shows denial and an empty batch without a print action", () => {
+    const { unmount } = show(queryDenied("req_labels"));
+    expect(screen.getByRole("alert")).toHaveTextContent("req_labels");
+    unmount();
+    show(querySuccess({ ...detail, units: [] }));
+    expect(screen.getByRole("button", { name: "Print labels" })).toBeDisabled();
+    expect(
+      screen.getByText("This batch has no current pallets to label."),
+    ).toBeInTheDocument();
+  });
+});

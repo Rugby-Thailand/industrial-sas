@@ -93,6 +93,7 @@ import {
   type ReapplyUnit,
 } from "./PackingEligibleReapply";
 import { PackingCompletion } from "./PackingCompletion";
+import { batchLabelsPath } from "@/lib/navigation";
 
 type Format = "PALLET" | "BOX" | "OTHER";
 type Mode = "CAPACITY" | "EQUAL" | "MANUAL";
@@ -1356,14 +1357,12 @@ function PackingForm({
                   ),
                 )}
               </ul>
-              {crossWarehouseId && (
-                <Link
-                  className="text-link underline"
-                  href={productPath(product._id, crossWarehouseId)}
-                >
-                  {t("copy.open-batch-management")}
-                </Link>
-              )}
+              <Link
+                className="text-link underline"
+                href={batchLabelsPath(batch._id, crossWarehouseId)}
+              >
+                {t("copy.batch-labels-print-all")}
+              </Link>
             </section>
           )}
       </>
@@ -1379,6 +1378,14 @@ function PackingForm({
         <PackingCompletion
           summary={`${draft.total} ${product.unit} · ${draft.completed.length} ${plural}`}
           {...(draft.batchId ? { batchId: draft.batchId } : {})}
+          {...(draft.batchId
+            ? {
+                labelSheetHref: batchLabelsPath(
+                  draft.batchId,
+                  crossWarehouseId,
+                ),
+              }
+            : {})}
           simplePacking={draft.simplePacking}
           units={draft.completed.map((id, i) => ({
             id,

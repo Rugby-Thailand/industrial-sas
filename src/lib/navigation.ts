@@ -1225,6 +1225,8 @@ export const batchPath = (id: string, warehouseId?: string) =>
   warehouseId
     ? `${FG_PATH}/batches/${encodeURIComponent(id)}?warehouseId=${encodeURIComponent(warehouseId)}`
     : `${FG_PATH}/batches/${encodeURIComponent(id)}`;
+export const batchLabelsPath = (id: string, warehouseId?: string) =>
+  `${FG_PATH}/batches/${encodeURIComponent(id)}/labels${warehouseId ? `?warehouseId=${encodeURIComponent(warehouseId)}` : ""}`;
 export const palletPath = (id: string) =>
   `${FG_PATH}/pallets/${encodeURIComponent(id)}`;
 export const measurePath = (id: string) => `${palletPath(id)}/measure`;
