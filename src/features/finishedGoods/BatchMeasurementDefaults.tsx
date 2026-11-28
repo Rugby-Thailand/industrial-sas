@@ -247,9 +247,11 @@ export function BatchMeasurementDefaults({
   const actor = useDraftKey("batch-measure");
   const orgId = useWorkspace().organization?.id ?? null;
   const batchId = data.batch._id;
-  const pinKey =
+  // One immutable key per request: tabs never overwrite or clear each
+  // other's pending requests for the same batch.
+  const pinPrefix =
     actor && orgId
-      ? `fg-batch-measure-pin:${actor}:${orgId}:${warehouseId}:${batchId}`
+      ? `fg-batch-measure-pin:${actor}:${orgId}:${warehouseId}:${batchId}:`
       : null;
   const [revision, setRevision] = useState(data.batch.revision);
   const [selected, setSelected] = useState<string[]>([]);
@@ -264,22 +266,25 @@ export function BatchMeasurementDefaults({
   const [weight, setWeight] = useState("");
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
   const [frozen, setFrozen] = useState<Frozen | null>(null);
+  /** Sent requests on this batch whose answer is unknown, from any tab. */
+  const [pendings, setPendings] = useState<Frozen[]>([]);
   const [reviewOpened, setReviewOpened] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [storageFailed, setStorageFailed] = useState(false);
-  // Recover a sent request after refresh or remount, for this account only.
-  if (pinKey && restoredFor !== pinKey) {
-    setRestoredFor(pinKey);
-    const stored =
-      actor && orgId
-        ? drafts.read(
-            pinKey,
-            (value) => decodePin(value, { actor, orgId, warehouseId, batchId }),
-            null,
-          )
-        : null;
-    setFrozen(stored);
+  // Recover sent requests after refresh or remount, for this account only.
+  if (pinPrefix && restoredFor !== pinPrefix && actor && orgId) {
+    setRestoredFor(pinPrefix);
+    setPendings(
+      drafts.keys(pinPrefix).flatMap((key) => {
+        const pin = drafts.read(
+          key,
+          (value) => decodePin(value, { actor, orgId, warehouseId, batchId }),
+          null,
+        );
+        return pin && key === pinPrefix + pin.requestId ? [pin] : [];
+      }),
+    );
   }
   const op = useOperation(`batch-measure:${warehouseId}:${batchId}`);
   // The containing BatchManager guards own this workflow scope.
@@ -288,6 +293,8 @@ export function BatchMeasurementDefaults({
   const pinned =
     frozen && frozen.actor === actor && frozen.orgId === orgId ? frozen : null;
   const sent = !!pinned?.requestId && !pinned.answered;
+  // A request with an unknown answer blocks new commands on this batch.
+  const uncertain = sent || pendings.length > 0;
   const reviewStep = useWorkflowStep(
     "batchMeasureReview",
     workflowScope,
@@ -351,7 +358,7 @@ export function BatchMeasurementDefaults({
     !!actor &&
     !!orgId &&
     !stale &&
-    !sent &&
+    !uncertain &&
     chosen.length > 0 &&
     missing.length === 0 &&
     (!target || (!!targetUnit && correctable(targetUnit))) &&
@@ -363,7 +370,7 @@ export function BatchMeasurementDefaults({
     labels[id] ?? selectedLabels[id] ?? unitOf(id)?.code ?? id.slice(-6);
   /** Any change to what is confirmed requires confirming it again. */
   const edit = (apply: () => void) => {
-    if (sent) return;
+    if (uncertain) return;
     if (reviewStep.active) reviewStep.back();
     setConfirmed(false);
     setRefusal(null);
@@ -376,10 +383,20 @@ export function BatchMeasurementDefaults({
       );
       if (on) setSelectedLabels((old) => ({ ...old, [unit._id]: unit.code }));
     });
+  /** Clear one answered or discarded request, comparing before removing. */
   const forgetPin = (pin: Frozen) => {
     op.clearRequests(pin.key);
-    if (pinKey) drafts.remove(pinKey);
-    setFrozen(null);
+    if (pinPrefix && pin.requestId) {
+      const key = pinPrefix + pin.requestId;
+      const owned = drafts.read(
+        key,
+        (value) => isRecord(value) && value.requestId === pin.requestId,
+        false,
+      );
+      if (owned) drafts.remove(key);
+    }
+    setPendings((old) => old.filter((p) => p.requestId !== pin.requestId));
+    setFrozen((old) => (old?.requestId === pin.requestId ? null : old));
   };
   const reset = () => {
     setOutcome(null);
@@ -467,24 +484,28 @@ export function BatchMeasurementDefaults({
     setReviewOpened(true);
     reviewStep.enter();
   };
-  const reviewPending = () => {
+  const reviewPending = (pin: Frozen) => {
+    setFrozen(pin);
     setReviewOpened(true);
     reviewStep.enter();
   };
 
   async function commit() {
-    if (!pinned || !canManage || !pinKey) return;
+    if (!pinned || !canManage || !pinPrefix) return;
     // Pin the full request and its identity before transport: a lost
     // response, refresh or remount can then only replay this exact request.
     const requestId = pinned.requestId ?? op.request(pinned.key, "durable");
     const snapshot: Frozen = { ...pinned, requestId };
-    if (!drafts.write(pinKey, snapshot)) {
+    if (!drafts.write(pinPrefix + requestId, snapshot)) {
       setStorageFailed(true);
       if (!pinned.requestId) op.clearRequests(pinned.key);
       return;
     }
     setStorageFailed(false);
-    if (!pinned.requestId) setFrozen(snapshot);
+    if (!pinned.requestId) {
+      setFrozen(snapshot);
+      setPendings((old) => [...old, snapshot]);
+    }
     await op.run(
       async () => {
         const result =
@@ -528,8 +549,7 @@ export function BatchMeasurementDefaults({
         if (result.kind === "refused") {
           // Answered, not uncertain: this request can never be retried. The
           // draft stays unsaved and guarded; same-workflow Back consumes review.
-          op.clearRequests(snapshot.key);
-          if (pinKey) drafts.remove(pinKey);
+          forgetPin(snapshot);
           setFrozen({ ...snapshot, answered: true });
           setRefusal(result.code);
           return;
@@ -638,33 +658,55 @@ export function BatchMeasurementDefaults({
         </div>
       )}
       {storageFailed && <ErrorNotice message={t("storage-unavailable")} />}
-      {sent && !reviewStep.active && pinned && (
+      {pendings.length > 0 && !reviewStep.active && (
         <div
           role="region"
           aria-label={t("pending-title")}
-          className="space-y-2 rounded-xl border border-border-strong p-4"
+          className="space-y-3 rounded-xl border border-border-strong p-4"
         >
           <p className="font-medium">{t("pending-title")}</p>
           <p className="text-sm text-muted">{t("pending-body")}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={op.busy} onClick={reviewPending}>
-              {t("review-pending")}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={op.busy}
-              onClick={() => forgetPin(pinned)}
-            >
-              {t("discard-pending")}
-            </Button>
-          </div>
+          <ul className="space-y-2">
+            {pendings.map((pin) => {
+              const codes = (
+                pin.kind === "override" ? [pin.args.unitId] : pin.args.unitIds
+              )
+                .map((id) => label(id, pin.labels))
+                .join(", ");
+              return (
+                <li
+                  key={pin.requestId}
+                  className="flex flex-wrap items-center gap-2 text-sm"
+                >
+                  <span>
+                    {codes} · {sizeText(pin.args)}
+                  </span>
+                  <Button
+                    disabled={op.busy}
+                    aria-label={`${t("review-pending")} · ${codes}`}
+                    onClick={() => reviewPending(pin)}
+                  >
+                    {t("review-pending")}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    disabled={op.busy}
+                    aria-label={`${t("discard-pending")} · ${codes}`}
+                    onClick={() => forgetPin(pin)}
+                  >
+                    {t("discard-pending")}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
       {listed.length === 0 && missing.length === 0 ? (
         <p className="py-4 text-center text-muted">{t("none-eligible")}</p>
       ) : (
         <fieldset
-          disabled={(stale && !sent) || sent || op.busy || !canManage}
+          disabled={(stale && !sent) || uncertain || op.busy || !canManage}
           className="min-w-0 space-y-4"
         >
           <legend className="text-sm font-semibold">
@@ -860,7 +902,7 @@ export function BatchMeasurementDefaults({
                     ? ` (${t("opened-unit")})`
                     : ""} · {t(`reason-${currentReason(unit)}`)}
                 </span>
-                {canManage && !sent && correctable(unit) && (
+                {canManage && !uncertain && correctable(unit) && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -875,7 +917,7 @@ export function BatchMeasurementDefaults({
           </ul>
         </details>
       )}
-      {(listed.length > 0 || missing.length > 0) && !sent && (
+      {(listed.length > 0 || missing.length > 0) && !uncertain && (
         <div className="flex justify-end border-t border-border pt-4">
           <Button disabled={!ready || op.busy} onClick={review}>
             {t("review")}

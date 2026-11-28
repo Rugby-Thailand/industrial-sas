@@ -1305,7 +1305,9 @@ it("replays the exact pinned request after a lost response and a live update, th
       screen.queryByRole("button", { name: "Review dimensions" }),
     ).toBeNull();
     fireEvent.click(
-      within(pending).getByRole("button", { name: "Review confirmed request" }),
+      within(pending).getByRole("button", {
+        name: /^Review confirmed request/,
+      }),
     );
     const region = screen.getByRole("region", {
       name: "Confirm same-size dimensions",
@@ -1585,8 +1587,17 @@ it("never opens an empty or hidden same-size review from a direct marker, remoun
   }
 });
 
-const PIN_KEY =
-  "fg-batch-measure-pin:batch-measure:user-a:org-a:warehouse-a:batch-a";
+const PIN_PREFIX =
+  "fg-batch-measure-pin:batch-measure:user-a:org-a:warehouse-a:batch-a:";
+const PIN_ID = "11111111-1111-1111-1111-111111111111";
+const PIN_KEY = PIN_PREFIX + PIN_ID;
+function storedPins() {
+  return Object.keys(localStorage)
+    .filter((key) => key.startsWith(PIN_PREFIX))
+    .map(
+      (key) => JSON.parse(localStorage.getItem(key)!) as { requestId: string },
+    );
+}
 function reviewAllSameSize() {
   fillSameSize();
   confirmSameSize();
@@ -1600,7 +1611,8 @@ it("recovers an uncertain same-size request after reload and replays it only on 
   fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
   await screen.findByRole("button", { name: "Retry confirmed request" });
   const sentArgs = mocks.write.mock.calls[0]![1];
-  expect(JSON.parse(localStorage.getItem(PIN_KEY)!)).toMatchObject({
+  expect(storedPins()).toHaveLength(1);
+  expect(storedPins()[0]).toMatchObject({
     v: 1,
     actor: "batch-measure:user-a",
     orgId: "org-a",
@@ -1629,7 +1641,9 @@ it("recovers an uncertain same-size request after reload and replays it only on 
     expect(mocks.write).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText(/^Length \(m\)(?! ·)/)).toBeDisabled();
     fireEvent.click(
-      within(pending).getByRole("button", { name: "Review confirmed request" }),
+      within(pending).getByRole("button", {
+        name: /^Review confirmed request/,
+      }),
     );
     expect(screen.getByText("Units: P-101, P-102, P-103")).toBeVisible();
     fireEvent.click(
@@ -1637,7 +1651,7 @@ it("recovers an uncertain same-size request after reload and replays it only on 
     );
     await screen.findByText("Dimensions applied to 2 units");
     expect(mocks.write.mock.calls[1]![1]).toEqual(sentArgs);
-    expect(localStorage.getItem(PIN_KEY)).toBeNull();
+    expect(storedPins()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await screen.findByText("Manager closed");
   } finally {
@@ -1653,7 +1667,7 @@ it("never restores another account's or a tampered same-size request", () => {
     orgId: "org-a",
     kind: "default",
     labels: { "u-1": "P-101" },
-    requestId: "11111111-1111-1111-1111-111111111111",
+    requestId: PIN_ID,
     args: {
       warehouseId: "warehouse-a",
       batchId: "batch-a",
@@ -1706,7 +1720,7 @@ it("treats a stale refusal as answered: it unpins the request and offers a fresh
     reviewAllSameSize();
     fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
     await screen.findByText("Nothing was changed");
-    expect(localStorage.getItem(PIN_KEY)).toBeNull();
+    expect(storedPins()).toEqual([]);
     await waitFor(() =>
       expect(
         new URLSearchParams(window.location.search).has("batchMeasureReview"),
@@ -1825,4 +1839,159 @@ it("suggests the batch's known size without applying or confirming it", () => {
     screen.getByRole("checkbox", { name: /All selected units/ }),
   ).not.toBeChecked();
   expect(mocks.write).not.toHaveBeenCalled();
+});
+
+function otherTabPin(requestId: string, unitId: string, code: string) {
+  const args = {
+    warehouseId: "warehouse-a",
+    batchId: "batch-a",
+    expectedRevision: 1,
+    lengthMm: 1100,
+    widthMm: 1000,
+    heightMm: 900,
+    dimensionsChecked: true,
+    unitIds: [unitId],
+    expectedUnitVersions: [{ unitId, updatedAt: 1000 }],
+  };
+  const pin = {
+    v: 1,
+    actor: "batch-measure:user-a",
+    orgId: "org-a",
+    kind: "default",
+    labels: { [unitId]: code },
+    requestId,
+    args,
+    key: JSON.stringify(args),
+  };
+  localStorage.setItem(PIN_PREFIX + requestId, JSON.stringify(pin));
+  return { ...args, requestId };
+}
+it("keeps another tab's pending request when this tab's request completes, then recovers it explicitly", async () => {
+  sameSizeBatch();
+  mocks.write.mockRejectedValueOnce(new Error("OFFLINE"));
+  const first = showOwned("view");
+  reviewAllSameSize();
+  fireEvent.click(screen.getByRole("button", { name: "Apply to 3 units" }));
+  await screen.findByRole("button", { name: "Retry confirmed request" });
+  // Tab B pinned its own uncertain request for this batch meanwhile.
+  const tabB = otherTabPin(
+    "22222222-2222-2222-2222-222222222222",
+    "u-3",
+    "P-103",
+  );
+  mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry confirmed request" }),
+  );
+  await screen.findByText("Dimensions applied to 2 units");
+  expect(storedPins().map((pin) => pin.requestId)).toEqual([tabB.requestId]);
+  first.view.unmount();
+  first.stop();
+  mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+  const { view, stop } = showOwned("view");
+  try {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Same-size dimensions" }),
+    );
+    const pending = screen.getByRole("region", {
+      name: "A confirmed request may already be saved",
+    });
+    expect(within(pending).getAllByRole("listitem")).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Review dimensions" }),
+    ).toBeNull();
+    fireEvent.click(
+      within(pending).getByRole("button", {
+        name: "Review confirmed request · P-103",
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Retry confirmed request" }),
+    );
+    await screen.findByText("Dimensions applied to 2 units");
+    expect(mocks.write.mock.calls.at(-1)![1]).toEqual(tabB);
+    expect(storedPins()).toEqual([]);
+  } finally {
+    view.unmount();
+    stop();
+  }
+});
+it("lists several pending requests and resolves them one at a time", async () => {
+  sameSizeBatch();
+  const a = otherTabPin("33333333-3333-3333-3333-333333333333", "u-1", "P-101");
+  const b = otherTabPin("44444444-4444-4444-4444-444444444444", "u-2", "P-102");
+  mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+  render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  const pending = screen.getByRole("region", {
+    name: "A confirmed request may already be saved",
+  });
+  expect(within(pending).getAllByRole("listitem")).toHaveLength(2);
+  fireEvent.click(
+    within(pending).getByRole("button", {
+      name: "Discard and start again · P-101",
+    }),
+  );
+  expect(storedPins().map((pin) => pin.requestId)).toEqual([b.requestId]);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review confirmed request · P-102" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry confirmed request" }),
+  );
+  await screen.findByText("Dimensions applied to 2 units");
+  expect(mocks.write.mock.calls[0]![1]).toEqual(b);
+  expect(mocks.write.mock.calls.some((call) => call[1] === a)).toBe(false);
+  expect(storedPins()).toEqual([]);
+});
+it("re-offers an answered request whose cleanup failed, only to its own account, and replays it", async () => {
+  sameSizeBatch();
+  const pin = otherTabPin(
+    "55555555-5555-5555-5555-555555555555",
+    "u-1",
+    "P-101",
+  );
+  const remove = vi
+    .spyOn(Storage.prototype, "removeItem")
+    .mockImplementation(() => {
+      throw new Error("QUOTA");
+    });
+  mocks.write.mockResolvedValueOnce(sameSizeReceipt);
+  const first = render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review confirmed request · P-101" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry confirmed request" }),
+  );
+  await screen.findByText("Dimensions applied to 2 units");
+  remove.mockRestore();
+  expect(storedPins()).toHaveLength(1);
+  first.unmount();
+  mocks.actorId = "user-b";
+  const other = render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  expect(
+    screen.queryByRole("region", {
+      name: "A confirmed request may already be saved",
+    }),
+  ).toBeNull();
+  other.unmount();
+  mocks.actorId = "user-a";
+  mocks.write.mockResolvedValueOnce({
+    ...sameSizeReceipt,
+    value: { ...sameSizeReceipt.value, replayed: true },
+  });
+  render(component());
+  fireEvent.click(screen.getByRole("button", { name: "Same-size dimensions" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Review confirmed request · P-101" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Retry confirmed request" }),
+  );
+  await screen.findByText("Dimensions applied to 2 units");
+  expect(mocks.write.mock.calls[1]![1]).toEqual(pin);
+  expect(storedPins()).toEqual([]);
 });

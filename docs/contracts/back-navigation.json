@@ -3177,6 +3177,51 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:pendings",
+      "policy": "presentation",
+      "expectation": "Recovered uncertain requests for this batch, one immutable storage entry per request and verified for this account, organization, warehouse and batch, are listed inline; each opens the named same-size review only through its explicit Review confirmed request action and locks fresh commands until it is resolved or discarded.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["div", "src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "div[role=region]",
+            "li",
+            "p",
+            "span",
+            "src/components/ui/button#Button",
+            "ul"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BatchManager.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "keeps another tab's pending request when this tab's request completes, then recovers it explicitly"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "lists several pending requests and resolves them one at a time"
+        },
+        {
+          "file": "src/features/finishedGoods/BatchManager.test.tsx",
+          "name": "re-offers an answered request whose cleanup failed, only to its own account, and replays it"
+        }
+      ]
+    },
+    {
       "id": "src/features/finishedGoods/BatchMeasurementDefaults.tsx#BatchMeasurementDefaults:refusal",
       "policy": "presentation",
       "expectation": "A definitive server refusal (nothing written) is shown inline in the same form after the review entry is consumed through same-workflow Back; a stale refusal offers Load current and review again. The unpinned draft stays guarded.",
