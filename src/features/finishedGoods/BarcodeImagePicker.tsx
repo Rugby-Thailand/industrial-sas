@@ -26,6 +26,9 @@ import {
   type BarcodeImageTarget,
 } from "./barcodeImage";
 
+const DEFAULT_CROP = { x: 0.1, y: 0.25, width: 0.8, height: 0.5 };
+const FULL_CROP = { x: 0, y: 0, width: 1, height: 1 };
+
 export type BarcodeImageReview = {
   file: File | undefined;
   result: BarcodeImageResult | undefined;
@@ -41,6 +44,7 @@ export function BarcodeImagePicker({
   onCodes,
   onReadWithAi,
   compact = false,
+  chooseLabel,
   liveView = false,
   actions,
   onScanAgain,
@@ -54,6 +58,7 @@ export function BarcodeImagePicker({
   onReadWithAi?: ((file?: File, crop?: BarcodeCrop) => void) | undefined;
   /** Offer the picker as a left-aligned icon action instead of a full-width button. */
   compact?: boolean;
+  chooseLabel?: string;
   liveView?: boolean;
   actions?: ReactNode;
   onScanAgain: (() => void) | undefined;
@@ -70,23 +75,20 @@ export function BarcodeImagePicker({
     [reading, setReading] = useState(false),
     [result, setResult] = useState(initialReview?.result),
     [error, setError] = useState(initialReview?.error);
+  const [selectedCode, setSelectedCode] = useState("");
   const preview = useRef<string | undefined>(undefined);
   const selected = useRef(initialReview?.file);
   const [cropping, setCropping] = useState(initialReview?.cropping ?? false);
   const [fullPreview, setFullPreview] = useState(false);
   const [crop, setCrop] = useState<BarcodeCrop>(
-    initialReview?.crop ?? {
-      x: 0.1,
-      y: 0.25,
-      width: 0.8,
-      height: 0.5,
-    },
+    initialReview?.crop ?? DEFAULT_CROP,
   );
   function clear() {
     version.current++;
     pending.current?.abort();
     pending.current = null;
     setReading(false);
+    setSelectedCode("");
     setResult(undefined);
     setError(undefined);
     if (preview.current) URL.revokeObjectURL(preview.current);
@@ -122,7 +124,7 @@ export function BarcodeImagePicker({
     clear();
     if (!selectedCrop) {
       setCropping(false);
-      setCrop({ x: 0.1, y: 0.25, width: 0.8, height: 0.5 });
+      setCrop(DEFAULT_CROP);
     }
     onSelect();
     const current = version.current;
@@ -173,6 +175,11 @@ export function BarcodeImagePicker({
     clear();
     onCodes(codes);
   };
+  function changeCrop(value: BarcodeCrop) {
+    setCrop(value);
+    setResult(undefined);
+  }
+
   const isPair =
     target === "TICKET" &&
     result?.codes.length === 2 &&
@@ -195,29 +202,30 @@ export function BarcodeImagePicker({
         }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        {compact ? (
-          <IconButton
-            label={t("chooseBarcodeImage")}
-            aria-describedby={privacyId}
-            variant="ghost"
-            disabled={disabled || reading}
-            onClick={() => input.current?.click()}
-          >
-            <ImagePlus className="size-5" aria-hidden="true" />
-          </IconButton>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            aria-describedby={privacyId}
-            className={actions ? "min-h-12" : "min-h-12 w-full"}
-            disabled={disabled || reading}
-            onClick={() => input.current?.click()}
-          >
-            <ImagePlus className="size-4" aria-hidden="true" />
-            {t("chooseBarcodeImage")}
-          </Button>
-        )}
+        {!image &&
+          (compact ? (
+            <IconButton
+              label={t("chooseBarcodeImage")}
+              aria-describedby={privacyId}
+              variant="ghost"
+              disabled={disabled || reading}
+              onClick={() => input.current?.click()}
+            >
+              <ImagePlus className="size-5" aria-hidden="true" />
+            </IconButton>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              aria-describedby={privacyId}
+              className={actions ? "min-h-12" : "min-h-12 w-full"}
+              disabled={disabled || reading}
+              onClick={() => input.current?.click()}
+            >
+              <ImagePlus className="size-4" aria-hidden="true" />
+              {chooseLabel ?? t("chooseBarcodeImage")}
+            </Button>
+          ))}
         {actions}
       </div>
       <p id={privacyId} className={liveView ? "sr-only" : "text-xs text-muted"}>
@@ -226,12 +234,7 @@ export function BarcodeImagePicker({
       {image && (
         <div className="space-y-3">
           <div className="relative w-fit">
-            <button
-              type="button"
-              onClick={() => setFullPreview(true)}
-              className="block w-fit"
-              aria-label={t("barcodeImageView")}
-            >
+            <div className="w-fit">
               <Image
                 src={image}
                 alt={t("barcodeImagePreview")}
@@ -244,7 +247,7 @@ export function BarcodeImagePicker({
                     : "max-h-40 w-auto max-w-full rounded object-contain"
                 }
               />
-            </button>
+            </div>
             {cropping && (
               <div
                 aria-hidden="true"
@@ -281,6 +284,15 @@ export function BarcodeImagePicker({
                 type="button"
                 variant="outline"
                 disabled={disabled}
+                onClick={() => setFullPreview(true)}
+              >
+                {t("barcodeImageView")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                aria-pressed={cropping}
                 onClick={() => {
                   setCropping(!cropping);
                   setResult(undefined);
@@ -293,12 +305,30 @@ export function BarcodeImagePicker({
                 type="button"
                 variant="outline"
                 disabled={disabled}
+                onClick={() => input.current?.click()}
+              >
+                {t("replaceBarcodePhoto")}
+              </Button>
+              {cropping && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={disabled}
+                  onClick={() => changeCrop(FULL_CROP)}
+                >
+                  {t("resetBarcodeCrop")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
                 onClick={() => {
                   if (selected.current)
                     void select(selected.current, cropping ? crop : undefined);
                 }}
               >
-                {t("readBarcodeImage")}
+                {t(cropping ? "readBarcodeCrop" : "readBarcodeImage")}
               </Button>
             </div>
           )}
@@ -306,10 +336,7 @@ export function BarcodeImagePicker({
             <BarcodeCropControls
               crop={crop}
               disabled={disabled || reading}
-              onChange={(value) => {
-                setCrop(value);
-                setResult(undefined);
-              }}
+              onChange={changeCrop}
             />
           )}
         </div>
@@ -352,41 +379,57 @@ export function BarcodeImagePicker({
               {t("barcodeImageRead")}
             </p>
           )}
-          <ul className="space-y-2">
-            {result.codes.map((code) => (
-              <li key={code} className="font-mono text-sm break-all">
-                {code}
-              </li>
-            ))}
-          </ul>
           {result.codes.length > 1 && !isPair ? (
-            <>
-              <p className="text-sm text-muted">{t("barcodeImageMultiple")}</p>
+            <fieldset disabled={disabled} className="min-w-0 space-y-2">
+              <legend className="text-sm text-muted">
+                {t("barcodeImageMultiple")}
+              </legend>
               {result.codes.map((code) => (
-                <Button
-                  type="button"
+                <label
                   key={code}
-                  className="h-auto min-h-12 w-full font-mono break-all whitespace-normal"
-                  disabled={disabled}
-                  onClick={() => accept([code])}
+                  className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm has-checked:border-ring"
                 >
-                  {code}
-                </Button>
+                  <input
+                    type="radio"
+                    name={privacyId}
+                    className="size-4 shrink-0 accent-link focus-ring"
+                    checked={selectedCode === code}
+                    onChange={() => setSelectedCode(code)}
+                  />
+                  <span className="font-mono wrap-anywhere">{code}</span>
+                </label>
               ))}
-            </>
+              <Button
+                type="button"
+                className="min-h-12 w-full"
+                disabled={!result.codes.includes(selectedCode)}
+                onClick={() => accept([selectedCode])}
+              >
+                {t("useSelectedCode")}
+              </Button>
+            </fieldset>
           ) : (
-            <Button
-              type="button"
-              className="min-h-12 w-full"
-              disabled={disabled}
-              onClick={() => accept(result.codes)}
-            >
-              {t(
-                result.reviewRequired
-                  ? "barcodeImageConfirm"
-                  : "barcodeImageUse",
-              )}
-            </Button>
+            <>
+              <ul className="space-y-2">
+                {result.codes.map((code) => (
+                  <li key={code} className="font-mono text-sm wrap-anywhere">
+                    {code}
+                  </li>
+                ))}
+              </ul>
+              <Button
+                type="button"
+                className="min-h-12 w-full"
+                disabled={disabled}
+                onClick={() => accept(result.codes)}
+              >
+                {t(
+                  result.reviewRequired
+                    ? "barcodeImageConfirm"
+                    : "barcodeImageUse",
+                )}
+              </Button>
+            </>
           )}
           <Button
             type="button"

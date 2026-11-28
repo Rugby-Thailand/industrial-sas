@@ -3,7 +3,7 @@
 import { Spinner } from "@/components/ui/spinner";
 
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { useConvex, useQuery } from "convex/react";
 import { Popover } from "radix-ui";
 import { Building2, Camera, MapPin, Plus, Search, X } from "lucide-react";
@@ -51,6 +51,7 @@ interface LocationPickerProps {
   onPick: (location: PickedLocation) => void;
   allowUnmapped?: boolean;
   canReadImage?: boolean;
+  searchInputRef?: Ref<HTMLInputElement>;
   /**
    * @deprecated Every picker now lists the first page without a search. Kept
    * so existing callers compile; it has no effect.
@@ -104,6 +105,7 @@ function LocationPickerSession({
   onPick,
   allowUnmapped = true,
   canReadImage = false,
+  searchInputRef,
   presentation = "default",
 }: LocationPickerProps) {
   const t = useTranslations("JobScan");
@@ -131,6 +133,7 @@ function LocationPickerSession({
   const nestedAiCompletion = useRef<DialogCompletionHandle>(null);
   const cameraTitle = useRef<HTMLHeadingElement>(null);
   const cameraOpener = useRef<HTMLElement>(null);
+  const typingInstead = useRef(false);
   const aiCompletion = useRef<DialogCompletionHandle>(null);
   const [qrBeforeAi, setQrBeforeAi] = useState(false);
   const lastCameraMode = useRef<"QR" | "AI">("QR");
@@ -310,6 +313,7 @@ function LocationPickerSession({
               />
               <ScanCodeInput
                 {...control}
+                ref={searchInputRef}
                 scanLabel={t("scanCode")}
                 scanDialog
                 onScan={(event) => {
@@ -417,6 +421,12 @@ function LocationPickerSession({
             size="camera"
             closeLabel={ai ? t("closePhotoAi") : t("closeCamera")}
             onCloseAutoFocus={(event) => {
+              if (!acquisitionOpen.current && typingInstead.current) {
+                typingInstead.current = false;
+                event.preventDefault();
+                document.getElementById(inputId)?.focus();
+                return;
+              }
               if (
                 acquisitionOpen.current ||
                 cameraOpener.current?.isConnected
@@ -454,6 +464,10 @@ function LocationPickerSession({
                   disabled={checking}
                   feedback={checking ? t("checkingLocation") : undefined}
                   onCode={(code) => void onScan(code, scannerVersion)}
+                  onTypeCode={() => {
+                    typingInstead.current = true;
+                    cancelScan();
+                  }}
                   closeControl={false}
                   {...(canReadImage
                     ? {

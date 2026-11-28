@@ -8,7 +8,8 @@ const mocks = vi.hoisted(() => ({
   decode: vi.fn<(...args: unknown[]) => Promise<string[]>>(),
   stop: vi.fn(),
   start: vi.fn(),
-  state: "UNAVAILABLE",
+  state: "ERROR",
+  error: "STARTUP" as string | null,
 }));
 vi.mock("./barcodeImage", async (original) => ({
   ...(await original<typeof BarcodeImage>()),
@@ -25,7 +26,7 @@ vi.mock("./useBarcodeCamera", () => ({
   useBarcodeCamera: () => ({
     videoRef: { current: null },
     state: mocks.state,
-    error: "UNAVAILABLE",
+    error: mocks.error,
     torchAvailable: false,
     torchOn: false,
     toggleTorch: vi.fn(),
@@ -36,7 +37,8 @@ vi.mock("./useBarcodeCamera", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.state = "UNAVAILABLE";
+  mocks.state = "ERROR";
+  mocks.error = "STARTUP";
   mocks.decode.mockReset().mockResolvedValue(["F2-L28-1"]);
   URL.createObjectURL = vi.fn(() => "blob:barcode-fixture");
   URL.revokeObjectURL = vi.fn();
@@ -65,10 +67,13 @@ function select(name = "location.webp", type = "image/webp") {
 }
 
 it("offers image selection when the camera is unavailable", () => {
-  renderWithIntl(<BarcodeCameraBox mode="LOCATION" onCode={vi.fn()} />, {
-    locale: "en",
-  });
-  expect(screen.getByRole("button", { name: "Choose image" })).toBeEnabled();
+  mocks.error = "UNAVAILABLE";
+  setup({ preferCameraFallback: true });
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "No usable camera was found.",
+  );
+  expect(screen.getByRole("button", { name: "Use photo" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Retry camera" })).toBeNull();
 });
 
 it("notifies its owner on explicit Start and Retry attempts, while disabled attempts stay silent", () => {
@@ -209,7 +214,9 @@ it("requires a choice when a photo contains distinct codes", async () => {
   select();
   await screen.findByText(/Several codes found/);
   expect(onCode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "F2-L28-18" }));
+  fireEvent.click(screen.getByRole("radio", { name: "F2-L28-18" }));
+  expect(onCode).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Use selected code" }));
   expect(onCode).toHaveBeenCalledWith("F2-L28-18");
 });
 
@@ -238,4 +245,21 @@ it("allows selecting the same file again and preserves single-result shutdown", 
   );
   await waitFor(() => expect(onCode).toHaveBeenCalledTimes(2));
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+it("keeps photo and manual recovery available after denied permission without starting the camera again", async () => {
+  mocks.error = "PERMISSION";
+  const onTypeCode = vi.fn();
+  const { onCode } = setup({ onTypeCode });
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "browser’s site settings",
+  );
+  expect(screen.getByRole("button", { name: "Use photo" })).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: /Start camera|Retry camera/ }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Type code" }));
+  expect(onTypeCode).toHaveBeenCalledOnce();
+  expect(mocks.start).not.toHaveBeenCalled();
+  expect(onCode).not.toHaveBeenCalled();
 });

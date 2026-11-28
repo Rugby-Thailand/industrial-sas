@@ -59,16 +59,21 @@ vi.mock("convex/react", () => ({
 vi.mock("./BarcodeCameraBox", () => ({
   BarcodeCameraBox: ({
     onCode,
+    onTypeCode,
     progress,
     actions,
   }: {
     onCode: (code: string) => void;
+    onTypeCode: () => void;
     progress?: ReactNode;
     actions?: ReactNode;
   }) => {
     mocks.decode = onCode;
     return (
       <>
+        <button type="button" onClick={onTypeCode}>
+          Type code
+        </button>
         {progress}
         {actions}
       </>
@@ -656,3 +661,25 @@ it("direct batch package scan Header Back uses its safe batch parent", async () 
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(mocks.replace).toHaveBeenCalledWith("/finished-goods/batches/batch-a");
 });
+
+it.each([
+  ["Scan packages", "Package code"],
+  ["Scan location", "Storage location code"],
+])(
+  "returns from %s to the matching manual field without verifying a code",
+  async (scanner, field) => {
+    show();
+    const input = screen.getByRole("textbox", { name: field });
+    fireEvent.change(input, { target: { value: "PRESERVED-CODE" } });
+    fireEvent.click(screen.getByRole("button", { name: scanner }));
+    await waitFor(() => expect(window.location.search).toContain("overlay"));
+    fireEvent.click(screen.getByRole("button", { name: "Type code" }));
+    await waitFor(() => expect(input).toHaveFocus());
+    await waitFor(() =>
+      expect(window.location.search).not.toContain("overlay"),
+    );
+    expect(input).toHaveValue("PRESERVED-CODE");
+    expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.assign).not.toHaveBeenCalled();
+  },
+);

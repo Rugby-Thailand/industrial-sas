@@ -92,7 +92,7 @@ function start() {
   return view;
 }
 function addTicket() {
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
     target: { value: "FO69070073" },
   });

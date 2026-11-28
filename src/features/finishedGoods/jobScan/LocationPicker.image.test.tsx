@@ -218,7 +218,7 @@ it.each([
     fireEvent.change(screen.getAllByRole("slider")[0]!, {
       target: { value: 30 },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Read image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Read crop" }));
     await screen.findByRole("button", { name: "Use scanned code(s)" });
     const qrReview = async () => {
       const qr = await screen.findByRole("dialog", { name: "Scan code" });

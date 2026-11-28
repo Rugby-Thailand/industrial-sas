@@ -13,7 +13,7 @@ import { decodeBarcodeCanvas } from "./barcodeDecoder";
 export type BarcodeCameraState =
   "OFF" | "STARTING" | "ACTIVE" | "UNAVAILABLE" | "ERROR";
 export type BarcodeCameraError =
-  "PERMISSION" | "UNAVAILABLE" | "DECODER" | "TORCH";
+  "PERMISSION" | "UNAVAILABLE" | "STARTUP" | "DECODER" | "TORCH";
 
 // ZXing types stop() as void, but its torch-enabled implementation returns a
 // promise that can reject when the track is already ended. Always stop our own
@@ -68,14 +68,15 @@ export function useBarcodeCamera({
     releaseRef.current = release;
     const run = async () => {
       if (!current()) return;
-      setError(null);
       setTorchAvailable(false);
       setTorchOn(false);
       if (!active || !video) {
         setState("OFF");
         return;
       }
+      setError(null);
       setState("STARTING");
+      let failedDuring: "DECODER" | "STARTUP" = "DECODER";
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
           setState("UNAVAILABLE");
@@ -84,6 +85,7 @@ export function useBarcodeCamera({
         }
         const { BrowserMultiFormatReader } = await import("@zxing/browser");
         if (!current()) return;
+        failedDuring = "STARTUP";
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: {
@@ -96,6 +98,7 @@ export function useBarcodeCamera({
           release();
           return;
         }
+        failedDuring = "DECODER";
         const seen = new Map<string, number>();
         let fallbackPending = false;
         let fallbackAt = 0;
@@ -203,7 +206,10 @@ export function useBarcodeCamera({
         setError(
           name === "NotAllowedError" || name === "SecurityError"
             ? "PERMISSION"
-            : "UNAVAILABLE",
+            : failedDuring === "STARTUP" &&
+                (name === "NotFoundError" || name === "DevicesNotFoundError")
+              ? "UNAVAILABLE"
+              : failedDuring,
         );
       }
     };

@@ -171,6 +171,16 @@ it("reports denied permission without decoding or leaking a stream", async () =>
   expect(await screen.findByText("ERROR:PERMISSION")).toBeInTheDocument();
   expect(mocks.decode).not.toHaveBeenCalled();
 });
+it.each([
+  ["NotFoundError", "UNAVAILABLE"],
+  ["NotReadableError", "STARTUP"],
+])("distinguishes %s from denied camera permission", async (name, state) => {
+  mocks.media.mockRejectedValue(new DOMException("Camera failure", name));
+  render(<Camera />);
+  expect(await screen.findByText(`ERROR:${state}`)).toBeInTheDocument();
+  expect(mocks.decode).not.toHaveBeenCalled();
+});
+
 it("reports unexpected decoder errors and closes the stream", async () => {
   render(<Camera />);
   await ready();

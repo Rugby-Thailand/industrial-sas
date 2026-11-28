@@ -189,7 +189,7 @@ function collectPhotos(count: number) {
   expect(screen.getByText(`${count} / 20 photos`)).toBeVisible();
 }
 function typeTicket() {
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
     target: { value: "FO69070073" },
   });
@@ -289,17 +289,15 @@ it("announces the 50-ticket refusal and a successful read on the barcode image p
       mocks.camera!(`PRODUCT-${index}`);
     }
   });
-  expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),
-  ).toHaveLength(50);
+  expect(document.querySelectorAll("[data-ticket-key]")).toHaveLength(50);
   await chooseImageCodes(["FO99999", "PRODUCT-LAST"]);
   expect(
     await screen.findByText(/This group holds up to 50 tickets/),
   ).toBeVisible();
+  expect(document.querySelectorAll("[data-ticket-key]")).toHaveLength(50);
   expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),
-  ).toHaveLength(50);
-  expect(screen.queryByDisplayValue("FO99999")).not.toBeInTheDocument();
+    screen.queryByText("FO99999", { exact: true }),
+  ).not.toBeInTheDocument();
 }, 30000);
 
 it("keeps unsent tickets in their warehouse when another tab switches warehouse until discarding is approved", async () => {
@@ -339,11 +337,11 @@ it("protects a photo-only collection from a cross-tab warehouse switch", () => {
 it("shows which ticket each scan filled in the fullscreen dock, even while paused", async () => {
   start();
   // Ticket #1 lacks its Job No.; ticket #2 is complete and newer.
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   fireEvent.change(screen.getByRole("textbox", { name: /Product barcode/ }), {
     target: { value: "OLD-SKU" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
   fireEvent.change(screen.getAllByRole("textbox", { name: /Job No\./ })[1]!, {
     target: { value: "FO11111111" },
   });
@@ -362,42 +360,45 @@ it("shows which ticket each scan filled in the fullscreen dock, even while pause
 
   act(() => mocks.camera!("FOM6909081"));
   expect(progress).toHaveTextContent("Latest → ticket #1 · Job No. FOM6909081");
-  expect(progress).toHaveTextContent("Job No.done");
-  expect(progress).toHaveTextContent("Product barcodedone");
-  expect(progress).toHaveTextContent("All tickets complete");
+  expect(progress).toHaveTextContent("Required fields complete");
+  expect(progress).not.toHaveTextContent("Product barcode");
   expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true })[0],
+    document.querySelector(
+      "[data-ticket-key] [data-ticket-field=factoryOrder]",
+    ),
   ).toHaveValue("FOM6909081");
 
   act(() => mocks.camera!("PRODUCT-3"));
   expect(progress).toHaveTextContent(
     "Latest → ticket #3 · Product barcode PRODUCT-3",
   );
-  expect(progress).toHaveTextContent("Job No.missing");
-  expect(progress).toHaveTextContent("1 ticket incomplete");
+  expect(progress).toHaveTextContent("Still needed: Job No.");
 
   // An image pair stops the camera; its result and progress stay visible.
   await chooseImageCodes(["PRODUCT-3", "FO22222222"]);
   expect(await screen.findByText("Barcode read")).toBeVisible();
   expect(screen.getByRole("button", { name: "Start camera" })).toBeVisible();
   expect(progress).toHaveTextContent("Latest → ticket #3 · Job No. FO22222222");
-  expect(progress).toHaveTextContent("All tickets complete");
+  expect(progress).toHaveTextContent("Required fields complete");
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() => expect(window.location.search).not.toContain("overlay"));
-  expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(3);
+  expect(document.querySelectorAll("[data-ticket-key]")).toHaveLength(3);
 
   // The pair confirms an existing Job No. and fills only its product code.
-  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
-  fireEvent.change(screen.getAllByRole("textbox", { name: /Job No\./ })[3]!, {
-    target: { value: "FO33333333" },
-  });
+  fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
+  fireEvent.change(
+    screen.getAllByRole("textbox", { name: /Job No\./ }).at(-1)!,
+    {
+      target: { value: "FO33333333" },
+    },
+  );
   fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
   await chooseImageCodes(["PRODUCT-4", "FO33333333"]);
   expect(
     screen.getByText("Latest → ticket #4 · Product barcode PRODUCT-4"),
   ).toBeVisible();
-  expect(screen.getByText("All tickets complete")).toBeVisible();
+  expect(screen.getByText("Required fields complete")).toBeVisible();
 });
 
 it("undoes the latest scan with the camera still open, skips the undone code until another is written, and the next Back still closes the scanner", async () => {
@@ -408,16 +409,12 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
   act(() => mocks.camera!("PRODUCT-1"));
   // A neighbouring pallet's Job No. starts an unwanted ticket #2.
   act(() => mocks.camera!("FO99999999"));
-  expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),
-  ).toHaveLength(2);
+  expect(document.querySelectorAll("[data-ticket-key]")).toHaveLength(2);
 
   fireEvent.click(
     screen.getByRole("button", { name: "Undo last scan (ticket #2)" }),
   );
-  expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),
-  ).toHaveLength(1);
+  expect(document.querySelectorAll("[data-ticket-key]")).toHaveLength(1);
   expect(
     screen.getByText(
       "Undid the last scan on ticket #2. Move the camera off that code.",
@@ -430,9 +427,7 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
 
   // The label still in view is not re-added by the continuous camera.
   act(() => mocks.camera!("FO99999999"));
-  expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true }),
-  ).toHaveLength(1);
+  expect(document.querySelectorAll("[data-ticket-key]")).toHaveLength(1);
   expect(
     screen.getByText(
       "Skipped the code you just undid. Scan a different code first to add it again.",
@@ -443,21 +438,22 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
   act(() => mocks.camera!("PRODUCT-2"));
   act(() => mocks.camera!("FO99999999"));
   expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true })[1],
-  ).toHaveValue("FO99999999");
+    screen.getByText("Latest → ticket #2 · Job No. FO99999999"),
+  ).toBeVisible();
 
   // Undo clears a code written into an existing ticket without removing it.
   fireEvent.click(
     screen.getByRole("button", { name: "Undo last scan (ticket #2)" }),
   );
   expect(
-    screen.getAllByRole("textbox", { name: /Job No\./, hidden: true })[1],
+    document
+      .querySelectorAll("[data-ticket-key]")[1]
+      ?.querySelector("[data-ticket-field=factoryOrder]"),
   ).toHaveValue("");
   expect(
-    screen.getAllByRole("textbox", {
-      name: /Product barcode/,
-      hidden: true,
-    })[1],
+    document
+      .querySelectorAll("[data-ticket-key]")[1]
+      ?.querySelector("[data-ticket-field=productBarcodeText]"),
   ).toHaveValue("PRODUCT-2");
 
   act(() => window.history.back());
@@ -467,7 +463,7 @@ it("undoes the latest scan with the camera still open, skips the undone code unt
       "false",
     ),
   );
-  expect(screen.getAllByRole("textbox", { name: /Job No\./ })).toHaveLength(2);
+  expect(document.querySelectorAll("[data-ticket-key]")).toHaveLength(2);
   expect(window.location.pathname).toBe("/th/finished-goods/scan");
 });
 
@@ -489,56 +485,48 @@ it("offers no undo after a ticket is changed by hand, so a typed edit is never r
   ).toHaveValue("FO11111111");
 });
 
-it("names the incomplete tickets in the save blocker and jumps to the first one", () => {
+it("opens the correct ticket editor for each issue group and advances within the group", () => {
   const scroll = vi.fn();
   Element.prototype.scrollIntoView = scroll;
   start();
   for (const job of ["FO11111111", "FO22222222", "FO33333333"]) {
-    fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add manually" }));
     fireEvent.change(
       screen.getAllByRole("textbox", { name: /Job No\./ }).at(-1)!,
-      { target: { value: job } },
+      {
+        target: { value: job },
+      },
     );
   }
+  const [first, second, third] =
+    document.querySelectorAll<HTMLElement>("[data-ticket-key]");
+  fireEvent.click(within(first!).getByRole("button", { name: /More details/ }));
   fireEvent.change(
-    screen.getAllByRole("textbox", { name: /Product barcode/ })[0]!,
-    { target: { value: "SKU-1" } },
+    within(first!).getByRole("textbox", { name: /^Quantity$/ }),
+    {
+      target: { value: "-4" },
+    },
   );
-  expect(
-    screen.getByText("Tickets 2, 3 need a Job No. and a product barcode."),
-  ).toBeVisible();
+  const missing = (row: HTMLElement) =>
+    within(row).getByRole("textbox", { name: /Product barcode/ });
+  expect(screen.getByText("Fix 3 tickets")).toBeVisible();
   expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
 
-  fireEvent.click(screen.getByRole("button", { name: "Go to ticket #2" }));
-  const second = screen.getAllByRole("listitem")[1]!;
-  expect(second).toHaveFocus();
-  expect(scroll).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
-
-  // Completing ticket 2 moves the blocker to ticket 3.
-  fireEvent.change(
-    screen.getAllByRole("textbox", { name: /Product barcode/ })[1]!,
-    { target: { value: "SKU-2" } },
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Collapse ticket #1" }));
+  fireEvent.click(screen.getByRole("button", { name: "Quantity (1)" }));
   expect(
-    screen.getByText("Ticket 3 needs a Job No. and a product barcode."),
-  ).toBeVisible();
-  expect(screen.getByRole("button", { name: "Go to ticket #3" })).toBeVisible();
-  const matchMedia = window.matchMedia;
-  const preference = vi
-    .spyOn(window, "matchMedia")
-    .mockImplementation((query) => {
-      const result = matchMedia(query);
-      return query === "(prefers-reduced-motion: reduce)"
-        ? { ...result, matches: true }
-        : result;
-    });
-  fireEvent.click(screen.getByRole("button", { name: "Go to ticket #3" }));
-  expect(screen.getAllByRole("listitem")[2]).toHaveFocus();
+    within(first!).getByRole("textbox", { name: /^Quantity$/ }),
+  ).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Missing (3)" }));
+  expect(missing(first!)).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Next issue" }));
+  expect(missing(second!)).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Next issue" }));
+  expect(missing(third!)).toHaveFocus();
   expect(scroll).toHaveBeenLastCalledWith({
     behavior: "instant",
     block: "start",
   });
-  preference.mockRestore();
 });
 
 it("real guard retains tickets through camera Back, workflow Back and Forward before protecting departure", async () => {

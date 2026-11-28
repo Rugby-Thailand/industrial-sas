@@ -30,6 +30,8 @@ export function BarcodeCameraBox({
   onCode,
   onClose,
   onStart,
+  onTypeCode,
+  preferCameraFallback = false,
   feedback,
   videoLabel,
   startOnMount = true,
@@ -52,6 +54,10 @@ export function BarcodeCameraBox({
   onClose?: () => void;
   /** An explicit Start or Retry attempt, after disabled/startup gates pass. */
   onStart?: () => void;
+  /** Return to the caller's scoped manual input if there is no usable camera. */
+  onTypeCode?: () => void;
+  /** Some verification flows keep an explicit camera retry beside manual entry. */
+  preferCameraFallback?: boolean;
   /** An empty status leaves the dock to the caller’s progress announcement. */
   feedback?: string | undefined;
   videoLabel?: string;
@@ -100,7 +106,11 @@ export function BarcodeCameraBox({
     if (stopAfterScan) close();
     onCode(code);
   }
-  const retry = error && error !== "TORCH";
+  const failed = error !== null && error !== "TORCH";
+  const preferFallback = preferCameraFallback || onTypeCode !== undefined;
+  const cameraBlocked =
+    preferFallback && (error === "PERMISSION" || error === "UNAVAILABLE");
+  const retry = failed && !cameraBlocked;
   const startupPending = !camera && state === "STARTING";
   const scanDisabled = disabled || startupPending;
   function close() {
@@ -110,7 +120,7 @@ export function BarcodeCameraBox({
     onClose?.();
   }
   function open() {
-    if (scanDisabled) return;
+    if (scanDisabled || cameraBlocked) return;
     onStart?.();
     onImageReviewChange?.(undefined);
     setImageSession((session) => session + 1);
@@ -123,7 +133,7 @@ export function BarcodeCameraBox({
     <div className={fullscreen ? fullscreenCameraLayoutClass : "space-y-3"}>
       <CameraFrame
         hidden={!camera}
-        status={retry ? "error" : state === "ACTIVE" ? "active" : "starting"}
+        status={failed ? "error" : state === "ACTIVE" ? "active" : "starting"}
         statusLabel={t("startingCamera")}
         aspect={video.aspect}
         size={
@@ -158,7 +168,7 @@ export function BarcodeCameraBox({
           playsInline
           aria-label={videoLabel ?? t("cameraPreview")}
           {...video.videoProps}
-          className={cn(cameraMediaClass, retry && "invisible")}
+          className={cn(cameraMediaClass, failed && "invisible")}
         />
         {state === "ACTIVE" &&
           (fullscreen ? (
@@ -178,12 +188,17 @@ export function BarcodeCameraBox({
             title={t(
               error === "PERMISSION"
                 ? "cameraPermission"
-                : error === "DECODER"
-                  ? "cameraDecoderError"
-                  : error === "TORCH"
-                    ? "flashlightError"
-                    : "cameraError",
+                : error === "UNAVAILABLE"
+                  ? "cameraUnavailable"
+                  : error === "DECODER"
+                    ? "cameraDecoderError"
+                    : error === "TORCH"
+                      ? "flashlightError"
+                      : "cameraError",
             )}
+            {...(preferFallback && error === "PERMISSION"
+              ? { body: t("cameraPermissionHint") }
+              : {})}
           />
         ) : status ? (
           <p role="status" aria-live="polite" className="min-h-5 text-sm">
@@ -201,7 +216,7 @@ export function BarcodeCameraBox({
             {t("retryCamera")}
           </Button>
         )}
-        {!camera && (
+        {!camera && !cameraBlocked && (
           <Button
             type="button"
             variant="outline"
@@ -219,10 +234,11 @@ export function BarcodeCameraBox({
           target={imageTarget}
           initialReview={initialImageReview}
           onReviewChange={onImageReviewChange}
-          compact={presentation === "expanded"}
-          liveView={fullscreen && camera && !retry}
-          actions={actions}
-          onScanAgain={scanDisabled ? undefined : open}
+          compact={presentation === "expanded" && !cameraBlocked}
+          liveView={fullscreen && camera && !failed}
+          {...(cameraBlocked ? { chooseLabel: t("useBarcodePhoto") } : {})}
+          actions={prependManualRecovery()}
+          onScanAgain={scanDisabled || cameraBlocked ? undefined : open}
           onReadWithAi={
             onReadWithAi
               ? (file, crop) => {
@@ -253,4 +269,25 @@ export function BarcodeCameraBox({
       </div>
     </div>
   );
+
+  function prependManualRecovery() {
+    if (!cameraBlocked || !onTypeCode) return actions;
+    return (
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-12"
+          onClick={() => {
+            stop();
+            onTypeCode();
+          }}
+          disabled={disabled}
+        >
+          {t("typeBarcode")}
+        </Button>
+        {actions}
+      </>
+    );
+  }
 }

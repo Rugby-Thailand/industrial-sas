@@ -306,6 +306,7 @@ function App() {
         ) : (
           <BarcodeCameraBox
             mode="LOCATION"
+            preferCameraFallback
             presentation={
               new URLSearchParams(location.search).get("presentation") ===
               "jobScan"

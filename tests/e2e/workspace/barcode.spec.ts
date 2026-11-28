@@ -137,6 +137,10 @@ test("camera denial still allows local location QR and paired ticket intake thro
   await accept(page);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("FO12345678", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Edit ticket #1", exact: true })
+    .click();
   await expect(page.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
     "FO12345678",
   );
@@ -266,7 +270,7 @@ test("field image replacement requires confirmation and Escape preserves the pri
     .getByRole("textbox", { name: "Search location" })
     .fill("F2-L28-18");
   await page.getByRole("button", { name: /F2-L28-18/ }).click();
-  await page.getByRole("button", { name: "Manual", exact: true }).click();
+  await page.getByRole("button", { name: "Add manually", exact: true }).click();
   const product = page.getByRole("textbox", {
     name: /Product barcode/,
     includeHidden: true,
@@ -499,7 +503,7 @@ test("confirming a location photo retains the unsaved ticket when changing its l
     .getByRole("textbox", { name: "Search location" })
     .fill("F2-L28-18");
   await page.getByRole("button", { name: /F2-L28-18/ }).click();
-  await page.getByRole("button", { name: "Manual", exact: true }).click();
+  await page.getByRole("button", { name: "Add manually", exact: true }).click();
   const product = page.getByRole("textbox", { name: /Product barcode/ });
   await product.fill("DRAFT-PRODUCT");
   await page.getByRole("button", { name: "Change", exact: true }).click();
@@ -513,4 +517,48 @@ test("confirming a location photo retains the unsaved ticket when changing its l
   await expect(product).toHaveValue("DRAFT-PRODUCT");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => activeCameraTracks(page)).toBe(0);
+});
+
+test("camera denial offers manual location entry without retrying the permission request", async ({
+  page,
+}) => {
+  const input = page.getByRole("textbox", { name: "Search location" });
+  await page.getByRole("button", { name: "Scan code", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("button", { name: "Use photo", exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Retry camera" }),
+  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Type code", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("Thai ticket intake and compact ticket summaries fit at 320 pixels", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "ไทย", exact: true }).click();
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.getByRole("button", { name: "สแกนรหัส", exact: true }).click();
+  await choose(page, ["F2-L28-18"], true);
+  await page.getByRole("button", { name: "ใช้รหัสที่อ่านได้" }).click();
+  await expect(
+    page.getByRole("button", { name: "เพิ่มด้วยตนเอง" }),
+  ).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "สแกนรหัส", exact: true }).click();
+  await choose(page, ["FO12345678", "DEMO-PRODUCT"]);
+  await page.getByRole("button", { name: "ใช้รหัสที่อ่านได้" }).click();
+  await expect(page.getByText("ข้อมูลที่จำเป็นครบแล้ว")).toBeVisible();
+  await page.getByRole("button", { name: "เสร็จ", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "แก้ไขใบงาน #1" }),
+  ).toBeVisible();
+  await expect(page.getByText("FO12345678", { exact: true })).toBeVisible();
+  await expect(page.getByText("DEMO-PRODUCT", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
 });

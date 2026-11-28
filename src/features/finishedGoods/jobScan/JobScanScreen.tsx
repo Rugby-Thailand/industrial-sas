@@ -1,14 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useAction, useMutation, useQuery } from "convex/react";
-import {
-  Camera,
-  CheckCircle2,
-  CircleAlert,
-  Keyboard,
-  MapPin,
-} from "lucide-react";
+import { Camera, CheckCircle2, Keyboard, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { completeTask } from "@/lib/taskNavigation";
 import {
@@ -35,7 +30,6 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Panel } from "@/components/ui/Panel";
-import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanIcon } from "@/components/ui/ScanIcon";
@@ -63,21 +57,28 @@ import { TicketFieldScanner } from "./TicketFieldScanner";
 import { toDataUrl } from "./imageDataUrl";
 import { useJobScanAcquisition } from "./useJobScanAcquisition";
 import { prepareJobTicketPhoto } from "./prepareJobTicketPhoto";
+import { DuplicateTicketReview } from "./DuplicateTicketReview";
+import { RecentJobLocation, rememberJobLocation } from "./RecentJobLocation";
 import {
   MAX_JOB_SCAN_ITEMS,
+  REQUIRED_FIELDS,
   applyBarcode,
   applyImageBarcodes,
   classifyTicketBarcode,
   describeIntake,
   isComplete,
   ticketFieldError,
-  duplicateTicketKeys,
+  ticketFieldErrors,
+  duplicateTicketGroups,
+  duplicateReviewFingerprint,
+  editTicketField,
   newTicket,
   toPayload,
   pickedLocationPayload,
   type PickedLocation,
   type TicketDraft,
   type TicketCodeField,
+  type TicketField,
   type TicketIntake,
   ticketBarcodeError,
   undoIntake,
@@ -89,6 +90,9 @@ type FieldScanTarget = {
   value: string;
   index: number;
 };
+
+type TicketIssue = { key: string; field?: TicketField };
+type IssueKind = "missing" | "quantity" | "invalid" | "duplicates";
 
 export const JOB_SCAN_PATH = "/finished-goods/scan";
 export const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
@@ -102,6 +106,7 @@ export function JobScanScreen() {
         <JobScanWorkflow
           key={`${scope}:${warehouseId}`}
           warehouseId={warehouseId}
+          locationPreferenceKey={`${scope}:recent-location:${warehouseId}`}
         />
       )}
     </QueryGate>
@@ -159,7 +164,13 @@ function useScanCustomer() {
   };
 }
 
-function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
+function JobScanWorkflow({
+  warehouseId,
+  locationPreferenceKey,
+}: {
+  warehouseId: string;
+  locationPreferenceKey: string;
+}) {
   const t = useTranslations("JobScan");
   const router = useRouter();
   const canManage = useCanManage();
@@ -172,6 +183,13 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const { startUpload } = useUploadThing("jobTicketImage");
   const [location, setLocation] = useState<PickedLocation>();
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);
+  // A collapsed editor remembers the issue shown at the time, so a new issue
+  // can still open a previously reviewed ticket.
+  const [editing, setEditing] = useState<Record<string, true | string>>({});
+  const issuePosition = useRef<(TicketIssue & { kind: IssueKind }) | null>(
+    null,
+  );
+  const locationSearch = useRef<HTMLInputElement>(null);
   const ticketsRef = useRef<TicketDraft[]>([]);
   function setTickets(
     change: TicketDraft[] | ((current: TicketDraft[]) => TicketDraft[]),
@@ -179,11 +197,28 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     ticketsRef.current =
       typeof change === "function" ? change(ticketsRef.current) : change;
     setTicketState(ticketsRef.current);
+    if (reviewedDuplicates.current.size) {
+      const currentFingerprints = new Set(
+        duplicateTicketGroups(ticketsRef.current).map(
+          duplicateReviewFingerprint,
+        ),
+      );
+      const next = new Set(
+        [...reviewedDuplicates.current].filter((fingerprint) =>
+          currentFingerprints.has(fingerprint),
+        ),
+      );
+      if (next.size !== reviewedDuplicates.current.size) {
+        reviewedDuplicates.current = next;
+        setReviews(next);
+      }
+    }
   }
   const photos = usePhotoSelection(MAX_JOB_SCAN_ITEMS - tickets.length);
   const [panel, setPanel] = useState<"PHOTO" | "BARCODE" | null>(null);
   const panelRef = useRef<typeof panel>(null);
   const panelOpener = useRef<HTMLButtonElement>(null);
+  const manualFocus = useRef<string | null>(null);
   const fieldScanOpener = useRef<HTMLButtonElement>(null);
   const lastPanel = useRef<"PHOTO" | "BARCODE">("PHOTO");
   const [fieldScan, setFieldScan] = useState<FieldScanTarget | null>(null);
@@ -204,14 +239,30 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const saving = operation.busy;
   // Stop late camera/file callbacks synchronously, before React commits busy UI.
   const acquisitionBlocked = useRef(false);
-  const [reviewedDuplicates, setReviewedDuplicates] = useState("");
-  const duplicateKeys = duplicateTicketKeys(tickets);
-  const duplicateFingerprint = JSON.stringify(
-    tickets
-      .filter((ticket) => duplicateKeys.includes(ticket.key))
-      .map((ticket) => [ticket.key, ticket.values]),
+  const reviewedDuplicates = useRef(new Set<string>());
+  const [reviews, setReviews] = useState<ReadonlySet<string>>(() => new Set());
+  const duplicateGroups = duplicateTicketGroups(tickets);
+  const duplicateKeys = new Set(
+    duplicateGroups.flatMap((group) => group.map(({ ticket }) => ticket.key)),
   );
-  const duplicatesReviewed = reviewedDuplicates === duplicateFingerprint;
+
+  function reviewDuplicate(fingerprint: string, checked: boolean) {
+    const next = new Set(reviewedDuplicates.current);
+    if (checked) next.add(fingerprint);
+    else next.delete(fingerprint);
+    reviewedDuplicates.current = next;
+    setReviews(next);
+  }
+
+  function invalidateDuplicate(key: string) {
+    const group = duplicateTicketGroups(ticketsRef.current).find((members) =>
+      members.some(({ ticket }) => ticket.key === key),
+    );
+    if (!group) return;
+    const fingerprint = duplicateReviewFingerprint(group);
+    if (reviewedDuplicates.current.has(fingerprint))
+      reviewDuplicate(fingerprint, false);
+  }
   const acquisition = useJobScanAcquisition({
     prepare: prepareJobTicketPhoto,
     toDataUrl,
@@ -259,6 +310,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     discard: () => {
       tickets.forEach(releasePreview);
       setTickets([]);
+      setEditing({});
       photos.clear();
       changePanel(null);
     },
@@ -269,6 +321,38 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       current.map((ticket) => (ticket.key === key ? change(ticket) : ticket)),
     );
 
+  function removeTicket(ticket: TicketDraft) {
+    if (panelRef.current === "BARCODE") changePanel(null);
+    if (fieldScanRef.current?.key === ticket.key) closeFieldScan();
+    invalidateDuplicate(ticket.key);
+    releasePreview(ticket);
+    setTickets((current) => current.filter((row) => row.key !== ticket.key));
+    setEditing(({ [ticket.key]: _removed, ...remaining }) => remaining);
+  }
+
+  function pickLocation(value: PickedLocation) {
+    rememberJobLocation(locationPreferenceKey, value);
+    setLocation(value);
+    locationStep.enter();
+  }
+
+  function addManualTicket(focusAfterClose = false) {
+    if (
+      acquisitionBlocked.current ||
+      loadingScanCustomer ||
+      ticketsRef.current.length >= MAX_JOB_SCAN_ITEMS
+    )
+      return;
+    const ticket = newTicket(
+      "MANUAL",
+      scanCustomer ? { customer: scanCustomer.name } : undefined,
+    );
+    if (focusAfterClose) manualFocus.current = ticket.key;
+    // Keep an unsent collection mounted while adding a typed ticket.
+    if (panelRef.current !== "PHOTO") changePanel(null);
+    setTickets((current) => [...current, ticket]);
+  }
+
   function openFieldScan(
     ticket: TicketDraft,
     field: TicketCodeField,
@@ -278,6 +362,8 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     if (acquisitionBlocked.current || !canManage || ticket.status !== "ready")
       return;
     changePanel(null);
+    // Closing a successful field scan returns focus to the same mounted editor.
+    setEditing((current) => ({ ...current, [ticket.key]: true }));
     fieldScanOpener.current = opener;
     const target = {
       key: ticket.key,
@@ -318,6 +404,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     )
       return;
     closeFieldScan();
+    invalidateDuplicate(target.key);
     update(target.key, (row) => {
       // A changed or removed target must never fall back to another ticket.
       if (
@@ -325,11 +412,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         (row.values[target.field] ?? "") !== target.value
       )
         return row;
-      return {
-        ...row,
-        values: { ...row.values, [target.field]: code },
-        aiFields: row.aiFields.filter((field) => field !== target.field),
-      };
+      return editTicketField(row, target.field, code);
     });
     setFeedback(t("barcodeAdded", { field: t(target.field), code }));
   }
@@ -416,12 +499,6 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   async function submit() {
     // Acquisition can update the live group before React commits its render.
     const currentTickets = ticketsRef.current;
-    const currentDuplicates = duplicateTicketKeys(currentTickets);
-    const currentFingerprint = JSON.stringify(
-      currentTickets
-        .filter((ticket) => currentDuplicates.includes(ticket.key))
-        .map((ticket) => [ticket.key, ticket.values]),
-    );
     if (
       photos.getFiles().length > 0 ||
       !location ||
@@ -434,8 +511,10 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           !isComplete(ticket) ||
           ticketFieldError(ticket),
       ) ||
-      (currentDuplicates.length > 0 &&
-        reviewedDuplicates !== currentFingerprint)
+      duplicateTicketGroups(currentTickets).some(
+        (group) =>
+          !reviewedDuplicates.current.has(duplicateReviewFingerprint(group)),
+      )
     )
       return;
     const mappedLocation = pickedLocationPayload(location);
@@ -466,6 +545,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         currentTickets.forEach(releasePreview);
         draft.settle();
         setTickets([]);
+        setEditing({});
         setSaved({ count: currentTickets.length, location });
         changePanel(null);
         operation.complete(() => {
@@ -553,12 +633,16 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             {t("customerContext", scanCustomer)}
           </p>
         )}
+        <RecentJobLocation
+          storageKey={locationPreferenceKey}
+          warehouseId={warehouseId}
+          onPick={pickLocation}
+          onChange={() => locationSearch.current?.focus()}
+        />
         <LocationPicker
           warehouseId={warehouseId}
-          onPick={(value) => {
-            setLocation(value);
-            locationStep.enter();
-          }}
+          onPick={pickLocation}
+          searchInputRef={locationSearch}
           canReadImage={canManage}
           presentation="jobScan"
         />
@@ -566,66 +650,73 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     );
 
   const reading = tickets.some((ticket) => ticket.status === "reading");
-  const blocker = saveBlocker();
-  /** What stops saving, naming the tickets to fix and where to go. */
-  function saveBlocker(): {
-    text: string;
-    jump?: () => void;
-    jumpLabel?: string;
-  } | null {
-    if (photos.photos.length) return { text: t("sendPhotosFirst") };
-    if (reading) return { text: t("waitReading") };
-    const named = (
-      message: "saveBlockedTickets" | "invalidFieldTickets",
-      rows: TicketDraft[],
-    ) => {
-      if (!rows.length) return null;
-      const first = tickets.indexOf(rows[0]!);
-      return {
-        text: t(message, { count: rows.length, numbers: ticketNumbers(rows) }),
-        // A ticket can be taller than the space above the save bar, so
-        // align its top (number and required fields) rather than its centre.
-        jump: () => jumpTo(`[data-ticket-key="${rows[0]!.key}"]`, "start"),
-        jumpLabel: t("goToTicket", { number: first + 1 }),
-      };
-    };
-    const incomplete = named(
-      "saveBlockedTickets",
-      tickets.filter((ticket) => !isComplete(ticket)),
-    );
-    if (incomplete) return incomplete;
-    const invalid = named(
-      "invalidFieldTickets",
-      tickets.filter((ticket) => ticketFieldError(ticket) !== null),
-    );
-    if (invalid) return invalid;
-    if (duplicateKeys.length > 0 && !duplicatesReviewed)
-      return {
-        text: t("duplicateTicketsNamed", {
-          numbers: ticketNumbers(
-            tickets.filter((ticket) => duplicateKeys.includes(ticket.key)),
-          ),
-        }),
-        jump: () => jumpTo("[data-duplicate-review]", "center"),
-        jumpLabel: t("goToDuplicateReview"),
-      };
-    return null;
+  const photoBlocker = photos.photos.length
+    ? t("sendPhotosFirst")
+    : reading
+      ? t("waitReading")
+      : undefined;
+  const issueGroups: Record<IssueKind, TicketIssue[]> = {
+    missing: [],
+    quantity: [],
+    invalid: [],
+    duplicates: [],
+  };
+  for (const ticket of tickets) {
+    if (ticket.status === "reading") continue;
+    for (const field of REQUIRED_FIELDS) {
+      if (!ticket.values[field]?.trim())
+        issueGroups.missing.push({ key: ticket.key, field });
+    }
+    for (const issue of ticketFieldErrors(ticket)) {
+      const kind = issue.code === "FIELD_INVALID" ? "quantity" : "invalid";
+      issueGroups[kind].push({ key: ticket.key, field: issue.field });
+    }
   }
-  function ticketNumbers(rows: readonly TicketDraft[]) {
-    const numbers = rows.map((row) => tickets.indexOf(row) + 1);
-    return numbers.length > 5
-      ? `${numbers.slice(0, 5).join(", ")} +${numbers.length - 5}`
-      : numbers.join(", ");
+  for (const group of duplicateGroups) {
+    if (reviews.has(duplicateReviewFingerprint(group))) continue;
+    for (const { ticket } of group)
+      issueGroups.duplicates.push({ key: ticket.key, field: "factoryOrder" });
   }
-  function jumpTo(selector: string, block: ScrollLogicalPosition) {
-    const target = document.querySelector<HTMLElement>(selector);
-    target?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-      block,
-    });
+  const issueKinds = (Object.keys(issueGroups) as IssueKind[]).filter(
+    (kind) => issueGroups[kind].length > 0,
+  );
+  const issueCount = new Set(
+    issueKinds.flatMap((kind) => issueGroups[kind].map((issue) => issue.key)),
+  ).size;
+
+  function focusTicket({ key, field }: TicketIssue) {
+    const row = document.querySelector<HTMLElement>(
+      `[data-ticket-key="${key}"]`,
+    );
+    const target =
+      (field &&
+        row?.querySelector<HTMLElement>(`[data-ticket-field="${field}"]`)) ||
+      row;
+    target?.scrollIntoView?.({ block: "start", behavior: "instant" });
     target?.focus({ preventScroll: true });
+  }
+
+  function openTicket(issue: TicketIssue) {
+    flushSync(() => {
+      setEditing((current) => ({ ...current, [issue.key]: true }));
+    });
+    focusTicket(issue);
+  }
+
+  function jumpToIssue(kind: IssueKind, next = false) {
+    const issues = issueGroups[kind];
+    if (!issues.length) return;
+    const previous = issuePosition.current;
+    const index =
+      next && previous?.kind === kind
+        ? issues.findIndex(
+            (issue) =>
+              issue.key === previous.key && issue.field === previous.field,
+          )
+        : -1;
+    const issue = issues[(index + 1) % issues.length]!;
+    issuePosition.current = { kind, ...issue };
+    openTicket(issue);
   }
 
   const mapped = Boolean(location.locationId || location.zoneId);
@@ -635,9 +726,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     location.floorNumber === undefined
       ? undefined
       : t("floorNumber", { number: location.floorNumber }),
-    // The code is already the heading; only a distinct name adds information.
-    location.name === locationCode ? undefined : location.name,
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const distinctName =
+    location.name === locationCode ? undefined : location.name;
 
   return (
     <PageContainer
@@ -654,43 +747,43 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           {t("customerContext", scanCustomer)}
         </p>
       )}
-      <Panel
-        padding="compact"
+      <div
+        role="group"
         aria-label={t("location")}
-        className="-mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:flex sm:gap-3"
+        className="flex items-start gap-2 border-y border-border py-1.5"
       >
-        {mapped ? (
-          <CheckCircle2
-            className="size-6 shrink-0 text-success"
-            aria-hidden="true"
-          />
-        ) : (
-          <CircleAlert
-            className="size-6 shrink-0 text-warning"
-            aria-hidden="true"
-          />
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="font-mono font-semibold break-all">{locationCode}</p>
-          {place.length > 0 && (
-            <p className="truncate text-sm text-muted">{place.join(" · ")}</p>
+        <MapPin
+          className="mt-2 size-4 shrink-0 text-muted"
+          aria-hidden="true"
+        />
+        <div className="min-w-0 flex-1 py-1.5 text-sm">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="font-mono font-semibold wrap-anywhere">
+              {locationCode}
+            </span>
+            {place && <span className="wrap-anywhere text-muted">{place}</span>}
+            <span className={mapped ? "sr-only" : "font-medium text-warning"}>
+              {t(mapped ? "mapped" : "unmapped")}
+            </span>
+          </div>
+          {distinctName && (
+            <details>
+              <summary className="min-h-11 cursor-pointer content-center text-xs text-link">
+                {t("locationDetails")}
+              </summary>
+              <p className="wrap-anywhere text-muted">{distinctName}</p>
+            </details>
           )}
         </div>
-        <div className="col-start-2 flex flex-wrap items-center gap-2 sm:contents">
-          <StatusBadge
-            tone={mapped ? "success" : "warning"}
-            label={mapped ? t("mapped") : t("unmapped")}
-          />
-          <Button
-            variant="ghost"
-            className="ml-auto shrink-0 px-2 text-link sm:ml-0"
-            disabled={saving}
-            onClick={locationStep.back}
-          >
-            {t("change")}
-          </Button>
-        </div>
-      </Panel>
+        <Button
+          variant="ghost"
+          className="min-h-11 shrink-0 px-2 text-link"
+          disabled={saving}
+          onClick={locationStep.back}
+        >
+          {t("change")}
+        </Button>
+      </div>
 
       <fieldset
         disabled={saving}
@@ -706,7 +799,19 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         </p>
         <AcquisitionModes
           label={t("ticketModes")}
+          layout="intake"
           modes={[
+            {
+              key: "BARCODE",
+              label: t("scanCode"),
+              icon: ScanIcon,
+              variant: "default",
+              pressed: panel === "BARCODE",
+              onSelect: (event) => {
+                panelOpener.current = event.currentTarget;
+                changePanel("BARCODE");
+              },
+            },
             {
               key: "PHOTO",
               disabled:
@@ -720,39 +825,13 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               },
             },
             {
-              key: "BARCODE",
-              label: t("scanCode"),
-              icon: ScanIcon,
-              pressed: panel === "BARCODE",
-              onSelect: (event) => {
-                panelOpener.current = event.currentTarget;
-                changePanel("BARCODE");
-              },
-            },
-            {
               key: "MANUAL",
               disabled:
                 loadingScanCustomer || tickets.length >= MAX_JOB_SCAN_ITEMS,
-              label: t("manual"),
+              label: t("addManually"),
               icon: Keyboard,
-              onSelect: () => {
-                if (acquisitionBlocked.current) return;
-                // Keep collected photos mounted when adding a typed ticket.
-                if (panelRef.current !== "PHOTO") changePanel(null);
-                setTickets((current) =>
-                  current.length >= MAX_JOB_SCAN_ITEMS
-                    ? current
-                    : [
-                        ...current,
-                        newTicket(
-                          "MANUAL",
-                          scanCustomer
-                            ? { customer: scanCustomer.name }
-                            : undefined,
-                        ),
-                      ],
-                );
-              },
+              variant: "ghost",
+              onSelect: () => addManualTicket(),
             },
           ]}
         />
@@ -765,6 +844,13 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             size="camera"
             closeLabel={t("closeCamera")}
             onCloseAutoFocus={(event) => {
+              if (manualFocus.current) {
+                const key = manualFocus.current;
+                manualFocus.current = null;
+                event.preventDefault();
+                focusTicket({ key, field: "factoryOrder" });
+                return;
+              }
               const opener = panelOpener.current;
               if (opener?.isConnected && !opener.disabled) {
                 event.preventDefault();
@@ -817,7 +903,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               <BarcodeCameraBox
                 mode="PACKAGES"
                 imageTarget="TICKET"
+                preferCameraFallback
                 onImageCodes={onImageCodes}
+                {...(loadingScanCustomer || tickets.length >= MAX_JOB_SCAN_ITEMS
+                  ? {}
+                  : { onTypeCode: () => addManualTicket(true) })}
                 onCode={onBarcode}
                 closeControl={false}
                 presentation="fullscreen"
@@ -858,54 +948,75 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             {feedback}
           </p>
         )}
+        <DuplicateTicketReview
+          groups={duplicateGroups}
+          reviews={reviews}
+          onReview={reviewDuplicate}
+          onJump={(key) => openTicket({ key, field: "factoryOrder" })}
+          onRemove={(ticket) => flushSync(() => removeTicket(ticket))}
+        />
         {tickets.length ? (
           <ol className="space-y-3">
-            {tickets.map((ticket, index) => (
-              <TicketCard
-                key={ticket.key}
-                ticket={ticket}
-                customerNameMismatch={
-                  scanCustomer !== undefined &&
-                  Boolean(ticket.values.customer?.trim()) &&
-                  normalizeCustomerName(ticket.values.customer ?? "") !==
-                    scanCustomer.normalizedName
-                }
-                duplicate={duplicateKeys.includes(ticket.key)}
-                index={index}
-                disabled={saving}
-                onScan={(field, opener) =>
-                  openFieldScan(ticket, field, index, opener)
-                }
-                onChange={(field, value) => {
-                  if (panelRef.current === "BARCODE") changePanel(null);
-                  update(ticket.key, (row) => ({
-                    ...row,
-                    values: { ...row.values, [field]: value },
-                    aiFields: row.aiFields.filter((name) => name !== field),
-                  }));
-                }}
-                onFormatChange={(storageFormat) => {
-                  // Undo must not discard a change made after the scan.
-                  if (lastWrite?.key === ticket.key) setLastWrite(undefined);
-                  setTickets((previous) =>
-                    previous.map((item) =>
-                      item.key === ticket.key
-                        ? { ...item, storageFormat }
-                        : item,
-                    ),
-                  );
-                }}
-                onRemove={() => {
-                  if (panelRef.current === "BARCODE") changePanel(null);
-                  if (fieldScanRef.current?.key === ticket.key)
-                    closeFieldScan();
-                  releasePreview(ticket);
-                  setTickets((current) =>
-                    current.filter((row) => row.key !== ticket.key),
-                  );
-                }}
-              />
-            ))}
+            {tickets.map((ticket, index) => {
+              const duplicate = duplicateKeys.has(ticket.key);
+              const exception = [
+                !isComplete(ticket) && "missing",
+                ticketFieldError(ticket)?.field,
+                duplicate && "duplicate",
+                ticket.status === "reading" && "reading",
+                ticket.notice !== "aiFilled" &&
+                  ticket.notice !== "aiMock" &&
+                  ticket.notice,
+              ]
+                .filter(Boolean)
+                .join(":");
+              const preference = editing[ticket.key];
+              const expanded =
+                preference === true ||
+                (Boolean(exception) && preference !== exception);
+              return (
+                <TicketCard
+                  key={ticket.key}
+                  ticket={ticket}
+                  customerNameMismatch={
+                    scanCustomer !== undefined &&
+                    Boolean(ticket.values.customer?.trim()) &&
+                    normalizeCustomerName(ticket.values.customer ?? "") !==
+                      scanCustomer.normalizedName
+                  }
+                  duplicate={duplicate}
+                  expanded={expanded}
+                  onToggle={() =>
+                    setEditing((current) => ({
+                      ...current,
+                      [ticket.key]: expanded ? exception : true,
+                    }))
+                  }
+                  index={index}
+                  disabled={saving}
+                  onScan={(field, opener) =>
+                    openFieldScan(ticket, field, index, opener)
+                  }
+                  onChange={(field, value) => {
+                    if (panelRef.current === "BARCODE") changePanel(null);
+                    invalidateDuplicate(ticket.key);
+                    setEditing((current) => ({
+                      ...current,
+                      [ticket.key]: true,
+                    }));
+                    update(ticket.key, (row) =>
+                      editTicketField(row, field, value),
+                    );
+                  }}
+                  onFormatChange={(storageFormat) => {
+                    if (lastWrite?.key === ticket.key) setLastWrite(undefined);
+                    invalidateDuplicate(ticket.key);
+                    update(ticket.key, (row) => ({ ...row, storageFormat }));
+                  }}
+                  onRemove={() => removeTicket(ticket)}
+                />
+              );
+            })}
           </ol>
         ) : (
           !panel && <p className="text-sm text-muted">{t("noTickets")}</p>
@@ -927,21 +1038,6 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           onRestore={restoreFieldScan}
           revocationEpoch={fieldScanEpoch}
         />
-        {duplicateKeys.length > 0 && (
-          <label className="flex min-h-11 items-start gap-3 rounded-md border border-warning p-3 text-sm">
-            <CheckboxControl
-              data-duplicate-review=""
-              className="mt-1 shrink-0"
-              checked={duplicatesReviewed}
-              onChange={(event) =>
-                setReviewedDuplicates(
-                  event.target.checked ? duplicateFingerprint : "",
-                )
-              }
-            />
-            <span>{t("duplicateReview")}</span>
-          </label>
-        )}
       </fieldset>
       <ErrorNotice message={operation.error} />
 
@@ -950,19 +1046,53 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           <div className="mx-auto max-w-3xl">
             <Button
               className="min-h-12 w-full"
-              disabled={Boolean(blocker) || saving}
+              disabled={Boolean(photoBlocker) || issueCount > 0 || saving}
               onClick={() => void submit()}
             >
               {saving ? t("saving") : t("save", { count: tickets.length })}
             </Button>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 text-sm">
               <p role="status" className="min-w-0 text-muted">
-                {blocker?.text ?? t("locationNotStock")}
+                {photoBlocker ??
+                  (issueCount
+                    ? t("fixTickets", { count: issueCount })
+                    : t("locationNotStock"))}
               </p>
-              {blocker?.jump && (
-                <Button variant="link" className="px-0" onClick={blocker.jump}>
-                  {blocker.jumpLabel}
-                </Button>
+              {issueKinds.length > 0 && (
+                <div
+                  role="group"
+                  aria-label={t("ticketIssues")}
+                  className="flex flex-wrap gap-x-2"
+                >
+                  {issueKinds.map((kind) => (
+                    <Button
+                      key={kind}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-10"
+                      onClick={() => jumpToIssue(kind)}
+                    >
+                      {t(`issues.${kind}`, { count: issueGroups[kind].length })}
+                    </Button>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="min-h-10 px-1"
+                    onClick={() => {
+                      const previous = issuePosition.current?.kind;
+                      jumpToIssue(
+                        previous && issueKinds.includes(previous)
+                          ? previous
+                          : issueKinds[0]!,
+                        true,
+                      );
+                    }}
+                  >
+                    {t("nextIssue")}
+                  </Button>
+                </div>
               )}
             </div>
           </div>

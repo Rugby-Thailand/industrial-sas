@@ -2789,7 +2789,7 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:cropping",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Image crop handles are an inline correction mode within the acquisition surface; they retain the selected image.",
+      "expectation": "The inline crop overlay, reset button and dimension controls apply only to the image in this scanner. Crop changes invalidate the old result until explicitly read again.",
       "render": [
         {
           "shape": "and",
@@ -2798,10 +2798,22 @@
         },
         {
           "shape": "and",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": [
             "src/features/finishedGoods/BarcodeCropControls#BarcodeCropControls"
           ],
           "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BarcodeImagePicker.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "manual crop retries the selected file and still requires acceptance"
         }
       ]
     },
@@ -2835,12 +2847,11 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:image",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Chosen image is preview data within acquisition, including inline crop controls; fullPreview owns the independent shared photo Dialog and acquisition owns scanner Back.",
+      "expectation": "A chosen image reveals the preview toolbar in the existing scanner. Full preview has its own shared Dialog. Crop, Replace and Read work on the image already owned by the acquisition; they do not create another Back step.",
       "render": [
         {
           "shape": "and",
           "truthy": [
-            "button",
             "div",
             "lucide-react#Crop",
             "next/image#default",
@@ -2854,8 +2865,24 @@
         },
         {
           "shape": "and",
+          "truthy": [
+            "lucide-react#ImagePlus",
+            "src/components/ui/IconButton#IconButton",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
           "truthy": ["src/components/ui/button#Button"],
           "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BarcodeImagePicker.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "manual crop retries the selected file and still requires acceptance"
         }
       ]
     },
@@ -2889,15 +2916,19 @@
       "id": "src/features/finishedGoods/BarcodeImagePicker.tsx#BarcodeImagePicker:result",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Decoded barcode results stay within acquisition; they do not commit or open a separate route.",
+      "expectation": "Decoded results stay in the acquisition dialog. Multiple distinct candidates use native radio choices and a separate Use action. A recognized ticket pair keeps one atomic confirmation.",
       "render": [
         {
           "shape": "and",
           "truthy": [
             "div",
+            "fieldset",
+            "input",
+            "label",
+            "legend",
             "li",
-            "p",
             "p[role=status]",
+            "span",
             "src/components/ui/Notice#Notice",
             "src/components/ui/button#Button",
             "ul"
@@ -2906,13 +2937,31 @@
         },
         {
           "shape": "conditional",
-          "truthy": ["p", "src/components/ui/button#Button"],
-          "falsy": ["src/components/ui/button#Button"]
+          "truthy": [
+            "fieldset",
+            "input",
+            "label",
+            "legend",
+            "span",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": ["li", "src/components/ui/button#Button", "ul"]
         },
         {
           "shape": "conditional",
           "truthy": ["src/components/ui/Notice#Notice"],
           "falsy": ["p[role=status]"]
+        }
+      ],
+      "tests": ["src/features/finishedGoods/BarcodeImagePicker.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "requires a choice for several distinct location codes"
+        },
+        {
+          "file": "src/features/finishedGoods/BarcodeImagePicker.test.tsx",
+          "name": "delivers a JOB/product pair together only after image acceptance"
         }
       ]
     },
@@ -3397,7 +3446,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:location",
       "policy": "presentation",
-      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts. A permitted active customer adds only the inline customerContext paragraph on the location question and ticket entry.",
+      "expectation": "The connected jobScanStep owns the ticket predecessor and retains the draft. When inactive, the location question offers a warehouse-verified shortcut and the normal picker. Use explicitly enters the same step, Change focuses search, and the details disclosure is inline.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
@@ -3407,19 +3456,23 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "silently ignores a %s scan customer"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "only offers a recently verified location for the current warehouse and requires an explicit Use"
         }
       ],
       "uses": ["branch", "return"],
       "render": [
         {
           "shape": "and",
-          "truthy": ["p"],
+          "truthy": ["details", "p", "summary"],
           "falsy": []
         },
         {
-          "shape": "conditional",
-          "truthy": ["lucide-react#CheckCircle2"],
-          "falsy": ["lucide-react#CircleAlert"]
+          "shape": "and",
+          "truthy": ["span"],
+          "falsy": []
         },
         {
           "shape": "early-return",
@@ -3427,6 +3480,7 @@
             "p",
             "src/components/ui/PageContainer#PageContainer",
             "src/features/finishedGoods/jobScan/LocationPicker#LocationPicker",
+            "src/features/finishedGoods/jobScan/RecentJobLocation#RecentJobLocation",
             "src/features/finishedGoods/shared#Heading"
           ],
           "falsy": []
@@ -3522,26 +3576,6 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:reviewedDuplicates",
-      "policy": "presentation",
-      "uses": ["branch"],
-      "expectation": "The duplicate-review checkbox fingerprint only decides whether the save blocker still names the repeated tickets. While unreviewed, an inline link Button scrolls to and focuses the review checkbox on the same page; it creates no foreground, URL or Back entry, and ticking the checkbox removes it.",
-      "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
-      "cases": [
-        {
-          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
-          "name": "requires duplicate review before saving repeated photographed physical units, naming them with a jump to the review"
-        }
-      ],
-      "render": [
-        {
-          "shape": "and",
-          "truthy": ["src/components/ui/button#Button"],
-          "falsy": []
-        }
-      ]
-    },
-    {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
       "policy": "presentation",
       "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. A permitted active customer adds a Link to the customer workspace jobs section in the receipt’s action row.",
@@ -3579,7 +3613,7 @@
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:tickets",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "Retained ticket rows drive inline item fields, duplicate status and the selected scanner input. TicketCard displays a customerNameMismatch paragraph for nonblank captured names that normalize differently from the permitted active customer. It is advisory and has no Back entry. Actual Location and acquisition transitions retain these rows through their separate workflow/disclosure owners. The save blocker derived from the rows names the incomplete, invalid-quantity or repeated tickets; its inline link Button only scrolls to and focuses the first affected TicketCard row or the duplicate-review checkbox on the same page, creating no foreground, URL or Back entry.",
+      "expectation": "Retained ticket rows drive inline summaries and field disclosures. Exception buttons reveal and focus the matching retained field or duplicate row in place, with no Back entry. The Location workflow and acquisition dialogs keep using their separate owners.",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
         "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
@@ -3591,7 +3625,11 @@
         },
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
-          "name": "names the incomplete tickets in the save blocker and jumps to the first one"
+          "name": "opens the correct ticket editor for each issue group and advances within the group"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "reopens a collapsed duplicate editor and restores group focus after removing a ticket"
         }
       ],
       "render": [
@@ -3599,24 +3637,11 @@
           "shape": "and",
           "truthy": [
             "div",
+            "div[role=group]",
             "p[role=status]",
             "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button"
           ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": [
-            "label",
-            "span",
-            "src/components/ui/CheckboxControl#CheckboxControl"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
         },
         {
@@ -9394,6 +9419,10 @@
         {
           "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
           "name": "native Back closes the package scanner and retains the group and query hash"
+        },
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "returns from %s to the matching manual field without verifying a code"
         }
       ]
     },
@@ -9407,6 +9436,10 @@
         {
           "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
           "name": "native Back closes the package scanner and retains the group and query hash"
+        },
+        {
+          "file": "src/features/finishedGoods/PackageScanScreen.test.tsx",
+          "name": "returns from %s to the matching manual field without verifying a code"
         }
       ]
     },
@@ -12462,6 +12495,55 @@
         {
           "file": "src/features/customerLine/CustomerLineScreens.test.tsx",
           "name": "reopens a locally disconnected LINE group and Back restores the filtered inbox"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/PhotoCapture.tsx#PhotoCapture:galleryOverflow",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "expectation": "Oversized gallery input reveals an inline checkbox shortlist in the existing photo camera dock while the queue remains visible. It consumes no Back entry. Cancel and acquisition closure abandon only the staged candidates and keep previously queued photos.",
+      "tests": ["src/features/finishedGoods/jobScan/PhotoCapture.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/PhotoCapture.test.tsx",
+          "name": "chooses which overflowing gallery photos to add without changing the queued order"
+        }
+      ],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "src/features/finishedGoods/jobScan/GallerySelection#GallerySelection"
+          ],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/TicketCard.tsx#TicketCard:detailsOpen",
+      "policy": "presentation",
+      "uses": ["open"],
+      "expectation": "Optional ticket fields expand inside their existing row. An issue jump can reveal the target field and focus it on the same page without creating a foreground or Back entry.",
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
+          "name": "opens the correct ticket editor for each issue group and advances within the group"
+        }
+      ],
+      "render": [
+        {
+          "shape": "prop:open",
+          "truthy": ["src/components/ui/CollapsibleSection#CollapsibleSection"],
+          "falsy": []
         }
       ]
     }
