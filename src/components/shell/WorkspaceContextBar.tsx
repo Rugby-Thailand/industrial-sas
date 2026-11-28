@@ -135,7 +135,7 @@ export function WorkspaceContextBar({
   const stall = useConnectionStall();
   const waiting = workspace.loading && stall !== null;
   const available =
-    workspace.selectable && workspace.organization !== undefined;
+    linked || (workspace.selectable && workspace.organization !== undefined);
   const selectedLabel = effective ? warehouseLabel(effective) : undefined;
   // The selector exists only on a hub (useWarehouseScopeSwitch). A task or
   // record, and any linked page, shows its warehouse read-only.

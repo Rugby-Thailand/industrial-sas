@@ -238,6 +238,33 @@ describe("packing read denial", () => {
     },
   );
 });
+
+it("hides the claimed draft-save notice when a newer batch revision goes live", async () => {
+  const newBatch = show(undefined, "en", true);
+  split();
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  await waitFor(() =>
+    expect(mocks.replace).toHaveBeenCalledWith(
+      "/finished-goods/batches/batch-a",
+    ),
+  );
+  newBatch.unmount();
+
+  mocks.batch = serverBatch();
+  const batch = renderWithIntl(<PackingScreen batchId="batch-a" />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  const notice = "Draft saved. No storage units have been created.";
+  expect(await screen.findByText(notice)).toBeVisible();
+  mocks.batch = serverBatch("CREATED", 2);
+  batch.rerender(<PackingScreen batchId="batch-a" />);
+  expect(
+    screen.getByRole("heading", { name: "Edit batch packing" }),
+  ).toBeVisible();
+  expect(screen.queryByText(notice)).toBeNull();
+});
 describe("batch packing", () => {
   it("starts without inventing a batch total from the product default", () => {
     show();

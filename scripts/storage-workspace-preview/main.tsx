@@ -6,6 +6,7 @@ import {
   type FloorMapProps,
 } from "@/components/storageLayouts/FloorMap";
 import { WorkspaceFloorSelector } from "@/features/storageLayouts/WorkspaceFloorSelector";
+import { PrintFloorLabels } from "@/features/storageLayouts/FloorLabels";
 import { EnvironmentProvider } from "@/components/providers/EnvironmentProvider";
 import { floorMapDemo } from "../../tests/fixtures/storage-floor-demo-data";
 import type { StorageFloorRow } from "@/lib/convex/storageLayoutApi";
@@ -213,6 +214,13 @@ function App() {
               Light / dark
             </button>
           </header>
+          {new URLSearchParams(window.location.search).get("labels") ===
+            "1" && (
+            <PrintFloorLabels
+              floorNumber={floorNumber}
+              zones={floors[floorNumber - 1]!.storageZones}
+            />
+          )}
           {new URLSearchParams(window.location.search).get("scenarios") ===
           "1" ? (
             <PracticeScenarios

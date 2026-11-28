@@ -254,6 +254,7 @@ function JobScanWorkflow({
   const [saved, setSaved] = useState<{
     count: number;
     location: PickedLocation;
+    warehouseId: string;
     /** The save's request ID: the ledger lists exactly this receipt. */
     receipt: string;
   }>();
@@ -597,6 +598,7 @@ function JobScanWorkflow({
         setSaved({
           count: currentTickets.length,
           location,
+          warehouseId: command.warehouseId,
           receipt: requestId,
         });
         changePanel(null);
@@ -654,7 +656,7 @@ function JobScanWorkflow({
               })}
             </Button>
             <Button asChild variant="outline" className="min-h-12">
-              <Link href={jobScanRecordsPath(scopedWarehouseId, saved.receipt)}>
+              <Link href={jobScanRecordsPath(saved.warehouseId, saved.receipt)}>
                 {t("viewSavedRecords", { count: saved.count })}
               </Link>
             </Button>

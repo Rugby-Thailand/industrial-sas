@@ -3,8 +3,8 @@
  * oldest-first windows with honest truncation, pickup order with per-row
  * legacy flags, and warehouse/retirement scoping.
  */
-import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
+import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import * as openWorkModule from "../../convex/finishedGoods/openWork";
 import type { DataModel } from "../../convex/schema";
@@ -15,43 +15,21 @@ import {
 } from "../fixtures/convex-tenant-world";
 
 const LIMIT = openWorkModule.OPEN_WORK_GROUP_LIMIT;
-type Row = {
-  key: string;
-  state: string;
-  palletCode: string;
-  moveId?: string;
-  since: number;
-  issue?: string;
-  pickupUnknown?: true;
-  owner: { name: string | null; mine: boolean } | null;
-  locations: { role: string; positionCode: string }[];
-};
-type Work = {
-  groups: Record<"measure" | "place" | "reserved" | "moving" | "issue", Row[]>;
-  limit: number;
-  truncated: Record<string, boolean>;
-};
 
-async function work(world: ConvexTenantWorld, warehouseId: string) {
-  const outcome = (await world.t
+async function work(world: ConvexTenantWorld, warehouseId: Id<"warehouses">) {
+  const outcome = await world.t
     .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_a" })
-    .run((ctx) =>
-      (
-        openWorkModule.openWork as unknown as {
-          _handler: (
-            ctx: GenericMutationCtx<DataModel>,
-            args: unknown,
-          ) => Promise<unknown>;
-        }
-      )._handler(ctx as GenericMutationCtx<DataModel>, { warehouseId }),
-    )) as { ok: boolean; value: Work };
-  expect(outcome.ok).toBe(true);
+    .query(api.finishedGoods.openWork.openWork, { warehouseId });
+  if (!outcome.ok) throw new Error("Expected warehouse access");
   return outcome.value;
 }
 
 /** One building, floor and zone; a product; and raw row writers. */
 async function queueWorld() {
-  const world = await createConvexTenantWorld();
+  const world = await createConvexTenantWorld({
+    "../convex/finishedGoods/openWork.ts": () =>
+      Promise.resolve(openWorkModule),
+  });
   await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
   const warehouseId = world.warehouses.alphaA;
   const orgId = world.orgA;
@@ -212,6 +190,51 @@ async function queueWorld() {
 }
 
 describe("open work queue", () => {
+  it("projects the batch packing mode for placement independently of sameSize", async () => {
+    const q = await queueWorld();
+    const simple = await q.pallet("AWAITING_PLACEMENT", 100);
+    const measured = await q.pallet("AWAITING_PLACEMENT", 200);
+    const [simpleBatch, measuredBatch] = await q.world.t.run(async ({ db }) => {
+      const pallet = (await db.get("finishedGoodsPallets", simple))!;
+      const batchFields = {
+        orgId: pallet.orgId,
+        warehouseId: pallet.warehouseId,
+        productId: pallet.productId,
+        revision: 1,
+        status: "CREATED" as const,
+        storageFormat: "PALLET" as const,
+        sameSize: false,
+        packages: [],
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: q.world.userA,
+        updatedByUserId: q.world.userA,
+      };
+      const simpleBatch = await db.insert("finishedGoodsBatches", {
+        ...batchFields,
+        simplePacking: true,
+      });
+      const measuredBatch = await db.insert("finishedGoodsBatches", {
+        ...batchFields,
+        simplePacking: false,
+      });
+      await db.patch("finishedGoodsPallets", simple, {
+        preparationBatchId: simpleBatch,
+        sameSize: false,
+      });
+      await db.patch("finishedGoodsPallets", measured, {
+        preparationBatchId: measuredBatch,
+        sameSize: false,
+      });
+      return [simpleBatch, measuredBatch];
+    });
+    const result = await work(q.world, q.warehouseId);
+    expect(result.groups.place).toMatchObject([
+      { palletId: simple, batchId: simpleBatch, simplePacking: true },
+      { palletId: measured, batchId: measuredBatch, simplePacking: false },
+    ]);
+  });
+
   it("groups each kind of unfinished work oldest first, without retired units or other warehouses", async () => {
     const q = await queueWorld();
     await q.pallet("AWAITING_MEASUREMENT", 300);

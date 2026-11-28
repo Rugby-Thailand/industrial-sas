@@ -1,11 +1,9 @@
-/** The shape of a warehouse ID a link may carry (as the server accepts). */
-const WAREHOUSE_LINK_ID = /^[A-Za-z0-9_-]{1,64}$/;
+import { isWarehouseLinkId } from "../../../convex/model/identifiers/warehouseLink";
+
+export { isWarehouseLinkId };
 
 /** An explicit link scope that can never be authorized. */
 export const MALFORMED_WAREHOUSE_SCOPE = "";
-
-export const isWarehouseLinkId = (id: string): boolean =>
-  WAREHOUSE_LINK_ID.test(id);
 
 /**
  * Reads a route's `?warehouseId`. `undefined` only when the parameter is

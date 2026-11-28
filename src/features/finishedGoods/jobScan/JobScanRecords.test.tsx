@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   warehouseId: "warehouse-a",
   extraWarehouses: [] as { id: string; code: string; name: string }[],
   selectWarehouse: vi.fn(),
+  replace: vi.fn(),
   paginated: false,
   denied: false,
   records: [
@@ -222,7 +223,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
     <a {...props}>{children}</a>
   ),
-  useRouter: () => ({ back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ back: vi.fn(), replace: mocks.replace }),
 }));
 
 beforeEach(() => {
@@ -443,6 +444,7 @@ describe("scanned record deletion", () => {
         expectedVersions: expect.any(Array),
       }),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(mocks.records.some((record) => record.id === "scan-a")).toBe(true);
   });
 
@@ -474,6 +476,7 @@ describe("scanned record deletion", () => {
         expectedVersions: expect.any(Array),
       }),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("locks the assignment workflow until saving completes", async () => {
@@ -714,6 +717,62 @@ describe("scanned record deletion", () => {
     finish(writeSuccess("scan-a"));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
+
+  it.each(["archive", "purge"] as const)(
+    "holds %s confirmation during hashing and drops it on unmount",
+    async (kind) => {
+      const user = userEvent.setup();
+      const view = renderWithIntl(<JobScanRecordsScreen />, {
+        locale: "en",
+        workspace: false,
+      });
+      if (kind === "purge") {
+        mocks.archived = [mocks.records[0]!];
+        await user.click(
+          screen.getByRole("button", { name: "Archived records" }),
+        );
+      }
+      await user.click(
+        screen.getByRole("button", {
+          name:
+            kind === "archive"
+              ? "Archive record FO001"
+              : "Delete record FO001 permanently",
+        }),
+      );
+      let finish!: (value: ArrayBuffer) => void;
+      const digest = vi.spyOn(crypto.subtle, "digest").mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      try {
+        const dialog = screen.getByRole("dialog");
+        await user.click(
+          within(dialog).getByRole("button", {
+            name: kind === "archive" ? "Archive" : "Delete permanently",
+          }),
+        );
+        const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+        const disabledDuringDigest = (cancel as HTMLButtonElement).disabled;
+        await user.click(cancel);
+        await user.keyboard("{Escape}");
+        const stayedOpen = dialog.isConnected;
+        view.unmount();
+        await act(async () => finish(new ArrayBuffer(32)));
+        expect(mocks.archiveScans).not.toHaveBeenCalled();
+        expect(mocks.purgeScans).not.toHaveBeenCalled();
+        expect(Object.keys(localStorage).join(" ")).not.toMatch(
+          /fg-job-scan-archive-pending/,
+        );
+        expect(disabledDuringDigest).toBe(true);
+        expect(stayedOpen).toBe(true);
+      } finally {
+        digest.mockRestore();
+      }
+    },
+  );
 
   it("shows Thai deletion labels and hides write controls for viewers", () => {
     const view = renderWithIntl(<JobScanRecordsScreen />, {
@@ -2813,16 +2872,46 @@ it("keeps a linked warehouse with the ledger state, through criteria changes and
       ),
     ).toEqual([]);
     expect(mocks.selectWarehouse).not.toHaveBeenCalled();
-    // Back leaves the ledger for the exact linked origin.
+    // Clearing search creates a query history entry within the ledger.
     act(() => window.history.back());
     await waitFor(() =>
-      expect(window.location.pathname + window.location.search).toMatch(
-        /warehouseId=warehouse-b/,
+      expect(mocks.listCalls.at(-1)).toMatchObject({
+        warehouseId: "warehouse-b",
+        search: "FO00",
+      }),
+    );
+    // The next Back leaves for the exact linked origin.
+    act(() => window.history.back());
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe(
+        "/en/finished-goods/scan?warehouseId=warehouse-b",
       ),
     );
   } finally {
     stop();
   }
+});
+
+it("header Back from a direct ledger link keeps the linked scanner warehouse", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/finished-goods/scan/records?warehouseId=warehouse-b",
+  );
+  mocks.extraWarehouses = [
+    { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+  ];
+  mocks.replace.mockClear();
+  renderWithIntl(<JobScanRecordsScreen requestedWarehouseId="warehouse-b" />, {
+    locale: "en",
+    workspace: false,
+  });
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(mocks.replace).toHaveBeenCalledWith(
+    "/finished-goods/scan?warehouseId=warehouse-b",
+  );
+  expect(mocks.selectWarehouse).not.toHaveBeenCalled();
 });
 
 it("refuses linked job scan records for a warehouse the member cannot open", () => {

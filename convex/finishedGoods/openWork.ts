@@ -46,6 +46,7 @@ export interface OpenWorkRow {
   readonly quantity: number;
   readonly storageFormat?: NonNullable<Pallet["storageFormat"]>;
   readonly sameSize?: boolean;
+  readonly simplePacking?: boolean;
   readonly batchId?: Id<"finishedGoodsBatches">;
   readonly product: {
     readonly _id: Id<"finishedGoodsProducts">;
@@ -92,6 +93,17 @@ function readScope(ctx: TenantFunctionContext, warehouseId: Id<"warehouses">) {
       ? { _id: row._id, sku: row.sku, name: row.name }
       : null;
   };
+  const placementPacking = async (pallet: Pallet) => {
+    if (!pallet.preparationBatchId) return {};
+    const batch = await get<Doc<"finishedGoodsBatches">>(
+      "finishedGoodsBatches",
+      pallet.preparationBatchId,
+    );
+    return batch?.warehouseId === warehouseId &&
+      batch.simplePacking !== undefined
+      ? { simplePacking: batch.simplePacking }
+      : {};
+  };
   /** A held placement's building/floor/zone labels, within this warehouse. */
   const location = async (
     placement: Placement | null,
@@ -120,7 +132,7 @@ function readScope(ctx: TenantFunctionContext, warehouseId: Id<"warehouses">) {
       positionCode: placement.positionCode,
     };
   };
-  return { get, nameOf, product, location };
+  return { get, nameOf, product, location, placementPacking };
 }
 
 const unitFields = (pallet: Pallet) => ({
@@ -186,15 +198,24 @@ export const openWork = queryWithOrg({
       state: OpenWorkState,
     ): Promise<OpenWorkRow[]> =>
       Promise.all(
-        rows.slice(0, OPEN_WORK_GROUP_LIMIT).map(async (pallet) => ({
-          key: `unit:${pallet._id}`,
-          state,
-          ...unitFields(pallet),
-          product: await scope.product(pallet),
-          since: pallet.updatedAt,
-          owner: null,
-          locations: [],
-        })),
+        rows.slice(0, OPEN_WORK_GROUP_LIMIT).map(async (pallet) => {
+          const [product, packing] = await Promise.all([
+            scope.product(pallet),
+            state === "AWAITING_PLACEMENT"
+              ? scope.placementPacking(pallet)
+              : {},
+          ]);
+          return {
+            key: `unit:${pallet._id}`,
+            state,
+            ...unitFields(pallet),
+            ...packing,
+            product,
+            since: pallet.updatedAt,
+            owner: null,
+            locations: [],
+          };
+        }),
       );
     const reserved: Promise<OpenWorkRow[]> = Promise.all(
       reserving.slice(0, OPEN_WORK_GROUP_LIMIT).map(async (pallet) => {
