@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useBackDisclosure } from "@/hooks/useBackDisclosure";
 import { DraftForegroundContext } from "@/components/providers/draftGuard";
 import {
+  FOREGROUND_CONTENT,
   revealFocused,
   VisualViewportOwner,
 } from "@/components/ui/visualViewport";
@@ -160,7 +161,7 @@ function DialogContent({
         onFocus={(event) => {
           onFocus?.(event);
           // Radix loops Tab with preventScroll; keep the focused control visible.
-          revealFocused(event.target);
+          revealFocused(event.target, event.currentTarget);
         }}
         onOpenAutoFocus={(event) => {
           opener.current =
@@ -193,6 +194,8 @@ function DialogContent({
           className,
         )}
         {...props}
+        // After the caller's props: a `data-slot` override cannot drop it.
+        {...{ [FOREGROUND_CONTENT]: "" }}
       >
         <VisualViewportOwner />
         {children}

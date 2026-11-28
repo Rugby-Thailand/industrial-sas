@@ -10,6 +10,12 @@ import {
   DialogTitle,
 } from "./dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./sheet";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarProvider,
+  useSidebar,
+} from "./sidebar";
 
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ back: () => window.history.back(), replace: vi.fn() }),
@@ -178,5 +184,65 @@ it("leaves pinch zoom to the browser and drops a reveal scheduled before zooming
   resize({ scale: 1, height: window.innerHeight });
   runFrames();
   expect(reveal).not.toHaveBeenCalled();
+  expect(root.style.getPropertyValue("--visual-height")).toBe("");
+});
+
+function MobileNavigation() {
+  const { setOpenMobile } = useSidebar();
+  return (
+    <>
+      <button onClick={() => setOpenMobile(true)}>Menu</button>
+      <Sidebar mobileTitle="Navigation" mobileCloseLabel="Close navigation">
+        <SidebarContent>
+          <input aria-label="Search menu" />
+        </SidebarContent>
+      </Sidebar>
+    </>
+  );
+}
+
+it("reveals focus in the mobile sidebar even though it overrides the content data-slot", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
+  renderWithIntl(
+    <SidebarProvider>
+      <MobileNavigation />
+    </SidebarProvider>,
+    { locale: "en" },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+  const surface = screen.getByRole("dialog", { name: "Navigation" });
+  // The caller's override stays; the foreground marker cannot be replaced.
+  expect(surface).toHaveAttribute("data-slot", "sidebar");
+  expect(surface).toHaveAttribute("data-foreground-content");
+  expect(subscribed()).toBe(true);
+
+  const search = screen.getByRole("textbox", { name: "Search menu" });
+  // Radix may have auto-focused it on open; focus it afresh.
+  act(() => search.blur());
+  reveal.mockClear();
+  act(() => search.focus());
+  expect(reveal).toHaveBeenCalledTimes(1);
+  expect(reveal.mock.contexts[0]).toBe(search);
+
+  // The keyboard resize path finds the sidebar from the focused control.
+  reveal.mockClear();
+  resize({ height: window.innerHeight - 300 });
+  runFrames();
+  expect(reveal).toHaveBeenCalledTimes(1);
+  expect(reveal.mock.contexts[0]).toBe(search);
+  expect(root.style.getPropertyValue("--visual-height")).toBe(
+    `${window.innerHeight - 300}px`,
+  );
+
+  act(() => window.history.back());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(window.location.pathname).toBe("/en/products/edit");
+  expect(subscribed()).toBe(false);
   expect(root.style.getPropertyValue("--visual-height")).toBe("");
 });
