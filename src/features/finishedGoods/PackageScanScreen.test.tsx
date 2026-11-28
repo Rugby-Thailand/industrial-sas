@@ -363,10 +363,10 @@ it("at capacity, refreshes an existing package by any valid identity and refuses
   );
   show();
   fireEvent.click(screen.getByRole("button", { name: "Scan packages" }));
-  for (let index = 1; index <= MAX_SCAN_UNITS; index++)
-    await act(async () => {
-      await mocks.decode!(`P-${index}`);
-    });
+  await act(async () => {
+    for (let index = 1; index <= MAX_SCAN_UNITS; index++)
+      expect(await mocks.decode!(`P-${index}`)).toBe(true);
+  });
   const dialog = screen.getByRole("dialog", { name: "Scan packages" });
   // A new package at capacity is looked up, then refused visibly.
   let accepted: unknown;
@@ -384,7 +384,7 @@ it("at capacity, refreshes an existing package by any valid identity and refuses
     await act(async () => {
       accepted = await mocks.decode!(identity);
     });
-    expect(accepted).not.toBe(false);
+    expect(accepted).toBe(true);
   }
   expect(dialog).not.toHaveTextContent("This group holds up to");
   expect(dialog).toHaveTextContent(`${MAX_SCAN_UNITS} / ${MAX_SCAN_UNITS}`);
@@ -398,7 +398,9 @@ it("reports package lookup errors and queued package count inside the fullscreen
     "0 / 50 packages",
   );
   mocks.query.mockRejectedValueOnce(new Error("unreadable"));
-  await act(async () => mocks.decode!("WRONG-LABEL"));
+  await act(async () => {
+    expect(await mocks.decode!("WRONG-LABEL")).toBe(false);
+  });
   expect(within(dialog).getByRole("alert")).toHaveTextContent(
     "This label cannot be assigned",
   );

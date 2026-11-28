@@ -157,11 +157,14 @@ export function PackageAssignment({
     ),
   );
   const assign = useMutation(fgRefs.confirmScanAssignment);
-  const [units, setUnits] = useState<Unit[]>(restored?.units ?? []);
+  const [units, setUnitState] = useState<Unit[]>(restored?.units ?? []);
   const unitsRef = useRef(units);
-  useLayoutEffect(() => {
-    unitsRef.current = units;
-  });
+  function setUnits(update: (current: Unit[]) => Unit[]) {
+    // A connected reader can deliver the next code before React commits.
+    const next = update(unitsRef.current);
+    unitsRef.current = next;
+    setUnitState(next);
+  }
   const [moveAnnouncement, setMoveAnnouncement] = useState("");
   const moveFocus = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -264,7 +267,7 @@ export function PackageAssignment({
     pending: op.busy,
     discard: () => {
       generation.current++;
-      setUnits([]);
+      setUnits(() => []);
       setLocation(undefined);
       setReview(false);
     },
@@ -301,13 +304,13 @@ export function PackageAssignment({
               warehouseId,
               code: raw,
             });
-      if (token !== generation.current) return;
+      if (token !== generation.current) return false;
       if (!outcome.ok) throw new Error("ACCESS_DENIED");
       const result = outcome.value;
       if (!result.ok) throw new Error(result.error.code);
       if ("unit" in result) {
         const unit = result.unit;
-        if (unitId && !units.length && unit.id !== unitId)
+        if (unitId && !unitsRef.current.length && unit.id !== unitId)
           throw new Error("WRONG_ENTITY_TYPE");
         if (batchId && unit.batchId !== batchId)
           throw new Error("WRONG_ENTITY_TYPE");
@@ -340,14 +343,16 @@ export function PackageAssignment({
         setPhysical(false);
       }
       op.setError("");
+      return true;
     } catch {
-      if (token !== generation.current) return;
+      if (token !== generation.current) return false;
       op.setError(
         tr(
           "This label cannot be assigned. Check the package or storage code and try again.",
           "ไม่สามารถจัดเก็บด้วยฉลากนี้ ตรวจรหัสบรรจุภัณฑ์หรือพื้นที่แล้วลองอีกครั้ง",
         ),
       );
+      return false;
     } finally {
       resolving.current = false;
     }

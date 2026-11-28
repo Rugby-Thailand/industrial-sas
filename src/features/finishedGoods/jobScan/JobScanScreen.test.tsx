@@ -438,11 +438,17 @@ it("a customer scan linked to its workspace warehouse saves there and keeps the 
     "href",
     "/master-data/customers/customer-a?section=jobs&warehouse=warehouse-b",
   );
-  expect(screen.getByRole("link", { name: "View records" })).toHaveAttribute(
-    "href",
-    "/finished-goods/scan/records?warehouseId=warehouse-b",
-  );
   expect(mocks.save).toHaveBeenCalledOnce();
+  const records = screen.getByRole("link", { name: "View this record" });
+  const recordsUrl = new URL(
+    records.getAttribute("href")!,
+    window.location.origin,
+  );
+  expect(recordsUrl.pathname).toBe("/finished-goods/scan/records");
+  expect(recordsUrl.searchParams.get("warehouseId")).toBe("warehouse-b");
+  expect(JSON.parse(recordsUrl.searchParams.get("scans")!)).toEqual({
+    receipt: mocks.save.mock.calls[0]![0].requestId,
+  });
   expect(mocks.save.mock.calls[0]![0]).toMatchObject({
     warehouseId: "warehouse-b",
     items: [expect.objectContaining({ factoryOrder: "FO69070073" })],
