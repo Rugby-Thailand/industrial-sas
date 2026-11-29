@@ -320,11 +320,11 @@ describe("collection contract", () => {
     ];
     const { report: result } = await report(fixtures);
     expect(result.evidence.complete).toBe(false);
-    expect(result.evidence.errors.map((error) => error.stage).sort()).toEqual([
-      "attempt",
-      "jobs",
-      "jobs",
-    ]);
+    expect(
+      result.evidence.errors
+        .map((error: { stage: string }) => error.stage)
+        .sort(),
+    ).toEqual(["attempt", "jobs", "jobs"]);
     expect(result.cohorts.pull_request.analyzed).toBe(0);
   });
 
