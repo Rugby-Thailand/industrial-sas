@@ -6,7 +6,9 @@
 
 export const SCHEMA = "ci-audit-pilot/v1";
 export const MAX_WINDOW_DAYS = 31;
-export const HARD_MAX_RUNS = 500;
+// Each listed run costs about two GETs (attempt 1 and its jobs), so 400 runs
+// plus listing pages and retries stay inside the request budget.
+export const HARD_MAX_RUNS = 400;
 export const MAX_API_CALLS = 900;
 export const PAGE_SIZE = 100;
 const MAX_JOB_PAGES = 3;
@@ -97,6 +99,7 @@ const sanitizedJob = (job) => ({
   name: sanitizeMessage(job.name),
   status: job.status ?? null,
   conclusion: job.conclusion ?? null,
+  createdAt: job.created_at ?? null,
   startedAt: job.started_at ?? null,
   completedAt: job.completed_at ?? null,
   runnerAssigned: Number.isSafeInteger(job.runner_id) && job.runner_id > 0,
@@ -220,7 +223,6 @@ export async function collect({
       }
       record.attempt1 = {
         conclusion: attempt.conclusion ?? null,
-        createdAt: attempt.created_at ?? null,
         runStartedAt: attempt.run_started_at ?? null,
       };
       stage = "jobs";
@@ -276,7 +278,7 @@ function collectTiming({ samples, gaps }, start, end) {
 function cohortSummary(records, requiredJob) {
   const usable = records.filter((record) => record.jobs && record.attempt1);
   const toCheck = { samples: [], gaps: { missing: 0, invalid: 0 } };
-  const queue = { samples: [], gaps: { missing: 0, invalid: 0 } };
+  const pickup = { samples: [], gaps: { missing: 0, invalid: 0 } };
   const reliability = {
     pass: 0,
     fail: 0,
@@ -322,11 +324,6 @@ function cohortSummary(records, requiredJob) {
         record.attempt1.runStartedAt,
         check[0].completedAt,
       );
-    collectTiming(
-      queue,
-      record.attempt1.createdAt,
-      record.attempt1.runStartedAt,
-    );
     if (outcome === "pass" && record.attempt1.conclusion !== "success")
       reliability.checkPassedRunFailed += 1;
     if (record.latestAttempt > 1) {
@@ -356,6 +353,8 @@ function cohortSummary(records, requiredJob) {
         usage.releaseJobs += 1;
         continue;
       }
+      // A job is created once its needs finish, so this is runner pickup time.
+      collectTiming(pickup, job.createdAt, job.startedAt);
       usage.qualityJobMs += ran;
       usage.qualityJobs += 1;
       if (job.conclusion === "success") {
@@ -376,7 +375,7 @@ function cohortSummary(records, requiredJob) {
     failedToFetch: records.filter((record) => record.error).length,
     incomplete: records.filter((record) => record.incomplete).length,
     timeToRequiredCheck: { ...stats(toCheck.samples), ...toCheck.gaps },
-    runQueueProxy: { ...stats(queue.samples), ...queue.gaps },
+    runnerPickup: { ...stats(pickup.samples), ...pickup.gaps },
     reliability,
     retries,
     usage,
@@ -448,8 +447,7 @@ export function aggregate({
       cohorts:
         "pull_request and push-to-main runs are never combined; every metric reads attempt 1 only.",
       timeToRequiredCheck: `attempt 1 run_started_at to the successful '${requiredJob}' job's completed_at.`,
-      runQueueProxy:
-        "attempt 1 run_started_at minus its created_at, at GitHub’s recorded timestamp precision. Negative or missing durations are excluded and counted separately.",
+      runnerPickup: `per quality job with an assigned runner: started_at minus created_at. GitHub creates a job when its needs finish, so this is the wait for a runner. ${RELEASE_JOBS.join(" and ")} are excluded because environment approvals can hold them. Negative or missing durations are excluded and counted separately.`,
       reliability:
         "attempt 1 required-check conclusion; a cancelled attempt 1 run counts as cancelled even though its always() check fails. Denominator = pass + fail + timed out; skipped, cancelled, missing and other are reported separately. checkPassedRunFailed counts runs whose check passed but a later job (such as a release) did not.",
       retries:
@@ -505,9 +503,9 @@ export function renderMarkdown(report) {
       "| Timing | N | p50 | p95 | Max |",
       "| --- | ---: | ---: | ---: | ---: |",
       statRow("Time to successful required check", cohort.timeToRequiredCheck),
-      statRow("Run queue proxy", cohort.runQueueProxy),
+      statRow("Runner pickup per job", cohort.runnerPickup),
       "",
-      `Timing gaps (missing / invalid): successful check ${cohort.timeToRequiredCheck.missing} / ${cohort.timeToRequiredCheck.invalid}, queue proxy ${cohort.runQueueProxy.missing} / ${cohort.runQueueProxy.invalid}.`,
+      `Timing gaps (missing / invalid): successful check ${cohort.timeToRequiredCheck.missing} / ${cohort.timeToRequiredCheck.invalid}, runner pickup ${cohort.runnerPickup.missing} / ${cohort.runnerPickup.invalid}.`,
       "",
       `Reliability: **${rate(r.passRate)}** pass (${r.pass} pass, ${r.fail} fail, ${r.timedOut} timed out; N=${r.denominator}). Reported separately: ${r.skipped} skipped, ${r.cancelled} cancelled, ${r.missing} missing, ${r.other} other. ${r.checkPassedRunFailed} run(s) passed the check but did not succeed overall.`,
       "",

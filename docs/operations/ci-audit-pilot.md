@@ -25,7 +25,7 @@ runs it against the committed window (2026-11-15 to 2026-11-28). Fork pull
 requests are skipped.
 
 Options: `--workflow=quality.yml`, `--required-job=check`,
-`--max-runs=300` (at most 500), `--out=test-results/ci-audit`. Collection makes
+`--max-runs=300` (at most 400), `--out=test-results/ci-audit`. Collection makes
 at most 900 API requests, including retries. Use a fresh local output directory
 for each run. The window must
 be at most 31 days and end before today (UTC), so repeating it reads the same
@@ -43,9 +43,12 @@ flag and publishes its diagnostics on failure. Exit code 2 means invalid argumen
 - **Time to successful required check.** Attempt 1 `run_started_at` to the
   successful `check` job's `completed_at`. The report shows p50, p95, max and N
   (nearest rank).
-- **Run queue proxy.** Attempt 1 `run_started_at − created_at`. The report counts
-  missing or negative deltas separately. A zero at GitHub's timestamp precision
-  gives no measurable estimate of runner pickup delay.
+- **Runner pickup per job.** Each quality job's `started_at − created_at`.
+  GitHub creates a job when its `needs` finish, so this measures the wait for
+  a runner. Release jobs are excluded because environment approvals can hold
+  them. Missing or negative deltas are counted separately. (A run-level
+  `run_started_at − created_at` is always zero on attempt 1, so it is not
+  reported.)
 - **Reliability.** Based on the attempt 1 `check` conclusion. The
   denominator is pass + fail + timed out. Skipped, cancelled, missing and
   other results are listed separately. A cancelled attempt 1 run, such as a

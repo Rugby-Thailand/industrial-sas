@@ -16,7 +16,7 @@ on:
         type: string
         required: true
       max_runs:
-        description: Upper bound on listed runs (1-500)
+        description: Upper bound on listed runs (1-400)
         type: string
         default: "300"
   pull_request:

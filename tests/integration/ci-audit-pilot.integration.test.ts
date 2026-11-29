@@ -28,7 +28,7 @@ type Job = {
   name: string;
   status?: string;
   conclusion: string | null;
-  created_at: string;
+  created_at: string | null;
   started_at: string;
   completed_at: string;
   run_attempt?: number;
@@ -432,7 +432,14 @@ describe("aggregation", () => {
       invalidSpans: 1,
       unassignedJobs: 1,
     });
-    expect(cohort.runQueueProxy).toMatchObject({ n: 2, maxMs: 30_000 });
+    // Quality jobs only: 10s and 30s waits plus two immediate checks.
+    expect(cohort.runnerPickup).toMatchObject({
+      n: 4,
+      p50Ms: 0,
+      maxMs: 30_000,
+      missing: 0,
+      invalid: 0,
+    });
     expect(cohort.jobDurations.map((entry) => entry.name)).toEqual([
       "Tests (1/6)",
       "check",
@@ -442,8 +449,22 @@ describe("aggregation", () => {
 
   it("separates missing and negative timestamps and excludes cancelled check success", async () => {
     const { report: result } = await report([
-      { id: 1, attempt1StartedAt: at(0, -1), jobs: passingJobs(4) },
-      { id: 2, attempt1StartedAt: null, jobs: passingJobs(4) },
+      {
+        id: 1,
+        attempt1StartedAt: at(0, -1),
+        jobs: [
+          ...passingJobs(4),
+          { ...job("Tests (2/6)", "success", 0, 1), created_at: at(0, 5) },
+        ],
+      },
+      {
+        id: 2,
+        attempt1StartedAt: null,
+        jobs: [
+          ...passingJobs(4),
+          { ...job("Tests (3/6)", "success", 0, 1), created_at: null },
+        ],
+      },
       { id: 3, attempt1Conclusion: "cancelled", jobs: passingJobs(9) },
     ]);
     const cohort = result.cohorts.pull_request;
@@ -453,8 +474,9 @@ describe("aggregation", () => {
       invalid: 0,
       maxMs: 241_000,
     });
-    expect(cohort.runQueueProxy).toMatchObject({
-      n: 1,
+    expect(cohort.runnerPickup).toMatchObject({
+      n: 6,
+      maxMs: 5_000,
       missing: 1,
       invalid: 1,
     });
