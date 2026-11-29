@@ -41,6 +41,7 @@ const owned = {
   "codeql.yml": read(".github/workflows/codeql.yml"),
   "security-audit.yml": read(".github/workflows/security-audit.yml"),
   "workspace-matrix.yml": read(".github/workflows/workspace-matrix.yml"),
+  "ci-audit-pilot.yml": read(".github/workflows/ci-audit-pilot.yml"),
 };
 const actions = {
   "actions/setup-node-pnpm/action.yml": read(

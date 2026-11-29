@@ -1,0 +1,82 @@
+name: CI audit pilot
+# Read-only CI audit over a fixed, closed UTC window of `Planner quality`
+# runs (docs/operations/ci-audit-pilot.md). Manual only; there is no schedule.
+# The path-filtered same-repo pull_request trigger verifies the pilot itself
+# against a committed fixed window. It is independent of the quality and
+# release jobs, reads only Actions metadata, and publishes a report artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: First UTC day of the window (YYYY-MM-DD)
+        type: string
+        required: true
+      to:
+        description: Last UTC day of the window (YYYY-MM-DD, before today)
+        type: string
+        required: true
+      max_runs:
+        description: Upper bound on listed runs (1-400)
+        type: string
+        default: "300"
+  pull_request:
+    paths:
+      - .github/workflows/ci-audit-pilot.yml
+      - scripts/ci/ci-audit.mjs
+      - scripts/ci/ci-audit-lib.mjs
+permissions:
+  contents: read
+concurrency:
+  group: ci-audit-pilot-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    name: Read-only CI audit
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # Inputs pass through env and are validated by the CLI, never
+      # interpolated into the shell. Pull requests use the committed window.
+      - name: Collect and aggregate Actions metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_FROM: ${{ inputs.from || '2026-11-15' }}
+          AUDIT_TO: ${{ inputs.to || '2026-11-28' }}
+          AUDIT_MAX_RUNS: ${{ inputs.max_runs || '300' }}
+          AUDIT_REQUIRE_COMPLETE: ${{ github.event_name == 'pull_request' }}
+        run: >-
+          node scripts/ci/ci-audit.mjs
+          --workflow=quality.yml
+          --from="$AUDIT_FROM"
+          --to="$AUDIT_TO"
+          --max-runs="$AUDIT_MAX_RUNS"
+          --require-complete="$AUDIT_REQUIRE_COMPLETE"
+          --out="$RUNNER_TEMP/ci-audit"
+      - name: Publish the summary
+        if: ${{ !cancelled() }}
+        run: |
+          if test -f "$RUNNER_TEMP/ci-audit/ci-audit-report.md"; then
+            cat "$RUNNER_TEMP/ci-audit/ci-audit-report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload the sanitized report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-audit-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ci-audit/ci-audit-report.json
+            ${{ runner.temp }}/ci-audit/ci-audit-report.md
+          retention-days: 30
+          if-no-files-found: error
