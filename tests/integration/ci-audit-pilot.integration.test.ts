@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -22,6 +24,7 @@ const at = (minute: number, second = 0) =>
   ).toISOString();
 
 type Job = {
+  id?: number;
   name: string;
   status?: string;
   conclusion: string | null;
@@ -29,6 +32,8 @@ type Job = {
   started_at: string;
   completed_at: string;
   run_attempt?: number;
+  run_id?: number;
+  runner_id?: number | null;
 };
 const job = (
   name: string,
@@ -55,6 +60,9 @@ type Fixture = {
   run_attempt?: number;
   created_at?: string;
   attempt1Conclusion?: string;
+  attempt1Status?: string;
+  attempt1StartedAt?: string | null;
+  attempt1Id?: number;
   jobs?: Job[];
 };
 
@@ -103,19 +111,30 @@ function fakeApi(
       const page = Number(match[2]);
       return {
         total_count: jobs.length,
-        jobs: jobs.slice((page - 1) * 100, page * 100),
+        jobs: jobs
+          .map((entry, index) => ({
+            id: index + 1,
+            run_id: run.id,
+            runner_id: 1,
+            ...entry,
+          }))
+          .slice((page - 1) * 100, page * 100),
       };
     }
     match = /\/runs\/(\d+)\/attempts\/1$/.exec(path);
     if (match) {
       const run = runs.find((candidate) => candidate.id === Number(match![1]))!;
       return {
-        id: run.id,
+        id: run.attempt1Id ?? run.id,
         event: run.event,
+        status: run.attempt1Status ?? run.status,
         run_attempt: 1,
         conclusion: run.attempt1Conclusion ?? run.conclusion,
         created_at: run.created_at,
-        run_started_at: run.created_at,
+        run_started_at:
+          run.attempt1StartedAt === undefined
+            ? run.created_at
+            : run.attempt1StartedAt,
       };
     }
     throw new Error(`unexpected path ${path}`);
@@ -215,7 +234,11 @@ describe("collection contract", () => {
       { id: 5, status: "in_progress" },
       { id: 6, created_at: "2026-11-29T00:00:01Z" },
     ]);
-    expect(result.cohorts.pull_request.runs).toBe(1);
+    expect(result.cohorts.pull_request).toMatchObject({
+      runs: 2,
+      analyzed: 1,
+      incomplete: 1,
+    });
     expect(result.cohorts.main_push.runs).toBe(1);
     expect(result.cohorts.main_push.timeToRequiredCheck.p50Ms).toBe(360_000);
     expect(result.evidence.excludedByEvent).toEqual({
@@ -226,6 +249,39 @@ describe("collection contract", () => {
     expect(result.evidence.notes.join(" ")).toMatch(
       /1 cohort run\(s\) were still in progress.*1 listed run\(s\) fell outside/,
     );
+  });
+
+  it("rejects short pages and duplicate run IDs while accepting a valid empty window", async () => {
+    await expect(report([{ id: 1 }], { totalCount: 2 })).rejects.toThrow(
+      /declared total/,
+    );
+    await expect(report([{ id: 1 }, { id: 1 }])).rejects.toThrow(
+      /duplicate ID/,
+    );
+    const empty = await report([]);
+    expect(empty.report.evidence).toMatchObject({
+      complete: true,
+      listed: 0,
+      listedTotal: 0,
+    });
+    expect(empty.report.cohorts.pull_request.timeToRequiredCheck.n).toBe(0);
+  });
+
+  it("uses the completed first attempt even while a retry is running", async () => {
+    const result = await report([
+      {
+        id: 1,
+        status: "in_progress",
+        run_attempt: 2,
+        attempt1Status: "completed",
+        jobs: passingJobs(4),
+      },
+    ]);
+    expect(result.report.evidence.complete).toBe(true);
+    expect(result.report.cohorts.pull_request).toMatchObject({
+      analyzed: 1,
+      retries: { rerun: 1 },
+    });
   });
 
   it("records sanitized per-run errors and stops when rate limited", async () => {
@@ -253,6 +309,22 @@ describe("collection contract", () => {
     const mixed = passingJobs(4).map((entry) => ({ ...entry, run_attempt: 2 }));
     const { report: result } = await report([{ id: 1, jobs: mixed }]);
     expect(result.evidence.errors[0]).toMatchObject({ stage: "jobs" });
+    expect(result.cohorts.pull_request.analyzed).toBe(0);
+  });
+
+  it("rejects a mismatched attempt or job run ID and duplicate job IDs", async () => {
+    const fixtures = [
+      { id: 1, attempt1Id: 47, jobs: passingJobs(4) },
+      { id: 2, jobs: [{ ...job("check", "success", 3, 4), run_id: 47 }] },
+      { id: 3, jobs: passingJobs(4).map((entry) => ({ ...entry, id: 47 })) },
+    ];
+    const { report: result } = await report(fixtures);
+    expect(result.evidence.complete).toBe(false);
+    expect(result.evidence.errors.map((error) => error.stage).sort()).toEqual([
+      "attempt",
+      "jobs",
+      "jobs",
+    ]);
     expect(result.cohorts.pull_request.analyzed).toBe(0);
   });
 
@@ -323,6 +395,7 @@ describe("aggregation", () => {
         id: 1,
         event: "push",
         head_branch: "main",
+        attempt1StartedAt: at(0, 30),
         jobs: [
           job("Tests (1/6)", "success", 0, 3, 10),
           job("Browser (smoke)", "failure", 0, 2, 30),
@@ -330,8 +403,8 @@ describe("aggregation", () => {
           job("check", "success", 3, 4),
           job("Staging release", "skipped", 4, 4),
           job("Production release", "success", 4, 9),
-          // Cancelled before it started: completed precedes started.
           { ...job("Tests (2/6)", "cancelled", 1, 0) },
+          { ...job("Staging release", "cancelled", 4, 4), runner_id: null },
         ],
       },
       {
@@ -345,9 +418,11 @@ describe("aggregation", () => {
     const cohort = result.cohorts.main_push;
     expect(cohort.timeToRequiredCheck).toEqual({
       n: 1,
-      p50Ms: 240_000,
-      p95Ms: 240_000,
-      maxMs: 240_000,
+      p50Ms: 210_000,
+      p95Ms: 210_000,
+      maxMs: 210_000,
+      missing: 0,
+      invalid: 0,
     });
     expect(cohort.usage).toEqual({
       qualityJobMs: (3 + 2 + 1 + 5) * 60_000,
@@ -355,13 +430,34 @@ describe("aggregation", () => {
       releaseJobMs: 5 * 60_000,
       releaseJobs: 1,
       invalidSpans: 1,
+      unassignedJobs: 1,
     });
-    expect(cohort.jobQueueProxy).toMatchObject({ n: 5, maxMs: 30_000 });
+    expect(cohort.runQueueProxy).toMatchObject({ n: 2, maxMs: 30_000 });
     expect(cohort.jobDurations.map((entry) => entry.name)).toEqual([
       "Tests (1/6)",
       "check",
     ]);
     expect(result.cohorts.pull_request.runs).toBe(0);
+  });
+
+  it("separates missing and negative timestamps and excludes cancelled check success", async () => {
+    const { report: result } = await report([
+      { id: 1, attempt1StartedAt: at(0, -1), jobs: passingJobs(4) },
+      { id: 2, attempt1StartedAt: null, jobs: passingJobs(4) },
+      { id: 3, attempt1Conclusion: "cancelled", jobs: passingJobs(9) },
+    ]);
+    const cohort = result.cohorts.pull_request;
+    expect(cohort.timeToRequiredCheck).toMatchObject({
+      n: 1,
+      missing: 1,
+      invalid: 0,
+      maxMs: 241_000,
+    });
+    expect(cohort.runQueueProxy).toMatchObject({
+      n: 1,
+      missing: 1,
+      invalid: 1,
+    });
   });
 
   it("renders a sanitized Markdown summary that states partial evidence", async () => {
@@ -391,6 +487,60 @@ describe("CLI and workflow", () => {
     expect(result.stderr).toMatch(/completed UTC day/);
   });
 
+  it.each(["empty", "rate-limited"])(
+    "fails the hosted smoke and writes diagnostics when %s",
+    (fixture) => {
+      const dir = mkdtempSync(join(tmpdir(), "ci-audit-smoke-"));
+      try {
+        writeFileSync(
+          join(dir, "gh"),
+          `#!/usr/bin/env node
+const path = process.argv.at(-1);
+if (path.includes('/workflows/')) {
+  const runs = ${fixture === "empty" ? "[]" : JSON.stringify([{ id: 1, event: "pull_request", created_at: at(0) }])};
+  console.log(JSON.stringify({ total_count: runs.length, workflow_runs: runs }));
+} else {
+  console.error('gh: rate limited (HTTP 429)');
+  process.exitCode = 1;
+}
+`,
+          { mode: 0o755 },
+        );
+        const result = spawnSync(
+          process.execPath,
+          [
+            "scripts/ci/ci-audit.mjs",
+            `--repo=${REPO}`,
+            `--from=${window.from}`,
+            `--to=${window.to}`,
+            "--require-complete=true",
+            `--out=${dir}`,
+          ],
+          {
+            encoding: "utf8",
+            env: {
+              ...process.env,
+              PATH: `${dir}${delimiter}${process.env.PATH}`,
+            },
+          },
+        );
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain(
+          "did not meet the hosted smoke requirements",
+        );
+        expect(readFileSync(join(dir, "ci-audit-report.md"), "utf8")).toContain(
+          "hosted smoke requires complete evidence",
+        );
+        expect(
+          JSON.parse(readFileSync(join(dir, "ci-audit-report.json"), "utf8"))
+            .evidence.complete,
+        ).toBe(fixture === "empty");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
+
   const pilot = readFileSync(".github/workflows/ci-audit-pilot.yml", "utf8");
   const problems = (text: string) =>
     workflowPolicyProblems({
@@ -417,14 +567,34 @@ describe("CLI and workflow", () => {
     ],
     ["write access", "      actions: read\n", "      actions: write\n"],
     [
+      "unrelated paths",
+      "      - scripts/ci/ci-audit-lib.mjs\n",
+      "      - package.json\n",
+    ],
+    [
       "fork PRs",
       " || github.event.pull_request.head.repo.full_name == github.repository",
       " || github.event_name == 'pull_request'",
     ],
     [
       "an extra command",
-      "        run: cat test-results",
-      "        run: gh run rerun 1; cat test-results",
+      '          --out="$RUNNER_TEMP/ci-audit"',
+      '          --out="$RUNNER_TEMP/ci-audit"; echo unexpected',
+    ],
+    [
+      "an unconditional guard",
+      "    if: ${{ github.event_name",
+      "    if: ${{ true || github.event_name",
+    ],
+    [
+      "a missing summary",
+      '            cat "$RUNNER_TEMP/ci-audit/ci-audit-report.md" >> "$GITHUB_STEP_SUMMARY"',
+      "            echo missing",
+    ],
+    [
+      "a missing artifact",
+      "        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2\n",
+      "",
     ],
     [
       "a secret",

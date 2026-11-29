@@ -1344,9 +1344,27 @@ function backupProblems(backup) {
 // environment, secrets or writes, and no coupling to the quality DAG.
 export const AUDIT_PILOT = Object.freeze({
   file: "ci-audit-pilot.yml",
-  sameRepository:
-    "github.event.pull_request.head.repo.full_name == github.repository",
-  command: "node scripts/ci/ci-audit.mjs",
+  paths: [
+    ".github/workflows/ci-audit-pilot.yml",
+    "scripts/ci/ci-audit.mjs",
+    "scripts/ci/ci-audit-lib.mjs",
+  ],
+  guard:
+    "${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}",
+  command: [
+    "node scripts/ci/ci-audit.mjs",
+    "--workflow=quality.yml",
+    '--from="$AUDIT_FROM"',
+    '--to="$AUDIT_TO"',
+    '--max-runs="$AUDIT_MAX_RUNS"',
+    '--require-complete="$AUDIT_REQUIRE_COMPLETE"',
+    '--out="$RUNNER_TEMP/ci-audit"',
+  ].join(" "),
+  summary: [
+    'if test -f "$RUNNER_TEMP/ci-audit/ci-audit-report.md"; then',
+    'cat "$RUNNER_TEMP/ci-audit/ci-audit-report.md" >> "$GITHUB_STEP_SUMMARY"',
+    "fi",
+  ].join(" "),
 });
 
 function auditPilotProblems(workflow) {
@@ -1361,13 +1379,16 @@ function auditPilotProblems(workflow) {
     problems.push(
       `${at()}: triggers must be workflow_dispatch and pull_request`,
     );
-  else if (asList(on.pull_request?.paths).length === 0)
-    problems.push(`${at()}: pull_request must be path-filtered`);
+  else if (!sameSet(asList(on.pull_request?.paths), AUDIT_PILOT.paths))
+    problems.push(
+      `${at()}: pull_request must watch exactly the pilot's workflow and scripts`,
+    );
   const jobs = Object.entries(workflow.jobs ?? {});
   if (jobs.length !== 1) problems.push(`${at()}: exactly one audit job`);
   for (const [id, job] of jobs) {
     const permissions = job?.permissions;
     if (
+      !permissions ||
       typeof permissions !== "object" ||
       !sameSet(Object.keys(permissions), ["actions", "contents"]) ||
       permissions.actions !== "read" ||
@@ -1376,22 +1397,42 @@ function auditPilotProblems(workflow) {
       problems.push(
         `${at(id)}: permissions must be actions: read, contents: read`,
       );
-    if (!String(job?.if ?? "").includes(AUDIT_PILOT.sameRepository))
+    if (job?.if !== AUDIT_PILOT.guard)
       problems.push(`${at(id)}: pull requests must come from this repository`);
     if (job?.environment !== undefined || job?.needs !== undefined)
       problems.push(`${at(id)}: no environment or needs`);
-    const runs = stepsOf(job).map(runOf).filter(Boolean);
+    const steps = stepsOf(job);
+    const runs = steps.filter((step) => runOf(step));
+    const [collect, summary] = runs;
+    const normalizedRun = (step) => runOf(step).trim().replace(/\s+/g, " ");
     if (
-      runs.filter((run) => run.startsWith(AUDIT_PILOT.command)).length !== 1 ||
-      runs.some(
-        (run) =>
-          !run.startsWith(AUDIT_PILOT.command) &&
-          !/^cat test-results\/ci-audit\/ci-audit-report\.md >> "\$GITHUB_STEP_SUMMARY"$/.test(
-            run,
-          ),
+      runs.length !== 2 ||
+      normalizedRun(collect) !== AUDIT_PILOT.command ||
+      normalizedRun(summary) !== AUDIT_PILOT.summary ||
+      collect?.env?.AUDIT_REQUIRE_COMPLETE !==
+        "${{ github.event_name == 'pull_request' }}" ||
+      collect?.env?.GH_TOKEN !== "${{ github.token }}"
+    )
+      problems.push(
+        `${at(id)}: must collect with PR smoke validation and publish the summary`,
+      );
+    const uploads = steps.filter(
+      (step) => usesOf(step) === "actions/upload-artifact",
+    );
+    if (
+      uploads.length !== 1 ||
+      uploads[0]?.with?.["if-no-files-found"] !== "error" ||
+      !sameSet(
+        String(uploads[0]?.with?.path ?? "")
+          .trim()
+          .split(/\s*\n\s*/),
+        [
+          "${{ runner.temp }}/ci-audit/ci-audit-report.json",
+          "${{ runner.temp }}/ci-audit/ci-audit-report.md",
+        ],
       )
     )
-      problems.push(`${at(id)}: may run only the audit CLI and its summary`);
+      problems.push(`${at(id)}: must upload both report files`);
   }
   return problems;
 }

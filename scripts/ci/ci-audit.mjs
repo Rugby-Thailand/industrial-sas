@@ -3,18 +3,19 @@
 //
 //   node scripts/ci/ci-audit.mjs --from=YYYY-MM-DD --to=YYYY-MM-DD
 //     [--repo=owner/name] [--workflow=quality.yml] [--required-job=check]
-//     [--max-runs=300] [--out=test-results/ci-audit]
+//     [--max-runs=300] [--require-complete=true] [--out=test-results/ci-audit]
 //
 // Reads GitHub Actions run/attempt/job metadata through `gh api` (GET only)
 // and writes ci-audit-report.json and ci-audit-report.md. Exit 0 when a
-// report was written (complete or partial; partial is flagged), 1 when the
-// run listing failed, 2 on invalid arguments.
+// report was written, 1 when the run listing failed or strict evidence was
+// unavailable, 2 on invalid arguments.
 import { execFile } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
   HARD_MAX_RUNS,
+  MAX_API_CALLS,
   aggregate,
   collect,
   parseWindow,
@@ -29,6 +30,7 @@ const OPTIONS = {
   workflow: "quality.yml",
   "required-job": "check",
   "max-runs": "300",
+  "require-complete": "false",
   out: "test-results/ci-audit",
 };
 
@@ -58,10 +60,17 @@ if (!Number.isInteger(maxRuns) || maxRuns < 1 || maxRuns > HARD_MAX_RUNS)
   usage(`--max-runs must be an integer from 1 to ${HARD_MAX_RUNS}`);
 const requiredJob = options["required-job"];
 if (!requiredJob) usage("--required-job must not be empty");
+if (!["true", "false"].includes(options["require-complete"]))
+  usage("--require-complete must be true or false");
 
 let calls = 0;
 /** One GET through the gh CLI; GH_TOKEN or the local gh login authorizes it. */
 function get(path) {
+  if (calls >= MAX_API_CALLS) {
+    const error = new Error(`API request budget of ${MAX_API_CALLS} reached`);
+    error.code = "CI_AUDIT_REQUEST_BUDGET";
+    throw error;
+  }
   calls += 1;
   return new Promise((resolve, reject) => {
     execFile(
@@ -79,12 +88,14 @@ function get(path) {
       (error, stdout, stderr) => {
         if (error) {
           const status = /\(HTTP (\d{3})\)/.exec(stderr)?.[1];
-          // Never echo the command line; it adds nothing and may grow.
+          // Report controlled diagnostics only. CLI stderr can include data
+          // from GitHub or from the local credential configuration.
           const failure = new Error(
             error.killed
               ? "gh api timed out after 30s"
-              : stderr.trim().split("\n").at(-1) ||
-                  `gh api exited with ${error.code ?? "an error"}`,
+              : status
+                ? `GitHub API returned HTTP ${status}`
+                : "gh api could not read GitHub Actions metadata",
           );
           failure.status = status ? Number(status) : undefined;
           reject(failure);
@@ -105,7 +116,11 @@ async function api(path) {
   try {
     return await get(path);
   } catch (error) {
-    if (error.status >= 400 && error.status < 500) throw error;
+    if (
+      error.code === "CI_AUDIT_REQUEST_BUDGET" ||
+      (error.status >= 400 && error.status < 500)
+    )
+      throw error;
     await new Promise((resolve) => setTimeout(resolve, 2000));
     return get(path);
   }
@@ -149,6 +164,17 @@ try {
   };
 }
 report.apiCalls = calls;
+const strictFailure =
+  !fatal &&
+  options["require-complete"] === "true" &&
+  (!report.evidence.complete ||
+    Object.values(report.cohorts).some(
+      (cohort) => cohort.timeToRequiredCheck.n === 0,
+    ));
+if (strictFailure)
+  report.evidence.notes.push(
+    "The hosted smoke requires complete evidence and a successful check timing in both cohorts.",
+  );
 
 mkdirSync(options.out, { recursive: true });
 writeFileSync(
@@ -170,3 +196,9 @@ if (!report.evidence.complete)
   console.log(
     `::warning::CI audit pilot evidence is partial: ${report.evidence.notes.join(" ")}`,
   );
+if (strictFailure) {
+  console.error(
+    "::error::CI audit pilot did not meet the hosted smoke requirements",
+  );
+  process.exit(1);
+}

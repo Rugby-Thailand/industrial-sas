@@ -7,6 +7,7 @@
 export const SCHEMA = "ci-audit-pilot/v1";
 export const MAX_WINDOW_DAYS = 31;
 export const HARD_MAX_RUNS = 500;
+export const MAX_API_CALLS = 900;
 export const PAGE_SIZE = 100;
 const MAX_JOB_PAGES = 3;
 export const COHORTS = Object.freeze({
@@ -93,13 +94,46 @@ async function pool(items, size, worker) {
 }
 
 const sanitizedJob = (job) => ({
-  name: String(job.name ?? ""),
+  name: sanitizeMessage(job.name),
   status: job.status ?? null,
   conclusion: job.conclusion ?? null,
-  createdAt: job.created_at ?? null,
   startedAt: job.started_at ?? null,
   completedAt: job.completed_at ?? null,
+  runnerAssigned: Number.isSafeInteger(job.runner_id) && job.runner_id > 0,
 });
+
+async function readPages(api, endpoint, key, limit) {
+  const records = [];
+  const ids = new Set();
+  let total = null;
+  for (let page = 1; ; page += 1) {
+    const body = await api(endpoint(page));
+    if (
+      !Array.isArray(body?.[key]) ||
+      !Number.isSafeInteger(body.total_count) ||
+      body.total_count < 0
+    )
+      throw new Error(`${key} response is missing a valid page or total`);
+    if (total !== null && total !== body.total_count)
+      throw new Error(`${key} total changed while reading pages`);
+    total = body.total_count;
+    const entries = body[key];
+    if (entries.length !== Math.min(PAGE_SIZE, total - records.length))
+      throw new Error(`${key} page does not match the declared total`);
+    for (const record of entries) {
+      if (
+        !Number.isSafeInteger(record?.id) ||
+        record.id < 1 ||
+        ids.has(record.id)
+      )
+        throw new Error(`${key} page has an invalid or duplicate ID`);
+      ids.add(record.id);
+      records.push(record);
+    }
+    if (records.length >= Math.min(total, limit))
+      return { records: records.slice(0, limit), total };
+  }
+}
 
 /**
  * Lists the workflow's runs created inside the window (newest first, bounded
@@ -126,30 +160,19 @@ export async function collect({
   };
   const base = `repos/${repo}/actions`;
   const created = `${window.startIso}..${window.endIso}`;
-  const listed = [];
-  for (let page = 1; listed.length < maxRuns; page += 1) {
-    const body = await api(
+  const { records: listed, total: listedTotal } = await readPages(
+    api,
+    (page) =>
       `${base}/workflows/${encodeURIComponent(workflow)}/runs?created=${created}&per_page=${PAGE_SIZE}&page=${page}&exclude_pull_requests=true`,
-    );
-    if (!Array.isArray(body?.workflow_runs))
-      throw new Error("run listing response has no workflow_runs array");
-    evidence.listedTotal = Number(body.total_count ?? 0);
-    listed.push(...body.workflow_runs);
-    if (
-      body.workflow_runs.length < PAGE_SIZE ||
-      listed.length >= evidence.listedTotal
-    )
-      break;
-  }
-  if (listed.length > maxRuns || evidence.listedTotal > maxRuns)
-    evidence.capped = true;
+    "workflow_runs",
+    maxRuns,
+  );
+  evidence.listedTotal = listedTotal;
+  evidence.capped = listedTotal > maxRuns;
   const start = time(window.startIso);
   const end = time(window.endIso);
   const candidates = [];
-  const seen = new Set();
-  for (const run of listed.slice(0, maxRuns)) {
-    if (seen.has(run.id)) continue;
-    seen.add(run.id);
+  for (const run of listed) {
     evidence.listed += 1;
     const createdAt = time(run.created_at);
     if (createdAt === null || createdAt < start || createdAt > end) {
@@ -160,10 +183,6 @@ export async function collect({
     if (!cohort) {
       const key = `${run.event}${run.event === "push" ? `:${run.head_branch === "main" ? "main" : "other-branch"}` : ""}`;
       evidence.excludedByEvent[key] = (evidence.excludedByEvent[key] ?? 0) + 1;
-      continue;
-    }
-    if (run.status !== "completed") {
-      evidence.incomplete += 1;
       continue;
     }
     candidates.push({ run, cohort });
@@ -188,39 +207,45 @@ export async function collect({
     let stage = "attempt";
     try {
       const attempt = await api(`${base}/runs/${run.id}/attempts/1`);
-      if (Number(attempt?.run_attempt) !== 1 || attempt?.event !== run.event)
+      if (
+        attempt?.id !== run.id ||
+        attempt.run_attempt !== 1 ||
+        attempt.event !== run.event
+      )
         throw new Error("attempt 1 does not match the listed run");
+      if (attempt.status !== "completed") {
+        evidence.incomplete += 1;
+        record.incomplete = true;
+        return;
+      }
       record.attempt1 = {
         conclusion: attempt.conclusion ?? null,
         createdAt: attempt.created_at ?? null,
         runStartedAt: attempt.run_started_at ?? null,
       };
       stage = "jobs";
-      const jobs = [];
-      let total = Infinity;
-      for (let page = 1; jobs.length < total; page += 1) {
-        if (page > MAX_JOB_PAGES)
-          throw new Error(`more than ${MAX_JOB_PAGES} pages of jobs`);
-        const body = await api(
+      const { records: jobs, total } = await readPages(
+        api,
+        (page) =>
           `${base}/runs/${run.id}/attempts/1/jobs?per_page=${PAGE_SIZE}&page=${page}`,
-        );
-        if (!Array.isArray(body?.jobs))
-          throw new Error("jobs response has no jobs array");
-        total = Number(body.total_count ?? 0);
-        jobs.push(...body.jobs);
-        if (body.jobs.length === 0) break;
-      }
+        "jobs",
+        PAGE_SIZE * MAX_JOB_PAGES,
+      );
       if (jobs.length !== total)
         throw new Error(`read ${jobs.length} of ${total} jobs`);
-      if (jobs.some((job) => Number(job.run_attempt ?? 1) !== 1))
-        throw new Error("jobs response mixes attempts");
+      if (jobs.some((job) => job.run_id !== run.id || job.run_attempt !== 1))
+        throw new Error(
+          "jobs response does not match the requested run and attempt",
+        );
       record.jobs = jobs.map(sanitizedJob);
     } catch (error) {
       const message = sanitizeMessage(error?.message);
       record.error = `${stage}: ${message}`;
       evidence.errors.push({ runId: run.id, stage, message });
+      if (error?.code === "CI_AUDIT_REQUEST_BUDGET")
+        evidence.aborted ??= `API request budget of ${MAX_API_CALLS} reached`;
       if (error?.status === 403 || error?.status === 429)
-        evidence.aborted = `rate limited or forbidden (HTTP ${error.status})`;
+        evidence.aborted ??= `rate limited or forbidden (HTTP ${error.status})`;
     }
   });
   runs.sort((a, b) => (time(a.createdAt) ?? 0) - (time(b.createdAt) ?? 0));
@@ -241,10 +266,17 @@ const stats = (values) => ({
   maxMs: values.length ? Math.max(...values) : null,
 });
 
+function collectTiming({ samples, gaps }, start, end) {
+  const duration = span(start, end);
+  if (duration !== null) samples.push(duration);
+  else if (!start || !end) gaps.missing += 1;
+  else gaps.invalid += 1;
+}
+
 function cohortSummary(records, requiredJob) {
   const usable = records.filter((record) => record.jobs && record.attempt1);
-  const toCheck = [];
-  const queue = [];
+  const toCheck = { samples: [], gaps: { missing: 0, invalid: 0 } };
+  const queue = { samples: [], gaps: { missing: 0, invalid: 0 } };
   const reliability = {
     pass: 0,
     fail: 0,
@@ -264,6 +296,7 @@ function cohortSummary(records, requiredJob) {
     releaseJobMs: 0,
     releaseJobs: 0,
     invalidSpans: 0,
+    unassignedJobs: 0,
   };
   const byJob = new Map();
   for (const record of usable) {
@@ -278,15 +311,22 @@ function cohortSummary(records, requiredJob) {
             (job.conclusion === "skipped" || job.conclusion === "cancelled"
               ? job.conclusion
               : "other"));
-      if (outcome === "pass") {
-        const duration = span(record.attempt1.createdAt, job.completedAt);
-        if (duration !== null) toCheck.push(duration);
-      }
     } else if (check.length > 1) outcome = "other";
     // A superseded or manually cancelled run still runs the always() check,
     // which then fails on cancelled needs. That is not a quality failure.
     if (record.attempt1.conclusion === "cancelled") outcome = "cancelled";
     reliability[outcome] += 1;
+    if (outcome === "pass")
+      collectTiming(
+        toCheck,
+        record.attempt1.runStartedAt,
+        check[0].completedAt,
+      );
+    collectTiming(
+      queue,
+      record.attempt1.createdAt,
+      record.attempt1.runStartedAt,
+    );
     if (outcome === "pass" && record.attempt1.conclusion !== "success")
       reliability.checkPassedRunFailed += 1;
     if (record.latestAttempt > 1) {
@@ -299,6 +339,10 @@ function cohortSummary(records, requiredJob) {
     }
     for (const job of record.jobs) {
       if (job.conclusion === "skipped") continue;
+      if (!job.runnerAssigned) {
+        usage.unassignedJobs += 1;
+        continue;
+      }
       const ran =
         job.status === "completed"
           ? span(job.startedAt, job.completedAt)
@@ -307,8 +351,6 @@ function cohortSummary(records, requiredJob) {
         usage.invalidSpans += 1;
         continue;
       }
-      const waited = span(job.createdAt, job.startedAt);
-      if (waited !== null && job.conclusion !== "cancelled") queue.push(waited);
       if (RELEASE_JOBS.includes(job.name)) {
         usage.releaseJobMs += ran;
         usage.releaseJobs += 1;
@@ -331,9 +373,10 @@ function cohortSummary(records, requiredJob) {
   return {
     runs: records.length,
     analyzed: usable.length,
-    failedToFetch: records.length - usable.length,
-    timeToRequiredCheck: stats(toCheck),
-    jobQueueProxy: stats(queue),
+    failedToFetch: records.filter((record) => record.error).length,
+    incomplete: records.filter((record) => record.incomplete).length,
+    timeToRequiredCheck: { ...stats(toCheck.samples), ...toCheck.gaps },
+    runQueueProxy: { ...stats(queue.samples), ...queue.gaps },
     reliability,
     retries,
     usage,
@@ -389,6 +432,7 @@ export function aggregate({
         !evidence.aborted &&
         evidence.errors.length === 0 &&
         evidence.incomplete === 0 &&
+        evidence.outsideWindow === 0 &&
         unread === 0,
       notes,
       listedTotal: evidence.listedTotal,
@@ -403,14 +447,14 @@ export function aggregate({
     definitions: {
       cohorts:
         "pull_request and push-to-main runs are never combined; every metric reads attempt 1 only.",
-      timeToRequiredCheck: `attempt 1 created_at to the successful '${requiredJob}' job's completed_at (includes queueing).`,
-      jobQueueProxy:
-        "attempt 1 job started_at minus job created_at, for jobs that ran and were not skipped or cancelled. GitHub creates a dependent job when its needs finish, so this approximates runner pickup delay; it is not a scheduler metric.",
+      timeToRequiredCheck: `attempt 1 run_started_at to the successful '${requiredJob}' job's completed_at.`,
+      runQueueProxy:
+        "attempt 1 run_started_at minus its created_at, at GitHub’s recorded timestamp precision. Negative or missing durations are excluded and counted separately.",
       reliability:
         "attempt 1 required-check conclusion; a cancelled attempt 1 run counts as cancelled even though its always() check fails. Denominator = pass + fail + timed out; skipped, cancelled, missing and other are reported separately. checkPassedRunFailed counts runs whose check passed but a later job (such as a release) did not.",
       retries:
         "Runs with a later attempt. A failed attempt 1 that passed on rerun is not proof of a flaky test.",
-      usage: `Sum of attempt 1 non-skipped job spans (started_at to completed_at). ${RELEASE_JOBS.join(" and ")} are reported separately. Job-minutes are runner time, not billed cost.`,
+      usage: `Sum of attempt 1 job spans with an assigned runner and valid timestamps. Skipped jobs are excluded. ${RELEASE_JOBS.join(" and ")} are reported separately. Job-minutes are runner time, not billed cost.`,
       percentiles: "Nearest-rank over N samples.",
     },
     runs,
@@ -456,18 +500,20 @@ export function renderMarkdown(report) {
       "",
       `## ${cohort.label} (\`${key}\`)`,
       "",
-      `${cohort.runs} completed runs; ${cohort.analyzed} analyzed${cohort.failedToFetch ? `, ${cohort.failedToFetch} unreadable` : ""}.`,
+      `${cohort.runs} cohort runs; ${cohort.analyzed} analyzed, ${cohort.incomplete} in progress, ${cohort.failedToFetch} unreadable.`,
       "",
       "| Timing | N | p50 | p95 | Max |",
       "| --- | ---: | ---: | ---: | ---: |",
       statRow("Time to successful required check", cohort.timeToRequiredCheck),
-      statRow("Job queue proxy", cohort.jobQueueProxy),
+      statRow("Run queue proxy", cohort.runQueueProxy),
+      "",
+      `Timing gaps (missing / invalid): successful check ${cohort.timeToRequiredCheck.missing} / ${cohort.timeToRequiredCheck.invalid}, queue proxy ${cohort.runQueueProxy.missing} / ${cohort.runQueueProxy.invalid}.`,
       "",
       `Reliability: **${rate(r.passRate)}** pass (${r.pass} pass, ${r.fail} fail, ${r.timedOut} timed out; N=${r.denominator}). Reported separately: ${r.skipped} skipped, ${r.cancelled} cancelled, ${r.missing} missing, ${r.other} other. ${r.checkPassedRunFailed} run(s) passed the check but did not succeed overall.`,
       "",
       `Reruns: ${cohort.retries.rerun} run(s) had a later attempt; ${cohort.retries.attempt1FailedLaterPassed} failed on attempt 1 and later passed (not proof of a flake).`,
       "",
-      `Usage: ${minutes(u.qualityJobMs)} quality job-minutes over ${u.qualityJobs} jobs; ${minutes(u.releaseJobMs)} release job-minutes over ${u.releaseJobs} jobs excluded; ${u.invalidSpans} invalid or never-started spans. Runner time, not cost.`,
+      `Usage: ${minutes(u.qualityJobMs)} quality job-minutes over ${u.qualityJobs} jobs; ${minutes(u.releaseJobMs)} release job-minutes over ${u.releaseJobs} jobs excluded; ${u.invalidSpans} invalid spans, ${u.unassignedJobs} jobs without a runner. Runner time, not cost.`,
     );
     if (cohort.jobDurations.length)
       out.push(

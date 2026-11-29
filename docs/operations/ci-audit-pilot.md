@@ -19,15 +19,20 @@ In GitHub: **Actions → CI audit pilot → Run workflow** with `from`, `to` and
 an optional `max_runs`. The job uses the read-only `GITHUB_TOKEN`
 (`actions: read`, `contents: read`). It writes the Markdown to the job summary
 and uploads `ci-audit-report-<run>-<attempt>` (JSON and Markdown, 30 days).
+The manual trigger becomes available after the workflow reaches `main`.
 A same-repository pull request that changes the pilot's workflow or scripts
 runs it against the committed window (2026-11-15 to 2026-11-28). Fork pull
 requests are skipped.
 
 Options: `--workflow=quality.yml`, `--required-job=check`,
-`--max-runs=300` (at most 500), `--out=test-results/ci-audit`. The window must
+`--max-runs=300` (at most 500), `--out=test-results/ci-audit`. Collection makes
+at most 900 API requests, including retries. Use a fresh local output directory
+for each run. The window must
 be at most 31 days and end before today (UTC), so repeating it reads the same
-runs. Exit code 0 means a report was written; 1 means the run listing failed;
-2 means invalid arguments.
+runs within those dates. Exit code 0 means a report was written. Exit code 1
+means the listing failed or `--require-complete=true` could not verify complete
+evidence with successful check timings for both cohorts. The PR smoke uses that
+flag and publishes its diagnostics on failure. Exit code 2 means invalid arguments.
 
 ## What the report means
 
@@ -35,18 +40,19 @@ runs. Exit code 0 means a report was written; 1 means the run listing failed;
   separately and never combined. Every metric reads attempt 1 through
   `/actions/runs/{id}/attempts/1` and its `/jobs`. Other events, such as
   dispatches, are counted as excluded.
-- **Time to successful required check.** Attempt 1 `created_at` to the
+- **Time to successful required check.** Attempt 1 `run_started_at` to the
   successful `check` job's `completed_at`. The report shows p50, p95, max and N
   (nearest rank).
-- **Job queue proxy.** Job `started_at − created_at` on attempt 1 for jobs that
-  ran. This approximates runner pickup. It is not a scheduler metric.
+- **Run queue proxy.** Attempt 1 `run_started_at − created_at`. The report counts
+  missing or negative deltas separately. A zero at GitHub's timestamp precision
+  gives no measurable estimate of runner pickup delay.
 - **Reliability.** Based on the attempt 1 `check` conclusion. The
   denominator is pass + fail + timed out. Skipped, cancelled, missing and
   other results are listed separately. A cancelled attempt 1 run, such as a
   superseded PR run, counts as cancelled even though its `always()` check
   fails. Runs that later succeeded on rerun are counted, but this does not
   prove a test is flaky.
-- **Usage.** Sum of attempt 1 non-skipped job spans with valid
+- **Usage.** Sum of attempt 1 non-skipped job spans with a runner and valid
   timestamps. Staging and production release jobs are reported separately.
   Job-minutes measure runner time, not billed cost.
 - **Evidence.** The report is marked complete only when nothing was capped,
