@@ -1339,9 +1339,67 @@ function backupProblems(backup) {
       ];
 }
 
+// The read-only CI audit pilot (docs/operations/ci-audit-pilot.md): manual
+// or same-repo path-filtered PR only, Actions metadata read, no schedule,
+// environment, secrets or writes, and no coupling to the quality DAG.
+export const AUDIT_PILOT = Object.freeze({
+  file: "ci-audit-pilot.yml",
+  sameRepository:
+    "github.event.pull_request.head.repo.full_name == github.repository",
+  command: "node scripts/ci/ci-audit.mjs",
+});
+
+function auditPilotProblems(workflow) {
+  const problems = [];
+  const at = (where) => `${AUDIT_PILOT.file}${where ? `:${where}` : ""}`;
+  const on = workflow.on ?? {};
+  if (
+    typeof on !== "object" ||
+    Array.isArray(on) ||
+    !sameSet(Object.keys(on), ["workflow_dispatch", "pull_request"])
+  )
+    problems.push(
+      `${at()}: triggers must be workflow_dispatch and pull_request`,
+    );
+  else if (asList(on.pull_request?.paths).length === 0)
+    problems.push(`${at()}: pull_request must be path-filtered`);
+  const jobs = Object.entries(workflow.jobs ?? {});
+  if (jobs.length !== 1) problems.push(`${at()}: exactly one audit job`);
+  for (const [id, job] of jobs) {
+    const permissions = job?.permissions;
+    if (
+      typeof permissions !== "object" ||
+      !sameSet(Object.keys(permissions), ["actions", "contents"]) ||
+      permissions.actions !== "read" ||
+      permissions.contents !== "read"
+    )
+      problems.push(
+        `${at(id)}: permissions must be actions: read, contents: read`,
+      );
+    if (!String(job?.if ?? "").includes(AUDIT_PILOT.sameRepository))
+      problems.push(`${at(id)}: pull requests must come from this repository`);
+    if (job?.environment !== undefined || job?.needs !== undefined)
+      problems.push(`${at(id)}: no environment or needs`);
+    const runs = stepsOf(job).map(runOf).filter(Boolean);
+    if (
+      runs.filter((run) => run.startsWith(AUDIT_PILOT.command)).length !== 1 ||
+      runs.some(
+        (run) =>
+          !run.startsWith(AUDIT_PILOT.command) &&
+          !/^cat test-results\/ci-audit\/ci-audit-report\.md >> "\$GITHUB_STEP_SUMMARY"$/.test(
+            run,
+          ),
+      )
+    )
+      problems.push(`${at(id)}: may run only the audit CLI and its summary`);
+  }
+  return problems;
+}
+
 function auxiliaryProblems(name, workflow) {
   const problems = [];
   const jobs = Object.values(workflow.jobs ?? {});
+  if (name === AUDIT_PILOT.file) problems.push(...auditPilotProblems(workflow));
   if (name === "codeql.yml") {
     const languages = asList(jobs[0]?.strategy?.matrix?.language);
     if (!sameSet(languages, ["javascript-typescript", "actions"]))
