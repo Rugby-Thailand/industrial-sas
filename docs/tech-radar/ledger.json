@@ -1,0 +1,64 @@
+{
+  "$comment": "Source of truth. Edit this file, then run node scripts/tech-radar/ledger.mjs render.",
+  "version": 1,
+  "stackAsOf": "2026-11-29",
+  "stack": [
+    {
+      "name": "next",
+      "version": "16.4.5"
+    },
+    {
+      "name": "react",
+      "version": "19.2.8"
+    },
+    {
+      "name": "convex",
+      "version": "1.46.0"
+    },
+    {
+      "name": "@clerk/nextjs",
+      "version": "7.7.4"
+    },
+    {
+      "name": "tailwindcss",
+      "version": "4.3.3"
+    },
+    {
+      "name": "typescript",
+      "version": "6.0.3"
+    },
+    {
+      "name": "vitest",
+      "version": "4.1.11"
+    },
+    {
+      "name": "@playwright/test",
+      "version": "1.62.1"
+    },
+    {
+      "name": "@sentry/nextjs",
+      "version": "11.6.0"
+    },
+    {
+      "name": "@vercel/speed-insights",
+      "version": "2.0.0"
+    },
+    {
+      "name": "uploadthing",
+      "version": "7.7.4"
+    },
+    {
+      "name": "pnpm",
+      "version": "10.33.2"
+    },
+    {
+      "name": "node",
+      "version": "24"
+    },
+    {
+      "name": "bun",
+      "version": "1.4.x"
+    }
+  ],
+  "entries": []
+}
