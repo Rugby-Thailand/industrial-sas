@@ -53,13 +53,15 @@ tests; preserve coverage for shared or maintained tools. See the
 
 `pnpm typecheck` generates Next route types and then runs Bun's standalone
 TypeScript checker (`bun --check`, TypeScript 7.0.2 semantics) with the exact
-Bun in `.bun-version` (1.4.3). It runs that binary from the ignored
-`.cache/bun-checker/`, never the `bun` on `PATH`, and installs it there on first
-use: `scripts/ci/install-bun-checker.mjs` checksum-verifies the official
-release archive. `pnpm dev` and `pnpm dev:web` resolve the same cached pin
-automatically. `pnpm build` and `pnpm start` need Bun first on `PATH`; the
-installer prints that entry. CI runs the same installer. Never use bare
-`bun check` here: it runs the aggregate `check` script. `pnpm typecheck:ts6` generates the same Next route
+Bun in `.bun-version` (1.4.3). It runs the binary directly from the ignored
+`.cache/bun-checker/` in the main Git checkout. Linked worktrees share that
+cache and fall back to their own checkout if Git cannot resolve the main
+checkout. On first use, `scripts/ci/install-bun-checker.mjs` installs Bun from
+the checksum-verified official release archive. `pnpm dev` and `pnpm dev:web`
+resolve the same cached pin automatically. `pnpm build` and `pnpm start` need
+Bun first on `PATH`. The installer prints that entry, and CI runs the same
+installer. Bare `bun check` runs the aggregate `check` script.
+`pnpm typecheck:ts6` generates the same Next route
 types and runs TypeScript 6.0.3 with `tsc --noEmit`. Both checkers are required
 in the CI contracts lane. TypeScript 6 remains installed for the editor,
 typescript-eslint and ordinary local builds. Anonymous CI smoke delegates

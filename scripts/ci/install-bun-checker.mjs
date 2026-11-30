@@ -6,11 +6,12 @@
 //
 // Install downloads the official release archive for this platform and checks
 // its SHA-256 against the digest pinned below before extracting anything. It
-// extracts only the `bun` executable into .cache/bun-checker/ (ignored) and
-// requires the exact pinned Bun and embedded TypeScript versions. No installer
-// script runs and nothing is piped to a shell. Only the archive is cached; its
-// bytes are verified again on every use. On GitHub Actions the directory is
-// appended to GITHUB_PATH for later steps.
+// extracts only the `bun` executable and requires the exact pinned Bun and
+// embedded TypeScript versions. The archive and binary are cached in the
+// main worktree's ignored .cache/bun-checker/ (or this checkout's if the main
+// worktree cannot be resolved). Install rehashes the archive on every use.
+// No installer script runs and nothing is piped to a shell. On GitHub Actions
+// the executable directory is appended to GITHUB_PATH for later steps.
 //
 // `pnpm typecheck` uses --run: it runs the installed binary from
 // .cache/bun-checker/ directly, never whatever `bun` is on PATH, and installs
@@ -23,6 +24,7 @@ import { createHash } from "node:crypto";
 import {
   appendFileSync,
   chmodSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -32,7 +34,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { constants, tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const BUN_CHECKER = Object.freeze({
@@ -124,6 +126,40 @@ const readPin = () =>
 
 const CACHE_DIR = ".cache/bun-checker";
 
+function cacheRepositoryRoot(repositoryRoot) {
+  try {
+    // Linked worktrees have a .git pointer file. Ordinary clones can skip Git.
+    if (!lstatSync(join(repositoryRoot, ".git")).isFile())
+      return repositoryRoot;
+    const worktrees = execFileSync(
+      "git",
+      ["worktree", "list", "--porcelain", "-z"],
+      {
+        cwd: repositoryRoot,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 5_000,
+      },
+    );
+    const [main, ...linked] = worktrees.split("\0\0");
+    const [mainPath, ...attributes] = main.split("\0");
+    const mainRoot = mainPath.slice("worktree ".length);
+    const current = `worktree ${realpathSync(repositoryRoot)}\0`;
+    if (
+      mainPath.startsWith("worktree ") &&
+      isAbsolute(mainRoot) &&
+      !attributes.includes("bare") &&
+      lstatSync(join(mainRoot, ".git")).isDirectory() &&
+      linked.some((entry) => entry.startsWith(current))
+    ) {
+      return mainRoot;
+    }
+  } catch {
+    // Git or the main worktree may be unavailable.
+  }
+  return repositoryRoot;
+}
+
 /** Directory the installer writes the pinned `bun` executable into. */
 export function installedBinDir(
   repositoryRoot = root,
@@ -132,7 +168,7 @@ export function installedBinDir(
 ) {
   const asset = bunAsset(platform, arch);
   return join(
-    repositoryRoot,
+    cacheRepositoryRoot(repositoryRoot),
     CACHE_DIR,
     `bun-v${BUN_CHECKER.version}-${asset.name}`,
   );
@@ -146,7 +182,7 @@ export function cachedArchivePath(
 ) {
   const asset = bunAsset(platform, arch);
   return join(
-    repositoryRoot,
+    cacheRepositoryRoot(repositoryRoot),
     CACHE_DIR,
     `${asset.name}-v${BUN_CHECKER.version}.zip`,
   );
@@ -155,9 +191,11 @@ export function cachedArchivePath(
 async function install() {
   const version = readPin();
   const asset = bunAsset(process.platform, process.arch);
-  const cache = join(root, CACHE_DIR);
+  const repositoryRoot = cacheRepositoryRoot(root);
+  const binDir = installedBinDir(repositoryRoot);
+  const cache = dirname(binDir);
   mkdirSync(cache, { recursive: true });
-  const cachedArchive = cachedArchivePath();
+  const cachedArchive = cachedArchivePath(repositoryRoot);
   let bytes;
   try {
     bytes = readFileSync(cachedArchive);
@@ -178,7 +216,6 @@ async function install() {
     downloaded = true;
   }
 
-  const binDir = installedBinDir();
   const staging = mkdtempSync(join(cache, "staging-"));
   try {
     // Extract the verified in-memory bytes, never a reopened cache path.
@@ -213,7 +250,7 @@ async function install() {
     const problems = versionProblems(probeBun(binary));
     if (problems.length > 0) throw new Error(problems.join("; "));
     const binarySha256 = sha256Of(readFileSync(binary));
-    rmSync(binDir, { recursive: true, force: true });
+    // Keep any previous binary available until the verified replacement is ready.
     mkdirSync(binDir, { recursive: true });
     renameSync(binary, join(binDir, "bun"));
     if (downloaded) renameSync(archive, cachedArchive);
@@ -229,13 +266,15 @@ async function install() {
     appendFileSync(process.env.GITHUB_PATH, `${binDir}\n`);
     console.log("Added the pinned Bun directory to GITHUB_PATH.");
   }
+  return binDir;
 }
 
 /** Resolves the exact pinned Bun, installing it when absent or incompatible. */
 export async function ensurePinnedBun() {
   readPin();
   const binary = join(installedBinDir(), "bun");
-  if (versionProblems(probeBun(binary)).length > 0) await install();
+  if (versionProblems(probeBun(binary)).length > 0)
+    return join(await install(), "bun");
   return binary;
 }
 
@@ -282,9 +321,9 @@ if (isMain) {
   try {
     if (mode === "--run") await run(args);
     else {
-      await install();
+      const binDir = await install();
       console.log(
-        `For build/start, put it first on PATH: export PATH="${installedBinDir()}:$PATH"`,
+        `For build/start, put it first on PATH: export PATH="${binDir}:$PATH"`,
       );
     }
   } catch (error) {

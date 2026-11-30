@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
   copyFileSync,
@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -182,6 +182,45 @@ describe("install-bun-checker --run", () => {
     const result = run(repository(), temporary("no-bun-"));
     expect(result.stdout).toContain("1.4.3 ran: --check --no-pretty");
     expect(result.status).toBe(3);
+  });
+
+  it("shares the main checkout's cache across linked worktrees and falls back without Git", () => {
+    const main = realpathSync(join(repository(), "../../.."));
+    const linked = join(temporary("bun-worktrees-"), "linked checkout");
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: main, stdio: "pipe" });
+    git("init", "--quiet");
+    git("add", "--", ".bun-version", "scripts/ci/install-bun-checker.mjs");
+    git(
+      "-c",
+      "user.name=Bun fixture",
+      "-c",
+      "user.email=bun@example.invalid",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "--quiet",
+      "-m",
+      "Add installer",
+    );
+    git("worktree", "add", "--quiet", "--detach", linked);
+
+    const linkedRoot = realpathSync(linked);
+    expect(installedBinDir(linkedRoot)).toBe(installedBinDir(main));
+    expect(cachedArchivePath(linkedRoot)).toBe(cachedArchivePath(main));
+    const script = join(linked, "scripts/ci/install-bun-checker.mjs");
+    const shared = run(script, process.env.PATH ?? "");
+    expect(shared.stdout).toContain("1.4.3 ran: --check --no-pretty");
+    expect(shared.status).toBe(3);
+
+    fakeBun(
+      join(linkedRoot, ".cache/bun-checker", basename(installedBinDir(main))),
+      "1.4.3",
+    );
+    rmSync(installedBinDir(main), { recursive: true });
+    const local = run(script, "");
+    expect(local.stdout).toContain("1.4.3 ran: --check --no-pretty");
+    expect(local.status).toBe(3);
   });
 
   it("ignores another bun that is first on PATH", () => {
