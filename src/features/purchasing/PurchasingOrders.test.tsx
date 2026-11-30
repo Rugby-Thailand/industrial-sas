@@ -1887,76 +1887,178 @@ describe("purchase order receiving", () => {
     expect(record.mock.calls[2]![0]).toEqual(record.mock.calls[1]![0]);
   });
 
-  it("keeps a resend that gets no answer, and shows a refused one as not recorded before receipts resume", async () => {
+  it.each([
+    [
+      "thrown",
+      () => Promise.reject(new Error("ArgumentValidationError: extra field")),
+      "Could not save. Check your connection and try again.",
+    ],
+    [
+      "refused",
+      () =>
+        Promise.resolve({
+          ok: true,
+          value: { ok: false, code: "STALE_REVISION" },
+        }),
+      "This order changed while you had it open. Review the latest revision.",
+    ],
+  ] as const)(
+    "retires a %s resend with neutral copy before receipts resume",
+    async (_, answer, reason) => {
+      openFrom(HUB_ORIGIN, ORDER_URL);
+      asReceivingBuyer();
+      const original = {
+        orderId: "po-1",
+        expectedIssuedRevision: 1,
+        expectedVersion: 4,
+        reason: "Supplier short shipped",
+        stillNeeded: false,
+        lines: [{ lineKey: "L1", units: 30 }],
+      };
+      const key = JSON.stringify(original);
+      const requestId = "00000000-0000-0000-0000-000000000002";
+      const store =
+        "fg-requests:org-a:user-a:purchase-order-cancel-outstanding-dialog:po-1";
+      window.localStorage.setItem(
+        store,
+        JSON.stringify({ [key]: requestId, "@minted": { [key]: Date.now() } }),
+      );
+      const cancel = vi.fn(answer);
+      registerTestMutation(CANCEL_OUTSTANDING, cancel);
+      renderOrder();
+      expect(
+        screen.queryByRole("button", { name: "Cancel outstanding" }),
+      ).toBeNull();
+      const notice = screen.getByTestId(
+        "purchase-order-cancel-outstanding-dialog-unconfirmed",
+      );
+      await act(async () => {
+        fireEvent.click(
+          within(notice).getByRole("button", { name: "Send again" }),
+        );
+      });
+      // A server error is definitive too: the mutation did not commit.
+      expect(cancel).toHaveBeenCalledExactlyOnceWith({
+        ...original,
+        requestId,
+      });
+      expect(
+        screen.queryByTestId(
+          "purchase-order-cancel-outstanding-dialog-unconfirmed",
+        ),
+      ).toBeNull();
+      expect(
+        screen.getByTestId(
+          "purchase-order-cancel-outstanding-dialog-resend-refused",
+        ),
+      ).toHaveTextContent(
+        `The earlier change wasn’t sent again.${reason} Check whether it was recorded before you make the change again.`,
+      );
+      expect(
+        screen.getByRole("button", { name: "Cancel outstanding" }),
+      ).toBeVisible();
+      expect(window.localStorage.getItem(store)).toBeNull();
+    },
+  );
+
+  it("refreshes a rendered correction notice another tab already answered instead of resending it", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceivingBuyer();
+    const key = JSON.stringify({
+      orderId: "po-1",
+      expectedIssuedRevision: 1,
+      expectedVersion: 4,
+      eventId: "e-1",
+      note: "Counted twice",
+      lines: [{ lineKey: "L1", deltaUnits: -5 }],
+    });
+    const store =
+      "fg-requests:org-a:user-a:purchase-order-correct-dialog:po-1:e-1";
+    window.localStorage.setItem(
+      store,
+      JSON.stringify({
+        [key]: "00000000-0000-0000-0000-000000000001",
+        "@minted": { [key]: Date.now() },
+      }),
+    );
+    mocks.queries.set(
+      GET_ORDER,
+      issuedDetail(receivingDetail(25, { version: 5 })),
+    );
+    const correct = vi.fn();
+    registerTestMutation(CORRECT, correct);
+    renderOrder();
+    const resend = within(
+      screen.getByTestId("purchase-order-correct-dialog-unconfirmed"),
+    ).getByRole("button", { name: "Send again" });
+    // Its storage event has not arrived yet.
+    window.localStorage.removeItem(store);
+    await act(async () => {
+      fireEvent.click(resend);
+    });
+    expect(correct).not.toHaveBeenCalled();
+    expect(
+      screen.queryByTestId("purchase-order-correct-dialog-unconfirmed"),
+    ).toBeNull();
+  });
+
+  it("answers a denied resend beside its recorded correction without saying it was not recorded", async () => {
     openFrom(HUB_ORIGIN, ORDER_URL);
     asReceivingBuyer();
     const original = {
       orderId: "po-1",
       expectedIssuedRevision: 1,
       expectedVersion: 4,
-      reason: "Supplier short shipped",
-      stillNeeded: false,
-      lines: [{ lineKey: "L1", units: 30 }],
+      eventId: "e-1",
+      note: "Counted twice",
+      lines: [{ lineKey: "L1", deltaUnits: -5 }],
     };
     const key = JSON.stringify(original);
-    const requestId = "00000000-0000-0000-0000-000000000002";
     window.localStorage.setItem(
-      "fg-requests:org-a:user-a:purchase-order-cancel-outstanding-dialog:po-1",
-      JSON.stringify({ [key]: requestId, "@minted": { [key]: Date.now() } }),
+      "fg-requests:org-a:user-a:purchase-order-correct-dialog:po-1:e-1",
+      JSON.stringify({ [key]: "00000000-0000-0000-0000-000000000001" }),
     );
-    const cancel = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("Connection lost"))
-      .mockResolvedValueOnce({
-        ok: true,
-        value: { ok: false, code: "STALE_REVISION" },
-      });
-    registerTestMutation(CANCEL_OUTSTANDING, cancel);
+    const state = receivingDetail(25, { version: 5 });
+    const [receipt] = state.events!;
+    const recorded = {
+      ...receipt!,
+      eventId: "e-2",
+      kind: "CORRECTION",
+      correctsEventId: "e-1",
+      note: "Counted twice",
+      lines: [{ lineKey: "L1", units: -5 }],
+    };
+    mocks.queries.set(
+      GET_ORDER,
+      issuedDetail({ ...state, events: [receipt!, recorded] }),
+    );
+    // The original committed; this resend lacks the receiving grant now.
+    registerTestMutation(CORRECT, async () => denied);
     renderOrder();
+    expect(screen.getByTestId("purchase-order-receipts")).toHaveTextContent(
+      "Counted twice",
+    );
     const notice = screen.getByTestId(
-      "purchase-order-cancel-outstanding-dialog-unconfirmed",
+      "purchase-order-correct-dialog-unconfirmed",
     );
-    const resend = () =>
-      act(async () => {
-        fireEvent.click(
-          within(notice).getByRole("button", { name: "Send again" }),
-        );
-      });
-    await resend();
-    // No answer is not a refusal: the same command stays to resend.
-    expect(notice).toHaveTextContent(
-      "Could not save. Check your connection and try again.",
-    );
+    await act(async () => {
+      fireEvent.click(
+        within(notice).getByRole("button", { name: "Send again" }),
+      );
+    });
+    expect(screen.queryByText(/not recorded/)).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Cancel outstanding" }),
-    ).toBeNull();
-    await resend();
-    expect(cancel).toHaveBeenCalledTimes(2);
-    for (const [args] of cancel.mock.calls)
-      expect(args).toEqual({ ...original, requestId });
-    expect(
-      screen.queryByTestId(
-        "purchase-order-cancel-outstanding-dialog-unconfirmed",
-      ),
-    ).toBeNull();
-    expect(
-      screen.getByTestId(
-        "purchase-order-cancel-outstanding-dialog-not-recorded",
-      ),
+      screen.getByTestId("purchase-order-correct-dialog-resend-refused"),
     ).toHaveTextContent(
-      "The earlier change was not recorded.This order changed while you had it open.",
+      "The earlier change wasn’t sent again.You do not have permission to do this. Check whether it was recorded before you make the change again.",
     );
-    expect(
-      screen.getByRole("button", { name: "Cancel outstanding" }),
-    ).toBeVisible();
-    expect(
-      window.localStorage.getItem(
-        "fg-requests:org-a:user-a:purchase-order-cancel-outstanding-dialog:po-1",
-      ),
-    ).toBeNull();
   });
 
-  it("one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries", async () => {
+  /**
+   * Reload onto a pending correction's guard entry, optionally open and
+   * cancel another dialog, then resend: one Back reaches the origin.
+   */
+  async function resendOnGuardEntry(otherDialogFirst: boolean) {
     const origin = "/th/purchasing?view=orders#restore";
     openFrom(origin, ORDER_URL);
     asReceivingBuyer();
@@ -2009,6 +2111,14 @@ describe("purchase order receiving", () => {
       await new Promise((resolve) => requestAnimationFrame(resolve));
     });
     expect(href()).toBe(overlay);
+    if (otherDialogFirst) {
+      // Its entry sits above the guard entry until Cancel consumes it.
+      fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
+      const other = await screen.findByRole("dialog");
+      fireEvent.click(within(other).getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(href()).toBe(overlay));
+    }
     const notice = screen.getByTestId(
       "purchase-order-correct-dialog-unconfirmed",
     );
@@ -2027,7 +2137,13 @@ describe("purchase order receiving", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await nativeBack();
     await waitFor(() => expect(href()).toBe(origin));
-  });
+  }
+
+  it("one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries", () =>
+    resendOnGuardEntry(false));
+
+  it("one Back after a resent correction reaches the localized origin even after another dialog was opened and canceled first", () =>
+    resendOnGuardEntry(true));
 
   it("offers another buyer the exception whose owner can no longer resolve it", () => {
     openFrom(HUB_ORIGIN, ORDER_URL);

@@ -125,6 +125,7 @@ const DECIDE = api.procurement.approvals.decide;
 const HUB_ORIGIN = "/en/purchasing?view=approvals#queue";
 const NEW_URL = "/en/purchasing/requests/new";
 const DETAIL_URL = "/en/purchasing/requests/pr-1?tab=lines#top";
+const REQUEST_STORE = "fg-requests:org-a:user-a:purchase-request";
 const COPY_URL = "/en/purchasing/requests/new?copyFrom=pr-1";
 const denied = { ok: false, requestId: "r", denial: {} };
 const accepted = (id = "pr-1") => ({
@@ -514,6 +515,133 @@ describe("new purchase request", () => {
         "/purchasing/requests/pr-1",
       ),
     );
+  });
+
+  /** Save a new draft whose create commits without an answer, then reload. */
+  async function reloadAfterLostCreate() {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    const created = new Map<string, string>();
+    const create = vi.fn(({ requestId }: { requestId: string }) => {
+      const id = created.get(requestId) ?? `pr-${created.size + 1}`;
+      created.set(requestId, id);
+      return create.mock.calls.length === 1
+        ? new Promise<never>(() => {})
+        : Promise.resolve(accepted(id));
+    });
+    registerTestMutation(CREATE, create);
+    render(<NewPurchaseRequest />);
+    fillNewRequest();
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(create).toHaveBeenCalledOnce());
+    cleanup();
+    render(<NewPurchaseRequest />);
+    const resend = within(
+      screen.getByTestId("purchase-request-unconfirmed"),
+    ).getByRole("button", { name: "Send again" });
+    return { create, created, resend };
+  }
+
+  it("refreshes a rendered create notice another tab already answered instead of sending it under a new ID", async () => {
+    const { create, created, resend } = await reloadAfterLostCreate();
+    // Another tab answers the resend and retires the shared key; its
+    // storage event has not arrived yet.
+    window.localStorage.removeItem(REQUEST_STORE);
+    await act(async () => {
+      fireEvent.click(resend);
+    });
+    expect(create).toHaveBeenCalledOnce();
+    expect(created.size).toBe(1);
+    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
+  });
+
+  it("never mints a second create ID when storage cannot be read at resend, and resends the stored one once it can", async () => {
+    const { create, created, resend } = await reloadAfterLostCreate();
+    const blocked = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new DOMException("Storage blocked", "SecurityError");
+      });
+    try {
+      await act(async () => {
+        fireEvent.click(resend);
+      });
+    } finally {
+      blocked.mockRestore();
+    }
+    expect(create).toHaveBeenCalledOnce();
+    const notice = screen.getByTestId("purchase-request-unconfirmed");
+    await act(async () => {
+      fireEvent.click(
+        within(notice).getByRole("button", { name: "Send again" }),
+      );
+    });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create.mock.calls[1]![0]).toEqual(create.mock.calls[0]![0]);
+    expect(created.size).toBe(1);
+  });
+
+  it("retires a create the server rejected by throwing and shows why, so New request is not blocked", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    const create = vi.fn(async () => {
+      throw new Error("ArgumentValidationError: Object is missing a field");
+    });
+    registerTestMutation(CREATE, create);
+    render(<NewPurchaseRequest />);
+    fillNewRequest();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    });
+    expect(screen.getByTestId("purchase-request-error")).toHaveTextContent(
+      "Could not save. Check your connection and try again.",
+    );
+    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+  });
+
+  it("retires a resent create the server rejects, with neutral copy, and never restarts its retention", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    const key = JSON.stringify(["create", sentDraft]);
+    const minted = Date.now() - 86_400_000;
+    const id = "00000000-0000-0000-0000-000000000001";
+    window.localStorage.setItem(
+      REQUEST_STORE,
+      JSON.stringify({ [key]: id, "@minted": { [key]: minted } }),
+    );
+    const create = vi
+      .fn()
+      // The first resend gets no answer before another reload.
+      .mockReturnValueOnce(new Promise<never>(() => {}))
+      .mockRejectedValueOnce(
+        new Error("ArgumentValidationError: Object is missing a field"),
+      );
+    registerTestMutation(CREATE, create);
+    const resend = async () => {
+      render(<NewPurchaseRequest />);
+      const notice = screen.getByTestId("purchase-request-unconfirmed");
+      await act(async () => {
+        fireEvent.click(
+          within(notice).getByRole("button", { name: "Send again" }),
+        );
+      });
+    };
+    await resend();
+    cleanup();
+    expect(JSON.parse(window.localStorage.getItem(REQUEST_STORE)!)).toEqual({
+      [key]: id,
+      "@minted": { [key]: minted },
+    });
+    await resend();
+    for (const [args] of create.mock.calls)
+      expect(args).toEqual({ ...sentDraft, requestId: id });
+    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
+    const error = screen.getByTestId("purchase-request-error");
+    expect(error).toHaveTextContent("The earlier change wasn’t sent again.");
+    expect(error).toHaveTextContent(
+      "Could not save. Check your connection and try again. Check whether it was recorded before you make the change again.",
+    );
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
   });
 
   it("opens the saved draft with the submission refusal and preserves the Back origin", async () => {
@@ -1144,7 +1272,7 @@ describe("purchase request detail", () => {
     expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
   });
 
-  it("keeps a submission whose answer was lost and resends it with the same request ID after a reload", async () => {
+  it("keeps a submission whose answer was lost to a reload and resends it with the same request ID", async () => {
     openFrom(HUB_ORIGIN, DETAIL_URL);
     mocks.queries.set(GET_MINE, {
       ok: true,
@@ -1153,7 +1281,7 @@ describe("purchase request detail", () => {
     mocks.queries.set(GET_ASSIGNED, denied);
     const submit = vi
       .fn()
-      .mockRejectedValueOnce(new Error("Transport lost its response"))
+      .mockReturnValueOnce(new Promise<never>(() => {}))
       .mockResolvedValueOnce(accepted());
     registerTestMutation(SUBMIT, submit);
     render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
@@ -1162,8 +1290,7 @@ describe("purchase request detail", () => {
         screen.getByRole("button", { name: "Submit for approval" }),
       );
     });
-    expect(await screen.findByTestId("purchase-request-error")).toBeVisible();
-    expect(screen.getByTestId("purchase-request-unconfirmed")).toBeVisible();
+    // The tab reloads before the server answers.
     cleanup();
     render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
     expect(
@@ -1184,6 +1311,108 @@ describe("purchase request detail", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull(),
     );
+    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+  });
+
+  it("keeps a committed submission whose answer was lost recoverable on the read-only request, without blocking New request", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_ASSIGNED, denied);
+    const show = (committed: boolean) =>
+      mocks.queries.set(GET_MINE, {
+        ok: true,
+        value: {
+          canEdit: !committed,
+          request: {
+            ...request,
+            status: committed ? "SUBMITTED" : "DRAFT",
+            version: committed ? 6 : 5,
+          },
+        },
+      });
+    show(false);
+    const submit = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        // The submission commits, but the tab never gets its answer.
+        show(true);
+        return new Promise<never>(() => {});
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        value: { ok: true, id: "pr-1", replayed: true },
+      });
+    registerTestMutation(SUBMIT, submit);
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Submit for approval" }),
+      );
+    });
+    expect(submit).toHaveBeenCalledOnce();
+    cleanup();
+    // The lingering submission belongs to its request: a new one is free.
+    render(<NewPurchaseRequest />);
+    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+    cleanup();
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(
+      screen.queryByRole("button", { name: "Submit for approval" }),
+    ).toBeNull();
+    const notice = screen.getByTestId("purchase-request-unconfirmed");
+    await act(async () => {
+      fireEvent.click(
+        within(notice).getByRole("button", { name: "Send again" }),
+      );
+    });
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit.mock.calls[1]![0]).toEqual(submit.mock.calls[0]![0]);
+    await waitFor(() =>
+      expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull(),
+    );
+    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+  });
+
+  it("retires a submission whose answer arrives after the request turned read-only", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_ASSIGNED, denied);
+    const show = (committed: boolean) =>
+      mocks.queries.set(GET_MINE, {
+        ok: true,
+        value: {
+          canEdit: !committed,
+          request: { ...request, status: committed ? "SUBMITTED" : "DRAFT" },
+        },
+      });
+    show(false);
+    let answer!: (value: unknown) => void;
+    registerTestMutation(SUBMIT, () => {
+      show(true);
+      return new Promise((resolve) => (answer = resolve));
+    });
+    const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Submit for approval" }),
+      );
+    });
+    // The live record replaces the editor before the answer arrives.
+    view.rerender(
+      <DraftGuardProvider>
+        <PurchaseRequestDetail purchaseRequestId="pr-1" />
+      </DraftGuardProvider>,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Submit for approval" }),
+    ).toBeNull();
+    await act(async () => answer(accepted()));
+    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+    view.rerender(
+      <DraftGuardProvider>
+        <PurchaseRequestDetail purchaseRequestId="pr-1" />
+      </DraftGuardProvider>,
+    );
+    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
   });
 
   it("a version conflict on a draft keeps the edits until an explicit reload", async () => {

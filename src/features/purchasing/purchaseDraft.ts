@@ -313,3 +313,18 @@ export function readCommand(outcome: unknown): CommandResult {
     ...(typeof value?.field === "string" ? { field: value.field } : {}),
   };
 }
+
+/**
+ * A write that threw. A Convex mutation that throws did not commit (the
+ * client retries a lost connection itself), so this is a definitive refusal.
+ */
+export function thrownCommand(error: unknown): CommandResult & { ok: false } {
+  const data: unknown =
+    error && typeof error === "object" && "data" in error ? error.data : null;
+  const code =
+    data && typeof data === "object" && "code" in data ? data.code : null;
+  return {
+    ok: false,
+    code: typeof code === "string" && KNOWN_CODES.has(code) ? code : "UNKNOWN",
+  };
+}

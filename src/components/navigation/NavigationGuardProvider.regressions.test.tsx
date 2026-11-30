@@ -328,3 +328,57 @@ describe("a reload onto a pending write's guard entry", () => {
     expect(currentPage()).toBe(PREVIOUS);
   });
 });
+
+describe("a reload onto a pending write's guard entry, left and revisited", () => {
+  it("still consumes the previous document's overlay entry after an entry pushed above the guard entry is popped", async () => {
+    const overlay = FLOOR.replace("#map", "&overlayPrevious=1#map");
+    window.history.pushState(
+      {
+        ...window.history.state,
+        overlayPreviousOrigin: "foreground:Previous",
+        overlayPreviousOriginIndex: 1,
+        overlayPreviousEntry: "old:1",
+      },
+      "",
+      overlay,
+    );
+    window.history.pushState(
+      { ...window.history.state, [GUARD_HISTORY_KEY]: "previous-guard" },
+      "",
+      overlay,
+    );
+    stopTracking();
+    stopTracking = trackAppHistory();
+    const owner = (pending: boolean) => (
+      <NavigationGuardProvider>
+        <PendingWrite pending={pending} />
+      </NavigationGuardProvider>
+    );
+    const view = render(owner(false));
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    // Another foreground pushes its entry above the guard entry, then
+    // closes by traversing back to it.
+    await act(async () => {
+      window.history.pushState(
+        {},
+        "",
+        FLOOR.replace("#map", "&overlayOther=1#map"),
+      );
+    });
+    await act(async () => {
+      window.history.back();
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    });
+    expect(currentPage()).toBe(overlay);
+    view.rerender(owner(true));
+    view.rerender(owner(false));
+    await waitFor(() => expect(currentPage()).toBe(FLOOR));
+    await act(async () => {
+      window.history.back();
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    });
+    expect(currentPage()).toBe(PREVIOUS);
+  });
+});

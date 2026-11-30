@@ -282,15 +282,18 @@ export function trackAppHistory(): () => void {
   let currentPath = window.location.pathname;
   let initializing = true;
   // A load onto a guard buffer defers its first check to the buffer's base,
-  // the same page once the buffer is consumed (see the check below).
-  let deferredInitial = Boolean(history.state?.[GUARD_HISTORY_KEY]);
+  // the same page once the buffer is consumed (see the check below). Kept by
+  // depth: an entry pushed above it, such as a dialog, may return to it.
+  let deferred = history.state?.[GUARD_HISTORY_KEY] ? index : undefined;
+  const onDeferred = () =>
+    deferred !== undefined && appHistoryIndex() === deferred;
   const onPopState = (event?: Event) => {
     if (currentPath !== window.location.pathname) {
       workflowRouteChanged();
       currentPath = window.location.pathname;
-      deferredInitial = false;
+      deferred = undefined;
     }
-    const initial = initializing || deferredInitial;
+    const initial = initializing || onDeferred();
     if (event?.type === "popstate") consumingOrphans = false;
     index = appHistoryIndex() ?? index;
     const checkVersion = ++orphanCheckVersion;
@@ -307,10 +310,10 @@ export function trackAppHistory(): () => void {
       // reload) and consume it in place of a traversal we would see. Its
       // base still carries the previous document's overlay entry.
       if (history.state?.[GUARD_HISTORY_KEY]) {
-        if (initial) deferredInitial = true;
+        if (initial) deferred = appHistoryIndex() ?? index;
         return;
       }
-      deferredInitial = false;
+      if (initial) deferred = undefined;
       const destination = new URL(window.location.href);
       const missing = [...destination.searchParams.keys()].filter(
         (key) =>
@@ -366,13 +369,13 @@ export function trackAppHistory(): () => void {
   history.replaceState(history.state, "");
   window.addEventListener("popstate", onPopState);
   window.addEventListener(WORKFLOW_CONTROLLERS_EVENT, onPopState);
-  // The owner removes a consumed buffer's marker in place; any other write
-  // leaves the deferred entry.
+  // The owner removes a consumed buffer's marker in place. A write that
+  // rewrites the deferred entry itself ends the deferral.
   const releaseReplacements = subscribeHistoryReplacements(() => {
-    if (deferredInitial && !history.state?.[GUARD_HISTORY_KEY]) onPopState();
+    if (onDeferred() && !history.state?.[GUARD_HISTORY_KEY]) onPopState();
   });
   const releaseWrites = subscribeHistoryWrites(() => {
-    deferredInitial = false;
+    if (onDeferred()) deferred = undefined;
   });
   onPopState();
   initializing = false;

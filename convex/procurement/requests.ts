@@ -200,8 +200,26 @@ export const createDraft = mutationWithOrg({
           code: "DESTINATION_UNAVAILABLE",
           field: "destinationWarehouseId",
         },
+        // The request itself records its create, so a resend after the
+        // receipt expires still finds it instead of adding a second draft.
+        findDurableReplay: async () => {
+          const row = await ctx.tenantDb
+            .byIndex<Doc<"procurementRequests">>(
+              "procurementRequests",
+              "by_orgId_creationRequestId",
+              [{ field: "creationRequestId", value: requestId }],
+            )
+            .unique();
+          return row?.creationRequestHash === undefined
+            ? null
+            : {
+                id: row._id,
+                actorUserId: row.createdByUserId,
+                hash: row.creationRequestHash,
+              };
+        },
       },
-      async (audit) => {
+      async (audit, fingerprint) => {
         const settings = await loadSettings(ctx.tenantDb);
         if (settings === null) return refuse("MODULE_NOT_CONFIGURED");
         const draft = validateDraft(input, new Set(), 1);
@@ -230,6 +248,8 @@ export const createDraft = mutationWithOrg({
           requesterUserId: actor,
           preparerUserId: actor,
           editorUserIds: [actor],
+          creationRequestId: requestId,
+          creationRequestHash: fingerprint,
           createdAt: now,
           createdByUserId: actor,
           updatedAt: now,

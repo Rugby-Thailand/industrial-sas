@@ -26,7 +26,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { formatDecimal } from "../../../convex/model/procurement/money";
 import type { DecisionOutcome } from "../../../convex/model/procurement/approval";
-import { PurchaseRequestEditor } from "./PurchaseRequestForm";
+import { PurchaseRequestEditor, RequestRecovery } from "./PurchaseRequestForm";
 import { PurchasingGate } from "./PurchasingGate";
 import { RequestStatusBadge } from "./RequestStatusBadge";
 import {
@@ -163,7 +163,16 @@ function DetailContent({
             initial={draftFromRequest(request)}
           />
         ) : (
-          <RequestSummary request={request} />
+          <>
+            {/* A requester's change may still await its answer here. */}
+            {own ? (
+              <RequestRecovery
+                key={`recovery-${request.purchaseRequestId}`}
+                purchaseRequestId={request.purchaseRequestId}
+              />
+            ) : null}
+            <RequestSummary request={request} />
+          </>
         )}
         <DecisionPanel
           key={`decision-${request.purchaseRequestId}`}

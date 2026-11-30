@@ -1851,6 +1851,10 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin even after another dialog was opened and canceled first"
         }
       ]
     },
@@ -12832,7 +12836,7 @@
     {
       "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestForm:failure",
       "policy": "presentation",
-      "expectation": "The last refused save or submission. It marks the refused field and shows an inline error Notice; for a version conflict on an existing draft the Notice adds an explicit reload Button that discards the edits. It opens no foreground and keeps the draft.",
+      "expectation": "The last refused save or submission, including one the server rejected by throwing. It marks the refused field and shows an inline error Notice; for a version conflict on an existing draft the Notice adds an explicit reload Button that discards the edits. A refused resend of unconfirmed steps marks no field and says only that the earlier change was not sent again, with the reason. It opens no foreground and keeps the draft.",
       "uses": ["branch"],
       "render": [
         {
@@ -12863,6 +12867,10 @@
         {
           "file": "src/features/purchasing/PurchasingScreens.test.tsx",
           "name": "a version conflict on a draft keeps the edits until an explicit reload"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "retires a resent create the server rejects, with neutral copy, and never restarts its retention"
         }
       ]
     },
@@ -12893,9 +12901,29 @@
       ]
     },
     {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestRecovery:failure",
+      "policy": "presentation",
+      "expectation": "On a request the requester can no longer edit, such as one whose submission committed before its answer was lost, the unconfirmed Notice resends the stored steps under their stored IDs. A refused or rejected resend retires them and shows an inline Notice that the earlier change was not sent again, with the reason. It opens no foreground and writes no history; the request itself shows the outcome.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "keeps a committed submission whose answer was lost recoverable on the read-only request, without blocking New request"
+        }
+      ]
+    },
+    {
       "id": "src/features/purchasing/OrderCommand.tsx#OrderCommand:failure",
       "policy": "presentation",
-      "expectation": "The last refused command. In the open confirmation it is the dialog's inline error, and the dialog keeps its own foreground entry. When a resend of an unconfirmed command from the order is refused, the order shows an inline danger Notice that the earlier change was not recorded, with the reason. That Notice opens no foreground and writes no history; opening the command again clears it.",
+      "expectation": "The last refused command, including one the server rejected by throwing. In the open confirmation it is the dialog's inline error, and the dialog keeps its own foreground entry. When a resend of an unconfirmed command from the order is refused or rejected, the command is retired and the order shows an inline Notice that the earlier change was not sent again, with the reason and a prompt to check whether it was recorded; it never claims the earlier change was not recorded. That Notice opens no foreground and writes no history; opening the command again clears it.",
       "uses": ["branch"],
       "render": [
         {
@@ -12908,7 +12936,11 @@
       "cases": [
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
-          "name": "keeps a resend that gets no answer, and shows a refused one as not recorded before receipts resume"
+          "name": "retires a %s resend with neutral copy before receipts resume"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "answers a denied resend beside its recorded correction without saying it was not recorded"
         },
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
@@ -13020,6 +13052,10 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin even after another dialog was opened and canceled first"
         }
       ]
     },
@@ -13093,6 +13129,10 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin even after another dialog was opened and canceled first"
         }
       ]
     },

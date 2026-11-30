@@ -12,8 +12,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Measured from the last request() call. The server keeps a receipt for
  * IDEMPOTENCY_RETENTION_MS (30 days) from its commit, which follows that call;
- * the 7-day margin covers a commit delayed by an offline tab. Keeping an ID
- * longer is harmless: the server then treats it as fresh.
+ * the 7-day margin covers a commit delayed by an offline tab. Past its receipt
+ * the server treats an ID as fresh, so a command resent from storage (see
+ * resume) needs business protection of its own: a durable creation identity
+ * or an expected version.
  */
 export const REQUEST_ID_RETENTION_MS = 37 * DAY_MS;
 /**
@@ -94,9 +96,11 @@ export function useRequestIdentity(scope?: string) {
   /**
    * Retire one key, or after success every key this mount dispatched. Storage
    * changes only for this mount's own durable IDs; ephemeral keys, IDs another
-   * tab replaced and unreadable documents are left alone.
+   * tab replaced and unreadable documents are left alone. A late call from
+   * an earlier scope leaves the current scope's requests alone.
    */
   const clearRequests = (key?: string) => {
+    if (state.current && state.current.scope !== scope) return false;
     const { registry, used } = current();
     const retired = [...used].filter(
       ([entry]) => key === undefined || entry === key,
@@ -113,15 +117,31 @@ export function useRequestIdentity(scope?: string) {
     return writeRequests(scope, saved);
   };
   /**
-   * Durable keys not yet retired: sent by this mount, or stored before a
-   * remount (another tab's included). A caller resends one exactly, with its
-   * stored ID, when its arguments can no longer be rebuilt, such as an older
-   * version.
+   * Stored durable keys not yet retired, with their IDs: sent by this or an
+   * earlier mount, or by another tab. Undefined while storage is unreadable.
    */
-  const pending = (): string[] => {
-    const live = [...current().used.keys()];
-    const saved = scope ? readRequests(scope) : undefined;
-    return [...new Set([...live, ...Object.keys(saved ?? {})])];
+  const pending = (): Readonly<Record<string, string>> | undefined => {
+    const saved = scope ? readRequests(scope) : {};
+    return (
+      saved &&
+      Object.fromEntries(
+        Object.entries(saved).map(([key, { id }]) => [key, id]),
+      )
+    );
   };
-  return { request, clearRequests, pending };
+  /**
+   * Adopt a stored request to resend it exactly. True only while storage
+   * still holds this ID for the key: another tab may have answered and
+   * retired it, and an unreadable store proves nothing. Never mints an ID or
+   * restarts retention; clearRequests then retires it like a sent one.
+   */
+  const resume = (key: string, id: string): boolean => {
+    if (!scope || readRequests(scope)?.[key]?.id !== id) return false;
+    const { registry, used } = current();
+    registry.forget(key);
+    registry.request(key, { read: () => id });
+    used.set(key, id);
+    return true;
+  };
+  return { request, clearRequests, pending, resume };
 }

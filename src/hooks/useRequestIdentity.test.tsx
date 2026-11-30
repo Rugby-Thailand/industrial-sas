@@ -138,18 +138,59 @@ it("clears only the successful step, retaining other durable commands through re
   expect(stored()).toEqual({ [key]: id });
 });
 
-it("lists unretired durable keys sent live or stored before a remount, never an ephemeral one", () => {
+it("lists stored durable requests with their IDs, never an ephemeral one, and nothing while storage is unreadable", () => {
   const hook = mount();
   hook.result.current.request("other", "ephemeral");
-  expect(hook.result.current.pending()).toEqual([]);
+  expect(hook.result.current.pending()).toEqual({});
   const id = hook.result.current.request(key, "durable");
-  expect(hook.result.current.pending()).toEqual([key]);
+  expect(hook.result.current.pending()).toEqual({ [key]: id });
   hook.unmount();
   const remounted = mount().result.current;
-  expect(remounted.pending()).toEqual([key]);
+  expect(remounted.pending()).toEqual({ [key]: id });
+  const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new Error("Blocked");
+  });
+  expect(remounted.pending()).toBeUndefined();
+  read.mockRestore();
   expect(remounted.request(key, "durable")).toBe(id);
   expect(remounted.clearRequests(key)).toBe(true);
-  expect(remounted.pending()).toEqual([]);
+  expect(remounted.pending()).toEqual({});
+});
+
+it("resumes only the ID still stored for a key, never minting one or restarting its retention", () => {
+  const id = crypto.randomUUID();
+  const minted = Date.now() - 86_400_000;
+  const saved = { [key]: id, "@minted": { [key]: minted } };
+  localStorage.setItem(storageKey, JSON.stringify(saved));
+  const hook = mount();
+  expect(hook.result.current.resume(key, crypto.randomUUID())).toBe(false);
+  const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new Error("Blocked");
+  });
+  expect(hook.result.current.resume(key, id)).toBe(false);
+  read.mockRestore();
+  expect(hook.result.current.resume(key, id)).toBe(true);
+  expect(document()).toEqual(saved);
+  // A resumed request is this mount's own: its answer retires it.
+  expect(hook.result.current.clearRequests()).toBe(true);
+  expect(localStorage.getItem(storageKey)).toBeNull();
+  expect(hook.result.current.resume(key, id)).toBe(false);
+});
+
+it("leaves the current scope alone when an earlier scope's answer retires its requests", () => {
+  const { result, rerender } = renderHook(
+    ({ scope }) => useRequestIdentity(scope),
+    { initialProps: { scope } },
+  );
+  const earlier = result.current;
+  earlier.request(key, "durable");
+  rerender({ scope: "org:user:warehouse-B" });
+  const id = result.current.request(key, "durable");
+  expect(earlier.clearRequests()).toBe(false);
+  expect(result.current.request(key, "durable")).toBe(id);
+  expect(
+    JSON.parse(localStorage.getItem("fg-requests:org:user:warehouse-B")!)[key],
+  ).toBe(id);
 });
 
 it("retains a durable ID after failed removal, both live and after remount", () => {

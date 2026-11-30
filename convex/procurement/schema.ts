@@ -359,10 +359,14 @@ export const procurementTables = {
       route: v.optional(routeSnapshot),
       submittedAt: v.optional(v.number()),
       decidedAt: v.optional(v.number()),
+      /** The create's request ID and argument fingerprint, kept for good. */
+      creationRequestId: v.optional(v.string()),
+      creationRequestHash: v.optional(v.string()),
       ...audited,
     }),
   )
     .index("by_orgId_sequence", byOrg("sequence"))
+    .index("by_orgId_creationRequestId", byOrg("creationRequestId"))
     .index(
       "by_orgId_requesterUserId_updatedAt",
       byOrg("requesterUserId", "updatedAt"),

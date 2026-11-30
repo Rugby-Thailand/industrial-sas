@@ -4448,7 +4448,8 @@
       "title": "An earlier change may not have been confirmed.",
       "body": "Send it again to confirm it. It will not be recorded twice.",
       "resend": "Send again",
-      "notRecorded": "The earlier change was not recorded."
+      "refused": "The earlier change wasn’t sent again.",
+      "refusedBody": "{reason} Check whether it was recorded before you make the change again."
     },
     "orders": {
       "loading": "Loading purchase order",

@@ -4249,4 +4249,40 @@ describe("round 5 audit regressions", () => {
       notes: "New notes",
     });
   });
+
+  it("replays a resent request create from the request itself after its receipt expires, and refuses other details under its ID", async () => {
+    const { world, requester, draft } = await setup();
+    const args = { requestId: "create-unanswered", ...draft };
+    const original = allowed(
+      await requester.mutation(requests.createDraft, args),
+    );
+    expect(original).toMatchObject({ ok: true, replayed: false });
+    await world.t.run(async (ctx) => {
+      const receipt = await ctx.db
+        .query("idempotencyRecords")
+        .withIndex("by_orgId_operation_requestId", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("operation", "procurement.request.create")
+            .eq("requestId", args.requestId),
+        )
+        .unique();
+      await ctx.db.patch(receipt!._id, { expiresAt: 0 });
+    });
+    expect(
+      allowed(await requester.mutation(requests.createDraft, args)),
+    ).toEqual({ ...original, replayed: true });
+    expect(
+      allowed(
+        await requester.mutation(requests.createDraft, {
+          ...args,
+          title: "Other request",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REQUEST_ARGUMENT_CONFLICT" });
+    const drafts = await world.t.run((ctx) =>
+      ctx.db.query("procurementRequests").collect(),
+    );
+    expect(drafts).toHaveLength(1);
+  });
 });

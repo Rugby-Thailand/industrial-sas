@@ -164,8 +164,17 @@ export function useAsyncOperation(options: AsyncOperationOptions) {
     complete,
     request: identity.request,
     pendingRequests: identity.pending,
+    resumeRequest: identity.resume,
     clearRequests: (key?: string) => {
       if (lifecycle.capture()()) identity.clearRequests(key);
+    },
+    /**
+     * Retire every request this owner sent once the server has answered,
+     * even if the owner unmounted meanwhile: a live update can replace its
+     * view before the answer arrives. A changed scope keeps its requests.
+     */
+    retireRequests: () => {
+      identity.clearRequests();
     },
   };
 }
