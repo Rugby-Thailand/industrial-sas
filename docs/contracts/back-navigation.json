@@ -12985,6 +12985,30 @@
       ]
     },
     {
+      "id": "src/features/purchasing/OrderReceiving.tsx#RecordReceiptAction:form",
+      "policy": "presentation",
+      "expectation": "The receipt dialog's own field values. The separate-delivery confirmation appears after the order refuses a repeated delivery reference and stays in view, editable, while it is checked, so a later refusal can never hide a confirmation the next send would carry. Editing the reference withdraws it. The checkbox opens no foreground and writes no history; the dialog keeps its own entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/CheckboxControl#CheckboxField"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a checked separate-delivery confirmation in view after a later refusal, so it is never sent hidden"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "refuses a repeated delivery reference until the receiver confirms a separate delivery"
+        }
+      ]
+    },
+    {
       "id": "src/features/purchasing/OrdersQueue.tsx#CreateOrderDraft:form",
       "policy": "overlay",
       "expectation": "The actual shared confirmation owns its foreground entry. It keeps the approved lines it was opened with; native Back or Cancel closes it before leaving the hub and asks first when the destination or quantities were changed. A pending create cannot be dismissed, a created draft consumes the entry and clears the selection, and a refusal keeps it open with the reason.",

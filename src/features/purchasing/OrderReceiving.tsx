@@ -427,9 +427,10 @@ function RecordReceiptAction({
               />
             )}
           </FormField>
-          {/* Offered only after the order refused the reference; editing
-              the reference withdraws the confirmation. */}
-          {code === "DUPLICATE_DELIVERY" ? (
+          {/* Offered after the order refused the reference, and kept in view
+              while checked so a later refusal cannot hide a confirmation
+              the next send would carry. Editing the reference withdraws it. */}
+          {code === "DUPLICATE_DELIVERY" || form.separateDelivery ? (
             <CheckboxField
               label={t("separateDelivery")}
               checked={form.separateDelivery}

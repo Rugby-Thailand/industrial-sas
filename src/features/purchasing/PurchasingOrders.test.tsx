@@ -1492,6 +1492,69 @@ describe("purchase order receiving", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("keeps a checked separate-delivery confirmation in view after a later refusal, so it is never sent hidden", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceiver();
+    mocks.queries.set(GET_RECEIPTS, {
+      ok: true,
+      value: receivingDetail(30, { events: [receiptEvent] }),
+    });
+    const record = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        value: {
+          ok: false,
+          code: "DUPLICATE_DELIVERY",
+          field: "deliveryReference",
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        value: { ok: false, code: "OVER_RECEIPT", field: "lines.0" },
+      })
+      .mockResolvedValue(accepted("e-2"));
+    registerTestMutation(RECORD, record);
+    renderOrder();
+    fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(
+      within(dialog).getByLabelText(/Delivery note or reference/),
+      { target: { value: "DN-1" } },
+    );
+    fireEvent.change(within(dialog).getByLabelText("Accepted for L1"), {
+      target: { value: "31" },
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Record receipt" }),
+      );
+    });
+    fireEvent.click(within(dialog).getByLabelText(/separate delivery/));
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Record receipt" }),
+      );
+    });
+    expect(dialog).toHaveTextContent("More than the outstanding quantity.");
+    // The refusal no longer hides the confirmation the next send carries.
+    const confirmation = within(dialog).getByLabelText(/separate delivery/);
+    expect(confirmation).toBeVisible();
+    expect(confirmation).toBeChecked();
+    fireEvent.click(confirmation);
+    fireEvent.change(within(dialog).getByLabelText("Accepted for L1"), {
+      target: { value: "10" },
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Record receipt" }),
+      );
+    });
+    expect(record).toHaveBeenCalledTimes(3);
+    expect(record.mock.calls[2]![0]).not.toHaveProperty("separateDelivery");
+    expect(record.mock.calls[2]![0]).not.toHaveProperty("expectedVersion");
+  });
+
   it("does not send a different tab's quantities through the normal receipt confirmation", async () => {
     openFrom(HUB_ORIGIN, ORDER_URL);
     asReceiver();
