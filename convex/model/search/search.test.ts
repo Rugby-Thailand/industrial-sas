@@ -121,6 +121,40 @@ describe("date expressions (organization business date)", () => {
     expect(one("เมื่อวาน", "2026-01-01")).toMatchObject({ date: "2025-12-31" });
   });
 
+  it.each(["yesterdayish", "preyesterday", "day before yesterdayish"])(
+    "ignores incomplete English relative dates in %s",
+    (query) => {
+      expect(scanDates(query, TODAY)).toMatchObject({
+        mentions: [],
+        spans: [],
+      });
+    },
+  );
+
+  it("reads only the standalone yesterday in birthday before yesterday", () => {
+    expect(scanDates("birthday before yesterday", TODAY)).toMatchObject({
+      mentions: [{ kind: "DATE", date: "2026-10-08", text: "yesterday" }],
+      spans: [[16, 25]],
+    });
+  });
+
+  it("keeps the longest English and Thai date mentions and all overlapping spans", () => {
+    const query = "  (DAY   BEFORE yesterday), เช็กเมื่อวานซืนด้วย!  ";
+    const normalized = normalizeSearchText(query);
+    const { mentions, spans } = scanDates(query, TODAY);
+
+    expect(mentions).toMatchObject([
+      { kind: "DATE", date: "2026-10-07", text: "day before yesterday" },
+      { kind: "DATE", date: "2026-10-07", text: "เมื่อวานซืน" },
+    ]);
+    expect(spans.map(([start, end]) => normalized.slice(start, end))).toEqual([
+      "day before yesterday",
+      "เมื่อวานซืน",
+      "yesterday",
+      "เมื่อวาน",
+    ]);
+  });
+
   it("converts Buddhist-era years and Thai digits", () => {
     expect(one("8 ต.ค. 2569")).toMatchObject({
       date: "2026-10-08",
