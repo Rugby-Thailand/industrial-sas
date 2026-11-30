@@ -30,7 +30,10 @@
     "hrPayslipImport": "/hr/payslips/import",
     "hrFrozenPeriods": "/hr/time/periods",
     "hrShifts": "/hr/shifts",
-    "hrRoster": "/hr/roster"
+    "hrRoster": "/hr/roster",
+    "purchasing": "/purchasing",
+    "purchasingNewRequest": "/purchasing/requests/new",
+    "purchasingSettings": "/purchasing/settings"
   },
   "destinationConstants": ["FG_PATH"],
   "destinationBuilders": [
@@ -47,7 +50,10 @@
     "hrDayPath",
     "hrPeriodPath",
     "hrReviewPath",
-    "unitCorrectionPath"
+    "unitCorrectionPath",
+    "purchaseRequestPath",
+    "purchasingViewPath",
+    "purchaseOrderPath"
   ],
   "headerForwarders": [
     "src/components/ui/PageHeader.tsx#PageHeader",
@@ -129,6 +135,10 @@
     {
       "id": "src/app/[locale]/(desktop)/master-data/customers/page.tsx#CustomersPage",
       "reason": "Direct customer list entry is a hub; actual-origin and foreground Back remain available."
+    },
+    {
+      "id": "src/app/[locale]/(desktop)/purchasing/page.tsx#PurchasingPage",
+      "reason": "Direct Purchasing hub entry has no synthetic parent; actual-origin and foreground Back remain available."
     }
   ],
   "infrastructure": [
@@ -1606,6 +1616,306 @@
         {
           "file": "src/features/hr/HrBack.test.tsx",
           "name": "direct child %s uses its exact module parent"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/purchasing/page.tsx",
+      "policy": "hub",
+      "targets": [
+        "src/components/ui/PageHeader#PageHeader",
+        "src/features/purchasing/PurchasingHub#PurchasingHub"
+      ],
+      "expectation": "The Purchasing module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation. Switching between the authorized My requests, Approvals, Orders, Exceptions, Receiving and Finance views replaces the hub entry, so Back still leaves the hub. The views are ARIA tabs with a labelled tab panel: arrow keys, Home and End only move focus between tabs, and Enter or Space switches the view with the same replacement.",
+      "tests": [
+        "src/features/purchasing/PurchasingBackPolicy.test.tsx",
+        "src/features/purchasing/PurchasingScreens.test.tsx",
+        "src/features/purchasing/PurchasingOrders.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingBackPolicy.test.tsx",
+          "name": "the actual Purchasing hub route is a direct-entry hub while requests load"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingBackPolicy.test.tsx",
+          "name": "the actual Purchasing hub header restores its real caller locale query and hash"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "shows only authorized queues and replaces the hub entry when switching to Approvals"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "shows the buyer's Orders queue with owner and next action and replaces the hub entry when switching to it"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "shows the receiver's Receiving queue, the buyer's Exceptions and Finance's evidence as their own hub views"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "lists sends needing a decision beside receipt exceptions in the Exceptions queue"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "supports standard arrow keys and exposes a panel for its Purchasing queue tabs"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/purchasing/requests/new/page.tsx",
+      "policy": "parent",
+      "parent": "/purchasing",
+      "targets": [
+        "src/features/purchasing/PurchaseRequestForm#NewPurchaseRequest"
+      ],
+      "expectation": "Back asks before discarding a dirty draft and is held while a save is pending; otherwise it preserves the actual origin locale/query/hash. Cancel consumes the task entry and a directly opened form replaces itself with /purchasing. Saving or submitting completes by replacing the form entry with the new request. Copy to new request opens this form with the source request in ?copyFrom, prefilled from that request's details and lines as an unsaved draft; Cancel or Back returns to the request it was copied from, and a source the requester can no longer read leaves an empty form.",
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel returns to the real Purchasing origin with its query and hash, consuming the task entry"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel on a directly opened new request replaces it with the Purchasing hub"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "a dirty new request asks before native Back leaves it"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "refuses an unreadable quantity locally and protects a pending save from native Back"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "opens the saved draft with the submission refusal and preserves the Back origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "copies a request into a new draft that saves as a new request"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel on a copied request returns to the request it was copied from"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "starts an empty draft when the request to copy is no longer available"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/purchasing/requests/[requestId]/page.tsx",
+      "policy": "parent",
+      "parent": "/purchasing",
+      "targets": [
+        "src/features/purchasing/PurchaseRequestDetail#PurchaseRequestDetail"
+      ],
+      "expectation": "The shared decision confirmation owns its foreground entry: native Back or Cancel closes it before leaving the request, and a recorded decision consumes it. A requester's dirty draft asks before Back leaves. Otherwise Back restores the actual origin with its locale, query and hash; direct entry and a missing or foreign request fall back to /purchasing. A dirty decision comment asks for consent before being discarded. Forward restores a live local confirmation and consumes a completed one. Remount clears an orphaned confirmation entry. A buyer reads an approved request through its ordering read, with links to the orders on each line; that read adds no foreground. A requester who no longer edits the request can follow Copy to new request, a link that pushes the new-request form; it adds no foreground here.",
+      "tests": [
+        "src/features/purchasing/PurchasingScreens.test.tsx",
+        "src/features/purchasing/PurchasingOrders.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "a missing or foreign request keeps a page frame with Back to Purchasing"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "native Back closes the decision dialog before leaving the request, and a return needs a reason"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel on the decision dialog, then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "the requester continues a returned request with its reason and a guarded dirty draft"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "guards a dirty decision comment when Cancel closes the confirmation"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "keeps a pending decision protected and consumes its dialog when the record updates first"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "restores a live decision on Forward and clears its orphaned entry after remount"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "a buyer opens an approved request with its orders on each line"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "offers copying an existing approved request into a fresh draft"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/purchasing/orders/[orderId]/page.tsx",
+      "policy": "parent",
+      "parent": "/purchasing",
+      "targets": [
+        "src/features/purchasing/PurchaseOrderDetail#PurchaseOrderDetail"
+      ],
+      "expectation": "Each shared order confirmation (authorize, send to supplier, record manual send, cancel draft or discard pending change, retry a failed send, check an uncertain send's status, acknowledge a canceled send, and on an issued order record receipt, correct, cancel outstanding or resolve an exception) owns its foreground entry: native Back or Cancel closes it before leaving the order, a pending write cannot be dismissed, and a recorded write consumes the entry even if the live status hides its trigger first. A successful release consumes its entry and the order then shows the queued send's live dispatch state; release success never claims the revision is issued. Changing the order is a useWorkflowStep step: Back or Cancel asks before discarding a dirty change and consumes the step, and a saved revision consumes it after the write settles. Otherwise Back restores the actual origin with its locale, query and hash; direct entry and a missing or foreign order fall back to /purchasing. Forward restores a live confirmation and consumes a completed one; remount clears an orphaned entry. Printing the supplier copy is not navigation. Receivers and Finance members without buyer grants read the issued order with the same header and parent. The Finance price summary is inline and adds no foreground; its header Back returns to the localized Finance queue origin with its query and hash.",
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "a missing or foreign order keeps a page frame with Back to Purchasing"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back closes the authorize dialog before leaving the order, and Cancel then Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a pending authorization protected and consumes its dialog when the record updates first"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "restores a live authorization on Forward and clears its orphaned entry after remount"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "records a manual send with its evidence and keeps a stale-revision refusal in the dialog"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "protects edits to manual-send time even when the other fields are unchanged"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "discards a pending change in Thai and keeps the issued copy and Back origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "changing the order is a Back step that asks before discarding a dirty change, and Cancel consumes it"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "saving a revision is protected while pending and consumes the editor step"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps the issued revision active beside a pending change, compares them and links source requests"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "a receiver records a partial receipt against the issued revision and the dialog entry is consumed"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back asks before discarding a typed receipt and Cancel then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a pending receipt protected from native Back and consumes its dialog when the write settles"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "corrects a receipt, cancels outstanding quantity as still needed and resolves an exception on the buyer's order"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "opens corrected evidence for Finance only and returns to its localized queue"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "queues the authorized revision, shows its dispatch state and consumes the dialog before the next Back"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back closes the release dialog before leaving the order, and Cancel then Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "retries a failed send and checks an uncertain one for its owner only, each consuming its dialog"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "acknowledges a late acceptance after cancellation in Thai, asking before a typed note is discarded"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "consumes acknowledgement when an old exception closes before its write resolves"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin even after another dialog was opened and canceled first"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/purchasing/settings/page.tsx",
+      "policy": "parent",
+      "parent": "/purchasing",
+      "targets": [
+        "src/components/ui/PageHeader#PageHeader",
+        "src/features/purchasing/PurchasingSettings#PurchasingSettings"
+      ],
+      "expectation": "Purchasing settings is a child of the hub, reached from the hub's Settings link by members with the policy administration or automatic release grant. Policy administrators see suppliers and the approval rules with the policy owner. Each section renders only with its own grant. Supplier search filters both directories in place without adding a Back step. The header is available while settings load. Back restores the actual origin with its locale, query and hash; a direct link falls back to /purchasing. Each shared settings confirmation (add or edit a supplier, add or edit an approval rule, change the policy owner, publish an organization or supplier rule version, pause or resume sending) owns its foreground entry: native Back or Cancel closes it before leaving settings, a dirty supplier, approval rule, policy owner, release rule or pause form asks before being discarded, a pending write cannot be dismissed, and a recorded write consumes the entry so Forward does not reopen it and the next Back leaves for the actual origin.",
+      "tests": [
+        "src/features/purchasing/PurchasingBackPolicy.test.tsx",
+        "src/features/purchasing/PurchasingSettings.test.tsx",
+        "src/lib/pageBackFallback.test.ts"
+      ],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingBackPolicy.test.tsx",
+          "name": "the actual Purchasing settings route falls back to the hub when opened directly"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingBackPolicy.test.tsx",
+          "name": "the actual Purchasing settings header restores its real caller locale query and hash"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "shows each settings section only with its grant and links from the hub for authorized users only"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "filters both supplier directories without adding a Back step"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "native Back closes the supplier dialog before leaving settings, and Cancel then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "restores a live settings confirmation on Forward and clears its entry on remount"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "asks before discarding a dirty supplier draft, keeps it on Keep editing and closes on Discard changes"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "keeps a pending rule publish protected from native Back and consumes its dialog when the write settles"
+        },
+        {
+          "file": "src/lib/pageBackFallback.test.ts",
+          "name": "keeps %s within its module"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "lets purchasing policy administrators maintain approval rules from Settings"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "native Back closes the policy owner dialog before leaving settings, and a saved owner consumes its entry"
         }
       ]
     }
@@ -12464,6 +12774,753 @@
           "name": "reopens a locally disconnected LINE group and Back restores the filtered inbox"
         }
       ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestDetail.tsx#DecisionPanel:decision",
+      "policy": "overlay",
+      "expectation": "The actual shared confirmation owns its foreground entry. It keeps the outcome, revision and version it was opened for; native Back or Cancel closes it before leaving the request, a pending decision cannot be dismissed, and a recorded decision consumes the entry. A refusal keeps it open with the reason. A dirty decision comment asks for consent before being discarded. Forward restores a live local confirmation and consumes a completed one. Remount clears an orphaned confirmation entry.",
+      "integration": "confirmation",
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "native Back closes the decision dialog before leaving the request, and a return needs a reason"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel on the decision dialog, then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "guards a dirty decision comment when Cancel closes the confirmation"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "keeps a pending decision protected and consumes its dialog when the record updates first"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "restores a live decision on Forward and clears its orphaned entry after remount"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestDetail.tsx#DecisionPanel:$overlay:ConfirmDialog:decision",
+      "policy": "overlay",
+      "expectation": "The actual shared confirmation owns its foreground entry. It keeps the outcome, revision and version it was opened for; native Back or Cancel closes it before leaving the request, a pending decision cannot be dismissed, and a recorded decision consumes the entry. A refusal keeps it open with the reason. A dirty decision comment asks for consent before being discarded. Forward restores a live local confirmation and consumes a completed one. Remount clears an orphaned confirmation entry.",
+      "integration": "confirmation",
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "native Back closes the decision dialog before leaving the request, and a return needs a reason"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel on the decision dialog, then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "guards a dirty decision comment when Cancel closes the confirmation"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "keeps a pending decision protected and consumes its dialog when the record updates first"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "restores a live decision on Forward and clears its orphaned entry after remount"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestForm:failure",
+      "policy": "presentation",
+      "expectation": "The last refused save or submission of what the form shows, including one the server rejected by throwing. It marks the refused field and shows an inline error Notice; for a version conflict on an existing draft the Notice adds an explicit reload Button that discards the edits. Resends of unconfirmed steps belong to the request owner, not this state. It opens no foreground and keeps the draft.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "refuses an unreadable quantity locally and protects a pending save from native Back"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "a version conflict on a draft keeps the edits until an explicit reload"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "retires a resent create the server rejects, with neutral copy, and never restarts its retention"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#useRequestOwner:resending",
+      "policy": "presentation",
+      "expectation": "Whether the request owner's running write resends unconfirmed steps. The owner outlives the editor on the request page, so only it shows the inline unconfirmed Notice, in the editor or on the read-only request. While a resend runs the Notice stays with its pending Send again Button; a new save's own pending steps show no Notice, even after a live update replaces the editor, and Back stays protected until the answer retires them. It opens no foreground and writes no history; a resent create completes like a save.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/purchasing/UnconfirmedCommand#UnconfirmedNotice"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "resumes the request it created when its unconfirmed submission is resent after a reload"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "resends a committed edit after a reload with its original request ID and version, not as a second revision"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "removes the unconfirmed notice when a live read-only request gets its late answer"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "keeps Back protected while a committed submit still awaits its response"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#useRequestOwner:refused",
+      "policy": "presentation",
+      "expectation": "A refused or rejected resend of unconfirmed steps, in the new-request form, the editor or on a request the requester can no longer edit. The resend retires them and shows an inline Notice that the earlier change was not sent again, with the reason and a prompt to check whether it was recorded; it marks no field. The next save or resend clears it. It opens no foreground and writes no history; the request itself shows the outcome.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "keeps a committed submission whose answer was lost recoverable on the read-only request, without blocking New request"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "retires a resent create the server rejects, with neutral copy, and never restarts its retention"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestForm:unsaved",
+      "policy": "presentation",
+      "expectation": "A new request's create ID that this tab's storage refused. The create is still sent; while it awaits its answer an inline status Notice warns in Thai or English that a reload could not send it again. It opens no foreground, writes no history and blocks nothing.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=status]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "warns in %s when storage rejects a create's ID and still sends it once"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/OrderCommand.tsx#OrderCommand:failure",
+      "policy": "presentation",
+      "expectation": "The last refused command, including one the server rejected by throwing. In the open confirmation it is the dialog's inline error, and the dialog keeps its own foreground entry. When a resend of an unconfirmed command (from the order, or from its notice in the open confirmation, whose confirm stays disabled while it waits) is refused or rejected, the command is retired and an inline Notice says the earlier change was not sent again, with the reason and a prompt to check whether it was recorded; it marks no dialog field and never claims the earlier change was not recorded. That Notice opens no foreground and writes no history; opening the command again clears it.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "retires a %s resend with neutral copy before receipts resume"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "answers a denied resend beside its recorded correction without saying it was not recorded"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps the receipt confirm disabled beside this tab's unconfirmed receipt, and only Send again resends it"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "records a manual send with its evidence and keeps a stale-revision refusal in the dialog"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/OrderReceiving.tsx#RecordReceiptAction:form",
+      "policy": "presentation",
+      "expectation": "The receipt dialog's own field values. The separate-delivery confirmation appears after the order refuses a repeated delivery reference and stays in view, editable, while it is checked, so a later refusal can never hide a confirmation the next send would carry. Editing the reference withdraws it. The checkbox opens no foreground and writes no history; the dialog keeps its own entry.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/CheckboxControl#CheckboxField"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a checked separate-delivery confirmation in view after a later refusal, so it is never sent hidden"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "refuses a repeated delivery reference until the receiver confirms a separate delivery"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/OrdersQueue.tsx#CreateOrderDraft:form",
+      "policy": "overlay",
+      "expectation": "The actual shared confirmation owns its foreground entry. It keeps the approved lines it was opened with; native Back or Cancel closes it before leaving the hub and asks first when the destination or quantities were changed. A pending create cannot be dismissed, a created draft consumes the entry and clears the selection, and a refusal keeps it open with the reason.",
+      "integration": "confirmation",
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "creates an order draft from selected approved lines and consumes its dialog entry"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "guards a dirty order draft on native Back and Cancel, then the next Back leaves the hub"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/OrdersQueue.tsx#CreateOrderDraft:$overlay:ConfirmDialog:form",
+      "policy": "overlay",
+      "expectation": "The actual shared confirmation owns its foreground entry. It keeps the approved lines it was opened with; native Back or Cancel closes it before leaving the hub and asks first when the destination or quantities were changed. A pending create cannot be dismissed, a created draft consumes the entry and clears the selection, and a refusal keeps it open with the reason.",
+      "integration": "confirmation",
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "creates an order draft from selected approved lines and consumes its dialog entry"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "guards a dirty order draft on native Back and Cancel, then the next Back leaves the hub"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/OrderCommand.tsx#OrderCommand:opened",
+      "policy": "overlay",
+      "expectation": "One shared confirmation per order command: authorize, send to supplier, record manual send, cancel draft or discard pending change, retry a failed send, check an uncertain send's status or acknowledge a canceled send (one per send, scoped by its id and checked against the send's version), and on an issued order record receipt, correct a receipt, cancel outstanding quantity or resolve a receipt exception (one per receipt or exception, scoped by its id). It keeps the revision (the issued revision for receipt commands) it was opened for; native Back or Cancel closes it before leaving the order, a pending write cannot be dismissed, and a recorded write consumes the entry even if the live status hides its trigger first. A refusal (such as a stale revision or over-receipt) keeps it open with the reason. A dirty manual-send, acknowledgement, receipt, correction, cancellation or resolution form asks before being discarded. Forward restores a live confirmation for the same revision and consumes a completed one; remount clears an orphaned entry. A receipt, correction or cancellation left unanswered by a reload is not reopened: the order offers only to resend it exactly, and once that resend settles the previous document's guard and dialog entries are consumed, so the next Back restores the actual origin with its locale, query and hash.",
+      "integration": "confirmation",
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back closes the authorize dialog before leaving the order, and Cancel then Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a pending authorization protected and consumes its dialog when the record updates first"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "restores a live authorization on Forward and clears its orphaned entry after remount"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "records a manual send with its evidence and keeps a stale-revision refusal in the dialog"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "protects edits to manual-send time even when the other fields are unchanged"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "discards a pending change in Thai and keeps the issued copy and Back origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "a receiver records a partial receipt against the issued revision and the dialog entry is consumed"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back asks before discarding a typed receipt and Cancel then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a pending receipt protected from native Back and consumes its dialog when the write settles"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "corrects a receipt, cancels outstanding quantity as still needed and resolves an exception on the buyer's order"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "queues the authorized revision, shows its dispatch state and consumes the dialog before the next Back"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back closes the release dialog before leaving the order, and Cancel then Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "retries a failed send and checks an uncertain one for its owner only, each consuming its dialog"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "acknowledges a late acceptance after cancellation in Thai, asking before a typed note is discarded"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "consumes acknowledgement when an old exception closes before its write resolves"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin even after another dialog was opened and canceled first"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/OrderCommand.tsx#OrderCommand:$overlay:ConfirmDialog:opened",
+      "policy": "overlay",
+      "expectation": "One shared confirmation per order command: authorize, send to supplier, record manual send, cancel draft or discard pending change, retry a failed send, check an uncertain send's status or acknowledge a canceled send (one per send, scoped by its id and checked against the send's version), and on an issued order record receipt, correct a receipt, cancel outstanding quantity or resolve a receipt exception (one per receipt or exception, scoped by its id). It keeps the revision (the issued revision for receipt commands) it was opened for; native Back or Cancel closes it before leaving the order, a pending write cannot be dismissed, and a recorded write consumes the entry even if the live status hides its trigger first. A refusal (such as a stale revision or over-receipt) keeps it open with the reason. A dirty manual-send, acknowledgement, receipt, correction, cancellation or resolution form asks before being discarded. Forward restores a live confirmation for the same revision and consumes a completed one; remount clears an orphaned entry. A receipt, correction or cancellation left unanswered by a reload is not reopened: the order offers only to resend it exactly, and once that resend settles the previous document's guard and dialog entries are consumed, so the next Back restores the actual origin with its locale, query and hash.",
+      "integration": "confirmation",
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back closes the authorize dialog before leaving the order, and Cancel then Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a pending authorization protected and consumes its dialog when the record updates first"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "restores a live authorization on Forward and clears its orphaned entry after remount"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "records a manual send with its evidence and keeps a stale-revision refusal in the dialog"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "protects edits to manual-send time even when the other fields are unchanged"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "discards a pending change in Thai and keeps the issued copy and Back origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "a receiver records a partial receipt against the issued revision and the dialog entry is consumed"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back asks before discarding a typed receipt and Cancel then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a pending receipt protected from native Back and consumes its dialog when the write settles"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "corrects a receipt, cancels outstanding quantity as still needed and resolves an exception on the buyer's order"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "queues the authorized revision, shows its dispatch state and consumes the dialog before the next Back"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "native Back closes the release dialog before leaving the order, and Cancel then Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "retries a failed send and checks an uncertain one for its owner only, each consuming its dialog"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "acknowledges a late acceptance after cancellation in Thai, asking before a typed note is discarded"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "consumes acknowledgement when an old exception closes before its write resolves"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin even after another dialog was opened and canceled first"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#useApproverChoices:search",
+      "policy": "presentation",
+      "expectation": "An approver name search inside the open approval rule or policy owner dialog, offered when more members can approve than one answer lists. It narrows the checkbox or select choices in place, opens no foreground and adds no Back step; the dialog keeps its own Back, Cancel and draft protection, and reopening it clears the search.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["src/components/ui/CheckboxControl#CheckboxField"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/input#Input"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "searches approvers by name when more members can approve than one answer lists"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#useApproverChoices:chosen",
+      "policy": "presentation",
+      "expectation": "Names of approvers chosen from a search, so a chosen member stays listed by name in the same dialog after the search changes. It only adds choices in place, opens no foreground and adds no Back step.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["src/components/ui/CheckboxControl#CheckboxField"]
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "searches approvers by name when more members can approve than one answer lists"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#SettingsContent:supplierSearch",
+      "policy": "presentation",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["ApprovalSection"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["ReleaseSection"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["RuleEditor"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["RuleFacts"],
+          "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["SupplierSection"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["details", "li", "ol", "summary"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "ApprovalRuleEditor",
+            "li",
+            "span",
+            "src/components/ui/StatusBadge#StatusBadge",
+            "ul"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "PauseControl",
+            "RuleEditor",
+            "RuleFacts",
+            "SupplierBadges",
+            "div",
+            "li",
+            "p",
+            "span",
+            "ul"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["SupplierBadges", "SupplierEditor", "li", "span", "ul"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["span"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["src/components/ui/button#Button"]
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["src/components/ui/Notice#Notice"],
+          "falsy": []
+        }
+      ],
+      "expectation": "The name filter changes the supplier rows inside the same settings route; the policy view it reads also lists the approval rules, or explains that there are none, in place. The authorized settings sections retain their roles and Back remains available to the origin.",
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "filters both supplier directories without adding a Back step"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "lets purchasing policy administrators maintain approval rules from Settings"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#SupplierSection:openSupplier",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["SupplierBadges", "SupplierEditor", "li", "span", "ul"]
+        }
+      ],
+      "expectation": "Retain the exact supplier row while its shared confirmation is open. A rename can remove the row from live filtered results before the save settles. The confirmation owns Back and its completion.",
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "completes a supplier save even when the renamed supplier leaves the filtered results"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#ReleaseSection:openSupplier",
+      "policy": "presentation",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "PauseControl",
+            "RuleEditor",
+            "RuleFacts",
+            "SupplierBadges",
+            "div",
+            "li",
+            "p",
+            "span",
+            "ul"
+          ]
+        }
+      ],
+      "expectation": "Retain the supplier row while its release rule or pause confirmation is open, even if the supplier leaves the filtered results. The shared confirmation owns Back and its completion.",
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "completes a supplier pause even when its row leaves the filtered results"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#SettingsCommand:opened",
+      "policy": "overlay",
+      "expectation": "One shared confirmation per settings write: add or edit a supplier (one per supplier, scoped by its id), publish the next organization or supplier rule version, and pause or resume sending for the organization or one supplier. Native Back or Cancel closes it before leaving settings. A dirty supplier, rule or pause form asks before being discarded, keeping the edits on Keep editing. A pending write cannot be dismissed, and a recorded write consumes the entry once it settles; Forward does not reopen a completed one. A refusal such as a version conflict or a missing dry-run result keeps the dialog open. A live supplier or pause update keeps the open dialog and the version on which the command started.",
+      "integration": "confirmation",
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "native Back closes the supplier dialog before leaving settings, and Cancel then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "asks before discarding a dirty supplier draft, keeps it on Keep editing and closes on Discard changes"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "keeps a pending rule publish protected from native Back and consumes its dialog when the write settles"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "a changed contact email clears its verification before the supplier is saved"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "submits the supplier version the editor opened with after a reactive update"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "offers enabling only to the policy owner or an administrator and shows a refusal in the dialog"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "pauses sending with a reason, and offers resume only to the policy owner or an administrator"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#SettingsCommand:$overlay:ConfirmDialog:opened",
+      "policy": "overlay",
+      "expectation": "One shared confirmation per settings write: add or edit a supplier (one per supplier, scoped by its id), publish the next organization or supplier rule version, and pause or resume sending for the organization or one supplier. Native Back or Cancel closes it before leaving settings. A dirty supplier, rule or pause form asks before being discarded, keeping the edits on Keep editing. A pending write cannot be dismissed, and a recorded write consumes the entry once it settles; Forward does not reopen a completed one. A refusal such as a version conflict or a missing dry-run result keeps the dialog open. A live supplier or pause update keeps the open dialog and the version on which the command started.",
+      "integration": "confirmation",
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "native Back closes the supplier dialog before leaving settings, and Cancel then the next Back leaves for the actual origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "asks before discarding a dirty supplier draft, keeps it on Keep editing and closes on Discard changes"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "keeps a pending rule publish protected from native Back and consumes its dialog when the write settles"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "a changed contact email clears its verification before the supplier is saved"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "submits the supplier version the editor opened with after a reactive update"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "offers enabling only to the policy owner or an administrator and shows a refusal in the dialog"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "pauses sending with a reason, and offers resume only to the policy owner or an administrator"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseOrderDetail.tsx#RevisionEditor:editing",
+      "policy": "workflow",
+      "expectation": "Changing the order is a named step of the order page, entered from Change order. Back or Cancel returns to the order, asking before a dirty change is discarded; a pending save holds the step, and a saved revision consumes it once the write settles, so the next Back restores the actual origin.",
+      "integration": "useWorkflowStep",
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "changing the order is a Back step that asks before discarding a dirty change, and Cancel consumes it"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "saving a revision is protected while pending and consumes the editor step"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseOrderDetail.tsx#RevisionEditor:step",
+      "policy": "workflow",
+      "expectation": "Changing the order is a named step of the order page, entered from Change order. Back or Cancel returns to the order, asking before a dirty change is discarded; a pending save holds the step, and a saved revision consumes it once the write settles, so the next Back restores the actual origin.",
+      "integration": "useWorkflowStep",
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "changing the order is a Back step that asks before discarding a dirty change, and Cancel consumes it"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "saving a revision is protected while pending and consumes the editor step"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseOrderDetail.tsx#RevisionEditor:failure",
+      "policy": "presentation",
+      "expectation": "The last refused or unreadable revision save. It shows an inline error Notice inside the open editor step and keeps the buyer's edits; it opens no foreground.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "saving a revision is protected while pending and consumes the editor step"
+        }
+      ]
     }
   ],
   "overlayDelegates": [
@@ -13153,6 +14210,69 @@
         {
           "file": "src/features/customers/CustomerScreens.test.tsx",
           "name": "replaces workspace scope without a Back step and pushes the jobs filter with a fresh cursor"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#finish:$task:completeTask:purchaseRequestPath",
+      "intent": "completion",
+      "expectation": "Only a live successful new-request save or submission, or the owner's resend of one left unconfirmed by a reload, completes the form task through the request owner's live operation, consuming its entry before replacing it with the new request, so the next Back restores the real origin. Saving an existing draft stays on the request.",
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "saves a draft and completes by replacing the form entry with the new request"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "submits a new request once and completes to it"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "opens the saved draft with the submission refusal and preserves the Back origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "resumes the request it created when its unconfirmed submission is resent after a reload"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#cancel:$task:returnFromTask:ROUTES.purchasing",
+      "intent": "return",
+      "expectation": "Explicit new-request Cancel consumes its task and restores the actual origin locale/query/hash; a directly opened form replaces itself with the hub. A dirty draft asks first.",
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel returns to the real Purchasing origin with its query and hash, consuming the task entry"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel on a directly opened new request replaces it with the Purchasing hub"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingHub.tsx#choose:$navigate:replace:purchasingViewPath",
+      "intent": "dispatch",
+      "expectation": "Switching between the authorized My requests, Approvals, Orders, Exceptions, Receiving and Finance views replaces the hub URL through the guarded URL helper; it adds no Back step, and the selected queue survives returning from a request or order.",
+      "tests": [
+        "src/features/purchasing/PurchasingScreens.test.tsx",
+        "src/features/purchasing/PurchasingOrders.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "shows only authorized queues and replaces the hub entry when switching to Approvals"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "shows the buyer's Orders queue with owner and next action and replaces the hub entry when switching to it"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "shows the receiver's Receiving queue, the buyer's Exceptions and Finance's evidence as their own hub views"
         }
       ]
     }

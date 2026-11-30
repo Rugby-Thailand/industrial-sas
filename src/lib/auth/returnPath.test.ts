@@ -14,6 +14,8 @@ it.each([
   ["en", "/hr/payslips?period=2026-11#download"],
   ["th", "/ai-usage?period=today&feature=search#totals"],
   ["en", "/ai-usage#totals"],
+  ["th", "/purchasing?view=approvals"],
+  ["en", "/purchasing/requests/pr-1#decision"],
 ])(
   "retains the exact %s desktop return destination %s",
   (locale, destination) => {

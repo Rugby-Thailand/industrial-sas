@@ -101,6 +101,22 @@ describe("WorkspaceAccessBoundary", () => {
     },
   );
 
+  it.each(["/en/purchasing/requests/new", "/th/purchasing"])(
+    "keeps the organization-scoped Purchasing page %s mounted when the warehouse read fails",
+    (pathname) => {
+      boundaryMocks.failed = true;
+      boundaryMocks.pathname = pathname;
+      renderWithIntl(
+        <WorkspaceAccessBoundary>
+          <p>Purchase request draft</p>
+        </WorkspaceAccessBoundary>,
+        { locale: "en", environment: testEnvironment, workspace: false },
+      );
+      expect(screen.getByText("Purchase request draft")).toBeVisible();
+      expect(screen.queryByTestId("workspace-query-error")).toBeNull();
+    },
+  );
+
   it("keeps Home mounted while the separate warehouse query fails", () => {
     boundaryMocks.pathname = "/th/dashboard";
     const home = () => (

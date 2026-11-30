@@ -1,4 +1,5 @@
 import { act, screen, within } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,10 +16,26 @@ const state = vi.hoisted(() => ({
     organization: undefined as { id: string; name: string } | undefined,
   },
   connected: true,
+  purchasing: [] as string[] | null,
 }));
 
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
+  useQuery_experimental: ({
+    query,
+    args,
+  }: {
+    query: Parameters<typeof getFunctionName>[0];
+    args: unknown;
+  }) =>
+    args !== "skip" && getFunctionName(query) === "procurement/requests:access"
+      ? state.purchasing === null
+        ? { status: "error", error: new Error("No active organization") }
+        : {
+            status: "success",
+            data: { ok: true, value: { permissions: state.purchasing } },
+          }
+      : { status: "pending" },
   useAction: () => vi.fn(),
   useConvex: () => ({
     query: vi.fn(),
@@ -65,6 +82,7 @@ vi.mock("@/components/providers/AiUsageAccessProvider", () => ({
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => ({
     readiness: { kind: state.workspace.loading ? "LOADING" : "READY_TO_QUERY" },
+    authenticated: true,
     organization: state.workspace.organization,
     warehouses: [],
     selectedWarehouseId: undefined,
@@ -88,6 +106,7 @@ vi.mock("@/components/shell/NavigationPendingIndicator", () => ({
   NavigationPendingIndicator: () => null,
 }));
 
+import { PROCUREMENT_ENTRY_PERMISSION_CODES } from "../../../convex/model/authorization/navigationPermissions";
 import { DesktopShell } from "./DesktopShell";
 
 const originalMatchMedia = window.matchMedia;
@@ -96,6 +115,7 @@ beforeEach(() => {
   state.usage = { status: "LOADING", organizationName: undefined };
   state.workspace = { loading: true, organization: undefined };
   state.connected = true;
+  state.purchasing = [];
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
@@ -237,3 +257,46 @@ describe("shell connection status", () => {
     );
   });
 });
+
+it("shows the Purchasing sidebar entry only with an entitled grant and without a warehouse", () => {
+  const shell = (
+    <DesktopShell>
+      <p>Page content</p>
+    </DesktopShell>
+  );
+  const view = renderWithIntl(shell, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  expect(screen.queryByRole("link", { name: "Purchase requests" })).toBeNull();
+  state.purchasing = null;
+  view.rerender(
+    <DesktopShell>
+      <p>Page content</p>
+    </DesktopShell>,
+  );
+  expect(screen.getByText("Page content")).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Purchase requests" })).toBeNull();
+  state.purchasing = ["procurement.approval.decide"];
+  view.rerender(
+    <DesktopShell>
+      <p>Page content</p>
+    </DesktopShell>,
+  );
+  expect(
+    screen.getByRole("link", { name: "Purchase requests" }),
+  ).toHaveAttribute("href", "/purchasing");
+});
+
+it.each(PROCUREMENT_ENTRY_PERMISSION_CODES)(
+  "shows the Purchasing sidebar entry to a member holding only %s",
+  (code) => {
+    // Release-only members included: the hub shows them failed sends.
+    state.purchasing = [code];
+    const { sidebar } = renderShell();
+    expect(
+      within(sidebar).getByRole("link", { name: "Purchase requests" }),
+    ).toHaveAttribute("href", "/purchasing");
+  },
+);

@@ -44,4 +44,6 @@ function browserStorage(kind: "local" | "session" = "local") {
 export const preferences = browserStorage();
 // Separate intent from preferences; draft callers must honor failed required writes.
 export const drafts = browserStorage();
+/** Per-tab drafts: they survive a reload in their tab and no other tab sees them. */
+export const sessionDrafts = browserStorage("session");
 export const sessionPreferences = browserStorage("session");

@@ -1,4 +1,4 @@
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   NAVIGATION_PERMISSION_CODES,
   type NavigationPermissionCode,
@@ -8,6 +8,7 @@ import {
   MEMBERSHIP_ROLE_LIMIT,
   type AuthorizationFactLookups,
 } from "./authorization";
+import type { TenantDocumentAccess } from "./tenantDb";
 import type { ActiveTenantContext } from "./tenantContext";
 import type { TenantFunctionContext } from "./tenantFunctions";
 
@@ -73,18 +74,31 @@ export async function grantedPermissionsAmong<Code extends string>(
     const granted = new Set(await ctx.permissionGrants(codes));
     return codes.filter((code) => granted.has(code));
   }
-  const membershipId = ctx.tenant.membership._id;
-  const grants = await ctx.tenantDb
+  return await grantedPermissionsForMembership(
+    ctx.tenantDb,
+    ctx.tenant.membership._id,
+    codes,
+  );
+}
+
+/** Organization-scoped grant lookup for a membership already resolved by the caller. */
+export async function grantedPermissionsForMembership<Code extends string>(
+  tenantDb: TenantDocumentAccess,
+  membershipId: Id<"memberships">,
+  codes: readonly Code[],
+): Promise<Code[]> {
+  const grants = await tenantDb
     .byIndex<MembershipRoleDocument>(
       "membershipRoles",
       "by_orgId_membershipId_roleId",
       [{ field: "membershipId", value: membershipId }],
     )
-    .take(MEMBERSHIP_ROLE_LIMIT);
+    .take(MEMBERSHIP_ROLE_LIMIT + 1);
+  if (grants.length > MEMBERSHIP_ROLE_LIMIT) return [];
   const roles = await Promise.all(
     grants.map(async (grant) => {
       if (grant.membershipId !== membershipId) return null;
-      return ctx.tenantDb.get<RoleDocument>("roles", grant.roleId);
+      return tenantDb.get<RoleDocument>("roles", grant.roleId);
     }),
   );
   const activeRoles = roles.filter(
@@ -94,7 +108,7 @@ export async function grantedPermissionsAmong<Code extends string>(
   const granted = await Promise.all(
     codes.map(async (permissionCode) => {
       for (const role of activeRoles) {
-        const row = await ctx.tenantDb
+        const row = await tenantDb
           .byIndex<RolePermissionDocument>(
             "rolePermissions",
             "by_orgId_roleId_permissionCode",

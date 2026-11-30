@@ -472,3 +472,39 @@ body {
     outline-offset: -1px;
   }
 }
+
+/* Print the supplier copy in normal flow so long orders can span pages. */
+@media print {
+  body:has([data-print-root])
+    *:not([data-print-root], [data-print-root] *, :has([data-print-root])) {
+    display: none !important;
+  }
+
+  body:has([data-print-root]),
+  body :has([data-print-root]) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+
+  [data-print-root] {
+    border: 0;
+    color: black;
+    background: white;
+  }
+
+  [data-print-root] * {
+    color: inherit !important;
+  }
+
+  [data-print-root] tr {
+    break-inside: avoid;
+  }
+}

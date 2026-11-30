@@ -6,7 +6,10 @@ import {
 } from "./useOperationLifecycle";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { guardedNavigate } from "@/lib/navigationGuard";
-import { useRequestIdentity } from "./useRequestIdentity";
+import {
+  useRequestIdentity,
+  type RequestIdentityStorage,
+} from "./useRequestIdentity";
 
 export function operationErrorCode(error: unknown): string {
   const data =
@@ -28,6 +31,8 @@ type AsyncOperationOptions =
       scope?: string | undefined;
       describeError: (code: string) => string;
       navigation?: "write" | "owned" | "read";
+      /** Where durable request IDs are kept; local unless a caller opts in. */
+      storage?: RequestIdentityStorage;
     };
 
 const EMPTY_STATE = { busy: false, error: "", errorCode: "" };
@@ -37,7 +42,10 @@ export function useAsyncOperation(options: AsyncOperationOptions) {
   const describeError =
     typeof options === "function" ? options : options.describeError;
   const scope = typeof options === "function" ? undefined : options.scope;
-  const identity = useRequestIdentity(scope);
+  const identity = useRequestIdentity(
+    scope,
+    typeof options === "function" ? undefined : options.storage,
+  );
   const lifecycle = useOperationLifecycle(scope);
   const [entry, setEntry] = useState<{
     readonly scope: string | undefined;
@@ -163,8 +171,18 @@ export function useAsyncOperation(options: AsyncOperationOptions) {
     run,
     complete,
     request: identity.request,
+    pendingRequests: identity.pending,
+    resumeRequest: identity.resume,
     clearRequests: (key?: string) => {
       if (lifecycle.capture()()) identity.clearRequests(key);
+    },
+    /**
+     * Retire every request this owner sent once the server has answered,
+     * even if the owner unmounted meanwhile: a live update can replace its
+     * view before the answer arrives. A changed scope keeps its requests.
+     */
+    retireRequests: () => {
+      identity.clearRequests();
     },
   };
 }

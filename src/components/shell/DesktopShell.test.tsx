@@ -1,3 +1,4 @@
+import { getFunctionName } from "convex/server";
 import { CustomerNavigationAccessProvider } from "@/components/providers/CustomerNavigationAccessProvider";
 import { useOpenAllMenus } from "./useOpenAllMenus";
 import {
@@ -59,8 +60,14 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
   useConvexAuth: () => ({ isLoading: false, isAuthenticated: true }),
-  useQuery_experimental: ({ args }: { args: unknown }) =>
-    args === "skip"
+  useQuery_experimental: ({
+    query,
+    args,
+  }: {
+    query: Parameters<typeof getFunctionName>[0];
+    args: unknown;
+  }) =>
+    args === "skip" || getFunctionName(query) === "procurement/requests:access"
       ? { status: "pending" }
       : {
           status: "success",
