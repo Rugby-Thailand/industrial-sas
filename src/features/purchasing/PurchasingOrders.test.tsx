@@ -167,6 +167,8 @@ const queue = {
       unitPriceMinor: 1000,
       currency: "THB",
       department: "Production",
+      destinationWarehouseId: "wh-alpha",
+      destination: "Warehouse ALPHA",
     },
   ],
   orders: [summary],
@@ -352,10 +354,13 @@ describe("Purchasing Orders queue", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Create an order draft",
     });
-    fireEvent.change(
-      within(dialog).getByRole("textbox", { name: /Deliver to/ }),
-      { target: { value: "Main warehouse" } },
-    );
+    // The order delivers to its request's warehouse; nothing is typed.
+    expect(
+      within(dialog).getByTestId("purchase-order-destination"),
+    ).toHaveTextContent("Deliver to Warehouse ALPHA");
+    expect(
+      within(dialog).queryByRole("textbox", { name: /Deliver to/ }),
+    ).toBeNull();
     fireEvent.change(
       within(dialog).getByRole("textbox", { name: /Quantity of Nitrile/ }),
       { target: { value: "60" } },
@@ -368,7 +373,6 @@ describe("Purchasing Orders queue", () => {
     expect(create).toHaveBeenCalledExactlyOnceWith({
       requestId: expect.any(String),
       supplierId: "s-1",
-      destination: "Main warehouse",
       sources: [{ demandId: "d-1", quantityUnits: 60 }],
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -376,6 +380,49 @@ describe("Purchasing Orders queue", () => {
     expect(pick).not.toBeChecked();
     await nativeBack();
     await waitFor(() => expect(href()).toBe(ORIGIN));
+  });
+
+  it("holds items for different warehouses apart instead of ordering them together", async () => {
+    openFrom(ORIGIN, HUB_ORIGIN);
+    mocks.queries.set(LIST_ORDERS, {
+      ok: true,
+      value: {
+        ...queue,
+        demand: [
+          ...queue.demand,
+          {
+            ...queue.demand[0]!,
+            demandId: "d-2",
+            purchaseRequestId: "pr-2",
+            requestNumber: "PR-000002",
+            destinationWarehouseId: "wh-bravo",
+            destination: "Warehouse BRAVO",
+          },
+        ],
+      },
+    });
+    const create = vi.fn();
+    registerTestMutation(CREATE_ORDER, create);
+    render(<PurchasingHub />);
+    for (const number of ["PR-000001", "PR-000002"])
+      fireEvent.click(
+        screen.getByRole("checkbox", {
+          name: `Order Nitrile gloves from ${number}`,
+        }),
+      );
+    fireEvent.click(screen.getByRole("button", { name: "Create order draft" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create an order draft",
+    });
+    expect(
+      within(dialog).getByText(
+        "The selected items go to different warehouses. Order each warehouse separately.",
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole("button", { name: "Create draft" }),
+    ).toBeDisabled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("guards a dirty order draft on native Back and Cancel, then the next Back leaves the hub", async () => {
@@ -391,8 +438,8 @@ describe("Purchasing Orders queue", () => {
       name: "Create an order draft",
     });
     fireEvent.change(
-      within(dialog).getByRole("textbox", { name: /Deliver to/ }),
-      { target: { value: "Dock 2" } },
+      within(dialog).getByRole("textbox", { name: /Quantity of Nitrile/ }),
+      { target: { value: "42" } },
     );
     await nativeBack();
     const guard = await screen.findByRole("dialog", {
@@ -401,7 +448,7 @@ describe("Purchasing Orders queue", () => {
     fireEvent.click(
       within(guard).getByRole("button", { name: "Keep editing" }),
     );
-    expect(screen.getByDisplayValue("Dock 2")).toBeVisible();
+    expect(screen.getByDisplayValue("42")).toBeVisible();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     const next = await screen.findByRole("dialog", {
       name: "Discard changes?",
@@ -973,7 +1020,8 @@ const receiptEvent = {
   kind: "RECEIPT",
   issuedRevision: 1,
   receivedOn: "2026-11-20",
-  note: "DN-1",
+  deliveryReference: "DN-1",
+  note: "Unloaded at dock 2",
   lines: [{ lineKey: "L1", units: 30 }],
   remaining: [{ lineKey: "L1", units: 30 }],
   recordedBy: receiver,
@@ -1222,6 +1270,64 @@ describe("purchase order receiving", () => {
     );
   });
 
+  it.each([
+    {
+      grants: ["procurement.finance.read", "procurement.order.release"],
+      opens: "finance",
+      record: false,
+    },
+    {
+      grants: ["procurement.receipt.record", "procurement.order.release"],
+      opens: "receiving",
+      record: true,
+    },
+    {
+      grants: [
+        "procurement.finance.read",
+        "procurement.receipt.record",
+        "procurement.order.release",
+      ],
+      opens: "finance",
+      record: true,
+    },
+    { grants: ["procurement.order.release"], opens: "nothing", record: false },
+  ])(
+    "an unrelated release grant with nothing to release never hides the $opens view ($grants)",
+    ({ grants, opens, record }) => {
+      openFrom("/en/purchasing?view=finance", "/en/purchasing/orders/po-1");
+      mocks.queries.set(ACCESS, { ok: true, value: { permissions: grants } });
+      mocks.queries.set(GET_ORDER, denied);
+      mocks.queries.set(getFunctionName(api.procurement.orders.getForRelease), {
+        ok: true,
+        value: null,
+      });
+      if (opens === "finance")
+        mocks.queries.set(GET_FINANCE, {
+          ok: true,
+          value: receivingDetail(30),
+        });
+      if (opens === "receiving")
+        mocks.queries.set(GET_RECEIPTS, {
+          ok: true,
+          value: receivingDetail(30),
+        });
+      render(<PurchaseOrderDetail orderId="po-1" />);
+      if (opens === "nothing") {
+        expect(screen.getByTestId("purchase-order-missing")).toBeVisible();
+        return;
+      }
+      expect(screen.queryByTestId("purchase-order-missing")).toBeNull();
+      expect(screen.getByTestId("purchase-order-receiving")).toBeVisible();
+      // The release grant still offers cancelling the outstanding balance.
+      expect(
+        screen.getByRole("button", { name: "Cancel outstanding" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Record receipt" }) !== null,
+      ).toBe(record);
+    },
+  );
+
   it("a receiver records a partial receipt against the issued revision and the dialog entry is consumed", async () => {
     openFrom(HUB_ORIGIN, ORDER_URL);
     asReceiver();
@@ -1250,6 +1356,10 @@ describe("purchase order receiving", () => {
     fireEvent.change(within(dialog).getByLabelText(/Received on/), {
       target: { value: "2026-11-20" },
     });
+    fireEvent.change(
+      within(dialog).getByLabelText(/Delivery note or reference/),
+      { target: { value: "DN-1" } },
+    );
     fireEvent.change(within(dialog).getByLabelText("Accepted for L1"), {
       target: { value: "61" },
     });
@@ -1272,6 +1382,7 @@ describe("purchase order receiving", () => {
       orderId: "po-1",
       expectedIssuedRevision: 1,
       receivedOn: "2026-11-20",
+      deliveryReference: "DN-1",
       lines: [{ lineKey: "L1", acceptedUnits: 30 }],
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -1308,6 +1419,138 @@ describe("purchase order receiving", () => {
     await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
   });
 
+  it("refuses a repeated delivery reference until the receiver confirms a separate delivery", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceiver();
+    mocks.queries.set(GET_RECEIPTS, {
+      ok: true,
+      value: receivingDetail(30, { events: [receiptEvent] }),
+    });
+    const record = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        value: {
+          ok: false,
+          code: "DUPLICATE_DELIVERY",
+          field: "deliveryReference",
+        },
+      })
+      .mockResolvedValueOnce(accepted("e-2"));
+    registerTestMutation(RECORD, record);
+    renderOrder();
+    expect(
+      within(screen.getByTestId("purchase-order-receipts")).getByText(
+        "Reference: DN-1",
+      ),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(
+      within(dialog).getByLabelText(/Delivery note or reference/),
+      { target: { value: "DN-1" } },
+    );
+    fireEvent.change(within(dialog).getByLabelText("Accepted for L1"), {
+      target: { value: "30" },
+    });
+    expect(within(dialog).queryByLabelText(/separate delivery/)).toBeNull();
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Record receipt" }),
+      );
+    });
+    expect(dialog).toHaveTextContent(
+      "This delivery reference is already recorded on this order.",
+    );
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record.mock.calls[0]![0]).not.toHaveProperty("separateDelivery");
+    fireEvent.click(within(dialog).getByLabelText(/separate delivery/));
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Record receipt" }),
+      );
+    });
+    expect(record).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        deliveryReference: "DN-1",
+        separateDelivery: true,
+      }),
+    );
+    expect(record.mock.calls[1]![0].requestId).not.toBe(
+      record.mock.calls[0]![0].requestId,
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("sends an unanswered receipt again with its request ID after a remount", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceiver();
+    const record = vi.fn(() => new Promise<never>(() => {}));
+    registerTestMutation(RECORD, record);
+    const fill = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText(/Received on/), {
+        target: { value: "2026-11-20" },
+      });
+      fireEvent.change(
+        within(dialog).getByLabelText(/Delivery note or reference/),
+        { target: { value: "DN-9" } },
+      );
+      fireEvent.change(within(dialog).getByLabelText("Accepted for L1"), {
+        target: { value: "30" },
+      });
+      await act(async () => {
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "Record receipt" }),
+        );
+      });
+    };
+    renderOrder();
+    await fill();
+    // The tab reloads before the server answers.
+    cleanup();
+    renderOrder();
+    await fill();
+    expect(record).toHaveBeenCalledTimes(2);
+    const [first, second] = record.mock.calls as unknown as [
+      [{ requestId: string }],
+      [{ requestId: string }],
+    ];
+    expect(second[0].requestId).toBe(first[0].requestId);
+  });
+
+  it("offers another buyer the exception whose owner can no longer resolve it", () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceivingBuyer();
+    const former = { userId: "u-9", name: "Former buyer" };
+    const orphaned = { ...heldException, owner: former, ownedByViewer: false };
+    mocks.queries.set(
+      GET_ORDER,
+      issuedDetail(receivingDetail(30, { exceptions: [orphaned] })),
+    );
+    const view = renderOrder();
+    expect(
+      screen.queryByRole("button", { name: "Resolve the exception on L1" }),
+    ).toBeNull();
+    mocks.queries.set(
+      GET_ORDER,
+      issuedDetail(
+        receivingDetail(30, {
+          exceptions: [{ ...orphaned, takeoverAvailable: true }],
+        }),
+      ),
+    );
+    view.rerender(
+      <DraftGuardProvider>
+        <PurchaseOrderDetail orderId="po-1" />
+      </DraftGuardProvider>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Resolve the exception on L1" }),
+    ).toBeVisible();
+  });
+
   it("keeps a pending receipt protected from native Back and consumes its dialog when the write settles", async () => {
     openFrom(HUB_ORIGIN, ORDER_URL);
     asReceiver();
@@ -1324,6 +1567,10 @@ describe("purchase order receiving", () => {
     const view = renderOrder();
     fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
     const dialog = await screen.findByRole("dialog");
+    fireEvent.change(
+      within(dialog).getByLabelText(/Delivery note or reference/),
+      { target: { value: "SR-7" } },
+    );
     fireEvent.click(
       within(dialog).getByLabelText("Service for L1 performed in full"),
     );

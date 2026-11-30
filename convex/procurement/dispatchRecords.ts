@@ -13,6 +13,7 @@ import {
 } from "../model/procurement/dispatch";
 import { ok, type Result } from "../model/result";
 import type { SupplierOrderDocument } from "./dispatchTransport";
+import { orderAccess } from "./destinations";
 import { ledgerTotals, loadLedger, writeLedger } from "./releasePolicy";
 import { refuse, type nameReader, type Refusal } from "./shared";
 import {
@@ -66,10 +67,15 @@ type RecoveryContext = Pick<
   "tenantDb" | "members" | "tenant"
 >;
 
-/** Only the assigned releaser, or a releaser recovering an orphaned send. */
+/**
+ * Only the assigned releaser, or a releaser recovering an orphaned send,
+ * and only for an order whose destination they reach.
+ */
 export function canRecoverDispatch(ctx: RecoveryContext) {
   const eligibility = new Map<string, Promise<boolean>>();
+  const reachOrder = orderAccess(ctx);
   return async (row: Dispatch) => {
+    if (!(await reachOrder(row.orderId))) return false;
     if (row.ownerUserId === ctx.tenant.actor._id) return true;
     if (row.attention !== "OPEN") return false;
     let eligible = eligibility.get(row.ownerUserId);

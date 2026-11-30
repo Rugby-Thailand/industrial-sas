@@ -88,6 +88,10 @@ function decisionCheck(
   });
 }
 
+/**
+ * Every approver of the current revision. A rule names at most
+ * `MAX_RULE_APPROVERS`; a larger set fails rather than closing only some.
+ */
 async function currentAssignments(
   ctx: TenantFunctionContext,
   row: Doc<"procurementRequests">,
@@ -101,7 +105,7 @@ async function currentAssignments(
         { field: "revision", value: row.revision },
       ],
     )
-    .take(MAX_RULE_APPROVERS);
+    .all(MAX_RULE_APPROVERS);
 }
 
 function openApprovers(assignments: readonly Assignment[]) {

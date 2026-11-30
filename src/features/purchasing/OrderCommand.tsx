@@ -36,6 +36,7 @@ export function OrderCommand({
   send,
   reset,
   draft,
+  durableRequest = false,
   children,
 }: {
   readonly order: CommandTarget;
@@ -59,9 +60,15 @@ export function OrderCommand({
   ) => Promise<unknown> | { readonly code: string; readonly field?: string };
   readonly reset?: () => void;
   readonly draft?: { readonly dirty: boolean; readonly discard: () => void };
+  /**
+   * Keep an unanswered command's request ID across a remount, so sending
+   * the same entries again replays it instead of recording them twice.
+   */
+  readonly durableRequest?: boolean;
   readonly children?: (
     failedField: string | undefined,
     pending: boolean,
+    failedCode: string | undefined,
   ) => ReactNode;
 }) {
   const t = useTranslations("Purchasing");
@@ -84,7 +91,10 @@ export function OrderCommand({
     void operation.run(
       async () => {
         const sent = send(opened.version, (args) =>
-          operation.request(JSON.stringify(args), "ephemeral"),
+          operation.request(
+            JSON.stringify(args),
+            durableRequest ? "durable" : "ephemeral",
+          ),
         );
         return sent instanceof Promise
           ? readCommand(await sent)
@@ -160,7 +170,7 @@ export function OrderCommand({
         testId={testId}
       >
         {draft ? <CommandDraft {...draft} /> : null}
-        {children?.(failure?.field, operation.busy)}
+        {children?.(failure?.field, operation.busy, failure?.code)}
       </ConfirmDialog>
     </>
   );

@@ -1,7 +1,9 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
+import { grantedPermissionsForMembership } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { PROCUREMENT_PERMISSION } from "../model/authorization/navigationPermissions";
 import { committedUnits } from "../model/procurement/orders";
 import {
   RECEIVING_LIMITS,
@@ -9,6 +11,7 @@ import {
   type AllocationReceipt,
   type LineReceipt,
 } from "../model/procurement/receiving";
+import { destinationAccess, scopedRows } from "./destinations";
 import { nameReader } from "./shared";
 import {
   exceptionReason,
@@ -209,6 +212,7 @@ export const receivingDetail = v.object({
       kind: receivingEventKind,
       issuedRevision: v.number(),
       receivedOn: v.optional(v.string()),
+      deliveryReference: v.optional(v.string()),
       note: v.optional(v.string()),
       correctsEventId: v.optional(v.string()),
       exceptionId: v.optional(v.string()),
@@ -236,6 +240,8 @@ export const receivingDetail = v.object({
       state: exceptionState,
       owner: person,
       ownedByViewer: v.boolean(),
+      /** Its owner can no longer manage sourcing; a buyer may take it over. */
+      takeoverAvailable: v.optional(v.boolean()),
       nextAction: exceptionNextAction,
       createdAt: v.number(),
       resolvedBy: v.optional(person),
@@ -254,6 +260,63 @@ export const exceptionAction = (
     : row.reason === "AMENDMENT_PENDING" && reductionPending
       ? ("ISSUE_AMENDMENT" as const)
       : ("RESOLVE" as const);
+
+type TakeoverContext = Pick<
+  TenantFunctionContext,
+  "tenantDb" | "members" | "tenant"
+>;
+
+/**
+ * Whether the viewer may take over an open exception another buyer owns:
+ * its owner is no longer an active member who manages sourcing and reaches
+ * the order's destination, so nobody else would ever resolve it. The
+ * caller holds the sourcing grant and has checked the order's destination.
+ */
+export function canTakeOverException(ctx: TakeoverContext) {
+  const owners = new Map<string, Promise<boolean>>();
+  const ownerCanResolve = async (userId: string, warehouseId: string) => {
+    const member = await ctx.members.get(userId);
+    if (!member?.active) return false;
+    const [grants, membership] = await Promise.all([
+      grantedPermissionsForMembership(ctx.tenantDb, member.membershipId, [
+        PROCUREMENT_PERMISSION.sourcingManage,
+      ]),
+      ctx.tenantDb.get<Doc<"memberships">>("memberships", member.membershipId),
+    ]);
+    if (grants.length === 0 || membership === null) return false;
+    if (membership.scopeMode === "ORG_WIDE") return true;
+    const scope = await ctx.tenantDb
+      .byIndex<Doc<"membershipWarehouses">>(
+        "membershipWarehouses",
+        "by_orgId_membershipId_warehouseId",
+        [
+          { field: "membershipId", value: membership._id },
+          { field: "warehouseId", value: warehouseId },
+        ],
+      )
+      .unique();
+    return scope !== null;
+  };
+  return async (row: ReceivingException) => {
+    if (row.state !== "OPEN" || row.ownerUserId === ctx.tenant.actor._id)
+      return false;
+    const order = await ctx.tenantDb.get<Order>(
+      "procurementOrders",
+      row.orderId,
+    );
+    if (order === null) return false;
+    const key = `${row.ownerUserId}:${order.destinationWarehouseId}`;
+    let resolvable = owners.get(key);
+    if (resolvable === undefined) {
+      resolvable = ownerCanResolve(
+        row.ownerUserId,
+        order.destinationWarehouseId,
+      );
+      owners.set(key, resolvable);
+    }
+    return !(await resolvable);
+  };
+}
 
 /** An issued order's receipt evidence against its issued revision, or null. */
 export async function describeReceiving(
@@ -286,6 +349,13 @@ export async function describeReceiving(
     }));
   };
   const lines = issuedLines(revision, allocations);
+  // Only a viewer who manages sourcing is offered another buyer's exception.
+  const sourcing = PROCUREMENT_PERMISSION.sourcingManage;
+  const takeover =
+    ctx.permission.code === sourcing ||
+    ((await ctx.permissionGrants?.([sourcing])) ?? []).includes(sourcing)
+      ? canTakeOverException(ctx)
+      : async () => false;
   return {
     orderId: order._id,
     number: order.number,
@@ -325,6 +395,9 @@ export async function describeReceiving(
         ...(event.receivedOn === undefined
           ? {}
           : { receivedOn: event.receivedOn }),
+        ...(event.deliveryReference === undefined
+          ? {}
+          : { deliveryReference: event.deliveryReference }),
         ...(event.note === undefined ? {} : { note: event.note }),
         ...(event.correctsEventId === undefined
           ? {}
@@ -355,6 +428,7 @@ export async function describeReceiving(
         state: row.state,
         owner: await who(row.ownerUserId),
         ownedByViewer: row.ownerUserId === ctx.tenant.actor._id,
+        ...((await takeover(row)) ? { takeoverAvailable: true } : {}),
         nextAction: exceptionAction(
           row,
           lines.some(
@@ -375,35 +449,59 @@ export async function describeReceiving(
   };
 }
 
-/** Issued orders in the given receiving states, most recently changed first. */
+/**
+ * Issued orders in the given receiving states at destinations the member
+ * reaches, most recently changed first.
+ */
 export async function issuedOrders(
   ctx: TenantFunctionContext,
   statuses: readonly Order["receivingStatus"][],
   limit: number,
 ) {
-  const batches = await Promise.all([
-    ...statuses.map((status) =>
-      ctx.tenantDb
-        .byIndex<Order>(
-          "procurementOrders",
-          "by_orgId_receivingStatus_updatedAt",
-          [{ field: "receivingStatus", value: status }],
-        )
-        .take(limit + 1, "desc"),
+  const { rows: found, complete } = await scopedRows(ctx, (destination) =>
+    Promise.all([
+      ...statuses.map((status) =>
+        destination === undefined
+          ? ctx.tenantDb
+              .byIndex<Order>(
+                "procurementOrders",
+                "by_orgId_receivingStatus_updatedAt",
+                [{ field: "receivingStatus", value: status }],
+              )
+              .take(limit + 1, "desc")
+          : ctx.tenantDb
+              .byIndex<Order>(
+                "procurementOrders",
+                "by_orgId_destinationWarehouseId_receivingStatus_updatedAt",
+                [
+                  { field: "destinationWarehouseId", value: destination },
+                  { field: "receivingStatus", value: status },
+                ],
+              )
+              .take(limit + 1, "desc"),
+      ),
+    ]).then((batches) => batches.flat()),
+  );
+  // Orders issued before receiving was deployed have no receipt activity yet.
+  const reach = destinationAccess(ctx);
+  const legacy = await ctx.tenantDb
+    .byIndex<Order>(
+      "procurementOrders",
+      "by_orgId_receivingStatus_issuedRevision",
+      [{ field: "receivingStatus", missing: true, value: undefined }],
+      { field: "issuedRevision", lower: { inclusive: true, value: 1 } },
+    )
+    .take(limit + 1, "desc");
+  const reachable = await Promise.all(
+    legacy.map(async (row) =>
+      (await reach(row.destinationWarehouseId)) ? row : null,
     ),
-    // Orders issued before receiving was deployed have no receipt activity yet.
-    ctx.tenantDb
-      .byIndex<Order>(
-        "procurementOrders",
-        "by_orgId_receivingStatus_issuedRevision",
-        [{ field: "receivingStatus", missing: true, value: undefined }],
-        { field: "issuedRevision", lower: { inclusive: true, value: 1 } },
-      )
-      .take(limit + 1, "desc"),
-  ]);
-  const rows = batches.flat().sort((a, b) => b.updatedAt - a.updatedAt);
+  );
+  const rows = [...found, ...reachable.filter((row) => row !== null)].sort(
+    (a, b) => b.updatedAt - a.updatedAt,
+  );
   return {
     rows: rows.slice(0, limit),
-    isDone: rows.length <= limit,
+    isDone: complete && legacy.length <= limit && rows.length <= limit,
   };
 }

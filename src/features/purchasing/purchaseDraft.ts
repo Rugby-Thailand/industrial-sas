@@ -25,6 +25,8 @@ export interface PurchaseDraft {
   readonly department: string;
   readonly category: string;
   readonly currency: ProcurementCurrency;
+  /** The receiving warehouse; empty until one is chosen. */
+  readonly destinationWarehouseId: string;
   readonly neededBy: string;
   readonly notes: string;
   readonly lines: readonly LineDraft[];
@@ -48,6 +50,7 @@ export const emptyDraft = (): PurchaseDraft => ({
   department: "",
   category: "",
   currency: "THB",
+  destinationWarehouseId: "",
   neededBy: "",
   notes: "",
   lines: [emptyLine()],
@@ -68,6 +71,7 @@ export interface RequestRow {
   readonly department: string;
   readonly category: string;
   readonly currency: string;
+  readonly destinationWarehouseId: string;
   readonly neededBy?: string;
   readonly notes?: string;
   readonly lines: readonly RequestLineRow[];
@@ -82,6 +86,7 @@ export function draftFromRequest(request: RequestRow): PurchaseDraft {
     department: request.department,
     category: request.category,
     currency,
+    destinationWarehouseId: request.destinationWarehouseId,
     neededBy: request.neededBy ?? "",
     notes: request.notes ?? "",
     lines: request.lines.map((line) => ({
@@ -100,6 +105,7 @@ export type DraftCommand = {
   department: string;
   category: string;
   currency: string;
+  destinationWarehouseId: string;
   neededBy?: string;
   notes?: string;
   lines: {
@@ -119,6 +125,8 @@ export type DraftCommand = {
 export function draftCommand(
   draft: PurchaseDraft,
 ): { ok: true; value: DraftCommand } | { ok: false; field: string } {
+  if (draft.destinationWarehouseId === "")
+    return { ok: false, field: "destinationWarehouseId" };
   const lines: DraftCommand["lines"] = [];
   for (const [index, line] of draft.lines.entries()) {
     const quantity = parseDecimal(line.quantity, MAX_QUANTITY_SCALE);
@@ -143,6 +151,7 @@ export function draftCommand(
       department: draft.department,
       category: draft.category,
       currency: draft.currency,
+      destinationWarehouseId: draft.destinationWarehouseId,
       ...(draft.neededBy.trim() ? { neededBy: draft.neededBy.trim() } : {}),
       ...(draft.notes.trim() ? { notes: draft.notes } : {}),
       lines,
@@ -249,6 +258,10 @@ const KNOWN_CODES = new Set([
   "DRY_RUN_REQUIRED",
   "RESUME_NOT_ALLOWED",
   "ORGANIZATION_RULE_REQUIRED",
+  "DESTINATION_UNAVAILABLE",
+  "DESTINATION_MISMATCH",
+  "DUPLICATE_DELIVERY",
+  "REVISION_LIMIT",
 ]);
 
 export function parseSubmitError(code: string | null): string | undefined {

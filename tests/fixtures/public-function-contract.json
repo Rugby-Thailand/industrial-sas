@@ -37264,6 +37264,18 @@
                               },
                               "optional": false
                             },
+                            "destinationWarehouseId": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "destination": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
                             "neededBy": {
                               "fieldType": {
                                 "type": "string"
@@ -39575,6 +39587,12 @@
                                 },
                                 "optional": true
                               },
+                              "deliveryReference": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": true
+                              },
                               "note": {
                                 "fieldType": {
                                   "type": "string"
@@ -39781,6 +39799,12 @@
                                   "type": "boolean"
                                 },
                                 "optional": false
+                              },
+                              "takeoverAvailable": {
+                                "fieldType": {
+                                  "type": "boolean"
+                                },
+                                "optional": true
                               },
                               "nextAction": {
                                 "fieldType": {
@@ -40405,12 +40429,6 @@
           "optional": false
         },
         "supplierId": {
-          "fieldType": {
-            "type": "string"
-          },
-          "optional": false
-        },
-        "destination": {
           "fieldType": {
             "type": "string"
           },
@@ -41560,6 +41578,12 @@
                                       },
                                       "optional": true
                                     },
+                                    "deliveryReference": {
+                                      "fieldType": {
+                                        "type": "string"
+                                      },
+                                      "optional": true
+                                    },
                                     "note": {
                                       "fieldType": {
                                         "type": "string"
@@ -41766,6 +41790,12 @@
                                         "type": "boolean"
                                       },
                                       "optional": false
+                                    },
+                                    "takeoverAvailable": {
+                                      "fieldType": {
+                                        "type": "boolean"
+                                      },
+                                      "optional": true
                                     },
                                     "nextAction": {
                                       "fieldType": {
@@ -43499,6 +43529,12 @@
                                       },
                                       "optional": true
                                     },
+                                    "deliveryReference": {
+                                      "fieldType": {
+                                        "type": "string"
+                                      },
+                                      "optional": true
+                                    },
                                     "note": {
                                       "fieldType": {
                                         "type": "string"
@@ -43705,6 +43741,12 @@
                                         "type": "boolean"
                                       },
                                       "optional": false
+                                    },
+                                    "takeoverAvailable": {
+                                      "fieldType": {
+                                        "type": "boolean"
+                                      },
+                                      "optional": true
                                     },
                                     "nextAction": {
                                       "fieldType": {
@@ -44559,6 +44601,18 @@
                               "type": "string"
                             },
                             "optional": false
+                          },
+                          "destinationWarehouseId": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          },
+                          "destination": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
                           }
                         }
                       }
@@ -45246,6 +45300,18 @@
                               "optional": false
                             },
                             "currency": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "destinationWarehouseId": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "destination": {
                               "fieldType": {
                                 "type": "string"
                               },
@@ -47912,6 +47978,12 @@
                                 },
                                 "optional": true
                               },
+                              "deliveryReference": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": true
+                              },
                               "note": {
                                 "fieldType": {
                                   "type": "string"
@@ -48118,6 +48190,12 @@
                                   "type": "boolean"
                                 },
                                 "optional": false
+                              },
+                              "takeoverAvailable": {
+                                "fieldType": {
+                                  "type": "boolean"
+                                },
+                                "optional": true
                               },
                               "nextAction": {
                                 "fieldType": {
@@ -48673,6 +48751,18 @@
             "type": "string"
           },
           "optional": false
+        },
+        "deliveryReference": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "separateDelivery": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": true
         },
         "note": {
           "fieldType": {
@@ -50622,6 +50712,12 @@
           },
           "optional": false
         },
+        "destinationWarehouseId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
         "neededBy": {
           "fieldType": {
             "type": "string"
@@ -50816,6 +50912,133 @@
       ]
     }
   },
+  "procurement/requests:destinations": {
+    "kind": "query",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {}
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "items": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "object",
+                        "value": {
+                          "warehouseId": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          },
+                          "code": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          },
+                          "name": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          }
+                        }
+                      }
+                    },
+                    "optional": false
+                  },
+                  "isDone": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
   "procurement/requests:getMine": {
     "kind": "query",
     "visibility": "public",
@@ -50934,6 +51157,18 @@
                               "optional": false
                             },
                             "currency": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "destinationWarehouseId": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "destination": {
                               "fieldType": {
                                 "type": "string"
                               },
@@ -51629,6 +51864,12 @@
           "optional": false
         },
         "currency": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "destinationWarehouseId": {
           "fieldType": {
             "type": "string"
           },

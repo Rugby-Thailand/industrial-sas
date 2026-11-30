@@ -2,6 +2,7 @@ import { makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -22,7 +23,6 @@ import {
   type HoldingChange,
   type EnvelopeLine,
 } from "../model/procurement/orders";
-import { routingKey } from "../model/procurement/requests";
 import { totalMinor as sumMinor } from "../model/procurement/money";
 import { canonicalArgumentText } from "../model/inventory/requestIdentity";
 import { ok, type Result } from "../model/result";
@@ -47,6 +47,12 @@ import {
   receivingDetail,
   refreshReceiving,
 } from "./receiving";
+import {
+  chooseDestination,
+  destinationAccess,
+  reachable,
+  scopedRows,
+} from "./destinations";
 import {
   cancel as cancelDelivery,
   dispatchKey,
@@ -104,6 +110,8 @@ const QUEUE_LIMIT = 50;
 const DEMAND_LIMIT = 50;
 const SUPPLIER_LIMIT = 100;
 const REVISION_LIMIT = 100;
+/** Pending revisions an envelope sign-off reads completely, or refuses. */
+const PENDING_REVISION_LIMIT = TENANT_INDEX_MAX_PAGE_SIZE - 1;
 /** Active allocations of one request across all its orders. */
 const REQUEST_ALLOCATION_LIMIT = 1000;
 const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/u;
@@ -177,21 +185,34 @@ const requestDemand = (ctx: Store, requestId: string) =>
     ])
     .all(100);
 
+/**
+ * One request's sources on an order revision, net of canceled units. Each
+ * keeps its place on its line, so the line's rounded amount is split across
+ * the requests it serves exactly once.
+ */
 function revisionCommitment(
   lines: Revision["lines"],
   requestId: string,
   canceled?: ReadonlyMap<string, number>,
 ) {
-  return lines.flatMap((line): EnvelopeLine[] =>
-    line.sources
-      .filter((source) => source.requestId === requestId)
-      .map((source) => ({
-        quantityUnits:
-          source.quantityUnits - (canceled?.get(source.allocationId) ?? 0),
+  return lines.flatMap((line): EnvelopeLine[] => {
+    const units = line.sources.map(
+      (source) =>
+        source.quantityUnits - (canceled?.get(source.allocationId) ?? 0),
+    );
+    const quantityUnits = units.reduce((sum, value) => sum + value, 0);
+    let offsetUnits = 0;
+    return line.sources.flatMap((source, index) => {
+      const share = {
+        quantityUnits: units[index]!,
         quantityScale: line.quantityScale,
         ...pick(line),
-      })),
-  );
+        line: { quantityUnits, offsetUnits },
+      };
+      offsetUnits += units[index]!;
+      return source.requestId === requestId ? [share] : [];
+    });
+  });
 }
 
 /**
@@ -304,15 +325,18 @@ function requiresEnvelopeApproval(
 
 /**
  * Approving spend beyond the envelope re-approves the source requests, so
- * the policy owner may not have prepared any revision of the pending change,
- * nor raised, prepared or edited a source request.
+ * the policy owner may not have prepared the revision being authorized or
+ * any other revision of the pending change, nor raised, prepared or edited
+ * a source request. A pending change longer than one complete read is
+ * refused rather than checked in part.
  */
 async function envelopeConflict(
   ctx: Store,
   order: Order,
   revision: Revision,
   actor: string,
-): Promise<"REAPPROVAL_REQUIRED" | "SELF_APPROVAL" | null> {
+): Promise<"REAPPROVAL_REQUIRED" | "SELF_APPROVAL" | "REVISION_LIMIT" | null> {
+  if (revision.preparedByUserId === actor) return "REAPPROVAL_REQUIRED";
   const requestIds = new Set(
     revision.lines.flatMap((line) => line.sources.map((s) => s.requestId)),
   );
@@ -328,8 +352,9 @@ async function envelopeConflict(
           lower: { value: order.issuedRevision ?? 0, inclusive: false },
         },
       )
-      .take(REVISION_LIMIT),
+      .take(PENDING_REVISION_LIMIT + 1),
   ]);
+  if (pending.length > PENDING_REVISION_LIMIT) return "REVISION_LIMIT";
   if (
     pending.some(
       (row) => row.discardedAt === undefined && row.preparedByUserId === actor,
@@ -646,6 +671,8 @@ export const listQueue = queryWithOrg({
         unitPriceMinor: v.number(),
         currency: v.string(),
         department: v.string(),
+        destinationWarehouseId: v.string(),
+        destination: v.string(),
       }),
     ),
     orders: v.array(orderSummary),
@@ -659,20 +686,48 @@ export const listQueue = queryWithOrg({
     isDone: v.boolean(),
   }),
   handler: async (ctx) => {
-    const [settings, demand, orders, suppliers] = await Promise.all([
+    const [settings, openDemand, activeOrders, suppliers] = await Promise.all([
       loadSettings(ctx.tenantDb),
-      ctx.tenantDb
-        .byIndex<Demand>(
-          "procurementDemandLines",
-          "by_orgId_state_approvedAt",
-          [{ field: "state", value: "OPEN" }],
-        )
-        .take(DEMAND_LIMIT + 1),
-      ctx.tenantDb
-        .byIndex<Order>("procurementOrders", "by_orgId_status_updatedAt", [
-          { field: "status", value: "ACTIVE" },
-        ])
-        .take(QUEUE_LIMIT + 1, "desc"),
+      scopedRows(ctx, (destination) =>
+        destination === undefined
+          ? ctx.tenantDb
+              .byIndex<Demand>(
+                "procurementDemandLines",
+                "by_orgId_state_approvedAt",
+                [{ field: "state", value: "OPEN" }],
+              )
+              .take(DEMAND_LIMIT + 1)
+          : ctx.tenantDb
+              .byIndex<Demand>(
+                "procurementDemandLines",
+                "by_orgId_destinationWarehouseId_state_approvedAt",
+                [
+                  { field: "destinationWarehouseId", value: destination },
+                  { field: "state", value: "OPEN" },
+                ],
+              )
+              .take(DEMAND_LIMIT + 1),
+      ),
+      scopedRows(ctx, (destination) =>
+        destination === undefined
+          ? ctx.tenantDb
+              .byIndex<Order>(
+                "procurementOrders",
+                "by_orgId_status_updatedAt",
+                [{ field: "status", value: "ACTIVE" }],
+              )
+              .take(QUEUE_LIMIT + 1, "desc")
+          : ctx.tenantDb
+              .byIndex<Order>(
+                "procurementOrders",
+                "by_orgId_destinationWarehouseId_status_updatedAt",
+                [
+                  { field: "destinationWarehouseId", value: destination },
+                  { field: "status", value: "ACTIVE" },
+                ],
+              )
+              .take(QUEUE_LIMIT + 1, "desc"),
+      ),
       ctx.tenantDb
         .byIndex<Doc<"procurementSuppliers">>(
           "procurementSuppliers",
@@ -681,6 +736,12 @@ export const listQueue = queryWithOrg({
         )
         .take(SUPPLIER_LIMIT),
     ]);
+    const demand = [...openDemand.rows].sort(
+      (a, b) => a.approvedAt - b.approvedAt,
+    );
+    const orders = [...activeOrders.rows].sort(
+      (a, b) => b.updatedAt - a.updatedAt,
+    );
     const names = nameReader(ctx);
     return {
       demand: demand.slice(0, DEMAND_LIMIT).map((row) => ({
@@ -696,6 +757,8 @@ export const listQueue = queryWithOrg({
         unitPriceMinor: row.unitPriceMinor,
         currency: row.currency,
         department: row.department,
+        destinationWarehouseId: row.destinationWarehouseId,
+        destination: row.destination,
       })),
       orders: await Promise.all(
         orders
@@ -714,7 +777,11 @@ export const listQueue = queryWithOrg({
         name: row.name,
         currency: row.currency,
       })),
-      isDone: demand.length <= DEMAND_LIMIT && orders.length <= QUEUE_LIMIT,
+      isDone:
+        openDemand.complete &&
+        activeOrders.complete &&
+        demand.length <= DEMAND_LIMIT &&
+        orders.length <= QUEUE_LIMIT,
     };
   },
 });
@@ -741,7 +808,7 @@ const orderDetailQuery = {
     ctx: TenantFunctionContext,
     { orderId }: { orderId: string },
   ) => {
-    const order = await loadOrder(ctx, orderId);
+    const order = await reachable(ctx, await loadOrder(ctx, orderId));
     if (order === null) return null;
     const [
       settings,
@@ -911,7 +978,10 @@ export const requestSourcing = queryWithOrg({
     }),
   ),
   handler: async (ctx, { purchaseRequestId }) => {
-    const row = await loadRequest(ctx.tenantDb, purchaseRequestId);
+    const row = await reachable(
+      ctx,
+      await loadRequest(ctx.tenantDb, purchaseRequestId),
+    );
     if (row === null || row.status !== "APPROVED") return null;
     const [demand, allocations] = await Promise.all([
       requestDemand(ctx, row._id),
@@ -952,14 +1022,17 @@ export const requestSourcing = queryWithOrg({
 
 /* Commands -------------------------------------------------------------- */
 
-/** Reserve approved quantities on a new draft for one supplier. */
+/**
+ * Reserve approved quantities on a new draft for one supplier. The order
+ * delivers to the destination of its source requests, which must share one
+ * active warehouse the buyer reaches.
+ */
 export const createDraft = mutationWithOrg({
   ...BUYER,
   target: { table: "procurementOrders" },
   args: {
     requestId: v.string(),
     supplierId: v.string(),
-    destination: v.string(),
     sources: v.array(
       v.object({ demandId: v.string(), quantityUnits: v.number() }),
     ),
@@ -991,13 +1064,6 @@ export const createDraft = mutationWithOrg({
       async (audit, fingerprint) => {
         const settings = await loadSettings(ctx.tenantDb);
         if (settings === null) return refuse("MODULE_NOT_CONFIGURED");
-        const destination = text(
-          input.destination,
-          "destination",
-          ORDER_LIMITS.destination,
-          true,
-        );
-        if (!destination.ok) return destination;
         if (
           input.sources.length === 0 ||
           input.sources.length > ORDER_LIMITS.sources
@@ -1010,14 +1076,23 @@ export const createDraft = mutationWithOrg({
         if (supplier === null || supplier.status !== "ACTIVE")
           return refuse("SUPPLIER_UNAVAILABLE", "supplierId");
         const demand = new Map<string, Demand>();
+        const reach = destinationAccess(ctx);
         for (const [index, source] of input.sources.entries()) {
           const field = `sources.${index}`;
           const row = await ctx.tenantDb.get<Demand>(
             "procurementDemandLines",
             source.demandId,
           );
-          if (row === null) return refuse("NOT_FOUND", field);
+          if (row === null || !(await reach(row.destinationWarehouseId)))
+            return refuse("NOT_FOUND", field);
           if (demand.has(row._id)) return refuse("FIELD_INVALID", field);
+          // One order delivers to one destination.
+          const first = demand.values().next().value;
+          if (
+            first !== undefined &&
+            row.destinationWarehouseId !== first.destinationWarehouseId
+          )
+            return refuse("DESTINATION_MISMATCH", field);
           // Cross-currency sourcing is held for review, never converted.
           if (row.currency !== supplier.currency)
             return refuse("CURRENCY_MISMATCH", field);
@@ -1025,6 +1100,12 @@ export const createDraft = mutationWithOrg({
             return refuse("FIELD_INVALID", field);
           demand.set(row._id, row);
         }
+        const destination = await chooseDestination(
+          ctx,
+          demand.values().next().value!.destinationWarehouseId,
+          "sources",
+        );
+        if (!destination.ok) return destination;
         const held = applyHoldings(
           demand,
           input.sources.map((source) => ({
@@ -1091,8 +1172,8 @@ export const createDraft = mutationWithOrg({
           supplierId: supplier._id,
           supplierName: supplier.name,
           currency: supplier.currency,
-          destination: destination.value!,
-          destinationKey: routingKey(destination.value!),
+          destinationWarehouseId: destination.value._id,
+          destination: destination.value.name,
           revision: 1,
           revisionStatus: "DRAFT" as const,
           dispatchStatus: "NOT_SENT" as const,
@@ -1156,7 +1237,7 @@ export const createDraft = mutationWithOrg({
         await writeRevision(ctx, audit, {
           order: { _id: orderId, revision: 0 },
           supplier,
-          destination: destination.value!,
+          destination: destination.value.name,
           terms: {},
           lines,
         });
@@ -1238,13 +1319,16 @@ async function writeRevision(
   await audit(input.order._id, ["revision", "lines", "allocations"]);
 }
 
-/** The order the command is aimed at, live and still at the expected revision. */
+/**
+ * The order the command is aimed at: at a destination the actor reaches,
+ * live and still at the expected revision.
+ */
 export async function currentOrder(
-  ctx: Store,
+  ctx: TenantFunctionContext,
   orderId: string,
   expectedRevision: number,
 ): Promise<Result<{ order: Order; revision: Revision }, Refusal>> {
-  const order = await loadOrder(ctx, orderId);
+  const order = await reachable(ctx, await loadOrder(ctx, orderId));
   if (order === null) return refuse("NOT_FOUND");
   if (order.status === "CANCELED") return refuse("ORDER_CANCELED");
   if ((order.commandVersion ?? order.revision) !== expectedRevision)

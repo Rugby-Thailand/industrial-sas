@@ -194,6 +194,7 @@ import type * as operations_duplicateAudit from "../operations/duplicateAudit.js
 import type * as operations_temporaryRetention from "../operations/temporaryRetention.js";
 import type * as procurement_approvals from "../procurement/approvals.js";
 import type * as procurement_autoRelease from "../procurement/autoRelease.js";
+import type * as procurement_destinations from "../procurement/destinations.js";
 import type * as procurement_dispatch from "../procurement/dispatch.js";
 import type * as procurement_dispatchRecords from "../procurement/dispatchRecords.js";
 import type * as procurement_dispatchTransport from "../procurement/dispatchTransport.js";
@@ -421,6 +422,7 @@ declare const fullApi: ApiFromModules<{
   "operations/temporaryRetention": typeof operations_temporaryRetention;
   "procurement/approvals": typeof procurement_approvals;
   "procurement/autoRelease": typeof procurement_autoRelease;
+  "procurement/destinations": typeof procurement_destinations;
   "procurement/dispatch": typeof procurement_dispatch;
   "procurement/dispatchRecords": typeof procurement_dispatchRecords;
   "procurement/dispatchTransport": typeof procurement_dispatchTransport;

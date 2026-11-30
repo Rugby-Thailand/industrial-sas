@@ -172,6 +172,7 @@ function RequestSummary({ request }: { readonly request: Detail }) {
           [
             [t("fields.department"), request.department],
             [t("fields.category"), request.category],
+            [t("fields.destination"), request.destination],
             [t("fields.neededBy"), request.neededBy],
           ] as const
         ).map(([label, value]) =>

@@ -63,6 +63,10 @@ export const requestContent = {
   category: v.string(),
   categoryKey: v.string(),
   currency: v.string(),
+  /** The receiving warehouse; membership warehouse scope applies to it. */
+  destinationWarehouseId: v.id("warehouses"),
+  /** The warehouse's name when the content was saved. */
+  destination: v.string(),
   neededBy: v.optional(v.string()),
   notes: v.optional(v.string()),
   lines: v.array(requestLine),
@@ -404,6 +408,9 @@ export const procurementTables = {
       unitPriceMinor: v.number(),
       currency: v.string(),
       department: v.string(),
+      /** The request's receiving warehouse; an order draws on one only. */
+      destinationWarehouseId: v.id("warehouses"),
+      destination: v.string(),
       approvedUnits: v.number(),
       heldUnits: v.number(),
       orderedUnits: v.number(),
@@ -416,7 +423,11 @@ export const procurementTables = {
     }),
   )
     .index("by_orgId_requestId_lineKey", byOrg("requestId", "lineKey"))
-    .index("by_orgId_state_approvedAt", byOrg("state", "approvedAt")),
+    .index("by_orgId_state_approvedAt", byOrg("state", "approvedAt"))
+    .index(
+      "by_orgId_destinationWarehouseId_state_approvedAt",
+      byOrg("destinationWarehouseId", "state", "approvedAt"),
+    ),
   /**
    * The durable PR-to-PO bridge: one order line drawing on one request
    * line. It holds max(draft, ordered) units while active, so a pending
@@ -457,8 +468,10 @@ export const procurementTables = {
       supplierId: v.id("procurementSuppliers"),
       supplierName: v.string(),
       currency: v.string(),
+      /** The receiving warehouse of every source request line. */
+      destinationWarehouseId: v.id("warehouses"),
+      /** The warehouse's name when the order was created. */
       destination: v.string(),
-      destinationKey: v.string(),
       /** The latest revision number, including discarded drafts. */
       revision: v.number(),
       /** Optimistic write version after a discard changes the active snapshot. */
@@ -491,6 +504,14 @@ export const procurementTables = {
     .index(
       "by_orgId_supplierId_receivingStatus_updatedAt",
       byOrg("supplierId", "receivingStatus", "updatedAt"),
+    )
+    .index(
+      "by_orgId_destinationWarehouseId_status_updatedAt",
+      byOrg("destinationWarehouseId", "status", "updatedAt"),
+    )
+    .index(
+      "by_orgId_destinationWarehouseId_receivingStatus_updatedAt",
+      byOrg("destinationWarehouseId", "receivingStatus", "updatedAt"),
     ),
   /** Immutable supplier-facing snapshots; sign-off and issue are set once. */
   procurementOrderRevisions: defineTable(
@@ -638,6 +659,12 @@ export const procurementTables = {
       issuedRevision: v.number(),
       /** Receipt date (`YYYY-MM-DD`); corrections keep their receipt's. */
       receivedOn: v.optional(v.string()),
+      /**
+       * Receipts only: the supplier's delivery note or service reference.
+       * One per order unless a receiver confirms a separate delivery.
+       */
+      deliveryReference: v.optional(v.string()),
+      deliveryKey: v.optional(v.string()),
       note: v.optional(v.string()),
       correctsEventId: v.optional(v.id("procurementReceivingEvents")),
       /** The review exception a buyer accepted into this receipt. */
@@ -661,6 +688,7 @@ export const procurementTables = {
   )
     .index("by_orgId_orderId_recordedAt", byOrg("orderId", "recordedAt"))
     .index("by_orgId_orderId_kind", byOrg("orderId", "kind"))
+    .index("by_orgId_orderId_deliveryKey", byOrg("orderId", "deliveryKey"))
     .index("by_orgId_creationRequestId", byOrg("creationRequestId")),
   /** Received units held for review instead of being counted as accepted. */
   procurementReceivingExceptions: defineTable(
@@ -677,7 +705,10 @@ export const procurementTables = {
       units: v.number(),
       service: v.optional(v.boolean()),
       state: exceptionState,
-      /** The buyer who resolves it with the supplier. */
+      /**
+       * The buyer who resolves it with the supplier. Another buyer takes it
+       * over once the owner can no longer manage sourcing.
+       */
       ownerUserId: v.id("users"),
       createdAt: v.number(),
       resolvedAt: v.optional(v.number()),
@@ -693,6 +724,7 @@ export const procurementTables = {
       "by_orgId_ownerUserId_state_createdAt",
       byOrg("ownerUserId", "state", "createdAt"),
     )
+    .index("by_orgId_state_createdAt", byOrg("state", "createdAt"))
     .index("by_orgId_resolutionRequestId", byOrg("resolutionRequestId")),
   /**
    * Immutable automatic release rule versions: one sequence for the

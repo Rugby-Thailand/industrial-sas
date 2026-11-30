@@ -18,6 +18,12 @@ import {
 import { requestNumber, validateDraft } from "../model/procurement/requests";
 import { ok } from "../model/result";
 import {
+  chooseDestination,
+  destinationAccess,
+  destinationOption,
+  destinationOptions,
+} from "./destinations";
+import {
   MAX_ACTIVE_RULES,
   PURCHASING_ENTRY_CODES,
   REQUESTER,
@@ -47,6 +53,8 @@ const draftArgs = {
   department: v.string(),
   category: v.string(),
   currency: v.string(),
+  /** A warehouse the requester's membership scope reaches. */
+  destinationWarehouseId: v.string(),
   neededBy: v.optional(v.string()),
   notes: v.optional(v.string()),
   lines: v.array(
@@ -66,12 +74,16 @@ const target = {
     purchaseRequestId,
 } as const;
 
-/** The actor's own request, or null: another member's reads as missing. */
+/**
+ * The actor's own request at a destination they reach, or null: another
+ * member's request, or one outside their warehouse scope, reads as missing.
+ */
 async function ownRequest(ctx: TenantFunctionContext, id: string) {
   const row = await loadRequest(ctx.tenantDb, id);
   const actor = ctx.tenant.actor._id;
   return row !== null &&
-    (row.requesterUserId === actor || row.preparerUserId === actor)
+    (row.requesterUserId === actor || row.preparerUserId === actor) &&
+    (await destinationAccess(ctx)(row.destinationWarehouseId))
     ? row
     : null;
 }
@@ -109,14 +121,34 @@ export const listMine = queryWithOrg({
         [{ field: "requesterUserId", value: ctx.tenant.actor._id }],
       )
       .take(LIST_LIMIT + 1, "desc");
+    const reach = destinationAccess(ctx);
+    const visible = await Promise.all(
+      rows
+        .slice(0, LIST_LIMIT)
+        .map(async (row) =>
+          (await reach(row.destinationWarehouseId)) ? row : null,
+        ),
+    );
     const names = nameReader(ctx);
     return {
       items: await Promise.all(
-        rows.slice(0, LIST_LIMIT).map((row) => summarize(names, row)),
+        visible.flatMap((row) => (row === null ? [] : [summarize(names, row)])),
       ),
       isDone: rows.length <= LIST_LIMIT,
     };
   },
+});
+
+/** Destinations the requester may choose: warehouses in their scope. */
+export const destinations = queryWithOrg({
+  ...REQUESTER,
+  target: { table: "procurementRequests" },
+  args: {},
+  returns: v.object({
+    items: v.array(destinationOption),
+    isDone: v.boolean(),
+  }),
+  handler: (ctx) => destinationOptions(ctx),
 });
 
 export const getMine = queryWithOrg({
@@ -157,6 +189,12 @@ export const createDraft = mutationWithOrg({
         if (settings === null) return refuse("MODULE_NOT_CONFIGURED");
         const draft = validateDraft(input, new Set(), 1);
         if (!draft.ok) return refuse(draft.error.code, draft.error.field);
+        const destination = await chooseDestination(
+          ctx,
+          input.destinationWarehouseId,
+          "destinationWarehouseId",
+        );
+        if (!destination.ok) return destination;
         const now = Date.now();
         const actor = ctx.tenant.actor._id;
         const sequence = settings.requestSequence + 1;
@@ -165,6 +203,8 @@ export const createDraft = mutationWithOrg({
         });
         const id = await ctx.tenantDb.insert("procurementRequests", {
           ...draft.value,
+          destinationWarehouseId: destination.value._id,
+          destination: destination.value.name,
           number: requestNumber(sequence),
           sequence,
           status: "DRAFT" as const,
@@ -218,9 +258,17 @@ export const updateDraft = mutationWithOrg({
           row.nextLineNumber,
         );
         if (!draft.ok) return refuse(draft.error.code, draft.error.field);
+        const destination = await chooseDestination(
+          ctx,
+          input.destinationWarehouseId,
+          "destinationWarehouseId",
+        );
+        if (!destination.ok) return destination;
         const actor = ctx.tenant.actor._id;
         await ctx.tenantDb.patch("procurementRequests", row._id, {
           ...draft.value,
+          destinationWarehouseId: destination.value._id,
+          destination: destination.value.name,
           // Optional fields cleared in the form are removed.
           neededBy: draft.value.neededBy,
           notes: draft.value.notes,
@@ -263,6 +311,13 @@ export const submit = mutationWithOrg({
           return refuse("NOT_EDITABLE");
         const next = submitTransition(row);
         if (!next.ok) return refuse(next.error);
+        // Buyers order for an active destination only.
+        const destination = await chooseDestination(
+          ctx,
+          row.destinationWarehouseId,
+          "destinationWarehouseId",
+        );
+        if (!destination.ok) return destination;
         const settings = await loadSettings(ctx.tenantDb);
         if (settings === null) return refuse("MODULE_NOT_CONFIGURED");
         const route = routeRequest({
@@ -304,6 +359,8 @@ export const submit = mutationWithOrg({
           category: row.category,
           categoryKey: row.categoryKey,
           currency: row.currency,
+          destinationWarehouseId: row.destinationWarehouseId,
+          destination: row.destination,
           ...(row.neededBy === undefined ? {} : { neededBy: row.neededBy }),
           ...(row.notes === undefined ? {} : { notes: row.notes }),
           lines: row.lines,
@@ -326,7 +383,10 @@ export const submit = mutationWithOrg({
     ),
 });
 
-/** Only the first matching rule can route the request. */
+/**
+ * Only the first matching rule can route the request. Saving caps active
+ * rules at `MAX_ACTIVE_RULES`; more would fail here, never route past one.
+ */
 async function matchingRule(ctx: TenantFunctionContext, facts: RoutingFacts) {
   const rules = await ctx.tenantDb
     .byIndex<Doc<"procurementApprovalRules">>(
@@ -334,7 +394,7 @@ async function matchingRule(ctx: TenantFunctionContext, facts: RoutingFacts) {
       "by_orgId_status_priority",
       [{ field: "status", value: "ACTIVE" }],
     )
-    .take(MAX_ACTIVE_RULES);
+    .all(MAX_ACTIVE_RULES);
   const rule = rules.find((candidate) =>
     ruleMatches({ ...candidate, ruleId: candidate._id }, facts),
   );

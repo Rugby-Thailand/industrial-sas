@@ -214,6 +214,7 @@ async function setup() {
         department: "Production",
         category: "PPE",
         currency: "THB",
+        destinationWarehouseId: world.warehouses.alphaA,
         lines,
       }),
     );
@@ -240,7 +241,6 @@ async function setup() {
       await buyer.mutation(orders.createDraft, {
         requestId: `po-${key}`,
         supplierId: supplier,
-        destination: "Main warehouse",
         sources: demand.map((row) => ({
           demandId: row.demandId,
           quantityUnits: row.approvedUnits,
@@ -280,6 +280,7 @@ async function setup() {
         orderId,
         expectedIssuedRevision: 1,
         receivedOn: new Date(Date.now()).toISOString().slice(0, 10),
+        deliveryReference: `DN-${orderId}`,
         lines: lines.map((line, index) => ({
           lineKey: `L${index + 1}`,
           acceptedUnits: line.quantityUnits,

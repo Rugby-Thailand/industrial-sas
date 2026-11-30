@@ -85,20 +85,25 @@ function OrderContent({ orderId }: { readonly orderId: string }) {
     releaseOnly ? { orderId } : "skip",
   );
   const outcome = releaseOnly ? releaseOrder : buyerOrder;
-  const canReadOrder = canBuy || canRelease;
   const canRecord = granted(PROCUREMENT_PERMISSION.receiptRecord);
-  const financeOnly =
-    !canReadOrder && granted(PROCUREMENT_PERMISSION.financeRead);
-  const receiverOnly = !canReadOrder && canRecord && !financeOnly;
+  const canFinance = granted(PROCUREMENT_PERMISSION.financeRead);
+  // The issued view opens whenever the order view did not, whatever other
+  // grants the member holds: a release grant with nothing to release must
+  // not hide what Finance or receiving may read. Finance includes receiving.
+  const orderShown =
+    outcome !== undefined && outcome.ok && outcome.value !== null;
+  const fallback = outcome !== undefined && !orderShown;
+  const showsFinance = fallback && canFinance;
+  const showsReceiving = fallback && !canFinance && canRecord;
   const received = useQuery(
     api.procurement.receipts.get,
-    receiverOnly ? { orderId } : "skip",
+    showsReceiving ? { orderId } : "skip",
   );
   const finance = useQuery(
     api.procurement.finance.get,
-    financeOnly ? { orderId } : "skip",
+    showsFinance ? { orderId } : "skip",
   );
-  const issuedView = financeOnly ? finance : received;
+  const issuedView = showsFinance ? finance : received;
   const header = (title: string, meta?: ReactNode) => (
     <PageHeader
       title={title}
@@ -120,7 +125,7 @@ function OrderContent({ orderId }: { readonly orderId: string }) {
   const detail = outcome.ok ? outcome.value : null;
   if (
     detail === null &&
-    (receiverOnly || financeOnly) &&
+    (showsReceiving || showsFinance) &&
     issuedView === undefined
   )
     return (
@@ -149,7 +154,7 @@ function OrderContent({ orderId }: { readonly orderId: string }) {
           <p className="text-sm text-muted">
             {t("orders.deliverTo", { destination: receipt.destination })}
           </p>
-          {financeOnly ? <FinanceRevision item={receipt} /> : null}
+          {showsFinance ? <FinanceRevision item={receipt} /> : null}
           <OrderReceiving
             receiving={receipt}
             can={{

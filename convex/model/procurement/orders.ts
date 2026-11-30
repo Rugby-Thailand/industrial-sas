@@ -12,7 +12,6 @@ import { routingKey } from "./requests";
 export const ORDER_LIMITS = Object.freeze({
   /** Allocations (PR-line sources) on one order. */
   sources: 50,
-  destination: 120,
   paymentTerms: 200,
   supplierNote: 1000,
   recipient: 200,
@@ -202,6 +201,14 @@ export interface EnvelopeLine {
   readonly unitPriceMinor: number;
   readonly discountBasisPoints?: number;
   readonly taxRateBasisPoints?: number;
+  /**
+   * The order line this source shares with others: the line's units and
+   * where this source starts in it. Absent when the source is the line.
+   */
+  readonly line?: {
+    readonly quantityUnits: number;
+    readonly offsetUnits: number;
+  };
 }
 
 /** Quantity × unit price after discount and tax, before rounding. */
@@ -214,8 +221,34 @@ function exactCommitment(line: EnvelopeLine): bigint {
     10n ** BigInt(MAX_QUANTITY_SCALE - line.quantityScale)
   );
 }
-const EXACT_DENOMINATOR =
-  10n ** BigInt(MAX_QUANTITY_SCALE) * BigInt(BASIS_POINTS) ** 2n;
+/**
+ * The minor units this source commits: its part of the line amount the
+ * order actually states, rounded half up once per line. Sources sharing a
+ * line split that amount by quantity, cumulatively, so their parts add up
+ * to it exactly. Null when the line cannot be priced.
+ */
+function roundedCommitment(line: EnvelopeLine): bigint | null {
+  const total = line.line?.quantityUnits ?? line.quantityUnits;
+  const offset = line.line?.offsetUnits ?? 0;
+  if (line.quantityUnits === 0) return 0n;
+  const price = priceLine({
+    quantityUnits: total,
+    quantityScale: line.quantityScale,
+    unitPriceMinor: line.unitPriceMinor,
+    discountBasisPoints: line.discountBasisPoints ?? 0,
+    taxRateBasisPoints: line.taxRateBasisPoints ?? 0,
+  });
+  if (
+    price === null ||
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    offset + line.quantityUnits > total
+  )
+    return null;
+  const amount = BigInt(price.amountMinor);
+  const upTo = (units: number) => halfUp(amount * BigInt(units), BigInt(total));
+  return upTo(offset + line.quantityUnits) - upTo(offset);
+}
 
 /** Each split order contributes at most one revision's commitment. */
 export interface OrderCommitment {
@@ -223,6 +256,13 @@ export interface OrderCommitment {
   readonly issued?: readonly EnvelopeLine[];
 }
 
+/**
+ * Compare what split orders commit against the approved lines, both as
+ * money and exactly. The money is the rounded line amounts the orders
+ * state, against the rounded amounts the approver saw, so rounding on each
+ * of several orders can never add up past the approval. The exact
+ * comparison still catches a change too small to survive rounding.
+ */
 export function compareEnvelope(
   approved: readonly EnvelopeLine[],
   orders: readonly OrderCommitment[],
@@ -231,18 +271,36 @@ export function compareEnvelope(
   readonly committedMinor: number;
   readonly exceeded: boolean;
 } {
-  const sum = (lines: readonly EnvelopeLine[]) =>
+  const exact = (lines: readonly EnvelopeLine[]) =>
     lines.reduce((total, line) => total + exactCommitment(line), 0n);
-  const approvedExact = sum(approved);
-  const committedExact = orders.reduce((total, order) => {
-    const proposed = sum(order.proposed);
-    const issued = sum(order.issued ?? []);
-    return total + (issued > proposed ? issued : proposed);
-  }, 0n);
+  let unpriced = false;
+  const money = (lines: readonly EnvelopeLine[]) =>
+    lines.reduce((total, line) => {
+      const amount = roundedCommitment(line);
+      if (amount === null) unpriced = true;
+      return total + (amount ?? 0n);
+    }, 0n);
+  const greater = (left: bigint, right: bigint) =>
+    left > right ? left : right;
+  const approvedExact = exact(approved);
+  const approvedMoney = money(approved);
+  let committedExact = 0n;
+  let committedMoney = 0n;
+  for (const order of orders) {
+    committedExact += greater(exact(order.proposed), exact(order.issued ?? []));
+    committedMoney += greater(money(order.proposed), money(order.issued ?? []));
+  }
+  const safe = (value: bigint) =>
+    Number(
+      value > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : value,
+    );
   return {
-    approvedMinor: Number(halfUp(approvedExact, EXACT_DENOMINATOR)),
-    committedMinor: Number(halfUp(committedExact, EXACT_DENOMINATOR)),
-    exceeded: committedExact > approvedExact,
+    approvedMinor: safe(approvedMoney),
+    committedMinor: safe(committedMoney),
+    exceeded:
+      unpriced ||
+      committedMoney > approvedMoney ||
+      committedExact > approvedExact,
   };
 }
 

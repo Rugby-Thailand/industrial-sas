@@ -90,6 +90,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
@@ -106,6 +107,12 @@ const LIST_ORDERS = getFunctionName(api.procurement.orders.listQueue);
 const REQUEST_SOURCING = getFunctionName(
   api.procurement.orders.requestSourcing,
 );
+const DESTINATIONS = getFunctionName(api.procurement.requests.destinations);
+const alpha = {
+  warehouseId: "wh-alpha",
+  code: "ALPHA",
+  name: "Warehouse ALPHA",
+};
 const CREATE = api.procurement.requests.createDraft;
 const UPDATE = api.procurement.requests.updateDraft;
 const SUBMIT = api.procurement.requests.submit;
@@ -140,6 +147,8 @@ const request = {
   department: "Production",
   category: "PPE",
   currency: "THB",
+  destinationWarehouseId: "wh-alpha",
+  destination: "Warehouse ALPHA",
   lines: [
     {
       lineKey: "L1",
@@ -171,6 +180,11 @@ beforeEach(() => {
   // These members are not buyers.
   mocks.queries.set(LIST_ORDERS, denied);
   mocks.queries.set(REQUEST_SOURCING, denied);
+  // The requester's scope reaches one warehouse, so it is preselected.
+  mocks.queries.set(DESTINATIONS, {
+    ok: true,
+    value: { items: [alpha], isDone: true },
+  });
   mocks.queries.set(ACCESS, {
     ok: true,
     value: {
@@ -227,6 +241,7 @@ const sentDraft = {
   department: "Production",
   category: "PPE",
   currency: "THB",
+  destinationWarehouseId: "wh-alpha",
   lines: [
     {
       description: "Nitrile gloves",
@@ -470,6 +485,36 @@ describe("new purchase request", () => {
       finish({ ok: true, value: { ok: false, code: "MODULE_NOT_CONFIGURED" } });
     });
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("requires a receiving warehouse from the requester's scope when several are available", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    mocks.queries.set(DESTINATIONS, {
+      ok: true,
+      value: {
+        items: [
+          alpha,
+          { warehouseId: "wh-bravo", code: "BRAVO", name: "Warehouse BRAVO" },
+        ],
+        isDone: true,
+      },
+    });
+    const create = vi.fn(async () => accepted());
+    registerTestMutation(CREATE, create);
+    render(<NewPurchaseRequest />);
+    fillNewRequest();
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Check this field.")).toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+    chooseOption("Deliver to warehouse", "BRAVO · Warehouse BRAVO");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    });
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      requestId: expect.any(String),
+      ...sentDraft,
+      destinationWarehouseId: "wh-bravo",
+    });
   });
 });
 
@@ -735,6 +780,7 @@ describe("purchase request detail", () => {
       department: "Production",
       category: "PPE",
       currency: "THB",
+      destinationWarehouseId: "wh-alpha",
       notes: "Second quote attached",
       lines: [
         {

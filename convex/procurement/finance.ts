@@ -2,6 +2,7 @@ import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
 import { queryWithOrg } from "../lib/tenantFunctions";
+import { reachable } from "./destinations";
 import {
   describeReceiving,
   issuedOrders,
@@ -12,9 +13,10 @@ import { receivingStatus } from "./schema";
 import { FINANCE } from "./shared";
 
 /*
- * Finance's read-only view (`procurement.finance.read`): issued orders with
- * the revision the supplier holds and its verified and corrected receipt
- * evidence. Nothing here writes.
+ * Finance's read-only view (`procurement.finance.read`): issued orders at
+ * destinations the reader's warehouse scope reaches, with the revision the
+ * supplier holds and its verified and corrected receipt evidence. Nothing
+ * here writes.
  */
 
 const LIST_LIMIT = 25;
@@ -74,9 +76,12 @@ export const get = queryWithOrg({
   args: { orderId: v.string() },
   returns: v.union(v.null(), receivingDetail),
   handler: async (ctx, { orderId }) => {
-    const order = await ctx.tenantDb.get<Doc<"procurementOrders">>(
-      "procurementOrders",
-      orderId,
+    const order = await reachable(
+      ctx,
+      await ctx.tenantDb.get<Doc<"procurementOrders">>(
+        "procurementOrders",
+        orderId,
+      ),
     );
     return order === null ? null : await describeReceiving(ctx, order);
   },

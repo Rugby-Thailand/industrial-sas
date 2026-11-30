@@ -39,6 +39,39 @@ function allowed<T>(result: { ok: true; value: T } | { ok: false }): T {
   return result.value;
 }
 
+/** Make a member warehouse-scoped to exactly these warehouses. */
+async function scopeMember(
+  world: ConvexTenantWorld,
+  userId: GenericId<"users">,
+  warehouseIds: readonly GenericId<"warehouses">[],
+) {
+  await world.t.run(async ({ db }) => {
+    const membership = await db
+      .query("memberships")
+      .withIndex("by_orgId_status_userId", (query) =>
+        query
+          .eq("orgId", world.orgA)
+          .eq("status", "ACTIVE")
+          .eq("userId", userId),
+      )
+      .unique();
+    await db.patch(membership!._id, { scopeMode: "WAREHOUSE_SCOPED" });
+    const granted = await db
+      .query("membershipWarehouses")
+      .withIndex("by_orgId_membershipId_warehouseId", (query) =>
+        query.eq("orgId", world.orgA).eq("membershipId", membership!._id),
+      )
+      .collect();
+    for (const row of granted) await db.delete(row._id);
+    for (const warehouseId of warehouseIds)
+      await db.insert("membershipWarehouses", {
+        orgId: world.orgA,
+        membershipId: membership!._id,
+        warehouseId,
+      });
+  });
+}
+
 /** Another member of tenant A holding `roleKey`. */
 async function addMember(
   world: ConvexTenantWorld,
@@ -82,7 +115,8 @@ const line = {
   unit: "box",
   unitPriceMinor: 1999,
 };
-const draft = {
+/** A request draft's fields; `setup` adds the receiving warehouse. */
+const draftFields = {
   title: "Safety stock",
   department: "Production",
   category: "PPE",
@@ -127,6 +161,10 @@ async function setup() {
     }),
   );
   expect(rule).toMatchObject({ ok: true });
+  const draft = {
+    ...draftFields,
+    destinationWarehouseId: world.warehouses.alphaA as string,
+  };
   const create = async (requestId = "draft-1") => {
     const result = allowed(
       await requester.mutation(requests.createDraft, { requestId, ...draft }),
@@ -142,6 +180,7 @@ async function setup() {
     requester,
     approver,
     foreign,
+    draft,
     create,
     mine,
   };
@@ -149,7 +188,8 @@ async function setup() {
 
 describe("purchase request commands", () => {
   it("drafts with a stable number and line keys, then submits exactly once", async () => {
-    const { requester, approver, approverId, create, mine } = await setup();
+    const { requester, approver, approverId, draft, create, mine } =
+      await setup();
     const id = await create();
     const created = await mine(id);
     expect(created).toMatchObject({
@@ -230,7 +270,7 @@ describe("purchase request commands", () => {
   });
 
   it("returns with a reason, keeps that decision through resubmission and approves the current revision", async () => {
-    const { requester, approver, create, mine } = await setup();
+    const { requester, approver, draft, create, mine } = await setup();
     const id = await create();
     allowed(
       await requester.mutation(requests.submit, {
@@ -390,7 +430,7 @@ describe("purchase request commands", () => {
   });
 
   it("does not replay another member's draft receipt", async () => {
-    const { approver, create } = await setup();
+    const { approver, draft, create } = await setup();
     const id = await create("shared-key");
     expect(
       allowed(
@@ -562,7 +602,7 @@ describe("purchase request commands", () => {
   });
 
   it("routes a request whose only rule approver is the requester to the policy owner", async () => {
-    const { world, requester, approver, approverId } = await setup();
+    const { world, requester, approver, approverId, draft } = await setup();
     // The approver raises a request; the only rule names them.
     const created = allowed(
       await approver.mutation(requests.createDraft, {
@@ -669,7 +709,7 @@ describe("purchase request commands", () => {
   });
 
   it("denies every function to an organization without the entitlement", async () => {
-    const { world, requester, foreign, create } = await setup();
+    const { world, requester, foreign, draft, create } = await setup();
     const id = await create();
     // Tenant B never opted in, even though its administrator is the same user.
     expect(await foreign.query(requests.listMine, {})).toMatchObject({
@@ -826,7 +866,7 @@ const OK = { ok: true, replayed: false } as const;
 /** An approved 100-unit request, a THB supplier and a buyer. */
 async function sourcingSetup() {
   const base = await setup();
-  const { world, requester, approver } = base;
+  const { world, requester, approver, draft } = base;
   await addMember(world, "user_buyer", "PROCUREMENT_BUYER");
   await addMember(world, "user_requester", "PROCUREMENT_REQUESTER");
   const buyer = world.t.withIdentity({
@@ -852,11 +892,13 @@ async function sourcingSetup() {
     key: string,
     lines = [hundred],
     author = requester,
+    destinationWarehouseId = draft.destinationWarehouseId,
   ) => {
     const created = allowed(
       await author.mutation(requests.createDraft, {
         requestId: `pr-${key}`,
         ...draft,
+        destinationWarehouseId,
         lines,
       }),
     );
@@ -894,7 +936,6 @@ async function sourcingSetup() {
     actor.mutation(orders.createDraft, {
       requestId,
       supplierId: supplier.id,
-      destination: "Main warehouse",
       sources,
     });
   return {
@@ -995,7 +1036,7 @@ describe("purchase orders", () => {
   });
 
   it("merges compatible lines of several requests into one order line and holds another currency for review", async () => {
-    const { approve, demandOf, createOrder, order, requester } =
+    const { approve, demandOf, createOrder, order, requester, draft } =
       await sourcingSetup();
     const a = (await demandOf(await approve("a")))[0]!;
     const b = (await demandOf(await approve("b")))[0]!;
@@ -1674,7 +1715,6 @@ describe("purchase orders", () => {
         actor.mutation(orders.createDraft, {
           requestId: `${prefix}-create`,
           supplierId,
-          destination: "Main warehouse",
           sources: [{ demandId: line.demandId, quantityUnits: 1 }],
         }),
         actor.mutation(orders.saveRevision, {
@@ -1805,8 +1845,16 @@ async function receivingSetup() {
   const issue = async (
     key: string,
     lines = [{ ...hundred, quantityUnits: 60 }],
+    destinationWarehouseId?: string,
   ) => {
-    const purchaseRequestId = await approve(key, lines);
+    // The fixture administrator only reaches ALPHA; another warehouse's
+    // request is raised by the organization-wide requester.
+    const purchaseRequestId = await approve(
+      key,
+      lines,
+      destinationWarehouseId === undefined ? undefined : base.raiser,
+      destinationWarehouseId,
+    );
     const demand = await demandOf(purchaseRequestId);
     const created = allowed(
       await createOrder(
@@ -1850,13 +1898,16 @@ async function receivingSetup() {
     }[],
     expectedIssuedRevision = 1,
     actor = receiver,
+    // Each receipt is its own delivery unless a test says otherwise.
+    deliveryReference = `DN-${requestId}`,
   ) =>
     actor.mutation(receipts.record, {
       requestId,
       orderId,
       expectedIssuedRevision,
       receivedOn: "2026-11-20",
-      note: "Delivery note DN-1",
+      deliveryReference,
+      note: `Delivery note ${deliveryReference}`,
       lines,
     });
   const receiving = async (orderId: string) =>
@@ -1996,6 +2047,7 @@ describe("receipt verification", () => {
           orderId,
           expectedIssuedRevision: 1,
           receivedOn: "2999-01-01",
+          deliveryReference: "DN-future",
           lines: [{ lineKey: "L1", acceptedUnits: 1 }],
         }),
       ),
@@ -2794,6 +2846,7 @@ describe("receipt verification", () => {
           orderId,
           expectedIssuedRevision: 1,
           receivedOn: "2026-11-20",
+          deliveryReference: `DN-${prefix}`,
           lines: [{ lineKey: "L1", acceptedUnits: 1 }],
         }),
         actor.mutation(receipts.correct, {
@@ -2846,4 +2899,581 @@ describe("receipt verification", () => {
     for (const outcome of await commands(foreign, "on"))
       expect(allowed(outcome)).toEqual({ ok: false, code: "NOT_FOUND" });
   });
+});
+
+/* Audit regressions ------------------------------------------------------- */
+
+describe("receiving destination scope", () => {
+  it("rejects disallowed destination access for warehouse-scoped members on every purchasing read and write", async () => {
+    const base = await receivingSetup();
+    const { world, buyer, issue, receive, receiving, approve } = base;
+    const bravo = world.warehouses.bravoA;
+    const alpha = world.warehouses.alphaA;
+    // An org-wide buyer issues one order to each warehouse; BRAVO's holds a
+    // damaged unit for review and its request keeps 40 units open.
+    const alphaOrder = await issue("alpha-order");
+    const bravoRequest = await approve(
+      "bravo-request",
+      [hundred],
+      base.raiser,
+      bravo,
+    );
+    const bravoOrder = await issue("bravo-order", undefined, bravo);
+    const [bravoDemand] = (await base.demandOf(bravoRequest)).map((row) => row);
+    expect(bravoDemand).toMatchObject({
+      destinationWarehouseId: bravo,
+      destination: "Warehouse BRAVO",
+    });
+    expect(
+      allowed(
+        await receive("bravo-damaged", bravoOrder.orderId, [
+          {
+            lineKey: "L1",
+            acceptedUnits: 10,
+            exceptionUnits: 1,
+            exceptionReason: "DAMAGED",
+          },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    const receiptId = (await receiving(bravoOrder.orderId)).events[0]!.eventId;
+    const exceptionId = (await receiving(bravoOrder.orderId)).exceptions[0]!
+      .exceptionId;
+    // An order never mixes destinations.
+    const [alphaDemand] = await base.demandOf(await approve("alpha-request"));
+    expect(
+      allowed(
+        await base.createOrder("po-mixed", [
+          { demandId: alphaDemand!.demandId, quantityUnits: 1 },
+          { demandId: bravoDemand!.demandId, quantityUnits: 1 },
+        ]),
+      ),
+    ).toEqual({ ok: false, code: "DESTINATION_MISMATCH", field: "sources.1" });
+
+    const scoped = async (clerkUserId: string, roleKey: string) => {
+      const userId = await addMember(world, clerkUserId, roleKey);
+      await scopeMember(world, userId, [alpha]);
+      return {
+        userId,
+        actor: world.t.withIdentity({
+          subject: clerkUserId,
+          org_id: "org_fixture_a",
+        }),
+      };
+    };
+    const receiver = await scoped("alpha_receiver", "PROCUREMENT_RECEIVER");
+    const scopedBuyer = await scoped("alpha_buyer", "PROCUREMENT_BUYER");
+    const reader = await scoped("alpha_finance", "PROCUREMENT_FINANCE");
+    const raiser = await scoped("alpha_requester", "PROCUREMENT_REQUESTER");
+    const ids = (items: readonly { orderId: string }[]) =>
+      items.map((item) => item.orderId);
+
+    // Receiver: lists, direct reads, receipts and corrections.
+    const scopedList = allowed(
+      await receiver.actor.query(receipts.listReceiving, {}),
+    );
+    expect(ids(scopedList.items)).toEqual([alphaOrder.orderId]);
+    expect(
+      allowed(
+        await receiver.actor.query(receipts.get, {
+          orderId: bravoOrder.orderId,
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      allowed(
+        await receive(
+          "scoped-bravo",
+          bravoOrder.orderId,
+          [{ lineKey: "L1", acceptedUnits: 10 }],
+          1,
+          receiver.actor,
+        ),
+      ),
+    ).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(
+      allowed(
+        await receiver.actor.mutation(receipts.correct, {
+          requestId: "scoped-correct",
+          orderId: bravoOrder.orderId,
+          expectedIssuedRevision: 1,
+          eventId: receiptId,
+          note: "Counted twice",
+          lines: [{ lineKey: "L1", deltaUnits: -1 }],
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(
+      allowed(
+        await receive(
+          "scoped-alpha",
+          alphaOrder.orderId,
+          [{ lineKey: "L1", acceptedUnits: 10 }],
+          1,
+          receiver.actor,
+        ),
+      ),
+    ).toMatchObject(OK);
+
+    // Buyer: queue, order and request reads, ordering, revisions, sign-off,
+    // cancellation and review exceptions.
+    const queue = allowed(await scopedBuyer.actor.query(orders.listQueue, {}));
+    expect(queue.demand.map((row) => row.destinationWarehouseId)).toEqual([
+      alpha,
+    ]);
+    expect(ids(queue.orders)).toEqual([alphaOrder.orderId]);
+    const bravoRead = { orderId: bravoOrder.orderId };
+    expect(
+      allowed(await scopedBuyer.actor.query(orders.get, bravoRead)),
+    ).toBeNull();
+    expect(
+      allowed(await scopedBuyer.actor.query(orders.getForRelease, bravoRead)),
+    ).toBeNull();
+    expect(
+      allowed(
+        await scopedBuyer.actor.query(orders.requestSourcing, {
+          purchaseRequestId: bravoRequest,
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      allowed(
+        await base.createOrder(
+          "scoped-po",
+          [{ demandId: bravoDemand!.demandId, quantityUnits: 1 }],
+          scopedBuyer.actor,
+        ),
+      ),
+    ).toEqual({ ok: false, code: "NOT_FOUND", field: "sources.0" });
+    const bravoCommands = [
+      scopedBuyer.actor.mutation(orders.saveRevision, {
+        requestId: "scoped-revise",
+        orderId: bravoOrder.orderId,
+        expectedRevision: 1,
+        terms: { paymentTerms: "Net 30" },
+        lines: [],
+      }),
+      scopedBuyer.actor.mutation(orders.authorize, {
+        requestId: "scoped-authorize",
+        orderId: bravoOrder.orderId,
+        expectedRevision: 1,
+      }),
+      scopedBuyer.actor.mutation(orders.cancelDraft, {
+        requestId: "scoped-cancel-draft",
+        orderId: bravoOrder.orderId,
+        expectedRevision: 1,
+      }),
+      scopedBuyer.actor.mutation(receipts.cancelOutstanding, {
+        requestId: "scoped-cancel",
+        orderId: bravoOrder.orderId,
+        expectedIssuedRevision: 1,
+        reason: "Supplier cannot deliver the rest.",
+        stillNeeded: true,
+        lines: [{ lineKey: "L1", units: 1 }],
+      }),
+      scopedBuyer.actor.mutation(receipts.resolveException, {
+        requestId: "scoped-resolve",
+        exceptionId,
+        expectedIssuedRevision: 1,
+        resolution: "RETURN",
+        note: "Returned to the supplier.",
+      }),
+    ];
+    for (const outcome of await Promise.all(bravoCommands))
+      expect(allowed(outcome)).toEqual({ ok: false, code: "NOT_FOUND" });
+    // The owning org-wide buyer still sees the BRAVO exception.
+    expect(
+      allowed(await buyer.query(receipts.listExceptions, {})).items.map(
+        (item) => item.exceptionId,
+      ),
+    ).toEqual([exceptionId]);
+
+    // Finance: the book and a direct read.
+    expect(
+      ids(allowed(await reader.actor.query(finance.list, {})).items),
+    ).toEqual([alphaOrder.orderId]);
+    expect(
+      allowed(
+        await reader.actor.query(finance.get, { orderId: bravoOrder.orderId }),
+      ),
+    ).toBeNull();
+
+    // Requester: choices, creation, and their own list once out of scope.
+    expect(
+      allowed(await raiser.actor.query(requests.destinations, {})).items,
+    ).toEqual([{ warehouseId: alpha, code: "ALPHA", name: "Warehouse ALPHA" }]);
+    const draftFor = (destinationWarehouseId: string, requestId: string) =>
+      raiser.actor.mutation(requests.createDraft, {
+        requestId,
+        ...draftFields,
+        destinationWarehouseId,
+      });
+    expect(allowed(await draftFor(bravo, "scoped-pr-bravo"))).toEqual({
+      ok: false,
+      code: "DESTINATION_UNAVAILABLE",
+      field: "destinationWarehouseId",
+    });
+    const own = allowed(await draftFor(alpha, "scoped-pr-alpha"));
+    if (!own.ok) throw new Error(own.code);
+    expect(
+      allowed(await raiser.actor.query(requests.listMine, {})).items,
+    ).toEqual([expect.objectContaining({ purchaseRequestId: own.id })]);
+    await scopeMember(world, raiser.userId, [bravo]);
+    expect(
+      allowed(await raiser.actor.query(requests.listMine, {})).items,
+    ).toEqual([]);
+    expect(
+      allowed(
+        await raiser.actor.query(requests.getMine, {
+          purchaseRequestId: own.id,
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      allowed(
+        await raiser.actor.mutation(requests.submit, {
+          requestId: "scoped-submit",
+          purchaseRequestId: own.id,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_FOUND" });
+
+    // Granting BRAVO opens it; organization-wide members kept full access.
+    await scopeMember(world, receiver.userId, [alpha, bravo]);
+    expect(
+      ids(
+        allowed(await receiver.actor.query(receipts.listReceiving, {})).items,
+      ).sort(),
+    ).toEqual([alphaOrder.orderId, bravoOrder.orderId].sort());
+    expect(
+      allowed(
+        await receive(
+          "scoped-bravo-granted",
+          bravoOrder.orderId,
+          [{ lineKey: "L1", acceptedUnits: 10 }],
+          1,
+          receiver.actor,
+        ),
+      ),
+    ).toMatchObject(OK);
+  }, 30_000);
+});
+
+describe("approval envelope across split orders", () => {
+  it("sends the second split order for reapproval when rounding would commit more than the approved amount", async () => {
+    const { approve, demandOf, createOrder, order, buyer } =
+      await sourcingSetup();
+    // 1.0 unit at 1 satang: the approver saw 1 satang.
+    const pr = await approve("rounding", [
+      { ...hundred, quantityUnits: 10, quantityScale: 1, unitPriceMinor: 1 },
+    ]);
+    const [demand] = await demandOf(pr);
+    const split = async (index: number) => {
+      const created = allowed(
+        await createOrder(`rounded-po-${index}`, [
+          { demandId: demand!.demandId, quantityUnits: 5 },
+        ]),
+      );
+      if (!created.ok) throw new Error(created.code);
+      return created.id;
+    };
+    const authorize = (orderId: string, index: number) =>
+      buyer.mutation(orders.authorize, {
+        requestId: `rounded-auth-${index}`,
+        orderId,
+        expectedRevision: 1,
+      });
+    // The first half fits: its order states 1 satang, rounded half up.
+    const first = await split(0);
+    expect(allowed(await authorize(first, 0))).toMatchObject(OK);
+    expect(
+      allowed(
+        await buyer.mutation(orders.recordManualSend, {
+          requestId: "rounded-send-0",
+          orderId: first,
+          expectedRevision: 1,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Sent the signed PO.",
+        }),
+      ),
+    ).toMatchObject(OK);
+    // The second half would commit a second satang against the one approved.
+    const second = await split(1);
+    const detail = await order(second);
+    expect(detail.revisions[0]!.totalMinor).toBe(1);
+    expect(detail.order.revisionStatus).toBe("REAPPROVAL_REQUIRED");
+    expect(detail.envelopes).toEqual([
+      expect.objectContaining({
+        approvedMinor: 1,
+        committedMinor: 2,
+        exceeded: true,
+      }),
+    ]);
+    expect(allowed(await authorize(second, 1))).toEqual({
+      ok: false,
+      code: "REAPPROVAL_REQUIRED",
+    });
+  });
+});
+
+describe("one business event per delivery", () => {
+  it("refuses the same delivery reference under a renewed request ID unless a separate delivery is confirmed", async () => {
+    const { issue, receive, receiving, receiver } = await receivingSetup();
+    const { orderId } = await issue("same-delivery");
+    const lines = [{ lineKey: "L1", acceptedUnits: 30 }];
+    expect(
+      allowed(
+        await receive(
+          "delivery-before-reload",
+          orderId,
+          lines,
+          1,
+          receiver,
+          "DN-1",
+        ),
+      ),
+    ).toMatchObject(OK);
+    // The reloaded form sends a new request ID with the same delivery note.
+    expect(
+      allowed(
+        await receive(
+          "delivery-after-reload",
+          orderId,
+          lines,
+          1,
+          receiver,
+          " dn-1 ",
+        ),
+      ),
+    ).toEqual({
+      ok: false,
+      code: "DUPLICATE_DELIVERY",
+      field: "deliveryReference",
+    });
+    let snapshot = await receiving(orderId);
+    expect(snapshot.receivingStatus).toBe("PARTIAL");
+    expect(snapshot.lines[0]!.acceptedUnits).toBe(30);
+    expect(
+      snapshot.events.filter((event) => event.deliveryReference === "DN-1"),
+    ).toHaveLength(1);
+    // A genuine second delivery under the same reference is confirmed explicitly.
+    expect(
+      allowed(
+        await receiver.mutation(receipts.record, {
+          requestId: "second-delivery",
+          orderId,
+          expectedIssuedRevision: 1,
+          receivedOn: "2026-11-21",
+          deliveryReference: "DN-1",
+          separateDelivery: true,
+          lines,
+        }),
+      ),
+    ).toMatchObject(OK);
+    snapshot = await receiving(orderId);
+    expect(snapshot.receivingStatus).toBe("CLOSED");
+    expect(snapshot.lines[0]!.acceptedUnits).toBe(60);
+  });
+});
+
+describe("orphaned receiving exceptions", () => {
+  it("lets another buyer take over and resolve an exception once its owner loses sourcing, and audits the takeover", async () => {
+    const { issue, receive, receiving, world, requester } =
+      await receivingSetup();
+    const { orderId } = await issue("orphan-exception");
+    expect(
+      allowed(
+        await receive("orphan-damaged", orderId, [
+          {
+            lineKey: "L1",
+            acceptedUnits: 59,
+            exceptionUnits: 1,
+            exceptionReason: "DAMAGED",
+          },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    const [exception] = (await receiving(orderId)).exceptions;
+    const resolve = (requestId: string) =>
+      requester.mutation(receipts.resolveException, {
+        requestId,
+        exceptionId: exception!.exceptionId,
+        expectedIssuedRevision: 1,
+        resolution: "ACCEPT",
+        note: "Supplier credited the damage; accepted as is.",
+      });
+    // While its owner can still resolve it, it stays theirs.
+    expect(
+      allowed(await requester.query(receipts.listExceptions, {})).items,
+    ).toEqual([]);
+    expect(allowed(await resolve("too-early"))).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    await world.t.run(async ({ db }) => {
+      const membership = await db
+        .query("memberships")
+        .withIndex("by_orgId_status_userId", (query) =>
+          query
+            .eq("orgId", world.orgA)
+            .eq("status", "ACTIVE")
+            .eq("userId", exception!.owner.userId as GenericId<"users">),
+        )
+        .unique();
+      const grants = await db
+        .query("membershipRoles")
+        .withIndex("by_orgId_membershipId_roleId", (query) =>
+          query.eq("orgId", world.orgA).eq("membershipId", membership!._id),
+        )
+        .collect();
+      for (const grant of grants) await db.delete(grant._id);
+    });
+    expect(
+      allowed(await requester.query(receipts.listExceptions, {})).items,
+    ).toEqual([
+      expect.objectContaining({
+        exceptionId: exception!.exceptionId,
+        owner: expect.objectContaining({ userId: exception!.owner.userId }),
+      }),
+    ]);
+    // Offered to a buyer who may take it over, not to the receiver.
+    expect(
+      (await receiving(orderId)).exceptions[0]!.takeoverAvailable,
+    ).toBeUndefined();
+    expect(
+      allowed(await requester.query(orders.get, { orderId }))!.receiving!
+        .exceptions[0]!.takeoverAvailable,
+    ).toBe(true);
+    expect(allowed(await resolve("take-over"))).toMatchObject(OK);
+    const after = await receiving(orderId);
+    expect(after.receivingStatus).toBe("CLOSED");
+    expect(after.exceptions[0]).toMatchObject({
+      state: "ACCEPTED",
+      owner: { userId: world.userA },
+    });
+    expect(await storedAuditEvents(world, world.orgA)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          entityTable: "procurementReceivingExceptions",
+          entityId: exception!.exceptionId,
+          changes: [{ field: "state" }, { field: "ownerUserId" }],
+        }),
+      ]),
+    );
+  });
+});
+
+describe("orphaned receiving exceptions by warehouse scope", () => {
+  it("lets a buyer who reaches the warehouse take over once the owner's scope no longer covers it", async () => {
+    const { issue, receive, receiving, world, requester } =
+      await receivingSetup();
+    const { orderId } = await issue("out-of-scope-owner");
+    expect(
+      allowed(
+        await receive("out-of-scope-damaged", orderId, [
+          {
+            lineKey: "L1",
+            acceptedUnits: 59,
+            exceptionUnits: 1,
+            exceptionReason: "DAMAGED",
+          },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    const [exception] = (await receiving(orderId)).exceptions;
+    // The owner keeps the sourcing grant but now only reaches BRAVO.
+    await scopeMember(world, exception!.owner.userId as GenericId<"users">, [
+      world.warehouses.bravoA,
+    ]);
+    expect(
+      allowed(await requester.query(receipts.listExceptions, {})).items,
+    ).toEqual([
+      expect.objectContaining({ exceptionId: exception!.exceptionId }),
+    ]);
+    expect(
+      allowed(
+        await requester.mutation(receipts.resolveException, {
+          requestId: "out-of-scope-take-over",
+          exceptionId: exception!.exceptionId,
+          expectedIssuedRevision: 1,
+          resolution: "RETURN",
+          note: "Returned the damaged box to the supplier.",
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect((await receiving(orderId)).exceptions[0]).toMatchObject({
+      state: "RETURNED",
+      owner: { userId: world.userA },
+    });
+  });
+});
+
+describe("envelope sign-off over many revisions", () => {
+  it("refuses the policy owner's own newest revision and a pending change too long to check completely", async () => {
+    const { approve, demandOf, createOrder, buyer, order, requester, raiser } =
+      await sourcingSetup();
+    const [demand] = await demandOf(
+      await approve("many-revisions", [hundred], raiser),
+    );
+    const created = allowed(
+      await createOrder("many-revs-po", [
+        { demandId: demand!.demandId, quantityUnits: 60 },
+      ]),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const orderId = created.id;
+    const [line] = (await order(orderId)).revisions[0]!.lines;
+    const allocationId = line!.sources[0]!.allocationId;
+    const save = (
+      revision: number,
+      author: typeof buyer,
+      unitPriceMinor: number,
+    ) =>
+      author.mutation(orders.saveRevision, {
+        requestId: `many-revs-${revision}`,
+        orderId,
+        expectedRevision: revision,
+        terms: { paymentTerms: `Net ${revision}` },
+        lines: [
+          {
+            lineKey: line!.lineKey,
+            unitPriceMinor,
+            discountBasisPoints: 0,
+            taxRateBasisPoints: 0,
+            sources: [{ allocationId, quantityUnits: 60 }],
+          },
+        ],
+      });
+    for (let revision = 1; revision < 100; revision += 1)
+      expect(allowed(await save(revision, buyer, 1_000))).toMatchObject(OK);
+    // The policy owner prepares revision 101, beyond the envelope.
+    expect(allowed(await save(100, requester, 1_700))).toMatchObject(OK);
+    expect((await order(orderId)).order).toMatchObject({
+      revision: 101,
+      revisionStatus: "REAPPROVAL_REQUIRED",
+    });
+    const authorize = (requestId: string, expectedRevision: number) =>
+      requester.mutation(orders.authorize, {
+        requestId,
+        orderId,
+        expectedRevision,
+      });
+    expect(allowed(await authorize("self-authorize-101", 101))).toEqual({
+      ok: false,
+      code: "REAPPROVAL_REQUIRED",
+    });
+    // A buyer's revision on top still carries the owner's earlier one,
+    // which lies beyond a complete read: refused, not partly checked.
+    expect(allowed(await save(101, buyer, 1_700))).toMatchObject(OK);
+    expect(allowed(await authorize("self-authorize-102", 102))).toEqual({
+      ok: false,
+      code: "REVISION_LIMIT",
+    });
+    expect((await order(orderId)).order.revisionStatus).toBe(
+      "REAPPROVAL_REQUIRED",
+    );
+  }, 60_000);
 });

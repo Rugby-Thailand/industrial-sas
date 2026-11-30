@@ -4325,7 +4325,8 @@
       "description": "Item",
       "quantity": "Quantity",
       "unit": "Unit",
-      "unitPrice": "Estimated unit price"
+      "unitPrice": "Estimated unit price",
+      "destination": "Deliver to warehouse"
     },
     "lines": "Items",
     "lineLabel": "Item {number}",
@@ -4391,7 +4392,11 @@
       "ENABLE_NOT_ALLOWED": "Only the policy owner or a policy administrator can enable sending.",
       "DRY_RUN_REQUIRED": "Run these settings in dry-run mode and review an order that would release before enabling.",
       "RESUME_NOT_ALLOWED": "Only the policy owner or a policy administrator can resume sending.",
-      "ORGANIZATION_RULE_REQUIRED": "Publish the organization rule first."
+      "ORGANIZATION_RULE_REQUIRED": "Publish the organization rule first.",
+      "DESTINATION_UNAVAILABLE": "Choose an active warehouse you have access to.",
+      "DESTINATION_MISMATCH": "The selected items go to different warehouses. Order each warehouse separately.",
+      "DUPLICATE_DELIVERY": "This delivery reference is already recorded on this order.",
+      "REVISION_LIMIT": "This change has too many pending revisions to check. Discard it and prepare the change again."
     },
     "loadingRequest": "Loading purchase request",
     "notFoundTitle": "Purchase request not found",
@@ -4448,7 +4453,6 @@
       "chooseSupplier": "Choose a supplier",
       "noSupplier": "No active supplier uses {currency}. Ask a policy administrator to add one.",
       "mixedCurrency": "The selected items use different currencies. Order each currency separately.",
-      "destination": "Deliver to",
       "quantityFor": "Quantity of {item} from {number}",
       "create": "Create draft",
       "creating": "Creating…",
@@ -4619,7 +4623,8 @@
         "exceptionLink": "{number} revision {revision} send",
         "exceptionLine": "Revision {revision} · {state}",
         "emptyExceptions": "No sends or receipts need attention."
-      }
+      },
+      "mixedDestination": "The selected items go to different warehouses. Order each warehouse separately."
     },
     "emptyOrders": "No approved items or open orders.",
     "receiving": {
@@ -4716,7 +4721,12 @@
       "colIssued": "Issued",
       "colAccepted": "Accepted",
       "colCanceled": "Canceled",
-      "colAmount": "Amount"
+      "colAmount": "Amount",
+      "deliveryReference": "Delivery note or reference",
+      "deliveryReferenceHint": "The supplier's delivery note number, or a service report reference.",
+      "deliveryReferenceShown": "Reference: {reference}",
+      "duplicateDelivery": "Already recorded on this order. Check the receipt evidence before recording it again.",
+      "separateDelivery": "This is a separate delivery that reuses the same reference"
     },
     "settingsLink": "Settings",
     "settingsOnly": "Your access covers Purchasing settings only.",
@@ -4852,6 +4862,9 @@
       "basis": "Repeats {orders}",
       "emptyLog": "No automatic decisions yet.",
       "recentOnly": "Showing the most recent decisions."
-    }
+    },
+    "chooseDestination": "Choose a warehouse",
+    "loadingDestinations": "Loading warehouses…",
+    "noDestinations": "No warehouse is available to you. Ask an administrator for warehouse access."
   }
 }

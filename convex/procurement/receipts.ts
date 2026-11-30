@@ -21,11 +21,14 @@ import {
   type ExceptionReason,
   type Share,
 } from "../model/procurement/receiving";
+import { routingKey } from "../model/procurement/requests";
 import { ok, type Result } from "../model/result";
+import { orderAccess, reachable } from "./destinations";
 import { isCalendarDate, loadDemand, text, writeBalances } from "./orders";
 import {
   activeAllocations,
   amendmentPending,
+  canTakeOverException,
   describeReceiving,
   exceptionAction,
   exceptionNextAction,
@@ -57,10 +60,13 @@ import { exceptionReason, receivingStatus } from "./schema";
  * Receipt verification for issued orders. Receivers record dated receipts
  * and corrections (`procurement.receipt.record`); the order's releaser
  * cancels outstanding quantity (`procurement.order.release`); the buyer
- * resolves review exceptions (`procurement.sourcing.manage`). Every event
- * is checked against the currently issued revision and the allocations'
- * outstanding balances before its first write, and none touches finished
- * goods or stock.
+ * resolves review exceptions (`procurement.sourcing.manage`), and another
+ * buyer takes over one whose owner can no longer. Every event is checked
+ * against the currently issued revision, the actor's warehouse scope and
+ * the allocations' outstanding balances before its first write, and none
+ * touches finished goods or stock. A delivery reference is recorded once
+ * per order unless the receiver confirms a separate delivery, so a renewed
+ * client request ID cannot repeat a receipt.
  */
 
 type Order = Doc<"procurementOrders">;
@@ -96,7 +102,10 @@ async function issuedOrder(
     Refusal
   >
 > {
-  const order = await ctx.tenantDb.get<Order>("procurementOrders", orderId);
+  const order = await reachable(
+    ctx,
+    await ctx.tenantDb.get<Order>("procurementOrders", orderId),
+  );
   if (order === null) return refuse("NOT_FOUND");
   if (order.status === "CANCELED") return refuse("ORDER_CANCELED");
   if (order.issuedRevision === undefined) return refuse("NOT_ISSUED");
@@ -228,12 +237,18 @@ export const get = queryWithOrg({
   args: { orderId: v.string() },
   returns: v.union(v.null(), receivingDetail),
   handler: async (ctx, { orderId }) => {
-    const order = await ctx.tenantDb.get<Order>("procurementOrders", orderId);
+    const order = await reachable(
+      ctx,
+      await ctx.tenantDb.get<Order>("procurementOrders", orderId),
+    );
     return order === null ? null : await describeReceiving(ctx, order);
   },
 });
 
-/** Unresolved review exceptions, oldest first, with owner and next action. */
+/**
+ * The viewer's unresolved review exceptions and those they may take over,
+ * oldest first, with owner and next action, at destinations they reach.
+ */
 export const listExceptions = queryWithOrg({
   ...BUYER,
   target: { table: "procurementReceivingExceptions" },
@@ -258,16 +273,41 @@ export const listExceptions = queryWithOrg({
     isDone: v.boolean(),
   }),
   handler: async (ctx) => {
-    const rows = await ctx.tenantDb
-      .byIndex<ReceivingException>(
-        "procurementReceivingExceptions",
-        "by_orgId_ownerUserId_state_createdAt",
-        [
-          { field: "ownerUserId", value: ctx.tenant.actor._id },
-          { field: "state", value: "OPEN" },
-        ],
-      )
-      .take(LIST_LIMIT + 1);
+    const [owned, open] = await Promise.all([
+      ctx.tenantDb
+        .byIndex<ReceivingException>(
+          "procurementReceivingExceptions",
+          "by_orgId_ownerUserId_state_createdAt",
+          [
+            { field: "ownerUserId", value: ctx.tenant.actor._id },
+            { field: "state", value: "OPEN" },
+          ],
+        )
+        .take(LIST_LIMIT + 1),
+      ctx.tenantDb
+        .byIndex<ReceivingException>(
+          "procurementReceivingExceptions",
+          "by_orgId_state_createdAt",
+          [{ field: "state", value: "OPEN" }],
+        )
+        .take(LIST_LIMIT + 1),
+    ]);
+    const reach = orderAccess(ctx);
+    const takeover = canTakeOverException(ctx);
+    const visible = await Promise.all(
+      [
+        ...owned,
+        ...open.filter((row) => row.ownerUserId !== ctx.tenant.actor._id),
+      ].map(async (row) =>
+        (await reach(row.orderId)) &&
+        (row.ownerUserId === ctx.tenant.actor._id || (await takeover(row)))
+          ? row
+          : null,
+      ),
+    );
+    const rows = visible
+      .filter((row) => row !== null)
+      .sort((a, b) => a.createdAt - b.createdAt);
     const names = nameReader(ctx);
     const reductions = new Map<string, Promise<ReadonlySet<string>>>();
     const reducedLines = async (orderId: string) => {
@@ -304,7 +344,13 @@ export const listExceptions = queryWithOrg({
         };
       }),
     );
-    return { items, isDone: rows.length <= LIST_LIMIT };
+    return {
+      items,
+      isDone:
+        rows.length <= LIST_LIMIT &&
+        owned.length <= LIST_LIMIT &&
+        open.length <= LIST_LIMIT,
+    };
   },
 });
 
@@ -314,7 +360,9 @@ export const listExceptions = queryWithOrg({
  * Record a dated delivery or service acceptance against the issued
  * revision. Accepted units must fit each line's outstanding balance and are
  * counted once; damaged, excess and wrong items, and receipts on a line a
- * pending amendment reduces, are held as review exceptions.
+ * pending amendment reduces, are held as review exceptions. A delivery
+ * reference the order already recorded is refused as a duplicate unless
+ * `separateDelivery` confirms a second delivery under the same reference.
  */
 export const record = mutationWithOrg({
   ...RECEIVER,
@@ -324,6 +372,8 @@ export const record = mutationWithOrg({
     orderId: v.string(),
     expectedIssuedRevision: v.number(),
     receivedOn: v.string(),
+    deliveryReference: v.string(),
+    separateDelivery: v.optional(v.boolean()),
     note: v.optional(v.string()),
     lines: v.array(
       v.object({
@@ -362,6 +412,29 @@ export const record = mutationWithOrg({
           .slice(0, 10);
         if (!isCalendarDate(input.receivedOn) || input.receivedOn > latest)
           return refuse("FIELD_INVALID", "receivedOn");
+        const reference = text(
+          input.deliveryReference,
+          "deliveryReference",
+          RECEIVING_LIMITS.reference,
+          true,
+        );
+        if (!reference.ok) return reference;
+        const deliveryKey = routingKey(reference.value!);
+        // Business uniqueness, independent of request replay.
+        if (
+          input.separateDelivery !== true &&
+          (await ctx.tenantDb
+            .byIndex<ReceivingEvent>(
+              "procurementReceivingEvents",
+              "by_orgId_orderId_deliveryKey",
+              [
+                { field: "orderId", value: order._id },
+                { field: "deliveryKey", value: deliveryKey },
+              ],
+            )
+            .first()) !== null
+        )
+          return refuse("DUPLICATE_DELIVERY", "deliveryReference");
         const remark = note(input.note, false);
         if (!remark.ok) return remark;
         const named = namedLines(input.lines, lines);
@@ -424,6 +497,8 @@ export const record = mutationWithOrg({
             kind: "RECEIPT" as const,
             issuedRevision: order.issuedRevision!,
             receivedOn: input.receivedOn,
+            deliveryReference: reference.value!,
+            deliveryKey,
             ...(remark.value === undefined ? {} : { note: remark.value }),
             lines: booked.map((line) => ({
               ...line,
@@ -725,7 +800,9 @@ export const cancelOutstanding = mutationWithOrg({
 /**
  * Resolve a review exception: accept its units into the receipt (still
  * within the outstanding balance of the issued revision) or record that
- * they were returned to the supplier and are not counted.
+ * they were returned to the supplier and are not counted. A buyer resolving
+ * an exception whose owner can no longer manage sourcing takes it over,
+ * and the audit records the change of owner.
  */
 export const resolveException = mutationWithOrg({
   ...BUYER,
@@ -772,9 +849,11 @@ export const resolveException = mutationWithOrg({
           "procurementReceivingExceptions",
           input.exceptionId,
         );
+        const takeover =
+          exception !== null && (await canTakeOverException(ctx)(exception));
         if (
           exception === null ||
-          exception.ownerUserId !== ctx.tenant.actor._id
+          (exception.ownerUserId !== ctx.tenant.actor._id && !takeover)
         )
           return refuse("NOT_FOUND");
         const current = await issuedOrder(
@@ -852,10 +931,14 @@ export const resolveException = mutationWithOrg({
             resolutionRequestId: requestId,
             resolutionRequestHash: fingerprint,
             ...(acceptedEventId === undefined ? {} : { acceptedEventId }),
+            ...(takeover ? { ownerUserId: actor } : {}),
           },
         );
         await refreshReceiving(ctx, order._id);
-        await audit(exception._id, ["state"]);
+        await audit(exception._id, [
+          "state",
+          ...(takeover ? ["ownerUserId"] : []),
+        ]);
         return ok(exception._id);
       },
     ),

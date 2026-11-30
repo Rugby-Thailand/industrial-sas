@@ -296,6 +296,7 @@ export const evaluate = internalMutation({
             raw,
             { orgId: order.orgId, ownerUserId },
             requestId,
+            order.destinationWarehouseId,
           ),
     ]);
     if (

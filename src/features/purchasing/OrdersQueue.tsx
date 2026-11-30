@@ -97,7 +97,7 @@ export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
                     >
                       {row.requestNumber}
                     </Link>
-                    {` · ${row.lineKey} · ${row.department}`}
+                    {` · ${row.lineKey} · ${row.department} · ${row.destination}`}
                   </span>
                 </span>
                 <span className="shrink-0 text-right text-sm text-text tabular-nums">
@@ -167,7 +167,6 @@ export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
 interface CreateForm {
   readonly lines: readonly DemandRow[];
   readonly supplierId: string;
-  readonly destination: string;
   readonly quantities: Readonly<Record<string, string>>;
 }
 
@@ -203,6 +202,15 @@ function CreateOrderDraft({
     };
   };
   const { currency, options } = supplierOptions(form?.lines ?? []);
+  // The order delivers to its requests' one destination.
+  const destinations = new Map(
+    (form?.lines ?? []).map((row) => [
+      row.destinationWarehouseId,
+      row.destination,
+    ]),
+  );
+  const destination =
+    destinations.size === 1 ? [...destinations.values()][0] : undefined;
   // Each selected line starts at its whole open quantity.
   const openQuantities = (rows: readonly DemandRow[]) =>
     Object.fromEntries(
@@ -214,11 +222,16 @@ function CreateOrderDraft({
   const dirty =
     form !== null &&
     (form.supplierId !== (options.length === 1 ? options[0]!.supplierId : "") ||
-      form.destination.trim() !== "" ||
       JSON.stringify(form.quantities) !==
         JSON.stringify(openQuantities(form.lines)));
   const confirm = () => {
-    if (form === null || operation.busy || currency === undefined) return;
+    if (
+      form === null ||
+      operation.busy ||
+      currency === undefined ||
+      destination === undefined
+    )
+      return;
     const sources = form.lines.map((row) => ({
       demandId: row.demandId,
       quantityUnits: quantityUnitsAt(
@@ -233,7 +246,6 @@ function CreateOrderDraft({
     }
     const args = {
       supplierId: form.supplierId,
-      destination: form.destination,
       sources: sources.map((row) => ({
         demandId: row.demandId,
         quantityUnits: row.quantityUnits!,
@@ -259,7 +271,6 @@ function CreateOrderDraft({
             current && {
               ...current,
               supplierId: options.length === 1 ? options[0]!.supplierId : "",
-              destination: "",
               quantities: openQuantities(current.lines),
             },
         );
@@ -286,7 +297,6 @@ function CreateOrderDraft({
           setForm({
             lines,
             supplierId: choices.length === 1 ? choices[0]!.supplierId : "",
-            destination: "",
             quantities: openQuantities(lines),
           });
         }}
@@ -308,7 +318,11 @@ function CreateOrderDraft({
         confirmLabel={t("orders.create")}
         pendingLabel={t("orders.creating")}
         pending={operation.busy}
-        confirmDisabled={currency === undefined || options.length === 0}
+        confirmDisabled={
+          currency === undefined ||
+          destination === undefined ||
+          options.length === 0
+        }
         error={
           failure
             ? t(`errors.${failure.code}`)
@@ -328,7 +342,6 @@ function CreateOrderDraft({
                   ...current,
                   supplierId:
                     options.length === 1 ? options[0]!.supplierId : "",
-                  destination: "",
                   quantities: openQuantities(current.lines),
                 },
             )
@@ -336,6 +349,8 @@ function CreateOrderDraft({
         />
         {form === null ? null : currency === undefined ? (
           <Notice tone="warning" title={t("orders.mixedCurrency")} />
+        ) : destination === undefined ? (
+          <Notice tone="warning" title={t("orders.mixedDestination")} />
         ) : options.length === 0 ? (
           <Notice tone="warning" title={t("orders.noSupplier", { currency })} />
         ) : (
@@ -353,23 +368,12 @@ function CreateOrderDraft({
               onValueChange={(supplierId) => setForm({ ...form, supplierId })}
               error={fieldError("supplierId")}
             />
-            <FormField
-              id={`${id}-destination`}
-              label={t("orders.destination")}
-              required
-              error={fieldError("destination")}
+            <p
+              className="text-sm text-text"
+              data-testid="purchase-order-destination"
             >
-              {(props) => (
-                <Input
-                  {...props}
-                  value={form.destination}
-                  maxLength={120}
-                  onChange={(event) =>
-                    setForm({ ...form, destination: event.target.value })
-                  }
-                />
-              )}
-            </FormField>
+              {t("orders.deliverTo", { destination })}
+            </p>
             {form.lines.map((row, index) => (
               <FormField
                 key={row.demandId}

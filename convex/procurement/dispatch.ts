@@ -312,16 +312,15 @@ export const listExceptions = queryWithOrg({
         .take(LIST_LIMIT + 1),
     ]);
     const recover = canRecoverDispatch(ctx);
-    const orphans = await Promise.all(
-      open.map(async (row) =>
-        row.ownerUserId !== ctx.tenant.actor._id && (await recover(row))
-          ? row
-          : null,
-      ),
+    const visible = await Promise.all(
+      [
+        ...owned,
+        ...open.filter((row) => row.ownerUserId !== ctx.tenant.actor._id),
+      ].map(async (row) => ((await recover(row)) ? row : null)),
     );
-    const rows = [...owned, ...orphans.filter((row) => row !== null)].sort(
-      (a, b) => a.updatedAt - b.updatedAt,
-    );
+    const rows = visible
+      .filter((row) => row !== null)
+      .sort((a, b) => a.updatedAt - b.updatedAt);
     const names = nameReader(ctx);
     return {
       items: await Promise.all(
@@ -586,13 +585,15 @@ function storeFor(raw: MutationCtx, row: Dispatch, requestId: string): Store {
 
 /**
  * Resolve the actor who most recently queued work against the live tenant,
- * membership, release grant and module entitlement.
+ * membership, release grant and module entitlement, and the order's
+ * destination against a warehouse-scoped membership.
  * Scheduled functions carry no session, so this is the explicit actor.
  */
 export async function releaserAuthorized(
   raw: Pick<QueryCtx, "db">,
   row: Pick<Dispatch, "ownerUserId" | "orgId">,
   requestId: string,
+  destinationWarehouseId?: Id<"warehouses">,
 ) {
   const [actor, organization] = await Promise.all([
     raw.db.get(row.ownerUserId),
@@ -622,6 +623,20 @@ export async function releaserAuthorized(
   );
   if (permission === undefined || permission.requiresStepUp) return false;
   const tenant = resolved.context;
+  if (tenant.membership.scopeMode === "WAREHOUSE_SCOPED") {
+    const scope =
+      destinationWarehouseId === undefined
+        ? null
+        : await createConvexTenantContextLookups(
+            raw,
+            requestId,
+          ).findMembershipWarehouse({
+            orgId: row.orgId,
+            membershipId: tenant.membership._id,
+            warehouseId: destinationWarehouseId,
+          });
+    if (scope === null) return false;
+  }
   const now = Date.now();
   const facts = await resolveAuthorizationFacts({
     permission,
@@ -748,7 +763,15 @@ export const claim = internalMutation({
     // A reservation still held means the rule, not a person, queued it.
     const automatic =
       row.automatic?.reservation === "HELD" ? row.automatic : undefined;
-    if (!(await releaserAuthorized(raw, row, requestId)))
+    const order = await loadOrder(ctx, row.orderId);
+    if (
+      !(await releaserAuthorized(
+        raw,
+        row,
+        requestId,
+        order?.destinationWarehouseId,
+      ))
+    )
       return await refuseWith("RELEASER_UNAUTHORIZED");
     const target = await sendTarget(ctx, row);
     if (target === null) return await refuseWith("ORDER_CHANGED");
@@ -976,14 +999,17 @@ export const readCheck = internalQuery({
     const id = ctx.db.normalizeId("procurementDispatches", dispatchId);
     const row = id === null ? null : await ctx.db.get(id);
     const attempt = row?.attempts.at(-1);
+    const order = row === null ? null : await ctx.db.get(row.orderId);
     return row === null ||
       attempt === undefined ||
       row.check?.checkId !== checkId ||
       row.check.expiresAt <= Date.now() ||
+      order?.orgId !== row.orgId ||
       !(await releaserAuthorized(
         ctx,
         row,
         `dispatch-check-${row._id}-${row.version}`,
+        order.destinationWarehouseId,
       ))
       ? null
       : { idempotencyKey: row.idempotencyKey, attemptId: attempt.leaseId };

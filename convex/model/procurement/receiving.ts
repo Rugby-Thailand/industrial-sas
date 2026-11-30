@@ -20,6 +20,8 @@ export const RECEIVER_EXCEPTION_REASONS = [
 
 export const RECEIVING_LIMITS = Object.freeze({
   note: 1000,
+  /** A supplier's delivery note or service reference. */
+  reference: 120,
   /** Receipt, correction and cancellation events of one order. */
   events: 200,
   exceptions: 100,

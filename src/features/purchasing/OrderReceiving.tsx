@@ -155,6 +155,13 @@ export function OrderReceiving({
                   revision: event.issuedRevision,
                 })}
               </p>
+              {event.deliveryReference ? (
+                <p className="text-xs text-text">
+                  {t("deliveryReferenceShown", {
+                    reference: event.deliveryReference,
+                  })}
+                </p>
+              ) : null}
               <ul className="text-xs text-text tabular-nums">
                 {event.lines.map((change) => {
                   const line = lineOf(change.lineKey);
@@ -222,7 +229,8 @@ export function OrderReceiving({
                   exception={exception}
                   available={
                     can.resolve &&
-                    exception.ownedByViewer &&
+                    (exception.ownedByViewer ||
+                      exception.takeoverAvailable === true) &&
                     exception.state === "OPEN"
                   }
                 />
@@ -297,6 +305,8 @@ function RecordReceiptAction({
   const sentKeys = useRef<readonly string[]>([]);
   const blank = () => ({
     receivedOn: localDate(Date.now()),
+    deliveryReference: "",
+    separateDelivery: false,
     note: "",
     lines: Object.fromEntries(
       receiving.lines.map((line) => [
@@ -336,6 +346,7 @@ function RecordReceiptAction({
       confirmLabel={t("recordConfirm")}
       testId="purchase-order-receipt-dialog"
       reset={reset}
+      durableRequest
       draft={{
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
@@ -365,18 +376,61 @@ function RecordReceiptAction({
         if (lines.length === 0)
           return { code: "FIELD_INVALID", field: "lines" };
         sentKeys.current = lines.map((line) => line.lineKey);
+        if (form.deliveryReference.trim() === "")
+          return { code: "FIELD_INVALID", field: "deliveryReference" };
         const args = {
           orderId: target.orderId,
           expectedIssuedRevision,
           receivedOn: form.receivedOn,
+          deliveryReference: form.deliveryReference,
+          ...(form.separateDelivery ? { separateDelivery: true } : {}),
           ...(form.note.trim() === "" ? {} : { note: form.note }),
           lines,
         };
         return record({ requestId: requestId(args), ...args });
       }}
     >
-      {(failed, pending) => (
+      {(failed, pending, code) => (
         <fieldset disabled={pending} className="space-y-3">
+          <FormField
+            id={`${id}-reference`}
+            label={t("deliveryReference")}
+            hint={t("deliveryReferenceHint")}
+            required
+            error={
+              failedKey(failed) !== "deliveryReference"
+                ? undefined
+                : code === "DUPLICATE_DELIVERY"
+                  ? t("duplicateDelivery")
+                  : common("fieldError")
+            }
+          >
+            {(props) => (
+              <Input
+                {...props}
+                value={form.deliveryReference}
+                maxLength={120}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    deliveryReference: event.target.value,
+                    separateDelivery: false,
+                  })
+                }
+              />
+            )}
+          </FormField>
+          {/* Offered only after the order refused the reference; editing
+              the reference withdraws the confirmation. */}
+          {code === "DUPLICATE_DELIVERY" ? (
+            <CheckboxField
+              label={t("separateDelivery")}
+              checked={form.separateDelivery}
+              onChange={(event) =>
+                setForm({ ...form, separateDelivery: event.target.checked })
+              }
+            />
+          ) : null}
           <FormField
             id={`${id}-date`}
             label={t("receivedOn")}

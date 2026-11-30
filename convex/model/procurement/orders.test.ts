@@ -266,6 +266,58 @@ describe("order pricing and the approval envelope", () => {
     ).toEqual({ approvedMinor: 1, committedMinor: 1, exceeded: true });
   });
 
+  it("counts the rounded amount each split order states, so rounding cannot add up past the approval", () => {
+    const tenth = (quantityUnits: number) => ({
+      quantityUnits,
+      quantityScale: 1,
+      unitPriceMinor: 1,
+    });
+    // 1.0 unit at 1 minor unit; each 0.5-unit order states 1 after rounding.
+    expect(compareEnvelope([tenth(10)], [{ proposed: [tenth(5)] }])).toEqual({
+      approvedMinor: 1,
+      committedMinor: 1,
+      exceeded: false,
+    });
+    expect(
+      compareEnvelope(
+        [tenth(10)],
+        [{ proposed: [tenth(5)] }, { proposed: [tenth(5)] }],
+      ),
+    ).toEqual({ approvedMinor: 1, committedMinor: 2, exceeded: true });
+    // One order for the whole approved quantity matches what was approved.
+    expect(compareEnvelope([tenth(15)], [{ proposed: [tenth(15)] }])).toEqual({
+      approvedMinor: 2,
+      committedMinor: 2,
+      exceeded: false,
+    });
+  });
+
+  it("splits a shared line's rounded amount across its requests exactly once", () => {
+    // 0.5 + 0.5 units of two requests on one line state 1 minor unit in total.
+    const share = (offsetUnits: number) => ({
+      quantityUnits: 5,
+      quantityScale: 1,
+      unitPriceMinor: 1,
+      line: { quantityUnits: 10, offsetUnits },
+    });
+    const first = compareEnvelope([share(0)], [{ proposed: [share(0)] }]);
+    const second = compareEnvelope([share(5)], [{ proposed: [share(5)] }]);
+    expect(first.committedMinor + second.committedMinor).toBe(1);
+    // A source placed outside its line cannot be priced and fails closed.
+    expect(
+      compareEnvelope(
+        [share(0)],
+        [
+          {
+            proposed: [
+              { ...share(0), line: { quantityUnits: 4, offsetUnits: 0 } },
+            ],
+          },
+        ],
+      ).exceeded,
+    ).toBe(true);
+  });
+
   it("merges the same item, unit and precision at the lowest estimate and keeps other units apart", () => {
     const lines = groupSources([
       {

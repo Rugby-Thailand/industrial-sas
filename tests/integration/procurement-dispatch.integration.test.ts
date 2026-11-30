@@ -98,6 +98,39 @@ async function addMember(
   });
 }
 
+/** Make a member warehouse-scoped to exactly these warehouses. */
+async function scopeMember(
+  world: ConvexTenantWorld,
+  userId: GenericId<"users">,
+  warehouseIds: readonly GenericId<"warehouses">[],
+) {
+  await world.t.run(async ({ db }) => {
+    const membership = await db
+      .query("memberships")
+      .withIndex("by_orgId_status_userId", (query) =>
+        query
+          .eq("orgId", world.orgA)
+          .eq("status", "ACTIVE")
+          .eq("userId", userId),
+      )
+      .unique();
+    await db.patch(membership!._id, { scopeMode: "WAREHOUSE_SCOPED" });
+    const granted = await db
+      .query("membershipWarehouses")
+      .withIndex("by_orgId_membershipId_warehouseId", (query) =>
+        query.eq("orgId", world.orgA).eq("membershipId", membership!._id),
+      )
+      .collect();
+    for (const row of granted) await db.delete(row._id);
+    for (const warehouseId of warehouseIds)
+      await db.insert("membershipWarehouses", {
+        orgId: world.orgA,
+        membershipId: membership!._id,
+        warehouseId,
+      });
+  });
+}
+
 const gloves = {
   description: "Nitrile gloves",
   quantityUnits: 60,
@@ -166,6 +199,7 @@ async function setup() {
         department: "Production",
         category: "PPE",
         currency: "THB",
+        destinationWarehouseId: world.warehouses.alphaA,
         lines,
       }),
     );
@@ -193,7 +227,6 @@ async function setup() {
       await buyer.mutation(orders.createDraft, {
         requestId: `po-${key}`,
         supplierId: supplier.id,
-        destination: "Main warehouse",
         sources: demand.map((row) => ({
           demandId: row.demandId,
           quantityUnits: row.approvedUnits,
@@ -300,7 +333,7 @@ describe("supplier dispatch from 360", () => {
       document: {
         number: "PO-000001",
         revision: 1,
-        destination: "Main warehouse",
+        destination: "Warehouse ALPHA",
         totalMinor: 60000,
         lines: [{ lineKey: "L1", quantityUnits: 60 }],
       },
@@ -865,7 +898,7 @@ describe("supplier dispatch from 360", () => {
           orderId,
           expectedIssuedRevision: 1,
           receivedOn: "2026-11-20",
-          note: "Delivery note DN-1",
+          deliveryReference: "DN-1",
           lines: [
             { lineKey: "L1", acceptedUnits: 20 },
             { lineKey: "L2", acceptedUnits: 10 },
@@ -1243,4 +1276,54 @@ describe("supplier dispatch from 360", () => {
       failureCode: "RELEASER_UNAUTHORIZED",
     });
   });
+});
+
+describe("supplier dispatch within a warehouse scope", () => {
+  it("keeps sends for another warehouse from a warehouse-scoped releaser, even once queued", async () => {
+    const { world, authorizedOrder, release, drain, exceptions, dispatchRows } =
+      await setup();
+    const userId = await addMember(
+      world,
+      "scoped_releaser",
+      "PROCUREMENT_BUYER",
+    );
+    const scoped = world.t.withIdentity({
+      subject: "scoped_releaser",
+      org_id: "org_fixture_a",
+    });
+    await scopeMember(world, userId, [world.warehouses.bravoA]);
+    // The order delivers to ALPHA.
+    const { orderId } = await authorizedOrder();
+    expect(allowed(await release("scoped-out", orderId, 1, scoped))).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    expect(
+      allowed(await scoped.query(orders.getForRelease, { orderId })),
+    ).toBeNull();
+    // In scope the releaser queues the send; losing ALPHA before the claim stops it.
+    await scopeMember(world, userId, [world.warehouses.alphaA]);
+    expect(
+      allowed(await release("scoped-in", orderId, 1, scoped)),
+    ).toMatchObject(OK);
+    await scopeMember(world, userId, [world.warehouses.bravoA]);
+    await drain();
+    expect(fake.attempts).toEqual([]);
+    const [row] = await dispatchRows();
+    expect(row).toMatchObject({
+      state: "FAILED",
+      failureCode: "RELEASER_UNAUTHORIZED",
+      attention: "OPEN",
+    });
+    expect(await exceptions(scoped)).toEqual([]);
+    expect(
+      allowed(
+        await scoped.mutation(dispatch.retry, {
+          requestId: "scoped-retry",
+          dispatchId: row!._id,
+          expectedVersion: row!.version,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_FOUND" });
+  }, 30_000);
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
@@ -103,7 +103,13 @@ function RequestForm({
   const createDraft = useMutation(api.procurement.requests.createDraft);
   const updateDraft = useMutation(api.procurement.requests.updateDraft);
   const submitRequest = useMutation(api.procurement.requests.submit);
+  // Warehouses the requester's scope reaches; a single one is preselected.
+  const destinations = useQuery(api.procurement.requests.destinations, {});
+  const destinationChoices = destinations?.ok ? destinations.value.items : [];
   const [draft, setDraft] = useState(initial);
+  const destinationWarehouseId =
+    draft.destinationWarehouseId ||
+    (destinationChoices.length === 1 ? destinationChoices[0]!.warehouseId : "");
   const [dirty, setDirty] = useState(false);
   const [draftVersion, setDraftVersion] = useState(existing?.version ?? 1);
   const [failure, setFailure] = useState<Failure | undefined>(() =>
@@ -157,7 +163,7 @@ function RequestForm({
   ) {
     event?.preventDefault();
     if (operation.busy || waitingForSavedDraft) return;
-    const command = draftCommand(draft);
+    const command = draftCommand({ ...draft, destinationWarehouseId });
     if (!command.ok) {
       setFailure({ code: "FIELD_INVALID", field: command.field });
       return;
@@ -319,6 +325,30 @@ function RequestForm({
             emptyLabel={t("fields.currency")}
             error={fieldError("currency")}
             disabled={operation.busy || waitingForSavedDraft}
+          />
+          <FormSelect
+            label={t("fields.destination")}
+            required
+            value={destinationWarehouseId}
+            options={destinationChoices.map((row) => ({
+              value: row.warehouseId,
+              label: `${row.code} · ${row.name}`,
+            }))}
+            onValueChange={(value) => edit({ destinationWarehouseId: value })}
+            placeholder={t("chooseDestination")}
+            emptyLabel={
+              destinations === undefined
+                ? t("loadingDestinations")
+                : t("noDestinations")
+            }
+            error={
+              fieldError("destinationWarehouseId") ??
+              (failure?.code === "DESTINATION_UNAVAILABLE"
+                ? t("errors.DESTINATION_UNAVAILABLE")
+                : undefined)
+            }
+            disabled={operation.busy || waitingForSavedDraft}
+            testId="purchase-request-destination"
           />
           <FormField
             id={`${idPrefix}-neededBy`}
