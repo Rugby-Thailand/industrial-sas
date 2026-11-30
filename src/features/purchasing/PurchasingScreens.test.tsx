@@ -459,7 +459,7 @@ describe("new purchase request", () => {
     );
   });
 
-  it("resumes the request it created when Submit for approval is retried after a reload", async () => {
+  it("resumes the request it created when its unconfirmed submission is resent after a reload", async () => {
     openFrom(HUB_ORIGIN, NEW_URL);
     // The server answers a create it already committed with its request.
     const created = new Map<string, string>();
@@ -478,19 +478,31 @@ describe("new purchase request", () => {
     );
     registerTestMutation(CREATE, create);
     registerTestMutation(SUBMIT, submit);
-    const submitForm = async () => {
-      render(<NewPurchaseRequest />);
-      fillNewRequest();
-      await act(async () => {
-        fireEvent.click(
-          screen.getByRole("button", { name: "Submit for approval" }),
-        );
-      });
-    };
-    await submitForm();
+    render(<NewPurchaseRequest />);
+    fillNewRequest();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Submit for approval" }),
+      );
+    });
     cleanup();
-    await submitForm();
+    render(<NewPurchaseRequest />);
+    const notice = screen.getByTestId("purchase-request-unconfirmed");
+    expect(notice).toHaveTextContent(
+      "An earlier change may not have been confirmed.",
+    );
+    // No second request can be saved until the first is answered.
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Submit for approval" }),
+    ).toBeDisabled();
+    await act(async () => {
+      fireEvent.click(
+        within(notice).getByRole("button", { name: "Send again" }),
+      );
+    });
     expect(created.size).toBe(1);
+    expect(create).toHaveBeenCalledTimes(2);
     expect(create.mock.calls[1]![0]).toEqual(create.mock.calls[0]![0]);
     expect(submit).toHaveBeenCalledTimes(2);
     expect(submit.mock.calls[1]![0]).toEqual(submit.mock.calls[0]![0]);
@@ -1062,6 +1074,116 @@ describe("purchase request detail", () => {
       screen.getByRole("button", { name: "Discard my edits and reload" }),
     );
     expect(screen.getByDisplayValue("Other edits")).toBeVisible();
+  });
+
+  it("resends a committed edit after a reload with its original request ID and version, not as a second revision", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    const draft = {
+      ...request,
+      status: "DRAFT",
+      notes: undefined as string | undefined,
+    };
+    const show = (current: typeof draft) =>
+      mocks.queries.set(GET_MINE, {
+        ok: true,
+        value: { canEdit: true, request: current },
+      });
+    show(draft);
+    mocks.queries.set(GET_ASSIGNED, denied);
+    // The server: a known request ID replays, a new one writes a revision.
+    const revisions = new Set<string>();
+    const update = vi.fn(
+      (args: {
+        expectedVersion: number;
+        requestId: string;
+        notes?: string;
+      }) => {
+        if (revisions.has(args.requestId))
+          return Promise.resolve({
+            ok: true,
+            value: { ok: true, id: "pr-1", replayed: true },
+          });
+        revisions.add(args.requestId);
+        show({
+          ...draft,
+          version: args.expectedVersion + 1,
+          notes: args.notes,
+        });
+        // The first commits, but the tab never gets its answer.
+        return revisions.size === 1
+          ? new Promise<never>(() => {})
+          : Promise.resolve(accepted());
+      },
+    );
+    registerTestMutation(UPDATE, update);
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    type(/Notes/, "New notes");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    });
+    expect(update.mock.calls[0]![0]).toMatchObject({ expectedVersion: 5 });
+    // The tab reloads before the server answers; the record is on version 6.
+    cleanup();
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(screen.getByRole("textbox", { name: /Notes/ })).toHaveValue(
+      "New notes",
+    );
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    const notice = screen.getByTestId("purchase-request-unconfirmed");
+    await act(async () => {
+      fireEvent.click(
+        within(notice).getByRole("button", { name: "Send again" }),
+      );
+    });
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update.mock.calls[1]![0]).toEqual(update.mock.calls[0]![0]);
+    expect(revisions.size).toBe(1);
+    await waitFor(() =>
+      expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull(),
+    );
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+  });
+
+  it("keeps a submission whose answer was lost and resends it with the same request ID after a reload", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: true, request: { ...request, status: "DRAFT" } },
+    });
+    mocks.queries.set(GET_ASSIGNED, denied);
+    const submit = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Transport lost its response"))
+      .mockResolvedValueOnce(accepted());
+    registerTestMutation(SUBMIT, submit);
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Submit for approval" }),
+      );
+    });
+    expect(await screen.findByTestId("purchase-request-error")).toBeVisible();
+    expect(screen.getByTestId("purchase-request-unconfirmed")).toBeVisible();
+    cleanup();
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(
+      screen.getByRole("button", { name: "Submit for approval" }),
+    ).toBeDisabled();
+    const notice = screen.getByTestId("purchase-request-unconfirmed");
+    await act(async () => {
+      fireEvent.click(
+        within(notice).getByRole("button", { name: "Send again" }),
+      );
+    });
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit.mock.calls[1]![0]).toEqual(submit.mock.calls[0]![0]);
+    expect(submit.mock.calls[1]![0]).toMatchObject({
+      purchaseRequestId: "pr-1",
+      expectedVersion: 5,
+    });
+    await waitFor(() =>
+      expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull(),
+    );
   });
 
   it("a version conflict on a draft keeps the edits until an explicit reload", async () => {

@@ -349,7 +349,7 @@ function RecordReceiptAction({
       confirmLabel={t("recordConfirm")}
       testId="purchase-order-receipt-dialog"
       reset={reset}
-      durableRequest
+      resend={record}
       draft={{
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
@@ -387,7 +387,7 @@ function RecordReceiptAction({
           receivedOn: form.receivedOn,
           deliveryReference: form.deliveryReference,
           // A separate delivery is confirmed against the receipts shown;
-          // after a reload, the same entries resend its original version.
+          // an unanswered one is resent with this version, never rebuilt.
           ...(form.separateDelivery
             ? { separateDelivery: true, expectedVersion: version }
             : {}),
@@ -627,7 +627,7 @@ function CorrectReceiptAction({
       confirmLabel={t("correctConfirm")}
       testId="purchase-order-correct-dialog"
       reset={reset}
-      durableRequest
+      resend={correct}
       draft={{
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
@@ -769,7 +769,7 @@ function CancelOutstandingAction({
       confirmLabel={t("cancelConfirm")}
       testId="purchase-order-cancel-outstanding-dialog"
       reset={reset}
-      durableRequest
+      resend={cancel}
       draft={{
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),

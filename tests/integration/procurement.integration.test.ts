@@ -4145,3 +4145,108 @@ describe("round 4 audit regressions", () => {
     ]);
   });
 });
+
+describe("round 5 audit regressions", () => {
+  it("replays a resent cancellation after a line it fully canceled drops out, instead of booking more units", async () => {
+    const { buyer, issue, receiving } = await receivingSetup();
+    const { orderId } = await issue("resent-cancel", [
+      { ...hundred, quantityUnits: 30 },
+      { ...hundred, description: "Protective glasses", quantityUnits: 30 },
+    ]);
+    const original = {
+      requestId: "cancel-unanswered",
+      orderId,
+      expectedIssuedRevision: 1,
+      expectedVersion: (await receiving(orderId)).version,
+      reason: "Supplier short shipped",
+      stillNeeded: false,
+      lines: [
+        { lineKey: "L1", units: 30 },
+        { lineKey: "L2", units: 5 },
+      ],
+    };
+    expect(
+      allowed(await buyer.mutation(receipts.cancelOutstanding, original)),
+    ).toMatchObject(OK);
+    expect(
+      (await receiving(orderId)).lines.map((line) => line.outstandingUnits),
+    ).toEqual([0, 25]);
+    // The browser never got the answer: after a reload it resends the
+    // stored command exactly, on the version it was sent on.
+    expect(
+      allowed(await buyer.mutation(receipts.cancelOutstanding, original)),
+    ).toMatchObject({ ok: true, replayed: true });
+    const after = await receiving(orderId);
+    expect(after.lines.map((line) => line.canceledUnits)).toEqual([30, 5]);
+    expect(
+      after.events.filter((event) => event.kind === "CANCELLATION"),
+    ).toHaveLength(1);
+  });
+
+  it("replays a resent separate delivery of a service and goods after the service line completes", async () => {
+    const { receiver, issue, receive, receiving } = await receivingSetup();
+    const { orderId } = await issue("resent-service-and-goods", [
+      { ...hundred, quantityUnits: 60 },
+      { ...hundred, description: "Protective glasses", quantityUnits: 60 },
+    ]);
+    expect(
+      allowed(
+        await receive(
+          "earlier-visit",
+          orderId,
+          [{ lineKey: "L2", acceptedUnits: 10 }],
+          1,
+          receiver,
+          "DN-1",
+        ),
+      ),
+    ).toMatchObject(OK);
+    const original = {
+      requestId: "receipt-unanswered",
+      orderId,
+      expectedIssuedRevision: 1,
+      expectedVersion: (await receiving(orderId)).version,
+      deliveryReference: "DN-1",
+      receivedOn: "2026-11-20",
+      separateDelivery: true,
+      lines: [
+        { lineKey: "L1", acceptedUnits: 60, service: true },
+        { lineKey: "L2", acceptedUnits: 10 },
+      ],
+    };
+    expect(
+      allowed(await receiver.mutation(receipts.record, original)),
+    ).toMatchObject(OK);
+    expect(
+      (await receiving(orderId)).lines.map((line) => line.acceptedUnits),
+    ).toEqual([60, 20]);
+    expect(
+      allowed(await receiver.mutation(receipts.record, original)),
+    ).toMatchObject({ ok: true, replayed: true });
+    const after = await receiving(orderId);
+    expect(after.lines.map((line) => line.acceptedUnits)).toEqual([60, 20]);
+    expect(after.events).toHaveLength(2);
+  });
+
+  it("replays a resent request edit on its original version instead of writing another revision", async () => {
+    const { requester, draft, create, mine } = await setup();
+    const id = await create("resent-edit-draft");
+    const edit = {
+      requestId: "edit-unanswered",
+      purchaseRequestId: id,
+      expectedVersion: 1,
+      ...draft,
+      notes: "New notes",
+    };
+    expect(
+      allowed(await requester.mutation(requests.updateDraft, edit)),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await requester.mutation(requests.updateDraft, edit)),
+    ).toMatchObject({ ok: true, replayed: true });
+    expect((await mine(id)).request).toMatchObject({
+      version: 2,
+      notes: "New notes",
+    });
+  });
+});

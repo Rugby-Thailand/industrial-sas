@@ -281,12 +281,16 @@ export function trackAppHistory(): () => void {
   let consumingOrphans = false;
   let currentPath = window.location.pathname;
   let initializing = true;
+  // A load onto a guard buffer defers its first check to the buffer's base,
+  // the same page once the buffer is consumed (see the check below).
+  let deferredInitial = Boolean(history.state?.[GUARD_HISTORY_KEY]);
   const onPopState = (event?: Event) => {
     if (currentPath !== window.location.pathname) {
       workflowRouteChanged();
       currentPath = window.location.pathname;
+      deferredInitial = false;
     }
-    const initial = initializing;
+    const initial = initializing || deferredInitial;
     if (event?.type === "popstate") consumingOrphans = false;
     index = appHistoryIndex() ?? index;
     const checkVersion = ++orphanCheckVersion;
@@ -296,10 +300,17 @@ export function trackAppHistory(): () => void {
       if (
         checkVersion !== orphanCheckVersion ||
         activeOwner !== owner ||
-        consumingOrphans ||
-        history.state?.[GUARD_HISTORY_KEY]
+        consumingOrphans
       )
         return;
+      // A guard owner may adopt this buffer (a pending write after a
+      // reload) and consume it in place of a traversal we would see. Its
+      // base still carries the previous document's overlay entry.
+      if (history.state?.[GUARD_HISTORY_KEY]) {
+        if (initial) deferredInitial = true;
+        return;
+      }
+      deferredInitial = false;
       const destination = new URL(window.location.href);
       const missing = [...destination.searchParams.keys()].filter(
         (key) =>
@@ -355,10 +366,20 @@ export function trackAppHistory(): () => void {
   history.replaceState(history.state, "");
   window.addEventListener("popstate", onPopState);
   window.addEventListener(WORKFLOW_CONTROLLERS_EVENT, onPopState);
+  // The owner removes a consumed buffer's marker in place; any other write
+  // leaves the deferred entry.
+  const releaseReplacements = subscribeHistoryReplacements(() => {
+    if (deferredInitial && !history.state?.[GUARD_HISTORY_KEY]) onPopState();
+  });
+  const releaseWrites = subscribeHistoryWrites(() => {
+    deferredInitial = false;
+  });
   onPopState();
   initializing = false;
   return () => {
     orphanCheckVersion++;
+    releaseReplacements();
+    releaseWrites();
     window.removeEventListener("popstate", onPopState);
     window.removeEventListener(WORKFLOW_CONTROLLERS_EVENT, onPopState);
     if (orphanFrame !== undefined) cancelAnimationFrame(orphanFrame);

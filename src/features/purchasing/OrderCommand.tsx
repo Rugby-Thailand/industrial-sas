@@ -7,21 +7,11 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
+import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useMemberScope } from "./PurchasingGate";
-import { readCommand } from "./purchaseDraft";
-
-/** A command's arguments apart from the version it was sent on. */
-function sameEntries(args: object | string): string | undefined {
-  try {
-    const { expectedVersion: _, ...entries } = (
-      typeof args === "string" ? JSON.parse(args) : args
-    ) as Record<string, unknown>;
-    return JSON.stringify(entries);
-  } catch {
-    return undefined;
-  }
-}
+import { readCommand, type CommandResult } from "./purchaseDraft";
+import { UnconfirmedNotice, useUnansweredRequests } from "./UnconfirmedCommand";
 
 /** The order record a command checks: its revision and write version. */
 export interface CommandTarget {
@@ -47,9 +37,9 @@ export function OrderCommand({
   tone = "default",
   testId,
   send,
+  resend,
   reset,
   draft,
-  durableRequest = false,
   children,
 }: {
   readonly order: CommandTarget;
@@ -76,14 +66,16 @@ export function OrderCommand({
     command: <A extends object>(args: A) => A & { readonly requestId: string },
     revision: number,
   ) => Promise<unknown> | { readonly code: string; readonly field?: string };
+  /**
+   * The write itself, for a command whose unanswered request must survive a
+   * remount. Until it has a definitive answer (recorded, replayed or
+   * refused), the order shows it as unconfirmed and offers only to resend it
+   * exactly, with its request ID, arguments and version, instead of a new
+   * command built from balances that may already include it.
+   */
+  readonly resend?: (args: never) => Promise<unknown>;
   readonly reset?: () => void;
   readonly draft?: { readonly dirty: boolean; readonly discard: () => void };
-  /**
-   * Keep an unanswered command across a remount, so sending the same
-   * entries again replays it, with its request ID and the version it was
-   * sent on, instead of recording them twice.
-   */
-  readonly durableRequest?: boolean;
   readonly children?: (
     failedField: string | undefined,
     pending: boolean,
@@ -99,62 +91,96 @@ export function OrderCommand({
   const lastOpened = useRef(opened);
   const version = order.commandVersion ?? order.revision;
   const [epoch, setEpoch] = useState(0);
-  const [failure, setFailure] = useState<{ code: string; field?: string }>();
+  const [failure, setFailure] = useState<{
+    code: string;
+    field?: string;
+    /** A resent command was refused: it was never recorded. */
+    recovered?: true;
+  }>();
   const scope = useMemberScope(testId, order.orderId, scopeKey);
   const operation = useAsyncOperation({
     scope,
     describeError: () => "UNKNOWN",
     navigation: "write",
   });
-  const command = <A extends object>(args: A) => {
-    if (!durableRequest)
-      return {
-        ...args,
-        requestId: operation.request(JSON.stringify(args), "ephemeral"),
-      };
-    // An unanswered command with these entries, perhaps confirmed on an
-    // older version before a reload, is resent exactly as it was sent.
-    const entries = sameEntries(args);
-    const key =
-      operation.findRequest((stored) => sameEntries(stored) === entries) ??
-      JSON.stringify(args);
-    return {
-      ...(JSON.parse(key) as A),
+  const unanswered = useUnansweredRequests(
+    resend && operation.pendingRequests,
+  )[0];
+  const command = <A extends object>(args: A) => ({
+    ...args,
+    requestId: operation.request(
+      JSON.stringify(args),
+      resend ? "durable" : "ephemeral",
+    ),
+  });
+  /** Resend the stored command as it was sent, with its stored ID. */
+  const resendStored = (key: string) =>
+    resend!({
+      ...(JSON.parse(key) as object),
       requestId: operation.request(key, "durable"),
-    };
+    } as never);
+  const run = (write: () => Promise<CommandResult>) => {
+    // Captured now: a resend from the page completes no dialog.
+    const dialogOpen = opened !== null;
+    void operation.run(write, (result) => {
+      // Only a definitive answer retires the command; a thrown one keeps it.
+      operation.clearRequests();
+      if (!result.ok) {
+        setFailure(dialogOpen ? result : { ...result, recovered: true });
+        return;
+      }
+      lastOpened.current = null;
+      // The sent entries are recorded: nothing is left to discard.
+      reset?.();
+      if (!dialogOpen) return;
+      operation.complete(() =>
+        dialog.current?.complete(() => {
+          setOpened(null);
+          setEpoch((value) => value + 1);
+        }),
+      );
+    });
   };
   const confirm = () => {
     if (opened === null || operation.busy) return;
-    void operation.run(
-      async () => {
-        const sent = send(opened.version, command, opened.revision);
-        return sent instanceof Promise
-          ? readCommand(await sent)
-          : { ok: false as const, ...sent };
-      },
-      (result) => {
-        operation.clearRequests();
-        if (!result.ok) {
-          setFailure(result);
-          return;
-        }
-        lastOpened.current = null;
-        // The sent entries are recorded: nothing is left to discard.
-        reset?.();
-        operation.complete(() =>
-          dialog.current?.complete(() => {
-            setOpened(null);
-            setEpoch((value) => value + 1);
-          }),
-        );
-      },
-    );
+    run(async () => {
+      // A command that got no answer is resent, never replaced.
+      if (unanswered !== undefined)
+        return readCommand(await resendStored(unanswered));
+      const sent = send(opened.version, command, opened.revision);
+      return sent instanceof Promise
+        ? readCommand(await sent)
+        : { ok: false as const, ...sent };
+    });
+  };
+  const recover = (key: string) => {
+    if (operation.busy) return;
+    setFailure(undefined);
+    run(async () => readCommand(await resendStored(key)));
   };
   return (
     <>
+      {opened === null && unanswered !== undefined ? (
+        <UnconfirmedNotice
+          pending={operation.busy}
+          failed={!!operation.error}
+          onResend={() => recover(unanswered)}
+          testId={`${testId}-unconfirmed`}
+        />
+      ) : null}
+      {opened === null && failure?.recovered ? (
+        <Notice
+          tone="danger"
+          role="alert"
+          className="basis-full"
+          title={t("unconfirmed.notRecorded")}
+          body={t(`errors.${failure.code}`)}
+          testId={`${testId}-not-recorded`}
+        />
+      ) : null}
       <Button
         type="button"
-        hidden={!available}
+        hidden={!available || unanswered !== undefined}
         aria-label={trigger.ariaLabel}
         variant={
           tone === "destructive"
@@ -202,7 +228,12 @@ export function OrderCommand({
         testId={testId}
       >
         {draft ? <CommandDraft {...draft} /> : null}
-        {children?.(failure?.field, operation.busy, failure?.code)}
+        {children?.(
+          failure?.field,
+          // An unanswered command is resent as sent: its form is locked.
+          operation.busy || unanswered !== undefined,
+          failure?.code,
+        )}
       </ConfirmDialog>
     </>
   );

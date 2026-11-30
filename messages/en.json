@@ -4444,6 +4444,12 @@
     "recording": "Recording…",
     "close": "Close",
     "reload": "Discard my edits and reload",
+    "unconfirmed": {
+      "title": "An earlier change may not have been confirmed.",
+      "body": "Send it again to confirm it. It will not be recorded twice.",
+      "resend": "Send again",
+      "notRecorded": "The earlier change was not recorded."
+    },
     "orders": {
       "loading": "Loading purchase order",
       "toOrder": "Approved items to order",

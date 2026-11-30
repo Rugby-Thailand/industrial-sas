@@ -22,6 +22,7 @@ import { useQueryParams } from "@/lib/deepLink";
 import { purchaseRequestPath, ROUTES } from "@/lib/navigation";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { PurchasingGate, useMemberScope } from "./PurchasingGate";
+import { UnconfirmedNotice, useUnansweredRequests } from "./UnconfirmedCommand";
 import {
   CURRENCIES,
   copyDraft,
@@ -45,7 +46,72 @@ type PersistResult =
       readonly id: string;
       readonly savedVersion: number;
       readonly submitFailure?: Failure;
+      /** The submit's key when its answer was lost: it stays to resend. */
+      readonly unanswered?: string;
     };
+
+const STEPS = ["create", "update", "submit"] as const;
+type Step = (typeof STEPS)[number];
+type StoredStep = {
+  readonly key: string;
+  readonly step: Step;
+  readonly args: Record<string, unknown>;
+};
+
+/** A stored `[step, arguments]` request key, or undefined. */
+function readStep(key: string): StoredStep | undefined {
+  try {
+    const [step, args] = JSON.parse(key) as [unknown, unknown];
+    return STEPS.includes(step as Step) && args && typeof args === "object"
+      ? { key, step: step as Step, args: args as Record<string, unknown> }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Stored steps of one request (`undefined`: a new one), in sending order. */
+function stepsOf(keys: readonly string[], record: string | undefined) {
+  return keys
+    .flatMap((key) => readStep(key) ?? [])
+    .filter((stored) =>
+      record === undefined
+        ? stored.step === "create"
+        : stored.step !== "create" && stored.args.purchaseRequestId === record,
+    )
+    .sort((a, b) => STEPS.indexOf(a.step) - STEPS.indexOf(b.step));
+}
+
+const stepKey = (step: Step, args: object) => JSON.stringify([step, args]);
+
+/** Send one step under its durable request ID (`key` when resent). */
+type SendStep = (
+  step: Step,
+  args: object,
+  key?: string,
+) => Promise<CommandResult>;
+
+/**
+ * Submit a saved draft. A lost answer is not a refusal: the submit stays
+ * unconfirmed, with its ID, to be resent.
+ */
+async function submitSaved(
+  saved: {
+    readonly ok: true;
+    readonly id: string;
+    readonly savedVersion: number;
+  },
+  args: object,
+  key: string,
+  sendStep: SendStep,
+): Promise<PersistResult> {
+  try {
+    const submitted = await sendStep("submit", args, key);
+    return submitted.ok ? saved : { ...saved, submitFailure: submitted };
+  } catch {
+    return { ...saved, submitFailure: { code: "UNKNOWN" }, unanswered: key };
+  }
+}
 
 export function NewPurchaseRequest() {
   const t = useTranslations("Purchasing");
@@ -170,15 +236,23 @@ function RequestForm({
   const [failure, setFailure] = useState<Failure | undefined>(() =>
     submitError === undefined ? undefined : { code: submitError },
   );
-  const scope = useMemberScope(
-    `purchase-request-${mode}`,
-    existing?.purchaseRequestId ?? "new",
-  );
+  // One store per member: a create's later steps belong to its request.
+  const scope = useMemberScope("purchase-request");
   const operation = useAsyncOperation({
     scope,
     describeError: () => "UNKNOWN",
     navigation: "write",
   });
+  // Steps this member sent for this request (or a new one) that never got
+  // a definitive answer, perhaps before a reload. They are resent as sent;
+  // nothing new is saved until they are answered.
+  const pendingKeys = useUnansweredRequests(operation.pendingRequests);
+  const [resending, setResending] = useState(false);
+  // A new save's own steps are pending while it runs; they are not unconfirmed.
+  const unconfirmed =
+    operation.busy && !resending
+      ? []
+      : stepsOf(pendingKeys, existing?.purchaseRequestId);
   // A live refresh must not turn an old dirty draft into a write on the new version.
   const liveVersion = existing?.version ?? 1;
   const [savedVersion, setSavedVersion] = useState(draftVersion);
@@ -197,6 +271,8 @@ function RequestForm({
     setAppliedPrefill(prefill);
   }
   const waitingForSavedDraft = liveVersion < savedVersion;
+  const locked =
+    operation.busy || waitingForSavedDraft || unconfirmed.length > 0;
   // `initial` follows the live record, so discarding also reloads it.
   const discard = () => {
     setDraft(initial);
@@ -224,88 +300,135 @@ function RequestForm({
   async function save(
     event: FormEvent<HTMLFormElement> | null,
     submit: boolean,
+    resend = false,
   ) {
     event?.preventDefault();
     if (operation.busy || waitingForSavedDraft) return;
-    const command = draftCommand({ ...draft, destinationWarehouseId });
-    if (!command.ok) {
-      setFailure({ code: "FIELD_INVALID", field: command.field });
-      return;
+    // Unconfirmed steps are resent exactly; nothing new goes before them.
+    const recovering = unconfirmed.length > 0;
+    if (resend !== recovering) return;
+    // Each step keeps its request ID until it gets a definitive answer, even
+    // across a reload: a resent create replays to the request it made.
+    const sent: string[] = [];
+    const sendStep: SendStep = async (
+      step,
+      args,
+      key = stepKey(step, args),
+    ) => {
+      sent.push(key);
+      const write = (step === "create"
+        ? createDraft
+        : step === "update"
+          ? updateDraft
+          : submitRequest) as unknown as (args: object) => Promise<unknown>;
+      return readCommand(
+        await write({ requestId: operation.request(key, "durable"), ...args }),
+      );
+    };
+    let work: () => Promise<PersistResult>;
+    if (resend) {
+      const steps = unconfirmed;
+      work = () => resendSteps(steps, sendStep);
+    } else {
+      const command = draftCommand({ ...draft, destinationWarehouseId });
+      if (!command.ok) {
+        setFailure({ code: "FIELD_INVALID", field: command.field });
+        return;
+      }
+      work = () => persist(command.value, submit, sendStep);
     }
     setFailure(undefined);
-    // A retry of the same command reuses its request ID, even after a
-    // reload: the create replays to the request it made, then its submit.
-    const requestId = (step: string, args: unknown) =>
-      operation.request(JSON.stringify([step, args]), "durable");
-    await operation.run(
-      () => persist(command.value, submit, requestId),
-      (result) => {
-        operation.clearRequests();
-        if (!result.ok) {
-          setFailure(result);
-          return;
-        }
-        setDirty(false);
-        setSavedVersion(result.savedVersion);
-        setFailure(result.submitFailure);
-        if (mode === "create") {
-          // Completion consumes the form's entry: Back from the request
-          // returns to wherever the form was opened from.
-          operation.complete(() =>
-            completeTask(
-              purchaseRequestPath(result.id, result.submitFailure?.code),
-              router.replace,
-            ),
-          );
-        }
-      },
-    );
+    setResending(resend);
+    await operation.run(work, (result) => {
+      // Answered steps retire; a submit whose answer was lost keeps its ID.
+      for (const key of sent)
+        if (!result.ok || key !== result.unanswered)
+          operation.clearRequests(key);
+      if (!result.ok) {
+        setFailure(result);
+        return;
+      }
+      setDirty(false);
+      setSavedVersion(result.savedVersion);
+      setFailure(result.submitFailure);
+      if (mode === "create") {
+        // Completion consumes the form's entry: Back from the request
+        // returns to wherever the form was opened from.
+        operation.complete(() =>
+          completeTask(
+            purchaseRequestPath(result.id, result.submitFailure?.code),
+            router.replace,
+          ),
+        );
+      }
+    });
+    setResending(false);
   }
 
   /** Save the draft, then optionally submit it: one write each, in order. */
   async function persist(
     command: DraftCommand,
     submit: boolean,
-    requestId: (step: string, args: unknown) => string,
+    sendStep: SendStep,
   ): Promise<PersistResult> {
     let id: string;
     let version = draftVersion;
     if (existing === undefined) {
-      const created = readCommand(
-        await createDraft({
-          requestId: requestId("create", command),
-          ...command,
-        }),
-      );
+      const created = await sendStep("create", command);
       if (!created.ok) return created;
       id = created.id;
     } else {
       id = existing.purchaseRequestId;
     }
     if (existing !== undefined && dirty) {
-      const args = {
+      const updated = await sendStep("update", {
         purchaseRequestId: id,
         expectedVersion: version,
         ...command,
-      };
-      const updated = readCommand(
-        await updateDraft({ requestId: requestId("update", args), ...args }),
-      );
+      });
       if (!updated.ok) return updated;
       version += 1;
     }
     const saved = { ok: true as const, id, savedVersion: version };
     if (!submit) return saved;
     const args = { purchaseRequestId: id, expectedVersion: version };
-    let submitted: CommandResult;
-    try {
-      submitted = readCommand(
-        await submitRequest({ requestId: requestId("submit", args), ...args }),
-      );
-    } catch {
-      submitted = { ok: false, code: "UNKNOWN" };
+    return submitSaved(saved, args, stepKey("submit", args), sendStep);
+  }
+
+  /**
+   * Resend unconfirmed steps exactly as they were sent, in order. A replayed
+   * create continues with its request's own unconfirmed steps.
+   */
+  async function resendSteps(
+    steps: readonly StoredStep[],
+    sendStep: SendStep,
+  ): Promise<PersistResult> {
+    let saved = {
+      ok: true as const,
+      id: existing?.purchaseRequestId ?? "",
+      savedVersion: liveVersion,
+    };
+    const queue = [...steps];
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const { key, step, args } = next;
+      const version = Number(args.expectedVersion);
+      if (step === "submit")
+        return submitSaved(
+          { ...saved, savedVersion: version },
+          args,
+          key,
+          sendStep,
+        );
+      const answer = await sendStep(step, args, key);
+      if (!answer.ok) return answer;
+      saved =
+        step === "create"
+          ? { ...saved, id: answer.id }
+          : { ...saved, savedVersion: version + 1 };
+      if (step === "create")
+        queue.push(...stepsOf(operation.pendingRequests(), answer.id));
     }
-    return submitted.ok ? saved : { ...saved, submitFailure: submitted };
+    return saved;
   }
 
   // Cancel consumes the task and restores the real origin; a directly
@@ -328,10 +451,16 @@ function RequestForm({
       className="min-w-0"
       data-testid="purchase-request-form"
     >
-      <fieldset
-        disabled={operation.busy || waitingForSavedDraft}
-        className="max-w-4xl min-w-0 space-y-4"
-      >
+      {unconfirmed.length > 0 ? (
+        <UnconfirmedNotice
+          className="mb-4 max-w-4xl"
+          pending={operation.busy}
+          failed={!!operation.error}
+          onResend={() => void save(null, false, true)}
+          testId="purchase-request-unconfirmed"
+        />
+      ) : null}
+      <fieldset disabled={locked} className="max-w-4xl min-w-0 space-y-4">
         <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
           <FormField
             id={`${idPrefix}-title`}
@@ -389,7 +518,7 @@ function RequestForm({
             placeholder={t("fields.currency")}
             emptyLabel={t("fields.currency")}
             error={fieldError("currency")}
-            disabled={operation.busy || waitingForSavedDraft}
+            disabled={locked}
           />
           <FormSelect
             label={t("fields.destination")}
@@ -412,7 +541,7 @@ function RequestForm({
                 ? t("errors.DESTINATION_UNAVAILABLE")
                 : undefined)
             }
-            disabled={operation.busy || waitingForSavedDraft}
+            disabled={locked}
             testId="purchase-request-destination"
           />
           <FormField
@@ -608,16 +737,12 @@ function RequestForm({
               {t("cancel")}
             </Button>
           ) : null}
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={operation.busy || waitingForSavedDraft}
-          >
+          <Button type="submit" variant="outline" disabled={locked}>
             {operation.busy ? t("saving") : t("saveDraft")}
           </Button>
           <Button
             type="button"
-            disabled={operation.busy || waitingForSavedDraft}
+            disabled={locked}
             onClick={() => void save(null, true)}
           >
             {t("submit")}

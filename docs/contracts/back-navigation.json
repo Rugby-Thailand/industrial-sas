@@ -1847,6 +1847,10 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "consumes acknowledgement when an old exception closes before its write resolves"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
         }
       ]
     },
@@ -12863,6 +12867,56 @@
       ]
     },
     {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestForm:resending",
+      "policy": "presentation",
+      "expectation": "Whether the running save resends unconfirmed steps. While that resend runs, the inline unconfirmed Notice stays in place with its pending Send again Button, where a new save's own pending steps show no Notice. It opens no foreground and writes no history; the resend's success completes or stays like any save.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/purchasing/UnconfirmedCommand#UnconfirmedNotice"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "resumes the request it created when its unconfirmed submission is resent after a reload"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "resends a committed edit after a reload with its original request ID and version, not as a second revision"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/OrderCommand.tsx#OrderCommand:failure",
+      "policy": "presentation",
+      "expectation": "The last refused command. In the open confirmation it is the dialog's inline error, and the dialog keeps its own foreground entry. When a resend of an unconfirmed command from the order is refused, the order shows an inline danger Notice that the earlier change was not recorded, with the reason. That Notice opens no foreground and writes no history; opening the command again clears it.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a resend that gets no answer, and shows a refused one as not recorded before receipts resume"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "records a manual send with its evidence and keeps a stale-revision refusal in the dialog"
+        }
+      ]
+    },
+    {
       "id": "src/features/purchasing/OrdersQueue.tsx#CreateOrderDraft:form",
       "policy": "overlay",
       "expectation": "The actual shared confirmation owns its foreground entry. It keeps the approved lines it was opened with; native Back or Cancel closes it before leaving the hub and asks first when the destination or quantities were changed. A pending create cannot be dismissed, a created draft consumes the entry and clears the selection, and a refusal keeps it open with the reason.",
@@ -12899,7 +12953,7 @@
     {
       "id": "src/features/purchasing/OrderCommand.tsx#OrderCommand:opened",
       "policy": "overlay",
-      "expectation": "One shared confirmation per order command: authorize, send to supplier, record manual send, cancel draft or discard pending change, retry a failed send, check an uncertain send's status or acknowledge a canceled send (one per send, scoped by its id and checked against the send's version), and on an issued order record receipt, correct a receipt, cancel outstanding quantity or resolve a receipt exception (one per receipt or exception, scoped by its id). It keeps the revision (the issued revision for receipt commands) it was opened for; native Back or Cancel closes it before leaving the order, a pending write cannot be dismissed, and a recorded write consumes the entry even if the live status hides its trigger first. A refusal (such as a stale revision or over-receipt) keeps it open with the reason. A dirty manual-send, acknowledgement, receipt, correction, cancellation or resolution form asks before being discarded. Forward restores a live confirmation for the same revision and consumes a completed one; remount clears an orphaned entry.",
+      "expectation": "One shared confirmation per order command: authorize, send to supplier, record manual send, cancel draft or discard pending change, retry a failed send, check an uncertain send's status or acknowledge a canceled send (one per send, scoped by its id and checked against the send's version), and on an issued order record receipt, correct a receipt, cancel outstanding quantity or resolve a receipt exception (one per receipt or exception, scoped by its id). It keeps the revision (the issued revision for receipt commands) it was opened for; native Back or Cancel closes it before leaving the order, a pending write cannot be dismissed, and a recorded write consumes the entry even if the live status hides its trigger first. A refusal (such as a stale revision or over-receipt) keeps it open with the reason. A dirty manual-send, acknowledgement, receipt, correction, cancellation or resolution form asks before being discarded. Forward restores a live confirmation for the same revision and consumes a completed one; remount clears an orphaned entry. A receipt, correction or cancellation left unanswered by a reload is not reopened: the order offers only to resend it exactly, and once that resend settles the previous document's guard and dialog entries are consumed, so the next Back restores the actual origin with its locale, query and hash.",
       "integration": "confirmation",
       "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
       "cases": [
@@ -12962,13 +13016,17 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "consumes acknowledgement when an old exception closes before its write resolves"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
         }
       ]
     },
     {
       "id": "src/features/purchasing/OrderCommand.tsx#OrderCommand:$overlay:ConfirmDialog:opened",
       "policy": "overlay",
-      "expectation": "One shared confirmation per order command: authorize, send to supplier, record manual send, cancel draft or discard pending change, retry a failed send, check an uncertain send's status or acknowledge a canceled send (one per send, scoped by its id and checked against the send's version), and on an issued order record receipt, correct a receipt, cancel outstanding quantity or resolve a receipt exception (one per receipt or exception, scoped by its id). It keeps the revision (the issued revision for receipt commands) it was opened for; native Back or Cancel closes it before leaving the order, a pending write cannot be dismissed, and a recorded write consumes the entry even if the live status hides its trigger first. A refusal (such as a stale revision or over-receipt) keeps it open with the reason. A dirty manual-send, acknowledgement, receipt, correction, cancellation or resolution form asks before being discarded. Forward restores a live confirmation for the same revision and consumes a completed one; remount clears an orphaned entry.",
+      "expectation": "One shared confirmation per order command: authorize, send to supplier, record manual send, cancel draft or discard pending change, retry a failed send, check an uncertain send's status or acknowledge a canceled send (one per send, scoped by its id and checked against the send's version), and on an issued order record receipt, correct a receipt, cancel outstanding quantity or resolve a receipt exception (one per receipt or exception, scoped by its id). It keeps the revision (the issued revision for receipt commands) it was opened for; native Back or Cancel closes it before leaving the order, a pending write cannot be dismissed, and a recorded write consumes the entry even if the live status hides its trigger first. A refusal (such as a stale revision or over-receipt) keeps it open with the reason. A dirty manual-send, acknowledgement, receipt, correction, cancellation or resolution form asks before being discarded. Forward restores a live confirmation for the same revision and consumes a completed one; remount clears an orphaned entry. A receipt, correction or cancellation left unanswered by a reload is not reopened: the order offers only to resend it exactly, and once that resend settles the previous document's guard and dialog entries are consumed, so the next Back restores the actual origin with its locale, query and hash.",
       "integration": "confirmation",
       "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
       "cases": [
@@ -13031,6 +13089,10 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "consumes acknowledgement when an old exception closes before its write resolves"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "one Back after a resent correction reaches the localized origin, past the previous document's guard and dialog entries"
         }
       ]
     },
@@ -14054,7 +14116,7 @@
     {
       "id": "src/features/purchasing/PurchaseRequestForm.tsx#save:$task:completeTask:purchaseRequestPath",
       "intent": "completion",
-      "expectation": "Only a live successful new-request save or submission completes the form task, consuming its entry before replacing it with the new request, so the next Back restores the real origin. Saving an existing draft stays on the request.",
+      "expectation": "Only a live successful new-request save or submission, including a resend of one left unconfirmed by a reload, completes the form task, consuming its entry before replacing it with the new request, so the next Back restores the real origin. Saving an existing draft stays on the request.",
       "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
       "cases": [
         {
@@ -14068,6 +14130,10 @@
         {
           "file": "src/features/purchasing/PurchasingScreens.test.tsx",
           "name": "opens the saved draft with the submission refusal and preserves the Back origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "resumes the request it created when its unconfirmed submission is resent after a reload"
         }
       ]
     },

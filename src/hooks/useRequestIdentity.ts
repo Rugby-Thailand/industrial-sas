@@ -113,15 +113,15 @@ export function useRequestIdentity(scope?: string) {
     return writeRequests(scope, saved);
   };
   /**
-   * A durable key this mount sent, or one stored before a remount, that
-   * `matches` accepts. Lets a caller resend an unanswered command whose key
-   * holds arguments it can no longer rebuild, such as an older version.
+   * Durable keys not yet retired: sent by this mount, or stored before a
+   * remount (another tab's included). A caller resends one exactly, with its
+   * stored ID, when its arguments can no longer be rebuilt, such as an older
+   * version.
    */
-  const find = (matches: (key: string) => boolean) => {
-    const live = [...current().used.keys()].find(matches);
-    if (live !== undefined || !scope) return live;
-    const saved = readRequests(scope);
-    return saved && Object.keys(saved).find(matches);
+  const pending = (): string[] => {
+    const live = [...current().used.keys()];
+    const saved = scope ? readRequests(scope) : undefined;
+    return [...new Set([...live, ...Object.keys(saved ?? {})])];
   };
-  return { request, clearRequests, find };
+  return { request, clearRequests, pending };
 }

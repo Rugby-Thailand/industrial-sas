@@ -163,7 +163,7 @@ export function useAsyncOperation(options: AsyncOperationOptions) {
     run,
     complete,
     request: identity.request,
-    findRequest: identity.find,
+    pendingRequests: identity.pending,
     clearRequests: (key?: string) => {
       if (lifecycle.capture()()) identity.clearRequests(key);
     },
