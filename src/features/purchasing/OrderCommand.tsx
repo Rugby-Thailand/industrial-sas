@@ -21,7 +21,7 @@ export interface CommandTarget {
  * One confirmed order command on the revision it was opened for. A changed
  * order is refused by the server as a stale revision; success consumes the
  * dialog's entry once the write settles. Receipt commands target the issued
- * revision.
+ * revision and send the receiving balance version they opened with.
  */
 export function OrderCommand({
   order,
@@ -53,10 +53,14 @@ export function OrderCommand({
   readonly confirmLabel: string;
   readonly tone?: "default" | "destructive";
   readonly testId: string;
-  /** Run the write for `revision`, or refuse locally. */
+  /**
+   * Run the write for the version the dialog was opened with (and its
+   * revision), or refuse locally.
+   */
   readonly send: (
-    revision: number,
+    version: number,
     requestId: (args: object) => string,
+    revision: number,
   ) => Promise<unknown> | { readonly code: string; readonly field?: string };
   readonly reset?: () => void;
   readonly draft?: { readonly dirty: boolean; readonly discard: () => void };
@@ -90,11 +94,14 @@ export function OrderCommand({
     if (opened === null || operation.busy) return;
     void operation.run(
       async () => {
-        const sent = send(opened.version, (args) =>
-          operation.request(
-            JSON.stringify(args),
-            durableRequest ? "durable" : "ephemeral",
-          ),
+        const sent = send(
+          opened.version,
+          (args) =>
+            operation.request(
+              JSON.stringify(args),
+              durableRequest ? "durable" : "ephemeral",
+            ),
+          opened.revision,
         );
         return sent instanceof Promise
           ? readCommand(await sent)

@@ -183,6 +183,11 @@ export const createDraft = mutationWithOrg({
         requestId,
         table: "procurementRequests",
         fingerprint: input,
+        // As a fresh attempt: its destination is out of reach too.
+        unreachable: {
+          code: "DESTINATION_UNAVAILABLE",
+          field: "destinationWarehouseId",
+        },
       },
       async (audit) => {
         const settings = await loadSettings(ctx.tenantDb);

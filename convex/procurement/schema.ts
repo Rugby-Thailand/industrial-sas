@@ -481,6 +481,11 @@ export const procurementTables = {
       revisionStatus,
       dispatchStatus,
       receivingStatus: v.optional(receivingStatus),
+      /**
+       * Bumped whenever receiving balances, exceptions or the amendment
+       * state change; receiving commands send the version they opened.
+       */
+      receivingVersion: v.optional(v.number()),
       totalMinor: v.number(),
       nextLineNumber: v.number(),
       buyerUserId: v.id("users"),
@@ -568,6 +573,8 @@ export const procurementTables = {
     tenantFields({
       orderId: v.id("procurementOrders"),
       orderNumber: v.string(),
+      /** The order's receiving warehouse, for the scoped Exceptions queue. */
+      destinationWarehouseId: v.id("warehouses"),
       revision: v.number(),
       method: v.union(v.literal("PROVIDER"), v.literal("MANUAL")),
       channel: sendChannel,
@@ -643,6 +650,10 @@ export const procurementTables = {
     .index(
       "by_orgId_ownerUserId_attention_updatedAt",
       byOrg("ownerUserId", "attention", "updatedAt"),
+    )
+    .index(
+      "by_orgId_destinationWarehouseId_attention_updatedAt",
+      byOrg("destinationWarehouseId", "attention", "updatedAt"),
     ),
   /**
    * Append-only receipt evidence, kept apart from finished goods and stock:
@@ -695,6 +706,8 @@ export const procurementTables = {
     tenantFields({
       orderId: v.id("procurementOrders"),
       orderNumber: v.string(),
+      /** The order's receiving warehouse, for the scoped Exceptions queue. */
+      destinationWarehouseId: v.id("warehouses"),
       eventId: v.id("procurementReceivingEvents"),
       lineKey: v.string(),
       description: v.string(),
@@ -725,6 +738,10 @@ export const procurementTables = {
       byOrg("ownerUserId", "state", "createdAt"),
     )
     .index("by_orgId_state_createdAt", byOrg("state", "createdAt"))
+    .index(
+      "by_orgId_destinationWarehouseId_state_createdAt",
+      byOrg("destinationWarehouseId", "state", "createdAt"),
+    )
     .index("by_orgId_resolutionRequestId", byOrg("resolutionRequestId")),
   /**
    * Immutable automatic release rule versions: one sequence for the
@@ -789,6 +806,8 @@ export const procurementTables = {
     tenantFields({
       orderId: v.id("procurementOrders"),
       orderNumber: v.string(),
+      /** The order's receiving warehouse, for the scoped decision log. */
+      destinationWarehouseId: v.id("warehouses"),
       revision: v.number(),
       supplierId: v.id("procurementSuppliers"),
       supplierName: v.string(),
@@ -818,6 +837,10 @@ export const procurementTables = {
       byOrg("orderId", "revision", "evaluatedAt"),
     )
     .index("by_orgId_evaluatedAt", byOrg("evaluatedAt"))
+    .index(
+      "by_orgId_destinationWarehouseId_evaluatedAt",
+      byOrg("destinationWarehouseId", "evaluatedAt"),
+    )
     .index(
       "by_orgId_organizationRule_outcome",
       byOrg("organizationRule.ruleId", "outcome"),

@@ -12,9 +12,11 @@ import {
 } from "../model/procurement/autoRelease";
 import { isProcurementCurrency } from "../model/procurement/money";
 import { ok } from "../model/result";
+import { scopedRows } from "./destinations";
 import { text } from "./orders";
 import {
   ORGANIZATION_SCOPE,
+  basisReader,
   canEnableRelease,
   currentRule,
   decisionView,
@@ -46,6 +48,8 @@ import {
 
 const HISTORY_LIMIT = 10;
 const DECISION_LIMIT = 50;
+
+type Decision = Doc<"procurementReleaseDecisions">;
 
 const person = v.object({ userId: v.string(), name: v.string() });
 const ruleView = v.object({
@@ -222,19 +226,32 @@ export const overview = queryWithOrg({
   },
 });
 
-/** The latest automatic decisions, dry runs included, newest first. */
+/**
+ * The latest automatic decisions on orders at destinations the viewer
+ * reaches, dry runs included, newest first. Scope applies before the bound,
+ * and a repeat-order basis elsewhere is left out of each explanation.
+ */
 export const decisions = queryWithOrg({
   ...RELEASE_ADMIN,
   target: { table: "procurementReleaseDecisions" },
   args: {},
   returns: v.object({ items: v.array(decisionView), isDone: v.boolean() }),
   handler: async (ctx) => {
-    const rows = await ctx.tenantDb
-      .byIndex<Doc<"procurementReleaseDecisions">>(
-        "procurementReleaseDecisions",
-        "by_orgId_evaluatedAt",
-      )
-      .take(DECISION_LIMIT + 1, "desc");
+    const found = await scopedRows(ctx, (destination) =>
+      (destination === undefined
+        ? ctx.tenantDb.byIndex<Decision>(
+            "procurementReleaseDecisions",
+            "by_orgId_evaluatedAt",
+          )
+        : ctx.tenantDb.byIndex<Decision>(
+            "procurementReleaseDecisions",
+            "by_orgId_destinationWarehouseId_evaluatedAt",
+            [{ field: "destinationWarehouseId", value: destination }],
+          )
+      ).take(DECISION_LIMIT + 1, "desc"),
+    );
+    const rows = [...found.rows].sort((a, b) => b.evaluatedAt - a.evaluatedAt);
+    const basis = basisReader(ctx);
     return {
       items: await Promise.all(
         rows
@@ -248,10 +265,11 @@ export const decisions = queryWithOrg({
                     "procurementDispatches",
                     row.dispatchId,
                   ),
+              await basis(row),
             ),
           ),
       ),
-      isDone: rows.length <= DECISION_LIMIT,
+      isDone: found.complete && rows.length <= DECISION_LIMIT,
     };
   },
 });

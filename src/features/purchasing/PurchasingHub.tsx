@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ChevronRight, Plus, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useId, type KeyboardEvent } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
@@ -38,6 +39,32 @@ const VIEW_LABEL = {
   finance: "viewFinance",
 } as const satisfies Record<PurchasingView, string>;
 
+/** Keys that move focus between tabs; activation stays Enter or Space. */
+const TAB_KEYS: Readonly<
+  Record<string, (index: number, count: number) => number>
+> = {
+  ArrowRight: (index, count) => (index + 1) % count,
+  ArrowLeft: (index, count) => (index - 1 + count) % count,
+  Home: () => 0,
+  End: (_, count) => count - 1,
+};
+
+/**
+ * Roving focus within a tablist. Tabs are activated manually, because
+ * choosing a queue replaces the URL and loads it.
+ */
+function moveTabFocus(event: KeyboardEvent<HTMLButtonElement>) {
+  const move = TAB_KEYS[event.key];
+  const tabs = Array.from(
+    event.currentTarget
+      .closest('[role="tablist"]')
+      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [],
+  );
+  if (move === undefined || tabs.length === 0) return;
+  event.preventDefault();
+  tabs[move(tabs.indexOf(event.currentTarget), tabs.length)]?.focus();
+}
+
 export function PurchasingHub() {
   return (
     <PurchasingGate>
@@ -48,6 +75,7 @@ export function PurchasingHub() {
 
 function HubContent() {
   const t = useTranslations("Purchasing");
+  const id = useId();
   const mine = useQuery(api.procurement.requests.listMine, {});
   const assigned = useQuery(api.procurement.approvals.listAssigned, {});
   const orders = useQuery(api.procurement.orders.listQueue, {});
@@ -141,21 +169,46 @@ function HubContent() {
   // Switching queues replaces the hub entry, so Back still leaves the hub.
   const choose = (next: PurchasingView) =>
     openUrl(purchasingViewPath(next), undefined, "replace");
+  const tabbed = views.length > 1;
+  const tabId = (candidate: PurchasingView) => `${id}-tab-${candidate}`;
+  const panelId = `${id}-panel`;
+  const queue =
+    view === "orders" && orders.ok ? (
+      <OrdersQueue queue={orders.value} />
+    ) : view === "exceptions" && (exceptions?.ok || sends?.ok) ? (
+      <ExceptionsQueue
+        {...(exceptions?.ok ? { queue: exceptions.value } : {})}
+        {...(sends?.ok ? { sends: sends.value } : {})}
+      />
+    ) : view === "receiving" && receiving?.ok ? (
+      <ReceivingQueue queue={receiving.value} />
+    ) : view === "finance" && book?.ok ? (
+      <FinanceBook book={book.value} />
+    ) : view === "mine" && mine.ok ? (
+      <QueueList view={view} queue={mine.value} />
+    ) : view === "approvals" && assigned.ok ? (
+      <QueueList view={view} queue={assigned.value} />
+    ) : null;
   return (
     <div className="max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {views.length > 1 ? (
+        {tabbed ? (
+          // Tabs wrap to the content width rather than widen the page.
           <div
             role="tablist"
             aria-label={t("views")}
-            className="flex gap-1 rounded-lg border border-border bg-raised p-1"
+            className="flex max-w-full min-w-0 flex-wrap gap-1 rounded-lg border border-border bg-raised p-1"
           >
             {views.map(([candidate]) => (
               <button
                 key={candidate}
+                id={tabId(candidate)}
                 type="button"
                 role="tab"
                 aria-selected={candidate === view}
+                aria-controls={panelId}
+                tabIndex={candidate === view ? 0 : -1}
+                onKeyDown={moveTabFocus}
                 onClick={() => {
                   if (candidate !== view) choose(candidate);
                 }}
@@ -184,22 +237,19 @@ function HubContent() {
           ) : null}
         </div>
       </div>
-      {view === "orders" && orders.ok ? (
-        <OrdersQueue queue={orders.value} />
-      ) : view === "exceptions" && (exceptions?.ok || sends?.ok) ? (
-        <ExceptionsQueue
-          {...(exceptions?.ok ? { queue: exceptions.value } : {})}
-          {...(sends?.ok ? { sends: sends.value } : {})}
-        />
-      ) : view === "receiving" && receiving?.ok ? (
-        <ReceivingQueue queue={receiving.value} />
-      ) : view === "finance" && book?.ok ? (
-        <FinanceBook book={book.value} />
-      ) : view === "mine" && mine.ok ? (
-        <QueueList view={view} queue={mine.value} />
-      ) : view === "approvals" && assigned.ok ? (
-        <QueueList view={view} queue={assigned.value} />
-      ) : null}
+      {tabbed ? (
+        <div
+          role="tabpanel"
+          id={panelId}
+          aria-labelledby={tabId(view)}
+          tabIndex={0}
+          className="rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {queue}
+        </div>
+      ) : (
+        queue
+      )}
     </div>
   );
 }

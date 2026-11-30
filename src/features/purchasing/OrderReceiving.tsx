@@ -82,9 +82,12 @@ export function OrderReceiving({
   const t = useTranslations("Purchasing.receiving");
   const format = useFormatter();
   const id = useId();
+  // Commands send the balance they were opened on: a renewed request from
+  // the same observed balance is refused as stale.
   const target = {
     orderId: receiving.orderId,
     revision: receiving.issuedRevision,
+    commandVersion: receiving.version,
   };
   const lineOf = (lineKey: string) =>
     receiving.lines.find((line) => line.lineKey === lineKey);
@@ -351,7 +354,7 @@ function RecordReceiptAction({
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(expectedIssuedRevision, requestId) => {
+      send={(_version, requestId, expectedIssuedRevision) => {
         const lines = [];
         for (const line of receiving.lines) {
           const row = form.lines[line.lineKey]!;
@@ -624,7 +627,7 @@ function CorrectReceiptAction({
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(expectedIssuedRevision, requestId) => {
+      send={(expectedVersion, requestId, expectedIssuedRevision) => {
         const changes = [];
         for (const line of lines) {
           const text = form.changes[line.lineKey] ?? "";
@@ -643,6 +646,7 @@ function CorrectReceiptAction({
         const args = {
           orderId: target.orderId,
           expectedIssuedRevision,
+          expectedVersion,
           eventId: event.eventId,
           note: form.note,
           lines: changes,
@@ -764,7 +768,7 @@ function CancelOutstandingAction({
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(expectedIssuedRevision, requestId) => {
+      send={(expectedVersion, requestId, expectedIssuedRevision) => {
         const lines = [];
         for (const line of open) {
           const units = unitsOrZero(
@@ -784,6 +788,7 @@ function CancelOutstandingAction({
         const args = {
           orderId: target.orderId,
           expectedIssuedRevision,
+          expectedVersion,
           reason: form.reason,
           stillNeeded: form.stillNeeded,
           lines,
@@ -909,10 +914,11 @@ function ResolveExceptionAction({
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(expectedIssuedRevision, requestId) => {
+      send={(expectedVersion, requestId, expectedIssuedRevision) => {
         const args = {
           exceptionId: exception.exceptionId,
           expectedIssuedRevision,
+          expectedVersion,
           resolution: form.resolution,
           note: form.note,
         };

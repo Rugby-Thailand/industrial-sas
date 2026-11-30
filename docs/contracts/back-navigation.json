@@ -1626,7 +1626,7 @@
         "src/components/ui/PageHeader#PageHeader",
         "src/features/purchasing/PurchasingHub#PurchasingHub"
       ],
-      "expectation": "The Purchasing module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation. Switching between the authorized My requests, Approvals, Orders, Exceptions, Receiving and Finance views replaces the hub entry, so Back still leaves the hub.",
+      "expectation": "The Purchasing module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation. Switching between the authorized My requests, Approvals, Orders, Exceptions, Receiving and Finance views replaces the hub entry, so Back still leaves the hub. The views are ARIA tabs with a labelled tab panel: arrow keys, Home and End only move focus between tabs, and Enter or Space switches the view with the same replacement.",
       "tests": [
         "src/features/purchasing/PurchasingBackPolicy.test.tsx",
         "src/features/purchasing/PurchasingScreens.test.tsx",
@@ -1656,6 +1656,10 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "lists sends needing a decision beside receipt exceptions in the Exceptions queue"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "supports standard arrow keys and exposes a panel for its Purchasing queue tabs"
         }
       ]
     },
@@ -1666,7 +1670,7 @@
       "targets": [
         "src/features/purchasing/PurchaseRequestForm#NewPurchaseRequest"
       ],
-      "expectation": "Back asks before discarding a dirty draft and is held while a save is pending; otherwise it preserves the actual origin locale/query/hash. Cancel consumes the task entry and a directly opened form replaces itself with /purchasing. Saving or submitting completes by replacing the form entry with the new request.",
+      "expectation": "Back asks before discarding a dirty draft and is held while a save is pending; otherwise it preserves the actual origin locale/query/hash. Cancel consumes the task entry and a directly opened form replaces itself with /purchasing. Saving or submitting completes by replacing the form entry with the new request. Copy to new request opens this form with the source request in ?copyFrom, prefilled from that request's details and lines as an unsaved draft; Cancel or Back returns to the request it was copied from, and a source the requester can no longer read leaves an empty form.",
       "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
       "cases": [
         {
@@ -1688,6 +1692,18 @@
         {
           "file": "src/features/purchasing/PurchasingScreens.test.tsx",
           "name": "opens the saved draft with the submission refusal and preserves the Back origin"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "copies a request into a new draft that saves as a new request"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "Cancel on a copied request returns to the request it was copied from"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "starts an empty draft when the request to copy is no longer available"
         }
       ]
     },
@@ -1698,7 +1714,7 @@
       "targets": [
         "src/features/purchasing/PurchaseRequestDetail#PurchaseRequestDetail"
       ],
-      "expectation": "The shared decision confirmation owns its foreground entry: native Back or Cancel closes it before leaving the request, and a recorded decision consumes it. A requester's dirty draft asks before Back leaves. Otherwise Back restores the actual origin with its locale, query and hash; direct entry and a missing or foreign request fall back to /purchasing. A dirty decision comment asks for consent before being discarded. Forward restores a live local confirmation and consumes a completed one. Remount clears an orphaned confirmation entry. A buyer reads an approved request through its ordering read, with links to the orders on each line; that read adds no foreground.",
+      "expectation": "The shared decision confirmation owns its foreground entry: native Back or Cancel closes it before leaving the request, and a recorded decision consumes it. A requester's dirty draft asks before Back leaves. Otherwise Back restores the actual origin with its locale, query and hash; direct entry and a missing or foreign request fall back to /purchasing. A dirty decision comment asks for consent before being discarded. Forward restores a live local confirmation and consumes a completed one. Remount clears an orphaned confirmation entry. A buyer reads an approved request through its ordering read, with links to the orders on each line; that read adds no foreground. A requester who no longer edits the request can follow Copy to new request, a link that pushes the new-request form; it adds no foreground here.",
       "tests": [
         "src/features/purchasing/PurchasingScreens.test.tsx",
         "src/features/purchasing/PurchasingOrders.test.tsx"
@@ -1735,6 +1751,10 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "a buyer opens an approved request with its orders on each line"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "offers copying an existing approved request into a fresh draft"
         }
       ]
     },
@@ -1838,7 +1858,7 @@
         "src/components/ui/PageHeader#PageHeader",
         "src/features/purchasing/PurchasingSettings#PurchasingSettings"
       ],
-      "expectation": "Purchasing settings is a child of the hub, reached from the hub's Settings link by members with the supplier or automatic release grant. Each section renders only with its own grant. Supplier search filters both directories in place without adding a Back step. The header is available while settings load. Back restores the actual origin with its locale, query and hash; a direct link falls back to /purchasing. Each shared settings confirmation (add or edit a supplier, publish an organization or supplier rule version, pause or resume sending) owns its foreground entry: native Back or Cancel closes it before leaving settings, a dirty supplier, rule or pause form asks before being discarded, a pending write cannot be dismissed, and a recorded write consumes the entry so Forward does not reopen it and the next Back leaves for the actual origin.",
+      "expectation": "Purchasing settings is a child of the hub, reached from the hub's Settings link by members with the policy administration or automatic release grant. Policy administrators see suppliers and the approval rules with the policy owner. Each section renders only with its own grant. Supplier search filters both directories in place without adding a Back step. The header is available while settings load. Back restores the actual origin with its locale, query and hash; a direct link falls back to /purchasing. Each shared settings confirmation (add or edit a supplier, add or edit an approval rule, change the policy owner, publish an organization or supplier rule version, pause or resume sending) owns its foreground entry: native Back or Cancel closes it before leaving settings, a dirty supplier, approval rule, policy owner, release rule or pause form asks before being discarded, a pending write cannot be dismissed, and a recorded write consumes the entry so Forward does not reopen it and the next Back leaves for the actual origin.",
       "tests": [
         "src/features/purchasing/PurchasingBackPolicy.test.tsx",
         "src/features/purchasing/PurchasingSettings.test.tsx",
@@ -1880,6 +1900,14 @@
         {
           "file": "src/lib/pageBackFallback.test.ts",
           "name": "keeps %s within its module"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "lets purchasing policy administrators maintain approval rules from Settings"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "native Back closes the policy owner dialog before leaving settings, and a saved owner consumes its entry"
         }
       ]
     }
@@ -13011,14 +13039,46 @@
       "policy": "presentation",
       "uses": ["branch", "return"],
       "render": [
-        { "shape": "conditional", "truthy": ["ReleaseSection"], "falsy": [] },
-        { "shape": "conditional", "truthy": ["RuleEditor"], "falsy": [] },
-        { "shape": "conditional", "truthy": ["RuleFacts"], "falsy": ["p"] },
-        { "shape": "conditional", "truthy": ["SupplierSection"], "falsy": [] },
+        {
+          "shape": "conditional",
+          "truthy": ["ApprovalSection"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["ReleaseSection"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["RuleEditor"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["RuleFacts"],
+          "falsy": ["p"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["SupplierSection"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": ["details", "li", "ol", "summary"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "ApprovalRuleEditor",
+            "li",
+            "span",
+            "src/components/ui/StatusBadge#StatusBadge",
+            "ul"
+          ]
         },
         {
           "shape": "conditional",
@@ -13040,8 +13100,16 @@
           "truthy": ["p"],
           "falsy": ["SupplierBadges", "SupplierEditor", "li", "span", "ul"]
         },
-        { "shape": "conditional", "truthy": ["p"], "falsy": [] },
-        { "shape": "conditional", "truthy": ["span"], "falsy": [] },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["span"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": [],
@@ -13053,12 +13121,16 @@
           "falsy": []
         }
       ],
-      "expectation": "The name filter changes the supplier rows inside the same settings route. The authorized settings sections retain their roles and Back remains available to the origin.",
+      "expectation": "The name filter changes the supplier rows inside the same settings route; the policy view it reads also lists the approval rules, or explains that there are none, in place. The authorized settings sections retain their roles and Back remains available to the origin.",
       "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
       "cases": [
         {
           "file": "src/features/purchasing/PurchasingSettings.test.tsx",
           "name": "filters both supplier directories without adding a Back step"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "lets purchasing policy administrators maintain approval rules from Settings"
         }
       ]
     },

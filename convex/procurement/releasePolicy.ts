@@ -11,6 +11,7 @@ import {
   EMPTY_LEDGER,
   type DailyLedger,
 } from "../model/procurement/autoRelease";
+import { orderAccess } from "./destinations";
 import {
   holdReason,
   releaseMode,
@@ -174,9 +175,26 @@ export const decisionView = v.object({
   evaluatedAt: v.number(),
 });
 
+/**
+ * The repeat-order basis of a decision at destinations the viewer reaches;
+ * an earlier order elsewhere is left out of the explanation.
+ */
+export function basisReader(
+  ctx: Pick<TenantFunctionContext, "tenant" | "tenantDb">,
+) {
+  const reach = orderAccess(ctx);
+  return async (row: Decision) => {
+    const allowed = await Promise.all(
+      row.basis.map((entry) => reach(entry.orderId)),
+    );
+    return row.basis.filter((_, index) => allowed[index]);
+  };
+}
+
 export function describeDecision(
   row: Decision,
   dispatch: Pick<Doc<"procurementDispatches">, "automatic"> | null,
+  basis: Decision["basis"],
 ) {
   return {
     decisionId: row._id,
@@ -194,7 +212,7 @@ export function describeDecision(
     totalMinor: row.totalMinor,
     currency: row.currency,
     day: row.day,
-    basis: row.basis,
+    basis,
     ...(row.dispatchId === undefined ? {} : { dispatchId: row.dispatchId }),
     ...(dispatch?.automatic === undefined
       ? {}

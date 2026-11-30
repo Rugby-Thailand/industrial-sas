@@ -1,11 +1,14 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
+import { MEMBER_DIRECTORY_MAX } from "../lib/memberDirectory";
+import { grantedPermissionsForMembership } from "../lib/navigationGrants";
 import {
   mutationWithOrg,
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { PROCUREMENT_PERMISSION } from "../model/authorization/navigationPermissions";
 import { delegationActive } from "../model/procurement/approval";
 import { isProcurementCurrency } from "../model/procurement/money";
 import { routingKey } from "../model/procurement/requests";
@@ -151,6 +154,42 @@ export const overview = queryWithOrg({
         status: rule.status,
         version: rule.version,
       })),
+    };
+  },
+});
+
+/**
+ * Active members who may approve purchase requests, by name: the choices
+ * for rule approvers and the policy owner. Incomplete when the organization
+ * has more members than one directory read.
+ */
+export const approverOptions = queryWithOrg({
+  ...POLICY_ADMIN,
+  target: { table: "procurementSettings" },
+  args: {},
+  returns: v.object({
+    items: v.array(v.object({ userId: v.string(), name: v.string() })),
+    isDone: v.boolean(),
+  }),
+  handler: async (ctx) => {
+    const members = await ctx.members.listActive(MEMBER_DIRECTORY_MAX);
+    if (members === null) return { items: [], isDone: false };
+    const grants = await Promise.all(
+      members.map((member) =>
+        grantedPermissionsForMembership(ctx.tenantDb, member.membershipId, [
+          PROCUREMENT_PERMISSION.approvalDecide,
+        ]),
+      ),
+    );
+    return {
+      items: members
+        .filter((_, index) => grants[index]!.length > 0)
+        .map((member) => ({
+          userId: member.userId,
+          name: member.displayName,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+      isDone: true,
     };
   },
 });

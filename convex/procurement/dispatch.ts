@@ -56,6 +56,7 @@ import {
   type Dispatch,
   type Store,
 } from "./dispatchRecords";
+import { scanRange, scopedQueue } from "./destinations";
 import {
   currentOrder,
   finalizeIssue,
@@ -213,6 +214,7 @@ export async function queueSend(
   const dispatchId = (await ctx.tenantDb.insert("procurementDispatches", {
     orderId: order._id,
     orderNumber: order.number,
+    destinationWarehouseId: order.destinationWarehouseId,
     revision: revision.revision,
     method: "PROVIDER" as const,
     channel: "EMAIL" as const,
@@ -292,35 +294,62 @@ export const listExceptions = queryWithOrg({
     isDone: v.boolean(),
   }),
   handler: async (ctx) => {
-    const [owned, open] = await Promise.all([
-      ctx.tenantDb
-        .byIndex<Dispatch>(
-          "procurementDispatches",
-          "by_orgId_ownerUserId_attention_updatedAt",
-          [
-            { field: "ownerUserId", value: ctx.tenant.actor._id },
-            { field: "attention", value: "OPEN" },
-          ],
-        )
-        .take(LIST_LIMIT + 1),
-      ctx.tenantDb
-        .byIndex<Dispatch>(
-          "procurementDispatches",
-          "by_orgId_attention_updatedAt",
-          [{ field: "attention", value: "OPEN" }],
-        )
-        .take(LIST_LIMIT + 1),
-    ]);
+    const actor = ctx.tenant.actor._id;
     const recover = canRecoverDispatch(ctx);
-    const visible = await Promise.all(
-      [
-        ...owned,
-        ...open.filter((row) => row.ownerUserId !== ctx.tenant.actor._id),
-      ].map(async (row) => ((await recover(row)) ? row : null)),
+    const updated = (from: number | undefined) =>
+      from === undefined
+        ? undefined
+        : { field: "updatedAt", lower: { value: from, inclusive: true } };
+    const updatedAt = (row: Dispatch) => row.updatedAt;
+    // Scope and recovery eligibility apply before the bound, so older sends
+    // elsewhere never hide one the viewer may recover.
+    const [owned, open] = await Promise.all([
+      scanRange(
+        (from, size) =>
+          ctx.tenantDb
+            .byIndex<Dispatch>(
+              "procurementDispatches",
+              "by_orgId_ownerUserId_attention_updatedAt",
+              [
+                { field: "ownerUserId", value: actor },
+                { field: "attention", value: "OPEN" },
+              ],
+              updated(from),
+            )
+            .take(size),
+        updatedAt,
+        recover,
+        LIST_LIMIT + 1,
+      ),
+      scopedQueue(
+        ctx,
+        (destination, from, size) =>
+          (destination === undefined
+            ? ctx.tenantDb.byIndex<Dispatch>(
+                "procurementDispatches",
+                "by_orgId_attention_updatedAt",
+                [{ field: "attention", value: "OPEN" }],
+                updated(from),
+              )
+            : ctx.tenantDb.byIndex<Dispatch>(
+                "procurementDispatches",
+                "by_orgId_destinationWarehouseId_attention_updatedAt",
+                [
+                  { field: "destinationWarehouseId", value: destination },
+                  { field: "attention", value: "OPEN" },
+                ],
+                updated(from),
+              )
+          ).take(size),
+        updatedAt,
+        // The viewer's own sends are read above.
+        async (row) => row.ownerUserId !== actor && (await recover(row)),
+        LIST_LIMIT + 1,
+      ),
+    ]);
+    const rows = [...owned.rows, ...open.rows].sort(
+      (a, b) => a.updatedAt - b.updatedAt,
     );
-    const rows = visible
-      .filter((row) => row !== null)
-      .sort((a, b) => a.updatedAt - b.updatedAt);
     const names = nameReader(ctx);
     return {
       items: await Promise.all(
@@ -342,7 +371,7 @@ export const listExceptions = queryWithOrg({
           updatedAt: row.updatedAt,
         })),
       ),
-      isDone: rows.length <= LIST_LIMIT && open.length <= LIST_LIMIT,
+      isDone: owned.complete && open.complete && rows.length <= LIST_LIMIT,
     };
   },
 });

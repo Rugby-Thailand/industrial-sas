@@ -1,10 +1,12 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
-import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
+import {
+  TENANT_INDEX_MAX_PAGE_SIZE,
+  type TenantTableName,
+} from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import { ok, type Result } from "../model/result";
-import { refuse, type Refusal } from "./shared";
+import { fail, ok, type Result } from "../model/result";
 
 /*
  * Receiving destinations are warehouses of the organization, and the
@@ -107,6 +109,41 @@ export async function reachable<
     : null;
 }
 
+/** Records of one order, reached through the order's destination. */
+const ORDER_RECORDS: ReadonlySet<string> = new Set([
+  "procurementReceivingEvents",
+  "procurementReceivingExceptions",
+  "procurementDispatches",
+]);
+
+/**
+ * Whether the member still reaches a stored record: a request or order at
+ * a destination in their scope, or a record of such an order. Records
+ * without a destination (suppliers, rules, settings) are always reached.
+ */
+export async function recordReachable(
+  ctx: ScopeContext,
+  table: TenantTableName,
+  id: string,
+): Promise<boolean> {
+  if (table === "procurementRequests" || table === "procurementOrders")
+    return (
+      (await reachable(
+        ctx,
+        await ctx.tenantDb.get<
+          Doc<"procurementRequests"> | Doc<"procurementOrders">
+        >(table, id),
+      )) !== null
+    );
+  if (!ORDER_RECORDS.has(table)) return true;
+  const row = await ctx.tenantDb.get<
+    | Doc<"procurementReceivingEvents">
+    | Doc<"procurementReceivingExceptions">
+    | Doc<"procurementDispatches">
+  >(table, id);
+  return row !== null && (await orderAccess(ctx)(row.orderId));
+}
+
 /**
  * Read a destination-keyed list: the organization-wide index for an
  * organization-wide member, otherwise the destination index once per
@@ -122,12 +159,82 @@ export async function scopedRows<Row>(
   return { rows: batches.flat(), complete: scope.complete };
 }
 
+/** Rows a queue scan reads per page and, in all, per index range. */
+const SCAN_PAGE = TENANT_INDEX_MAX_PAGE_SIZE;
+const SCAN_LIMIT = 3 * SCAN_PAGE;
+
+/**
+ * Up to `limit` rows of one index range, in ascending `key` order, that
+ * `keep` accepts. `read(from)` returns up to a page of rows whose key is
+ * at least `from`, so later pages page past rejected rows; rows sharing
+ * the last key are read again and skipped. At most `SCAN_LIMIT` rows are
+ * read; `complete` is false when the scan stopped before the range ended.
+ */
+export async function scanRange<Row extends { readonly _id: string }>(
+  read: (from: number | undefined, size: number) => Promise<readonly Row[]>,
+  key: (row: Row) => number,
+  keep: (row: Row) => Promise<boolean>,
+  limit: number,
+): Promise<{ readonly rows: readonly Row[]; readonly complete: boolean }> {
+  const kept: Row[] = [];
+  const seen = new Set<string>();
+  let from: number | undefined;
+  for (let scanned = 0; scanned < SCAN_LIMIT;) {
+    const page = await read(from, SCAN_PAGE);
+    scanned += page.length;
+    const fresh = page.filter((row) => !seen.has(row._id));
+    for (const row of fresh) seen.add(row._id);
+    const accepted = await Promise.all(fresh.map(keep));
+    kept.push(...fresh.filter((_, index) => accepted[index]));
+    if (page.length < SCAN_PAGE) return { rows: kept, complete: true };
+    // A page of one repeated key cannot advance.
+    if (kept.length >= limit || fresh.length === 0) break;
+    from = key(page[page.length - 1]!);
+  }
+  return { rows: kept, complete: false };
+}
+
+/**
+ * A destination-keyed queue, oldest first: `scanRange` over the
+ * organization-wide range for an organization-wide member, otherwise over
+ * each scoped warehouse's range. The caller bounds the merged rows.
+ */
+export async function scopedQueue<Row extends { readonly _id: string }>(
+  ctx: ScopeContext,
+  read: (
+    destinationWarehouseId: string | undefined,
+    from: number | undefined,
+    size: number,
+  ) => Promise<readonly Row[]>,
+  key: (row: Row) => number,
+  keep: (row: Row) => Promise<boolean>,
+  limit: number,
+): Promise<{ readonly rows: readonly Row[]; readonly complete: boolean }> {
+  const scope = await destinationScope(ctx);
+  const ranges = await Promise.all(
+    (scope.all ? [undefined] : scope.ids).map((destination) =>
+      scanRange(
+        (from, size) => read(destination, from, size),
+        key,
+        keep,
+        limit,
+      ),
+    ),
+  );
+  return {
+    rows: ranges.flatMap((range) => range.rows).sort((a, b) => key(a) - key(b)),
+    complete: scope.complete && ranges.every((range) => range.complete),
+  };
+}
+
 /** A new record's destination: an active warehouse the member may reach. */
 export async function chooseDestination(
   ctx: ScopeContext,
   warehouseId: string,
   field: string,
-): Promise<Result<Warehouse, Refusal>> {
+): Promise<
+  Result<Warehouse, { readonly code: string; readonly field: string }>
+> {
   const warehouse = await ctx.tenantDb.get<Warehouse>(
     "warehouses",
     warehouseId,
@@ -137,7 +244,7 @@ export async function chooseDestination(
     warehouse.status !== "ACTIVE" ||
     !(await destinationAccess(ctx)(warehouse._id))
   )
-    return refuse("DESTINATION_UNAVAILABLE", field);
+    return fail({ code: "DESTINATION_UNAVAILABLE", field });
   return ok(warehouse);
 }
 

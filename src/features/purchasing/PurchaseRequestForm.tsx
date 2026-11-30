@@ -7,6 +7,7 @@ import { useId, useState, type FormEvent } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
 import { FormSelect } from "@/components/ui/FormSelect";
@@ -17,11 +18,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useRouter } from "@/i18n/navigation";
+import { useQueryParams } from "@/lib/deepLink";
 import { purchaseRequestPath, ROUTES } from "@/lib/navigation";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { PurchasingGate } from "./PurchasingGate";
 import {
   CURRENCIES,
+  copyDraft,
   draftCommand,
   draftTotalMinor,
   emptyDraft,
@@ -46,6 +49,8 @@ type PersistResult =
 
 export function NewPurchaseRequest() {
   const t = useTranslations("Purchasing");
+  // "Copy to new request" opens this form prefilled from that request.
+  const copyFrom = useQueryParams().get("copyFrom");
   return (
     <>
       <PageHeader
@@ -54,9 +59,54 @@ export function NewPurchaseRequest() {
         breadcrumbs={[{ label: t("title"), href: ROUTES.purchasing }]}
       />
       <PurchasingGate requesterOnly>
-        <RequestForm mode="create" initial={emptyDraft()} />
+        {copyFrom ? (
+          <CopiedRequestForm key={copyFrom} purchaseRequestId={copyFrom} />
+        ) : (
+          <RequestForm mode="create" initial={emptyDraft()} />
+        )}
       </PurchasingGate>
     </>
+  );
+}
+
+/**
+ * A new draft prefilled from one of the requester's own requests. Nothing
+ * is saved until the requester saves or submits it; a request that is no
+ * longer theirs to read leaves an empty form.
+ */
+function CopiedRequestForm({
+  purchaseRequestId,
+}: {
+  readonly purchaseRequestId: string;
+}) {
+  const t = useTranslations("Purchasing");
+  const source = useQuery(api.procurement.requests.getMine, {
+    purchaseRequestId,
+  });
+  if (source === undefined)
+    return (
+      <LedgerPanelStatus
+        state={{ kind: "LOADING" }}
+        label={t("loadingRequest")}
+      />
+    );
+  const request = source.ok ? source.value?.request : undefined;
+  return (
+    <div className="space-y-4">
+      <Notice
+        tone={request ? "neutral" : "warning"}
+        title={
+          request
+            ? t("copiedFrom", { number: request.number })
+            : t("copyUnavailable")
+        }
+        testId="purchase-request-copy-source"
+      />
+      <RequestForm
+        mode="create"
+        initial={request ? copyDraft(request) : emptyDraft()}
+      />
+    </div>
   );
 }
 

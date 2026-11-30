@@ -21,6 +21,7 @@ import {
 import { delegationActive } from "../model/procurement/approval";
 import { routingKey } from "../model/procurement/requests";
 import { fail, type Result } from "../model/result";
+import { destinationAccess, recordReachable } from "./destinations";
 import { decisionOutcome, requestStatus } from "./schema";
 
 /*
@@ -68,9 +69,33 @@ export const commandOutcome = v.union(
 );
 
 /**
+ * Whether a replayed result is still the actor's to see: its destination is
+ * in their current warehouse scope, and a requester's request is their own.
+ * Approvers decide the requests routed to them whatever their scope.
+ */
+async function replayVisible(
+  ctx: TenantFunctionContext,
+  table: TenantTableName,
+  id: string,
+) {
+  if (table !== "procurementRequests") return recordReachable(ctx, table, id);
+  if (ctx.permission.code === APPROVER.permissionCode) return true;
+  const row = await loadRequest(ctx.tenantDb, id);
+  const actor = ctx.tenant.actor._id;
+  return (
+    row !== null &&
+    (row.requesterUserId === actor || row.preparerUserId === actor) &&
+    (await destinationAccess(ctx)(row.destinationWarehouseId))
+  );
+}
+
+/**
  * One idempotent command. A retried request ID returns the original
- * answer; a reused ID with other arguments is refused. `run` validates every
- * refusal before its first write, so a refusal commits nothing.
+ * answer; a reused ID with other arguments is refused. A replay, live or
+ * from durable business state, is acknowledged only while the actor still
+ * reaches its result; otherwise it answers `unreachable`, as a fresh
+ * attempt would. `run` validates every refusal before its first write, so a
+ * refusal commits nothing.
  */
 export async function runCommand(
   ctx: TenantFunctionContext,
@@ -84,6 +109,8 @@ export async function runCommand(
       readonly actorUserId: string;
       readonly hash: string;
     } | null>;
+    /** The refusal for a replay whose result is out of reach. */
+    readonly unreachable?: Refusal;
   },
   run: (
     audit: AuditWriter,
@@ -101,19 +128,29 @@ export async function runCommand(
     requestHash: fingerprint.value,
   });
   if (!decision.ok) return { ok: false as const, code: decision.error.code };
+  const replay = async (id: string) => {
+    if (await replayVisible(ctx, input.table, id))
+      return { ok: true as const, id, replayed: true };
+    const { code, field } = input.unreachable ?? { code: "NOT_FOUND" };
+    return {
+      ok: false as const,
+      code,
+      ...(field === undefined ? {} : { field }),
+    };
+  };
   if (decision.value.kind === "REPLAY") {
     if (decision.value.record.actorUserId !== ctx.tenant.actor._id)
       return { ok: false as const, code: "REQUEST_ARGUMENT_CONFLICT" };
     const id = await verifiedResultIdentity(decision.value.record, input.table);
     return id === null
       ? { ok: false as const, code: "REPLAY_RESULT_UNVERIFIABLE" }
-      : { ok: true as const, id, replayed: true };
+      : await replay(id);
   }
   const durable = await input.findDurableReplay?.();
   if (durable) {
     return durable.actorUserId === ctx.tenant.actor._id &&
       durable.hash === fingerprint.value
-      ? { ok: true as const, id: durable.id, replayed: true }
+      ? await replay(durable.id)
       : { ok: false as const, code: "REQUEST_ARGUMENT_CONFLICT" };
   }
   const context = writeContextOf(ctx, {

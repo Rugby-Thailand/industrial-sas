@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import { Copy } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type ReactNode } from "react";
 
@@ -10,13 +11,18 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/buttonVariants";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { FormField } from "@/components/ui/FormField";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useQueryParams } from "@/lib/deepLink";
-import { purchaseOrderPath, ROUTES } from "@/lib/navigation";
+import {
+  purchaseOrderPath,
+  purchaseRequestCopyPath,
+  ROUTES,
+} from "@/lib/navigation";
 import { Link } from "@/i18n/navigation";
 import { formatDecimal } from "../../../convex/model/procurement/money";
 import type { DecisionOutcome } from "../../../convex/model/procurement/approval";
@@ -73,13 +79,15 @@ function DetailContent({
   const approval = assigned?.ok ? assigned.value : null;
   const sourcing = ordering?.ok ? ordering.value : null;
   const request = own?.request ?? approval?.request ?? sourcing?.request;
-  const header = (title: string, meta?: ReactNode) => (
+  const header = (title: string, meta?: ReactNode, actions?: ReactNode) => (
     <PageHeader
       title={title}
       meta={meta}
       breadcrumbs={[{ label: t("title"), href: ROUTES.purchasing }]}
       backFallbackHref={ROUTES.purchasing}
-    />
+    >
+      {actions}
+    </PageHeader>
   );
   if (request === undefined) {
     if (mine === undefined || assigned === undefined || ordering === undefined)
@@ -122,6 +130,17 @@ function DetailContent({
             <span>{t("revision", { revision: request.revision })}</span>
           ) : null}
         </>,
+        // The requester can start a new request from one they no longer edit.
+        own && !own.canEdit ? (
+          <Link
+            href={purchaseRequestCopyPath(request.purchaseRequestId)}
+            className={buttonVariants({ variant: "outline" })}
+            data-testid="copy-purchase-request"
+          >
+            <Copy aria-hidden="true" className="size-4" />
+            {t("copyRequest")}
+          </Link>
+        ) : null,
       )}
       <div className="max-w-4xl space-y-4">
         {returned ? (

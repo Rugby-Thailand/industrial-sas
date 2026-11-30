@@ -1326,4 +1326,43 @@ describe("supplier dispatch within a warehouse scope", () => {
       ),
     ).toEqual({ ok: false, code: "NOT_FOUND" });
   }, 30_000);
+
+  it("pages past older sends their owners still handle to show an orphaned one", async () => {
+    const {
+      world,
+      buyerId,
+      otherBuyer,
+      authorizedOrder,
+      release,
+      exceptions,
+      drain,
+      dispatchRows,
+    } = await setup();
+    const { orderId } = await authorizedOrder();
+    const released = allowed(await release("release-orphan", orderId));
+    if (!released.ok) throw new Error(released.code);
+    await world.t.run((ctx) =>
+      ctx.db.patch(buyerId, { status: "DEACTIVATED" }),
+    );
+    await drain();
+    const [orphan] = await dispatchRows();
+    expect(orphan).toMatchObject({
+      failureCode: "RELEASER_UNAUTHORIZED",
+      attention: "OPEN",
+    });
+    // More than one bounded page of earlier open sends whose owner, the
+    // administrator, can still act on them.
+    await world.t.run(async ({ db }) => {
+      const { _id, _creationTime, ...doc } = orphan!;
+      for (let i = 1; i <= 101; i += 1)
+        await db.insert("procurementDispatches", {
+          ...doc,
+          ownerUserId: world.userA,
+          updatedAt: doc.updatedAt - i,
+        });
+    });
+    expect(await exceptions(otherBuyer)).toEqual([
+      expect.objectContaining({ dispatchId: released.id }),
+    ]);
+  }, 30_000);
 });

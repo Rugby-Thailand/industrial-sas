@@ -397,6 +397,7 @@ export const evaluate = internalMutation({
       {
         orderId: order._id,
         orderNumber: order.number,
+        destinationWarehouseId: order.destinationWarehouseId,
         revision: revision.revision,
         supplierId: order.supplierId,
         supplierName: order.supplierName,

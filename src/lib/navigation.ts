@@ -1090,6 +1090,10 @@ export const purchaseRequestPath = (
 ): string =>
   `${ROUTES.purchasing}/requests/${encodeURIComponent(purchaseRequestId)}${submitError ? `?submitError=${encodeURIComponent(submitError)}` : ""}`;
 
+/** A new request prefilled from one of the requester's own requests. */
+export const purchaseRequestCopyPath = (purchaseRequestId: string): string =>
+  `${ROUTES.purchasingNewRequest}?copyFrom=${encodeURIComponent(purchaseRequestId)}`;
+
 export const purchaseOrderPath = (orderId: string): string =>
   `${ROUTES.purchasing}/orders/${encodeURIComponent(orderId)}`;
 

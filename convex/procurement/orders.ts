@@ -76,6 +76,7 @@ import {
 } from "./dispatchRecords";
 import {
   ORGANIZATION_SCOPE,
+  basisReader,
   currentRule,
   decisionView,
   dispatchPause,
@@ -188,7 +189,9 @@ const requestDemand = (ctx: Store, requestId: string) =>
 /**
  * One request's sources on an order revision, net of canceled units. Each
  * keeps its place on its line, so the line's rounded amount is split across
- * the requests it serves exactly once.
+ * the requests it serves exactly once. `canceled` must cover every source
+ * on the order, not only this request's: the line amount and each share's
+ * offset are both taken from the net units of all its sources.
  */
 function revisionCommitment(
   lines: Revision["lines"],
@@ -230,18 +233,21 @@ async function envelopes(
       proposed: Revision["lines"];
       issued?: Revision["lines"];
       proposedIsIssued?: boolean;
+      /** Canceled units of every allocation on the order. */
+      canceled?: ReadonlyMap<string, number>;
     }>
   >();
   const readOrder = async (id: string) => {
     if (target?.orderId === id) return { proposed: target.lines };
     const order = await loadOrder(ctx, id);
     if (order === null) throw new Error("Missing allocated purchase order");
-    const [proposed, issued] = await Promise.all([
+    const [proposed, issued, allocations] = await Promise.all([
       loadRevision(ctx, id, order.revision),
       order.issuedRevision === undefined ||
       order.issuedRevision === order.revision
         ? null
         : loadRevision(ctx, id, order.issuedRevision),
+      order.issuedRevision === undefined ? [] : orderAllocations(ctx, id),
     ]);
     if (proposed === null)
       throw new Error("Missing allocated purchase order revision");
@@ -254,6 +260,9 @@ async function envelopes(
         proposed.revision === order.issuedRevision ||
         (proposed.discardedAt !== undefined && issued !== null),
       ...(issued === null ? {} : { issued: issued.lines }),
+      canceled: new Map(
+        allocations.map((row) => [row._id, row.canceledUnits ?? 0] as const),
+      ),
     };
   };
   return await Promise.all(
@@ -263,13 +272,11 @@ async function envelopes(
         requestAllocations(ctx, requestId),
       ]);
       const orderIds = new Set(allocations.map((row) => row.orderId));
-      const canceled = new Map(
-        allocations.map((row) => [row._id, row.canceledUnits ?? 0]),
-      );
       const commitments = await Promise.all(
         [...orderIds].map(async (id) => {
           if (!cache.has(id)) cache.set(id, readOrder(id));
-          const { proposed, issued, proposedIsIssued } = await cache.get(id)!;
+          const { proposed, issued, proposedIsIssued, canceled } =
+            await cache.get(id)!;
           return {
             proposed: revisionCommitment(
               proposed,
@@ -931,6 +938,7 @@ const orderDetailQuery = {
             automaticRelease: describeDecision(
               decision,
               dispatches.find((row) => row._id === decision.dispatchId) ?? null,
+              await basisReader(ctx)(decision),
             ),
           }),
     };
@@ -1046,6 +1054,8 @@ export const createDraft = mutationWithOrg({
         requestId,
         table: "procurementOrders",
         fingerprint: input,
+        // As a fresh attempt: its demand is out of reach too.
+        unreachable: { code: "NOT_FOUND", field: "sources.0" },
         findDurableReplay: async () => {
           const order = await ctx.tenantDb
             .byIndex<Order>("procurementOrders", "by_orgId_creationRequestId", [
@@ -1828,6 +1838,7 @@ export const recordManualSend = mutationWithOrg({
           dispatchId = (await ctx.tenantDb.insert("procurementDispatches", {
             orderId: order._id,
             orderNumber: order.number,
+            destinationWarehouseId: order.destinationWarehouseId,
             revision: revision.revision,
             method: "MANUAL" as const,
             channel: input.channel,

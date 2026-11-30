@@ -39386,6 +39386,12 @@
                         },
                         "optional": false
                       },
+                      "version": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
                       "receivingStatus": {
                         "fieldType": {
                           "type": "union",
@@ -41377,6 +41383,12 @@
                               },
                               "optional": false
                             },
+                            "version": {
+                              "fieldType": {
+                                "type": "number"
+                              },
+                              "optional": false
+                            },
                             "receivingStatus": {
                               "fieldType": {
                                 "type": "union",
@@ -43323,6 +43335,12 @@
                               "optional": false
                             },
                             "issuedRevision": {
+                              "fieldType": {
+                                "type": "number"
+                              },
+                              "optional": false
+                            },
+                            "version": {
                               "fieldType": {
                                 "type": "number"
                               },
@@ -45945,6 +45963,127 @@
       ]
     }
   },
+  "procurement/policy:approverOptions": {
+    "kind": "query",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {}
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "items": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "object",
+                        "value": {
+                          "userId": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          },
+                          "name": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          }
+                        }
+                      }
+                    },
+                    "optional": false
+                  },
+                  "isDone": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
   "procurement/policy:createDelegation": {
     "kind": "mutation",
     "visibility": "public",
@@ -47334,6 +47473,12 @@
           },
           "optional": false
         },
+        "expectedVersion": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
         "reason": {
           "fieldType": {
             "type": "string"
@@ -47523,6 +47668,12 @@
           "optional": false
         },
         "expectedIssuedRevision": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "expectedVersion": {
           "fieldType": {
             "type": "number"
           },
@@ -47772,6 +47923,12 @@
                         "optional": false
                       },
                       "issuedRevision": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
+                      "version": {
                         "fieldType": {
                           "type": "number"
                         },
@@ -48979,6 +49136,12 @@
           "optional": false
         },
         "expectedIssuedRevision": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "expectedVersion": {
           "fieldType": {
             "type": "number"
           },

@@ -1046,6 +1046,7 @@ const receivingDetail = (accepted = 0, extra: object = {}) => ({
   currency: "THB",
   destination: "Main warehouse",
   issuedRevision: 1,
+  version: 4,
   receivingStatus: accepted === 0 ? "AWAITING" : "PARTIAL",
   amendmentPending: false,
   issue: { channel: "EMAIL", recipient: "sales@siam.example", sentAt: 1 },
@@ -1652,10 +1653,12 @@ describe("purchase order receiving", () => {
         within(dialog).getByRole("button", { name: "Record correction" }),
       );
     });
+    // Each command sends the receiving balance version it was opened on.
     expect(correct).toHaveBeenLastCalledWith({
       requestId: expect.any(String),
       orderId: "po-1",
       expectedIssuedRevision: 1,
+      expectedVersion: 4,
       eventId: "e-1",
       note: "Counted twice",
       lines: [{ lineKey: "L1", deltaUnits: -5 }],
@@ -1680,6 +1683,7 @@ describe("purchase order receiving", () => {
       requestId: expect.any(String),
       orderId: "po-1",
       expectedIssuedRevision: 1,
+      expectedVersion: 4,
       reason: "Supplier out of stock",
       stillNeeded: true,
       lines: [{ lineKey: "L1", units: 30 }],
@@ -1700,6 +1704,7 @@ describe("purchase order receiving", () => {
       requestId: expect.any(String),
       exceptionId: "x-1",
       expectedIssuedRevision: 1,
+      expectedVersion: 4,
       resolution: "RETURN",
       note: "Supplier collects it",
     });

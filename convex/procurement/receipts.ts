@@ -23,7 +23,7 @@ import {
 } from "../model/procurement/receiving";
 import { routingKey } from "../model/procurement/requests";
 import { ok, type Result } from "../model/result";
-import { orderAccess, reachable } from "./destinations";
+import { orderAccess, reachable, scanRange, scopedQueue } from "./destinations";
 import { isCalendarDate, loadDemand, text, writeBalances } from "./orders";
 import {
   activeAllocations,
@@ -39,6 +39,7 @@ import {
   orderExceptions,
   receiptOf,
   receivingDetail,
+  receivingVersionOf,
   refreshReceiving,
   type IssuedLine,
   type ReceivingEvent,
@@ -87,11 +88,16 @@ const receiverReason = v.union(
   v.literal("WRONG_ITEM"),
 );
 
-/** The order the event is aimed at, issued and still at the expected revision. */
+/**
+ * The order the event is aimed at, issued and still at the expected
+ * revision and, when given, at the receiving balance version the command
+ * was opened with: a renewed request ID cannot repeat a change made since.
+ */
 async function issuedOrder(
   ctx: TenantFunctionContext,
   orderId: string,
   expectedIssuedRevision: number,
+  expectedVersion?: number,
 ): Promise<
   Result<
     {
@@ -109,7 +115,11 @@ async function issuedOrder(
   if (order === null) return refuse("NOT_FOUND");
   if (order.status === "CANCELED") return refuse("ORDER_CANCELED");
   if (order.issuedRevision === undefined) return refuse("NOT_ISSUED");
-  if (order.issuedRevision !== expectedIssuedRevision)
+  if (
+    order.issuedRevision !== expectedIssuedRevision ||
+    (expectedVersion !== undefined &&
+      receivingVersionOf(order) !== expectedVersion)
+  )
     return refuse("STALE_REVISION");
   const [revision, allocations, events] = await Promise.all([
     loadIssuedRevision(ctx, order),
@@ -273,41 +283,63 @@ export const listExceptions = queryWithOrg({
     isDone: v.boolean(),
   }),
   handler: async (ctx) => {
-    const [owned, open] = await Promise.all([
-      ctx.tenantDb
-        .byIndex<ReceivingException>(
-          "procurementReceivingExceptions",
-          "by_orgId_ownerUserId_state_createdAt",
-          [
-            { field: "ownerUserId", value: ctx.tenant.actor._id },
-            { field: "state", value: "OPEN" },
-          ],
-        )
-        .take(LIST_LIMIT + 1),
-      ctx.tenantDb
-        .byIndex<ReceivingException>(
-          "procurementReceivingExceptions",
-          "by_orgId_state_createdAt",
-          [{ field: "state", value: "OPEN" }],
-        )
-        .take(LIST_LIMIT + 1),
-    ]);
+    const actor = ctx.tenant.actor._id;
     const reach = orderAccess(ctx);
     const takeover = canTakeOverException(ctx);
-    const visible = await Promise.all(
-      [
-        ...owned,
-        ...open.filter((row) => row.ownerUserId !== ctx.tenant.actor._id),
-      ].map(async (row) =>
-        (await reach(row.orderId)) &&
-        (row.ownerUserId === ctx.tenant.actor._id || (await takeover(row)))
-          ? row
-          : null,
+    const created = (from: number | undefined) =>
+      from === undefined
+        ? undefined
+        : { field: "createdAt", lower: { value: from, inclusive: true } };
+    const createdAt = (row: ReceivingException) => row.createdAt;
+    // Scope and takeover eligibility apply before the bound, so older
+    // exceptions elsewhere never hide one the viewer may resolve.
+    const [owned, open] = await Promise.all([
+      scanRange(
+        (from, size) =>
+          ctx.tenantDb
+            .byIndex<ReceivingException>(
+              "procurementReceivingExceptions",
+              "by_orgId_ownerUserId_state_createdAt",
+              [
+                { field: "ownerUserId", value: actor },
+                { field: "state", value: "OPEN" },
+              ],
+              created(from),
+            )
+            .take(size),
+        createdAt,
+        (row) => reach(row.orderId),
+        LIST_LIMIT + 1,
       ),
+      scopedQueue(
+        ctx,
+        (destination, from, size) =>
+          (destination === undefined
+            ? ctx.tenantDb.byIndex<ReceivingException>(
+                "procurementReceivingExceptions",
+                "by_orgId_state_createdAt",
+                [{ field: "state", value: "OPEN" }],
+                created(from),
+              )
+            : ctx.tenantDb.byIndex<ReceivingException>(
+                "procurementReceivingExceptions",
+                "by_orgId_destinationWarehouseId_state_createdAt",
+                [
+                  { field: "destinationWarehouseId", value: destination },
+                  { field: "state", value: "OPEN" },
+                ],
+                created(from),
+              )
+          ).take(size),
+        createdAt,
+        // Never the viewer's own: those are read above.
+        takeover,
+        LIST_LIMIT + 1,
+      ),
+    ]);
+    const rows = [...owned.rows, ...open.rows].sort(
+      (a, b) => a.createdAt - b.createdAt,
     );
-    const rows = visible
-      .filter((row) => row !== null)
-      .sort((a, b) => a.createdAt - b.createdAt);
     const names = nameReader(ctx);
     const reductions = new Map<string, Promise<ReadonlySet<string>>>();
     const reducedLines = async (orderId: string) => {
@@ -346,10 +378,7 @@ export const listExceptions = queryWithOrg({
     );
     return {
       items,
-      isDone:
-        rows.length <= LIST_LIMIT &&
-        owned.length <= LIST_LIMIT &&
-        open.length <= LIST_LIMIT,
+      isDone: owned.complete && open.complete && rows.length <= LIST_LIMIT,
     };
   },
 });
@@ -524,6 +553,7 @@ export const record = mutationWithOrg({
           await ctx.tenantDb.insert("procurementReceivingExceptions", {
             orderId: order._id,
             orderNumber: order.number,
+            destinationWarehouseId: order.destinationWarehouseId,
             eventId,
             lineKey: line.lineKey,
             description: line.description,
@@ -556,6 +586,7 @@ export const correct = mutationWithOrg({
     requestId: v.string(),
     orderId: v.string(),
     expectedIssuedRevision: v.number(),
+    expectedVersion: v.number(),
     eventId: v.string(),
     note: v.string(),
     lines: v.array(v.object({ lineKey: v.string(), deltaUnits: v.number() })),
@@ -576,6 +607,7 @@ export const correct = mutationWithOrg({
           ctx,
           input.orderId,
           input.expectedIssuedRevision,
+          input.expectedVersion,
         );
         if (!current.ok) return current;
         const { order, lines, events } = current.value;
@@ -671,7 +703,9 @@ export const correct = mutationWithOrg({
 /**
  * Cancel outstanding (unreceived) issued quantity, latest source first. The
  * canceled demand returns to the buying queue once when it is still
- * needed; otherwise it is recorded as canceled on its request.
+ * needed; otherwise it is recorded as canceled on its request. The command
+ * names the receiving version it was opened with, so resubmitting from the
+ * same observed balance under a renewed request ID is refused as stale.
  */
 export const cancelOutstanding = mutationWithOrg({
   ...RELEASER,
@@ -680,6 +714,7 @@ export const cancelOutstanding = mutationWithOrg({
     requestId: v.string(),
     orderId: v.string(),
     expectedIssuedRevision: v.number(),
+    expectedVersion: v.number(),
     reason: v.string(),
     stillNeeded: v.boolean(),
     lines: v.array(v.object({ lineKey: v.string(), units: v.number() })),
@@ -700,6 +735,7 @@ export const cancelOutstanding = mutationWithOrg({
           ctx,
           input.orderId,
           input.expectedIssuedRevision,
+          input.expectedVersion,
         );
         if (!current.ok) return current;
         const { order, lines, events } = current.value;
@@ -814,6 +850,7 @@ export const resolveException = mutationWithOrg({
     requestId: v.string(),
     exceptionId: v.string(),
     expectedIssuedRevision: v.number(),
+    expectedVersion: v.number(),
     resolution: v.union(v.literal("ACCEPT"), v.literal("RETURN")),
     note: v.string(),
   },
@@ -860,6 +897,7 @@ export const resolveException = mutationWithOrg({
           ctx,
           exception.orderId,
           input.expectedIssuedRevision,
+          input.expectedVersion,
         );
         if (!current.ok) return current;
         if (exception.state !== "OPEN") return refuse("ALREADY_RESOLVED");

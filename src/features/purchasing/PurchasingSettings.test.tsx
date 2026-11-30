@@ -75,6 +75,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
@@ -88,7 +89,10 @@ const LIST_ORDERS = getFunctionName(api.procurement.orders.listQueue);
 const SUPPLIERS = getFunctionName(api.procurement.policy.overview);
 const RELEASE = getFunctionName(api.procurement.releaseRules.overview);
 const DECISIONS = getFunctionName(api.procurement.releaseRules.decisions);
+const APPROVERS = getFunctionName(api.procurement.policy.approverOptions);
 const SAVE_SUPPLIER = api.procurement.policy.saveSupplier;
+const SAVE_RULE = api.procurement.policy.saveRule;
+const SET_OWNER = api.procurement.policy.setPolicyOwner;
 const PUBLISH = api.procurement.releaseRules.publishRule;
 const SET_PAUSE = api.procurement.releaseRules.setPause;
 
@@ -180,6 +184,41 @@ const decision = {
   evaluatedAt: 1,
 };
 
+const productionRule = {
+  ruleId: "rule1",
+  name: "Production approvals",
+  priority: 1,
+  department: "Production",
+  currency: "THB",
+  minTotalMinor: 0,
+  maxTotalMinor: 5_000_000,
+  // u-9 can no longer approve.
+  approverUserIds: ["u-2", "u-9"],
+  status: "ACTIVE" as const,
+  version: 2,
+};
+/** The policy view with one approval rule and an owner, version 4. */
+function withApprovalRules() {
+  mocks.queries.set(SUPPLIERS, {
+    ok: true,
+    value: {
+      configured: true,
+      policyOwnerUserId: "u-1",
+      policyVersion: 4,
+      suppliers: [siam],
+      rules: [productionRule],
+    },
+  });
+  mocks.queries.set(APPROVERS, {
+    ok: true,
+    value: {
+      items: [owner, { userId: "u-2", name: "Approver" }, manee],
+      isDone: true,
+    },
+  });
+}
+const manee = { userId: "u-3", name: "Manee" };
+
 let stopHistory: (() => void) | undefined;
 const grant = (...permissions: string[]) =>
   mocks.queries.set(ACCESS, { ok: true, value: { permissions } });
@@ -246,6 +285,7 @@ describe("Purchasing settings", () => {
     grant(POLICY);
     const view = render(<PurchasingSettings />);
     expect(screen.getByTestId("purchasing-settings-suppliers")).toBeVisible();
+    expect(screen.getByTestId("purchasing-settings-approvals")).toBeVisible();
     expect(screen.queryByTestId("purchasing-settings-release")).toBeNull();
     expect(screen.getByText("Email verified")).toBeVisible();
     view.unmount();
@@ -254,6 +294,8 @@ describe("Purchasing settings", () => {
     const release = render(<PurchasingSettings />);
     const section = screen.getByTestId("purchasing-settings-release");
     expect(screen.queryByTestId("purchasing-settings-suppliers")).toBeNull();
+    expect(screen.queryByTestId("purchasing-settings-approvals")).toBeNull();
+    expect(mocks.queryArgs.get(APPROVERS)).toBe("skip");
     expect(section).toHaveTextContent("Dry run");
     expect(section).toHaveTextContent("Version 2");
     expect(screen.getByTestId("purchasing-release-usage")).toHaveTextContent(
@@ -374,6 +416,141 @@ describe("Purchasing settings", () => {
     fireEvent.click(
       within(next).getByRole("button", { name: "Discard changes" }),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(href()).toBe(SETTINGS_URL));
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(ORIGIN));
+  });
+
+  it("lets purchasing policy administrators maintain approval rules from Settings", async () => {
+    grant(POLICY);
+    withApprovalRules();
+    const save = vi
+      .fn()
+      .mockResolvedValueOnce(accepted("rule2"))
+      .mockResolvedValueOnce(accepted("rule1"));
+    registerTestMutation(SAVE_RULE, save);
+    render(<PurchasingSettings />);
+    const section = screen.getByTestId("purchasing-settings-approvals");
+    expect(within(section).getByText("Production approvals")).toBeVisible();
+    expect(section).toHaveTextContent("Policy owner: Owner");
+    expect(section).toHaveTextContent(
+      "Priority 1 · Production · Any category · THB 0.00 to THB 50,000.00",
+    );
+    expect(section).toHaveTextContent(
+      "Approvers: Approver, No longer an approver",
+    );
+
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Add approval rule" }),
+    );
+    let dialog = await screen.findByRole("dialog", {
+      name: "Add approval rule",
+    });
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: /Rule name/ }),
+      { target: { value: "Office supplies" } },
+    );
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: /Priority/ }),
+      {
+        target: { value: "2" },
+      },
+    );
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: /Category/ }),
+      {
+        target: { value: "Stationery" },
+      },
+    );
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Manee" }));
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Save rule" }),
+      );
+    });
+    expect(save).toHaveBeenLastCalledWith({
+      requestId: expect.any(String),
+      name: "Office supplies",
+      priority: 2,
+      department: "",
+      category: "Stationery",
+      currency: "THB",
+      minTotalMinor: 0,
+      approverUserIds: ["u-3"],
+      status: "ACTIVE",
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // Editing keeps the opened version and can drop a former approver.
+    fireEvent.click(
+      within(section).getByRole("button", {
+        name: "Edit Production approvals",
+      }),
+    );
+    dialog = await screen.findByRole("dialog", {
+      name: "Edit Production approvals",
+    });
+    const former = within(dialog).getByRole("checkbox", {
+      name: "No longer an approver",
+    });
+    expect(former).toBeChecked();
+    fireEvent.click(former);
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Save rule" }),
+      );
+    });
+    expect(save).toHaveBeenLastCalledWith({
+      requestId: expect.any(String),
+      ruleId: "rule1",
+      expectedVersion: 2,
+      name: "Production approvals",
+      priority: 1,
+      department: "Production",
+      category: "",
+      currency: "THB",
+      minTotalMinor: 0,
+      maxTotalMinor: 5_000_000,
+      approverUserIds: ["u-2"],
+      status: "ACTIVE",
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("native Back closes the policy owner dialog before leaving settings, and a saved owner consumes its entry", async () => {
+    openFrom(ORIGIN, SETTINGS_URL);
+    grant(POLICY);
+    withApprovalRules();
+    const setOwner = vi.fn().mockResolvedValue(accepted("settings"));
+    registerTestMutation(SET_OWNER, setOwner);
+    render(<PurchasingSettings />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change policy owner" }),
+    );
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Change the purchasing policy owner?",
+      }),
+    ).toBeVisible();
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(href()).toBe(SETTINGS_URL);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change policy owner" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    chooseOption("Policy owner", "Approver");
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Save policy owner" }),
+      );
+    });
+    expect(setOwner).toHaveBeenCalledExactlyOnceWith({
+      requestId: expect.any(String),
+      policyOwnerUserId: "u-2",
+      expectedPolicyVersion: 4,
+    });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(href()).toBe(SETTINGS_URL));
     await nativeBack();

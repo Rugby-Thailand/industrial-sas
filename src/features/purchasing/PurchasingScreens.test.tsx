@@ -121,6 +121,7 @@ const DECIDE = api.procurement.approvals.decide;
 const HUB_ORIGIN = "/en/purchasing?view=approvals#queue";
 const NEW_URL = "/en/purchasing/requests/new";
 const DETAIL_URL = "/en/purchasing/requests/pr-1?tab=lines#top";
+const COPY_URL = "/en/purchasing/requests/new?copyFrom=pr-1";
 const denied = { ok: false, requestId: "r", denial: {} };
 const accepted = (id = "pr-1") => ({
   ok: true,
@@ -296,6 +297,60 @@ describe("Purchasing hub", () => {
     const item = screen.getByRole("link", { name: /Safety stock/ });
     expect(item).toHaveAttribute("href", "/purchasing/requests/pr-1");
     expect(within(item).getByText(/Somchai/)).toBeVisible();
+    expect(window.history.state.appNavigationIndex).toBe(0);
+  });
+
+  it("supports standard arrow keys and exposes a panel for its Purchasing queue tabs", async () => {
+    openDirectly("/en/purchasing");
+    mocks.queries.set(LIST_MINE, {
+      ok: true,
+      value: { items: [], isDone: true },
+    });
+    mocks.queries.set(LIST_ASSIGNED, {
+      ok: true,
+      value: { items: [summary], isDone: true },
+    });
+    mocks.replace.mockImplementation((destination: string) => {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `/en${destination}`,
+      );
+      window.dispatchEvent(new Event("test-url-navigation"));
+    });
+    render(<PurchasingHub />);
+    const mine = screen.getByRole("tab", { name: "My requests" });
+    const approvals = screen.getByRole("tab", { name: "Approvals" });
+    // Only the selected tab is in the page's tab order.
+    expect(mine).toHaveAttribute("tabindex", "0");
+    expect(approvals).toHaveAttribute("tabindex", "-1");
+    const panel = screen.getByRole("tabpanel", { name: "My requests" });
+    expect(mine).toHaveAttribute("aria-controls", panel.id);
+    expect(panel).toHaveTextContent("You have no purchase requests yet.");
+    mine.focus();
+    fireEvent.keyDown(mine, { key: "ArrowRight" });
+    expect(approvals).toHaveFocus();
+    // Moving focus does not switch the queue; it wraps both ways.
+    expect(mocks.replace).not.toHaveBeenCalled();
+    fireEvent.keyDown(approvals, { key: "ArrowRight" });
+    expect(mine).toHaveFocus();
+    fireEvent.keyDown(mine, { key: "ArrowLeft" });
+    expect(approvals).toHaveFocus();
+    fireEvent.keyDown(approvals, { key: "Home" });
+    expect(mine).toHaveFocus();
+    fireEvent.keyDown(mine, { key: "End" });
+    expect(approvals).toHaveFocus();
+    fireEvent.click(approvals);
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+      "/purchasing?view=approvals",
+      { scroll: false },
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("tabpanel", { name: "Approvals" }),
+      ).toHaveTextContent("Safety stock"),
+    );
+    expect(approvals).toHaveAttribute("tabindex", "0");
     expect(window.history.state.appNavigationIndex).toBe(0);
   });
 
@@ -516,6 +571,88 @@ describe("new purchase request", () => {
       destinationWarehouseId: "wh-bravo",
     });
   });
+  it("copies a request into a new draft that saves as a new request", async () => {
+    openFrom(DETAIL_URL, COPY_URL);
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: {
+        canEdit: false,
+        request: {
+          ...request,
+          status: "APPROVED",
+          neededBy: "2026-11-01",
+          notes: "Dock 2",
+        },
+      },
+    });
+    const create = vi.fn().mockResolvedValue(accepted("pr-2"));
+    registerTestMutation(CREATE, create);
+    render(<NewPurchaseRequest />);
+    expect(
+      screen.getByTestId("purchase-request-copy-source"),
+    ).toHaveTextContent("Copied from PR-000001");
+    expect(screen.getByRole("textbox", { name: /What is it for/ })).toHaveValue(
+      "Safety stock",
+    );
+    expect(screen.getByRole("textbox", { name: /^Item/ })).toHaveValue(
+      "Nitrile gloves",
+    );
+    // The earlier needed-by date is not carried over.
+    expect(screen.getByLabelText("Needed by")).toHaveValue("");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    });
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      requestId: expect.any(String),
+      title: "Safety stock",
+      department: "Production",
+      category: "PPE",
+      currency: "THB",
+      destinationWarehouseId: "wh-alpha",
+      notes: "Dock 2",
+      lines: [
+        {
+          description: "Nitrile gloves",
+          quantityUnits: expect.any(Number),
+          quantityScale: expect.any(Number),
+          unit: "box",
+          unitPriceMinor: 1999,
+        },
+      ],
+    });
+    // New lines: no line key of the source request is reused.
+    expect(create.mock.calls[0]![0].lines[0]).not.toHaveProperty("lineKey");
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+        "/purchasing/requests/pr-2",
+      ),
+    );
+  });
+
+  it("Cancel on a copied request returns to the request it was copied from", async () => {
+    openFrom(DETAIL_URL, COPY_URL);
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: false, request: { ...request, status: "APPROVED" } },
+    });
+    render(<NewPurchaseRequest />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    expect(window.history.state.appNavigationIndex).toBe(0);
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("starts an empty draft when the request to copy is no longer available", () => {
+    openDirectly(COPY_URL);
+    mocks.queries.set(GET_MINE, { ok: true, value: null });
+    render(<NewPurchaseRequest />);
+    expect(
+      screen.getByTestId("purchase-request-copy-source"),
+    ).toHaveTextContent("The request to copy is no longer available.");
+    expect(screen.getByRole("textbox", { name: /What is it for/ })).toHaveValue(
+      "",
+    );
+  });
 });
 
 describe("purchase request detail", () => {
@@ -714,6 +851,39 @@ describe("purchase request detail", () => {
     await waitFor(() => expect(href()).toBe(DETAIL_URL));
     await nativeBack();
     await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+  });
+
+  it("offers copying an existing approved request into a fresh draft", () => {
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: false, request: { ...request, status: "APPROVED" } },
+    });
+    mocks.queries.set(GET_ASSIGNED, denied);
+    const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(screen.getByText("Approved")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Copy to new request" }),
+    ).toHaveAttribute("href", "/purchasing/requests/new?copyFrom=pr-1");
+    view.unmount();
+    // A draft the requester still edits, or an approver's view, has none.
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: true, request: { ...request, status: "DRAFT" } },
+    });
+    const editing = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(
+      screen.queryByRole("link", { name: "Copy to new request" }),
+    ).toBeNull();
+    editing.unmount();
+    mocks.queries.set(GET_MINE, denied);
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: { request: { ...request, status: "APPROVED" }, canDecide: false },
+    });
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(
+      screen.queryByRole("link", { name: "Copy to new request" }),
+    ).toBeNull();
   });
 
   it("an approver who may not decide sees the request without decision actions", () => {

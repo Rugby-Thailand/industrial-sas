@@ -50,6 +50,9 @@ export const receiptOf = (allocation: Allocation): AllocationReceipt => ({
 export const amendmentPending = (order: Order) =>
   order.issuedRevision !== undefined && order.dispatchStatus === "NOT_SENT";
 
+/** The receiving balance version a command must have opened with. */
+export const receivingVersionOf = (order: Order) => order.receivingVersion ?? 0;
+
 export const loadIssuedRevision = (ctx: TenantFunctionContext, order: Order) =>
   order.issuedRevision === undefined
     ? Promise.resolve(null)
@@ -159,6 +162,7 @@ export async function refreshReceiving(ctx: Store, orderId: string) {
   });
   await ctx.tenantDb.patch("procurementOrders", order._id, {
     receivingStatus: status,
+    receivingVersion: receivingVersionOf(order) + 1,
     updatedAt: Date.now(),
   });
 }
@@ -181,6 +185,8 @@ export const receivingDetail = v.object({
   currency: v.string(),
   destination: v.string(),
   issuedRevision: v.number(),
+  /** The receiving balance version; commands send the one they opened. */
+  version: v.number(),
   receivingStatus,
   amendmentPending: v.boolean(),
   issue: v.optional(
@@ -300,18 +306,10 @@ export function canTakeOverException(ctx: TakeoverContext) {
   return async (row: ReceivingException) => {
     if (row.state !== "OPEN" || row.ownerUserId === ctx.tenant.actor._id)
       return false;
-    const order = await ctx.tenantDb.get<Order>(
-      "procurementOrders",
-      row.orderId,
-    );
-    if (order === null) return false;
-    const key = `${row.ownerUserId}:${order.destinationWarehouseId}`;
+    const key = `${row.ownerUserId}:${row.destinationWarehouseId}`;
     let resolvable = owners.get(key);
     if (resolvable === undefined) {
-      resolvable = ownerCanResolve(
-        row.ownerUserId,
-        order.destinationWarehouseId,
-      );
+      resolvable = ownerCanResolve(row.ownerUserId, row.destinationWarehouseId);
       owners.set(key, resolvable);
     }
     return !(await resolvable);
@@ -363,6 +361,7 @@ export async function describeReceiving(
     currency: revision.currency,
     destination: revision.destination,
     issuedRevision: revision.revision,
+    version: receivingVersionOf(order),
     receivingStatus: order.receivingStatus ?? ("AWAITING" as const),
     amendmentPending: amendmentPending(order),
     ...(revision.issue === undefined

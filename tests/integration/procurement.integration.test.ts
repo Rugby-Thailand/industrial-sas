@@ -39,6 +39,22 @@ function allowed<T>(result: { ok: true; value: T } | { ok: false }): T {
   return result.value;
 }
 
+/**
+ * The receiving version a command opened now would send, for an order or
+ * one of its review exceptions.
+ */
+async function receivingVersion(world: ConvexTenantWorld, id: string) {
+  return await world.t.run(async ({ db }) => {
+    const exceptionId = db.normalizeId("procurementReceivingExceptions", id);
+    const orderId =
+      exceptionId === null
+        ? db.normalizeId("procurementOrders", id)
+        : (await db.get(exceptionId))?.orderId;
+    const order = orderId ? await db.get(orderId) : null;
+    return order?.receivingVersion ?? 0;
+  });
+}
+
 /** Make a member warehouse-scoped to exactly these warehouses. */
 async function scopeMember(
   world: ConvexTenantWorld,
@@ -769,6 +785,27 @@ describe("purchase request commands", () => {
 });
 
 describe("purchasing reference data", () => {
+  it("lists the active members who may approve as rule and policy-owner choices", async () => {
+    const { world, requester, approverId } = await setup();
+    const buyerId = await addMember(world, "user_buyer", "PROCUREMENT_BUYER");
+    const buyer = world.t.withIdentity({
+      subject: "user_buyer",
+      org_id: "org_fixture_a",
+    });
+    const options = allowed(await requester.query(policy.approverOptions, {}));
+    expect(options.isDone).toBe(true);
+    expect(options.items).toContainEqual({
+      userId: approverId,
+      name: "user_approver",
+    });
+    expect(options.items.map((row) => row.userId)).not.toContain(buyerId);
+    // Only policy administrators read the member choices.
+    expect(await buyer.query(policy.approverOptions, {})).toMatchObject({
+      ok: false,
+      denial: { code: "AUTHORIZATION_DENIED" },
+    });
+  });
+
   it("does not add purchasing grants to a customized seeded administrator", async () => {
     const world = await createConvexTenantWorld(modules);
     const seeded = await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
@@ -1912,17 +1949,21 @@ async function receivingSetup() {
     });
   const receiving = async (orderId: string) =>
     allowed(await receiver.query(receipts.get, { orderId }))!;
-  const cancel = (
+  const cancel = async (
     requestId: string,
     orderId: string,
     units: number,
     stillNeeded: boolean,
     actor = buyer,
+    // The balance version the command was opened with; now by default.
+    expectedVersion?: number,
   ) =>
     actor.mutation(receipts.cancelOutstanding, {
       requestId,
       orderId,
       expectedIssuedRevision: 1,
+      expectedVersion:
+        expectedVersion ?? (await receivingVersion(world, orderId)),
       reason: "Supplier cannot deliver the rest.",
       stillNeeded,
       lines: [{ lineKey: "L1", units }],
@@ -2085,12 +2126,11 @@ describe("receipt verification", () => {
     expect(
       allowed(await cancel("cancel-31", needed.orderId, 31, true)),
     ).toEqual({ ok: false, code: "NOT_OUTSTANDING", field: "lines.0" });
-    expect(
-      allowed(await cancel("cancel-needed", needed.orderId, 30, true)),
-    ).toMatchObject(OK);
-    expect(
-      allowed(await cancel("cancel-needed", needed.orderId, 30, true)),
-    ).toMatchObject({
+    const opened = (await receiving(needed.orderId)).version;
+    const cancelNeeded = () =>
+      cancel("cancel-needed", needed.orderId, 30, true, undefined, opened);
+    expect(allowed(await cancelNeeded())).toMatchObject(OK);
+    expect(allowed(await cancelNeeded())).toMatchObject({
       ok: true,
       replayed: true,
     });
@@ -2267,6 +2307,7 @@ describe("receipt verification", () => {
           requestId: "reverse-net",
           orderId,
           expectedIssuedRevision: 2,
+          expectedVersion: issued.version,
           eventId: issued.events[0]!.eventId,
           note: "Counted one too many.",
           lines: [{ lineKey: "L1", deltaUnits: -1 }],
@@ -2336,6 +2377,7 @@ describe("receipt verification", () => {
           requestId: "bypass-review",
           orderId,
           expectedIssuedRevision: 1,
+          expectedVersion: await receivingVersion(world, orderId),
           eventId: held.id,
           note: "Try to accept held units.",
           lines: [{ lineKey: "L1", deltaUnits: 2 }],
@@ -2350,12 +2392,14 @@ describe("receipt verification", () => {
         exceptionReason: "EXCESS",
       },
     ]);
-    const [first, second] = (await receiving(orderId)).exceptions;
+    const opened = await receiving(orderId);
+    const [first, second] = opened.exceptions;
     const resolve = (exceptionId: string, actor = buyer) =>
       actor.mutation(receipts.resolveException, {
         requestId: "accept-once",
         exceptionId,
         expectedIssuedRevision: 1,
+        expectedVersion: opened.version,
         resolution: "ACCEPT",
         note: "Checked the item.",
       });
@@ -2396,7 +2440,7 @@ describe("receipt verification", () => {
   });
 
   it("closes, corrects, reopens and shows Finance the corrected evidence tied to the issued revision", async () => {
-    const { issue, receive, receiving, receiver, financeReader, order } =
+    const { world, issue, receive, receiving, receiver, financeReader, order } =
       await receivingSetup();
     const { orderId } = await issue("a");
     const full = allowed(
@@ -2407,21 +2451,34 @@ describe("receipt verification", () => {
     if (!full.ok) throw new Error(full.code);
     expect((await receiving(orderId)).receivingStatus).toBe("CLOSED");
     expect((await order(orderId)).order.nextAction).toBe("NONE");
-    const correct = (requestId: string, eventId: string, deltaUnits: number) =>
+    const correct = async (
+      requestId: string,
+      eventId: string,
+      deltaUnits: number,
+      expectedVersion?: number,
+    ) =>
       receiver.mutation(receipts.correct, {
         requestId,
         orderId,
         expectedIssuedRevision: 1,
+        expectedVersion:
+          expectedVersion ?? (await receivingVersion(world, orderId)),
         eventId,
         note: "Ten boxes were counted twice.",
         lines: [{ lineKey: "L1", deltaUnits }],
       });
-    const corrected = allowed(await correct("correct-1", full.id, -10));
+    const opened = (await receiving(orderId)).version;
+    const corrected = allowed(await correct("correct-1", full.id, -10, opened));
     expect(corrected).toMatchObject(OK);
     if (!corrected.ok) throw new Error(corrected.code);
-    expect(allowed(await correct("correct-1", full.id, -10))).toMatchObject({
-      replayed: true,
-    });
+    expect(
+      allowed(await correct("correct-1", full.id, -10, opened)),
+    ).toMatchObject({ replayed: true });
+    // The same correction from the same observed balance under a renewed
+    // request ID would reverse ten more.
+    expect(
+      allowed(await correct("correct-renewed", full.id, -10, opened)),
+    ).toEqual({ ok: false, code: "STALE_REVISION" });
     expect(await receiving(orderId)).toMatchObject({
       receivingStatus: "PARTIAL",
       lines: [{ acceptedUnits: 50, outstandingUnits: 10 }],
@@ -2445,6 +2502,7 @@ describe("receipt verification", () => {
           requestId: "correct-silent",
           orderId,
           expectedIssuedRevision: 1,
+          expectedVersion: await receivingVersion(world, orderId),
           eventId: full.id,
           note: " ",
           lines: [{ lineKey: "L1", deltaUnits: -1 }],
@@ -2510,7 +2568,7 @@ describe("receipt verification", () => {
   });
 
   it("holds damage and receipts against a pending reduction for review while other lines stay receivable", async () => {
-    const { issue, receive, receiving, buyer, cancel, order } =
+    const { world, issue, receive, receiving, buyer, cancel, order } =
       await receivingSetup();
     const { orderId } = await issue("a", [
       { ...hundred, quantityUnits: 60 },
@@ -2581,7 +2639,7 @@ describe("receipt verification", () => {
       }),
     ]);
     const [pending, damaged] = queue.items;
-    const resolve = (
+    const resolve = async (
       requestId: string,
       exceptionId: string,
       resolution: "ACCEPT" | "RETURN",
@@ -2591,6 +2649,7 @@ describe("receipt verification", () => {
         requestId,
         exceptionId,
         expectedIssuedRevision,
+        expectedVersion: await receivingVersion(world, exceptionId),
         resolution,
         note: "Checked with the supplier.",
       });
@@ -2729,6 +2788,7 @@ describe("receipt verification", () => {
           requestId: "return-at-limit",
           exceptionId: exception!.exceptionId,
           expectedIssuedRevision: 1,
+          expectedVersion: await receivingVersion(world, orderId),
           resolution: "RETURN",
           note: "Returned to supplier.",
         }),
@@ -2742,7 +2802,8 @@ describe("receipt verification", () => {
   });
 
   it("preserves service acceptance held for a pending reduction and accepted by the buyer", async () => {
-    const { issue, buyer, order, receive, receiving } = await receivingSetup();
+    const { world, issue, buyer, order, receive, receiving } =
+      await receivingSetup();
     const { orderId } = await issue("held-service");
     const line = (await order(orderId)).revisions[0]!.lines[0]!;
     expect(
@@ -2793,6 +2854,7 @@ describe("receipt verification", () => {
           requestId: "accept-service",
           exceptionId: exception!.exceptionId,
           expectedIssuedRevision: 1,
+          expectedVersion: await receivingVersion(world, orderId),
           resolution: "ACCEPT",
           note: "Service performed.",
         }),
@@ -2853,6 +2915,7 @@ describe("receipt verification", () => {
           requestId: `${prefix}-correct`,
           orderId,
           expectedIssuedRevision: 1,
+          expectedVersion: 0,
           eventId: receipt.id,
           note: "x",
           lines: [{ lineKey: "L1", deltaUnits: -1 }],
@@ -2861,6 +2924,7 @@ describe("receipt verification", () => {
           requestId: `${prefix}-cancel`,
           orderId,
           expectedIssuedRevision: 1,
+          expectedVersion: 0,
           reason: "x",
           stillNeeded: true,
           lines: [{ lineKey: "L1", units: 1 }],
@@ -2869,6 +2933,7 @@ describe("receipt verification", () => {
           requestId: `${prefix}-resolve`,
           exceptionId,
           expectedIssuedRevision: 1,
+          expectedVersion: 0,
           resolution: "RETURN" as const,
           note: "x",
         }),
@@ -2997,6 +3062,7 @@ describe("receiving destination scope", () => {
           requestId: "scoped-correct",
           orderId: bravoOrder.orderId,
           expectedIssuedRevision: 1,
+          expectedVersion: await receivingVersion(world, bravoOrder.orderId),
           eventId: receiptId,
           note: "Counted twice",
           lines: [{ lineKey: "L1", deltaUnits: -1 }],
@@ -3045,6 +3111,7 @@ describe("receiving destination scope", () => {
         ),
       ),
     ).toEqual({ ok: false, code: "NOT_FOUND", field: "sources.0" });
+    const bravoVersion = await receivingVersion(world, bravoOrder.orderId);
     const bravoCommands = [
       scopedBuyer.actor.mutation(orders.saveRevision, {
         requestId: "scoped-revise",
@@ -3067,6 +3134,7 @@ describe("receiving destination scope", () => {
         requestId: "scoped-cancel",
         orderId: bravoOrder.orderId,
         expectedIssuedRevision: 1,
+        expectedVersion: bravoVersion,
         reason: "Supplier cannot deliver the rest.",
         stillNeeded: true,
         lines: [{ lineKey: "L1", units: 1 }],
@@ -3075,6 +3143,7 @@ describe("receiving destination scope", () => {
         requestId: "scoped-resolve",
         exceptionId,
         expectedIssuedRevision: 1,
+        expectedVersion: bravoVersion,
         resolution: "RETURN",
         note: "Returned to the supplier.",
       }),
@@ -3297,11 +3366,12 @@ describe("orphaned receiving exceptions", () => {
       ),
     ).toMatchObject(OK);
     const [exception] = (await receiving(orderId)).exceptions;
-    const resolve = (requestId: string) =>
+    const resolve = async (requestId: string) =>
       requester.mutation(receipts.resolveException, {
         requestId,
         exceptionId: exception!.exceptionId,
         expectedIssuedRevision: 1,
+        expectedVersion: await receivingVersion(world, orderId),
         resolution: "ACCEPT",
         note: "Supplier credited the damage; accepted as is.",
       });
@@ -3399,6 +3469,7 @@ describe("orphaned receiving exceptions by warehouse scope", () => {
           requestId: "out-of-scope-take-over",
           exceptionId: exception!.exceptionId,
           expectedIssuedRevision: 1,
+          expectedVersion: await receivingVersion(world, orderId),
           resolution: "RETURN",
           note: "Returned the damaged box to the supplier.",
         }),
@@ -3476,4 +3547,241 @@ describe("envelope sign-off over many revisions", () => {
       "REAPPROVAL_REQUIRED",
     );
   }, 60_000);
+});
+
+describe("round 2 audit regressions", () => {
+  it("reallocates the rounded order amount across all remaining sources after a cancellation", async () => {
+    const { approve, demandOf, createOrder, buyer, order, cancel } =
+      await receivingSetup();
+    const priced = { ...hundred, quantityScale: 1, unitPriceMinor: 1 };
+    const a = await approve("shared-round-a", [
+      { ...priced, quantityUnits: 4 },
+    ]);
+    const b = await approve("shared-round-b", [
+      { ...priced, quantityUnits: 5 },
+    ]);
+    const [da] = await demandOf(a);
+    const [db] = await demandOf(b);
+    const first = allowed(
+      await createOrder("shared-round-first", [
+        { demandId: da!.demandId, quantityUnits: 3 },
+        { demandId: db!.demandId, quantityUnits: 4 },
+      ]),
+    );
+    if (!first.ok) throw new Error(first.code);
+    expect(
+      allowed(
+        await buyer.mutation(orders.authorize, {
+          requestId: "shared-round-auth",
+          orderId: first.id,
+          expectedRevision: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await buyer.mutation(orders.recordManualSend, {
+          requestId: "shared-round-send",
+          orderId: first.id,
+          expectedRevision: 1,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Sent the signed PO.",
+        }),
+      ),
+    ).toMatchObject(OK);
+    // Latest source first: the 0.1 comes off B's share.
+    expect(
+      allowed(await cancel("shared-round-cancel", first.id, 1, true)),
+    ).toMatchObject(OK);
+    const next = allowed(
+      await createOrder("shared-round-next", [
+        { demandId: da!.demandId, quantityUnits: 1 },
+      ]),
+    );
+    if (!next.ok) throw new Error(next.code);
+    // Both live shares are 0.3. The 0.6 net line rounds to one satang,
+    // which the cumulative split gives to A's first share.
+    expect((await order(next.id)).envelopes).toEqual([
+      expect.objectContaining({
+        purchaseRequestId: a,
+        approvedMinor: 0,
+        committedMinor: 1,
+        exceeded: true,
+      }),
+    ]);
+    expect(
+      allowed(
+        await buyer.mutation(orders.authorize, {
+          requestId: "shared-round-next-auth",
+          orderId: next.id,
+          expectedRevision: 1,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REAPPROVAL_REQUIRED" });
+  });
+
+  it("checks current warehouse scope before acknowledging either kind of create replay", async () => {
+    const { world, approve, demandOf, createOrder, order, requester, draft } =
+      await sourcingSetup();
+    const [demand] = await demandOf(await approve("replay-scope"));
+    const inputs = [{ demandId: demand!.demandId, quantityUnits: 20 }];
+    const active = allowed(await createOrder("replay-scope-active", inputs));
+    const expired = allowed(await createOrder("replay-scope-expired", inputs));
+    if (!active.ok || !expired.ok)
+      throw new Error("Could not create fixture orders");
+    const requestDraft = { ...draft, title: "Replay scope" };
+    const created = allowed(
+      await requester.mutation(requests.createDraft, {
+        requestId: "replay-scope-request",
+        ...requestDraft,
+      }),
+    );
+    expect(created).toMatchObject(OK);
+    const { owner } = (await order(active.id)).order;
+    // Expire one live receipt so the durable business replay answers.
+    await world.t.run(async ({ db }) => {
+      const receipt = await db
+        .query("idempotencyRecords")
+        .withIndex("by_orgId_operation_requestId", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("operation", "procurement.order.create")
+            .eq("requestId", "replay-scope-expired"),
+        )
+        .unique();
+      await db.patch(receipt!._id, { expiresAt: 0 });
+    });
+    await scopeMember(world, owner.userId as GenericId<"users">, [
+      world.warehouses.bravoA,
+    ]);
+    await scopeMember(world, world.userA, [world.warehouses.bravoA]);
+    expect(await order(active.id)).toBeNull();
+    const outcomes = await Promise.all(
+      ["replay-scope-active", "replay-scope-expired"].map(async (key) =>
+        allowed(await createOrder(key, inputs)),
+      ),
+    );
+    expect(outcomes).toEqual([
+      { ok: false, code: "NOT_FOUND", field: "sources.0" },
+      { ok: false, code: "NOT_FOUND", field: "sources.0" },
+    ]);
+    expect(
+      allowed(
+        await requester.mutation(requests.createDraft, {
+          requestId: "replay-scope-request",
+          ...requestDraft,
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      code: "DESTINATION_UNAVAILABLE",
+      field: "destinationWarehouseId",
+    });
+  });
+
+  it("refuses a second cancellation from the same observed balance with a renewed client request ID", async () => {
+    const { issue, cancel, receiving, demandOf } = await receivingSetup();
+    const { orderId, purchaseRequestId } = await issue("short-close-retry");
+    const opened = (await receiving(orderId)).version;
+    expect(
+      allowed(
+        await cancel(
+          "short-close-original",
+          orderId,
+          10,
+          true,
+          undefined,
+          opened,
+        ),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await cancel(
+          "short-close-renewed",
+          orderId,
+          10,
+          true,
+          undefined,
+          opened,
+        ),
+      ),
+    ).toEqual({ ok: false, code: "STALE_REVISION" });
+    expect((await receiving(orderId)).lines[0]).toMatchObject({
+      canceledUnits: 10,
+      outstandingUnits: 50,
+    });
+    const [demand] = await demandOf(purchaseRequestId);
+    expect(demand?.openUnits).toBe(10);
+  });
+
+  it("shows orphaned local exceptions even when older foreign-warehouse exceptions fill the scan", async () => {
+    const { issue, receive, receiving, world, requester } =
+      await receivingSetup();
+    const otherWarehouse = await issue(
+      "older-bravo",
+      undefined,
+      world.warehouses.bravoA,
+    );
+    const local = await issue("newer-alpha");
+    const damage = [
+      {
+        lineKey: "L1",
+        acceptedUnits: 0,
+        exceptionUnits: 1,
+        exceptionReason: "DAMAGED" as const,
+      },
+    ];
+    expect(
+      allowed(await receive("bravo-receipt", otherWarehouse.orderId, damage)),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await receive("alpha-receipt", local.orderId, damage)),
+    ).toMatchObject(OK);
+    const [older] = (await receiving(otherWarehouse.orderId)).exceptions;
+    const [localException] = (await receiving(local.orderId)).exceptions;
+    // More earlier open BRAVO exceptions than one bounded page.
+    await world.t.run(async ({ db }) => {
+      const olderId = db.normalizeId(
+        "procurementReceivingExceptions",
+        older!.exceptionId,
+      )!;
+      const { _id, _creationTime, ...doc } = (await db.get(olderId))!;
+      for (let i = 1; i <= 101; i += 1)
+        await db.insert("procurementReceivingExceptions", {
+          ...doc,
+          createdAt: doc.createdAt - i,
+        });
+    });
+    // Their owner keeps BRAVO, so they stay theirs; the ALPHA one is
+    // orphaned.
+    await scopeMember(world, older!.owner.userId as GenericId<"users">, [
+      world.warehouses.bravoA,
+    ]);
+    expect(
+      allowed(await requester.query(orders.get, { orderId: local.orderId }))
+        ?.receiving?.exceptions[0],
+    ).toMatchObject({ takeoverAvailable: true });
+    const expected = {
+      items: [
+        expect.objectContaining({ exceptionId: localException!.exceptionId }),
+      ],
+      isDone: true,
+    };
+    // The fixture administrator is scoped to ALPHA: ALPHA's rows only.
+    expect(allowed(await requester.query(receipts.listExceptions, {}))).toEqual(
+      expected,
+    );
+    // An organization-wide buyer pages past the ineligible BRAVO rows.
+    await addMember(world, "user_second_buyer", "PROCUREMENT_BUYER");
+    const orgWide = world.t.withIdentity({
+      subject: "user_second_buyer",
+      org_id: "org_fixture_a",
+    });
+    expect(allowed(await orgWide.query(receipts.listExceptions, {}))).toEqual(
+      expected,
+    );
+  });
 });

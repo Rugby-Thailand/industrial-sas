@@ -100,6 +100,25 @@ export function draftFromRequest(request: RequestRow): PurchaseDraft {
   };
 }
 
+/**
+ * A fresh draft prefilled from an existing request: its details and lines
+ * as new lines, without the earlier needed-by date.
+ */
+export function copyDraft(request: RequestRow): PurchaseDraft {
+  const draft = draftFromRequest(request);
+  return {
+    ...draft,
+    neededBy: "",
+    lines: draft.lines.map((line) => ({
+      ...emptyLine(),
+      description: line.description,
+      quantity: line.quantity,
+      unit: line.unit,
+      unitPrice: line.unitPrice,
+    })),
+  };
+}
+
 export type DraftCommand = {
   title: string;
   department: string;
@@ -262,6 +281,7 @@ const KNOWN_CODES = new Set([
   "DESTINATION_MISMATCH",
   "DUPLICATE_DELIVERY",
   "REVISION_LIMIT",
+  "ACTIVE_RULE_LIMIT",
 ]);
 
 export function parseSubmitError(code: string | null): string | undefined {

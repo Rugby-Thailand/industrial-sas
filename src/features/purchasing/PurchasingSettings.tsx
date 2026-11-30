@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import {
   PROCUREMENT_CURRENCIES,
@@ -36,6 +37,11 @@ type Suppliers = Extract<
   { ok: true }
 >["value"];
 type Supplier = Suppliers["suppliers"][number];
+type ApprovalRule = Suppliers["rules"][number];
+type Approvers = Extract<
+  FunctionReturnType<typeof api.procurement.policy.approverOptions>,
+  { ok: true }
+>["value"];
 type Release = Extract<
   FunctionReturnType<typeof api.procurement.releaseRules.overview>,
   { ok: true }
@@ -54,9 +60,10 @@ const textArea =
   "w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring";
 
 /**
- * Purchasing settings, each section by its own grant: suppliers for policy
- * administrators, automatic release (rules, limits, pauses and decisions)
- * for release managers. Approval rules and delegations stay API-only.
+ * Purchasing settings, each section by its own grant: suppliers, approval
+ * rules and the policy owner for policy administrators, automatic release
+ * (rules, limits, pauses and decisions) for release managers. Delegations
+ * stay API-only.
  */
 export function PurchasingSettings() {
   return (
@@ -80,6 +87,10 @@ function SettingsContent() {
   const suppliers = useQuery(
     api.procurement.policy.overview,
     canSuppliers ? directory : "skip",
+  );
+  const approvers = useQuery(
+    api.procurement.policy.approverOptions,
+    canSuppliers ? {} : "skip",
   );
   const release = useQuery(
     api.procurement.releaseRules.overview,
@@ -124,6 +135,12 @@ function SettingsContent() {
       </div>
       {pending ? loading : null}
       {supplierView ? <SupplierSection view={supplierView} /> : null}
+      {supplierView ? (
+        <ApprovalSection
+          view={supplierView}
+          approvers={approvers?.ok ? approvers.value : undefined}
+        />
+      ) : null}
       {releaseView ? (
         <ReleaseSection
           view={releaseView}
@@ -584,6 +601,457 @@ function SupplierEditor({
             }
           />
         </fieldset>
+      )}
+    </SettingsCommand>
+  );
+}
+
+/* Approval rules --------------------------------------------------------- */
+
+interface ApprovalRuleDraft {
+  readonly name: string;
+  readonly priority: string;
+  readonly department: string;
+  readonly category: string;
+  readonly currency: ProcurementCurrency;
+  readonly minTotal: string;
+  readonly maxTotal: string;
+  readonly approverUserIds: readonly string[];
+  readonly status: "ACTIVE" | "INACTIVE";
+}
+
+const approvalRuleDraft = (
+  row: ApprovalRule | undefined,
+): ApprovalRuleDraft => {
+  const currency =
+    row && isProcurementCurrency(row.currency) ? row.currency : "THB";
+  return {
+    name: row?.name ?? "",
+    priority: String(row?.priority ?? 1),
+    department: row?.department ?? "",
+    category: row?.category ?? "",
+    currency,
+    minTotal: formatMoney(row?.minTotalMinor ?? 0, currency),
+    maxTotal:
+      row?.maxTotalMinor === undefined
+        ? ""
+        : formatMoney(row.maxTotalMinor, currency),
+    approverUserIds: row?.approverUserIds ?? [],
+    status: row?.status ?? "ACTIVE",
+  };
+};
+
+/** A member's name among the eligible approvers. */
+function useApproverName(approvers: Approvers | undefined) {
+  const t = useTranslations("Purchasing.settings");
+  return (userId: string) =>
+    approvers?.items.find((row) => row.userId === userId)?.name ??
+    t("unavailableApprover");
+}
+
+/**
+ * The approval rules a submitted request is routed by, first match by
+ * priority, and the policy owner who receives unmatched requests and spend
+ * beyond an approval. Each change publishes a new policy version.
+ */
+function ApprovalSection({
+  view,
+  approvers,
+}: {
+  readonly view: Suppliers;
+  readonly approvers: Approvers | undefined;
+}) {
+  const t = useTranslations("Purchasing.settings");
+  const locale = useLocale();
+  const id = useId();
+  const nameOf = useApproverName(approvers);
+  const range = (rule: ApprovalRule) =>
+    rule.maxTotalMinor === undefined
+      ? t("rangeFrom", {
+          min: moneyText(locale, rule.minTotalMinor, rule.currency),
+        })
+      : t("rangeBetween", {
+          min: moneyText(locale, rule.minTotalMinor, rule.currency),
+          max: moneyText(locale, rule.maxTotalMinor, rule.currency),
+        });
+  return (
+    <section
+      aria-labelledby={`${id}-title`}
+      className="space-y-3 rounded-lg border border-border bg-surface p-4"
+      data-testid="purchasing-settings-approvals"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-64 space-y-1">
+          <h2 id={`${id}-title`} className="text-base font-semibold text-text">
+            {t("approvalsTitle")}
+          </h2>
+          <p className="text-sm text-muted">{t("approvalsBody")}</p>
+        </div>
+        <ApprovalRuleEditor approvers={approvers} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 text-sm">
+        <p className="min-w-0 flex-1 wrap-anywhere text-text">
+          {t("policyOwnerLine", {
+            name:
+              view.policyOwnerUserId === undefined
+                ? t("noPolicyOwner")
+                : nameOf(view.policyOwnerUserId),
+          })}
+        </p>
+        <PolicyOwnerEditor view={view} approvers={approvers} />
+      </div>
+      {view.rules.length === 0 ? (
+        <p className="text-sm text-muted">{t("noApprovalRules")}</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {view.rules.map((rule) => (
+            <li
+              key={rule.ruleId}
+              className="flex flex-wrap items-center gap-2 py-3 text-sm"
+            >
+              <span className="min-w-0 flex-1 basis-56 space-y-1">
+                <span className="block font-medium wrap-anywhere text-text">
+                  {rule.name}
+                </span>
+                <span className="block text-xs wrap-anywhere text-muted">
+                  {t("ruleScope", {
+                    priority: rule.priority,
+                    department: rule.department ?? t("anyDepartment"),
+                    category: rule.category ?? t("anyCategory"),
+                    range: range(rule),
+                  })}
+                </span>
+                <span className="block text-xs wrap-anywhere text-muted">
+                  {t("ruleApprovers", {
+                    names: rule.approverUserIds.map(nameOf).join(", "),
+                  })}
+                </span>
+              </span>
+              <StatusBadge
+                tone={rule.status === "ACTIVE" ? "success" : "muted"}
+                label={t(`status.${rule.status}`)}
+              />
+              <ApprovalRuleEditor row={rule} approvers={approvers} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ApprovalRuleEditor({
+  row,
+  approvers,
+}: {
+  readonly row?: ApprovalRule;
+  readonly approvers: Approvers | undefined;
+}) {
+  const t = useTranslations("Purchasing.settings");
+  const common = useTranslations("Purchasing");
+  const id = useId();
+  const nameOf = useApproverName(approvers);
+  const save = useMutation(api.procurement.policy.saveRule);
+  const [initial, setInitial] = useState(() => approvalRuleDraft(row));
+  const [form, setForm] = useState(initial);
+  const expectedVersion = useRef(row?.version);
+  const reset = () => {
+    const next = approvalRuleDraft(row);
+    expectedVersion.current = row?.version;
+    setInitial(next);
+    setForm(next);
+  };
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const error = (failed: string | undefined, field: string) =>
+    failed === field ? common("fieldError") : undefined;
+  // Eligible approvers, plus any the rule names who no longer are.
+  const choices = [
+    ...(approvers?.items ?? []).map((option) => option.userId),
+    ...(row?.approverUserIds ?? []).filter(
+      (userId) => !approvers?.items.some((option) => option.userId === userId),
+    ),
+  ];
+  const toggle = (userId: string, checked: boolean) =>
+    setForm({
+      ...form,
+      approverUserIds: checked
+        ? [...form.approverUserIds, userId]
+        : form.approverUserIds.filter((value) => value !== userId),
+    });
+  return (
+    <SettingsCommand
+      scopeKey={row?.ruleId ?? "new"}
+      trigger={
+        row
+          ? {
+              label: t("editRule"),
+              outline: true,
+              ariaLabel: t("editRuleNamed", { name: row.name }),
+            }
+          : { label: t("addRule") }
+      }
+      title={row ? t("editRuleNamed", { name: row.name }) : t("addRule")}
+      description={t("ruleBody")}
+      confirmLabel={t("saveRule")}
+      testId="purchasing-approval-rule-dialog"
+      reset={reset}
+      draft={{ dirty, discard: reset }}
+      send={(requestId) => {
+        const priority = Number(form.priority.trim());
+        if (form.priority.trim() === "" || !Number.isSafeInteger(priority))
+          return { code: "FIELD_INVALID", field: "priority" };
+        const minTotalMinor = parseMoney(form.minTotal, form.currency);
+        if (minTotalMinor === null)
+          return { code: "FIELD_INVALID", field: "minTotalMinor" };
+        const maxTotalMinor =
+          form.maxTotal.trim() === ""
+            ? undefined
+            : parseMoney(form.maxTotal, form.currency);
+        if (maxTotalMinor === null)
+          return { code: "FIELD_INVALID", field: "maxTotalMinor" };
+        const args = {
+          ...(row
+            ? { ruleId: row.ruleId, expectedVersion: expectedVersion.current! }
+            : {}),
+          name: form.name,
+          priority,
+          department: form.department,
+          category: form.category,
+          currency: form.currency,
+          minTotalMinor,
+          ...(maxTotalMinor === undefined ? {} : { maxTotalMinor }),
+          approverUserIds: form.approverUserIds as Id<"users">[],
+          status: form.status,
+        };
+        return save({ requestId: requestId(args), ...args });
+      }}
+    >
+      {(failed, pending) => (
+        <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-2">
+          <FormField
+            id={`${id}-name`}
+            label={t("ruleName")}
+            required
+            className="sm:col-span-2"
+            error={error(failed, "name")}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                value={form.name}
+                maxLength={200}
+                onChange={(event) =>
+                  setForm({ ...form, name: event.target.value })
+                }
+              />
+            )}
+          </FormField>
+          <FormField
+            id={`${id}-priority`}
+            label={t("rulePriority")}
+            hint={t("rulePriorityHint")}
+            required
+            error={error(failed, "priority")}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                inputMode="numeric"
+                value={form.priority}
+                onChange={(event) =>
+                  setForm({ ...form, priority: event.target.value })
+                }
+              />
+            )}
+          </FormField>
+          <FormSelect
+            label={t("supplierStatus")}
+            required
+            value={form.status}
+            placeholder={t("supplierStatus")}
+            emptyLabel={t("supplierStatus")}
+            options={(["ACTIVE", "INACTIVE"] as const).map((value) => ({
+              value,
+              label: t(`status.${value}`),
+            }))}
+            onValueChange={(value) =>
+              setForm({
+                ...form,
+                status: value as ApprovalRuleDraft["status"],
+              })
+            }
+          />
+          <FormField
+            id={`${id}-department`}
+            label={common("fields.department")}
+            hint={t("ruleAnyHint")}
+            error={error(failed, "department")}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                value={form.department}
+                maxLength={64}
+                onChange={(event) =>
+                  setForm({ ...form, department: event.target.value })
+                }
+              />
+            )}
+          </FormField>
+          <FormField
+            id={`${id}-category`}
+            label={common("fields.category")}
+            hint={t("ruleAnyHint")}
+            error={error(failed, "category")}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                value={form.category}
+                maxLength={64}
+                onChange={(event) =>
+                  setForm({ ...form, category: event.target.value })
+                }
+              />
+            )}
+          </FormField>
+          <FormSelect
+            label={t("currency")}
+            required
+            value={form.currency}
+            placeholder={t("currency")}
+            emptyLabel={t("currency")}
+            options={CURRENCIES.map((value) => ({ value, label: value }))}
+            onValueChange={(value) =>
+              setForm({ ...form, currency: value as ProcurementCurrency })
+            }
+          />
+          <FormField
+            id={`${id}-min`}
+            label={t("ruleMinimum", { currency: form.currency })}
+            required
+            error={error(failed, "minTotalMinor")}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                inputMode="decimal"
+                value={form.minTotal}
+                onChange={(event) =>
+                  setForm({ ...form, minTotal: event.target.value })
+                }
+              />
+            )}
+          </FormField>
+          <FormField
+            id={`${id}-max`}
+            label={t("ruleMaximum", { currency: form.currency })}
+            hint={t("ruleMaximumHint")}
+            error={error(failed, "maxTotalMinor")}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                inputMode="decimal"
+                value={form.maxTotal}
+                onChange={(event) =>
+                  setForm({ ...form, maxTotal: event.target.value })
+                }
+              />
+            )}
+          </FormField>
+          <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="text-sm font-medium text-text">
+              {t("ruleApproversLabel")}
+            </legend>
+            <p
+              className={
+                failed === "approverUserIds"
+                  ? "text-xs text-danger"
+                  : "text-xs text-muted"
+              }
+            >
+              {failed === "approverUserIds"
+                ? t("ruleApproversError")
+                : t("ruleApproversHint")}
+            </p>
+            {choices.length === 0 ? (
+              <p className="text-sm text-muted">
+                {approvers === undefined
+                  ? t("loadingApprovers")
+                  : t("noApprovers")}
+              </p>
+            ) : (
+              choices.map((userId) => (
+                <CheckboxField
+                  key={userId}
+                  label={nameOf(userId)}
+                  checked={form.approverUserIds.includes(userId)}
+                  onChange={(event) => toggle(userId, event.target.checked)}
+                />
+              ))
+            )}
+          </fieldset>
+        </fieldset>
+      )}
+    </SettingsCommand>
+  );
+}
+
+function PolicyOwnerEditor({
+  view,
+  approvers,
+}: {
+  readonly view: Suppliers;
+  readonly approvers: Approvers | undefined;
+}) {
+  const t = useTranslations("Purchasing.settings");
+  const setOwner = useMutation(api.procurement.policy.setPolicyOwner);
+  const [initial, setInitial] = useState(view.policyOwnerUserId ?? "");
+  const [owner, setOwnerChoice] = useState(initial);
+  const expectedVersion = useRef(view.policyVersion);
+  const reset = () => {
+    const next = view.policyOwnerUserId ?? "";
+    expectedVersion.current = view.policyVersion;
+    setInitial(next);
+    setOwnerChoice(next);
+  };
+  return (
+    <SettingsCommand
+      scopeKey="policy-owner"
+      trigger={{ label: t("changePolicyOwner"), outline: true }}
+      title={t("policyOwnerTitle")}
+      description={t("policyOwnerBody")}
+      confirmLabel={t("savePolicyOwner")}
+      testId="purchasing-policy-owner-dialog"
+      reset={reset}
+      draft={{ dirty: owner !== initial, discard: reset }}
+      send={(requestId) => {
+        if (owner === "")
+          return { code: "FIELD_INVALID", field: "policyOwnerUserId" };
+        const args = {
+          policyOwnerUserId: owner as Id<"users">,
+          expectedPolicyVersion: expectedVersion.current,
+        };
+        return setOwner({ requestId: requestId(args), ...args });
+      }}
+    >
+      {(_failed, pending) => (
+        <FormSelect
+          label={t("policyOwner")}
+          required
+          disabled={pending}
+          value={owner}
+          placeholder={t("choosePolicyOwner")}
+          emptyLabel={
+            approvers === undefined ? t("loadingApprovers") : t("noApprovers")
+          }
+          options={(approvers?.items ?? []).map((option) => ({
+            value: option.userId,
+            label: option.name,
+          }))}
+          onValueChange={setOwnerChoice}
+        />
       )}
     </SettingsCommand>
   );

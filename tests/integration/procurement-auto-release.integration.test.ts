@@ -1332,3 +1332,115 @@ describe(
     });
   },
 );
+
+/** Make a member warehouse-scoped to exactly one warehouse. */
+async function scopeTo(
+  world: ConvexTenantWorld,
+  clerkUserId: string,
+  warehouseId: GenericId<"warehouses">,
+) {
+  await world.t.run(async ({ db }) => {
+    const user = await db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkUserId"), clerkUserId))
+      .unique();
+    const membership = await db
+      .query("memberships")
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("userId"), user!._id),
+          q.eq(q.field("orgId"), world.orgA),
+        ),
+      )
+      .unique();
+    await db.patch(membership!._id, { scopeMode: "WAREHOUSE_SCOPED" });
+    const granted = await db
+      .query("membershipWarehouses")
+      .filter((q) => q.eq(q.field("membershipId"), membership!._id))
+      .collect();
+    for (const row of granted) await db.delete(row._id);
+    await db.insert("membershipWarehouses", {
+      orgId: world.orgA,
+      membershipId: membership!._id,
+      warehouseId,
+    });
+  });
+}
+
+describe(
+  "automatic release reads by warehouse scope",
+  { timeout: 60_000 },
+  () => {
+    it("limits the decision log to the release manager's warehouse scope", async () => {
+      const {
+        world,
+        admin,
+        manager,
+        organizationRule,
+        supplierRule,
+        authorizedOrder,
+        drain,
+        decisionRows,
+      } = await setup();
+      await scopeTo(world, "user_release_manager", world.warehouses.bravoA);
+      recorded(await organizationRule(admin, 0, "DRY_RUN"));
+      recorded(await supplierRule(admin, 0, "DRY_RUN"));
+      const orderId = await authorizedOrder();
+      await drain();
+      expect(await decisionRows()).toMatchObject([{ orderId }]);
+      expect(allowed(await manager.query(rules.decisions, {}))).toEqual({
+        items: [],
+        isDone: true,
+      });
+      await scopeTo(world, "user_release_manager", world.warehouses.alphaA);
+      expect(
+        allowed(await manager.query(rules.decisions, {})).items,
+      ).toMatchObject([{ orderId }]);
+    });
+
+    it("leaves a repeat-order basis at another warehouse out of the decision explanation", async () => {
+      const {
+        world,
+        admin,
+        manager,
+        receivedOrder,
+        authorizedOrder,
+        organizationRule,
+        supplierRule,
+        drain,
+      } = await setup();
+      const basis = await receivedOrder();
+      // The earlier order delivered to BRAVO; repeat matching is per supplier.
+      await world.t.run(async ({ db }) => {
+        await db.patch(db.normalizeId("procurementOrders", basis)!, {
+          destinationWarehouseId: world.warehouses.bravoA,
+        });
+      });
+      recorded(await organizationRule(admin, 0, "DRY_RUN"));
+      recorded(await supplierRule(admin, 0, "DRY_RUN"));
+      const repeat = await authorizedOrder();
+      await drain();
+      const decision = (viewer: typeof manager) =>
+        viewer
+          .query(rules.decisions, {})
+          .then((result) =>
+            allowed(result).items.find((row) => row.orderId === repeat),
+          );
+      // An organization-wide manager sees the whole explanation.
+      expect(await decision(manager)).toMatchObject({
+        outcome: "WOULD_RELEASE",
+        basis: [{ lineKey: "L1", orderId: basis }],
+      });
+      await scopeTo(world, "user_release_manager", world.warehouses.alphaA);
+      expect(await decision(manager)).toMatchObject({
+        outcome: "WOULD_RELEASE",
+        basis: [],
+      });
+      // The fixture administrator reaches ALPHA only, on the order too.
+      expect(
+        allowed(await admin.query(orders.get, { orderId: repeat }))
+          ?.automaticRelease,
+      ).toMatchObject({ outcome: "WOULD_RELEASE", basis: [] });
+    });
+  },
+);
