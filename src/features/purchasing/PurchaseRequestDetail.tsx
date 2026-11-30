@@ -26,7 +26,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { formatDecimal } from "../../../convex/model/procurement/money";
 import type { DecisionOutcome } from "../../../convex/model/procurement/approval";
-import { PurchaseRequestEditor, RequestRecovery } from "./PurchaseRequestForm";
+import { PurchaseRequestEditor, useRequestOwner } from "./PurchaseRequestForm";
 import { PurchasingGate } from "./PurchasingGate";
 import { RequestStatusBadge } from "./RequestStatusBadge";
 import {
@@ -63,6 +63,9 @@ function DetailContent({
   readonly purchaseRequestId: string;
 }) {
   const t = useTranslations("Purchasing");
+  // The requester's writes outlive the editor: a live update can make the
+  // request read-only before a pending write gets its answer.
+  const owner = useRequestOwner(purchaseRequestId);
   // The requester's and the approver's reads authorize independently.
   const mine = useQuery(api.procurement.requests.getMine, {
     purchaseRequestId,
@@ -157,6 +160,7 @@ function DetailContent({
         {own?.canEdit ? (
           <PurchaseRequestEditor
             key={`editor-${request.purchaseRequestId}`}
+            owner={owner}
             submitError={submitError}
             purchaseRequestId={request.purchaseRequestId}
             version={request.version}
@@ -165,12 +169,7 @@ function DetailContent({
         ) : (
           <>
             {/* A requester's change may still await its answer here. */}
-            {own ? (
-              <RequestRecovery
-                key={`recovery-${request.purchaseRequestId}`}
-                purchaseRequestId={request.purchaseRequestId}
-              />
-            ) : null}
+            {own ? owner.notice("") : null}
             <RequestSummary request={request} />
           </>
         )}

@@ -4444,6 +4444,7 @@
     "recording": "Recording…",
     "close": "Close",
     "reload": "Discard my edits and reload",
+    "unsavedIdentity": "This browser couldn’t keep a copy to send again. If the page reloads before this is saved, check My requests before you save again.",
     "unconfirmed": {
       "title": "An earlier change may not have been confirmed.",
       "body": "Send it again to confirm it. It will not be recorded twice.",

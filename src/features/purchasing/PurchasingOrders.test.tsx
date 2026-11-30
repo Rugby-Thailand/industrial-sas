@@ -1492,6 +1492,117 @@ describe("purchase order receiving", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("does not send a different tab's quantities through the normal receipt confirmation", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceiver();
+    const record = vi.fn().mockResolvedValue(accepted("e-1"));
+    registerTestMutation(RECORD, record);
+    renderOrder();
+    fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/Received on/), {
+      target: { value: "2026-11-20" },
+    });
+    const reference = within(dialog).getByLabelText(
+      /Delivery note or reference/,
+    );
+    const units = within(dialog).getByLabelText("Accepted for L1");
+    fireEvent.change(reference, { target: { value: "DN-TAB-A" } });
+    fireEvent.change(units, { target: { value: "12" } });
+    const commandFromTabB = {
+      orderId: "po-1",
+      expectedIssuedRevision: 1,
+      receivedOn: "2026-11-20",
+      deliveryReference: "DN-TAB-B",
+      lines: [{ lineKey: "L1", acceptedUnits: 30 }],
+    };
+    const key = JSON.stringify(commandFromTabB);
+    const store = "fg-requests:org-a:user-a:purchase-order-receipt-dialog:po-1";
+    const newValue = JSON.stringify({
+      [key]: "00000000-0000-0000-0000-000000000001",
+      "@minted": { [key]: Date.now() },
+    });
+    // Another tab's unanswered receipt: shared storage and its event.
+    await act(async () => {
+      window.localStorage.setItem(store, newValue);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: store,
+          newValue,
+          storageArea: window.localStorage,
+        }),
+      );
+    });
+    expect(reference).toHaveValue("DN-TAB-A");
+    expect(units).toHaveValue("12");
+    expect(
+      within(dialog).queryByRole("button", { name: "Send again" }),
+    ).toBeNull();
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Record receipt" }),
+      );
+    });
+    // The confirmation sends what it shows, under a new ID.
+    expect(record).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        deliveryReference: "DN-TAB-A",
+        lines: [expect.objectContaining({ lineKey: "L1", acceptedUnits: 12 })],
+      }),
+    );
+    expect(record.mock.calls[0]![0].requestId).not.toBe(
+      "00000000-0000-0000-0000-000000000001",
+    );
+  });
+
+  it("keeps the receipt confirm disabled beside this tab's unconfirmed receipt, and only Send again resends it", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceiver();
+    const record = vi.fn().mockResolvedValue(accepted("e-1"));
+    registerTestMutation(RECORD, record);
+    renderOrder();
+    fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
+    const dialog = await screen.findByRole("dialog");
+    const units = within(dialog).getByLabelText("Accepted for L1");
+    const stored = {
+      orderId: "po-1",
+      expectedIssuedRevision: 1,
+      receivedOn: "2026-11-20",
+      deliveryReference: "DN-STORED",
+      lines: [{ lineKey: "L1", acceptedUnits: 30 }],
+    };
+    const key = JSON.stringify(stored);
+    const requestId = "00000000-0000-0000-0000-000000000001";
+    window.sessionStorage.setItem(
+      "fg-requests:org-a:user-a:purchase-order-receipt-dialog:po-1",
+      JSON.stringify({ [key]: requestId, "@minted": { [key]: Date.now() } }),
+    );
+    fireEvent.change(units, { target: { value: "12" } });
+    const confirm = within(dialog).getByRole("button", {
+      name: "Record receipt",
+    });
+    expect(confirm).toBeDisabled();
+    await act(async () => fireEvent.click(confirm));
+    expect(record).not.toHaveBeenCalled();
+    const notice = within(dialog).getByTestId(
+      "purchase-order-receipt-dialog-unconfirmed",
+    );
+    await act(async () => {
+      fireEvent.click(
+        within(notice).getByRole("button", { name: "Send again" }),
+      );
+    });
+    // Exactly the stored receipt; the dialog keeps its own 12 units.
+    expect(record).toHaveBeenCalledExactlyOnceWith({ ...stored, requestId });
+    expect(units).toHaveValue("12");
+    expect(
+      within(dialog).queryByTestId("purchase-order-receipt-dialog-unconfirmed"),
+    ).toBeNull();
+    expect(
+      within(dialog).getByRole("button", { name: "Record receipt" }),
+    ).toBeEnabled();
+  });
+
   it("offers to resend an unanswered receipt after a remount with its request ID, never a new receipt", async () => {
     openFrom(HUB_ORIGIN, ORDER_URL);
     asReceiver();
@@ -1919,7 +2030,7 @@ describe("purchase order receiving", () => {
       const requestId = "00000000-0000-0000-0000-000000000002";
       const store =
         "fg-requests:org-a:user-a:purchase-order-cancel-outstanding-dialog:po-1";
-      window.localStorage.setItem(
+      window.sessionStorage.setItem(
         store,
         JSON.stringify({ [key]: requestId, "@minted": { [key]: Date.now() } }),
       );
@@ -1957,50 +2068,9 @@ describe("purchase order receiving", () => {
       expect(
         screen.getByRole("button", { name: "Cancel outstanding" }),
       ).toBeVisible();
-      expect(window.localStorage.getItem(store)).toBeNull();
+      expect(window.sessionStorage.getItem(store)).toBeNull();
     },
   );
-
-  it("refreshes a rendered correction notice another tab already answered instead of resending it", async () => {
-    openFrom(HUB_ORIGIN, ORDER_URL);
-    asReceivingBuyer();
-    const key = JSON.stringify({
-      orderId: "po-1",
-      expectedIssuedRevision: 1,
-      expectedVersion: 4,
-      eventId: "e-1",
-      note: "Counted twice",
-      lines: [{ lineKey: "L1", deltaUnits: -5 }],
-    });
-    const store =
-      "fg-requests:org-a:user-a:purchase-order-correct-dialog:po-1:e-1";
-    window.localStorage.setItem(
-      store,
-      JSON.stringify({
-        [key]: "00000000-0000-0000-0000-000000000001",
-        "@minted": { [key]: Date.now() },
-      }),
-    );
-    mocks.queries.set(
-      GET_ORDER,
-      issuedDetail(receivingDetail(25, { version: 5 })),
-    );
-    const correct = vi.fn();
-    registerTestMutation(CORRECT, correct);
-    renderOrder();
-    const resend = within(
-      screen.getByTestId("purchase-order-correct-dialog-unconfirmed"),
-    ).getByRole("button", { name: "Send again" });
-    // Its storage event has not arrived yet.
-    window.localStorage.removeItem(store);
-    await act(async () => {
-      fireEvent.click(resend);
-    });
-    expect(correct).not.toHaveBeenCalled();
-    expect(
-      screen.queryByTestId("purchase-order-correct-dialog-unconfirmed"),
-    ).toBeNull();
-  });
 
   it("answers a denied resend beside its recorded correction without saying it was not recorded", async () => {
     openFrom(HUB_ORIGIN, ORDER_URL);
@@ -2014,7 +2084,7 @@ describe("purchase order receiving", () => {
       lines: [{ lineKey: "L1", deltaUnits: -5 }],
     };
     const key = JSON.stringify(original);
-    window.localStorage.setItem(
+    window.sessionStorage.setItem(
       "fg-requests:org-a:user-a:purchase-order-correct-dialog:po-1:e-1",
       JSON.stringify({ [key]: "00000000-0000-0000-0000-000000000001" }),
     );
@@ -2091,7 +2161,7 @@ describe("purchase order receiving", () => {
     };
     const requestId = "00000000-0000-0000-0000-000000000001";
     const key = JSON.stringify(original);
-    window.localStorage.setItem(
+    window.sessionStorage.setItem(
       "fg-requests:org-a:user-a:purchase-order-correct-dialog:po-1:e-1",
       JSON.stringify({ [key]: requestId, "@minted": { [key]: Date.now() } }),
     );

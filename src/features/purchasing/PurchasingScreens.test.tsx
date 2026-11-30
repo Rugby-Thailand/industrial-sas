@@ -541,19 +541,6 @@ describe("new purchase request", () => {
     return { create, created, resend };
   }
 
-  it("refreshes a rendered create notice another tab already answered instead of sending it under a new ID", async () => {
-    const { create, created, resend } = await reloadAfterLostCreate();
-    // Another tab answers the resend and retires the shared key; its
-    // storage event has not arrived yet.
-    window.localStorage.removeItem(REQUEST_STORE);
-    await act(async () => {
-      fireEvent.click(resend);
-    });
-    expect(create).toHaveBeenCalledOnce();
-    expect(created.size).toBe(1);
-    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
-  });
-
   it("never mints a second create ID when storage cannot be read at resend, and resends the stored one once it can", async () => {
     const { create, created, resend } = await reloadAfterLostCreate();
     const blocked = vi
@@ -580,6 +567,79 @@ describe("new purchase request", () => {
     expect(created.size).toBe(1);
   });
 
+  it.each([
+    [
+      "en",
+      [
+        /What is it for/,
+        /Department/,
+        /Category/,
+        /^Item/,
+        /Quantity/,
+        /^Unit/,
+        /Estimated unit price/,
+      ],
+      "This browser couldn’t keep a copy to send again.",
+    ],
+    [
+      "th",
+      [
+        /ซื้อเพื่ออะไร/,
+        /แผนก/,
+        /หมวดหมู่/,
+        /^รายการ/,
+        /จำนวน/,
+        /^หน่วย/,
+        /ราคาต่อหน่วยโดยประมาณ/,
+      ],
+      "เบราว์เซอร์นี้เก็บสำเนาไว้ส่งอีกครั้งไม่ได้",
+    ],
+  ] as const)(
+    "warns in %s when storage rejects a create's ID and still sends it once",
+    async (locale, labels, warning) => {
+      openFrom(HUB_ORIGIN, NEW_URL.replace("/en/", `/${locale}/`));
+      const create = vi.fn((_args: object) => new Promise<never>(() => {}));
+      registerTestMutation(CREATE, create);
+      const blocked = vi
+        .spyOn(Storage.prototype, "setItem")
+        .mockImplementation(() => {
+          throw new DOMException("Storage is full", "QuotaExceededError");
+        });
+      try {
+        renderWithIntl(
+          <DraftGuardProvider>
+            <NewPurchaseRequest />
+          </DraftGuardProvider>,
+          { locale, workspace: false, preserveProviders: true },
+        );
+        const values = [
+          " Safety stock ",
+          "Production",
+          "PPE",
+          "Nitrile gloves",
+          "2.5",
+          "box",
+          "19.99",
+        ];
+        labels.forEach((name, index) => type(name, values[index]!));
+        await act(async () => {
+          fireEvent.submit(screen.getByTestId("purchase-request-form"));
+        });
+      } finally {
+        blocked.mockRestore();
+      }
+      // Writes are never blocked: the create goes out once, unstored.
+      expect(create).toHaveBeenCalledExactlyOnceWith({
+        ...sentDraft,
+        requestId: expect.any(String),
+      });
+      expect(window.sessionStorage.getItem(REQUEST_STORE)).toBeNull();
+      expect(screen.getByTestId("purchase-request-unsaved")).toHaveTextContent(
+        warning,
+      );
+    },
+  );
+
   it("retires a create the server rejected by throwing and shows why, so New request is not blocked", async () => {
     openFrom(HUB_ORIGIN, NEW_URL);
     const create = vi.fn(async () => {
@@ -594,7 +654,7 @@ describe("new purchase request", () => {
     expect(screen.getByTestId("purchase-request-error")).toHaveTextContent(
       "Could not save. Check your connection and try again.",
     );
-    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+    expect(window.sessionStorage.getItem(REQUEST_STORE)).toBeNull();
     expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
     expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
   });
@@ -604,7 +664,7 @@ describe("new purchase request", () => {
     const key = JSON.stringify(["create", sentDraft]);
     const minted = Date.now() - 86_400_000;
     const id = "00000000-0000-0000-0000-000000000001";
-    window.localStorage.setItem(
+    window.sessionStorage.setItem(
       REQUEST_STORE,
       JSON.stringify({ [key]: id, "@minted": { [key]: minted } }),
     );
@@ -627,14 +687,14 @@ describe("new purchase request", () => {
     };
     await resend();
     cleanup();
-    expect(JSON.parse(window.localStorage.getItem(REQUEST_STORE)!)).toEqual({
+    expect(JSON.parse(window.sessionStorage.getItem(REQUEST_STORE)!)).toEqual({
       [key]: id,
       "@minted": { [key]: minted },
     });
     await resend();
     for (const [args] of create.mock.calls)
       expect(args).toEqual({ ...sentDraft, requestId: id });
-    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+    expect(window.sessionStorage.getItem(REQUEST_STORE)).toBeNull();
     expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
     const error = screen.getByTestId("purchase-request-error");
     expect(error).toHaveTextContent("The earlier change wasn’t sent again.");
@@ -1311,7 +1371,7 @@ describe("purchase request detail", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull(),
     );
-    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+    expect(window.sessionStorage.getItem(REQUEST_STORE)).toBeNull();
   });
 
   it("keeps a committed submission whose answer was lost recoverable on the read-only request, without blocking New request", async () => {
@@ -1370,10 +1430,10 @@ describe("purchase request detail", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull(),
     );
-    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+    expect(window.sessionStorage.getItem(REQUEST_STORE)).toBeNull();
   });
 
-  it("retires a submission whose answer arrives after the request turned read-only", async () => {
+  it("removes the unconfirmed notice when a live read-only request gets its late answer", async () => {
     openFrom(HUB_ORIGIN, DETAIL_URL);
     mocks.queries.set(GET_ASSIGNED, denied);
     const show = (committed: boolean) =>
@@ -1405,14 +1465,59 @@ describe("purchase request detail", () => {
     expect(
       screen.queryByRole("button", { name: "Submit for approval" }),
     ).toBeNull();
+    // Still pending, not unconfirmed: nothing offers to send it again.
+    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
+    expect(window.sessionStorage.getItem(REQUEST_STORE)).not.toBeNull();
     await act(async () => answer(accepted()));
-    expect(window.localStorage.getItem(REQUEST_STORE)).toBeNull();
+    // The answer retires it at once, without another render.
+    expect(window.sessionStorage.getItem(REQUEST_STORE)).toBeNull();
+    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
+  });
+
+  it("keeps Back protected while a committed submit still awaits its response", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_ASSIGNED, denied);
+    const show = (committed: boolean) =>
+      mocks.queries.set(GET_MINE, {
+        ok: true,
+        value: {
+          canEdit: !committed,
+          request: { ...request, status: committed ? "SUBMITTED" : "DRAFT" },
+        },
+      });
+    show(false);
+    let answer!: (value: unknown) => void;
+    registerTestMutation(
+      SUBMIT,
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Submit for approval" }),
+      );
+    });
+    await nativeBack();
+    expect(href()).toBe(DETAIL_URL);
+    // The committed subscription arrives before the mutation's answer.
+    show(true);
     view.rerender(
       <DraftGuardProvider>
         <PurchaseRequestDetail purchaseRequestId="pr-1" />
       </DraftGuardProvider>,
     );
-    expect(screen.queryByTestId("purchase-request-unconfirmed")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Submit for approval" }),
+    ).toBeNull();
+    // Let the editor's own registrations settle after it unmounts.
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    });
+    await nativeBack();
+    expect(href()).toBe(DETAIL_URL);
+    await act(async () => answer(accepted()));
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
   });
 
   it("a version conflict on a draft keeps the edits until an explicit reload", async () => {

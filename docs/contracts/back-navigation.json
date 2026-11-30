@@ -12836,7 +12836,7 @@
     {
       "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestForm:failure",
       "policy": "presentation",
-      "expectation": "The last refused save or submission, including one the server rejected by throwing. It marks the refused field and shows an inline error Notice; for a version conflict on an existing draft the Notice adds an explicit reload Button that discards the edits. A refused resend of unconfirmed steps marks no field and says only that the earlier change was not sent again, with the reason. It opens no foreground and keeps the draft.",
+      "expectation": "The last refused save or submission of what the form shows, including one the server rejected by throwing. It marks the refused field and shows an inline error Notice; for a version conflict on an existing draft the Notice adds an explicit reload Button that discards the edits. Resends of unconfirmed steps belong to the request owner, not this state. It opens no foreground and keeps the draft.",
       "uses": ["branch"],
       "render": [
         {
@@ -12875,9 +12875,9 @@
       ]
     },
     {
-      "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestForm:resending",
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#useRequestOwner:resending",
       "policy": "presentation",
-      "expectation": "Whether the running save resends unconfirmed steps. While that resend runs, the inline unconfirmed Notice stays in place with its pending Send again Button, where a new save's own pending steps show no Notice. It opens no foreground and writes no history; the resend's success completes or stays like any save.",
+      "expectation": "Whether the request owner's running write resends unconfirmed steps. The owner outlives the editor on the request page, so only it shows the inline unconfirmed Notice, in the editor or on the read-only request. While a resend runs the Notice stays with its pending Send again Button; a new save's own pending steps show no Notice, even after a live update replaces the editor, and Back stays protected until the answer retires them. It opens no foreground and writes no history; a resent create completes like a save.",
       "uses": ["branch"],
       "render": [
         {
@@ -12897,13 +12897,21 @@
         {
           "file": "src/features/purchasing/PurchasingScreens.test.tsx",
           "name": "resends a committed edit after a reload with its original request ID and version, not as a second revision"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "removes the unconfirmed notice when a live read-only request gets its late answer"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "keeps Back protected while a committed submit still awaits its response"
         }
       ]
     },
     {
-      "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestRecovery:failure",
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#useRequestOwner:refused",
       "policy": "presentation",
-      "expectation": "On a request the requester can no longer edit, such as one whose submission committed before its answer was lost, the unconfirmed Notice resends the stored steps under their stored IDs. A refused or rejected resend retires them and shows an inline Notice that the earlier change was not sent again, with the reason. It opens no foreground and writes no history; the request itself shows the outcome.",
+      "expectation": "A refused or rejected resend of unconfirmed steps, in the new-request form, the editor or on a request the requester can no longer edit. The resend retires them and shows an inline Notice that the earlier change was not sent again, with the reason and a prompt to check whether it was recorded; it marks no field. The next save or resend clears it. It opens no foreground and writes no history; the request itself shows the outcome.",
       "uses": ["branch"],
       "render": [
         {
@@ -12917,13 +12925,37 @@
         {
           "file": "src/features/purchasing/PurchasingScreens.test.tsx",
           "name": "keeps a committed submission whose answer was lost recoverable on the read-only request, without blocking New request"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "retires a resent create the server rejects, with neutral copy, and never restarts its retention"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#RequestForm:unsaved",
+      "policy": "presentation",
+      "expectation": "A new request's create ID that this tab's storage refused. The create is still sent; while it awaits its answer an inline status Notice warns in Thai or English that a reload could not send it again. It opens no foreground, writes no history and blocks nothing.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=status]"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingScreens.test.tsx",
+          "name": "warns in %s when storage rejects a create's ID and still sends it once"
         }
       ]
     },
     {
       "id": "src/features/purchasing/OrderCommand.tsx#OrderCommand:failure",
       "policy": "presentation",
-      "expectation": "The last refused command, including one the server rejected by throwing. In the open confirmation it is the dialog's inline error, and the dialog keeps its own foreground entry. When a resend of an unconfirmed command from the order is refused or rejected, the command is retired and the order shows an inline Notice that the earlier change was not sent again, with the reason and a prompt to check whether it was recorded; it never claims the earlier change was not recorded. That Notice opens no foreground and writes no history; opening the command again clears it.",
+      "expectation": "The last refused command, including one the server rejected by throwing. In the open confirmation it is the dialog's inline error, and the dialog keeps its own foreground entry. When a resend of an unconfirmed command (from the order, or from its notice in the open confirmation, whose confirm stays disabled while it waits) is refused or rejected, the command is retired and an inline Notice says the earlier change was not sent again, with the reason and a prompt to check whether it was recorded; it marks no dialog field and never claims the earlier change was not recorded. That Notice opens no foreground and writes no history; opening the command again clears it.",
       "uses": ["branch"],
       "render": [
         {
@@ -12941,6 +12973,10 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "answers a denied resend beside its recorded correction without saying it was not recorded"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps the receipt confirm disabled beside this tab's unconfirmed receipt, and only Send again resends it"
         },
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
@@ -14154,9 +14190,9 @@
       ]
     },
     {
-      "id": "src/features/purchasing/PurchaseRequestForm.tsx#save:$task:completeTask:purchaseRequestPath",
+      "id": "src/features/purchasing/PurchaseRequestForm.tsx#finish:$task:completeTask:purchaseRequestPath",
       "intent": "completion",
-      "expectation": "Only a live successful new-request save or submission, including a resend of one left unconfirmed by a reload, completes the form task, consuming its entry before replacing it with the new request, so the next Back restores the real origin. Saving an existing draft stays on the request.",
+      "expectation": "Only a live successful new-request save or submission, or the owner's resend of one left unconfirmed by a reload, completes the form task through the request owner's live operation, consuming its entry before replacing it with the new request, so the next Back restores the real origin. Saving an existing draft stays on the request.",
       "tests": ["src/features/purchasing/PurchasingScreens.test.tsx"],
       "cases": [
         {

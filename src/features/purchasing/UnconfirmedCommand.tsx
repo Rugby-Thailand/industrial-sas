@@ -1,32 +1,26 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useReducer, useRef, useSyncExternalStore } from "react";
+import { useMemo, useRef, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
+import { subscribeToSessionRequests } from "@/hooks/useRequestIdentity";
 import { thrownCommand } from "./purchaseDraft";
 
-function subscribeToStorage(listener: () => void) {
-  window.addEventListener("storage", listener);
-  return () => window.removeEventListener("storage", listener);
-}
-
 /**
- * Stored request IDs (by request key) an operation sent without a
- * definitive answer, perhaps before a reload or in another tab. Read on the
- * client only, so the first render matches the server's; another tab's
- * answer updates them. `refresh` rereads them when a resend finds its entry
- * gone before that tab's storage event arrives. A failed read keeps the
- * last one: it proves nothing was answered.
+ * Stored request IDs (by request key) this tab sent without a definitive
+ * answer, perhaps before a reload. Purchasing keeps them per tab, so no
+ * other tab sends, resends or retires them. Read on the client only, so the
+ * first render matches the server's; a retired request leaves at once. A
+ * failed read keeps the last one: it proves nothing was answered.
  */
 export function useUnansweredRequests(
   pending: (() => Readonly<Record<string, string>> | undefined) | undefined,
 ) {
-  const [, refresh] = useReducer((count: number) => count + 1, 0);
   const last = useRef("{}");
   const snapshot = useSyncExternalStore(
-    subscribeToStorage,
+    subscribeToSessionRequests,
     () => {
       const current = pending ? pending() : {};
       if (current !== undefined) last.current = JSON.stringify(current);
@@ -34,11 +28,10 @@ export function useUnansweredRequests(
     },
     () => "{}",
   );
-  const requests = useMemo(
+  return useMemo(
     () => JSON.parse(snapshot) as Readonly<Record<string, string>>,
     [snapshot],
   );
-  return [requests, refresh] as const;
 }
 
 /**
@@ -62,7 +55,8 @@ export async function settle<T>(
 
 /**
  * An earlier write whose answer never arrived, perhaps lost to a reload. Its
- * one action resends it exactly; nothing new of its kind is sent meanwhile.
+ * one action, and nothing else, resends it exactly; nothing new of its kind
+ * is sent meanwhile.
  */
 export function UnconfirmedNotice({
   pending,
