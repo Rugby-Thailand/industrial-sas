@@ -1,0 +1,826 @@
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { getFunctionName } from "convex/server";
+import {
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
+
+const mocks = vi.hoisted(() => ({
+  queries: new Map<string, unknown>(),
+  replace: vi.fn(),
+  push: vi.fn(),
+}));
+vi.mock("convex/react", () => ({
+  useMutation: getTestMutation,
+  useQuery_experimental: ({
+    query,
+    args,
+  }: {
+    query: Parameters<typeof getFunctionName>[0];
+    args: unknown;
+  }) => {
+    const data =
+      args === "skip" ? undefined : mocks.queries.get(getFunctionName(query));
+    return data === undefined
+      ? { status: "pending" }
+      : { status: "success", data };
+  },
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
+    args === "skip" ? undefined : mocks.queries.get(getFunctionName(ref)),
+}));
+vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
+  ...(await importOriginal<typeof WorkspaceModule>()),
+  // Purchasing needs sign-in only: no warehouse is selected or readable.
+  useWorkspace: () => ({
+    readiness: { kind: "DENIED", requestId: "r" },
+    authenticated: true,
+    denied: true,
+    failed: false,
+    permissionsReady: false,
+    navigationPermissions: [],
+    warehouses: [],
+  }),
+}));
+function subscribeToTestUrl(listener: () => void) {
+  window.addEventListener("popstate", listener);
+  window.addEventListener("test-url-navigation", listener);
+  return () => {
+    window.removeEventListener("popstate", listener);
+    window.removeEventListener("test-url-navigation", listener);
+  };
+}
+vi.mock("next/navigation", () => ({
+  useSearchParams: () =>
+    new URLSearchParams(
+      useSyncExternalStore(
+        subscribeToTestUrl,
+        () => window.location.search,
+        () => "",
+      ),
+    ),
+  usePathname: () => window.location.pathname,
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({
+    children,
+    prefetch: _prefetch,
+    ...props
+  }: ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a {...props}>{children}</a>
+  ),
+  useRouter: () => ({
+    push: mocks.push,
+    replace: mocks.replace,
+    back: () => window.history.back(),
+  }),
+}));
+
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { api } from "../../../convex/_generated/api";
+import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { trackAppHistory } from "@/lib/browser/appHistory";
+import { PurchaseRequestDetail } from "./PurchaseRequestDetail";
+import { NewPurchaseRequest } from "./PurchaseRequestForm";
+import { PurchasingHub } from "./PurchasingHub";
+
+const ACCESS = getFunctionName(api.procurement.requests.access);
+const LIST_MINE = getFunctionName(api.procurement.requests.listMine);
+const LIST_ASSIGNED = getFunctionName(api.procurement.approvals.listAssigned);
+const GET_MINE = getFunctionName(api.procurement.requests.getMine);
+const GET_ASSIGNED = getFunctionName(api.procurement.approvals.getAssigned);
+const LIST_ORDERS = getFunctionName(api.procurement.orders.listQueue);
+const REQUEST_SOURCING = getFunctionName(
+  api.procurement.orders.requestSourcing,
+);
+const CREATE = api.procurement.requests.createDraft;
+const UPDATE = api.procurement.requests.updateDraft;
+const SUBMIT = api.procurement.requests.submit;
+const DECIDE = api.procurement.approvals.decide;
+
+const HUB_ORIGIN = "/en/purchasing?view=approvals#queue";
+const NEW_URL = "/en/purchasing/requests/new";
+const DETAIL_URL = "/en/purchasing/requests/pr-1?tab=lines#top";
+const denied = { ok: false, requestId: "r", denial: {} };
+const accepted = (id = "pr-1") => ({
+  ok: true,
+  value: { ok: true, id, replayed: false },
+});
+const summary = {
+  purchaseRequestId: "pr-1",
+  number: "PR-000001",
+  title: "Safety stock",
+  status: "SUBMITTED" as const,
+  department: "Production",
+  currency: "THB",
+  totalMinor: 4998,
+  requesterName: "Somchai",
+  updatedAt: 1,
+};
+const request = {
+  purchaseRequestId: "pr-1",
+  number: "PR-000001",
+  title: "Safety stock",
+  status: "SUBMITTED" as string,
+  revision: 2,
+  version: 5,
+  department: "Production",
+  category: "PPE",
+  currency: "THB",
+  lines: [
+    {
+      lineKey: "L1",
+      description: "Nitrile gloves",
+      quantityUnits: 2500,
+      quantityScale: 3,
+      unit: "box",
+      unitPriceMinor: 1999,
+      amountMinor: 4998,
+    },
+  ],
+  totalMinor: 4998,
+  requester: { userId: "u-1", name: "Somchai" },
+  route: {
+    matchedBy: "RULE" as const,
+    ruleName: "Production",
+    policyVersion: 1,
+    approvers: [{ userId: "u-2", name: "Approver" }],
+  },
+  decisions: [] as object[],
+  updatedAt: 1,
+};
+
+let stopHistory: (() => void) | undefined;
+beforeEach(() => {
+  window.history.replaceState({}, "", "/");
+  window.sessionStorage.clear();
+  mocks.queries.clear();
+  // These members are not buyers.
+  mocks.queries.set(LIST_ORDERS, denied);
+  mocks.queries.set(REQUEST_SOURCING, denied);
+  mocks.queries.set(ACCESS, {
+    ok: true,
+    value: {
+      permissions: ["procurement.request.own", "procurement.approval.decide"],
+    },
+  });
+  mocks.replace.mockReset();
+  mocks.push.mockReset();
+});
+afterEach(() => {
+  cleanup();
+  stopHistory?.();
+  stopHistory = undefined;
+});
+
+const render = (ui: ReactNode) =>
+  renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+const href = () =>
+  window.location.pathname + window.location.search + window.location.hash;
+function openFrom(origin: string, current: string) {
+  window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
+  stopHistory = trackAppHistory();
+  window.history.pushState({}, "", current);
+}
+function openDirectly(current: string) {
+  window.history.replaceState({ appNavigationIndex: 0 }, "", current);
+  stopHistory = trackAppHistory();
+}
+async function nativeBack() {
+  await act(async () => {
+    window.history.back();
+    await new Promise<void>((resolve) => setTimeout(resolve, 30));
+  });
+}
+const type = (name: RegExp | string, value: string) =>
+  fireEvent.change(screen.getByRole("textbox", { name }), {
+    target: { value },
+  });
+function fillNewRequest() {
+  type(/What is it for/, " Safety stock ");
+  type(/Department/, "Production");
+  type(/Category/, "PPE");
+  type(/^Item/, "Nitrile gloves");
+  type(/Quantity/, "2.5");
+  type(/^Unit/, "box");
+  type(/Estimated unit price/, "19.99");
+}
+const sentDraft = {
+  title: " Safety stock ",
+  department: "Production",
+  category: "PPE",
+  currency: "THB",
+  lines: [
+    {
+      description: "Nitrile gloves",
+      quantityUnits: 25,
+      quantityScale: 1,
+      unit: "box",
+      unitPriceMinor: 1999,
+    },
+  ],
+};
+
+describe("Purchasing hub", () => {
+  it("shows only authorized queues and replaces the hub entry when switching to Approvals", async () => {
+    openDirectly("/en/purchasing");
+    mocks.queries.set(LIST_MINE, {
+      ok: true,
+      value: { items: [{ ...summary, status: "DRAFT" }], isDone: true },
+    });
+    mocks.queries.set(LIST_ASSIGNED, {
+      ok: true,
+      value: { items: [summary], isDone: true },
+    });
+    mocks.replace.mockImplementation((destination: string) => {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `/en${destination}`,
+      );
+      window.dispatchEvent(new Event("test-url-navigation"));
+    });
+    render(<PurchasingHub />);
+    expect(screen.getByRole("tab", { name: "My requests" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByText("Draft")).toBeVisible();
+    expect(screen.getByTestId("new-purchase-request")).toHaveAttribute(
+      "href",
+      "/purchasing/requests/new",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Approvals" }));
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+      "/purchasing?view=approvals",
+      { scroll: false },
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Approvals" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
+    );
+    const item = screen.getByRole("link", { name: /Safety stock/ });
+    expect(item).toHaveAttribute("href", "/purchasing/requests/pr-1");
+    expect(within(item).getByText(/Somchai/)).toBeVisible();
+    expect(window.history.state.appNavigationIndex).toBe(0);
+  });
+
+  it("explains missing access when neither queue is authorized", () => {
+    mocks.queries.set(LIST_MINE, denied);
+    mocks.queries.set(LIST_ASSIGNED, denied);
+    render(<PurchasingHub />);
+    expect(screen.getByTestId("purchasing-no-access")).toHaveTextContent(
+      "Purchasing is not available to you",
+    );
+    expect(screen.queryByTestId("new-purchase-request")).toBeNull();
+  });
+});
+
+describe("new purchase request", () => {
+  it("hides the direct new-request form when the organization is disabled or the member can only approve", () => {
+    for (const permissions of [[], ["procurement.approval.decide"]]) {
+      mocks.queries.set(ACCESS, { ok: true, value: { permissions } });
+      const view = render(<NewPurchaseRequest />);
+      expect(screen.getByTestId("purchasing-no-access")).toBeVisible();
+      expect(screen.queryByTestId("purchase-request-form")).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it("Cancel returns to the real Purchasing origin with its query and hash, consuming the task entry", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    render(<NewPurchaseRequest />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+    expect(window.history.state.appNavigationIndex).toBe(0);
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("Cancel on a directly opened new request replaces it with the Purchasing hub", async () => {
+    openDirectly(NEW_URL);
+    render(<NewPurchaseRequest />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledExactlyOnceWith("/purchasing"),
+    );
+  });
+
+  it("a dirty new request asks before native Back leaves it", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    render(<NewPurchaseRequest />);
+    type(/What is it for/, "Unsaved");
+    await nativeBack();
+    expect(
+      await screen.findByRole("dialog", { name: "Discard changes?" }),
+    ).toBeVisible();
+    expect(href()).toBe(NEW_URL);
+    expect(screen.getByDisplayValue("Unsaved")).toBeInTheDocument();
+  });
+
+  it("saves a draft and completes by replacing the form entry with the new request", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    const create = vi.fn().mockResolvedValue(accepted());
+    registerTestMutation(CREATE, create);
+    render(<NewPurchaseRequest />);
+    fillNewRequest();
+    expect(screen.getByText("THB 49.98")).toBeVisible();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    });
+    expect(create).toHaveBeenCalledExactlyOnceWith({
+      requestId: expect.any(String),
+      ...sentDraft,
+    });
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+        "/purchasing/requests/pr-1",
+      ),
+    );
+    // The request replaces the form's own entry, right after the hub.
+    expect(window.history.state.appNavigationIndex).toBe(1);
+  });
+
+  it("submits a new request once and completes to it", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    const create = vi.fn().mockResolvedValue(accepted());
+    const submit = vi.fn().mockResolvedValue(accepted());
+    registerTestMutation(CREATE, create);
+    registerTestMutation(SUBMIT, submit);
+    render(<NewPurchaseRequest />);
+    fillNewRequest();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Submit for approval" }),
+      );
+    });
+    expect(submit).toHaveBeenCalledExactlyOnceWith({
+      requestId: expect.any(String),
+      purchaseRequestId: "pr-1",
+      expectedVersion: 1,
+    });
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+        "/purchasing/requests/pr-1",
+      ),
+    );
+  });
+
+  it("opens the saved draft with the submission refusal and preserves the Back origin", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    registerTestMutation(CREATE, async () => accepted());
+    registerTestMutation(SUBMIT, async () => ({
+      ok: true,
+      value: { ok: false, code: "NO_ELIGIBLE_APPROVER" },
+    }));
+    mocks.replace.mockImplementation((url: string) => {
+      window.history.replaceState({}, "", `/en${url}`);
+    });
+    render(<NewPurchaseRequest />);
+    fillNewRequest();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit for approval" }),
+    );
+    await waitFor(() =>
+      expect(href()).toBe(
+        "/en/purchasing/requests/pr-1?submitError=NO_ELIGIBLE_APPROVER",
+      ),
+    );
+    cleanup();
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: true, request: { ...request, status: "DRAFT" } },
+    });
+    mocks.queries.set(GET_ASSIGNED, denied);
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "No one can approve this request yet.",
+    );
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+  });
+
+  it("shows the saved-draft submission refusal in Thai", () => {
+    openDirectly(
+      "/th/purchasing/requests/pr-1?submitError=NO_ELIGIBLE_APPROVER",
+    );
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: true, request: { ...request, status: "DRAFT" } },
+    });
+    mocks.queries.set(GET_ASSIGNED, denied);
+    renderWithIntl(
+      <DraftGuardProvider>
+        <PurchaseRequestDetail purchaseRequestId="pr-1" />
+      </DraftGuardProvider>,
+      {
+        locale: "th",
+        workspace: false,
+      },
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "ยังไม่มีผู้อนุมัติคำขอนี้ได้",
+    );
+  });
+
+  it("refuses an unreadable quantity locally and protects a pending save from native Back", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    let finish!: (value: unknown) => void;
+    registerTestMutation(
+      CREATE,
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(<NewPurchaseRequest />);
+    fillNewRequest();
+    type(/Quantity/, "2.5555");
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Check this field.")).toBeVisible();
+    type(/Quantity/, "2.5");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    });
+    expect(
+      screen.getByRole("textbox", { name: /What is it for/ }),
+    ).toBeDisabled();
+    await nativeBack();
+    expect(await screen.findByTestId("navigation-guard-pending")).toBeVisible();
+    expect(href()).toBe(NEW_URL);
+    await act(async () => {
+      finish({ ok: true, value: { ok: false, code: "MODULE_NOT_CONFIGURED" } });
+    });
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("purchase request detail", () => {
+  it("a missing or foreign request keeps a page frame with Back to Purchasing", () => {
+    openDirectly("/en/purchasing/requests/nope");
+    mocks.queries.set(GET_MINE, { ok: true, value: null });
+    mocks.queries.set(GET_ASSIGNED, denied);
+    render(<PurchaseRequestDetail purchaseRequestId="nope" />);
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Purchase request not found",
+      }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(mocks.replace).toHaveBeenCalledWith("/purchasing");
+  });
+
+  it("native Back closes the decision dialog before leaving the request, and a return needs a reason", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_MINE, denied);
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: { request, canDecide: true },
+    });
+    const decide = vi.fn().mockResolvedValue(accepted());
+    registerTestMutation(DECIDE, decide);
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Return for changes" }));
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Return PR-000001 for changes?",
+      }),
+    ).toBeVisible();
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(href()).toBe(DETAIL_URL);
+
+    fireEvent.click(screen.getByRole("button", { name: "Return for changes" }));
+    const dialog = await screen.findByRole("dialog");
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Return for changes" }),
+      );
+    });
+    expect(within(dialog).getByText("Enter a reason.")).toBeVisible();
+    expect(decide).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /Reason/ }), {
+      target: { value: " Quote a second supplier " },
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Return for changes" }),
+      );
+    });
+    expect(decide).toHaveBeenCalledExactlyOnceWith({
+      requestId: expect.any(String),
+      purchaseRequestId: "pr-1",
+      outcome: "RETURNED",
+      expectedRevision: 2,
+      expectedVersion: 5,
+      reason: "Quote a second supplier",
+    });
+    // Success consumes the confirmation's entry.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+  });
+
+  it("keeps a pending decision protected and consumes its dialog when the record updates first", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_MINE, denied);
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: { request, canDecide: true },
+    });
+    let finish: (() => void) | undefined;
+    const pending = new Promise<ReturnType<typeof accepted>>((resolve) => {
+      finish = () => resolve(accepted());
+    });
+    registerTestMutation(DECIDE, () => pending);
+    const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+    await nativeBack();
+    expect(dialog).toBeVisible();
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: {
+        request: { ...request, status: "APPROVED", version: 6 },
+        canDecide: false,
+      },
+    });
+    view.rerender(
+      <DraftGuardProvider>
+        <PurchaseRequestDetail purchaseRequestId="pr-1" />
+      </DraftGuardProvider>,
+    );
+    expect(dialog).toBeVisible();
+    await act(async () => finish?.());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    await act(async () => {
+      const forwarded = new Promise<void>((resolve) =>
+        window.addEventListener("popstate", () => resolve(), { once: true }),
+      );
+      window.history.forward();
+      await forwarded;
+    });
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+  });
+
+  it("restores a live decision on Forward and clears its orphaned entry after remount", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_MINE, denied);
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: { request, canDecide: true },
+    });
+    const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Approve PR-000001?" }),
+    ).toBeVisible();
+    await nativeBack();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () => {
+      const forwarded = new Promise<void>((resolve) =>
+        window.addEventListener("popstate", () => resolve(), { once: true }),
+      );
+      window.history.forward();
+      await forwarded;
+    });
+    expect(
+      await screen.findByRole("dialog", { name: "Approve PR-000001?" }),
+    ).toBeVisible();
+    view.unmount();
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+  });
+
+  it("guards a dirty decision comment when Cancel closes the confirmation", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_MINE, denied);
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: { request, canDecide: true },
+    });
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /Reason/ }), {
+      target: { value: "Budget unavailable" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    const guard = await screen.findByRole("dialog", {
+      name: "Discard changes?",
+    });
+    fireEvent.click(
+      within(guard).getByRole("button", { name: "Keep editing" }),
+    );
+    expect(screen.getByDisplayValue("Budget unavailable")).toBeVisible();
+    await nativeBack();
+    const nextGuard = await screen.findByRole("dialog", {
+      name: "Discard changes?",
+    });
+    fireEvent.click(
+      within(nextGuard).getByRole("button", { name: "Discard changes" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+  });
+
+  it("Cancel on the decision dialog, then the next Back leaves for the actual origin", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_MINE, denied);
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: { request, canDecide: true },
+    });
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Approve PR-000001?",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+  });
+
+  it("an approver who may not decide sees the request without decision actions", () => {
+    mocks.queries.set(GET_MINE, denied);
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: {
+        request: { ...request, status: "APPROVED" },
+        canDecide: false,
+        blockedBy: "NOT_PENDING",
+      },
+    });
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(screen.getByText("Approved")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.getByText("Rule: Production")).toBeVisible();
+  });
+
+  it("the requester continues a returned request with its reason and a guarded dirty draft", async () => {
+    openFrom(HUB_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: {
+        canEdit: true,
+        request: {
+          ...request,
+          status: "RETURNED",
+          version: 6,
+          decisions: [
+            {
+              revision: 2,
+              outcome: "RETURNED",
+              reason: "Quote a second supplier",
+              actorName: "Approver",
+              decidedAt: 1_763_380_800_000,
+            },
+          ],
+        },
+      },
+    });
+    mocks.queries.set(GET_ASSIGNED, denied);
+    const update = vi.fn().mockResolvedValue(accepted());
+    registerTestMutation(UPDATE, update);
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    expect(screen.getByTestId("purchase-request-returned")).toHaveTextContent(
+      "Quote a second supplier",
+    );
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    type(/Notes/, "Second quote attached");
+    await nativeBack();
+    expect(
+      await screen.findByRole("dialog", { name: "Discard changes?" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    });
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      requestId: expect.any(String),
+      purchaseRequestId: "pr-1",
+      expectedVersion: 6,
+      title: "Safety stock",
+      department: "Production",
+      category: "PPE",
+      currency: "THB",
+      notes: "Second quote attached",
+      lines: [
+        {
+          lineKey: "L1",
+          description: "Nitrile gloves",
+          quantityUnits: 2500,
+          quantityScale: 3,
+          unit: "box",
+          unitPriceMinor: 1999,
+        },
+      ],
+    });
+    // Saving keeps the requester on the request.
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(href()).toBe(DETAIL_URL);
+  });
+  it("saves dirty edits against the version they were based on after a live refresh", async () => {
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: true, request: { ...request, status: "DRAFT" } },
+    });
+    mocks.queries.set(GET_ASSIGNED, denied);
+    const update = vi.fn().mockResolvedValue({
+      ok: true,
+      value: { ok: false, code: "VERSION_CONFLICT" },
+    });
+    registerTestMutation(UPDATE, update);
+    const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    type(/Notes/, "My edits");
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: {
+        canEdit: true,
+        request: {
+          ...request,
+          status: "DRAFT",
+          version: 6,
+          notes: "Other edits",
+        },
+      },
+    });
+    view.rerender(
+      <DraftGuardProvider>
+        <PurchaseRequestDetail purchaseRequestId="pr-1" />
+      </DraftGuardProvider>,
+    );
+    fireEvent.click(
+      within(view.container).getByRole("button", { name: "Save draft" }),
+    );
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({ expectedVersion: 5, notes: "My edits" }),
+      ),
+    );
+    expect(
+      await screen.findByTestId("purchase-request-error"),
+    ).toHaveTextContent("This request changed while you had it open.");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Discard my edits and reload" }),
+    );
+    expect(screen.getByDisplayValue("Other edits")).toBeVisible();
+  });
+
+  it("a version conflict on a draft keeps the edits until an explicit reload", async () => {
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: true, request: { ...request, status: "DRAFT" } },
+    });
+    mocks.queries.set(GET_ASSIGNED, denied);
+    registerTestMutation(UPDATE, async () => ({
+      ok: true,
+      value: { ok: false, code: "VERSION_CONFLICT" },
+    }));
+    render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    type(/Notes/, "Mine");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    });
+    expect(screen.getByTestId("purchase-request-error")).toHaveTextContent(
+      "This request changed while you had it open.",
+    );
+    expect(screen.getByDisplayValue("Mine")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Discard my edits and reload" }),
+    );
+    expect(screen.queryByDisplayValue("Mine")).toBeNull();
+    expect(screen.queryByTestId("purchase-request-error")).toBeNull();
+  });
+});

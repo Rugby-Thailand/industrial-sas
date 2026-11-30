@@ -1,6 +1,7 @@
 import {
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
+  PROCUREMENT_PERMISSION,
 } from "../../convex/model/authorization/navigationPermissions";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { isIsoDate } from "../../convex/model/hr/calendar";
@@ -73,6 +74,9 @@ export const ROUTES = Object.freeze({
   hrSettings: "/hr/settings",
   hrShifts: "/hr/shifts",
   hrRoster: "/hr/roster",
+  purchasing: "/purchasing",
+  purchasingNewRequest: "/purchasing/requests/new",
+  purchasingSettings: "/purchasing/settings",
 });
 
 /**
@@ -84,10 +88,27 @@ export const ORGANIZATION_RECORD_PATHS: readonly string[] = Object.freeze([
   ROUTES.customers,
 ]);
 
+const localeFree = (pathname: string) =>
+  pathname.replace(/^\/(?:th|en)(?=\/|$)/u, "") || "/";
+
 /** True for an organization-record page; accepts a path with or without its locale. */
 export function isOrganizationRecordPath(pathname: string): boolean {
-  const path = pathname.replace(/^\/(?:th|en)(?=\/|$)/u, "") || "/";
+  const path = localeFree(pathname);
   return ORGANIZATION_RECORD_PATHS.some((root) => isActivePath(path, root));
+}
+
+/**
+ * Shell behavior only: pages that never need a selected warehouse, so a
+ * failing warehouse read must not replace them. Purchasing is listed here
+ * and not in ORGANIZATION_RECORD_PATHS, which also relaxes the module entry
+ * grant of navigation checks; Purchasing authorizes entry by its own
+ * entitlement and grants.
+ */
+export function isOrganizationScopedPath(pathname: string): boolean {
+  return (
+    isOrganizationRecordPath(pathname) ||
+    isActivePath(localeFree(pathname), ROUTES.purchasing)
+  );
 }
 
 /**
@@ -764,6 +785,28 @@ export const DESKTOP_NAVIGATION: readonly NavigationSection[] = Object.freeze([
   { labelKey: "sectionAdmin", items: menuItems("admin") },
 ]);
 
+/** Purchasing grants come from its entitlement-checked access query. */
+export const PURCHASING_NAVIGATION: NavigationSection = {
+  labelKey: "sectionPurchasing",
+  items: [
+    {
+      href: ROUTES.purchasing,
+      labelKey: "purchaseRequests",
+      permissionCodes: [
+        PROCUREMENT_PERMISSION.requestOwn,
+        PROCUREMENT_PERMISSION.approvalDecide,
+        PROCUREMENT_PERMISSION.sourcingManage,
+        PROCUREMENT_PERMISSION.receiptRecord,
+        PROCUREMENT_PERMISSION.financeRead,
+        // Settings only: the hub links them to Purchasing settings.
+        PROCUREMENT_PERMISSION.policyManage,
+        PROCUREMENT_PERMISSION.releaseManage,
+      ],
+      permissionMode: "ANY",
+    },
+  ],
+};
+
 /* Typed record destinations ---------------------------------------------- */
 
 export type DayFocus = "correction";
@@ -1040,6 +1083,24 @@ export const storageBuildingPath = (buildingId: string): string =>
 
 export const customerPath = (customerId: string): string =>
   `${ROUTES.customers}/${encodeURIComponent(customerId)}`;
+
+export const purchaseRequestPath = (
+  purchaseRequestId: string,
+  submitError?: string,
+): string =>
+  `${ROUTES.purchasing}/requests/${encodeURIComponent(purchaseRequestId)}${submitError ? `?submitError=${encodeURIComponent(submitError)}` : ""}`;
+
+export const purchaseOrderPath = (orderId: string): string =>
+  `${ROUTES.purchasing}/orders/${encodeURIComponent(orderId)}`;
+
+/**
+ * The Purchasing hub queue: the requester's, the approver's, the buyer's
+ * orders and receipt exceptions, the receiver's, or Finance's.
+ */
+export type PurchasingView =
+  "mine" | "approvals" | "orders" | "exceptions" | "receiving" | "finance";
+export const purchasingViewPath = (view: PurchasingView): string =>
+  view === "mine" ? ROUTES.purchasing : `${ROUTES.purchasing}?view=${view}`;
 
 export const customerEditPath = (customerId: string): string =>
   `${customerPath(customerId)}/edit`;

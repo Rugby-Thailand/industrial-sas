@@ -2,6 +2,7 @@ import { makeFunctionReference, type FunctionReference } from "convex/server";
 
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { enableProcurement } from "../../convex/procurement/provision";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -73,6 +74,8 @@ export async function createPublicApiWorld(
   const authorization = await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
   });
+  // Purchasing is opt-in; tenant A uses the operator's enable path.
+  await world.t.run((ctx) => enableProcurement(ctx, { orgId: world.orgA }));
   const actor = world.t.withIdentity(PUBLIC_API_ACTOR);
   const warehouseId = world.warehouses.alphaA;
   const product = writtenId(
@@ -238,6 +241,18 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     accessToken: "synthetic-channel-token",
   })),
   example("customers/catalogue:viewer", "query", () => ({})),
+  example("procurement/requests:access", "query", () => ({})),
+  example("procurement/requests:listMine", "query", () => ({})),
+  example("procurement/approvals:listAssigned", "query", () => ({})),
+  example("procurement/policy:overview", "query", () => ({})),
+  example("procurement/orders:listQueue", "query", () => ({})),
+  example("procurement/orders:getForRelease", "query", () => ({
+    orderId: "missing-order",
+  })),
+  example("procurement/receipts:listReceiving", "query", () => ({})),
+  example("procurement/finance:list", "query", () => ({})),
+  example("procurement/dispatch:listExceptions", "query", () => ({})),
+  example("procurement/releaseRules:decisions", "query", () => ({})),
   example("customers/writes:createCustomer", "mutation", () => ({
     requestId: "public-customer-create",
     name: "Public contract customer",

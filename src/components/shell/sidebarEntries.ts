@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Clock,
   Contact,
+  ShoppingCart,
   Megaphone,
   ReceiptText,
   Send,
@@ -31,6 +32,7 @@ const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
   [ROUTES.jobScanRecords]: ClipboardList,
   [ROUTES.storageLayouts]: Building2,
   [ROUTES.customers]: Contact,
+  [ROUTES.purchasing]: ShoppingCart,
   [ROUTES.hrRequests]: Send,
   [ROUTES.aiUsage]: ChartNoAxesCombined,
 });

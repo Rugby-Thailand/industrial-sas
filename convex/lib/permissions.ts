@@ -2,6 +2,7 @@ import {
   HR_PERMISSION,
   HR_PERMISSION_CODES,
   NAVIGATION_PERMISSION,
+  PROCUREMENT_PERMISSION_CODES,
   type HrPermissionCode,
 } from "../model/authorization/navigationPermissions";
 import type { DenialReason, MembershipScopeMode } from "./validators";
@@ -66,6 +67,8 @@ export const PERMISSION_CATALOGUE = Object.freeze([
   ...HR_PERMISSION_CODES.map((code) => permission(code, "ORG")),
   ...CUSTOMER_PERMISSION_CODES.map((code) => permission(code, "ORG")),
   ...CUSTOMER_LINE_PERMISSION_CODES.map((code) => permission(code, "ORG")),
+  // Opt-in: absent from DEFAULT_ROLES; see `procurement/provision`.
+  ...PROCUREMENT_PERMISSION_CODES.map((code) => permission(code, "ORG")),
 ]);
 export const PERMISSIONS_BY_CODE: ReadonlyMap<string, PermissionDefinition> =
   new Map(PERMISSION_CATALOGUE.map((entry) => [entry.code, entry]));

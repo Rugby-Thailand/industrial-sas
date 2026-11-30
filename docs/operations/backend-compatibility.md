@@ -32,6 +32,33 @@ An already open old tab can read existing data and create products, but its unve
 
 Promote the matching frontend promptly after the backend. If promotion fails, keep safe refusal in place rather than bypassing concurrency checks. A frontend rollback to code that omits edit versions temporarily makes those edits unavailable; reads remain available. Roll forward the matching frontend to recover editing. Do not remove schema fields or public functions as an incidental rollback.
 
+## Purchasing supplier dispatch (slice 4)
+
+Additive only. Deploy the `procurementDispatches` table and its indexes with the functions before promoting the frontend.
+
+- `procurement/dispatch:release|retry|reconcile|acknowledge|listExceptions` are new and gated by `procurement.order.release` and the `procurement` entitlement. Release records a queued send; only provider acceptance or manual-send evidence issues a revision.
+- `procurement/orders:get` and `orders:listQueue` add an optional `delivery` summary and `deliveries` history; `get` adds an optional `issued.method`. `procurement/policy:saveSupplier` accepts an optional `contactEmailVerified`, and `policy:overview` adds an optional `contactEmailVerified`. `orders:getForRelease` lets a releaser open an order with an assigned or recoverable dispatch under the module entitlement. An old tab ignores the new fields and keeps working.
+- `procurement/orders:saveRevision` now refuses `DISPATCH_UNRESOLVED` while a send is queued, in flight or uncertain, and `orders:cancelDraft` refuses `DISPATCH_IN_PROGRESS` during a live provider attempt. An old tab shows these as an unknown refusal and keeps the draft; reload to see the send.
+- `orders:recordManualSend` keeps its arguments and result. It records or settles the revision's send so manual evidence and provider acceptance share one finalization step. The command refuses manual-send evidence while a provider send is queued, in flight, or uncertain.
+
+A purchasing policy administrator can confirm the supplier’s exact email via `procurement/policy:saveSupplier`. Read the current supplier with `policy:overview` and submit its version, existing details, explicit contact email, and `contactEmailVerified: true`. Changing the address invalidates its verification. Purchasing settings (slice 5) offer the same operation.
+
+The dispatch keeps its original verified recipient and delivery key through retries. A missing provider status leaves the send uncertain. Only an authoritative rejection of the completed attempt, or a definitive failure from the original worker, can make that send retryable again. If the assigned owner loses purchasing release access, the next eligible releaser to recover the dispatch takes ownership. The original releaser remains the owner of its release request ID.
+
+No provider is configured: the production transport refuses every send as `PROVIDER_NOT_CONFIGURED` without a network call, so a release ends as a failed send whose next step is a manual send. Enabling delivery requires a provider that deduplicates by revision key, a verified sender, and evidence from a provider test destination. Rolling back the frontend hides Send to supplier; queued or uncertain sends stay visible to their owner after roll-forward.
+
+## Purchasing automatic release (slice 5)
+
+Additive only. Deploy the `procurementReleaseRules`, `procurementDispatchPauses`, `procurementReleaseLedgers` and `procurementReleaseDecisions` tables, the new order and receiving event indexes `by_orgId_supplierId_receivingStatus_updatedAt` and `by_orgId_orderId_kind`, and the optional `procurementSuppliers.dispatchOptIn` and `procurementDispatches.automatic` fields with the functions before promoting the frontend. Run `procurement/provision:enableForOrganization` again for each pilot organization so a seeded administrator gains `procurement.release.manage`.
+
+- `procurement/releaseRules:overview|decisions|publishRule|setPause` are new, gated by `procurement.release.manage` and the `procurement` entitlement. Publishing an enabled version or resuming dispatch also needs the organization's policy owner or `procurement.policy.manage`; an enabled version requires a WOULD_RELEASE decision for the same scope and settings.
+- `procurement/requests:access` can now also return `procurement.policy.manage` and `procurement.release.manage`, so settings-only members enter Purchasing. An old tab ignores codes it does not know.
+- `procurement/policy:saveSupplier` accepts an optional `dispatchOptIn` (omitted keeps it), and `policy:overview` adds an optional `dispatchOptIn`. Both settings overview queries accept an optional `supplierNamePrefix`. `procurement/orders:get` and `orders:getForRelease` add an optional `automaticRelease` decision. An old tab ignores the new fields; an old supplier editor never sends `dispatchOptIn`, so it keeps the opt-in.
+- `procurement/dispatch:release` and `dispatch:retry` now refuse `DISPATCH_PAUSED` while the organization or the order's supplier is paused, and the worker fails a queued send as `DISPATCH_PAUSED` (nothing reached the provider; the owner retries after resume). An old tab shows the refusal as unknown and keeps the order unchanged.
+- `procurement/orders:authorize` keeps its arguments and result. While there is an active organization release rule, it schedules `procurement/autoRelease:evaluate` with the rule versions and any pause at authorization. The worker rechecks the authorizer's release grant.
+
+Automatic release stays OFF until an organization publishes a rule. Enable it in this order: publish the organization rule and the first supplier's rule as dry runs, review the recorded decisions and failed-send recovery with the policy owner, then publish enabled versions. Pause the organization in settings to stop new claims and new automatic queuing at once; sends already claimed still settle and reconcile. Rolling back the frontend hides the settings page and decision display; rules, pauses and the decision log stay in force, so pause before a rollback if the team will not be able to see automatic sends.
+
 ## Reviewing the function snapshot
 
 After reviewing every changed validator and its runtime behavior, refresh the snapshot with:

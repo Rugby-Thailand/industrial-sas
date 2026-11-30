@@ -110,6 +110,25 @@ export const TENANT_TABLES = [
   "aiUsageOperations",
   "aiUsageDailySummaries",
   "aiCostSettings",
+  "procurementSettings",
+  "procurementSuppliers",
+  "procurementApprovalRules",
+  "procurementDelegations",
+  "procurementRequests",
+  "procurementRequestRevisions",
+  "procurementRequestDecisions",
+  "procurementApprovalAssignments",
+  "procurementDemandLines",
+  "procurementAllocations",
+  "procurementOrders",
+  "procurementOrderRevisions",
+  "procurementReceivingEvents",
+  "procurementReceivingExceptions",
+  "procurementDispatches",
+  "procurementReleaseRules",
+  "procurementDispatchPauses",
+  "procurementReleaseLedgers",
+  "procurementReleaseDecisions",
 ] as const;
 
 export type GlobalTableName = (typeof GLOBAL_TABLES)[number];
@@ -292,6 +311,76 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   { table: "aiCostSettings", key: ["orgId", "version"], condition: ALWAYS },
+  { table: "procurementSettings", key: ["orgId"], condition: ALWAYS },
+  {
+    table: "procurementSuppliers",
+    key: ["orgId", "normalizedName"],
+    condition: ALWAYS,
+  },
+  {
+    table: "procurementRequests",
+    key: ["orgId", "sequence"],
+    condition: ALWAYS,
+  },
+  {
+    table: "procurementRequestRevisions",
+    key: ["orgId", "requestId", "revision"],
+    condition: ALWAYS,
+  },
+  {
+    table: "procurementDemandLines",
+    key: ["orgId", "requestId", "lineKey"],
+    condition: ALWAYS,
+  },
+  { table: "procurementOrders", key: ["orgId", "sequence"], condition: ALWAYS },
+  {
+    table: "procurementOrders",
+    key: ["orgId", "creationRequestId"],
+    condition: whenPresent("creationRequestId"),
+  },
+  {
+    table: "procurementOrderRevisions",
+    key: ["orgId", "orderId", "revision"],
+    condition: ALWAYS,
+  },
+  {
+    table: "procurementReceivingEvents",
+    key: ["orgId", "creationRequestId"],
+    condition: whenPresent("creationRequestId"),
+  },
+  {
+    table: "procurementReceivingExceptions",
+    key: ["orgId", "resolutionRequestId"],
+    condition: whenPresent("resolutionRequestId"),
+  },
+  // One send intent per order revision, whatever request ID released it.
+  {
+    table: "procurementDispatches",
+    key: ["orgId", "orderId", "revision"],
+    condition: ALWAYS,
+  },
+  {
+    table: "procurementDispatches",
+    key: ["orgId", "releaseRequestId"],
+    condition: whenPresent("releaseRequestId"),
+  },
+  // One immutable version sequence per release-rule scope.
+  {
+    table: "procurementReleaseRules",
+    key: ["orgId", "scopeKey", "version"],
+    condition: ALWAYS,
+  },
+  {
+    table: "procurementDispatchPauses",
+    key: ["orgId", "scopeKey"],
+    condition: ALWAYS,
+  },
+  // The daily limit serializes on one ledger row per day and currency.
+  {
+    table: "procurementReleaseLedgers",
+    key: ["orgId", "day", "currency"],
+    condition: ALWAYS,
+  },
   {
     table: "finishedGoodsPallets",
     key: ["orgId", "warehouseId", "code"],
@@ -487,6 +576,18 @@ export const BOUNDED_LOOKUP_CONTRACTS: readonly LookupContract[] = [
     key: ["orgId", "connectionId", "unsentMessageId"],
   },
   { table: "hrDepartments", key: ["orgId", "managerEmployeeId"] },
+  // Approvers of one submitted revision; closed together by its decision.
+  {
+    table: "procurementApprovalAssignments",
+    key: ["orgId", "requestId", "revision"],
+  },
+  { table: "procurementDelegations", key: ["orgId", "delegateUserId"] },
+  // The allocations of one order, and of one request across its orders.
+  { table: "procurementAllocations", key: ["orgId", "orderId"] },
+  { table: "procurementAllocations", key: ["orgId", "requestId", "status"] },
+  // The receiving ledger and review exceptions of one order.
+  { table: "procurementReceivingEvents", key: ["orgId", "orderId"] },
+  { table: "procurementReceivingExceptions", key: ["orgId", "orderId"] },
   { table: "supportGrants", key: ["orgId", "ticketRef"] },
   { table: "storagePositions", key: ["orgId", "zoneId", "status"] },
   { table: "hrEmployees", key: ["orgId", "warehouseId"] },

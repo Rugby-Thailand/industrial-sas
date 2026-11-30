@@ -1,15 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  type DialogCompletionHandle,
 } from "@/components/ui/dialog";
 import { ErrorNotice } from "@/components/ui/Notice";
 
@@ -41,6 +43,8 @@ export function ConfirmDialog({
   onConfirm,
   size = "sm",
   testId,
+  completionRef,
+  backRevocationEpoch,
 }: {
   readonly open: boolean;
   /** Called with `false` for a dismissal; never while pending. */
@@ -62,13 +66,21 @@ export function ConfirmDialog({
   readonly onConfirm: () => void;
   readonly size?: "sm" | "md";
   readonly testId?: string;
+  readonly completionRef?: Ref<DialogCompletionHandle>;
+  readonly backRevocationEpoch?: number;
 }) {
   const dismiss = (next: boolean) => {
     if (!next && pending) return;
     onOpenChange(next);
   };
   return (
-    <Dialog open={open} onOpenChange={dismiss} backPending={pending}>
+    <Dialog
+      open={open}
+      onOpenChange={dismiss}
+      backPending={pending}
+      {...(completionRef === undefined ? {} : { completionRef })}
+      {...(backRevocationEpoch === undefined ? {} : { backRevocationEpoch })}
+    >
       <DialogContent
         size={size}
         closeLabel={closeLabel ?? cancelLabel}
@@ -84,14 +96,11 @@ export function ConfirmDialog({
         {children}
         <ErrorNotice message={error ?? null} />
         <DialogFooter className="flex-col">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pending}
-            onClick={() => dismiss(false)}
-          >
-            {cancelLabel}
-          </Button>
+          <DialogClose asChild>
+            <Button type="button" variant="outline" disabled={pending}>
+              {cancelLabel}
+            </Button>
+          </DialogClose>
           <Button
             type="button"
             variant={tone === "destructive" ? "destructive" : "default"}

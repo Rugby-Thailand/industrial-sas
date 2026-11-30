@@ -4,6 +4,11 @@ import {
   customerJobScanPath,
   customerNewPath,
   customerWorkspacePath,
+  isOrganizationRecordPath,
+  isOrganizationScopedPath,
+  purchaseOrderPath,
+  purchaseRequestPath,
+  purchasingViewPath,
   jobScanRecordSearchPath,
   readCustomerWorkspaceUrl,
   productPackingPath,
@@ -123,4 +128,18 @@ it("links workspace jobs to their saved record search and the scan page to the c
     search: "JO-691124",
   });
   expect(customerJobScanPath("c1")).toBe("/finished-goods/scan?customer=c1");
+});
+
+it("keeps Purchasing out of organization records while sparing it the warehouse shell", () => {
+  expect(isOrganizationScopedPath("/th/purchasing/requests/new")).toBe(true);
+  expect(isOrganizationScopedPath("/en/master-data/customers")).toBe(true);
+  expect(isOrganizationScopedPath("/en/purchasing-other")).toBe(false);
+  // Organization records also relax navigation entry grants; Purchasing does not.
+  expect(isOrganizationRecordPath("/th/purchasing")).toBe(false);
+  expect(purchaseRequestPath("pr/1")).toBe("/purchasing/requests/pr%2F1");
+  expect(purchasingViewPath("approvals")).toBe("/purchasing?view=approvals");
+  expect(purchasingViewPath("mine")).toBe("/purchasing");
+  expect(purchasingViewPath("orders")).toBe("/purchasing?view=orders");
+  expect(purchasingViewPath("receiving")).toBe("/purchasing?view=receiving");
+  expect(purchaseOrderPath("po/1")).toBe("/purchasing/orders/po%2F1");
 });

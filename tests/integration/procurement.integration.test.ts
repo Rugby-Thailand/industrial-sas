@@ -1,0 +1,2849 @@
+import type { GenericId } from "convex/values";
+import { describe, expect, it } from "vitest";
+
+import { api, internal } from "../../convex/_generated/api";
+import {
+  createConvexTenantWorld,
+  seedConvexAuthorization,
+  storedAuditEvents,
+  type ConvexTenantWorld,
+} from "../fixtures/convex-tenant-world";
+
+const requests = api.procurement.requests;
+const approvals = api.procurement.approvals;
+const policy = api.procurement.policy;
+const orders = api.procurement.orders;
+const receipts = api.procurement.receipts;
+const finance = api.procurement.finance;
+const provision = internal.procurement.provision;
+
+const modules = {
+  "../convex/procurement/approvals.ts": () =>
+    import("../../convex/procurement/approvals"),
+  "../convex/procurement/finance.ts": () =>
+    import("../../convex/procurement/finance"),
+  "../convex/procurement/receipts.ts": () =>
+    import("../../convex/procurement/receipts"),
+  "../convex/procurement/orders.ts": () =>
+    import("../../convex/procurement/orders"),
+  "../convex/procurement/policy.ts": () =>
+    import("../../convex/procurement/policy"),
+  "../convex/procurement/provision.ts": () =>
+    import("../../convex/procurement/provision"),
+  "../convex/procurement/requests.ts": () =>
+    import("../../convex/procurement/requests"),
+};
+
+function allowed<T>(result: { ok: true; value: T } | { ok: false }): T {
+  if (!result.ok) throw new Error("Expected an authorized purchasing call");
+  return result.value;
+}
+
+/** Another member of tenant A holding `roleKey`. */
+async function addMember(
+  world: ConvexTenantWorld,
+  clerkUserId: string,
+  roleKey: string,
+): Promise<GenericId<"users">> {
+  return await world.t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", {
+      clerkUserId,
+      displayName: clerkUserId,
+      status: "ACTIVE",
+    });
+    const membershipId = await ctx.db.insert("memberships", {
+      orgId: world.orgA,
+      userId,
+      clerkMembershipId: `orgmem_${clerkUserId}`,
+      status: "ACTIVE",
+      scopeMode: "ORG_WIDE",
+      effectiveFrom: 0,
+    });
+    const role = await ctx.db
+      .query("roles")
+      .withIndex("by_orgId_key", (q) =>
+        q.eq("orgId", world.orgA).eq("key", roleKey),
+      )
+      .unique();
+    await ctx.db.insert("membershipRoles", {
+      orgId: world.orgA,
+      membershipId,
+      roleId: role!._id,
+      grantedAt: 0,
+    });
+    return userId;
+  });
+}
+
+const line = {
+  description: "Nitrile gloves",
+  quantityUnits: 2500,
+  quantityScale: 3,
+  unit: "box",
+  unitPriceMinor: 1999,
+};
+const draft = {
+  title: "Safety stock",
+  department: "Production",
+  category: "PPE",
+  currency: "THB",
+  lines: [line],
+};
+
+async function setup() {
+  const world = await createConvexTenantWorld(modules);
+  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  await world.t.mutation(provision.enableForOrganization, {
+    orgId: world.orgA,
+    policyOwnerUserId: world.userA,
+  });
+  const approverId = await addMember(
+    world,
+    "user_approver",
+    "PROCUREMENT_APPROVER",
+  );
+  const requester = world.t.withIdentity({
+    subject: "user_fixture_a",
+    org_id: "org_fixture_a",
+  });
+  const approver = world.t.withIdentity({
+    subject: "user_approver",
+    org_id: "org_fixture_a",
+  });
+  const foreign = world.t.withIdentity({
+    subject: "user_fixture_a",
+    org_id: "org_fixture_b",
+  });
+  const rule = allowed(
+    await requester.mutation(policy.saveRule, {
+      requestId: "rule-1",
+      name: "Production",
+      priority: 1,
+      department: "production",
+      currency: "THB",
+      minTotalMinor: 0,
+      approverUserIds: [approverId],
+      status: "ACTIVE",
+    }),
+  );
+  expect(rule).toMatchObject({ ok: true });
+  const create = async (requestId = "draft-1") => {
+    const result = allowed(
+      await requester.mutation(requests.createDraft, { requestId, ...draft }),
+    );
+    if (!result.ok) throw new Error(`Draft refused: ${result.code}`);
+    return result.id;
+  };
+  const mine = async (purchaseRequestId: string) =>
+    allowed(await requester.query(requests.getMine, { purchaseRequestId }))!;
+  return {
+    world,
+    approverId,
+    requester,
+    approver,
+    foreign,
+    create,
+    mine,
+  };
+}
+
+describe("purchase request commands", () => {
+  it("drafts with a stable number and line keys, then submits exactly once", async () => {
+    const { requester, approver, approverId, create, mine } = await setup();
+    const id = await create();
+    const created = await mine(id);
+    expect(created).toMatchObject({
+      canEdit: true,
+      request: {
+        number: "PR-000001",
+        status: "DRAFT",
+        revision: 0,
+        version: 1,
+        totalMinor: 4998,
+        lines: [{ lineKey: "L1", amountMinor: 4998 }],
+      },
+    });
+
+    // Edit keeps L1 and keys the added line L2.
+    allowed(
+      await requester.mutation(requests.updateDraft, {
+        requestId: "edit-1",
+        purchaseRequestId: id,
+        expectedVersion: 1,
+        ...draft,
+        lines: [
+          { ...line, lineKey: "L1" },
+          { ...line, description: "Goggles" },
+        ],
+      }),
+    );
+    expect((await mine(id)).request.lines.map((row) => row.lineKey)).toEqual([
+      "L1",
+      "L2",
+    ]);
+
+    const submit = { purchaseRequestId: id, expectedVersion: 2 };
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "s-1",
+          ...submit,
+        }),
+      ),
+    ).toEqual({ ok: true, id, replayed: false });
+    // A transport retry replays; a second submission is refused.
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "s-1",
+          ...submit,
+        }),
+      ),
+    ).toEqual({ ok: true, id, replayed: true });
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "s-2",
+          purchaseRequestId: id,
+          expectedVersion: 3,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_EDITABLE" });
+
+    const submitted = await mine(id);
+    expect(submitted).toMatchObject({
+      canEdit: false,
+      request: {
+        status: "SUBMITTED",
+        revision: 1,
+        route: {
+          matchedBy: "RULE",
+          ruleName: "Production",
+          approvers: [{ userId: approverId, name: "user_approver" }],
+        },
+      },
+    });
+    expect(allowed(await approver.query(approvals.listAssigned, {}))).toEqual({
+      items: [expect.objectContaining({ purchaseRequestId: id })],
+      isDone: true,
+    });
+  });
+
+  it("returns with a reason, keeps that decision through resubmission and approves the current revision", async () => {
+    const { requester, approver, create, mine } = await setup();
+    const id = await create();
+    allowed(
+      await requester.mutation(requests.submit, {
+        requestId: "s-1",
+        purchaseRequestId: id,
+        expectedVersion: 1,
+      }),
+    );
+    const decide = (
+      requestId: string,
+      outcome: "APPROVED" | "RETURNED" | "REJECTED",
+      expected: { expectedRevision: number; expectedVersion: number },
+      reason?: string,
+    ) =>
+      approver.mutation(approvals.decide, {
+        requestId,
+        purchaseRequestId: id,
+        outcome,
+        ...expected,
+        ...(reason === undefined ? {} : { reason }),
+      });
+    expect(
+      allowed(
+        await decide(
+          "d-0",
+          "RETURNED",
+          { expectedRevision: 1, expectedVersion: 2 },
+          " ",
+        ),
+      ),
+    ).toEqual({ ok: false, code: "REASON_REQUIRED" });
+    expect(
+      allowed(
+        await decide(
+          "d-1",
+          "RETURNED",
+          { expectedRevision: 1, expectedVersion: 2 },
+          "Quote a second supplier",
+        ),
+      ),
+    ).toMatchObject({ ok: true });
+    expect((await mine(id)).request.status).toBe("RETURNED");
+    expect(
+      allowed(await approver.query(approvals.listAssigned, {})).items,
+    ).toEqual([]);
+
+    allowed(
+      await requester.mutation(requests.updateDraft, {
+        requestId: "edit-1",
+        purchaseRequestId: id,
+        expectedVersion: 3,
+        ...draft,
+        notes: "Second quote attached",
+        lines: [{ ...line, lineKey: "L1" }],
+      }),
+    );
+    const returned = allowed(
+      await approver.query(approvals.getAssigned, { purchaseRequestId: id }),
+    );
+    expect(returned).toMatchObject({
+      canDecide: false,
+      request: { status: "RETURNED", revision: 1 },
+    });
+    expect(returned?.request.notes).toBeUndefined();
+    allowed(
+      await requester.mutation(requests.submit, {
+        requestId: "s-2",
+        purchaseRequestId: id,
+        expectedVersion: 4,
+      }),
+    );
+    // An approver acting on the earlier revision or version is refused.
+    expect(
+      allowed(
+        await decide("d-2", "APPROVED", {
+          expectedRevision: 1,
+          expectedVersion: 5,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "VERSION_CONFLICT" });
+    expect(
+      allowed(
+        await decide("d-3", "APPROVED", {
+          expectedRevision: 2,
+          expectedVersion: 4,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "VERSION_CONFLICT" });
+    expect(
+      allowed(
+        await decide("d-4", "APPROVED", {
+          expectedRevision: 2,
+          expectedVersion: 5,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+
+    const decided = allowed(
+      await approver.query(approvals.getAssigned, { purchaseRequestId: id }),
+    )!;
+    expect(decided).toMatchObject({
+      canDecide: false,
+      blockedBy: "NOT_PENDING",
+      request: {
+        status: "APPROVED",
+        revision: 2,
+        decisions: [
+          {
+            revision: 1,
+            outcome: "RETURNED",
+            reason: "Quote a second supplier",
+          },
+          { revision: 2, outcome: "APPROVED" },
+        ],
+      },
+    });
+  });
+
+  it("refuses self-approval, including through a delegation", async () => {
+    const { world, requester, approverId, create } = await setup();
+    const id = await create();
+    allowed(
+      await requester.mutation(requests.submit, {
+        requestId: "s-1",
+        purchaseRequestId: id,
+        expectedVersion: 1,
+      }),
+    );
+    const selfDecision = (requestId: string) =>
+      requester.mutation(approvals.decide, {
+        requestId,
+        purchaseRequestId: id,
+        outcome: "APPROVED",
+        expectedRevision: 1,
+        expectedVersion: 2,
+      });
+    expect(allowed(await selfDecision("self-1"))).toEqual({
+      ok: false,
+      code: "SELF_APPROVAL",
+    });
+    // The approver delegates to the requester: still refused.
+    allowed(
+      await requester.mutation(policy.createDelegation, {
+        requestId: "delegate-1",
+        delegatorUserId: approverId,
+        delegateUserId: world.userA,
+        startsAt: 0,
+      }),
+    );
+    expect(allowed(await selfDecision("self-2"))).toEqual({
+      ok: false,
+      code: "SELF_APPROVAL",
+    });
+    expect(
+      allowed(await requester.query(approvals.listAssigned, {})).items,
+    ).toEqual([]);
+  });
+
+  it("does not replay another member's draft receipt", async () => {
+    const { approver, create } = await setup();
+    const id = await create("shared-key");
+    expect(
+      allowed(
+        await approver.mutation(requests.createDraft, {
+          requestId: "shared-key",
+          ...draft,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REQUEST_ARGUMENT_CONFLICT" });
+    expect(allowed(await approver.query(requests.listMine, {})).items).toEqual(
+      [],
+    );
+    expect(
+      allowed(
+        await approver.query(requests.getMine, { purchaseRequestId: id }),
+      ),
+    ).toBeNull();
+  });
+
+  it("refuses a decision after the live assignment has been closed", async () => {
+    const { world, requester, approver, create, mine } = await setup();
+    const id = await create();
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "submit",
+          purchaseRequestId: id,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    await world.t.run(async (ctx) => {
+      const assignment = await ctx.db
+        .query("procurementApprovalAssignments")
+        .first();
+      await ctx.db.patch("procurementApprovalAssignments", assignment!._id, {
+        state: "CLOSED",
+      });
+    });
+    expect(
+      allowed(
+        await approver.query(approvals.getAssigned, { purchaseRequestId: id }),
+      ),
+    ).toMatchObject({ canDecide: false });
+    expect(
+      allowed(
+        await approver.mutation(approvals.decide, {
+          requestId: "decide",
+          purchaseRequestId: id,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          outcome: "APPROVED",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_ELIGIBLE" });
+    expect((await mine(id)).request).toMatchObject({
+      status: "SUBMITTED",
+      revision: 1,
+      version: 2,
+      decisions: [],
+    });
+  });
+
+  it("revokes a future delegation only once across distinct command keys", async () => {
+    const { world, requester, approverId } = await setup();
+    const created = allowed(
+      await requester.mutation(policy.createDelegation, {
+        requestId: "future",
+        delegatorUserId: approverId,
+        delegateUserId: world.userA,
+        startsAt: Date.now() + 86_400_000,
+      }),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const revoke = (requestId: string) =>
+      requester.mutation(policy.revokeDelegation, {
+        requestId,
+        delegationId: created.id,
+      });
+    expect(allowed(await revoke("revoke-first"))).toMatchObject({
+      ok: true,
+      replayed: false,
+    });
+    expect(allowed(await revoke("revoke-first"))).toMatchObject({
+      ok: true,
+      replayed: true,
+    });
+    expect(allowed(await revoke("revoke-again"))).toEqual({
+      ok: false,
+      code: "DELEGATION_INACTIVE",
+    });
+  });
+
+  it("refuses a delegate after the principal loses the approval grant", async () => {
+    const { world, requester, approverId, create, mine } = await setup();
+    const delegateId = await addMember(
+      world,
+      "user_delegate",
+      "PROCUREMENT_APPROVER",
+    );
+    const delegate = world.t.withIdentity({
+      subject: "user_delegate",
+      org_id: "org_fixture_a",
+    });
+    const id = await create();
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "submit",
+          purchaseRequestId: id,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      allowed(
+        await requester.mutation(policy.createDelegation, {
+          requestId: "delegate",
+          delegatorUserId: approverId,
+          delegateUserId: delegateId,
+          startsAt: 0,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      allowed(
+        await delegate.query(approvals.getAssigned, { purchaseRequestId: id }),
+      ),
+    ).toMatchObject({ canDecide: true });
+    await world.t.run(async (ctx) => {
+      const membership = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_status_userId", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("status", "ACTIVE")
+            .eq("userId", approverId),
+        )
+        .unique();
+      const role = await ctx.db
+        .query("membershipRoles")
+        .withIndex("by_orgId_membershipId_roleId", (q) =>
+          q.eq("orgId", world.orgA).eq("membershipId", membership!._id),
+        )
+        .unique();
+      await ctx.db.delete("membershipRoles", role!._id);
+    });
+    expect(
+      allowed(
+        await delegate.query(approvals.getAssigned, { purchaseRequestId: id }),
+      ),
+    ).toBeNull();
+    expect(
+      allowed(
+        await delegate.mutation(approvals.decide, {
+          requestId: "after-revocation",
+          purchaseRequestId: id,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          outcome: "APPROVED",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect((await mine(id)).request).toMatchObject({
+      status: "SUBMITTED",
+      version: 2,
+      decisions: [],
+    });
+  });
+
+  it("routes a request whose only rule approver is the requester to the policy owner", async () => {
+    const { world, requester, approver, approverId } = await setup();
+    // The approver raises a request; the only rule names them.
+    const created = allowed(
+      await approver.mutation(requests.createDraft, {
+        requestId: "own-1",
+        ...draft,
+      }),
+    );
+    if (!created.ok) throw new Error(created.code);
+    allowed(
+      await approver.mutation(requests.submit, {
+        requestId: "own-s",
+        purchaseRequestId: created.id,
+        expectedVersion: 1,
+      }),
+    );
+    const route = allowed(
+      await approver.query(requests.getMine, { purchaseRequestId: created.id }),
+    )!.request.route;
+    expect(route).toMatchObject({
+      matchedBy: "POLICY_OWNER",
+      fallbackReason: "ONLY_CONFLICTED_APPROVERS",
+      approvers: [{ userId: world.userA }],
+    });
+    expect(route?.approvers.map((person) => person.userId)).not.toContain(
+      approverId,
+    );
+    expect(
+      allowed(await requester.query(approvals.listAssigned, {})).items,
+    ).toEqual([expect.objectContaining({ purchaseRequestId: created.id })]);
+  });
+
+  it("isolates organizations and hides other members' requests", async () => {
+    const { world, approver, foreign, create, requester } = await setup();
+    const id = await create();
+    await world.t.mutation(provision.enableForOrganization, {
+      orgId: world.orgB,
+    });
+    expect(
+      allowed(await foreign.query(requests.getMine, { purchaseRequestId: id })),
+    ).toBeNull();
+    expect(allowed(await foreign.query(requests.listMine, {})).items).toEqual(
+      [],
+    );
+    expect(
+      allowed(
+        await foreign.mutation(requests.submit, {
+          requestId: "foreign-s",
+          purchaseRequestId: id,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_FOUND" });
+    // Another member of the same organization cannot read or submit it.
+    expect(
+      allowed(
+        await approver.query(requests.getMine, { purchaseRequestId: id }),
+      ),
+    ).toBeNull();
+    expect(
+      allowed(
+        await approver.query(approvals.getAssigned, { purchaseRequestId: id }),
+      ),
+    ).toBeNull();
+    expect((await requester.query(requests.listMine, {})).ok).toBe(true);
+  });
+
+  it("hides existence and versions from an unassigned approver's decision refusals", async () => {
+    const { world, create, requester } = await setup();
+    await addMember(world, "user_unassigned", "PROCUREMENT_APPROVER");
+    const other = world.t.withIdentity({
+      subject: "user_unassigned",
+      org_id: "org_fixture_a",
+    });
+    const id = await create();
+    const decide = (purchaseRequestId: string, requestId: string) =>
+      other.mutation(approvals.decide, {
+        requestId,
+        purchaseRequestId,
+        expectedRevision: 0,
+        expectedVersion: 1,
+        outcome: "APPROVED",
+      });
+    expect(allowed(await decide(id, "unassigned-draft"))).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "submit",
+          purchaseRequestId: id,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(allowed(await decide(id, "unassigned-submitted"))).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    expect(allowed(await decide("missing-id", "unassigned-missing"))).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("denies every function to an organization without the entitlement", async () => {
+    const { world, requester, foreign, create } = await setup();
+    const id = await create();
+    // Tenant B never opted in, even though its administrator is the same user.
+    expect(await foreign.query(requests.listMine, {})).toMatchObject({
+      ok: false,
+      denial: { code: "AUTHORIZATION_DENIED" },
+    });
+    await world.t.mutation(provision.disableForOrganization, {
+      orgId: world.orgA,
+    });
+    expect(
+      allowed(await requester.query(requests.access, {})).permissions,
+    ).toEqual([]);
+    for (const outcome of [
+      await requester.query(requests.getMine, { purchaseRequestId: id }),
+      await requester.query(approvals.listAssigned, {}),
+      await requester.query(policy.overview, {}),
+      await requester.mutation(requests.createDraft, {
+        requestId: "after-disable",
+        ...draft,
+      }),
+    ])
+      expect(outcome).toMatchObject({
+        ok: false,
+        denial: { code: "AUTHORIZATION_DENIED" },
+      });
+    expect(await storedAuditEvents(world, world.orgA)).toContainEqual(
+      expect.objectContaining({
+        denialReason: "ENTITLEMENT_DISABLED",
+        entityTable: "procurementRequests",
+      }),
+    );
+  });
+
+  it("requires a requester grant for drafts and an approver grant for decisions", async () => {
+    const { world, create } = await setup();
+    const id = await create();
+    await addMember(world, "user_requester", "PROCUREMENT_REQUESTER");
+    const plain = world.t.withIdentity({
+      subject: "user_requester",
+      org_id: "org_fixture_a",
+    });
+    expect(allowed(await plain.query(requests.listMine, {})).items).toEqual([]);
+    expect(await plain.query(approvals.listAssigned, {})).toMatchObject({
+      ok: false,
+    });
+    expect(
+      await plain.mutation(approvals.decide, {
+        requestId: "plain-d",
+        purchaseRequestId: id,
+        outcome: "APPROVED",
+        expectedRevision: 0,
+        expectedVersion: 1,
+      }),
+    ).toMatchObject({ ok: false });
+    expect(await plain.query(policy.overview, {})).toMatchObject({ ok: false });
+  });
+});
+
+describe("purchasing reference data", () => {
+  it("does not add purchasing grants to a customized seeded administrator", async () => {
+    const world = await createConvexTenantWorld(modules);
+    const seeded = await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+    await world.t.run(async (ctx) => {
+      const grant = await ctx.db
+        .query("rolePermissions")
+        .withIndex("by_orgId_roleId_permissionCode", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("roleId", seeded.rolesA.get("ORG_ADMIN")!)
+            .eq("permissionCode", "aiUsage.read"),
+        )
+        .unique();
+      await ctx.db.delete("rolePermissions", grant!._id);
+    });
+    expect(
+      await world.t.mutation(provision.enableForOrganization, {
+        orgId: world.orgA,
+      }),
+    ).toEqual({ orgAdmin: "customized", added: 0 });
+    const actor = world.t.withIdentity({
+      subject: "user_fixture_a",
+      org_id: "org_fixture_a",
+    });
+    expect(await actor.query(requests.access, {})).toMatchObject({ ok: false });
+  });
+
+  it("validates rule approvers and supplier names, and versions the policy", async () => {
+    const { world, requester } = await setup();
+    const before = allowed(await requester.query(policy.overview, {}));
+    expect(before).toMatchObject({
+      configured: true,
+      policyOwnerUserId: world.userA,
+      rules: [{ name: "Production", status: "ACTIVE" }],
+    });
+    const stranger = await world.t.run((ctx) =>
+      ctx.db.insert("users", {
+        clerkUserId: "user_outside",
+        displayName: "Outside",
+        status: "ACTIVE",
+      }),
+    );
+    expect(
+      allowed(
+        await requester.mutation(policy.saveRule, {
+          requestId: "rule-x",
+          name: "Outside approver",
+          priority: 2,
+          currency: "THB",
+          minTotalMinor: 0,
+          approverUserIds: [stranger],
+          status: "ACTIVE",
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      code: "REFERENCE_NOT_FOUND",
+      field: "approverUserIds",
+    });
+    const supplier = {
+      name: "Siam Safety Co.",
+      currency: "THB",
+      status: "ACTIVE" as const,
+      contactEmail: "sales@example.test",
+    };
+    expect(
+      allowed(
+        await requester.mutation(policy.saveSupplier, {
+          requestId: "sup-1",
+          ...supplier,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      allowed(
+        await requester.mutation(policy.saveSupplier, {
+          requestId: "sup-2",
+          ...supplier,
+          name: " siam  SAFETY co. ",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "DUPLICATE_KEY", field: "name" });
+    const after = allowed(await requester.query(policy.overview, {}));
+    expect(after.suppliers).toEqual([
+      expect.objectContaining({ name: "Siam Safety Co.", currency: "THB" }),
+    ]);
+    expect(after.policyVersion).toBe(before.policyVersion);
+  });
+});
+
+/* Purchase orders -------------------------------------------------------- */
+
+const OK = { ok: true, replayed: false } as const;
+
+/** An approved 100-unit request, a THB supplier and a buyer. */
+async function sourcingSetup() {
+  const base = await setup();
+  const { world, requester, approver } = base;
+  await addMember(world, "user_buyer", "PROCUREMENT_BUYER");
+  await addMember(world, "user_requester", "PROCUREMENT_REQUESTER");
+  const buyer = world.t.withIdentity({
+    subject: "user_buyer",
+    org_id: "org_fixture_a",
+  });
+  /** A requester who is not the policy owner. */
+  const raiser = world.t.withIdentity({
+    subject: "user_requester",
+    org_id: "org_fixture_a",
+  });
+  const supplier = allowed(
+    await requester.mutation(policy.saveSupplier, {
+      requestId: "supplier-1",
+      name: "Siam Safety",
+      currency: "THB",
+      status: "ACTIVE",
+      contactEmail: "sales@siam.example",
+    }),
+  );
+  if (!supplier.ok) throw new Error("Supplier refused");
+  const approve = async (
+    key: string,
+    lines = [hundred],
+    author = requester,
+  ) => {
+    const created = allowed(
+      await author.mutation(requests.createDraft, {
+        requestId: `pr-${key}`,
+        ...draft,
+        lines,
+      }),
+    );
+    if (!created.ok) throw new Error("Draft refused");
+    allowed(
+      await author.mutation(requests.submit, {
+        requestId: `submit-${key}`,
+        purchaseRequestId: created.id,
+        expectedVersion: 1,
+      }),
+    );
+    allowed(
+      await approver.mutation(approvals.decide, {
+        requestId: `approve-${key}`,
+        purchaseRequestId: created.id,
+        expectedRevision: 1,
+        expectedVersion: 2,
+        outcome: "APPROVED",
+      }),
+    );
+    return created.id;
+  };
+  const queue = async () => allowed(await buyer.query(orders.listQueue, {}));
+  const demandOf = async (purchaseRequestId: string) =>
+    (await queue()).demand.filter(
+      (row) => row.purchaseRequestId === purchaseRequestId,
+    );
+  const order = async (orderId: string) =>
+    allowed(await buyer.query(orders.get, { orderId }))!;
+  const createOrder = (
+    requestId: string,
+    sources: { demandId: string; quantityUnits: number }[],
+    actor = buyer,
+  ) =>
+    actor.mutation(orders.createDraft, {
+      requestId,
+      supplierId: supplier.id,
+      destination: "Main warehouse",
+      sources,
+    });
+  return {
+    ...base,
+    buyer,
+    raiser,
+    supplierId: supplier.id,
+    approve,
+    queue,
+    demandOf,
+    order,
+    createOrder,
+  };
+}
+const hundred = {
+  description: "Nitrile gloves",
+  quantityUnits: 100,
+  quantityScale: 0,
+  unit: "box",
+  unitPriceMinor: 1000,
+};
+
+describe("purchase orders", () => {
+  it("orders a 100-unit request as 60 and 40, keeping stable numbers and the split", async () => {
+    const { approve, demandOf, createOrder, order, requester } =
+      await sourcingSetup();
+    const prId = await approve("a");
+    const [line] = await demandOf(prId);
+    expect(line).toMatchObject({ approvedUnits: 100, openUnits: 100 });
+    const first = allowed(
+      await createOrder("po-60", [
+        { demandId: line!.demandId, quantityUnits: 60 },
+      ]),
+    );
+    const second = allowed(
+      await createOrder("po-40", [
+        { demandId: line!.demandId, quantityUnits: 40 },
+      ]),
+    );
+    expect(first).toMatchObject(OK);
+    expect(second).toMatchObject(OK);
+    if (!first.ok || !second.ok) throw new Error("unreachable");
+    expect(await demandOf(prId)).toEqual([]);
+    expect(
+      allowed(
+        await createOrder("po-more", [
+          { demandId: line!.demandId, quantityUnits: 1 },
+        ]),
+      ),
+    ).toEqual({ ok: false, code: "INSUFFICIENT_QUANTITY", field: "sources.0" });
+    const sixty = await order(first.id);
+    expect(sixty.order).toMatchObject({
+      number: "PO-000001",
+      revision: 1,
+      revisionStatus: "DRAFT",
+      dispatchStatus: "NOT_SENT",
+      nextAction: "AUTHORIZE",
+      totalMinor: 60000,
+    });
+    expect(sixty.revisions[0]!.lines).toEqual([
+      expect.objectContaining({
+        lineKey: "L1",
+        quantityUnits: 60,
+        sources: [
+          expect.objectContaining({
+            purchaseRequestId: prId,
+            requestLineKey: "L1",
+            quantityUnits: 60,
+          }),
+        ],
+      }),
+    ]);
+    expect((await order(second.id)).order.number).toBe("PO-000002");
+    expect(sixty.envelopes).toEqual([
+      expect.objectContaining({
+        purchaseRequestId: prId,
+        approvedMinor: 100000,
+        committedMinor: 100000,
+        exceeded: false,
+      }),
+    ]);
+    // PR → PO: the request shows both orders on its line.
+    const sourcing = allowed(
+      await requester.query(orders.requestSourcing, {
+        purchaseRequestId: prId,
+      }),
+    );
+    expect(sourcing?.lines).toEqual([
+      expect.objectContaining({
+        lineKey: "L1",
+        openUnits: 0,
+        orders: [
+          expect.objectContaining({ number: "PO-000001", holdingUnits: 60 }),
+          expect.objectContaining({ number: "PO-000002", holdingUnits: 40 }),
+        ],
+      }),
+    ]);
+  });
+
+  it("merges compatible lines of several requests into one order line and holds another currency for review", async () => {
+    const { approve, demandOf, createOrder, order, requester } =
+      await sourcingSetup();
+    const a = (await demandOf(await approve("a")))[0]!;
+    const b = (await demandOf(await approve("b")))[0]!;
+    const merged = allowed(
+      await createOrder("po-merge", [
+        { demandId: a.demandId, quantityUnits: 30 },
+        { demandId: b.demandId, quantityUnits: 20 },
+      ]),
+    );
+    if (!merged.ok) throw new Error(merged.code);
+    const [line] = (await order(merged.id)).revisions[0]!.lines;
+    expect(line).toMatchObject({ quantityUnits: 50, unitPriceMinor: 1000 });
+    expect(line!.sources.map((source) => source.quantityUnits)).toEqual([
+      30, 20,
+    ]);
+
+    const usd = allowed(
+      await requester.mutation(requests.createDraft, {
+        requestId: "pr-usd",
+        ...draft,
+        currency: "USD",
+      }),
+    );
+    if (!usd.ok) throw new Error("unreachable");
+    // Not approved yet: no demand to order.
+    expect(
+      allowed(
+        await createOrder("po-unapproved", [
+          { demandId: usd.id, quantityUnits: 1 },
+        ]),
+      ),
+    ).toMatchObject({ ok: false, code: "NOT_FOUND" });
+  });
+
+  it("refuses the second of two concurrent reservations of the same demand", async () => {
+    const { approve, demandOf, createOrder, world } = await sourcingSetup();
+    const line = (await demandOf(await approve("a")))[0]!;
+    const other = await addMember(world, "user_buyer_2", "PROCUREMENT_BUYER");
+    expect(other).toBeTruthy();
+    const second = world.t.withIdentity({
+      subject: "user_buyer_2",
+      org_id: "org_fixture_a",
+    });
+    const outcomes = await Promise.all([
+      createOrder("race-a", [{ demandId: line.demandId, quantityUnits: 70 }]),
+      createOrder(
+        "race-b",
+        [{ demandId: line.demandId, quantityUnits: 70 }],
+        second,
+      ),
+    ]);
+    const results = outcomes.map((outcome) => allowed(outcome));
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual([
+      { ok: false, code: "INSUFFICIENT_QUANTITY", field: "sources.0" },
+    ]);
+    expect((await demandOf(line.purchaseRequestId))[0]).toMatchObject({
+      openUnits: 30,
+    });
+  });
+
+  it("releases a canceled draft's reservation exactly once", async () => {
+    const { approve, demandOf, createOrder, buyer, queue } =
+      await sourcingSetup();
+    const line = (await demandOf(await approve("a")))[0]!;
+    const created = allowed(
+      await createOrder("po", [
+        { demandId: line.demandId, quantityUnits: 100 },
+      ]),
+    );
+    if (!created.ok) throw new Error(created.code);
+    expect(await demandOf(line.purchaseRequestId)).toEqual([]);
+    const cancel = (requestId: string) =>
+      buyer.mutation(orders.cancelDraft, {
+        requestId,
+        orderId: created.id,
+        expectedRevision: 1,
+      });
+    expect(allowed(await cancel("cancel-1"))).toMatchObject(OK);
+    // A transport retry replays; a second cancellation is refused.
+    expect(allowed(await cancel("cancel-1"))).toMatchObject({ replayed: true });
+    expect(allowed(await cancel("cancel-2"))).toEqual({
+      ok: false,
+      code: "ORDER_CANCELED",
+    });
+    expect((await demandOf(line.purchaseRequestId))[0]).toMatchObject({
+      openUnits: 100,
+    });
+    expect((await queue()).orders).toEqual([]);
+  });
+
+  it("refuses stale revisions, routes a commitment beyond the envelope to the policy owner, and issues by recorded manual send", async () => {
+    const { approve, demandOf, createOrder, buyer, order, requester, raiser } =
+      await sourcingSetup();
+    const line = (await demandOf(await approve("a", [hundred], raiser)))[0]!;
+    const created = allowed(
+      await createOrder("po", [{ demandId: line.demandId, quantityUnits: 60 }]),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const orderId = created.id;
+    const [draftLine] = (await order(orderId)).revisions[0]!.lines;
+    const revise = (
+      requestId: string,
+      expectedRevision: number,
+      unitPriceMinor: number,
+      quantityUnits = 60,
+    ) =>
+      buyer.mutation(orders.saveRevision, {
+        requestId,
+        orderId,
+        expectedRevision,
+        terms: { paymentTerms: "30 days", deliveryDate: "2026-12-15" },
+        lines: [
+          {
+            lineKey: "L1",
+            unitPriceMinor,
+            discountBasisPoints: 0,
+            taxRateBasisPoints: 700,
+            sources: [
+              {
+                allocationId: draftLine!.sources[0]!.allocationId,
+                quantityUnits,
+              },
+            ],
+          },
+        ],
+      });
+    const authorize = (
+      actor: typeof buyer,
+      requestId: string,
+      expectedRevision: number,
+    ) =>
+      actor.mutation(orders.authorize, {
+        requestId,
+        orderId,
+        expectedRevision,
+      });
+
+    // 60 at 1,700 commits 102,000 against an approved 100,000.
+    expect(allowed(await revise("rev-2", 1, 1700))).toMatchObject(OK);
+    expect(allowed(await revise("rev-stale", 1, 1500))).toEqual({
+      ok: false,
+      code: "STALE_REVISION",
+    });
+    expect((await order(orderId)).order).toMatchObject({
+      revision: 2,
+      revisionStatus: "REAPPROVAL_REQUIRED",
+      nextAction: "REAPPROVE",
+      owner: expect.objectContaining({ name: "Fixture A" }),
+      totalMinor: 109140,
+    });
+    expect(allowed(await authorize(buyer, "auth-1", 2))).toEqual({
+      ok: false,
+      code: "REAPPROVAL_REQUIRED",
+    });
+    expect(allowed(await authorize(buyer, "auth-old", 1))).toEqual({
+      ok: false,
+      code: "STALE_REVISION",
+    });
+    // The policy owner, who did not prepare the revision, signs it off.
+    expect(allowed(await authorize(requester, "auth-owner", 2))).toMatchObject(
+      OK,
+    );
+    const signed = await order(orderId);
+    expect(signed.order).toMatchObject({
+      revisionStatus: "AUTHORIZED",
+      dispatchStatus: "NOT_SENT",
+      nextAction: "SEND",
+    });
+    expect(signed.revisions[0]!.authorized).toMatchObject({
+      beyondEnvelope: true,
+      by: expect.objectContaining({ name: "Fixture A" }),
+    });
+
+    const send = (
+      requestId: string,
+      expectedRevision: number,
+      sentAt = Date.now(),
+    ) =>
+      buyer.mutation(orders.recordManualSend, {
+        requestId,
+        orderId,
+        expectedRevision,
+        channel: "EMAIL",
+        recipient: "sales@siam.example",
+        sentAt,
+        evidenceNote: "Sent the printed copy as a PDF.",
+      });
+    expect(
+      allowed(await send("send-future", 2, Date.now() + 3_600_000)),
+    ).toEqual({ ok: false, code: "FIELD_INVALID", field: "sentAt" });
+    expect(allowed(await send("send-1", 2))).toMatchObject(OK);
+    expect(allowed(await send("send-2", 2))).toEqual({
+      ok: false,
+      code: "ALREADY_ISSUED",
+    });
+    const issued = await order(orderId);
+    expect(issued.order).toMatchObject({
+      issuedRevision: 2,
+      dispatchStatus: "ISSUED",
+      nextAction: "AWAIT_RECEIPT",
+    });
+    expect(issued.revisions[0]!.issued).toMatchObject({
+      channel: "EMAIL",
+      recipient: "sales@siam.example",
+    });
+    expect(
+      allowed(
+        await requester.query(orders.requestSourcing, {
+          purchaseRequestId: line.purchaseRequestId,
+        }),
+      )?.lines[0],
+    ).toMatchObject({ openUnits: 40, orderedUnits: 60 });
+
+    // An amendment leaves revision 2 issued and active until it is sent.
+    expect(allowed(await revise("rev-3", 2, 1500, 50))).toMatchObject(OK);
+    const amended = await order(orderId);
+    expect(amended.order).toMatchObject({
+      revision: 3,
+      issuedRevision: 2,
+      revisionStatus: "DRAFT",
+      dispatchStatus: "NOT_SENT",
+    });
+    // The pending reduction keeps holding the issued 60.
+    expect(
+      allowed(
+        await requester.query(orders.requestSourcing, {
+          purchaseRequestId: line.purchaseRequestId,
+        }),
+      )?.lines[0],
+    ).toMatchObject({ openUnits: 40, orderedUnits: 60 });
+    expect(allowed(await authorize(buyer, "auth-3", 3))).toMatchObject(OK);
+    expect(allowed(await send("send-3", 3))).toMatchObject(OK);
+    expect(
+      allowed(
+        await buyer.mutation(orders.cancelDraft, {
+          requestId: "cancel-issued",
+          orderId,
+          expectedRevision: 3,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "ALREADY_ISSUED" });
+    // Issuing the reduction releases the 10 units it no longer orders.
+    expect(
+      allowed(
+        await requester.query(orders.requestSourcing, {
+          purchaseRequestId: line.purchaseRequestId,
+        }),
+      )?.lines[0],
+    ).toMatchObject({ openUnits: 50, orderedUnits: 50 });
+  });
+
+  it("refuses beyond-envelope sign-off by a policy owner who raised the request or prepared the change", async () => {
+    const { approve, demandOf, createOrder, buyer, order, requester, raiser } =
+      await sourcingSetup();
+    const overspend = async (
+      key: string,
+      author: typeof buyer,
+      owner = buyer,
+    ) => {
+      const line = (await demandOf(await approve(key, [hundred], author)))[0]!;
+      const created = allowed(
+        await createOrder(
+          `po-${key}`,
+          [{ demandId: line.demandId, quantityUnits: 60 }],
+          owner,
+        ),
+      );
+      if (!created.ok) throw new Error(created.code);
+      const [draftLine] = (await order(created.id)).revisions[0]!.lines;
+      // 60 at 1,700 commits 102,000 against an approved 100,000.
+      expect(
+        allowed(
+          await buyer.mutation(orders.saveRevision, {
+            requestId: `rev-${key}`,
+            orderId: created.id,
+            expectedRevision: 1,
+            terms: {},
+            lines: [
+              {
+                lineKey: "L1",
+                unitPriceMinor: 1700,
+                discountBasisPoints: 0,
+                taxRateBasisPoints: 0,
+                sources: [
+                  {
+                    allocationId: draftLine!.sources[0]!.allocationId,
+                    quantityUnits: 60,
+                  },
+                ],
+              },
+            ],
+          }),
+        ),
+      ).toMatchObject(OK);
+      expect((await order(created.id)).order.revisionStatus).toBe(
+        "REAPPROVAL_REQUIRED",
+      );
+      return (requestId: string) =>
+        requester.mutation(orders.authorize, {
+          requestId,
+          orderId: created.id,
+          expectedRevision: 2,
+        });
+    };
+    // The policy owner raised the request: approving its overspend is self-approval.
+    const own = await overspend("own", requester);
+    expect(allowed(await own("auth-own"))).toEqual({
+      ok: false,
+      code: "SELF_APPROVAL",
+    });
+    // The policy owner drafted the order the buyer then repriced.
+    const drafted = await overspend("drafted", raiser, requester);
+    expect(allowed(await drafted("auth-drafted"))).toEqual({
+      ok: false,
+      code: "REAPPROVAL_REQUIRED",
+    });
+    const clean = await overspend("clean", raiser);
+    expect(allowed(await clean("auth-clean"))).toMatchObject(OK);
+  });
+
+  it("replays an expired draft-create receipt without reserving again", async () => {
+    const { world, approve, demandOf, createOrder, requester, queue } =
+      await sourcingSetup();
+    const line = (await demandOf(await approve("a")))[0]!;
+    const sources = [{ demandId: line.demandId, quantityUnits: 10 }];
+    const first = allowed(await createOrder("po", sources));
+    if (!first.ok) throw new Error(first.code);
+    await world.t.run(async (ctx) => {
+      const receipt = await ctx.db
+        .query("idempotencyRecords")
+        .withIndex("by_orgId_operation_requestId", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("operation", "procurement.order.create")
+            .eq("requestId", "po"),
+        )
+        .unique();
+      await ctx.db.patch(receipt!._id, { expiresAt: 0 });
+    });
+    expect(allowed(await createOrder("po", sources))).toEqual({
+      ok: true,
+      id: first.id,
+      replayed: true,
+    });
+    expect(allowed(await createOrder("po", sources, requester))).toEqual({
+      ok: false,
+      code: "REQUEST_ARGUMENT_CONFLICT",
+    });
+    expect(
+      allowed(await createOrder("po", [{ ...sources[0]!, quantityUnits: 11 }])),
+    ).toEqual({
+      ok: false,
+      code: "REQUEST_ARGUMENT_CONFLICT",
+    });
+    expect((await queue()).orders).toHaveLength(1);
+    expect((await demandOf(line.purchaseRequestId))[0]?.openUnits).toBe(90);
+  });
+
+  it("keeps canceled allocation history from exhausting a request's split capacity", async () => {
+    const { world, approve, demandOf, createOrder, buyer } =
+      await sourcingSetup();
+    const line = (await demandOf(await approve("a")))[0]!;
+    const sources = [{ demandId: line.demandId, quantityUnits: 10 }];
+    const first = allowed(await createOrder("po", sources));
+    if (!first.ok) throw new Error(first.code);
+    expect(
+      allowed(
+        await buyer.mutation(orders.cancelDraft, {
+          requestId: "cancel",
+          orderId: first.id,
+          expectedRevision: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+    await world.t.run(async (ctx) => {
+      const row = await ctx.db.query("procurementAllocations").first();
+      if (!row) throw new Error("Missing canceled allocation");
+      const { _id, _creationTime, ...released } = row;
+      for (let i = 0; i < 1_000; i++)
+        await ctx.db.insert("procurementAllocations", released);
+    });
+    expect(
+      allowed(await createOrder("po-replacing-canceled", sources)),
+    ).toMatchObject(OK);
+    expect((await demandOf(line.purchaseRequestId))[0]?.openUnits).toBe(90);
+  });
+
+  it("rejects invalid dates and combined amount overflow without changing the draft", async () => {
+    const { approve, demandOf, createOrder, order, buyer } =
+      await sourcingSetup();
+    const requestId = await approve("a", [
+      { ...hundred, quantityUnits: 1 },
+      { ...hundred, quantityUnits: 1, description: "Face masks" },
+    ]);
+    const demand = await demandOf(requestId);
+    const result = allowed(
+      await createOrder(
+        "po",
+        demand.map(({ demandId }) => ({ demandId, quantityUnits: 1 })),
+      ),
+    );
+    if (!result.ok) throw new Error(result.code);
+    const draft = await order(result.id);
+    const lines = draft.revisions[0]!.lines.map(
+      ({ lineKey, unitPriceMinor, sources }) => ({
+        lineKey,
+        unitPriceMinor,
+        discountBasisPoints: 0,
+        taxRateBasisPoints: 0,
+        sources: sources.map(({ allocationId, quantityUnits }) => ({
+          allocationId,
+          quantityUnits,
+        })),
+      }),
+    );
+    const save = async (
+      key: string,
+      terms: { deliveryDate?: string },
+      updated = lines,
+    ) =>
+      allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: key,
+          orderId: result.id,
+          expectedRevision: 1,
+          terms,
+          lines: updated,
+        }),
+      );
+    expect(await save("bad-date", { deliveryDate: "2026-02-30" })).toEqual({
+      ok: false,
+      code: "FIELD_INVALID",
+      field: "terms.deliveryDate",
+    });
+    expect(await save("no-edit", {})).toEqual({
+      ok: false,
+      code: "NO_CHANGES",
+    });
+    expect(
+      await save(
+        "overflow",
+        {},
+        lines.map((line) => ({
+          ...line,
+          unitPriceMinor: Number.MAX_SAFE_INTEGER,
+        })),
+      ),
+    ).toEqual({ ok: false, code: "FIELD_INVALID", field: "lines" });
+    expect(await order(result.id)).toEqual(draft);
+  });
+
+  it("retains issued spend during a pending reduction and rechecks split exposure before manual issue", async () => {
+    const { approve, demandOf, createOrder, buyer, order, requester, raiser } =
+      await sourcingSetup();
+    const line = (await demandOf(await approve("a", [hundred], raiser)))[0]!;
+    const make = async (requestId: string, quantityUnits: number) => {
+      const result = allowed(
+        await createOrder(requestId, [
+          { demandId: line.demandId, quantityUnits },
+        ]),
+      );
+      if (!result.ok) throw new Error(result.code);
+      return result.id;
+    };
+    const firstId = await make("first", 60);
+    const secondId = await make("second", 40);
+    const revise = async (
+      orderId: string,
+      unitPriceMinor: number,
+      taxRateBasisPoints = 0,
+    ) => {
+      const detail = await order(orderId);
+      const [line] = detail.revisions[0]!.lines;
+      return allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: `revise-${orderId}-${detail.order.revision}`,
+          orderId,
+          expectedRevision: detail.order.revision,
+          terms: {},
+          lines: [
+            {
+              lineKey: line!.lineKey,
+              unitPriceMinor,
+              taxRateBasisPoints,
+              discountBasisPoints: 0,
+              sources: line!.sources.map(({ allocationId, quantityUnits }) => ({
+                allocationId,
+                quantityUnits,
+              })),
+            },
+          ],
+        }),
+      );
+    };
+    const authorize = async (
+      orderId: string,
+      revision: number,
+      key: string,
+      actor = buyer,
+    ) =>
+      allowed(
+        await actor.mutation(orders.authorize, {
+          requestId: key,
+          orderId,
+          expectedRevision: revision,
+        }),
+      );
+    const send = async (orderId: string, revision: number, key: string) =>
+      allowed(
+        await buyer.mutation(orders.recordManualSend, {
+          requestId: key,
+          orderId,
+          expectedRevision: revision,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Sent the signed PO.",
+        }),
+      );
+
+    expect(await authorize(firstId, 1, "authorize-first")).toMatchObject(OK);
+    expect(await authorize(secondId, 1, "authorize-second")).toMatchObject(OK);
+    expect(await send(firstId, 1, "send-first")).toMatchObject(OK);
+    expect(await revise(firstId, 1250)).toMatchObject(OK);
+    expect((await order(secondId)).order.revisionStatus).toBe(
+      "REAPPROVAL_REQUIRED",
+    );
+    expect(await send(secondId, 1, "refuse-send")).toEqual({
+      ok: false,
+      code: "REAPPROVAL_REQUIRED",
+    });
+    expect((await order(secondId)).revisions[0]?.issued).toBeUndefined();
+    expect(
+      await authorize(secondId, 1, "owner-authorizes-second", requester),
+    ).toMatchObject(OK);
+
+    expect(await revise(firstId, 500)).toMatchObject(OK);
+    expect(await revise(secondId, 1000, 700)).toMatchObject(OK);
+    const second = await order(secondId);
+    expect(second.envelopes[0]).toMatchObject({
+      approvedMinor: 100000,
+      committedMinor: 102800,
+      exceeded: true,
+    });
+    expect(await authorize(secondId, 2, "buyer-refused")).toEqual({
+      ok: false,
+      code: "REAPPROVAL_REQUIRED",
+    });
+    expect(
+      await authorize(secondId, 2, "owner-authorizes-tax", requester),
+    ).toMatchObject(OK);
+    expect(await send(secondId, 2, "send-second")).toMatchObject(OK);
+  });
+
+  it("discards an unissued increase once and revises from the still-issued snapshot", async () => {
+    const { approve, demandOf, createOrder, buyer, order } =
+      await sourcingSetup();
+    const line = (await demandOf(await approve("a")))[0]!;
+    const first = allowed(
+      await createOrder("po", [{ demandId: line.demandId, quantityUnits: 60 }]),
+    );
+    if (!first.ok) throw new Error(first.code);
+    const orderId = first.id;
+    const [prepared] = (await order(orderId)).revisions[0]!.lines;
+    const revise = async (expectedRevision: number, quantityUnits: number) =>
+      allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: `revise-${expectedRevision}-${quantityUnits}`,
+          orderId,
+          expectedRevision,
+          terms: {},
+          lines: [
+            {
+              lineKey: prepared!.lineKey,
+              unitPriceMinor: prepared!.unitPriceMinor,
+              discountBasisPoints: 0,
+              taxRateBasisPoints: 0,
+              sources: [
+                {
+                  allocationId: prepared!.sources[0]!.allocationId,
+                  quantityUnits,
+                },
+              ],
+            },
+          ],
+        }),
+      );
+    expect(
+      allowed(
+        await buyer.mutation(orders.authorize, {
+          requestId: "authorize",
+          orderId,
+          expectedRevision: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await buyer.mutation(orders.recordManualSend, {
+          requestId: "send",
+          orderId,
+          expectedRevision: 1,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Sent the signed PO.",
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(await revise(1, 75)).toMatchObject(OK);
+    expect((await demandOf(line.purchaseRequestId))[0]?.openUnits).toBe(25);
+    const discard = async (requestId: string, expectedRevision = 2) =>
+      allowed(
+        await buyer.mutation(orders.cancelDraft, {
+          requestId,
+          orderId,
+          expectedRevision,
+        }),
+      );
+    expect(await discard("discard")).toMatchObject(OK);
+    expect(await discard("discard")).toMatchObject({
+      ok: true,
+      replayed: true,
+    });
+    expect(await discard("discard-again", 3)).toEqual({
+      ok: false,
+      code: "ALREADY_ISSUED",
+    });
+    expect((await demandOf(line.purchaseRequestId))[0]?.openUnits).toBe(40);
+    const restored = await order(orderId);
+    expect(restored.order).toMatchObject({
+      revision: 2,
+      issuedRevision: 1,
+      dispatchStatus: "ISSUED",
+      totalMinor: 60000,
+    });
+    expect(restored.revisions[0]?.discardedAt).toBeTypeOf("number");
+    expect(await revise(1, 65)).toEqual({ ok: false, code: "STALE_REVISION" });
+    expect(await revise(2, 65)).toEqual({ ok: false, code: "STALE_REVISION" });
+    expect(await revise(3, 65)).toMatchObject(OK);
+    expect((await order(orderId)).order).toMatchObject({
+      revision: 3,
+      issuedRevision: 1,
+      dispatchStatus: "NOT_SENT",
+    });
+    expect((await demandOf(line.purchaseRequestId))[0]?.openUnits).toBe(35);
+  });
+
+  it("gates every order endpoint by grant and isolates organizations", async () => {
+    const {
+      world,
+      approve,
+      demandOf,
+      createOrder,
+      supplierId,
+      foreign,
+      raiser: plain,
+    } = await sourcingSetup();
+    const line = (await demandOf(await approve("a")))[0]!;
+    const created = allowed(
+      await createOrder("po", [{ demandId: line.demandId, quantityUnits: 10 }]),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const orderId = created.id;
+    const reads = (actor: typeof foreign) =>
+      Promise.all([
+        actor.query(orders.listQueue, {}),
+        actor.query(orders.get, { orderId }),
+        actor.query(orders.requestSourcing, {
+          purchaseRequestId: line.purchaseRequestId,
+        }),
+      ]);
+    const commands = (actor: typeof foreign, prefix: string) =>
+      Promise.all([
+        actor.mutation(orders.createDraft, {
+          requestId: `${prefix}-create`,
+          supplierId,
+          destination: "Main warehouse",
+          sources: [{ demandId: line.demandId, quantityUnits: 1 }],
+        }),
+        actor.mutation(orders.saveRevision, {
+          requestId: `${prefix}-revise`,
+          orderId,
+          expectedRevision: 1,
+          terms: {},
+          lines: [],
+        }),
+        actor.mutation(orders.authorize, {
+          requestId: `${prefix}-authorize`,
+          orderId,
+          expectedRevision: 1,
+        }),
+        actor.mutation(orders.recordManualSend, {
+          requestId: `${prefix}-send`,
+          orderId,
+          expectedRevision: 1,
+          channel: "EMAIL" as const,
+          recipient: "x",
+          sentAt: Date.now(),
+          evidenceNote: "x",
+        }),
+        actor.mutation(orders.cancelDraft, {
+          requestId: `${prefix}-cancel`,
+          orderId,
+          expectedRevision: 1,
+        }),
+      ]);
+    const calls = async (actor: typeof foreign, prefix: string) => [
+      ...(await reads(actor)),
+      ...(await commands(actor, prefix)),
+    ];
+    // A requester without buyer grants is denied every call.
+    for (const outcome of await calls(plain, "plain"))
+      expect(outcome).toMatchObject({
+        ok: false,
+        denial: { code: "AUTHORIZATION_DENIED" },
+      });
+    // Another organization, enabled or not, never sees tenant A's records.
+    for (const outcome of await calls(foreign, "off"))
+      expect(outcome).toMatchObject({ ok: false });
+    await world.t.mutation(provision.enableForOrganization, {
+      orgId: world.orgB,
+    });
+    const [list, read, sourcing] = await reads(foreign);
+    const writes = await commands(foreign, "on");
+    expect(allowed(list)).toMatchObject({ demand: [], orders: [] });
+    expect(allowed(read)).toBeNull();
+    expect(allowed(sourcing)).toBeNull();
+    expect(writes.map((outcome) => allowed(outcome).ok)).toEqual(
+      writes.map(() => false),
+    );
+    expect(allowed(writes[0]!)).toMatchObject({
+      code: "SUPPLIER_UNAVAILABLE",
+    });
+    for (const outcome of writes.slice(1))
+      expect(allowed(outcome)).toEqual({ ok: false, code: "NOT_FOUND" });
+  });
+
+  it("provisions the buyer, receiver and finance roles and upgrades an earlier administrator once", async () => {
+    const { requester, world } = await sourcingSetup();
+    expect(
+      allowed(await requester.query(requests.access, {})).permissions,
+    ).toEqual([
+      "procurement.request.own",
+      "procurement.approval.decide",
+      "procurement.sourcing.manage",
+      "procurement.order.release",
+      "procurement.receipt.record",
+      "procurement.finance.read",
+      "procurement.policy.manage",
+      "procurement.release.manage",
+    ]);
+    expect(
+      await world.t.mutation(provision.enableForOrganization, {
+        orgId: world.orgA,
+      }),
+    ).toEqual({ orgAdmin: "current", added: 0 });
+    // An administrator provisioned before receipt and Finance gains both.
+    await world.t.run(async (ctx) => {
+      const admin = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "ORG_ADMIN"),
+        )
+        .unique();
+      for (const code of [
+        "procurement.receipt.record",
+        "procurement.finance.read",
+      ]) {
+        const grant = await ctx.db
+          .query("rolePermissions")
+          .withIndex("by_orgId_roleId_permissionCode", (q) =>
+            q
+              .eq("orgId", world.orgA)
+              .eq("roleId", admin!._id)
+              .eq("permissionCode", code),
+          )
+          .unique();
+        await ctx.db.delete(grant!._id);
+      }
+    });
+    expect(
+      await world.t.mutation(provision.enableForOrganization, {
+        orgId: world.orgA,
+      }),
+    ).toEqual({ orgAdmin: "upgraded", added: 2 });
+    for (const role of ["PROCUREMENT_RECEIVER", "PROCUREMENT_FINANCE"])
+      await addMember(world, `user_${role}`, role);
+  });
+});
+
+/** An issued 60-unit order, a receiver and a Finance reader. */
+async function receivingSetup() {
+  const base = await sourcingSetup();
+  const { world, buyer, approve, demandOf, createOrder } = base;
+  await addMember(world, "user_receiver", "PROCUREMENT_RECEIVER");
+  await addMember(world, "user_finance", "PROCUREMENT_FINANCE");
+  const receiver = world.t.withIdentity({
+    subject: "user_receiver",
+    org_id: "org_fixture_a",
+  });
+  const financeReader = world.t.withIdentity({
+    subject: "user_finance",
+    org_id: "org_fixture_a",
+  });
+  const issue = async (
+    key: string,
+    lines = [{ ...hundred, quantityUnits: 60 }],
+  ) => {
+    const purchaseRequestId = await approve(key, lines);
+    const demand = await demandOf(purchaseRequestId);
+    const created = allowed(
+      await createOrder(
+        `po-${key}`,
+        demand.map((row) => ({
+          demandId: row.demandId,
+          quantityUnits: row.approvedUnits,
+        })),
+      ),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const orderId = created.id;
+    for (const result of [
+      await buyer.mutation(orders.authorize, {
+        requestId: `authorize-${key}`,
+        orderId,
+        expectedRevision: 1,
+      }),
+      await buyer.mutation(orders.recordManualSend, {
+        requestId: `send-${key}`,
+        orderId,
+        expectedRevision: 1,
+        channel: "EMAIL" as const,
+        recipient: "sales@siam.example",
+        sentAt: Date.now(),
+        evidenceNote: "Sent the signed PO.",
+      }),
+    ])
+      expect(allowed(result)).toMatchObject(OK);
+    return { orderId, purchaseRequestId };
+  };
+  const receive = (
+    requestId: string,
+    orderId: string,
+    lines: {
+      lineKey: string;
+      acceptedUnits: number;
+      exceptionUnits?: number;
+      exceptionReason?: "DAMAGED" | "EXCESS" | "WRONG_ITEM";
+      service?: boolean;
+    }[],
+    expectedIssuedRevision = 1,
+    actor = receiver,
+  ) =>
+    actor.mutation(receipts.record, {
+      requestId,
+      orderId,
+      expectedIssuedRevision,
+      receivedOn: "2026-11-20",
+      note: "Delivery note DN-1",
+      lines,
+    });
+  const receiving = async (orderId: string) =>
+    allowed(await receiver.query(receipts.get, { orderId }))!;
+  const cancel = (
+    requestId: string,
+    orderId: string,
+    units: number,
+    stillNeeded: boolean,
+    actor = buyer,
+  ) =>
+    actor.mutation(receipts.cancelOutstanding, {
+      requestId,
+      orderId,
+      expectedIssuedRevision: 1,
+      reason: "Supplier cannot deliver the rest.",
+      stillNeeded,
+      lines: [{ lineKey: "L1", units }],
+    });
+  return {
+    ...base,
+    receiver,
+    financeReader,
+    issue,
+    receive,
+    receiving,
+    cancel,
+  };
+}
+
+const STOCK_TABLES = [
+  "finishedGoodsMoves",
+  "finishedGoodsPallets",
+  "finishedGoodsPlacements",
+  "finishedGoodsBatches",
+  "finishedGoodsChangeShards",
+  "finishedGoodsWarehouseTotals",
+  "finishedGoodsUnitContributions",
+] as const;
+
+async function stockRows(world: ConvexTenantWorld) {
+  return await world.t.run(async (ctx) =>
+    Promise.all(
+      STOCK_TABLES.map(
+        async (table) => (await ctx.db.query(table).collect()).length,
+      ),
+    ),
+  );
+}
+
+describe("receipt verification", () => {
+  it("verifies 30 of 60 leaving 30 open, refuses over-receipt and stale revisions, and replays without counting twice", async () => {
+    const { world, issue, receive, receiving, receiver, order } =
+      await receivingSetup();
+    const stock = await stockRows(world);
+    const { orderId } = await issue("a");
+    expect((await receiving(orderId)).receivingStatus).toBe("AWAITING");
+    const first = allowed(
+      await receive("receipt-1", orderId, [
+        { lineKey: "L1", acceptedUnits: 30 },
+      ]),
+    );
+    expect(first).toMatchObject(OK);
+    const after = await receiving(orderId);
+    expect(after).toMatchObject({
+      issuedRevision: 1,
+      receivingStatus: "PARTIAL",
+      lines: [
+        {
+          lineKey: "L1",
+          issuedUnits: 60,
+          acceptedUnits: 30,
+          canceledUnits: 0,
+          outstandingUnits: 30,
+        },
+      ],
+      events: [
+        {
+          kind: "RECEIPT",
+          receivedOn: "2026-11-20",
+          issuedRevision: 1,
+          lines: [{ lineKey: "L1", units: 30 }],
+          remaining: [{ lineKey: "L1", units: 30 }],
+          recordedBy: { name: "user_receiver" },
+        },
+      ],
+    });
+    // A retry replays; even an expired receipt finds the durable event.
+    expect(
+      allowed(
+        await receive("receipt-1", orderId, [
+          { lineKey: "L1", acceptedUnits: 30 },
+        ]),
+      ),
+    ).toMatchObject({ ok: true, replayed: true });
+    await world.t.run(async (ctx) => {
+      const receipt = await ctx.db
+        .query("idempotencyRecords")
+        .withIndex("by_orgId_operation_requestId", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("operation", "procurement.receipt.record")
+            .eq("requestId", "receipt-1"),
+        )
+        .unique();
+      await ctx.db.patch(receipt!._id, { expiresAt: 0 });
+    });
+    expect(
+      allowed(
+        await receive("receipt-1", orderId, [
+          { lineKey: "L1", acceptedUnits: 30 },
+        ]),
+      ),
+    ).toEqual({ ok: true, id: first.ok ? first.id : "", replayed: true });
+    expect((await receiving(orderId)).lines[0]?.acceptedUnits).toBe(30);
+    expect(
+      allowed(
+        await receive("receipt-over", orderId, [
+          { lineKey: "L1", acceptedUnits: 31 },
+        ]),
+      ),
+    ).toEqual({ ok: false, code: "OVER_RECEIPT", field: "lines.0" });
+    expect(
+      allowed(
+        await receive(
+          "receipt-stale",
+          orderId,
+          [{ lineKey: "L1", acceptedUnits: 1 }],
+          2,
+        ),
+      ),
+    ).toEqual({ ok: false, code: "STALE_REVISION" });
+    expect(
+      allowed(
+        await receiver.mutation(receipts.record, {
+          requestId: "receipt-future",
+          orderId,
+          expectedIssuedRevision: 1,
+          receivedOn: "2999-01-01",
+          lines: [{ lineKey: "L1", acceptedUnits: 1 }],
+        }),
+      ),
+    ).toEqual({ ok: false, code: "FIELD_INVALID", field: "receivedOn" });
+    const listed = allowed(await receiver.query(receipts.listReceiving, {}));
+    expect(listed.items).toEqual([
+      expect.objectContaining({ orderId, receivingStatus: "PARTIAL" }),
+    ]);
+    expect((await order(orderId)).order).toMatchObject({
+      receivingStatus: "PARTIAL",
+      nextAction: "AWAIT_RECEIPT",
+    });
+    expect(await stockRows(world)).toEqual(stock);
+  });
+
+  it("cancels the outstanding 30 and makes exactly 30 reorderable only when still needed", async () => {
+    const { issue, receive, receiving, cancel, demandOf, receiver, requester } =
+      await receivingSetup();
+    const needed = await issue("needed");
+    const dropped = await issue("dropped");
+    for (const { orderId } of [needed, dropped])
+      expect(
+        allowed(
+          await receive(`receipt-${orderId}`, orderId, [
+            { lineKey: "L1", acceptedUnits: 30 },
+          ]),
+        ),
+      ).toMatchObject(OK);
+    expect(
+      await cancel("cancel-r", needed.orderId, 30, true, receiver),
+    ).toMatchObject({
+      ok: false,
+      denial: { code: "AUTHORIZATION_DENIED" },
+    });
+    expect(
+      allowed(await cancel("cancel-31", needed.orderId, 31, true)),
+    ).toEqual({ ok: false, code: "NOT_OUTSTANDING", field: "lines.0" });
+    expect(
+      allowed(await cancel("cancel-needed", needed.orderId, 30, true)),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await cancel("cancel-needed", needed.orderId, 30, true)),
+    ).toMatchObject({
+      ok: true,
+      replayed: true,
+    });
+    expect(
+      allowed(await cancel("cancel-again", needed.orderId, 1, true)),
+    ).toEqual({ ok: false, code: "NOT_OUTSTANDING", field: "lines.0" });
+    expect(await demandOf(needed.purchaseRequestId)).toEqual([
+      expect.objectContaining({ approvedUnits: 60, openUnits: 30 }),
+    ]);
+    expect(await receiving(needed.orderId)).toMatchObject({
+      receivingStatus: "CLOSED",
+      lines: [{ acceptedUnits: 30, canceledUnits: 30, outstandingUnits: 0 }],
+      events: [
+        { kind: "RECEIPT" },
+        { kind: "CANCELLATION", stillNeeded: true, lines: [{ units: 30 }] },
+      ],
+    });
+
+    expect(
+      allowed(await cancel("cancel-dropped", dropped.orderId, 30, false)),
+    ).toMatchObject(OK);
+    expect(await demandOf(dropped.purchaseRequestId)).toEqual([]);
+    const sourcing = allowed(
+      await requester.query(orders.requestSourcing, {
+        purchaseRequestId: dropped.purchaseRequestId,
+      }),
+    );
+    expect(sourcing?.lines).toEqual([
+      expect.objectContaining({
+        approvedUnits: 60,
+        orderedUnits: 30,
+        canceledUnits: 30,
+        openUnits: 0,
+        orders: [
+          expect.objectContaining({ orderedUnits: 30, holdingUnits: 30 }),
+        ],
+      }),
+    ]);
+  });
+
+  it("reuses canceled spend and issues a net amendment while preserving the original evidence", async () => {
+    const {
+      issue,
+      receive,
+      receiving,
+      buyer,
+      order,
+      cancel,
+      demandOf,
+      createOrder,
+      receiver,
+    } = await receivingSetup();
+    const { orderId, purchaseRequestId } = await issue("net-amendment");
+    expect(
+      allowed(
+        await receive("received-net", orderId, [
+          { lineKey: "L1", acceptedUnits: 30 },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await cancel("canceled-net", orderId, 30, true)),
+    ).toMatchObject(OK);
+    const afterCancel = await order(orderId);
+    const original = afterCancel.revisions[0]!.lines[0]!;
+    expect(original).toMatchObject({
+      quantityUnits: 60,
+      sources: [{ canceledUnits: 30 }],
+    });
+    expect(afterCancel.envelopes[0]).toMatchObject({
+      committedMinor: 30000,
+      exceeded: false,
+    });
+
+    const [demand] = await demandOf(purchaseRequestId);
+    const replacement = allowed(
+      await createOrder("replacement-net", [
+        { demandId: demand!.demandId, quantityUnits: 30 },
+      ]),
+    );
+    if (!replacement.ok) throw new Error(replacement.code);
+    expect(
+      allowed(
+        await buyer.mutation(orders.authorize, {
+          requestId: "authorize-replacement",
+          orderId: replacement.id,
+          expectedRevision: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    const save = (
+      requestId: string,
+      expectedRevision: number,
+      quantityUnits: number,
+    ) =>
+      buyer.mutation(orders.saveRevision, {
+        requestId,
+        orderId,
+        expectedRevision,
+        terms: { paymentTerms: "30 days" },
+        lines: [
+          {
+            lineKey: original.lineKey,
+            unitPriceMinor: original.unitPriceMinor,
+            discountBasisPoints: 0,
+            taxRateBasisPoints: 0,
+            sources: [
+              {
+                allocationId: original.sources[0]!.allocationId,
+                quantityUnits,
+              },
+            ],
+          },
+        ],
+      });
+    expect(allowed(await save("stale-before-cancel", 1, 60))).toEqual({
+      ok: false,
+      code: "STALE_REVISION",
+    });
+    expect(
+      allowed(
+        await save("net-amendment", afterCancel.order.commandVersion!, 30),
+      ),
+    ).toMatchObject(OK);
+    const pending = await order(orderId);
+    expect(pending.revisions).toMatchObject([
+      { revision: 2, totalMinor: 30000, lines: [{ quantityUnits: 30 }] },
+      { revision: 1, totalMinor: 60000, lines: [{ quantityUnits: 60 }] },
+    ]);
+    const expectedRevision = pending.order.commandVersion!;
+    expect(
+      allowed(
+        await buyer.mutation(orders.authorize, {
+          requestId: "authorize-net",
+          orderId,
+          expectedRevision,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await buyer.mutation(orders.recordManualSend, {
+          requestId: "send-net",
+          orderId,
+          expectedRevision,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Sent net quantities.",
+        }),
+      ),
+    ).toMatchObject(OK);
+    const issued = await receiving(orderId);
+    expect(issued).toMatchObject({
+      issuedRevision: 2,
+      receivingStatus: "CLOSED",
+      lines: [
+        {
+          issuedUnits: 30,
+          acceptedUnits: 30,
+          canceledUnits: 0,
+          outstandingUnits: 0,
+        },
+      ],
+      events: [
+        { kind: "RECEIPT" },
+        { kind: "CANCELLATION", issuedRevision: 1 },
+      ],
+    });
+    expect(
+      allowed(
+        await receiver.mutation(receipts.correct, {
+          requestId: "reverse-net",
+          orderId,
+          expectedIssuedRevision: 2,
+          eventId: issued.events[0]!.eventId,
+          note: "Counted one too many.",
+          lines: [{ lineKey: "L1", deltaUnits: -1 }],
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(await receiving(orderId)).toMatchObject({
+      receivingStatus: "PARTIAL",
+      lines: [{ acceptedUnits: 29, outstandingUnits: 1 }],
+    });
+    expect(await demandOf(purchaseRequestId)).toEqual([]);
+  });
+
+  it("keeps issued orders from before receiving visible to receivers and Finance", async () => {
+    const { world, issue, receiver, financeReader, receiving, receive } =
+      await receivingSetup();
+    const { orderId } = await issue("existing-order");
+    await world.t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("procurementOrders", orderId)!;
+      await ctx.db.patch(id, { receivingStatus: undefined });
+    });
+    expect(
+      allowed(await receiver.query(receipts.listReceiving, {})).items,
+    ).toMatchObject([{ orderId, receivingStatus: "AWAITING" }]);
+    expect(
+      allowed(await financeReader.query(finance.list, {})).items,
+    ).toMatchObject([{ orderId, receivingStatus: "AWAITING" }]);
+    expect(await receiving(orderId)).toMatchObject({
+      receivingStatus: "AWAITING",
+      lines: [{ outstandingUnits: 60 }],
+    });
+    expect(
+      allowed(
+        await receive("legacy-receipt", orderId, [
+          { lineKey: "L1", acceptedUnits: 1 },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    expect(await receiving(orderId)).toMatchObject({
+      receivingStatus: "PARTIAL",
+    });
+  });
+
+  it("keeps exception acceptance with its buyer and replays expired resolutions by identity", async () => {
+    const { world, issue, receive, receiving, receiver, buyer } =
+      await receivingSetup();
+    await addMember(world, "user_second_buyer", "PROCUREMENT_BUYER");
+    const otherBuyer = world.t.withIdentity({
+      subject: "user_second_buyer",
+      org_id: "org_fixture_a",
+    });
+    const { orderId } = await issue("owner-resolution");
+    const held = allowed(
+      await receive("held-only", orderId, [
+        {
+          lineKey: "L1",
+          acceptedUnits: 0,
+          exceptionUnits: 2,
+          exceptionReason: "DAMAGED",
+        },
+      ]),
+    );
+    if (!held.ok) throw new Error(held.code);
+    expect(
+      allowed(
+        await receiver.mutation(receipts.correct, {
+          requestId: "bypass-review",
+          orderId,
+          expectedIssuedRevision: 1,
+          eventId: held.id,
+          note: "Try to accept held units.",
+          lines: [{ lineKey: "L1", deltaUnits: 2 }],
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_CORRECTABLE", field: "lines.0" });
+    await receive("held-2", orderId, [
+      {
+        lineKey: "L1",
+        acceptedUnits: 0,
+        exceptionUnits: 1,
+        exceptionReason: "EXCESS",
+      },
+    ]);
+    const [first, second] = (await receiving(orderId)).exceptions;
+    const resolve = (exceptionId: string, actor = buyer) =>
+      actor.mutation(receipts.resolveException, {
+        requestId: "accept-once",
+        exceptionId,
+        expectedIssuedRevision: 1,
+        resolution: "ACCEPT",
+        note: "Checked the item.",
+      });
+    expect(
+      allowed(await otherBuyer.query(receipts.listExceptions, {})).items,
+    ).toEqual([]);
+    expect(allowed(await resolve(first!.exceptionId, otherBuyer))).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    const accepted = allowed(await resolve(first!.exceptionId));
+    expect(accepted).toMatchObject(OK);
+    await world.t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("idempotencyRecords")
+        .withIndex("by_orgId_operation_requestId", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("operation", "procurement.receipt.resolveException")
+            .eq("requestId", "accept-once"),
+        )
+        .unique();
+      await ctx.db.patch(row!._id, { expiresAt: 0 });
+    });
+    expect(allowed(await resolve(first!.exceptionId))).toEqual({
+      ok: true,
+      id: first!.exceptionId,
+      replayed: true,
+    });
+    expect(allowed(await resolve(second!.exceptionId))).toEqual({
+      ok: false,
+      code: "REQUEST_ARGUMENT_CONFLICT",
+    });
+    expect(await receiving(orderId)).toMatchObject({
+      lines: [{ acceptedUnits: 2 }],
+      exceptions: [{ state: "ACCEPTED" }, { state: "OPEN" }],
+    });
+  });
+
+  it("closes, corrects, reopens and shows Finance the corrected evidence tied to the issued revision", async () => {
+    const { issue, receive, receiving, receiver, financeReader, order } =
+      await receivingSetup();
+    const { orderId } = await issue("a");
+    const full = allowed(
+      await receive("receipt-60", orderId, [
+        { lineKey: "L1", acceptedUnits: 60 },
+      ]),
+    );
+    if (!full.ok) throw new Error(full.code);
+    expect((await receiving(orderId)).receivingStatus).toBe("CLOSED");
+    expect((await order(orderId)).order.nextAction).toBe("NONE");
+    const correct = (requestId: string, eventId: string, deltaUnits: number) =>
+      receiver.mutation(receipts.correct, {
+        requestId,
+        orderId,
+        expectedIssuedRevision: 1,
+        eventId,
+        note: "Ten boxes were counted twice.",
+        lines: [{ lineKey: "L1", deltaUnits }],
+      });
+    const corrected = allowed(await correct("correct-1", full.id, -10));
+    expect(corrected).toMatchObject(OK);
+    if (!corrected.ok) throw new Error(corrected.code);
+    expect(allowed(await correct("correct-1", full.id, -10))).toMatchObject({
+      replayed: true,
+    });
+    expect(await receiving(orderId)).toMatchObject({
+      receivingStatus: "PARTIAL",
+      lines: [{ acceptedUnits: 50, outstandingUnits: 10 }],
+    });
+    expect(allowed(await correct("correct-over", full.id, -51))).toEqual({
+      ok: false,
+      code: "OVER_CORRECTION",
+      field: "lines.0",
+    });
+    expect(allowed(await correct("correct-up", full.id, 11))).toEqual({
+      ok: false,
+      code: "OVER_RECEIPT",
+      field: "lines.0",
+    });
+    expect(
+      allowed(await correct("correct-correction", corrected.id, 1)),
+    ).toEqual({ ok: false, code: "NOT_CORRECTABLE", field: "eventId" });
+    expect(
+      allowed(
+        await receiver.mutation(receipts.correct, {
+          requestId: "correct-silent",
+          orderId,
+          expectedIssuedRevision: 1,
+          eventId: full.id,
+          note: " ",
+          lines: [{ lineKey: "L1", deltaUnits: -1 }],
+        }),
+      ),
+    ).toEqual({ ok: false, code: "FIELD_INVALID", field: "note" });
+    expect(
+      allowed(
+        await receive("receipt-10", orderId, [
+          { lineKey: "L1", acceptedUnits: 10, service: true },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    expect((await receiving(orderId)).receivingStatus).toBe("CLOSED");
+
+    const books = allowed(await financeReader.query(finance.list, {}));
+    expect(books.items).toEqual([
+      expect.objectContaining({
+        orderId,
+        issuedRevision: 1,
+        receivingStatus: "CLOSED",
+        totalMinor: 60000,
+      }),
+    ]);
+    expect(
+      allowed(await financeReader.query(finance.get, { orderId })),
+    ).toEqual(
+      expect.objectContaining({
+        orderId,
+        issuedRevision: 1,
+        issue: expect.objectContaining({ channel: "EMAIL" }),
+        lines: [
+          expect.objectContaining({ issuedUnits: 60, acceptedUnits: 60 }),
+        ],
+        events: [
+          expect.objectContaining({
+            eventId: full.id,
+            kind: "RECEIPT",
+            remaining: [{ lineKey: "L1", units: 50 }],
+          }),
+          expect.objectContaining({
+            kind: "CORRECTION",
+            correctsEventId: full.id,
+            note: "Ten boxes were counted twice.",
+            lines: [{ lineKey: "L1", units: -10 }],
+          }),
+          expect.objectContaining({
+            kind: "RECEIPT",
+            lines: [{ lineKey: "L1", units: 10, service: true }],
+          }),
+        ],
+      }),
+    );
+    expect(
+      await receive(
+        "finance-receipt",
+        orderId,
+        [{ lineKey: "L1", acceptedUnits: 1 }],
+        1,
+        financeReader,
+      ),
+    ).toMatchObject({ ok: false, denial: { code: "AUTHORIZATION_DENIED" } });
+  });
+
+  it("holds damage and receipts against a pending reduction for review while other lines stay receivable", async () => {
+    const { issue, receive, receiving, buyer, cancel, order } =
+      await receivingSetup();
+    const { orderId } = await issue("a", [
+      { ...hundred, quantityUnits: 60 },
+      { ...hundred, description: "Safety goggles", quantityUnits: 10 },
+    ]);
+    const issued = await order(orderId);
+    const [gloves, goggles] = issued.revisions[0]!.lines;
+    const revise = (
+      requestId: string,
+      glovesUnits: number,
+      expectedRevision = 1,
+    ) =>
+      buyer.mutation(orders.saveRevision, {
+        requestId,
+        orderId,
+        expectedRevision,
+        terms: {},
+        lines: [gloves!, goggles!].map((line, index) => ({
+          lineKey: line.lineKey,
+          unitPriceMinor: line.unitPriceMinor,
+          discountBasisPoints: 0,
+          taxRateBasisPoints: 0,
+          sources: [
+            {
+              allocationId: line.sources[0]!.allocationId,
+              quantityUnits: index === 0 ? glovesUnits : line.quantityUnits,
+            },
+          ],
+        })),
+      });
+    expect(allowed(await revise("reduce", 50))).toMatchObject(OK);
+    expect(
+      allowed(
+        await receive("receipt-held", orderId, [
+          { lineKey: "L1", acceptedUnits: 20 },
+          {
+            lineKey: "L2",
+            acceptedUnits: 5,
+            exceptionUnits: 1,
+            exceptionReason: "DAMAGED",
+          },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    const held = await receiving(orderId);
+    expect(held).toMatchObject({
+      amendmentPending: true,
+      receivingStatus: "PARTIAL",
+      lines: [
+        { lineKey: "L1", acceptedUnits: 0, reductionPending: true },
+        { lineKey: "L2", acceptedUnits: 5, reductionPending: false },
+      ],
+    });
+    const queue = allowed(await buyer.query(receipts.listExceptions, {}));
+    expect(queue.items).toEqual([
+      expect.objectContaining({
+        lineKey: "L1",
+        reason: "AMENDMENT_PENDING",
+        units: 20,
+        owner: expect.objectContaining({ name: "user_buyer" }),
+        nextAction: "ISSUE_AMENDMENT",
+      }),
+      expect.objectContaining({
+        lineKey: "L2",
+        reason: "DAMAGED",
+        units: 1,
+        nextAction: "RESOLVE",
+      }),
+    ]);
+    const [pending, damaged] = queue.items;
+    const resolve = (
+      requestId: string,
+      exceptionId: string,
+      resolution: "ACCEPT" | "RETURN",
+      expectedIssuedRevision = 1,
+    ) =>
+      buyer.mutation(receipts.resolveException, {
+        requestId,
+        exceptionId,
+        expectedIssuedRevision,
+        resolution,
+        note: "Checked with the supplier.",
+      });
+    expect(
+      allowed(await resolve("accept-early", pending!.exceptionId, "ACCEPT")),
+    ).toEqual({
+      ok: false,
+      code: "AMENDMENT_PENDING",
+    });
+    expect(allowed(await cancel("cancel-pending", orderId, 1, true))).toEqual({
+      ok: false,
+      code: "AMENDMENT_PENDING",
+    });
+    for (const result of [
+      await buyer.mutation(orders.authorize, {
+        requestId: "authorize-2",
+        orderId,
+        expectedRevision: 2,
+      }),
+      await buyer.mutation(orders.recordManualSend, {
+        requestId: "send-2",
+        orderId,
+        expectedRevision: 2,
+        channel: "EMAIL" as const,
+        recipient: "sales@siam.example",
+        sentAt: Date.now(),
+        evidenceNote: "Sent the reduced PO.",
+      }),
+    ])
+      expect(allowed(result)).toMatchObject(OK);
+    expect(
+      allowed(
+        await receive("receipt-old", orderId, [
+          { lineKey: "L1", acceptedUnits: 1 },
+        ]),
+      ),
+    ).toEqual({ ok: false, code: "STALE_REVISION" });
+    expect(
+      allowed(await resolve("accept", pending!.exceptionId, "ACCEPT", 2)),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await resolve("return", damaged!.exceptionId, "RETURN", 2)),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await resolve("return-again", damaged!.exceptionId, "RETURN", 2)),
+    ).toEqual({
+      ok: false,
+      code: "ALREADY_RESOLVED",
+    });
+    expect(await receiving(orderId)).toMatchObject({
+      issuedRevision: 2,
+      amendmentPending: false,
+      lines: [
+        { lineKey: "L1", issuedUnits: 50, acceptedUnits: 20 },
+        { lineKey: "L2", issuedUnits: 10, acceptedUnits: 5 },
+      ],
+      exceptions: [
+        { state: "ACCEPTED", nextAction: "NONE" },
+        { state: "RETURNED", resolutionNote: "Checked with the supplier." },
+      ],
+    });
+    expect(
+      allowed(await buyer.query(receipts.listExceptions, {})).items,
+    ).toEqual([]);
+    // An amendment cannot order less than was already received.
+    expect(allowed(await revise("below", 19, 2))).toEqual({
+      ok: false,
+      code: "BELOW_RECEIVED",
+      field: "lines.0.sources.0",
+    });
+  });
+
+  it("refuses a receipt beyond the history limit atomically and still allows returning an exception", async () => {
+    const { world, buyer, issue, receive, receiving } = await receivingSetup();
+    const { orderId } = await issue("history-limit");
+    expect(
+      allowed(
+        await receive("initial-hold", orderId, [
+          {
+            lineKey: "L1",
+            acceptedUnits: 0,
+            exceptionUnits: 1,
+            exceptionReason: "DAMAGED",
+          },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    const [exception] = (await receiving(orderId)).exceptions;
+    await world.t.run(async (ctx) => {
+      const row = await ctx.db.get(
+        ctx.db.normalizeId(
+          "procurementReceivingExceptions",
+          exception!.exceptionId,
+        )!,
+      );
+      if (row === null) throw new Error("Missing exception.");
+      const { _id, _creationTime, ...fields } = row;
+      for (let n = 1; n < 100; n++)
+        await ctx.db.insert("procurementReceivingExceptions", fields);
+    });
+    expect(
+      allowed(
+        await receive("would-overflow", orderId, [
+          {
+            lineKey: "L1",
+            acceptedUnits: 1,
+            exceptionUnits: 1,
+            exceptionReason: "DAMAGED",
+          },
+        ]),
+      ),
+    ).toEqual({ ok: false, code: "RECEIVING_LIMIT" });
+    expect(await receiving(orderId)).toMatchObject({
+      lines: [{ acceptedUnits: 0 }],
+      events: [{ kind: "RECEIPT" }],
+    });
+    await world.t.run(async (ctx) => {
+      const row = await ctx.db.get(
+        ctx.db.normalizeId("procurementReceivingEvents", exception!.eventId)!,
+      );
+      if (row === null) throw new Error("Missing event.");
+      for (let n = 1; n < 200; n++)
+        await ctx.db.insert("procurementReceivingEvents", {
+          orgId: row.orgId,
+          orderId: row.orderId,
+          kind: "RECEIPT",
+          issuedRevision: 1,
+          lines: row.lines,
+          recordedByUserId: row.recordedByUserId,
+          recordedAt: row.recordedAt,
+        });
+    });
+    expect(
+      allowed(
+        await buyer.mutation(receipts.resolveException, {
+          requestId: "return-at-limit",
+          exceptionId: exception!.exceptionId,
+          expectedIssuedRevision: 1,
+          resolution: "RETURN",
+          note: "Returned to supplier.",
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      (await receiving(orderId)).exceptions.find(
+        (row) => row.exceptionId === exception!.exceptionId,
+      ),
+    ).toMatchObject({ state: "RETURNED" });
+  });
+
+  it("preserves service acceptance held for a pending reduction and accepted by the buyer", async () => {
+    const { issue, buyer, order, receive, receiving } = await receivingSetup();
+    const { orderId } = await issue("held-service");
+    const line = (await order(orderId)).revisions[0]!.lines[0]!;
+    expect(
+      allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: "reduce-service",
+          orderId,
+          expectedRevision: 1,
+          terms: {},
+          lines: [
+            {
+              lineKey: "L1",
+              unitPriceMinor: 1000,
+              discountBasisPoints: 0,
+              taxRateBasisPoints: 0,
+              sources: [
+                {
+                  allocationId: line.sources[0]!.allocationId,
+                  quantityUnits: 59,
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await receive("held-service-receipt", orderId, [
+          { lineKey: "L1", acceptedUnits: 60, service: true },
+        ]),
+      ),
+    ).toMatchObject(OK);
+    const [exception] = (await receiving(orderId)).exceptions;
+    expect(exception).toMatchObject({ reason: "AMENDMENT_PENDING", units: 60 });
+    expect(
+      allowed(
+        await buyer.mutation(orders.cancelDraft, {
+          requestId: "discard-service-reduction",
+          orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await buyer.mutation(receipts.resolveException, {
+          requestId: "accept-service",
+          exceptionId: exception!.exceptionId,
+          expectedIssuedRevision: 1,
+          resolution: "ACCEPT",
+          note: "Service performed.",
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(await receiving(orderId)).toMatchObject({
+      receivingStatus: "CLOSED",
+      events: [
+        { lines: [{ units: 0 }] },
+        { lines: [{ units: 60, service: true }] },
+      ],
+    });
+  });
+
+  it("gates every receiving endpoint by grant and isolates organizations", async () => {
+    const {
+      world,
+      issue,
+      receive,
+      foreign,
+      receiver,
+      raiser: plain,
+    } = await receivingSetup();
+    const { orderId } = await issue("a");
+    const receipt = allowed(
+      await receive("receipt", orderId, [
+        {
+          lineKey: "L1",
+          acceptedUnits: 1,
+          exceptionUnits: 1,
+          exceptionReason: "EXCESS",
+        },
+      ]),
+    );
+    if (!receipt.ok) throw new Error(receipt.code);
+    const exceptionId = allowed(
+      await receiver.query(receipts.get, { orderId }),
+    )!.exceptions[0]!.exceptionId;
+    const reads = (actor: typeof foreign) =>
+      Promise.all([
+        actor.query(receipts.listReceiving, {}),
+        actor.query(receipts.get, { orderId }),
+        actor.query(receipts.listExceptions, {}),
+        actor.query(finance.list, {}),
+        actor.query(finance.get, { orderId }),
+      ]);
+    const commands = (actor: typeof foreign, prefix: string) =>
+      Promise.all([
+        actor.mutation(receipts.record, {
+          requestId: `${prefix}-record`,
+          orderId,
+          expectedIssuedRevision: 1,
+          receivedOn: "2026-11-20",
+          lines: [{ lineKey: "L1", acceptedUnits: 1 }],
+        }),
+        actor.mutation(receipts.correct, {
+          requestId: `${prefix}-correct`,
+          orderId,
+          expectedIssuedRevision: 1,
+          eventId: receipt.id,
+          note: "x",
+          lines: [{ lineKey: "L1", deltaUnits: -1 }],
+        }),
+        actor.mutation(receipts.cancelOutstanding, {
+          requestId: `${prefix}-cancel`,
+          orderId,
+          expectedIssuedRevision: 1,
+          reason: "x",
+          stillNeeded: true,
+          lines: [{ lineKey: "L1", units: 1 }],
+        }),
+        actor.mutation(receipts.resolveException, {
+          requestId: `${prefix}-resolve`,
+          exceptionId,
+          expectedIssuedRevision: 1,
+          resolution: "RETURN" as const,
+          note: "x",
+        }),
+      ]);
+    for (const outcome of [
+      ...(await reads(plain)),
+      ...(await commands(plain, "plain")),
+    ])
+      expect(outcome).toMatchObject({
+        ok: false,
+        denial: { code: "AUTHORIZATION_DENIED" },
+      });
+    for (const outcome of [
+      ...(await reads(foreign)),
+      ...(await commands(foreign, "off")),
+    ])
+      expect(outcome).toMatchObject({ ok: false });
+    await world.t.mutation(provision.enableForOrganization, {
+      orgId: world.orgB,
+    });
+    const [receiving, read, exceptions, books, foreignBook] =
+      await reads(foreign);
+    expect(allowed(receiving)).toEqual({ items: [], isDone: true });
+    expect(allowed(read)).toBeNull();
+    expect(allowed(exceptions)).toEqual({ items: [], isDone: true });
+    expect(allowed(books)).toEqual({ items: [], isDone: true });
+    expect(allowed(foreignBook)).toBeNull();
+    for (const outcome of await commands(foreign, "on"))
+      expect(allowed(outcome)).toEqual({ ok: false, code: "NOT_FOUND" });
+  });
+});

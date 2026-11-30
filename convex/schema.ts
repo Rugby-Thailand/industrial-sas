@@ -9,6 +9,7 @@ import {
   customerLinkSource,
 } from "./customers/validators";
 import { hrPolicyTables } from "./hr/schema/policy";
+import { procurementTables } from "./procurement/schema";
 import { employeeOrgFields, hrOrgTables } from "./hr/schema/org";
 import {
   employeeLifecycleFields,
@@ -224,6 +225,7 @@ const schema = defineSchema({
   ...hrRosterTables,
   ...aiUsageTables,
   ...customerLineTables,
+  ...procurementTables,
   ...customerLineGlobalTables,
   hrEmployees: defineTable(
     tenantFields({

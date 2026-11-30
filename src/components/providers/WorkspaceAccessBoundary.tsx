@@ -13,7 +13,7 @@ import { isHomePath } from "./isHomePath";
 import { useWorkspace } from "./WorkspaceProvider";
 import { useObservability } from "./ObservabilityProvider";
 import { observabilityEvent } from "@/lib/observability/event";
-import { isOrganizationRecordPath } from "@/lib/navigation";
+import { isOrganizationScopedPath } from "@/lib/navigation";
 
 function QueryFailure() {
   const t = useTranslations("Panel");
@@ -46,12 +46,12 @@ export function WorkspaceAccessBoundary({
   const observability = useObservability();
   const resetKey = `${workspace.selectedWarehouseId ?? "none"}:${pathname}`;
 
-  // Home and organization records authorize their own reads. Keep their
-  // content and drafts mounted during a warehouse read failure.
+  // Home, organization records and Purchasing authorize their own reads.
+  // Keep their content and drafts mounted during a warehouse read failure.
   if (
     workspace.failed &&
     !isHomePath(pathname) &&
-    !isOrganizationRecordPath(pathname)
+    !isOrganizationScopedPath(pathname)
   )
     return <QueryFailure />;
 

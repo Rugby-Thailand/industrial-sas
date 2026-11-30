@@ -30,9 +30,14 @@ function internalUrl(href: string): URL | null {
 
 function moduleFor(pathname: string): string | null {
   return (
-    [ROUTES.storageLayouts, ROUTES.customers, ROUTES.finishedGoods, "/hr"].find(
-      (root) => pathname === root || pathname.startsWith(`${root}/`),
-    ) ?? null
+    [
+      ROUTES.storageLayouts,
+      ROUTES.customers,
+      ROUTES.finishedGoods,
+      ROUTES.purchasing,
+      "/hr",
+    ].find((root) => pathname === root || pathname.startsWith(`${root}/`)) ??
+    null
   );
 }
 
@@ -99,6 +104,8 @@ export function moduleBackFallback(currentHref: string): string | null {
       return `${ROUTES.customers}/${suffix[0]}`;
     return ROUTES.customers;
   }
+  // Every Purchasing child (new request, request and order detail, settings) returns to the hub.
+  if (path.startsWith(`${ROUTES.purchasing}/`)) return ROUTES.purchasing;
   if (path.startsWith(`${ROUTES.finishedGoods}/`)) {
     const suffix = path.slice(ROUTES.finishedGoods.length + 1).split("/");
     if (

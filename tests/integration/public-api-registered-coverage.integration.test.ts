@@ -105,7 +105,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(47);
+    expect(coveredModules).toHaveLength(55);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -126,9 +126,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 56 representative functions, not every public export
+    // The inventory covers 66 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(56);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(66);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -184,6 +184,7 @@ describe("representative registered coverage of every shipping public module", (
         !example.name.startsWith("aiUsage/") &&
         !example.name.startsWith("customers/") &&
         !example.name.startsWith("customerLine/") &&
+        !example.name.startsWith("procurement/") &&
         !example.name.startsWith("workspace/")
       ) {
         it("denies another tenant's warehouse without leaking its owner", async () => {
@@ -246,6 +247,37 @@ describe("representative registered payloads and safe HR capability gates", () =
         unresolvedScanCount: 0,
         hasMore: false,
       },
+      "procurement/requests:access": {
+        permissions: [
+          "procurement.request.own",
+          "procurement.approval.decide",
+          "procurement.sourcing.manage",
+          "procurement.order.release",
+          "procurement.receipt.record",
+          "procurement.finance.read",
+          "procurement.policy.manage",
+          "procurement.release.manage",
+        ],
+      },
+      "procurement/requests:listMine": { items: [], isDone: true },
+      "procurement/approvals:listAssigned": { items: [], isDone: true },
+      "procurement/policy:overview": {
+        configured: true,
+        policyVersion: 1,
+        suppliers: [],
+        rules: [],
+      },
+      "procurement/orders:listQueue": {
+        demand: [],
+        orders: [],
+        suppliers: [],
+        isDone: true,
+      },
+      "procurement/receipts:listReceiving": { items: [], isDone: true },
+      "procurement/finance:list": { items: [], isDone: true },
+      "procurement/orders:getForRelease": null,
+      "procurement/dispatch:listExceptions": { items: [], isDone: true },
+      "procurement/releaseRules:decisions": { items: [], isDone: true },
       // A missing (or foreign) customer is null, not an error.
       "customers/workspace:getCustomerWorkspace": null,
       "finishedGoods/attachments:createIntent": { assetId: expect.any(String) },

@@ -56,6 +56,12 @@ That is not stylistic. Three things depend on it:
 | `hr/csv.ts`                              | Attendance CSV v1 export (UTF-8 BOM, RFC 4180, formula neutralisation)                  |
 | `identifiers/normalization.ts`           | Raw scan, SKU, lot code, and GTIN normalization                                         |
 | `inventory/requestIdentity.ts`           | UUIDv7 request IDs, operation names, request namespaces, and canonical argument text    |
+| `procurement/money.ts`                   | Purchasing minor-unit money, explicit-scale quantities, and half-up line amounts        |
+| `procurement/requests.ts`                | Purchase request statuses, draft validation, stable line keys, and request numbers      |
+| `procurement/approval.ts`                | Request status machine, policy routing with owner fallback, and the decision check      |
+| `procurement/orders.ts`                  | Allocation balances, frozen line pricing, the approval-envelope rule and order actions  |
+| `procurement/receiving.ts`               | Receipt, correction and cancellation splits, receipt routing and receiving progress     |
+| `procurement/dispatch.ts`                | Supplier send intents: claims, lease settlement, reconciliation and the owner's action  |
 | `search/text.ts`                         | Search text normalization shared by menu matching, HR resolvers, and AI grounding       |
 | `search/dates.ts`                        | Deterministic Thai/English date expressions and ranges against a supplied business date |
 | `search/references.ts`                   | Employee-code, date, version, and selected-record references in the user's own words    |

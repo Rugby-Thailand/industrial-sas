@@ -32,6 +32,14 @@ const SHIPPING_CATALOGUE = [
   ["customerLine.groups.manage", "ORG"],
   ["customerLine.reply.send", "ORG"],
   ["customerLine.connection.manage", "ORG"],
+  ["procurement.request.own", "ORG"],
+  ["procurement.approval.decide", "ORG"],
+  ["procurement.policy.manage", "ORG"],
+  ["procurement.release.manage", "ORG"],
+  ["procurement.sourcing.manage", "ORG"],
+  ["procurement.order.release", "ORG"],
+  ["procurement.receipt.record", "ORG"],
+  ["procurement.finance.read", "ORG"],
 ] as const;
 const PLANNER = SHIPPING_CATALOGUE.slice(0, 4).map(([code]) => code);
 const HR = SHIPPING_CATALOGUE.slice(6, 11).map(([code]) => code);

@@ -1,0 +1,422 @@
+"use client";
+
+import { useMutation } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { ChevronRight } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useId, useRef, useState } from "react";
+
+import { api } from "../../../convex/_generated/api";
+import {
+  MAX_QUANTITY_SCALE,
+  formatDecimal,
+  parseDecimal,
+} from "../../../convex/model/procurement/money";
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { Button } from "@/components/ui/button";
+import { CheckboxControl } from "@/components/ui/CheckboxControl";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import type { DialogCompletionHandle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/FormField";
+import { FormSelect } from "@/components/ui/FormSelect";
+import { Input } from "@/components/ui/input";
+import { Notice } from "@/components/ui/Notice";
+import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { Link } from "@/i18n/navigation";
+import { purchaseOrderPath, purchaseRequestPath } from "@/lib/navigation";
+import { OrderStatusBadges, useOrderNext } from "./OrderStatusBadges";
+import { moneyText, readCommand } from "./purchaseDraft";
+
+export type OrdersQueueValue = Extract<
+  FunctionReturnType<typeof api.procurement.orders.listQueue>,
+  { ok: true }
+>["value"];
+type DemandRow = OrdersQueueValue["demand"][number];
+
+/** Typed quantity text as units at the demand line's own scale, or null. */
+export function quantityUnitsAt(
+  text: string,
+  scale: number,
+  minimum = 1,
+): number | null {
+  const parsed = parseDecimal(text, MAX_QUANTITY_SCALE);
+  if (parsed === null || parsed.scale > scale) return null;
+  const units = parsed.units * 10 ** (scale - parsed.scale);
+  return Number.isSafeInteger(units) && units >= minimum ? units : null;
+}
+
+/** The buyer's queue: approved demand still open, and live purchase orders. */
+export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
+  const t = useTranslations("Purchasing");
+  const next = useOrderNext();
+  const locale = useLocale();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const chosen = queue.demand.filter((row) => selected.has(row.demandId));
+  return (
+    <div className="space-y-6">
+      <section className="space-y-3" aria-labelledby="orders-to-order">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="orders-to-order" className="text-sm font-semibold text-text">
+            {t("orders.toOrder")}
+          </h2>
+          <CreateOrderDraft
+            lines={chosen}
+            suppliers={queue.suppliers}
+            onCreated={() => setSelected(new Set())}
+          />
+        </div>
+        {queue.demand.length === 0 ? (
+          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+            {t("orders.toOrderEmpty")}
+          </p>
+        ) : (
+          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+            {queue.demand.map((row) => (
+              <li key={row.demandId} className="flex items-center gap-3 p-3">
+                <CheckboxControl
+                  aria-label={t("orders.select", {
+                    item: row.description,
+                    number: row.requestNumber,
+                  })}
+                  checked={selected.has(row.demandId)}
+                  onChange={(event) => {
+                    const next = new Set(selected);
+                    if (event.target.checked) next.add(row.demandId);
+                    else next.delete(row.demandId);
+                    setSelected(next);
+                  }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium wrap-anywhere text-text">
+                    {row.description}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted">
+                    <Link
+                      href={purchaseRequestPath(row.purchaseRequestId)}
+                      className="font-mono underline-offset-2 hover:underline"
+                    >
+                      {row.requestNumber}
+                    </Link>
+                    {` · ${row.lineKey} · ${row.department}`}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right text-sm text-text tabular-nums">
+                  {t("orders.open", {
+                    open: `${formatDecimal(row.openUnits, row.quantityScale)} ${row.unit}`,
+                    approved: formatDecimal(
+                      row.approvedUnits,
+                      row.quantityScale,
+                    ),
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="space-y-3" aria-labelledby="orders-list">
+        <h2 id="orders-list" className="text-sm font-semibold text-text">
+          {t("orders.list")}
+        </h2>
+        {queue.orders.length === 0 ? (
+          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+            {t("orders.listEmpty")}
+          </p>
+        ) : (
+          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+            {queue.orders.map((order) => (
+              <li key={order.orderId}>
+                <Link
+                  href={purchaseOrderPath(order.orderId)}
+                  className="flex min-h-touch items-center gap-3 p-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium wrap-anywhere text-text">
+                      <span className="font-mono">{order.number}</span>
+                      {` · ${order.supplierName}`}
+                    </span>
+                    <span className="mt-1 block text-xs text-muted">
+                      {next(order)}
+                      {" · "}
+                      {t("orders.owner", { name: order.owner.name })}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <OrderStatusBadges order={order} />
+                    <span className="text-sm text-text tabular-nums">
+                      {moneyText(locale, order.totalMinor, order.currency)}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 text-muted"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {queue.isDone ? null : (
+        <p className="text-xs text-muted">{t("recentOnly")}</p>
+      )}
+    </div>
+  );
+}
+
+interface CreateForm {
+  readonly lines: readonly DemandRow[];
+  readonly supplierId: string;
+  readonly destination: string;
+  readonly quantities: Readonly<Record<string, string>>;
+}
+
+/** Reserve the selected demand on one supplier's draft, through one dialog. */
+function CreateOrderDraft({
+  lines,
+  suppliers,
+  onCreated,
+}: {
+  readonly lines: readonly DemandRow[];
+  readonly suppliers: OrdersQueueValue["suppliers"];
+  readonly onCreated: () => void;
+}) {
+  const t = useTranslations("Purchasing");
+  const id = useId();
+  const createDraft = useMutation(api.procurement.orders.createDraft);
+  const dialog = useRef<DialogCompletionHandle>(null);
+  const [form, setForm] = useState<CreateForm | null>(null);
+  const [epoch, setEpoch] = useState(0);
+  const [failure, setFailure] = useState<{ code: string; field?: string }>();
+  const operation = useAsyncOperation({
+    scope: "purchase-order-create",
+    describeError: () => "UNKNOWN",
+    navigation: "write",
+  });
+  // Suppliers in the one currency of `rows`; none for mixed currencies.
+  const supplierOptions = (rows: readonly DemandRow[]) => {
+    const currencies = new Set(rows.map((row) => row.currency));
+    const only = currencies.size === 1 ? [...currencies][0] : undefined;
+    return {
+      currency: only,
+      options: suppliers.filter((row) => row.currency === only),
+    };
+  };
+  const { currency, options } = supplierOptions(form?.lines ?? []);
+  // Each selected line starts at its whole open quantity.
+  const openQuantities = (rows: readonly DemandRow[]) =>
+    Object.fromEntries(
+      rows.map((row) => [
+        row.demandId,
+        formatDecimal(row.openUnits, row.quantityScale),
+      ]),
+    );
+  const dirty =
+    form !== null &&
+    (form.supplierId !== (options.length === 1 ? options[0]!.supplierId : "") ||
+      form.destination.trim() !== "" ||
+      JSON.stringify(form.quantities) !==
+        JSON.stringify(openQuantities(form.lines)));
+  const confirm = () => {
+    if (form === null || operation.busy || currency === undefined) return;
+    const sources = form.lines.map((row) => ({
+      demandId: row.demandId,
+      quantityUnits: quantityUnitsAt(
+        form.quantities[row.demandId] ?? "",
+        row.quantityScale,
+      ),
+    }));
+    const unreadable = sources.findIndex((row) => row.quantityUnits === null);
+    if (unreadable >= 0) {
+      setFailure({ code: "FIELD_INVALID", field: `sources.${unreadable}` });
+      return;
+    }
+    const args = {
+      supplierId: form.supplierId,
+      destination: form.destination,
+      sources: sources.map((row) => ({
+        demandId: row.demandId,
+        quantityUnits: row.quantityUnits!,
+      })),
+    };
+    void operation.run(
+      async () =>
+        readCommand(
+          await createDraft({
+            requestId: operation.request(JSON.stringify(args)),
+            ...args,
+          }),
+        ),
+      (result) => {
+        operation.clearRequests();
+        if (!result.ok) {
+          setFailure(result);
+          return;
+        }
+        // The sent draft is recorded: nothing is left to discard.
+        setForm(
+          (current) =>
+            current && {
+              ...current,
+              supplierId: options.length === 1 ? options[0]!.supplierId : "",
+              destination: "",
+              quantities: openQuantities(current.lines),
+            },
+        );
+        operation.complete(() =>
+          dialog.current?.complete(() => {
+            setForm(null);
+            setEpoch((value) => value + 1);
+            onCreated();
+          }),
+        );
+      },
+    );
+  };
+  const fieldError = (field: string) =>
+    failure?.field === field ? t("fieldError") : undefined;
+  return (
+    <>
+      <Button
+        type="button"
+        disabled={lines.length === 0}
+        onClick={() => {
+          setFailure(undefined);
+          const choices = supplierOptions(lines).options;
+          setForm({
+            lines,
+            supplierId: choices.length === 1 ? choices[0]!.supplierId : "",
+            destination: "",
+            quantities: openQuantities(lines),
+          });
+        }}
+      >
+        {t("orders.createDraft")}
+      </Button>
+      <ConfirmDialog
+        open={form !== null}
+        completionRef={dialog}
+        backRevocationEpoch={epoch}
+        onOpenChange={(next) => {
+          if (!next) setForm(null);
+          else setEpoch((value) => value + 1);
+        }}
+        size="md"
+        title={t("orders.createTitle")}
+        description={t("orders.createBody")}
+        cancelLabel={t("cancel")}
+        confirmLabel={t("orders.create")}
+        pendingLabel={t("orders.creating")}
+        pending={operation.busy}
+        confirmDisabled={currency === undefined || options.length === 0}
+        error={
+          failure
+            ? t(`errors.${failure.code}`)
+            : operation.error
+              ? t("errors.UNKNOWN")
+              : null
+        }
+        onConfirm={confirm}
+        testId="purchase-order-create-dialog"
+      >
+        <CreateDraftGuard
+          dirty={dirty}
+          discard={() =>
+            setForm(
+              (current) =>
+                current && {
+                  ...current,
+                  supplierId:
+                    options.length === 1 ? options[0]!.supplierId : "",
+                  destination: "",
+                  quantities: openQuantities(current.lines),
+                },
+            )
+          }
+        />
+        {form === null ? null : currency === undefined ? (
+          <Notice tone="warning" title={t("orders.mixedCurrency")} />
+        ) : options.length === 0 ? (
+          <Notice tone="warning" title={t("orders.noSupplier", { currency })} />
+        ) : (
+          <fieldset disabled={operation.busy} className="space-y-3">
+            <FormSelect
+              label={t("orders.supplier")}
+              required
+              value={form.supplierId}
+              placeholder={t("orders.chooseSupplier")}
+              emptyLabel={t("orders.chooseSupplier")}
+              options={options.map((row) => ({
+                value: row.supplierId,
+                label: row.name,
+              }))}
+              onValueChange={(supplierId) => setForm({ ...form, supplierId })}
+              error={fieldError("supplierId")}
+            />
+            <FormField
+              id={`${id}-destination`}
+              label={t("orders.destination")}
+              required
+              error={fieldError("destination")}
+            >
+              {(props) => (
+                <Input
+                  {...props}
+                  value={form.destination}
+                  maxLength={120}
+                  onChange={(event) =>
+                    setForm({ ...form, destination: event.target.value })
+                  }
+                />
+              )}
+            </FormField>
+            {form.lines.map((row, index) => (
+              <FormField
+                key={row.demandId}
+                id={`${id}-quantity-${index}`}
+                label={t("orders.quantityFor", {
+                  item: row.description,
+                  number: row.requestNumber,
+                })}
+                hint={t("orders.open", {
+                  open: `${formatDecimal(row.openUnits, row.quantityScale)} ${row.unit}`,
+                  approved: formatDecimal(row.approvedUnits, row.quantityScale),
+                })}
+                error={fieldError(`sources.${index}`)}
+              >
+                {(props) => (
+                  <Input
+                    {...props}
+                    inputMode="decimal"
+                    value={form.quantities[row.demandId] ?? ""}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        quantities: {
+                          ...form.quantities,
+                          [row.demandId]: event.target.value,
+                        },
+                      })
+                    }
+                  />
+                )}
+              </FormField>
+            ))}
+          </fieldset>
+        )}
+      </ConfirmDialog>
+    </>
+  );
+}
+
+/** Register the draft against the shared dialog's foreground scope. */
+function CreateDraftGuard({
+  dirty,
+  discard,
+}: {
+  readonly dirty: boolean;
+  readonly discard: () => void;
+}) {
+  useNavigationDraft({ dirty, pending: false, discard });
+  return null;
+}

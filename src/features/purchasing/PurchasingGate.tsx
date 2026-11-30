@@ -1,0 +1,64 @@
+"use client";
+
+import { useQuery_experimental } from "convex/react";
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+
+import { api } from "../../../convex/_generated/api";
+import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { Notice } from "@/components/ui/Notice";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+
+/**
+ * Purchasing is organization-scoped: once the member is signed in, its own
+ * queries authorize the module (entitlement and grants), so no selected
+ * warehouse or warehouse read ever holds the page back.
+ */
+export function usePurchasingAccess(authenticated: boolean) {
+  const state = useQuery_experimental({
+    query: api.procurement.requests.access,
+    args: authenticated ? {} : "skip",
+  });
+  if (state.status === "error") return null;
+  return state.status === "success" ? state.data : undefined;
+}
+
+export function PurchasingGate({
+  children,
+  requesterOnly = false,
+}: {
+  readonly children: ReactNode;
+  readonly requesterOnly?: boolean;
+}) {
+  const t = useTranslations("Purchasing");
+  const { authenticated, readiness } = useWorkspace();
+  const access = usePurchasingAccess(authenticated);
+  if (authenticated && access !== undefined) {
+    if (
+      access?.ok &&
+      (requesterOnly
+        ? access.value.permissions.includes(PROCUREMENT_PERMISSION.requestOwn)
+        : access.value.permissions.length > 0)
+    )
+      return <>{children}</>;
+    return (
+      <Notice
+        tone="muted"
+        title={t("noAccessTitle")}
+        body={t("noAccessBody")}
+        testId="purchasing-no-access"
+      />
+    );
+  }
+  return (
+    <LedgerPanelStatus
+      state={
+        authenticated || readiness.kind === "READY_TO_QUERY"
+          ? { kind: "LOADING" }
+          : readiness
+      }
+      label={t("loading")}
+    />
+  );
+}
