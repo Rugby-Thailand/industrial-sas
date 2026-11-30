@@ -116,12 +116,13 @@ record the local result and its limits.
 
 `Planner quality` runs once per pull request update and on pushes to `main`.
 Use its manual GitHub Actions trigger to check a branch before opening a PR.
-Two validation lanes preserve independent failure reporting: static runs
-formatting, lint and navigation; contracts runs both typecheckers, workflow,
+Three validation lanes preserve independent failure reporting: static runs
+lint and navigation; contracts runs formatting, the Bun typecheck, workflow,
 dependency, release compatibility and discovery checks, codegen, and an advisory
-workspace impact report. See [validation lanes](docs/operations/ci-validation-lanes.md).
-They run alongside three test
-shards and the required production-mode browser build. The shared setup action installs the pinned
+workspace impact report; types runs the TypeScript 6 app and Convex gates and
+the Convex deployment compiler. See [validation lanes](docs/operations/ci-validation-lanes.md).
+They run alongside six Vitest shards and eight browser jobs: the production-mode
+smoke, four navigation legs and three workspace shards. The shared setup action installs the pinned
 Bun from its checksum-verified release archive (no third-party action) right
 after the frozen install, so `pnpm typecheck`, the Bun-run production build and
 the Bun-served browser smoke all use it. Every Vitest project remains included. The

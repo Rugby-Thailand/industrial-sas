@@ -169,8 +169,8 @@ interface Found {
 }
 
 const RELATIVE: readonly (readonly [RegExp, number])[] = [
-  [/เมื่อวานซืน|day before yesterday/g, -2],
-  [/เมื่อวานนี้|เมื่อวาน|วานนี้|yesterday/g, -1],
+  [/เมื่อวานซืน|(?<![a-z])day before yesterday(?![a-z])/g, -2],
+  [/เมื่อวานนี้|เมื่อวาน|วานนี้|(?<![a-z])yesterday(?![a-z])/g, -1],
   [/วันนี้|(?<![a-z])today(?![a-z])/g, 0],
   [/พรุ่งนี้|(?<![a-z])tomorrow(?![a-z])/g, 1],
 ];
