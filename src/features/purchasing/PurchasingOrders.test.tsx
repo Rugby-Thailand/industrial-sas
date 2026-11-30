@@ -94,6 +94,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
@@ -2922,5 +2923,105 @@ describe("supplier delivery from the order", () => {
       "The send stopped before the provider answered.",
     );
     expect(row).toHaveTextContent("Next: check the delivery status");
+  });
+});
+
+describe("round 9 audit regressions", () => {
+  it("keeps a checked service flag clearable after another receipt clears the balance", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceiver();
+    mocks.queries.set(GET_RECEIPTS, { ok: true, value: receivingDetail(30) });
+    const record = vi.fn().mockResolvedValue(accepted("e-2"));
+    registerTestMutation(RECORD, record);
+    const view = renderOrder();
+    fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
+    const dialog = await screen.findByRole("dialog");
+    const service = within(dialog).getByLabelText(
+      "Service for L1 performed in full",
+    );
+    fireEvent.click(service);
+    fireEvent.change(
+      within(dialog).getByLabelText(/Delivery note or reference/),
+      { target: { value: "NEW-REF" } },
+    );
+    mocks.queries.set(GET_RECEIPTS, {
+      ok: true,
+      value: receivingDetail(60, { receivingStatus: "CLOSED", version: 5 }),
+    });
+    view.rerender(
+      <DraftGuardProvider>
+        <PurchaseOrderDetail orderId="po-1" />
+      </DraftGuardProvider>,
+    );
+    // The flag the next send would carry stays in reach.
+    expect(service).toBeChecked();
+    expect(service).toBeEnabled();
+    fireEvent.click(service);
+    expect(service).not.toBeChecked();
+    expect(service).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText("Held for review for L1"), {
+      target: { value: "2" },
+    });
+    chooseOption("Reason held for L1", "Damaged");
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Record receipt" }),
+      );
+    });
+    expect(record).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        lines: [
+          {
+            lineKey: "L1",
+            acceptedUnits: 0,
+            exceptionUnits: 2,
+            exceptionReason: "DAMAGED",
+          },
+        ],
+      }),
+    );
+  });
+
+  it("asks for a current supplier when the chosen one leaves the picker", async () => {
+    openFrom(ORIGIN, HUB_ORIGIN);
+    const create = vi.fn().mockResolvedValue(accepted("po-2"));
+    registerTestMutation(CREATE_ORDER, create);
+    const view = render(<PurchasingHub />);
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Order Nitrile gloves from PR-000001",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Create order draft" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("combobox", { name: "Supplier" }),
+    ).toHaveTextContent("Siam Safety");
+    mocks.queries.set(LIST_ORDERS, {
+      ok: true,
+      value: {
+        ...queue,
+        suppliers: [
+          { supplierId: "s-2", name: "Other supplier", currency: "THB" },
+        ],
+      },
+    });
+    view.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    const confirm = within(dialog).getByRole("button", {
+      name: "Create draft",
+    });
+    expect(confirm).toBeDisabled();
+    chooseOption("Supplier", "Other supplier");
+    expect(confirm).toBeEnabled();
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ supplierId: "s-2" }),
+    );
   });
 });

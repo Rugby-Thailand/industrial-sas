@@ -535,7 +535,8 @@ function RecordReceiptAction({
                   className="sm:col-span-3"
                   label={t("service", { lineKey: line.lineKey })}
                   checked={row.service}
-                  disabled={line.outstandingUnits === 0}
+                  // A checked flag stays clearable once the balance is gone.
+                  disabled={line.outstandingUnits === 0 && !row.service}
                   onChange={(event) =>
                     setLine(line.lineKey, { service: event.target.checked })
                   }

@@ -213,6 +213,10 @@ function CreateOrderDraft({
   );
   const destination =
     destinations.size === 1 ? [...destinations.values()][0] : undefined;
+  // A supplier that left the picker (deactivated or no longer eligible)
+  // is not sent; the buyer chooses a current one.
+  const supplierChosen =
+    form !== null && options.some((row) => row.supplierId === form.supplierId);
   // Each selected line starts at its whole open quantity.
   const openQuantities = (rows: readonly DemandRow[]) =>
     Object.fromEntries(
@@ -231,7 +235,8 @@ function CreateOrderDraft({
       form === null ||
       operation.busy ||
       currency === undefined ||
-      destination === undefined
+      destination === undefined ||
+      !supplierChosen
     )
       return;
     const sources = form.lines.map((row) => ({
@@ -321,9 +326,7 @@ function CreateOrderDraft({
         pendingLabel={t("orders.creating")}
         pending={operation.busy}
         confirmDisabled={
-          currency === undefined ||
-          destination === undefined ||
-          options.length === 0
+          currency === undefined || destination === undefined || !supplierChosen
         }
         error={
           failure

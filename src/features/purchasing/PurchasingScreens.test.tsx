@@ -1590,3 +1590,49 @@ it("keeps an edited copy when its source becomes unreachable", () => {
   );
   expect(title()).toHaveValue("Safety stock, edited");
 });
+
+describe("round 9 audit regressions", () => {
+  it("drops a copied warehouse the requester can no longer choose and asks for a current one", async () => {
+    openFrom(DETAIL_URL, COPY_URL);
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { canEdit: false, request: { ...request, status: "APPROVED" } },
+    });
+    mocks.queries.set(DESTINATIONS, {
+      ok: true,
+      value: {
+        items: [
+          { warehouseId: "wh-bravo", code: "BRAVO", name: "Warehouse BRAVO" },
+          {
+            warehouseId: "wh-charlie",
+            code: "CHARLIE",
+            name: "Warehouse CHARLIE",
+          },
+        ],
+        isDone: true,
+      },
+    });
+    const create = vi.fn().mockResolvedValue(accepted("pr-2"));
+    const submit = vi.fn().mockResolvedValue(accepted("pr-2"));
+    registerTestMutation(CREATE, create);
+    registerTestMutation(SUBMIT, submit);
+    render(<NewPurchaseRequest />);
+    expect(
+      screen.getByTestId("purchase-request-copy-source"),
+    ).toHaveTextContent("Copied from PR-000001");
+    const confirm = screen.getByRole("button", { name: "Submit for approval" });
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    // The inactive warehouse the picker cannot show is never sent.
+    expect(create).not.toHaveBeenCalled();
+    chooseOption("Deliver to warehouse", "BRAVO · Warehouse BRAVO");
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ destinationWarehouseId: "wh-bravo" }),
+    );
+    expect(submit).toHaveBeenCalledOnce();
+  });
+});

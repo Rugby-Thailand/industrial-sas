@@ -369,8 +369,15 @@ function RequestForm({
   const destinations = useQuery(api.procurement.requests.destinations, {});
   const destinationChoices = destinations?.ok ? destinations.value.items : [];
   const [draft, setDraft] = useState(initial);
+  // A prefilled warehouse the requester can no longer choose (inactive or
+  // out of scope) is dropped, so the picker and the command agree.
+  const reachable =
+    destinations?.ok !== true ||
+    destinationChoices.some(
+      (choice) => choice.warehouseId === draft.destinationWarehouseId,
+    );
   const destinationWarehouseId =
-    draft.destinationWarehouseId ||
+    (reachable ? draft.destinationWarehouseId : "") ||
     (destinationChoices.length === 1 ? destinationChoices[0]!.warehouseId : "");
   const [dirty, setDirty] = useState(false);
   const [draftVersion, setDraftVersion] = useState(existing?.version ?? 1);
