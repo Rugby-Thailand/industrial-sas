@@ -67,6 +67,12 @@ directly and install it from the checksum-verified archive when needed. They
 ignore Bun on `PATH`. The launcher forwards SIGINT/SIGTERM to its child;
 the combined dev runner still signals Next directly and stops both children.
 
+Linked Git worktrees share the pinned executable and release archive in the
+main checkout's ignored `.cache/bun-checker/`. A standalone checkout, or a
+checkout where Git cannot resolve the main worktree, uses its own cache.
+Share this cache across worktrees you run under the same user account. The
+installer rechecks the archive's pinned SHA-256 before each extraction.
+
 For `pnpm build`, `pnpm start` or other Bun commands, run the installer and
 copy the exact `export PATH=…` line it prints into the current shell:
 
