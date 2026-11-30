@@ -262,9 +262,9 @@ export function ReleaseAction({
       description={t("releaseBody")}
       confirmLabel={t("releaseConfirm")}
       testId="purchase-order-release-dialog"
-      send={(expectedRevision, requestId) => {
+      send={(expectedRevision, command) => {
         const args = { orderId: order.orderId, expectedRevision };
-        return release({ requestId: requestId(args), ...args });
+        return release(command(args));
       }}
     />
   );
@@ -291,9 +291,9 @@ function RetryAction({
       description={t("retryBody")}
       confirmLabel={t("retryConfirm")}
       testId="purchase-order-retry-dialog"
-      send={(expectedVersion, requestId) => {
+      send={(expectedVersion, command) => {
         const args = { dispatchId: delivery.dispatchId, expectedVersion };
-        return retry({ requestId: requestId(args), ...args });
+        return retry(command(args));
       }}
     />
   );
@@ -320,9 +320,9 @@ function ReconcileAction({
       description={t("reconcileBody")}
       confirmLabel={t("reconcileConfirm")}
       testId="purchase-order-reconcile-dialog"
-      send={(expectedVersion, requestId) => {
+      send={(expectedVersion, command) => {
         const args = { dispatchId: delivery.dispatchId, expectedVersion };
-        return reconcile({ requestId: requestId(args), ...args });
+        return reconcile(command(args));
       }}
     />
   );
@@ -354,13 +354,13 @@ function AcknowledgeAction({
       testId="purchase-order-acknowledge-dialog"
       reset={() => setNote("")}
       draft={{ dirty: note !== "", discard: () => setNote("") }}
-      send={(expectedVersion, requestId) => {
+      send={(expectedVersion, command) => {
         const args = {
           dispatchId: delivery.dispatchId,
           expectedVersion,
           note,
         };
-        return acknowledge({ requestId: requestId(args), ...args });
+        return acknowledge(command(args));
       }}
     >
       {(failed, pending) => (

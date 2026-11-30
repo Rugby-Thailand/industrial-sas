@@ -112,5 +112,16 @@ export function useRequestIdentity(scope?: string) {
     for (const [entry] of owned) delete saved[entry];
     return writeRequests(scope, saved);
   };
-  return { request, clearRequests };
+  /**
+   * A durable key this mount sent, or one stored before a remount, that
+   * `matches` accepts. Lets a caller resend an unanswered command whose key
+   * holds arguments it can no longer rebuild, such as an older version.
+   */
+  const find = (matches: (key: string) => boolean) => {
+    const live = [...current().used.keys()].find(matches);
+    if (live !== undefined || !scope) return live;
+    const saved = readRequests(scope);
+    return saved && Object.keys(saved).find(matches);
+  };
+  return { request, clearRequests, find };
 }

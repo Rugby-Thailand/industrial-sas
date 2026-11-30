@@ -354,7 +354,7 @@ function RecordReceiptAction({
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(version, requestId, expectedIssuedRevision) => {
+      send={(version, command, expectedIssuedRevision) => {
         const lines = [];
         for (const line of receiving.lines) {
           const row = form.lines[line.lineKey]!;
@@ -387,14 +387,14 @@ function RecordReceiptAction({
           receivedOn: form.receivedOn,
           deliveryReference: form.deliveryReference,
           // A separate delivery is confirmed against the receipts shown;
-          // an ordinary receipt omits the version, so it replays on reload.
+          // after a reload, the same entries resend its original version.
           ...(form.separateDelivery
             ? { separateDelivery: true, expectedVersion: version }
             : {}),
           ...(form.note.trim() === "" ? {} : { note: form.note }),
           lines,
         };
-        return record({ requestId: requestId(args), ...args });
+        return record(command(args));
       }}
     >
       {(failed, pending, code) => (
@@ -627,11 +627,12 @@ function CorrectReceiptAction({
       confirmLabel={t("correctConfirm")}
       testId="purchase-order-correct-dialog"
       reset={reset}
+      durableRequest
       draft={{
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(expectedVersion, requestId, expectedIssuedRevision) => {
+      send={(expectedVersion, command, expectedIssuedRevision) => {
         const changes = [];
         for (const line of lines) {
           const text = form.changes[line.lineKey] ?? "";
@@ -655,7 +656,7 @@ function CorrectReceiptAction({
           note: form.note,
           lines: changes,
         };
-        return correct({ requestId: requestId(args), ...args });
+        return correct(command(args));
       }}
     >
       {(failed, pending) => (
@@ -768,11 +769,12 @@ function CancelOutstandingAction({
       confirmLabel={t("cancelConfirm")}
       testId="purchase-order-cancel-outstanding-dialog"
       reset={reset}
+      durableRequest
       draft={{
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(expectedVersion, requestId, expectedIssuedRevision) => {
+      send={(expectedVersion, command, expectedIssuedRevision) => {
         const lines = [];
         for (const line of open) {
           const units = unitsOrZero(
@@ -797,7 +799,7 @@ function CancelOutstandingAction({
           stillNeeded: form.stillNeeded,
           lines,
         };
-        return cancel({ requestId: requestId(args), ...args });
+        return cancel(command(args));
       }}
     >
       {(failed, pending) => (
@@ -918,7 +920,7 @@ function ResolveExceptionAction({
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(expectedVersion, requestId, expectedIssuedRevision) => {
+      send={(expectedVersion, command, expectedIssuedRevision) => {
         const args = {
           exceptionId: exception.exceptionId,
           expectedIssuedRevision,
@@ -926,7 +928,7 @@ function ResolveExceptionAction({
           resolution: form.resolution,
           note: form.note,
         };
-        return resolve({ requestId: requestId(args), ...args });
+        return resolve(command(args));
       }}
     >
       {(failed, pending) => (

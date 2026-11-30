@@ -681,9 +681,9 @@ function AuthorizeAction({
       description={t("authorizeBody", { total })}
       confirmLabel={t("authorizeConfirm")}
       testId="purchase-order-authorize-dialog"
-      send={(expectedRevision, requestId) => {
+      send={(expectedRevision, command) => {
         const args = { orderId: order.orderId, expectedRevision };
-        return authorize({ requestId: requestId(args), ...args });
+        return authorize(command(args));
       }}
     />
   );
@@ -714,9 +714,9 @@ function CancelAction({
       description={t(amendment ? "discardAmendmentBody" : "cancelBody")}
       confirmLabel={label}
       testId="purchase-order-cancel-dialog"
-      send={(expectedRevision, requestId) => {
+      send={(expectedRevision, command) => {
         const args = { orderId: order.orderId, expectedRevision };
-        return cancel({ requestId: requestId(args), ...args });
+        return cancel(command(args));
       }}
     />
   );
@@ -776,7 +776,7 @@ function SendAction({
           form.evidenceNote !== initial.evidenceNote,
         discard: () => setForm(initial),
       }}
-      send={(expectedRevision, requestId) => {
+      send={(expectedRevision, command) => {
         const sentAt = new Date(form.sentAt).getTime();
         if (!Number.isFinite(sentAt))
           return { code: "FIELD_INVALID", field: "sentAt" };
@@ -788,7 +788,7 @@ function SendAction({
           sentAt,
           evidenceNote: form.evidenceNote,
         };
-        return record({ requestId: requestId(args), ...args });
+        return record(command(args));
       }}
     >
       {(failed, pending) => (

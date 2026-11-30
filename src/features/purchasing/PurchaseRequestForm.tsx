@@ -21,7 +21,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useQueryParams } from "@/lib/deepLink";
 import { purchaseRequestPath, ROUTES } from "@/lib/navigation";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
-import { PurchasingGate } from "./PurchasingGate";
+import { PurchasingGate, useMemberScope } from "./PurchasingGate";
 import {
   CURRENCIES,
   copyDraft,
@@ -170,8 +170,12 @@ function RequestForm({
   const [failure, setFailure] = useState<Failure | undefined>(() =>
     submitError === undefined ? undefined : { code: submitError },
   );
+  const scope = useMemberScope(
+    `purchase-request-${mode}`,
+    existing?.purchaseRequestId ?? "new",
+  );
   const operation = useAsyncOperation({
-    scope: `purchase-request-${mode}:${existing?.purchaseRequestId ?? "new"}`,
+    scope,
     describeError: () => "UNKNOWN",
     navigation: "write",
   });
@@ -229,9 +233,10 @@ function RequestForm({
       return;
     }
     setFailure(undefined);
-    // A transport retry of the same command reuses its request ID.
+    // A retry of the same command reuses its request ID, even after a
+    // reload: the create replays to the request it made, then its submit.
     const requestId = (step: string, args: unknown) =>
-      operation.request(JSON.stringify([step, args]), "ephemeral");
+      operation.request(JSON.stringify([step, args]), "durable");
     await operation.run(
       () => persist(command.value, submit, requestId),
       (result) => {

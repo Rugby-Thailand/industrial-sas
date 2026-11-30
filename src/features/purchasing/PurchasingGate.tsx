@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useQuery_experimental } from "convex/react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -25,6 +26,18 @@ export function usePurchasingAccess(authenticated: boolean) {
   });
   if (state.status === "error") return null;
   return state.status === "success" ? state.data : undefined;
+}
+
+/**
+ * Storage scope for a command's unanswered request IDs: one organization,
+ * one member and one record, so a reload replays only that member's own
+ * write. Undefined until the member is known, which keeps IDs in memory.
+ */
+export function useMemberScope(...parts: readonly (string | undefined)[]) {
+  const { userId, orgId } = useAuth();
+  return userId
+    ? [orgId ?? "", userId, ...parts.filter(Boolean)].join(":")
+    : undefined;
 }
 
 export function PurchasingGate({

@@ -8,7 +8,20 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useMemberScope } from "./PurchasingGate";
 import { readCommand } from "./purchaseDraft";
+
+/** A command's arguments apart from the version it was sent on. */
+function sameEntries(args: object | string): string | undefined {
+  try {
+    const { expectedVersion: _, ...entries } = (
+      typeof args === "string" ? JSON.parse(args) : args
+    ) as Record<string, unknown>;
+    return JSON.stringify(entries);
+  } catch {
+    return undefined;
+  }
+}
 
 /** The order record a command checks: its revision and write version. */
 export interface CommandTarget {
@@ -55,18 +68,20 @@ export function OrderCommand({
   readonly testId: string;
   /**
    * Run the write for the version the dialog was opened with (and its
-   * revision), or refuse locally.
+   * revision), or refuse locally. `command` adds the request ID to the
+   * arguments.
    */
   readonly send: (
     version: number,
-    requestId: (args: object) => string,
+    command: <A extends object>(args: A) => A & { readonly requestId: string },
     revision: number,
   ) => Promise<unknown> | { readonly code: string; readonly field?: string };
   readonly reset?: () => void;
   readonly draft?: { readonly dirty: boolean; readonly discard: () => void };
   /**
-   * Keep an unanswered command's request ID across a remount, so sending
-   * the same entries again replays it instead of recording them twice.
+   * Keep an unanswered command across a remount, so sending the same
+   * entries again replays it, with its request ID and the version it was
+   * sent on, instead of recording them twice.
    */
   readonly durableRequest?: boolean;
   readonly children?: (
@@ -85,24 +100,34 @@ export function OrderCommand({
   const version = order.commandVersion ?? order.revision;
   const [epoch, setEpoch] = useState(0);
   const [failure, setFailure] = useState<{ code: string; field?: string }>();
+  const scope = useMemberScope(testId, order.orderId, scopeKey);
   const operation = useAsyncOperation({
-    scope: [testId, order.orderId, scopeKey].filter(Boolean).join(":"),
+    scope,
     describeError: () => "UNKNOWN",
     navigation: "write",
   });
+  const command = <A extends object>(args: A) => {
+    if (!durableRequest)
+      return {
+        ...args,
+        requestId: operation.request(JSON.stringify(args), "ephemeral"),
+      };
+    // An unanswered command with these entries, perhaps confirmed on an
+    // older version before a reload, is resent exactly as it was sent.
+    const entries = sameEntries(args);
+    const key =
+      operation.findRequest((stored) => sameEntries(stored) === entries) ??
+      JSON.stringify(args);
+    return {
+      ...(JSON.parse(key) as A),
+      requestId: operation.request(key, "durable"),
+    };
+  };
   const confirm = () => {
     if (opened === null || operation.busy) return;
     void operation.run(
       async () => {
-        const sent = send(
-          opened.version,
-          (args) =>
-            operation.request(
-              JSON.stringify(args),
-              durableRequest ? "durable" : "ephemeral",
-            ),
-          opened.revision,
-        );
+        const sent = send(opened.version, command, opened.revision);
         return sent instanceof Promise
           ? readCommand(await sent)
           : { ok: false as const, ...sent };

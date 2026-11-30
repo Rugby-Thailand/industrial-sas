@@ -63,6 +63,10 @@ function subscribeToTestUrl(listener: () => void) {
     window.removeEventListener("test-url-navigation", listener);
   };
 }
+// Unanswered command IDs are kept per organization and member.
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
     new URLSearchParams(
@@ -238,6 +242,7 @@ let stopHistory: (() => void) | undefined;
 beforeEach(() => {
   window.history.replaceState({}, "", "/");
   window.sessionStorage.clear();
+  window.localStorage.clear();
   mocks.queries.clear();
   mocks.queries.set(ACCESS, {
     ok: true,
@@ -1523,6 +1528,140 @@ describe("purchase order receiving", () => {
       [{ requestId: string }],
     ];
     expect(second[0].requestId).toBe(first[0].requestId);
+  });
+
+  it("replays an unanswered separate-delivery confirmation after a reload with its request ID and version", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceiver();
+    const setReceiving = (acceptedUnits: number, version: number) =>
+      mocks.queries.set(GET_RECEIPTS, {
+        ok: true,
+        value: receivingDetail(acceptedUnits, {
+          version,
+          events: [receiptEvent],
+        }),
+      });
+    setReceiving(10, 4);
+    let separate = 0;
+    const record = vi.fn((args: { separateDelivery?: boolean }) => {
+      if (!args.separateDelivery)
+        return Promise.resolve({
+          ok: true,
+          value: {
+            ok: false,
+            code: "DUPLICATE_DELIVERY",
+            field: "deliveryReference",
+          },
+        });
+      if (++separate > 1) return Promise.resolve(accepted("e-2"));
+      // The server commits, but the tab never gets its answer.
+      setReceiving(20, 5);
+      return new Promise<never>(() => {});
+    });
+    registerTestMutation(RECORD, record);
+    const confirm = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Record receipt" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText(/Received on/), {
+        target: { value: "2026-11-20" },
+      });
+      fireEvent.change(
+        within(dialog).getByLabelText(/Delivery note or reference/),
+        { target: { value: "DN-1" } },
+      );
+      fireEvent.change(within(dialog).getByLabelText("Accepted for L1"), {
+        target: { value: "10" },
+      });
+      const submit = within(dialog).getByRole("button", {
+        name: "Record receipt",
+      });
+      await act(async () => fireEvent.click(submit));
+      fireEvent.click(
+        await within(dialog).findByLabelText(/separate delivery/),
+      );
+      await act(async () => fireEvent.click(submit));
+    };
+    renderOrder();
+    await confirm();
+    // The tab reloads before the server answers.
+    cleanup();
+    renderOrder();
+    await confirm();
+    expect(record).toHaveBeenCalledTimes(4);
+    // The original confirmation again, not a new one on version 5.
+    expect(record.mock.calls[3]![0]).toEqual(record.mock.calls[1]![0]);
+    expect(record.mock.calls[3]![0]).toMatchObject({
+      separateDelivery: true,
+      expectedVersion: 4,
+    });
+  });
+
+  it("replays an unanswered correction or cancellation after a reload instead of applying it twice", async () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    asReceivingBuyer();
+    // Each write commits, but the tab never gets its answer.
+    const committed = () => {
+      mocks.queries.set(
+        GET_ORDER,
+        issuedDetail(
+          receivingDetail(30, { version: 5, exceptions: [heldException] }),
+        ),
+      );
+      return new Promise<never>(() => {});
+    };
+    const correct = vi.fn((_args: object) => committed());
+    const cancel = vi.fn((_args: object) => committed());
+    registerTestMutation(CORRECT, correct);
+    registerTestMutation(CANCEL_OUTSTANDING, cancel);
+    const send = async (
+      trigger: string,
+      field: string | RegExp,
+      value: string,
+      confirmLabel: string,
+    ) => {
+      fireEvent.click(screen.getByRole("button", { name: trigger }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText(field), {
+        target: { value },
+      });
+      fireEvent.change(
+        within(dialog).getByRole("textbox", { name: /Reason/ }),
+        { target: { value: "Counted twice" } },
+      );
+      await act(async () => {
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: confirmLabel }),
+        );
+      });
+    };
+    const correction = () =>
+      send(
+        "Correct the 2026-11-20 receipt",
+        "Change for L1",
+        "-5",
+        "Record correction",
+      );
+    const cancellation = () =>
+      send("Cancel outstanding", /Cancel from L1/, "10", "Cancel quantity");
+    for (const [write, mutation] of [
+      [correction, correct],
+      [cancellation, cancel],
+    ] as const) {
+      mocks.queries.set(
+        GET_ORDER,
+        issuedDetail(receivingDetail(30, { exceptions: [heldException] })),
+      );
+      renderOrder();
+      await write();
+      // The tab reloads before the server answers.
+      cleanup();
+      renderOrder();
+      await write();
+      cleanup();
+      expect(mutation).toHaveBeenCalledTimes(2);
+      expect(mutation.mock.calls[1]![0]).toEqual(mutation.mock.calls[0]![0]);
+      expect(mutation.mock.calls[1]![0]).toMatchObject({ expectedVersion: 4 });
+    }
   });
 
   it("offers another buyer the exception whose owner can no longer resolve it", () => {

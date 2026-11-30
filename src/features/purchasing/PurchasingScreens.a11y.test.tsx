@@ -38,6 +38,10 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
     warehouses: [],
   }),
 }));
+// Unanswered command IDs are kept per organization and member.
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
   usePathname: () => window.location.pathname,

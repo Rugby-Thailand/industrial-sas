@@ -4093,3 +4093,55 @@ describe("round 3 audit regressions", () => {
     expect(request!.route!.ruleConditions).toEqual(conditions);
   });
 });
+
+describe("round 4 audit regressions", () => {
+  it("replays a committed separate delivery when a reload resends its original command", async () => {
+    const { issue, receive, receiver, receiving } = await receivingSetup();
+    const { orderId } = await issue("separate-reload");
+    const lines = [{ lineKey: "L1", acceptedUnits: 10 }];
+    expect(
+      allowed(await receive("original", orderId, lines, 1, receiver, "DN-R4")),
+    ).toMatchObject(OK);
+    const confirmation = {
+      requestId: "separate-unanswered",
+      orderId,
+      expectedIssuedRevision: 1,
+      receivedOn: "2026-11-20",
+      deliveryReference: "DN-R4",
+      lines,
+      separateDelivery: true,
+      expectedVersion: (await receiving(orderId)).version,
+    };
+    expect(
+      allowed(await receiver.mutation(receipts.record, confirmation)),
+    ).toMatchObject(OK);
+    expect((await receiving(orderId)).lines[0]!.acceptedUnits).toBe(20);
+    // The browser never got the answer: after a reload, the form resends
+    // the same request ID with the version it was confirmed on.
+    expect(
+      allowed(await receiver.mutation(receipts.record, confirmation)),
+    ).toMatchObject({ ok: true, replayed: true });
+    expect((await receiving(orderId)).lines[0]!.acceptedUnits).toBe(20);
+  });
+
+  it("replays a committed create and submission after a reload instead of admitting a second request", async () => {
+    const { requester, approver, create } = await setup();
+    const first = await create("reload-create");
+    const submit = async () =>
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "reload-submit",
+          purchaseRequestId: first,
+          expectedVersion: 1,
+        }),
+      );
+    expect(await submit()).toMatchObject(OK);
+    // A retry after the reload resends both commands with their IDs.
+    expect(await create("reload-create")).toBe(first);
+    expect(await submit()).toMatchObject({ ok: true, replayed: true });
+    const queue = allowed(await approver.query(approvals.listAssigned, {}));
+    expect(queue.items.map((request) => request.purchaseRequestId)).toEqual([
+      first,
+    ]);
+  });
+});

@@ -25,6 +25,7 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
 import { purchaseOrderPath, purchaseRequestPath } from "@/lib/navigation";
 import { OrderStatusBadges, useOrderNext } from "./OrderStatusBadges";
+import { useMemberScope } from "./PurchasingGate";
 import { moneyText, readCommand } from "./purchaseDraft";
 
 export type OrdersQueueValue = Extract<
@@ -187,8 +188,9 @@ function CreateOrderDraft({
   const [form, setForm] = useState<CreateForm | null>(null);
   const [epoch, setEpoch] = useState(0);
   const [failure, setFailure] = useState<{ code: string; field?: string }>();
+  const scope = useMemberScope("purchase-order-create");
   const operation = useAsyncOperation({
-    scope: "purchase-order-create",
+    scope,
     describeError: () => "UNKNOWN",
     navigation: "write",
   });

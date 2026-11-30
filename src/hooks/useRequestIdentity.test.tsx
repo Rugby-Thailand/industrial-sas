@@ -138,6 +138,19 @@ it("clears only the successful step, retaining other durable commands through re
   expect(stored()).toEqual({ [key]: id });
 });
 
+it("finds a durable key sent live or stored before a remount, never an ephemeral one", () => {
+  const hook = mount();
+  hook.result.current.request("other", "ephemeral");
+  expect(hook.result.current.find(() => true)).toBeUndefined();
+  const id = hook.result.current.request(key, "durable");
+  expect(hook.result.current.find((entry) => entry === key)).toBe(key);
+  hook.unmount();
+  const remounted = mount().result.current;
+  expect(remounted.find((entry) => entry.startsWith("save:"))).toBe(key);
+  expect(remounted.request(key, "durable")).toBe(id);
+  expect(remounted.find((entry) => entry === "other")).toBeUndefined();
+});
+
 it("retains a durable ID after failed removal, both live and after remount", () => {
   const hook = mount();
   const id = hook.result.current.request(key, "durable");

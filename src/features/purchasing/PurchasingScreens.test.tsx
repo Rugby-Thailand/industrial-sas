@@ -63,6 +63,10 @@ function subscribeToTestUrl(listener: () => void) {
     window.removeEventListener("test-url-navigation", listener);
   };
 }
+// Unanswered command IDs are kept per organization and member.
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
     new URLSearchParams(
@@ -177,6 +181,7 @@ let stopHistory: (() => void) | undefined;
 beforeEach(() => {
   window.history.replaceState({}, "", "/");
   window.sessionStorage.clear();
+  window.localStorage.clear();
   mocks.queries.clear();
   // These members are not buyers.
   mocks.queries.set(LIST_ORDERS, denied);
@@ -446,6 +451,51 @@ describe("new purchase request", () => {
       requestId: expect.any(String),
       purchaseRequestId: "pr-1",
       expectedVersion: 1,
+    });
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+        "/purchasing/requests/pr-1",
+      ),
+    );
+  });
+
+  it("resumes the request it created when Submit for approval is retried after a reload", async () => {
+    openFrom(HUB_ORIGIN, NEW_URL);
+    // The server answers a create it already committed with its request.
+    const created = new Map<string, string>();
+    const create = vi.fn(async ({ requestId }: { requestId: string }) => {
+      const id = created.get(requestId) ?? `pr-${created.size + 1}`;
+      created.set(requestId, id);
+      return accepted(id);
+    });
+    let submits = 0;
+    const submit = vi.fn(
+      ({ purchaseRequestId }: { purchaseRequestId: string }) =>
+        // The tab reloads before the first submission is answered.
+        ++submits === 1
+          ? new Promise<never>(() => {})
+          : Promise.resolve(accepted(purchaseRequestId)),
+    );
+    registerTestMutation(CREATE, create);
+    registerTestMutation(SUBMIT, submit);
+    const submitForm = async () => {
+      render(<NewPurchaseRequest />);
+      fillNewRequest();
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Submit for approval" }),
+        );
+      });
+    };
+    await submitForm();
+    cleanup();
+    await submitForm();
+    expect(created.size).toBe(1);
+    expect(create.mock.calls[1]![0]).toEqual(create.mock.calls[0]![0]);
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit.mock.calls[1]![0]).toEqual(submit.mock.calls[0]![0]);
+    expect(submit.mock.calls[1]![0]).toMatchObject({
+      purchaseRequestId: "pr-1",
     });
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
