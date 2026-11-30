@@ -706,7 +706,10 @@ describe("Dashboard quick menus", () => {
     expect(mocks.save).not.toHaveBeenCalled();
     fireEvent.click(resend);
     await waitFor(() =>
-      expect(mocks.save).toHaveBeenCalledExactlyOnceWith(command),
+      expect(mocks.save).toHaveBeenCalledExactlyOnceWith({
+        ...command,
+        includePurchasing: true,
+      }),
     );
     await waitFor(() =>
       expect(readQuickMenuCommand(clerkScope, actorUserId)).toBeNull(),

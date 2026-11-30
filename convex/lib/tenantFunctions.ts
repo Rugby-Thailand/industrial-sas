@@ -167,10 +167,15 @@ export interface TenantFunctionTarget<Args> {
  * `ctx.permission`; a denied mutation audits the first code.
  */
 type PermissionGate =
-  | { readonly permissionCode: string; readonly anyPermissionCodes?: never }
+  | {
+      readonly permissionCode: string;
+      readonly anyPermissionCodes?: never;
+      readonly entitlementKeyByPermission?: never;
+    }
   | {
       readonly anyPermissionCodes: readonly string[];
       readonly permissionCode?: never;
+      readonly entitlementKeyByPermission?: Readonly<Record<string, string>>;
     };
 
 /**
@@ -373,6 +378,7 @@ interface AuthorizationSpec<Args extends readonly unknown[]> {
   readonly permission: PermissionDefinition;
   /** Present for an OR gate: every alternative, in declaration order. */
   readonly alternatives?: readonly PermissionDefinition[];
+  readonly entitlementKeyByPermission?: ReadonlyMap<string, string>;
   readonly preconditions?: TenantPreconditions<Args[0]>;
   readonly target: TenantFunctionTarget<Args[0]>;
   readonly entitlementKey?: string;
@@ -436,15 +442,16 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
   const denialReasonFor = async (
     permission: PermissionDefinition,
   ): Promise<DenialReason | undefined> => {
+    const entitlementKey =
+      spec.entitlementKeyByPermission?.get(permission.code) ??
+      spec.entitlementKey;
     const facts = await resolveAuthorizationFacts({
       permission,
       orgId,
       actorUserId,
       membershipId: tenant.membership._id,
       ...(targetWarehouseId === undefined ? {} : { targetWarehouseId }),
-      ...(spec.entitlementKey === undefined
-        ? {}
-        : { entitlementKey: spec.entitlementKey }),
+      ...(entitlementKey === undefined ? {} : { entitlementKey }),
       now,
       lookups,
     });
@@ -913,6 +920,7 @@ function authorizationSpecOf<Args extends readonly unknown[]>(
   definition: {
     readonly permissionCode?: string;
     readonly anyPermissionCodes?: readonly string[];
+    readonly entitlementKeyByPermission?: Readonly<Record<string, string>>;
     readonly preconditions?: TenantPreconditions<Args[0]>;
     readonly target: TenantFunctionTarget<Args[0]>;
     readonly entitlementKey?: string;
@@ -953,10 +961,27 @@ function authorizationSpecOf<Args extends readonly unknown[]>(
       ...shared,
       permissionCode: definition.permissionCode!,
     });
+  const entitlementKeyByPermission = new Map(
+    Object.entries(definition.entitlementKeyByPermission ?? {}),
+  );
+  for (const [code, entitlementKey] of entitlementKeyByPermission) {
+    if (!alternatives?.some((candidate) => candidate.code === code))
+      throw new AuthorizationDeclarationError(
+        `An alternative entitlement needs a declared permission: "${code}".`,
+      );
+    assertAuthorizationDeclaration(kind, {
+      ...shared,
+      permissionCode: code,
+      entitlementKey,
+    });
+  }
 
   return Object.freeze({
     permission,
     ...(alternatives === undefined ? {} : { alternatives }),
+    ...(entitlementKeyByPermission.size === 0
+      ? {}
+      : { entitlementKeyByPermission }),
     ...(definition.preconditions === undefined
       ? {}
       : { preconditions: definition.preconditions }),

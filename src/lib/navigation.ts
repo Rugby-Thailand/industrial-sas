@@ -1,10 +1,18 @@
 import {
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
-  PROCUREMENT_ENTRY_PERMISSION_CODES,
+  PROCUREMENT_PERMISSION,
 } from "../../convex/model/authorization/navigationPermissions";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { isIsoDate } from "../../convex/model/hr/calendar";
+import {
+  PURCHASING_QUEUES,
+  PURCHASING_SETTINGS_PERMISSIONS,
+  PURCHASING_VIEWS,
+  type PurchasingView,
+} from "../../convex/model/procurement/queues";
+
+export type { PurchasingView } from "../../convex/model/procurement/queues";
 import {
   SETTINGS_SECTIONS,
   type EmployeeFocus,
@@ -785,20 +793,6 @@ export const DESKTOP_NAVIGATION: readonly NavigationSection[] = Object.freeze([
   { labelKey: "sectionAdmin", items: menuItems("admin") },
 ]);
 
-/** Purchasing grants come from its entitlement-checked access query. */
-export const PURCHASING_NAVIGATION: NavigationSection = {
-  labelKey: "sectionPurchasing",
-  items: [
-    {
-      href: ROUTES.purchasing,
-      labelKey: "purchaseRequests",
-      // The hub's entry grants; settings-only grants link to its settings.
-      permissionCodes: PROCUREMENT_ENTRY_PERMISSION_CODES,
-      permissionMode: "ANY",
-    },
-  ],
-};
-
 /* Typed record destinations ---------------------------------------------- */
 
 export type DayFocus = "correction";
@@ -1086,17 +1080,46 @@ export const purchaseRequestPath = (
 export const purchaseRequestCopyPath = (purchaseRequestId: string): string =>
   `${ROUTES.purchasingNewRequest}?copyFrom=${encodeURIComponent(purchaseRequestId)}`;
 
-export const purchaseOrderPath = (orderId: string): string =>
-  `${ROUTES.purchasing}/orders/${encodeURIComponent(orderId)}`;
+export const purchaseOrderPath = (
+  orderId: string,
+  view?: "orders" | "receiving" | "finance" | "exceptions",
+): string =>
+  `${ROUTES.purchasing}/orders/${encodeURIComponent(orderId)}${view === undefined ? "" : `?view=${view}`}`;
 
 /**
  * The Purchasing hub queue: the requester's, the approver's, the buyer's
  * orders and receipt exceptions, the receiver's, or Finance's.
  */
-export type PurchasingView =
-  "mine" | "approvals" | "orders" | "exceptions" | "receiving" | "finance";
 export const purchasingViewPath = (view: PurchasingView): string =>
   view === "mine" ? ROUTES.purchasing : `${ROUTES.purchasing}?view=${view}`;
+
+export function purchasingQueueItem(view: PurchasingView) {
+  const { labelKey, permissions } = PURCHASING_QUEUES[view];
+  return {
+    href: purchasingViewPath(view),
+    labelKey,
+    permissionCodes: permissions,
+    permissionMode: "ANY",
+  } as const satisfies NavigationItem;
+}
+
+export const PURCHASING_NAVIGATION = {
+  labelKey: "sectionPurchasing",
+  items: PURCHASING_VIEWS.map(purchasingQueueItem),
+} as const satisfies NavigationSection;
+
+export const PURCHASING_SETTINGS_ITEM = {
+  href: ROUTES.purchasingSettings,
+  labelKey: "purchasingSettings",
+  permissionCodes: PURCHASING_SETTINGS_PERMISSIONS,
+  permissionMode: "ANY",
+} as const satisfies NavigationItem;
+
+export const PURCHASING_NEW_REQUEST_ITEM = {
+  href: ROUTES.purchasingNewRequest,
+  labelKey: "purchasingNewRequest",
+  permissionCodes: [PROCUREMENT_PERMISSION.requestOwn],
+} as const satisfies NavigationItem;
 
 export const customerEditPath = (customerId: string): string =>
   `${customerPath(customerId)}/edit`;

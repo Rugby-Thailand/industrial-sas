@@ -60,7 +60,10 @@ export function ReceivingQueue({
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
         {queue.items.map((item) => (
           <li key={item.orderId}>
-            <Link href={purchaseOrderPath(item.orderId)} className={rowClass}>
+            <Link
+              href={purchaseOrderPath(item.orderId, "receiving")}
+              className={rowClass}
+            >
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium wrap-anywhere text-text">
                   <span className="font-mono">{item.number}</span>
@@ -121,7 +124,7 @@ export function ExceptionsQueue({
           {deliveries.map((item) => (
             <li key={item.dispatchId}>
               <Link
-                href={purchaseOrderPath(item.orderId)}
+                href={purchaseOrderPath(item.orderId, "exceptions")}
                 className={rowClass}
                 aria-label={delivery("exceptionLink", {
                   number: item.orderNumber,
@@ -165,7 +168,7 @@ export function ExceptionsQueue({
           {receipts.map((item) => (
             <li key={item.exceptionId}>
               <Link
-                href={purchaseOrderPath(item.orderId)}
+                href={purchaseOrderPath(item.orderId, "exceptions")}
                 className={rowClass}
                 aria-label={t("exceptionLink", {
                   number: item.orderNumber,
@@ -208,7 +211,10 @@ export function FinanceBook({ book }: { readonly book: FinanceValue }) {
       >
         {book.items.map((item) => (
           <li key={item.orderId}>
-            <Link href={purchaseOrderPath(item.orderId)} className={rowClass}>
+            <Link
+              href={purchaseOrderPath(item.orderId, "finance")}
+              className={rowClass}
+            >
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium wrap-anywhere text-text">
                   <span className="font-mono">{item.number}</span>

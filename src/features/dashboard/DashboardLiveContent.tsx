@@ -29,6 +29,7 @@ import { clientRef, type RefValue } from "@/lib/convex/clientRef";
 import { api } from "../../../convex/_generated/api";
 import {
   badgeCount,
+  isQuickMenuKey,
   MAX_READ_RETRY_ATTEMPT,
   unreadBadgeText,
   type QuickMenuKey as MenuKey,
@@ -128,7 +129,11 @@ export function DashboardLiveContent() {
     query: currentRef,
     args:
       activeClerk && isAuthenticated && !isLoading
-        ? { expectedClerkScope: activeClerk, readRetryAttempt }
+        ? {
+            expectedClerkScope: activeClerk,
+            readRetryAttempt,
+            includePurchasing: true,
+          }
         : "skip",
   });
   const snapshot =
@@ -280,7 +285,8 @@ export function DashboardLiveContent() {
   const recoveryInvalid = recoveryState?.status === "invalid";
   const recoveryUnavailable = recoveryState?.status === "unavailable";
   const activeDraft = draft?.owner === operationOwner ? draft : null;
-  const available = snapshot?.availableKeys ?? EMPTY_KEYS;
+  const available =
+    snapshot?.availableKeys.filter(isQuickMenuKey) ?? EMPTY_KEYS;
   const pinned = (snapshot?.pinnedKeys ?? EMPTY_KEYS).filter((key) =>
     available.includes(key),
   );
@@ -360,7 +366,7 @@ export function DashboardLiveContent() {
 
   async function issue(entry: QuickMenuCommand, retry: boolean) {
     try {
-      const result = await saveMutation(entry);
+      const result = await saveMutation({ ...entry, includePurchasing: true });
       const outcome = result.ok ? result.value : null;
       if (outcome?.ok) {
         removeQuickMenuCommand(entry);

@@ -15,7 +15,16 @@ import {
 } from "lucide-react";
 
 import { ScanIcon } from "@/components/ui/ScanIcon";
-import { ROUTES, type NavigationItem } from "@/lib/navigation";
+import {
+  PURCHASING_NAVIGATION,
+  purchasingViewPath,
+  ROUTES,
+  type NavigationItem,
+} from "@/lib/navigation";
+import {
+  PURCHASING_VIEWS,
+  selectedPurchasingView,
+} from "../../../convex/model/procurement/queues";
 
 // Sidebar presentation only: icons, submenu grouping and nested labels. The
 // navigation registry, search and permission checks stay in `@/lib/navigation`.
@@ -32,7 +41,6 @@ const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
   [ROUTES.jobScanRecords]: ClipboardList,
   [ROUTES.storageLayouts]: Building2,
   [ROUTES.customers]: Contact,
-  [ROUTES.purchasing]: ShoppingCart,
   [ROUTES.hrRequests]: Send,
   [ROUTES.aiUsage]: ChartNoAxesCombined,
 });
@@ -56,6 +64,14 @@ const SIDEBAR_SUBMENUS: readonly {
   readonly Icon: LucideIcon;
   readonly hrefs: readonly string[];
 }[] = [
+  {
+    labelKey: PURCHASING_NAVIGATION.labelKey,
+    Icon: ShoppingCart,
+    hrefs: [
+      ...PURCHASING_NAVIGATION.items.map((item) => item.href),
+      ROUTES.purchasingSettings,
+    ],
+  },
   {
     labelKey: "hrAttendance",
     Icon: Clock,
@@ -91,6 +107,32 @@ const SIDEBAR_SUBMENUS: readonly {
     ],
   },
 ];
+
+/** A hub view and an order's originating queue share the same sidebar row. */
+export function activePurchasingHref(
+  pathname: string,
+  requested: string | null,
+  items: readonly NavigationItem[],
+): string | undefined {
+  const allowed = PURCHASING_VIEWS.filter((view) =>
+    items.some((item) => item.href === purchasingViewPath(view)),
+  );
+  const view =
+    pathname === ROUTES.purchasing
+      ? selectedPurchasingView(allowed, requested)
+      : pathname.startsWith(`${ROUTES.purchasing}/orders/`)
+        ? allowed.find(
+            (candidate) =>
+              candidate !== "mine" &&
+              candidate !== "approvals" &&
+              candidate === requested,
+          )
+        : undefined;
+  if (view !== undefined) return purchasingViewPath(view);
+  return items.find(
+    (item) => item.href === pathname && item.href === ROUTES.purchasingSettings,
+  )?.href;
+}
 
 export type SidebarEntry =
   | {

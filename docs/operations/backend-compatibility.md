@@ -8,6 +8,8 @@ Deploy the preference table, the employee unread-event index and the four Home f
 
 Rolling back only the frontend restores the old 404 at the installed start URL. Keep the Home APIs, index and user preferences available during recovery. Retain backend compatibility for at least 30 days after promotion. Before retiring an endpoint, verify seven consecutive days without calls from older clients. Preserve saved preferences across frontend rollback and redeployment.
 
+The browser opts into Purchasing shortcuts with `includePurchasing: true` on `workspace/quickMenus:current` and `workspace/quickMenus:save`. Tabs that omit the field receive the original shortcut catalog. Their saves update the shortcuts they can see while retaining stored Purchasing pins. The same version and receipt checks apply in both cases.
+
 ## Storage actions release: optimistic concurrency
 
 This release adds optional version arguments to existing write validators so old requests remain decodable, but edits without an observed version deliberately fail closed. They must not silently overwrite another user's changes.

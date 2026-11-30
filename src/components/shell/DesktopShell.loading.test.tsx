@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,6 +17,9 @@ const state = vi.hoisted(() => ({
   },
   connected: true,
   purchasing: [] as string[] | null,
+  pinnedKeys: [] as string[],
+  pinnedOrg: "org-a",
+  navigationPermissions: [] as string[],
 }));
 
 vi.mock("convex/react", () => ({
@@ -35,7 +38,22 @@ vi.mock("convex/react", () => ({
             status: "success",
             data: { ok: true, value: { permissions: state.purchasing } },
           }
-      : { status: "pending" },
+      : args !== "skip" &&
+          getFunctionName(query) === "workspace/quickMenus:current"
+        ? {
+            status: "success",
+            data: {
+              ok: true,
+              value: {
+                clerkScope: {
+                  clerkOrgId: state.pinnedOrg,
+                  clerkUserId: "user-a",
+                },
+                pinnedKeys: state.pinnedKeys,
+              },
+            },
+          }
+        : { status: "pending" },
   useAction: () => vi.fn(),
   useConvex: () => ({
     query: vi.fn(),
@@ -50,6 +68,7 @@ vi.mock("convex/react", () => ({
 vi.mock("@/lib/ai/client", () => ({ interpretAiSearch: vi.fn() }));
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({
+    isLoaded: true,
     userId: "user-a",
     orgId: "org-a",
     getToken: async () => "token",
@@ -91,7 +110,7 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
     loading: state.workspace.loading,
     failed: false,
     denied: false,
-    navigationPermissions: [],
+    navigationPermissions: state.navigationPermissions,
     permissionsReady: !state.workspace.loading,
     selectWarehouse: vi.fn(),
   }),
@@ -116,6 +135,9 @@ beforeEach(() => {
   state.workspace = { loading: true, organization: undefined };
   state.connected = true;
   state.purchasing = [];
+  state.pinnedKeys = [];
+  state.pinnedOrg = "org-a";
+  state.navigationPermissions = [];
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
@@ -269,7 +291,7 @@ it("shows the Purchasing sidebar entry only with an entitled grant and without a
     workspace: false,
     preserveProviders: true,
   });
-  expect(screen.queryByRole("link", { name: "Purchase requests" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Purchasing" })).toBeNull();
   state.purchasing = null;
   view.rerender(
     <DesktopShell>
@@ -277,26 +299,138 @@ it("shows the Purchasing sidebar entry only with an entitled grant and without a
     </DesktopShell>,
   );
   expect(screen.getByText("Page content")).toBeVisible();
-  expect(screen.queryByRole("link", { name: "Purchase requests" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Purchasing" })).toBeNull();
   state.purchasing = ["procurement.approval.decide"];
   view.rerender(
     <DesktopShell>
       <p>Page content</p>
     </DesktopShell>,
   );
+  fireEvent.click(screen.getByRole("button", { name: "Purchasing" }));
   expect(
-    screen.getByRole("link", { name: "Purchase requests" }),
-  ).toHaveAttribute("href", "/purchasing");
+    screen.getByRole("link", { name: "Awaiting my approval" }),
+  ).toHaveAttribute("href", "/purchasing?view=approvals");
 });
 
+const procurementDestinations: Readonly<
+  Record<(typeof PROCUREMENT_ENTRY_PERMISSION_CODES)[number], readonly string[]>
+> = {
+  "procurement.request.own": ["/purchasing"],
+  "procurement.approval.decide": ["/purchasing?view=approvals"],
+  "procurement.sourcing.manage": [
+    "/purchasing?view=orders",
+    "/purchasing?view=exceptions",
+  ],
+  "procurement.order.release": ["/purchasing?view=exceptions"],
+  "procurement.receipt.record": ["/purchasing?view=receiving"],
+  "procurement.finance.read": ["/purchasing?view=finance"],
+  "procurement.policy.manage": ["/purchasing/settings"],
+  "procurement.release.manage": ["/purchasing/settings"],
+};
+
 it.each(PROCUREMENT_ENTRY_PERMISSION_CODES)(
-  "shows the Purchasing sidebar entry to a member holding only %s",
+  "shows Home and only the permitted Purchasing links to a member holding %s",
   (code) => {
-    // Release-only members included: the hub shows them failed sends.
     state.purchasing = [code];
     const { sidebar } = renderShell();
+    const button = within(sidebar).getByRole("button", { name: "Purchasing" });
+    fireEvent.click(button);
+    const purchases = document.getElementById(
+      button.getAttribute("aria-controls")!,
+    );
+    expect(purchases).not.toBeNull();
     expect(
-      within(sidebar).getByRole("link", { name: "Purchase requests" }),
-    ).toHaveAttribute("href", "/purchasing");
+      within(purchases!)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(procurementDestinations[code]);
+    expect(within(sidebar).getByRole("link", { name: "Home" })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
   },
 );
+
+it("shows three pins in saved order and drops them when their organization differs", () => {
+  state.purchasing = [...PROCUREMENT_ENTRY_PERMISSION_CODES];
+  state.pinnedKeys = [
+    "purchasing.orders",
+    "purchasing.newRequest",
+    "purchasing.receiving",
+    "purchasing.finance",
+  ];
+  const shell = (
+    <DesktopShell>
+      <h1>Page</h1>
+    </DesktopShell>
+  );
+  const view = renderWithIntl(shell, { locale: "en", preserveProviders: true });
+  const navigation = screen.getByRole("navigation", {
+    name: "Primary navigation",
+  });
+  const quickMenu = within(navigation).getByRole("button", {
+    name: "Quick menu",
+  });
+  const pins = document.getElementById(
+    quickMenu.getAttribute("aria-controls")!,
+  );
+  expect(
+    within(pins!)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual([
+    "/purchasing?view=orders",
+    "/purchasing/requests/new",
+    "/purchasing?view=receiving",
+  ]);
+  state.pinnedOrg = "org-b";
+  view.rerender(
+    <DesktopShell>
+      <h1>Page</h1>
+    </DesktopShell>,
+  );
+  expect(
+    within(navigation).queryByRole("button", { name: "Quick menu" }),
+  ).toBeNull();
+});
+
+it("places Customers and Purchasing before Warehouse, in purchasing workflow order", () => {
+  state.workspace.loading = false;
+  state.navigationPermissions = [
+    "masterData.customer.read",
+    "masterData.storageLayout.read",
+  ];
+  state.purchasing = [...PROCUREMENT_ENTRY_PERMISSION_CODES];
+  const { sidebar } = renderShell();
+  const navigation = within(sidebar).getByRole("navigation", {
+    name: "Primary navigation",
+  });
+  const nav = within(navigation);
+  const customers = nav.getByRole("link", { name: "Customers" });
+  const purchasing = nav.getByRole("button", { name: "Purchasing" });
+  const warehouse = nav.getByRole("list", { name: "Warehouse" });
+  expect(
+    customers.compareDocumentPosition(purchasing) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    purchasing.compareDocumentPosition(warehouse) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  fireEvent.click(purchasing);
+  const queues = document.getElementById(
+    purchasing.getAttribute("aria-controls")!,
+  );
+  expect(
+    within(queues!)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")),
+  ).toEqual([
+    "/purchasing",
+    "/purchasing?view=approvals",
+    "/purchasing?view=orders",
+    "/purchasing?view=receiving",
+    "/purchasing?view=finance",
+    "/purchasing?view=exceptions",
+  ]);
+});

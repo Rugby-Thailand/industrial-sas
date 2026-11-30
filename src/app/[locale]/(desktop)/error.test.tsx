@@ -7,16 +7,21 @@ import type { ObservabilityEvent } from "@/lib/observability/event";
 import type { ObservabilityPort } from "@/lib/observability/port";
 import { APPLICATION_RENDER_ERROR_CODE } from "@/lib/observability/applicationError";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import type * as deepLink from "@/lib/deepLink";
 
 const STORAGE = "masterData.storageLayout.read";
 const HR_SELF = "hr.self.access";
 const HR_REVIEW = "hr.team.review";
 
-const navigation = vi.hoisted(() => ({ pathname: "/finished-goods" }));
+const navigation = vi.hoisted(() => ({
+  pathname: "/finished-goods",
+  search: "",
+}));
 // The member's grants; `null` is a source that is still loading.
 const access = vi.hoisted(() => ({
   storage: [] as string[] | null,
   hr: [] as string[] | null,
+  purchasing: [] as string[],
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => navigation.pathname,
@@ -42,6 +47,16 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
 }));
 vi.mock("@/components/providers/AiUsageAccessProvider", () => ({
   useAiUsageAccess: () => ({ status: "NONE", permissions: [] }),
+}));
+vi.mock("@/features/purchasing/PurchasingGate", () => ({
+  usePurchasingAccess: () => ({
+    ok: true,
+    value: { permissions: access.purchasing },
+  }),
+}));
+vi.mock("@/lib/deepLink", async (importOriginal) => ({
+  ...(await importOriginal<typeof deepLink>()),
+  useQueryParams: () => new URLSearchParams(navigation.search),
 }));
 
 import DesktopPageError from "./error";
@@ -72,11 +87,44 @@ function renderError(
 
 beforeEach(() => {
   navigation.pathname = "/finished-goods";
+  navigation.search = "";
   access.storage = [STORAGE];
   access.hr = [HR_SELF, HR_REVIEW];
+  access.purchasing = [];
 });
 
 describe("desktop page error boundary", () => {
+  it("names the permitted Purchasing queue on a PO failure and offers that queue for recovery", () => {
+    access.purchasing = [
+      "procurement.request.own",
+      "procurement.receipt.record",
+    ];
+    navigation.pathname = "/purchasing/orders/po-1";
+    navigation.search = "view=receiving";
+    renderError("en");
+    expect(
+      screen.getByTestId("route-error-reference-detail"),
+    ).toHaveTextContent("Receiving");
+    expect(
+      screen.getByRole("link", { name: "Go to Receiving" }),
+    ).toHaveAttribute("href", "/purchasing?view=receiving");
+  });
+
+  it("offers Home if the Purchasing hub fails, including when opened as a queue", () => {
+    access.purchasing = [
+      "procurement.request.own",
+      "procurement.receipt.record",
+    ];
+    navigation.pathname = "/purchasing";
+    navigation.search = "view=receiving";
+    renderError("en");
+    expect(screen.getByRole("link", { name: "Go to Home" })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
+    expect(screen.queryByRole("link", { name: "Go to Receiving" })).toBeNull();
+  });
+
   it("names the failed page, retries first and offers its module hub second", () => {
     navigation.pathname = "/finished-goods/products/not-a-real-id";
     const { port, retry } = renderError();

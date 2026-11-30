@@ -9,7 +9,14 @@ import { PageFailure } from "@/components/shell/PageFailure";
 import { pageRecovery } from "@/components/shell/pageRecovery";
 import { useVisibleNavigation } from "@/components/shell/useVisibleNavigation";
 import { usePathname } from "@/i18n/navigation";
-import { activeNavigationHref } from "@/lib/navigation";
+import {
+  activeNavigationHref,
+  isActivePath,
+  PURCHASING_NAVIGATION,
+  ROUTES,
+} from "@/lib/navigation";
+import { activePurchasingHref } from "@/components/shell/sidebarEntries";
+import { useQueryParams } from "@/lib/deepLink";
 import {
   applicationRenderErrorEvent,
   renderFailureOccurrence,
@@ -36,19 +43,37 @@ export default function DesktopPageError({
   const format = useFormatter();
   const locale = useLocale();
   const pathname = usePathname();
+  const params = useQueryParams();
   const observability = useObservability();
   const { sections, settled } = useVisibleNavigation();
   const visible = sections.flatMap((section) => section.items);
-  const recovery = pageRecovery(pathname, visible, settled);
   const occurrence = renderFailureOccurrence(error);
   // The page by the name of its row in the menu (the hub for a detail page),
   // as the sidebar highlights it; the copied line adds the full address.
-  const activeHref = activeNavigationHref(
+  const purchasing = sections.find(
+    (section) => section.labelKey === PURCHASING_NAVIGATION.labelKey,
+  );
+  const onPurchasing =
+    purchasing !== undefined && isActivePath(pathname, ROUTES.purchasing);
+  const activeHref = onPurchasing
+    ? activePurchasingHref(pathname, params.get("view"), purchasing.items)
+    : activeNavigationHref(
+        pathname,
+        visible.map((item) => item.href),
+      );
+  const recovery = pageRecovery(
     pathname,
-    visible.map((item) => item.href),
+    visible,
+    settled,
+    onPurchasing ? activeHref : undefined,
   );
   const current = visible.find((item) => item.href === activeHref);
-  const page = current === undefined ? pathname : navigation(current.labelKey);
+  const page =
+    current !== undefined
+      ? navigation(current.labelKey)
+      : onPurchasing
+        ? navigation(purchasing.labelKey)
+        : pathname;
   const destination =
     recovery === undefined
       ? undefined

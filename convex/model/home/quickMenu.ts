@@ -8,7 +8,15 @@
 import {
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
+  PROCUREMENT_ENTITLEMENT,
+  PROCUREMENT_ENTRY_PERMISSION_CODES,
+  PROCUREMENT_PERMISSION,
 } from "../authorization/navigationPermissions";
+import {
+  PURCHASING_QUEUES,
+  PURCHASING_VIEWS,
+  type PurchasingView,
+} from "../procurement/queues";
 
 /** The default entry permission for a module’s destinations. */
 export const MODULE_ENTRY_PERMISSION = Object.freeze({
@@ -18,13 +26,22 @@ export const MODULE_ENTRY_PERMISSION = Object.freeze({
 } as const);
 export type QuickMenuModule = keyof typeof MODULE_ENTRY_PERMISSION;
 
-/** Home is reachable through a module entry grant or access to customer records. */
+/** Home is also available to members who work only in Purchasing. */
 export const HOME_ELIGIBILITY_PERMISSIONS: readonly string[] = Object.freeze([
   MODULE_ENTRY_PERMISSION.planner,
   MODULE_ENTRY_PERMISSION.hr,
   MODULE_ENTRY_PERMISSION.admin,
   NAVIGATION_PERMISSION.customers,
+  ...PROCUREMENT_ENTRY_PERMISSION_CODES,
 ]);
+export const HOME_ENTITLEMENTS_BY_PERMISSION = Object.freeze(
+  Object.fromEntries(
+    PROCUREMENT_ENTRY_PERMISSION_CODES.map((code) => [
+      code,
+      PROCUREMENT_ENTITLEMENT,
+    ]),
+  ),
+);
 
 /** Unread notification events, matching `hrNotifications.event`. */
 export const HR_NOTIFICATION_EVENTS = [
@@ -38,11 +55,7 @@ export type HrNotificationEvent = (typeof HR_NOTIFICATION_EVENTS)[number];
 /** A tile's badge: one event's unread count, or the sum of all of them. */
 export type QuickMenuBadge = HrNotificationEvent | "AGGREGATE";
 
-/**
- * Every sidebar menu destination, in sidebar order. Keys equal the
- * `StaticDestinationKey` of `src/lib/navigation.ts`.
- */
-export const QUICK_MENU_KEYS = [
+const STANDARD_QUICK_MENU_KEYS = [
   "planner.finishedGoods",
   "planner.jobScan",
   "planner.jobScanRecords",
@@ -66,19 +79,39 @@ export const QUICK_MENU_KEYS = [
   "hr.settings",
   "admin.aiUsage",
 ] as const;
+type StandardQuickMenuKey = (typeof STANDARD_QUICK_MENU_KEYS)[number];
+
+const NEW_REQUEST_KEY = "purchasing.newRequest";
+const purchasingQueueKey = (view: PurchasingView) =>
+  `purchasing.${view}` as const;
+type PurchasingQuickMenuKey =
+  typeof NEW_REQUEST_KEY | ReturnType<typeof purchasingQueueKey>;
+export const QUICK_MENU_KEYS = [
+  ...STANDARD_QUICK_MENU_KEYS,
+  NEW_REQUEST_KEY,
+  ...PURCHASING_VIEWS.map(purchasingQueueKey),
+] as const;
 export type QuickMenuKey = (typeof QUICK_MENU_KEYS)[number];
 
-export interface QuickMenuEntry {
-  readonly key: QuickMenuKey;
+interface StandardQuickMenuEntry {
+  readonly key: StandardQuickMenuKey;
   readonly module: QuickMenuModule;
   /** The destination's own permission, beside the module entry permission. */
   readonly permissionCode: string;
   readonly badge?: QuickMenuBadge;
 }
+interface PurchasingQuickMenuEntry {
+  readonly key: PurchasingQuickMenuKey;
+  readonly module: "purchasing";
+  readonly view: PurchasingView | "newRequest";
+  readonly permissionCodes: readonly string[];
+  readonly badge?: never;
+}
+export type QuickMenuEntry = StandardQuickMenuEntry | PurchasingQuickMenuEntry;
 
 const STORAGE_READ = NAVIGATION_PERMISSION.storageLayouts;
 const planner = (
-  key: QuickMenuKey,
+  key: StandardQuickMenuKey,
   permissionCode: string = STORAGE_READ,
 ): QuickMenuEntry => ({
   key,
@@ -86,7 +119,7 @@ const planner = (
   permissionCode,
 });
 const hr = (
-  key: QuickMenuKey,
+  key: StandardQuickMenuKey,
   permissionCode: string = HR_PERMISSION.selfAccess,
   badge?: QuickMenuBadge,
 ): QuickMenuEntry => ({
@@ -125,6 +158,18 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
         module: "admin",
         permissionCode: NAVIGATION_PERMISSION.aiUsage,
       },
+      {
+        key: NEW_REQUEST_KEY,
+        module: "purchasing",
+        view: "newRequest",
+        permissionCodes: [PROCUREMENT_PERMISSION.requestOwn],
+      },
+      ...PURCHASING_VIEWS.map((view): PurchasingQuickMenuEntry => ({
+        key: purchasingQueueKey(view),
+        module: "purchasing",
+        view,
+        permissionCodes: PURCHASING_QUEUES[view].permissions,
+      })),
     ] satisfies QuickMenuEntry[]
   ).map((entry) => Object.freeze(entry)),
 );
@@ -132,8 +177,9 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
 export const QUICK_MENU_BY_KEY: ReadonlyMap<QuickMenuKey, QuickMenuEntry> =
   new Map(QUICK_MENU_CATALOG.map((entry) => [entry.key, entry]));
 
-/** All permissions a tile needs, deduplicated. */
+/** Permissions to examine for a tile, deduplicated. */
 export function quickMenuPermissions(entry: QuickMenuEntry): readonly string[] {
+  if (entry.module === "purchasing") return entry.permissionCodes;
   const entryCode = MODULE_ENTRY_PERMISSION[entry.module];
   return entry.key === "planner.customers" || entryCode === entry.permissionCode
     ? [entry.permissionCode]
@@ -211,13 +257,25 @@ export type PreconditionFailureCode =
 export const isQuickMenuKey = (value: unknown): value is QuickMenuKey =>
   typeof value === "string" && QUICK_MENU_BY_KEY.has(value as QuickMenuKey);
 
+export function isPurchasingQuickMenuKey(
+  key: string,
+): key is PurchasingQuickMenuKey {
+  return (
+    isQuickMenuKey(key) && QUICK_MENU_BY_KEY.get(key)?.module === "purchasing"
+  );
+}
+
 /** Keys whose every permission is granted, in catalog order. */
 export function availableQuickMenuKeys(
   granted: Iterable<string>,
+  purchasingEnabled = false,
 ): QuickMenuKey[] {
   const held = new Set(granted);
   return QUICK_MENU_CATALOG.filter((entry) =>
-    quickMenuPermissions(entry).every((code) => held.has(code)),
+    entry.module === "purchasing"
+      ? purchasingEnabled &&
+        entry.permissionCodes.some((code) => held.has(code))
+      : quickMenuPermissions(entry).every((code) => held.has(code)),
   ).map((entry) => entry.key);
 }
 
@@ -272,7 +330,9 @@ export interface ScopedReadArgs {
 }
 
 /** `workspace/quickMenus:current` args. */
-export type QuickMenuCurrentArgs = ScopedReadArgs;
+export type QuickMenuCurrentArgs = ScopedReadArgs & {
+  readonly includePurchasing?: boolean;
+};
 
 /** `workspace/quickMenus:current` value. */
 export interface QuickMenuCurrent {
@@ -316,6 +376,7 @@ export type QuickMenuSaveResult =
       readonly documentId: string;
       readonly version: number;
       readonly pinnedKeys: readonly QuickMenuKey[];
+      readonly includePurchasing?: boolean;
     }
   | {
       readonly ok: false;

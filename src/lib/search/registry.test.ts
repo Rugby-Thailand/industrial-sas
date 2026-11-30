@@ -58,7 +58,9 @@ describe("destination registry", () => {
   it("keeps Home, the sidebar and final search dispatch on the same grants", () => {
     const menus = STATIC_DESTINATIONS.filter((entry) => entry.menu);
     expect(menus.map((entry) => entry.key)).toEqual(
-      QUICK_MENU_CATALOG.map((entry) => entry.key),
+      QUICK_MENU_CATALOG.filter((entry) => entry.module !== "purchasing").map(
+        (entry) => entry.key,
+      ),
     );
     for (const granted of [
       [],
