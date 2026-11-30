@@ -280,25 +280,23 @@ describe("Purchasing hub", () => {
       window.dispatchEvent(new Event("test-url-navigation"));
     });
     render(<PurchasingHub />);
-    expect(screen.getByRole("tab", { name: "My requests" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(
+      screen.getByRole("tab", { name: "My requests (PR)" }),
+    ).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Draft")).toBeVisible();
     expect(screen.getByTestId("new-purchase-request")).toHaveAttribute(
       "href",
       "/purchasing/requests/new",
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Approvals" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Awaiting my approval" }));
     expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
       "/purchasing?view=approvals",
       { scroll: false },
     );
     await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "Approvals" })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      ),
+      expect(
+        screen.getByRole("tab", { name: "Awaiting my approval" }),
+      ).toHaveAttribute("aria-selected", "true"),
     );
     const item = screen.getByRole("link", { name: /Safety stock/ });
     expect(item).toHaveAttribute("href", "/purchasing/requests/pr-1");
@@ -325,12 +323,12 @@ describe("Purchasing hub", () => {
       window.dispatchEvent(new Event("test-url-navigation"));
     });
     render(<PurchasingHub />);
-    const mine = screen.getByRole("tab", { name: "My requests" });
-    const approvals = screen.getByRole("tab", { name: "Approvals" });
+    const mine = screen.getByRole("tab", { name: "My requests (PR)" });
+    const approvals = screen.getByRole("tab", { name: "Awaiting my approval" });
     // Only the selected tab is in the page's tab order.
     expect(mine).toHaveAttribute("tabindex", "0");
     expect(approvals).toHaveAttribute("tabindex", "-1");
-    const panel = screen.getByRole("tabpanel", { name: "My requests" });
+    const panel = screen.getByRole("tabpanel", { name: "My requests (PR)" });
     expect(mine).toHaveAttribute("aria-controls", panel.id);
     expect(panel).toHaveTextContent("You have no purchase requests yet.");
     mine.focus();
@@ -353,7 +351,7 @@ describe("Purchasing hub", () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole("tabpanel", { name: "Approvals" }),
+        screen.getByRole("tabpanel", { name: "Awaiting my approval" }),
       ).toHaveTextContent("Safety stock"),
     );
     expect(approvals).toHaveAttribute("tabindex", "0");

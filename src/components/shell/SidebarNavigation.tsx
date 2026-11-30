@@ -4,16 +4,16 @@ import {
   ChevronRight,
   CloudOff,
   House,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 
 import { NavigationPendingIndicator } from "@/components/shell/NavigationPendingIndicator";
-import { HOME_ELIGIBILITY_PERMISSIONS } from "../../../convex/model/home/quickMenu";
-import { useGrantedPermissions } from "@/components/shell/search/GlobalSearchProvider";
 import { SidebarNavigationLink } from "@/components/shell/SidebarNavigationLink";
 import {
+  activePurchasingHref,
   groupSidebarItems,
   navigationLabelKey,
   type SidebarEntry,
@@ -21,6 +21,7 @@ import {
 import { sidebarRowClassName } from "@/components/shell/sidebarRow";
 import { useContentBelow } from "@/components/shell/useContentBelow";
 import { useVisibleNavigation } from "@/components/shell/useVisibleNavigation";
+import { usePinnedSidebarMenus } from "@/components/shell/usePinnedSidebarMenus";
 import { useConnectionStall } from "@/components/system/connectionStall";
 import {
   SidebarContent,
@@ -33,8 +34,11 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { usePathname } from "@/i18n/navigation";
+import { useQueryParams } from "@/lib/deepLink";
 import {
   activeNavigationHref,
+  isActivePath,
+  PURCHASING_NAVIGATION,
   ROUTES,
   type NavigationItem,
 } from "@/lib/navigation";
@@ -65,20 +69,35 @@ export function SidebarNavigation({
 }) {
   const t = useTranslations("Navigation");
   const pathname = usePathname();
+  const params = useQueryParams();
   const labelPrefix = useId();
-  const { sections, settled } = useVisibleNavigation();
-  const granted = useGrantedPermissions();
-  const showHome = HOME_ELIGIBILITY_PERMISSIONS.some((code) =>
-    granted.includes(code),
+  const { sections, settled, showHome } = useVisibleNavigation();
+  const { items: quickMenus, settled: quickMenusSettled } =
+    usePinnedSidebarMenus(showHome);
+  const purchasing = sections.find(
+    (section) => section.labelKey === PURCHASING_NAVIGATION.labelKey,
   );
+  const onPurchasing =
+    purchasing !== undefined && isActivePath(pathname, ROUTES.purchasing);
   const navigationLoading = !settled && sections.length === 0;
   // A stalled connection is announced by the shell's notice; the menu's
   // placeholder then says when it fills, quietly and without motion.
   const waiting = useConnectionStall() !== null;
-  const activeHref = activeNavigationHref(pathname, [
-    ...(showHome ? [ROUTES.dashboard] : []),
-    ...sections.flatMap((section) => section.items.map((item) => item.href)),
-  ]);
+  const activeHref = onPurchasing
+    ? activePurchasingHref(pathname, params.get("view"), purchasing.items)
+    : activeNavigationHref(pathname, [
+        ...(showHome ? [ROUTES.dashboard] : []),
+        ...sections.flatMap((section) =>
+          section.items.map((item) => item.href),
+        ),
+      ]);
+  // Canonical rows own the current-page marker when a pinned shortcut points to the same page.
+  const quickActiveHref =
+    activeHref === undefined && pathname === ROUTES.purchasingNewRequest
+      ? quickMenus.find((item) => item.href === pathname)?.href
+      : undefined;
+  const purchasingLocation =
+    onPurchasing && activeHref === undefined && quickActiveHref === undefined;
   const row: RowProps = { activeHref, collapsed, onNavigate };
   const { isMobile, openMobile } = useSidebar();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -87,7 +106,11 @@ export function SidebarNavigation({
   useRevealActiveRow(
     contentRef,
     isMobile && openMobile,
-    settled && activeHref !== undefined,
+    settled &&
+      quickMenusSettled &&
+      (activeHref !== undefined ||
+        quickActiveHref !== undefined ||
+        purchasingLocation),
   );
   // Measured against the last destination row, not the padded list box.
   const contentBelow = useContentBelow(contentRef, MENU_ROW_SELECTOR);
@@ -117,6 +140,21 @@ export function SidebarNavigation({
             />
           </SidebarMenu>
         )}
+        {quickMenus.length > 0 && (
+          <SidebarMenu aria-label={t("quickMenus")}>
+            <NavigationSubmenu
+              {...row}
+              activeHref={quickActiveHref}
+              shortcuts
+              entry={{
+                kind: "submenu",
+                labelKey: "quickMenus",
+                Icon: Zap,
+                items: quickMenus,
+              }}
+            />
+          </SidebarMenu>
+        )}
         {navigationLoading ? (
           <p
             key={waiting ? "waiting" : "loading"}
@@ -142,6 +180,9 @@ export function SidebarNavigation({
         ) : null}
         {sections.map((section) => {
           const labelId = `${labelPrefix}-${section.labelKey}`;
+          const standalone =
+            section.labelKey === "customers" ||
+            section.labelKey === PURCHASING_NAVIGATION.labelKey;
           return (
             <SidebarGroup
               data-module-menu=""
@@ -151,7 +192,7 @@ export function SidebarNavigation({
               <SidebarGroupLabel
                 id={labelId}
                 className={
-                  collapsed
+                  collapsed || standalone
                     ? "sr-only"
                     : "mb-2 px-3 text-xs font-medium text-muted"
                 }
@@ -165,6 +206,10 @@ export function SidebarNavigation({
                       <NavigationSubmenu
                         key={entry.labelKey}
                         entry={entry}
+                        currentLocation={
+                          purchasingLocation &&
+                          entry.labelKey === PURCHASING_NAVIGATION.labelKey
+                        }
                         {...row}
                       />
                     ) : (
@@ -236,7 +281,7 @@ function useRevealActiveRow(
         if (done.current) return;
         done.current = true;
         const row = container.querySelector<HTMLElement>(
-          '[aria-current="page"]',
+          '[aria-current="page"], [aria-current="location"]',
         );
         if (!row) return;
         const box = container.getBoundingClientRect();
@@ -263,14 +308,16 @@ function NavigationLeaf({
   collapsed,
   onNavigate,
   nested = false,
+  shortcut = false,
 }: RowProps & {
   readonly item: NavigationItem;
   readonly Icon?: LucideIcon;
   readonly nested?: boolean;
+  readonly shortcut?: boolean;
 }) {
   const t = useTranslations("Navigation");
   const active = item.href === activeHref;
-  const label = t(navigationLabelKey(item, nested));
+  const label = t(navigationLabelKey(item, nested && !shortcut));
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -311,20 +358,31 @@ function NavigationSubmenu({
   activeHref,
   collapsed,
   onNavigate,
+  currentLocation = false,
+  shortcuts = false,
 }: RowProps & {
   readonly entry: Extract<SidebarEntry, { kind: "submenu" }>;
+  readonly currentLocation?: boolean;
+  readonly shortcuts?: boolean;
 }) {
   const t = useTranslations("Navigation");
   const { setOpen, isMobile, openMobile } = useSidebar();
   const submenuId = useId();
-  const active = entry.items.some((item) => item.href === activeHref);
-  const [expanded, setExpanded] = useState(active);
+  const active =
+    currentLocation || entry.items.some((item) => item.href === activeHref);
+  const [expanded, setExpanded] = useState(active || shortcuts);
   // A search result or browser history can enter a child without a menu click.
   // Reveal that destination on arrival, while still allowing manual collapse.
-  const [previousHref, setPreviousHref] = useState(activeHref);
+  const [previousSelection, setPreviousSelection] = useState({
+    activeHref,
+    currentLocation,
+  });
   const [previousMobileOpen, setPreviousMobileOpen] = useState(openMobile);
-  if (previousHref !== activeHref) {
-    setPreviousHref(activeHref);
+  if (
+    previousSelection.activeHref !== activeHref ||
+    previousSelection.currentLocation !== currentLocation
+  ) {
+    setPreviousSelection({ activeHref, currentLocation });
     if (active) setExpanded(true);
   }
   // A rapid reopen can preserve this component through the exit animation.
@@ -339,7 +397,8 @@ function NavigationSubmenu({
     <SidebarMenuItem>
       <SidebarMenuButton
         type="button"
-        isActive={active && !open}
+        isActive={currentLocation || (active && !open)}
+        aria-current={currentLocation ? "location" : undefined}
         aria-expanded={open}
         aria-controls={submenuId}
         {...(collapsed ? { tooltip: label } : {})}
@@ -380,6 +439,7 @@ function NavigationSubmenu({
             collapsed={false}
             onNavigate={onNavigate}
             nested
+            shortcut={shortcuts}
           />
         ))}
       </SidebarMenu>

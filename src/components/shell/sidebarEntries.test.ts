@@ -3,11 +3,16 @@ import { describe, expect, it } from "vitest";
 
 import {
   DESKTOP_NAVIGATION,
+  PURCHASING_NAVIGATION,
   ROUTES,
   type NavigationItem,
 } from "@/lib/navigation";
 
-import { groupSidebarItems, navigationLabelKey } from "./sidebarEntries";
+import {
+  activePurchasingHref,
+  groupSidebarItems,
+  navigationLabelKey,
+} from "./sidebarEntries";
 
 const item = (href: string, labelKey = href): NavigationItem => ({
   href,
@@ -71,5 +76,28 @@ describe("sidebar entries", () => {
     expect(groupSidebarItems([item("/not-a-route")])).toEqual([
       { kind: "link", item: item("/not-a-route"), Icon: Boxes },
     ]);
+  });
+
+  it("matches only a permitted Purchasing queue on hub and order detail URLs", () => {
+    const [, approvals, orders, receiving] = PURCHASING_NAVIGATION.items;
+    const items = [approvals!, orders!, receiving!];
+    expect(activePurchasingHref("/purchasing", null, items)).toBe(
+      "/purchasing?view=approvals",
+    );
+    expect(activePurchasingHref("/purchasing", "unknown", items)).toBe(
+      "/purchasing?view=approvals",
+    );
+    expect(activePurchasingHref("/purchasing", "orders", items)).toBe(
+      "/purchasing?view=orders",
+    );
+    expect(
+      activePurchasingHref("/purchasing/orders/po-1", "receiving", items),
+    ).toBe("/purchasing?view=receiving");
+    expect(
+      activePurchasingHref("/purchasing/orders/po-1", "finance", items),
+    ).toBeUndefined();
+    expect(
+      activePurchasingHref("/purchasing/orders/po-1", null, items),
+    ).toBeUndefined();
   });
 });

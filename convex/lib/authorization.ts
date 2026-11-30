@@ -167,7 +167,7 @@ export interface AnyAuthorizationDeclaration {
 }
 
 /** Most alternatives an OR gate may name; each costs one grant evaluation. */
-export const MAX_ANY_PERMISSION_CODES = 8;
+export const MAX_ANY_PERMISSION_CODES = 12;
 
 /**
  * An OR gate ("any of these codes") is restricted to plain organization

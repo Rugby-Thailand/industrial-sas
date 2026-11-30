@@ -54,7 +54,14 @@ export const ROUTE_NAMESPACES = {
     "WriteError",
   ],
   "(desktop)/ai-usage": ["App", "AiUsage", "FilterCalendar", "Panel", "Table"],
-  "(desktop)/purchasing": ["App", "Workspace", "Purchasing", "Panel", "Table"],
+  "(desktop)/purchasing": [
+    "App",
+    "Workspace",
+    "Purchasing",
+    "Navigation",
+    "Panel",
+    "Table",
+  ],
   "(desktop)/setup": ["App", "Setup"],
   "(desktop)/hr": [
     "App",

@@ -322,19 +322,21 @@ describe("Purchasing Orders queue", () => {
       window.dispatchEvent(new Event("test-url-navigation"));
     });
     render(<PurchasingHub />);
-    fireEvent.click(screen.getByRole("tab", { name: "Orders" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Purchase orders (PO)" }));
     expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
       "/purchasing?view=orders",
       { scroll: false },
     );
     await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "Orders" })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      ),
+      expect(
+        screen.getByRole("tab", { name: "Purchase orders (PO)" }),
+      ).toHaveAttribute("aria-selected", "true"),
     );
     const order = screen.getByRole("link", { name: /PO-000001/ });
-    expect(order).toHaveAttribute("href", "/purchasing/orders/po-1");
+    expect(order).toHaveAttribute(
+      "href",
+      "/purchasing/orders/po-1?view=orders",
+    );
     expect(within(order).getByText(/Next: authorize/)).toBeVisible();
     expect(within(order).getByText(/Owner: Buyer/)).toBeVisible();
     expect(within(order).getByText("Not sent")).toBeVisible();
@@ -1208,9 +1210,12 @@ describe("purchase order receiving", () => {
       "true",
     );
     const awaiting = screen.getByRole("link", { name: /PO-000001/ });
-    expect(awaiting).toHaveAttribute("href", "/purchasing/orders/po-1");
+    expect(awaiting).toHaveAttribute(
+      "href",
+      "/purchasing/orders/po-1?view=receiving",
+    );
     expect(within(awaiting).getByText("Partly received")).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Exceptions" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Items to review" }));
     expect(mocks.replace).toHaveBeenLastCalledWith(
       "/purchasing?view=exceptions",
       { scroll: false },
@@ -1221,12 +1226,12 @@ describe("purchase order receiving", () => {
     expect(exception).toHaveTextContent("2 box · Damaged");
     expect(exception).toHaveTextContent("Owner: Buyer");
     expect(exception).toHaveTextContent("Next: accept or return");
-    fireEvent.click(screen.getByRole("tab", { name: "Finance" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Purchase summary" }));
     const book = await screen.findByTestId("purchasing-finance");
     expect(book).toHaveTextContent("Issued revision 1");
     expect(
       within(book).getByRole("link", { name: /PO-000001/ }),
-    ).toHaveAttribute("href", "/purchasing/orders/po-1");
+    ).toHaveAttribute("href", "/purchasing/orders/po-1?view=finance");
     expect(screen.queryByRole("button", { name: /Record receipt/ })).toBeNull();
     expect(window.history.state.appNavigationIndex).toBe(0);
   });
@@ -2762,7 +2767,7 @@ describe("supplier delivery from the order", () => {
   it("acknowledges a late acceptance after cancellation in Thai, asking before a typed note is discarded", async () => {
     openFrom(
       "/th/purchasing?view=exceptions#sends",
-      "/th/purchasing/orders/po-1",
+      "/th/purchasing/orders/po-1?view=exceptions",
     );
     const conflict = send({
       state: "CANCELED",
@@ -2809,7 +2814,9 @@ describe("supplier delivery from the order", () => {
       note: "แจ้งผู้ขายแล้วว่ายกเลิก",
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(href()).toBe("/th/purchasing/orders/po-1"));
+    await waitFor(() =>
+      expect(href()).toBe("/th/purchasing/orders/po-1?view=exceptions"),
+    );
     await nativeBack();
     await waitFor(() =>
       expect(href()).toBe("/th/purchasing?view=exceptions#sends"),
@@ -2913,11 +2920,16 @@ describe("supplier delivery from the order", () => {
       },
     });
     render(<PurchasingHub />);
-    expect(screen.getByRole("heading", { name: "Exceptions" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Items to review" }),
+    ).toBeVisible();
     const row = screen.getByRole("link", {
       name: "PO-000001 revision 2 send",
     });
-    expect(row).toHaveAttribute("href", "/purchasing/orders/po-1");
+    expect(row).toHaveAttribute(
+      "href",
+      "/purchasing/orders/po-1?view=exceptions",
+    );
     expect(row).toHaveTextContent("Revision 2 · Outcome unknown");
     expect(row).toHaveTextContent(
       "The send stopped before the provider answered.",

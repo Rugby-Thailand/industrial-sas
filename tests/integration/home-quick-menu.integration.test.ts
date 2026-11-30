@@ -15,6 +15,7 @@ import {
 } from "../../convex/model/home/quickMenu";
 import {
   createConvexTenantWorld,
+  recordEntitlement,
   seedConvexAuthorization,
   seedSecondActorForOrgA,
   storedAuditEvents,
@@ -80,6 +81,7 @@ async function fixture(roleA = "HR_EMPLOYEE") {
       },
       { key: "NOTHING", permissionCodes: [] },
       { key: "CUSTOMER_READER", permissionCodes: ["masterData.customer.read"] },
+      { key: "PURCHASING_ONLY", permissionCodes: ["procurement.request.own"] },
     ],
   });
   return world;
@@ -98,6 +100,7 @@ async function save(
     pinnedKeys: string[];
     expectedActorUserId?: string;
     expectedClerkScope?: typeof SCOPE;
+    includePurchasing?: boolean;
   },
   identity = ACTOR,
 ) {
@@ -111,6 +114,67 @@ async function save(
 }
 
 describe("workspace/quickMenus:current", () => {
+  it("opens Home for a Purchasing-only member while the entitlement is enabled", async () => {
+    const world = await fixture("PURCHASING_ONLY");
+    const asMember = world.t.withIdentity(ACTOR);
+    const entitlement = await recordEntitlement(world, {
+      orgId: world.orgA,
+      key: "procurement",
+      enabled: false,
+    });
+    expect(await asMember.query(currentRef, {})).toMatchObject({ ok: false });
+    await world.t.run((ctx) =>
+      ctx.db.patch("entitlements", entitlement, { enabled: true }),
+    );
+    expect(
+      await asMember.query(currentRef, { includePurchasing: true }),
+    ).toMatchObject({
+      ok: true,
+      value: { availableKeys: ["purchasing.newRequest", "purchasing.mine"] },
+    });
+    expect(
+      await save(world, {
+        requestId: "purchasing-menu-pins",
+        expectedVersion: 0,
+        pinnedKeys: ["purchasing.mine"],
+        includePurchasing: true,
+      }),
+    ).toMatchObject({ ok: true, pinnedKeys: ["purchasing.mine"] });
+    expect(await asMember.query(currentRef, {})).toMatchObject({
+      ok: true,
+      value: { availableKeys: [], pinnedKeys: [] },
+    });
+    expect(
+      await save(world, {
+        requestId: "legacy-empty-menu-pins",
+        expectedVersion: 1,
+        pinnedKeys: [],
+      }),
+    ).toMatchObject({ ok: true, pinnedKeys: [] });
+    expect(
+      await asMember.query(currentRef, { includePurchasing: true }),
+    ).toMatchObject({
+      ok: true,
+      value: { pinnedKeys: ["purchasing.mine"], version: 2 },
+    });
+    await world.t.run((ctx) =>
+      ctx.db.patch("entitlements", entitlement, { enabled: false }),
+    );
+    expect(await asMember.query(currentRef, {})).toMatchObject({ ok: false });
+    expect(
+      await asMember.mutation(saveRef, {
+        expectedClerkScope: SCOPE,
+        expectedActorUserId: world.userA,
+        requestId: "purchasing-disabled-pins",
+        expectedVersion: 2,
+        pinnedKeys: [],
+      }),
+    ).toMatchObject({ ok: false });
+    expect(await preferences(world)).toMatchObject([
+      { pinnedKeys: ["purchasing.mine"] },
+    ]);
+  });
+
   it("returns permission-filtered defaults and the session scope without writing", async () => {
     const world = await fixture();
     const current = value<QuickMenuCurrent>(

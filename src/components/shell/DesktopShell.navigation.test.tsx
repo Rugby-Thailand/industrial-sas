@@ -34,6 +34,7 @@ const route = vi.hoisted(() => ({
   mobile: true,
   auth: { userId: "user-a", orgId: "org-a" },
   aiUsageOnly: false,
+  purchasing: [] as string[],
 }));
 const routeEvent = "test-router-commit";
 function subscribeRoute(listener: () => void) {
@@ -50,6 +51,10 @@ function useRoutePath() {
 
 vi.mock("next/navigation", () => ({
   usePathname: () => useRoutePath(),
+  useSearchParams: () =>
+    new URLSearchParams(
+      useSyncExternalStore(subscribeRoute, () => window.location.search),
+    ),
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => useRoutePath().replace(/^\/(en|th)(?=\/|$)/, ""),
@@ -94,7 +99,13 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
-  useQuery_experimental: () => ({ status: "pending" }),
+  useQuery_experimental: ({ args }: { args: unknown }) =>
+    args !== "skip" && route.purchasing.length > 0
+      ? {
+          status: "success",
+          data: { ok: true, value: { permissions: route.purchasing } },
+        }
+      : { status: "pending" },
   useAction: () => vi.fn(),
   useConvex: () => ({
     query: vi.fn(),
@@ -134,6 +145,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
 }));
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => ({
+    authenticated: route.purchasing.length > 0,
     readiness: { kind: "READY_TO_QUERY" },
     organization: route.aiUsageOnly ? null : { id: "org-a", name: "Demo Co" },
     warehouses: [{ id: "wh-1", code: "WH-1", name: "Main warehouse" }],
@@ -295,6 +307,7 @@ beforeEach(() => {
   route.mobile = true;
   route.auth = { userId: "user-a", orgId: "org-a" };
   route.aiUsageOnly = false;
+  route.purchasing = [];
   window.history.replaceState(
     { __NA: true, appNavigationIndex: 0 },
     "",
@@ -417,6 +430,49 @@ it("mobile sidebar navigation reaches its destination after consuming the drawer
   expect(
     screen.queryByRole("dialog", { name: "Primary navigation" }),
   ).not.toBeInTheDocument();
+});
+
+it("mobile Purchasing links select the new queue and Back and Forward restore the queue and locale", async () => {
+  route.locale = "th";
+  route.purchasing = ["procurement.request.own", "procurement.sourcing.manage"];
+  const origin = "/th/purchasing?view=mine#requests";
+  window.history.replaceState(
+    { __NA: true, appNavigationIndex: 0 },
+    "",
+    origin,
+  );
+  const shell = (
+    <DesktopShell>
+      <Destination />
+    </DesktopShell>
+  );
+  const tray = () =>
+    screen.findByRole("dialog", { name: "Primary navigation" });
+  const path = () =>
+    window.location.pathname + window.location.search + window.location.hash;
+  const first = renderWithIntl(shell, { locale: "en" });
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+  const drawer = await tray();
+  expect(
+    within(drawer).getByRole("link", { name: "My requests (PR)" }),
+  ).toHaveAttribute("aria-current", "page");
+  fireEvent.click(
+    within(drawer).getByRole("link", { name: "Purchase orders (PO)" }),
+  );
+  await settleDestination();
+  expect(path()).toBe("/th/purchasing?view=orders");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  first.unmount();
+  renderWithIntl(shell, { locale: "en" });
+  act(() => window.history.back());
+  await waitFor(() => expect(path()).toBe(origin));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  act(() => window.history.forward());
+  await waitFor(() => expect(path()).toBe("/th/purchasing?view=orders"));
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+  expect(
+    within(await tray()).getByRole("link", { name: "Purchase orders (PO)" }),
+  ).toHaveAttribute("aria-current", "page");
 });
 
 async function settleDestination() {

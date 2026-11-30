@@ -27,13 +27,19 @@ export function pageRecovery(
   pathname: string,
   visible: readonly NavigationItem[],
   settled: boolean,
+  preferredHubHref?: string,
 ): PageRecovery | undefined {
-  const others = visible.filter((item) => item.href !== pathname);
+  const others = visible
+    .map((item) => ({ item, path: item.href.split("?", 1)[0] ?? item.href }))
+    .filter(({ path }) => path !== pathname);
   const hubHref = activeNavigationHref(
     pathname,
-    others.map((item) => item.href),
+    others.map(({ path }) => path),
   );
-  const hub = others.find((item) => item.href === hubHref);
+  const hubs = others.filter(({ path }) => path === hubHref);
+  const hub = (
+    hubs.find(({ item }) => item.href === preferredHubHref) ?? hubs[0]
+  )?.item;
   if (hub !== undefined) return { kind: "HUB", item: hub };
   if (pathname === START_HREF) return undefined;
   if (!settled) return { kind: "NEUTRAL", href: START_HREF };

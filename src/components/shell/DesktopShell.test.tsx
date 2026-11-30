@@ -42,6 +42,7 @@ const state = vi.hoisted(() => ({
   workspaceDenied: false,
   customerCanManage: false,
   actorKey: "org-a:user-a",
+  quickPins: undefined as string[] | null | undefined,
   hrPermissions: [
     "hr.self.access",
     "hr.team.review",
@@ -66,13 +67,32 @@ vi.mock("convex/react", () => ({
   }: {
     query: Parameters<typeof getFunctionName>[0];
     args: unknown;
-  }) =>
-    args === "skip" || getFunctionName(query) === "procurement/requests:access"
-      ? { status: "pending" }
-      : {
-          status: "success",
-          data: { ok: true, value: { canManage: state.customerCanManage } },
-        },
+  }) => {
+    if (args === "skip") return { status: "pending" };
+    const name = getFunctionName(query);
+    if (name === "procurement/requests:access")
+      return {
+        status: "success",
+        data: { ok: true, value: { permissions: [] } },
+      };
+    if (name === "workspace/quickMenus:current")
+      return state.quickPins === null || state.quickPins === undefined
+        ? { status: "pending" }
+        : {
+            status: "success",
+            data: {
+              ok: true,
+              value: {
+                clerkScope: { clerkUserId: "user-a", clerkOrgId: "org-a" },
+                pinnedKeys: state.quickPins,
+              },
+            },
+          };
+    return {
+      status: "success",
+      data: { ok: true, value: { canManage: state.customerCanManage } },
+    };
+  },
   useAction: () => state.action,
   useConvex: () => ({
     query: state.oneShot,
@@ -86,6 +106,7 @@ vi.mock("convex/react", () => ({
 vi.mock("@/lib/ai/client", () => ({ interpretAiSearch: state.action }));
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({
+    isLoaded: state.quickPins !== undefined,
     userId: state.actorKey.split(":")[1],
     orgId: state.actorKey.split(":")[0],
     getToken: async () => "cached-convex-token",
@@ -137,6 +158,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => ({
     readiness: { kind: "READY_TO_QUERY" },
+    authenticated: state.quickPins !== undefined,
     organization: { id: state.organizationId, name: "Demo Co" },
     warehouses: [
       { id: "wh-1", code: "WH-1", name: "Main warehouse" },
@@ -226,6 +248,7 @@ beforeEach(() => {
   state.workspaceDenied = false;
   state.customerCanManage = false;
   state.actorKey = "org-a:user-a";
+  state.quickPins = undefined;
   state.selectWarehouse.mockReset();
   state.push.mockReset();
   state.push.mockImplementation(() => arrival.notify());
@@ -930,6 +953,25 @@ describe("phone drawer reopening", () => {
     frame();
     expect(list(sheet).scrollTop).toBe(720);
     scrollTo.mockRestore();
+  });
+
+  it("reveals the mobile current page after late pins insert rows above it", async () => {
+    state.quickPins = null;
+    const view = renderWithIntl(shell(), {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const { sheet } = await openDrawer(screen.getByRole("banner"));
+    const content = list(sheet);
+    frame();
+    expect(content.scrollTop).toBe(0);
+    state.quickPins = ["future.unknown", "planner.jobScan", "hr.time"];
+    view.rerender(shell());
+    expect(
+      within(sheet).getByRole("button", { name: "Quick menu" }),
+    ).toBeVisible();
+    frame();
+    expect(content.scrollTop).toBe(720);
   });
 
   it("marks more destinations below in its own strip, never over a row", async () => {

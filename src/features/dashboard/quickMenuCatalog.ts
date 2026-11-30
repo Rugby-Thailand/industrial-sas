@@ -11,6 +11,7 @@ import {
   Clock3,
   Contact,
   FileClock,
+  FilePlus2,
   FileText,
   FileUp,
   History,
@@ -18,13 +19,21 @@ import {
   ScanLine,
   Settings2,
   ShieldCheck,
+  ShoppingCart,
+  PackageCheck,
+  CircleAlert,
+  ReceiptText,
   UserRound,
   Users,
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
 
-import { staticDestination } from "@/lib/navigation";
+import {
+  PURCHASING_NEW_REQUEST_ITEM,
+  purchasingQueueItem,
+  staticDestination,
+} from "@/lib/navigation";
 import {
   QUICK_MENU_BY_KEY,
   type QuickMenuKey,
@@ -53,12 +62,26 @@ const icons: Record<QuickMenuKey, LucideIcon> = {
   "hr.periods": CalendarClock,
   "hr.settings": Settings2,
   "admin.aiUsage": ChartNoAxesCombined,
+  "purchasing.newRequest": FilePlus2,
+  "purchasing.mine": ClipboardList,
+  "purchasing.approvals": ClipboardCheck,
+  "purchasing.orders": ShoppingCart,
+  "purchasing.receiving": PackageCheck,
+  "purchasing.finance": ReceiptText,
+  "purchasing.exceptions": CircleAlert,
 };
 
 export function quickMenuTile(key: QuickMenuKey) {
+  const entry = QUICK_MENU_BY_KEY.get(key)!;
+  const item =
+    entry.module !== "purchasing"
+      ? staticDestination(entry.key)
+      : entry.view === "newRequest"
+        ? PURCHASING_NEW_REQUEST_ITEM
+        : purchasingQueueItem(entry.view);
   return {
-    ...staticDestination(key),
+    ...item,
     Icon: icons[key],
-    badge: QUICK_MENU_BY_KEY.get(key)?.badge,
+    badge: entry.badge,
   };
 }

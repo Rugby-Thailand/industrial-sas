@@ -6936,13 +6936,20 @@
     {
       "id": "src/components/shell/SidebarNavigation.tsx#NavigationSubmenu:expanded",
       "policy": "presentation",
-      "expectation": "The sidebar submenu expands its same menu links in place; link intent owns route history.",
+      "expectation": "The sidebar expands its menu links in place, including pinned shortcuts and Purchasing queues. The links use the existing mobile drawer handoff and own route history; the selected Purchasing queue follows the URL.",
       "uses": ["hidden"],
       "render": [
         {
           "shape": "prop:hidden",
           "truthy": ["src/components/ui/sidebar#SidebarMenu"],
           "falsy": []
+        }
+      ],
+      "tests": ["src/components/shell/DesktopShell.navigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/shell/DesktopShell.navigation.test.tsx",
+          "name": "mobile Purchasing links select the new queue and Back and Forward restore the queue and locale"
         }
       ]
     },

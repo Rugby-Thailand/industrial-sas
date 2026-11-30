@@ -173,6 +173,7 @@ import type * as model_procurement_autoRelease from "../model/procurement/autoRe
 import type * as model_procurement_dispatch from "../model/procurement/dispatch.js";
 import type * as model_procurement_money from "../model/procurement/money.js";
 import type * as model_procurement_orders from "../model/procurement/orders.js";
+import type * as model_procurement_queues from "../model/procurement/queues.js";
 import type * as model_procurement_receiving from "../model/procurement/receiving.js";
 import type * as model_procurement_requests from "../model/procurement/requests.js";
 import type * as model_result from "../model/result.js";
@@ -401,6 +402,7 @@ declare const fullApi: ApiFromModules<{
   "model/procurement/dispatch": typeof model_procurement_dispatch;
   "model/procurement/money": typeof model_procurement_money;
   "model/procurement/orders": typeof model_procurement_orders;
+  "model/procurement/queues": typeof model_procurement_queues;
   "model/procurement/receiving": typeof model_procurement_receiving;
   "model/procurement/requests": typeof model_procurement_requests;
   "model/result": typeof model_result;

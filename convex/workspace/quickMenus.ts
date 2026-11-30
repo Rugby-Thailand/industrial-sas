@@ -2,8 +2,8 @@
  * Home quick-menu pins, per member and organization.
  *
  * Shared catalog, bounds and payload types: `model/home/quickMenu.ts`.
- * The three functions share the restricted OR gate for module entry and
- * customer read grants. Members who can reach Home can read and save pins;
+ * The three functions share the restricted OR gate for Home. Members who
+ * can reach Home can read and save pins;
  * which keys are pinnable is decided per key from live grants.
  */
 import { v } from "convex/values";
@@ -22,6 +22,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import {
+  HOME_ENTITLEMENTS_BY_PERMISSION,
   HOME_ELIGIBILITY_PERMISSIONS,
   MAX_QUICK_MENU_VERSION,
   QUICK_MENU_PERMISSION_CODES,
@@ -29,6 +30,7 @@ import {
   availableQuickMenuKeys,
   defaultPinnedKeys,
   isQuickMenuKey,
+  isPurchasingQuickMenuKey,
   pinnedKeysProblem,
   type QuickMenuCurrent,
   type QuickMenuKey,
@@ -36,6 +38,7 @@ import {
   type QuickMenuSaveRefusalCode,
   type QuickMenuSaveResult,
 } from "../model/home/quickMenu";
+import { PROCUREMENT_ENTITLEMENT } from "../model/authorization/navigationPermissions";
 
 type Preference = Doc<"homeQuickMenuPreferences">;
 const TABLE = "homeQuickMenuPreferences" as const;
@@ -92,10 +95,41 @@ async function preferenceOf(
 
 async function availableKeys(
   ctx: TenantFunctionContext,
+  includePurchasing: boolean | undefined,
 ): Promise<QuickMenuKey[]> {
-  return availableQuickMenuKeys(
-    await grantedPermissionsAmong(ctx, QUICK_MENU_PERMISSION_CODES),
+  const granted = await grantedPermissionsAmong(
+    ctx,
+    QUICK_MENU_PERMISSION_CODES,
   );
+  const purchasingEnabled =
+    includePurchasing === true &&
+    granted.some((code) => code in HOME_ENTITLEMENTS_BY_PERMISSION) &&
+    (
+      await ctx.tenantDb
+        .byIndex<Doc<"entitlements">>("entitlements", "by_orgId_key", [
+          { field: "key", value: PROCUREMENT_ENTITLEMENT },
+        ])
+        .unique()
+    )?.enabled === true;
+  return availableQuickMenuKeys(granted, purchasingEnabled);
+}
+
+/** Older Home clients may only edit the slots that their catalog can show. */
+function mergeLegacyPins(
+  stored: readonly string[],
+  submitted: readonly QuickMenuKey[],
+) {
+  let next = 0;
+  const merged: QuickMenuKey[] = [];
+  for (const key of stored) {
+    if (isPurchasingQuickMenuKey(key)) {
+      merged.push(key);
+    } else {
+      const replacement = submitted[next++];
+      if (replacement !== undefined) merged.push(replacement);
+    }
+  }
+  return [...merged, ...submitted.slice(next)];
 }
 
 /** Static bounds shared by `save` and `receiptStatus`; reads nothing. */
@@ -189,14 +223,15 @@ async function verifiedReceipt(
 }
 
 export const current = queryWithOrg({
-  args: scopedReadArgs,
+  args: { ...scopedReadArgs, includePurchasing: v.optional(v.boolean()) },
   returns: v.any(),
   anyPermissionCodes: HOME_ELIGIBILITY_PERMISSIONS,
+  entitlementKeyByPermission: HOME_ENTITLEMENTS_BY_PERMISSION,
   preconditions: scopedReadPreconditions,
   target: { table: TABLE },
-  handler: async (ctx): Promise<QuickMenuCurrent> => {
+  handler: async (ctx, args): Promise<QuickMenuCurrent> => {
     const [available, stored] = await Promise.all([
-      availableKeys(ctx),
+      availableKeys(ctx, args.includePurchasing),
       preferenceOf(ctx),
     ]);
     const allowed = new Set(available);
@@ -219,9 +254,10 @@ export const current = queryWithOrg({
 });
 
 export const save = mutationWithOrg({
-  args: commandArgs,
+  args: { ...commandArgs, includePurchasing: v.optional(v.boolean()) },
   returns: v.any(),
   anyPermissionCodes: HOME_ELIGIBILITY_PERMISSIONS,
+  entitlementKeyByPermission: HOME_ENTITLEMENTS_BY_PERMISSION,
   preconditions: commandPreconditions,
   target: { table: TABLE },
   handler: async (ctx, args): Promise<QuickMenuSaveResult> => {
@@ -258,18 +294,22 @@ export const save = mutationWithOrg({
     const storedVersion = stored?.version ?? 0;
     if (storedVersion !== args.expectedVersion)
       return refuse("VERSION_STALE", { currentVersion: storedVersion });
-    const allowed = new Set(await availableKeys(ctx));
+    const allowed = new Set(await availableKeys(ctx, args.includePurchasing));
     const unavailable = pinnedKeys.find((key) => !allowed.has(key));
     if (unavailable !== undefined)
       return refuse("PIN_NOT_AVAILABLE", { reason: unavailable });
 
     const now = Date.now();
     const version = args.expectedVersion + 1;
+    const savedPins =
+      args.includePurchasing === true || stored === null
+        ? pinnedKeys
+        : mergeLegacyPins(stored.pinnedKeys, pinnedKeys);
     let documentId: string;
     if (stored === null) {
       documentId = await ctx.tenantDb.insert(TABLE, {
         userId: ctx.tenant.actor._id,
-        pinnedKeys,
+        pinnedKeys: savedPins,
         version,
         createdAt: now,
         updatedAt: now,
@@ -277,7 +317,7 @@ export const save = mutationWithOrg({
     } else {
       documentId = stored._id;
       await ctx.tenantDb.patch(TABLE, documentId, {
-        pinnedKeys,
+        pinnedKeys: savedPins,
         version,
         updatedAt: now,
       });
@@ -315,6 +355,7 @@ export const receiptStatus = queryWithOrg({
   args: commandArgs,
   returns: v.any(),
   anyPermissionCodes: HOME_ELIGIBILITY_PERMISSIONS,
+  entitlementKeyByPermission: HOME_ENTITLEMENTS_BY_PERMISSION,
   preconditions: commandPreconditions,
   target: { table: TABLE },
   handler: async (ctx, args): Promise<QuickMenuReceiptStatus> => {

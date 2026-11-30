@@ -128,7 +128,7 @@ export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
             {queue.orders.map((order) => (
               <li key={order.orderId}>
                 <Link
-                  href={purchaseOrderPath(order.orderId)}
+                  href={purchaseOrderPath(order.orderId, "orders")}
                   className="flex min-h-touch items-center gap-3 p-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span className="min-w-0 flex-1">

@@ -4,6 +4,7 @@ import {
   effectiveDestinationPermissions,
   STATIC_DESTINATIONS,
 } from "../../../src/lib/navigation";
+import { PROCUREMENT_ENTRY_PERMISSION_CODES } from "../authorization/navigationPermissions";
 import {
   DEFAULT_QUICK_MENU_ORDER,
   HOME_ELIGIBILITY_PERMISSIONS,
@@ -20,11 +21,11 @@ import {
 describe("home quick-menu catalog", () => {
   it("covers exactly the sidebar menu destinations with their own permissions", () => {
     const menu = STATIC_DESTINATIONS.filter((entry) => entry.menu === true);
-    expect(QUICK_MENU_CATALOG.map(({ key }) => key)).toEqual(
-      menu.map(({ key }) => key),
+    const standard = QUICK_MENU_CATALOG.filter(
+      (entry) => entry.module !== "purchasing",
     );
-    expect(QUICK_MENU_KEYS).toHaveLength(22);
-    for (const entry of QUICK_MENU_CATALOG) {
+    expect(standard.map(({ key }) => key)).toEqual(menu.map(({ key }) => key));
+    for (const entry of standard) {
       const destination = menu.find(({ key }) => key === entry.key)!;
       expect(destination.module).toBe(entry.module);
       expect(destination.permissionCodes).toEqual([entry.permissionCode]);
@@ -41,7 +42,22 @@ describe("home quick-menu catalog", () => {
     expect(HOME_ELIGIBILITY_PERMISSIONS).toEqual([
       ...Object.values(MODULE_ENTRY_PERMISSION),
       "masterData.customer.read",
+      ...PROCUREMENT_ENTRY_PERMISSION_CODES,
     ]);
+  });
+
+  it("requires the Purchasing entitlement and allows either exceptions grant", () => {
+    expect(availableQuickMenuKeys(["procurement.request.own"])).toEqual([]);
+    expect(availableQuickMenuKeys(["procurement.request.own"], true)).toEqual([
+      "purchasing.newRequest",
+      "purchasing.mine",
+    ]);
+    expect(availableQuickMenuKeys(["procurement.order.release"], true)).toEqual(
+      ["purchasing.exceptions"],
+    );
+    expect(
+      availableQuickMenuKeys(["procurement.sourcing.manage"], true),
+    ).toEqual(["purchasing.orders", "purchasing.exceptions"]);
   });
 
   it("requires module entry grants for warehouse and HR shortcuts", () => {

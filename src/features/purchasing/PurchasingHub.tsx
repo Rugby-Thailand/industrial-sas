@@ -8,6 +8,12 @@ import { useId, type KeyboardEvent } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import {
+  PURCHASING_QUEUES,
+  PURCHASING_SETTINGS_PERMISSIONS,
+  PURCHASING_VIEWS,
+  selectedPurchasingView,
+} from "../../../convex/model/procurement/queues";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Notice } from "@/components/ui/Notice";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -30,15 +36,6 @@ import { RequestStatusBadge } from "./RequestStatusBadge";
 import { moneyText } from "./purchaseDraft";
 
 type Queue = FunctionReturnType<typeof api.procurement.requests.listMine>;
-const VIEW_LABEL = {
-  mine: "viewMine",
-  approvals: "viewApprovals",
-  orders: "viewOrders",
-  exceptions: "viewExceptions",
-  receiving: "viewReceiving",
-  finance: "viewFinance",
-} as const satisfies Record<PurchasingView, string>;
-
 /** Keys that move focus between tabs; activation stays Enter or Space. */
 const TAB_KEYS: Readonly<
   Record<string, (index: number, count: number) => number>
@@ -75,6 +72,7 @@ export function PurchasingHub() {
 
 function HubContent() {
   const t = useTranslations("Purchasing");
+  const navigation = useTranslations("Navigation");
   const id = useId();
   const mine = useQuery(api.procurement.requests.listMine, {});
   const assigned = useQuery(api.procurement.approvals.listAssigned, {});
@@ -122,23 +120,21 @@ function HubContent() {
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
   // Each queue is shown only when the server authorizes it.
-  const views = (
-    [
-      ["mine", mine.ok],
-      ["approvals", assigned.ok],
-      ["orders", orders.ok],
-      ["exceptions", exceptions?.ok === true || sends?.ok === true],
-      ["receiving", receiving?.ok === true],
-      ["finance", book?.ok === true],
-    ] as const
-  ).filter(([, allowed]) => allowed);
+  const allowed = {
+    mine: mine.ok,
+    approvals: assigned.ok,
+    orders: orders.ok,
+    exceptions: exceptions?.ok === true || sends?.ok === true,
+    receiving: receiving?.ok === true,
+    finance: book?.ok === true,
+  };
+  const views = PURCHASING_VIEWS.filter((view) => allowed[view]);
   // Policy and release administrators reach their settings from here.
   const configures =
     access?.ok === true &&
-    [
-      PROCUREMENT_PERMISSION.policyManage,
-      PROCUREMENT_PERMISSION.releaseManage,
-    ].some((code) => access.value.permissions.includes(code));
+    PURCHASING_SETTINGS_PERMISSIONS.some((code) =>
+      access.value.permissions.includes(code),
+    );
   const settingsLink = configures ? (
     <Link
       href={ROUTES.purchasingSettings}
@@ -149,7 +145,8 @@ function HubContent() {
       {t("settingsLink")}
     </Link>
   ) : null;
-  if (views.length === 0)
+  const view = selectedPurchasingView(views, params.get("view"));
+  if (view === undefined)
     return configures ? (
       <div className="max-w-4xl space-y-3">
         <p className="text-sm text-muted">{t("settingsOnly")}</p>
@@ -163,9 +160,6 @@ function HubContent() {
         testId="purchasing-no-access"
       />
     );
-  const requested = params.get("view") ?? "mine";
-  const [view] =
-    views.find(([candidate]) => candidate === requested) ?? views[0]!;
   // Switching queues replaces the hub entry, so Back still leaves the hub.
   const choose = (next: PurchasingView) =>
     openUrl(purchasingViewPath(next), undefined, "replace");
@@ -199,7 +193,7 @@ function HubContent() {
             aria-label={t("views")}
             className="flex max-w-full min-w-0 flex-wrap gap-1 rounded-lg border border-border bg-raised p-1"
           >
-            {views.map(([candidate]) => (
+            {views.map((candidate) => (
               <button
                 key={candidate}
                 id={tabId(candidate)}
@@ -214,13 +208,13 @@ function HubContent() {
                 }}
                 className="min-h-touch rounded-md px-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-surface aria-selected:font-medium aria-selected:shadow-sm dense:min-h-control"
               >
-                {t(VIEW_LABEL[candidate])}
+                {navigation(PURCHASING_QUEUES[candidate].labelKey)}
               </button>
             ))}
           </div>
         ) : (
           <h2 className="text-base font-semibold text-text">
-            {t(VIEW_LABEL[view])}
+            {navigation(PURCHASING_QUEUES[view].labelKey)}
           </h2>
         )}
         <div className="flex flex-wrap gap-2">
