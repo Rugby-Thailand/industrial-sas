@@ -650,6 +650,61 @@ function useApproverName(approvers: Approvers | undefined) {
 }
 
 /**
+ * An editor's approver choices: every eligible approver while one answer
+ * holds them all, otherwise those a name search finds. A member chosen
+ * from a search keeps their name; the server re-validates choices on save.
+ */
+function useApproverChoices(approvers: Approvers | undefined) {
+  const t = useTranslations("Purchasing.settings");
+  const id = useId();
+  const [search, setSearch] = useState("");
+  const [chosen, setChosen] = useState<Readonly<Record<string, string>>>({});
+  const term = search.trim();
+  const found = useQuery(
+    api.procurement.policy.approverOptions,
+    term === "" ? "skip" : { search: term },
+  );
+  const items =
+    term === "" ? approvers?.items : found?.ok ? found.value.items : undefined;
+  const listed = useApproverName(approvers);
+  const shownName = (userId: string) =>
+    items?.find((row) => row.userId === userId)?.name;
+  const nameOf = (userId: string) =>
+    shownName(userId) ?? chosen[userId] ?? listed(userId);
+  const remember = (userId: string) => {
+    const name = shownName(userId);
+    if (name !== undefined)
+      setChosen((names) => ({ ...names, [userId]: name }));
+  };
+  const field =
+    approvers?.isDone === false || term !== "" ? (
+      <FormField
+        id={`${id}-approver-search`}
+        label={t("approverSearch")}
+        hint={t("approverSearchHint")}
+      >
+        {(props) => (
+          <Input
+            {...props}
+            type="search"
+            maxLength={200}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        )}
+      </FormField>
+    ) : null;
+  return {
+    items,
+    chosen: Object.keys(chosen),
+    nameOf,
+    remember,
+    field,
+    clear: () => setSearch(""),
+  };
+}
+
+/**
  * The approval rules a submitted request is routed by, first match by
  * priority, and the policy owner who receives unmatched requests and spend
  * beyond an approval. Each change publishes a new policy version.
@@ -750,13 +805,15 @@ function ApprovalRuleEditor({
   const t = useTranslations("Purchasing.settings");
   const common = useTranslations("Purchasing");
   const id = useId();
-  const nameOf = useApproverName(approvers);
+  const choicesOf = useApproverChoices(approvers);
+  const nameOf = choicesOf.nameOf;
   const save = useMutation(api.procurement.policy.saveRule);
   const [initial, setInitial] = useState(() => approvalRuleDraft(row));
   const [form, setForm] = useState(initial);
   const expectedVersion = useRef(row?.version);
   const reset = () => {
     const next = approvalRuleDraft(row);
+    choicesOf.clear();
     expectedVersion.current = row?.version;
     setInitial(next);
     setForm(next);
@@ -764,20 +821,21 @@ function ApprovalRuleEditor({
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const error = (failed: string | undefined, field: string) =>
     failed === field ? common("fieldError") : undefined;
-  // Eligible approvers, plus any the rule names who no longer are.
+  // The approvers shown, plus any the rule names or a search chose.
+  const shown = (choicesOf.items ?? []).map((option) => option.userId);
   const choices = [
-    ...(approvers?.items ?? []).map((option) => option.userId),
-    ...(row?.approverUserIds ?? []).filter(
-      (userId) => !approvers?.items.some((option) => option.userId === userId),
-    ),
-  ];
-  const toggle = (userId: string, checked: boolean) =>
+    ...shown,
+    ...[...new Set([...(row?.approverUserIds ?? []), ...choicesOf.chosen])],
+  ].filter((userId, index, all) => all.indexOf(userId) === index);
+  const toggle = (userId: string, checked: boolean) => {
+    if (checked) choicesOf.remember(userId);
     setForm({
       ...form,
       approverUserIds: checked
         ? [...form.approverUserIds, userId]
         : form.approverUserIds.filter((value) => value !== userId),
     });
+  };
   return (
     <SettingsCommand
       scopeKey={row?.ruleId ?? "new"}
@@ -975,9 +1033,10 @@ function ApprovalRuleEditor({
                 ? t("ruleApproversError")
                 : t("ruleApproversHint")}
             </p>
+            {choicesOf.field}
             {choices.length === 0 ? (
               <p className="text-sm text-muted">
-                {approvers === undefined
+                {choicesOf.items === undefined
                   ? t("loadingApprovers")
                   : t("noApprovers")}
               </p>
@@ -1006,12 +1065,14 @@ function PolicyOwnerEditor({
   readonly approvers: Approvers | undefined;
 }) {
   const t = useTranslations("Purchasing.settings");
+  const choicesOf = useApproverChoices(approvers);
   const setOwner = useMutation(api.procurement.policy.setPolicyOwner);
   const [initial, setInitial] = useState(view.policyOwnerUserId ?? "");
   const [owner, setOwnerChoice] = useState(initial);
   const expectedVersion = useRef(view.policyVersion);
   const reset = () => {
     const next = view.policyOwnerUserId ?? "";
+    choicesOf.clear();
     expectedVersion.current = view.policyVersion;
     setInitial(next);
     setOwnerChoice(next);
@@ -1037,21 +1098,35 @@ function PolicyOwnerEditor({
       }}
     >
       {(_failed, pending) => (
-        <FormSelect
-          label={t("policyOwner")}
-          required
-          disabled={pending}
-          value={owner}
-          placeholder={t("choosePolicyOwner")}
-          emptyLabel={
-            approvers === undefined ? t("loadingApprovers") : t("noApprovers")
-          }
-          options={(approvers?.items ?? []).map((option) => ({
-            value: option.userId,
-            label: option.name,
-          }))}
-          onValueChange={setOwnerChoice}
-        />
+        <div className="space-y-3">
+          {choicesOf.field}
+          <FormSelect
+            label={t("policyOwner")}
+            required
+            disabled={pending}
+            value={owner}
+            placeholder={t("choosePolicyOwner")}
+            emptyLabel={
+              choicesOf.items === undefined
+                ? t("loadingApprovers")
+                : t("noApprovers")
+            }
+            options={[
+              ...(owner === "" ||
+              choicesOf.items?.some((option) => option.userId === owner)
+                ? []
+                : [{ value: owner, label: choicesOf.nameOf(owner) }]),
+              ...(choicesOf.items ?? []).map((option) => ({
+                value: option.userId,
+                label: option.name,
+              })),
+            ]}
+            onValueChange={(next) => {
+              choicesOf.remember(next);
+              setOwnerChoice(next);
+            }}
+          />
+        </div>
       )}
     </SettingsCommand>
   );

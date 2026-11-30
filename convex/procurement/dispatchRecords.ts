@@ -2,7 +2,6 @@ import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
 import { fingerprintArguments } from "../lib/idempotency";
-import { grantedPermissionsForMembership } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { PROCUREMENT_PERMISSION } from "../model/authorization/navigationPermissions";
 import { reservationAfter, unreserve } from "../model/procurement/autoRelease";
@@ -13,7 +12,7 @@ import {
 } from "../model/procurement/dispatch";
 import { ok, type Result } from "../model/result";
 import type { SupplierOrderDocument } from "./dispatchTransport";
-import { orderAccess } from "./destinations";
+import { orderAccess, ownerCanAct } from "./destinations";
 import { ledgerTotals, loadLedger, writeLedger } from "./releasePolicy";
 import { refuse, type nameReader, type Refusal } from "./shared";
 import {
@@ -69,30 +68,21 @@ type RecoveryContext = Pick<
 
 /**
  * Only the assigned releaser, or a releaser recovering an orphaned send,
- * and only for an order whose destination they reach.
+ * and only for an order whose destination they reach. A send is orphaned
+ * once its owner can no longer release it there: inactive, without the
+ * release grant, or outside the order's destination by warehouse scope,
+ * the same refusal the worker gives as `RELEASER_UNAUTHORIZED`.
  */
 export function canRecoverDispatch(ctx: RecoveryContext) {
-  const eligibility = new Map<string, Promise<boolean>>();
+  const ownerCanRelease = ownerCanAct(ctx, PROCUREMENT_PERMISSION.orderRelease);
   const reachOrder = orderAccess(ctx);
   return async (row: Dispatch) => {
     if (!(await reachOrder(row.orderId))) return false;
     if (row.ownerUserId === ctx.tenant.actor._id) return true;
-    if (row.attention !== "OPEN") return false;
-    let eligible = eligibility.get(row.ownerUserId);
-    if (eligible === undefined) {
-      eligible = (async () => {
-        const member = await ctx.members.get(row.ownerUserId);
-        if (!member?.active) return false;
-        const grants = await grantedPermissionsForMembership(
-          ctx.tenantDb,
-          member.membershipId,
-          [PROCUREMENT_PERMISSION.orderRelease],
-        );
-        return grants.length > 0;
-      })();
-      eligibility.set(row.ownerUserId, eligible);
-    }
-    return !(await eligible);
+    return (
+      row.attention === "OPEN" &&
+      !(await ownerCanRelease(row.ownerUserId, row.destinationWarehouseId))
+    );
   };
 }
 

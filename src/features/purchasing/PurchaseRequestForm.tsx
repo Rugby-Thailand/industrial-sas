@@ -72,7 +72,8 @@ export function NewPurchaseRequest() {
 /**
  * A new draft prefilled from one of the requester's own requests. Nothing
  * is saved until the requester saves or submits it; a request that is no
- * longer theirs to read leaves an empty form.
+ * longer theirs to read leaves an empty form, and an untouched copy is
+ * cleared when its source becomes unreachable. Edits stay protected.
  */
 function CopiedRequestForm({
   purchaseRequestId,
@@ -105,6 +106,7 @@ function CopiedRequestForm({
       <RequestForm
         mode="create"
         initial={request ? copyDraft(request) : emptyDraft()}
+        prefill={request ? "source" : "none"}
       />
     </div>
   );
@@ -135,12 +137,15 @@ export function PurchaseRequestEditor({
 function RequestForm({
   mode,
   initial,
+  prefill,
   existing,
   submitError,
 }: {
   readonly mode: "create" | "edit";
   readonly submitError?: string | undefined;
   readonly initial: PurchaseDraft;
+  /** Names where `initial` came from; a change replaces an untouched draft. */
+  readonly prefill?: string;
   readonly existing?: {
     readonly purchaseRequestId: string;
     readonly version: number;
@@ -181,6 +186,11 @@ function RequestForm({
   ) {
     setDraft(initial);
     setDraftVersion(liveVersion);
+  }
+  const [appliedPrefill, setAppliedPrefill] = useState(prefill);
+  if (prefill !== appliedPrefill && !dirty && !operation.busy) {
+    setDraft(initial);
+    setAppliedPrefill(prefill);
   }
   const waitingForSavedDraft = liveVersion < savedVersion;
   // `initial` follows the live record, so discarding also reloads it.

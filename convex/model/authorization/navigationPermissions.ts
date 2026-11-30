@@ -58,6 +58,21 @@ export const PROCUREMENT_PERMISSION = Object.freeze({
   receiptRecord: "procurement.receipt.record",
   financeRead: "procurement.finance.read",
 } as const);
+/**
+ * Any one of these grants opens Purchasing: the sidebar entry, the hub
+ * gate and the server's `procurement/requests:access` all read this list.
+ */
+export const PROCUREMENT_ENTRY_PERMISSION_CODES = Object.freeze([
+  PROCUREMENT_PERMISSION.requestOwn,
+  PROCUREMENT_PERMISSION.approvalDecide,
+  PROCUREMENT_PERMISSION.sourcingManage,
+  PROCUREMENT_PERMISSION.orderRelease,
+  PROCUREMENT_PERMISSION.receiptRecord,
+  PROCUREMENT_PERMISSION.financeRead,
+  // Settings only: suppliers, and automatic release.
+  PROCUREMENT_PERMISSION.policyManage,
+  PROCUREMENT_PERMISSION.releaseManage,
+] as const);
 export type ProcurementPermissionCode =
   (typeof PROCUREMENT_PERMISSION)[keyof typeof PROCUREMENT_PERMISSION];
 export const PROCUREMENT_PERMISSION_CODES: readonly ProcurementPermissionCode[] =

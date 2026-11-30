@@ -1040,3 +1040,47 @@ describe("purchase request detail", () => {
     expect(screen.queryByTestId("purchase-request-error")).toBeNull();
   });
 });
+
+it("clears an untouched copy when its source becomes unreachable", () => {
+  openDirectly(COPY_URL);
+  mocks.queries.set(GET_MINE, {
+    ok: true,
+    value: { canEdit: false, request: { ...request, status: "APPROVED" } },
+  });
+  const view = render(<NewPurchaseRequest />);
+  const title = () => screen.getByRole("textbox", { name: /What is it for/ });
+  expect(title()).toHaveValue("Safety stock");
+
+  mocks.queries.set(GET_MINE, { ok: true, value: null });
+  view.rerender(
+    <DraftGuardProvider>
+      <NewPurchaseRequest />
+    </DraftGuardProvider>,
+  );
+  expect(screen.getByTestId("purchase-request-copy-source")).toHaveTextContent(
+    "The request to copy is no longer available.",
+  );
+  expect(title()).toHaveValue("");
+});
+
+it("keeps an edited copy when its source becomes unreachable", () => {
+  openDirectly(COPY_URL);
+  mocks.queries.set(GET_MINE, {
+    ok: true,
+    value: { canEdit: false, request: { ...request, status: "APPROVED" } },
+  });
+  const view = render(<NewPurchaseRequest />);
+  const title = () => screen.getByRole("textbox", { name: /What is it for/ });
+  fireEvent.change(title(), { target: { value: "Safety stock, edited" } });
+
+  mocks.queries.set(GET_MINE, { ok: true, value: null });
+  view.rerender(
+    <DraftGuardProvider>
+      <NewPurchaseRequest />
+    </DraftGuardProvider>,
+  );
+  expect(screen.getByTestId("purchase-request-copy-source")).toHaveTextContent(
+    "The request to copy is no longer available.",
+  );
+  expect(title()).toHaveValue("Safety stock, edited");
+});

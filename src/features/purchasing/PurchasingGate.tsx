@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { api } from "../../../convex/_generated/api";
-import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import {
+  PROCUREMENT_ENTRY_PERMISSION_CODES,
+  PROCUREMENT_PERMISSION,
+} from "../../../convex/model/authorization/navigationPermissions";
 import { Notice } from "@/components/ui/Notice";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -39,7 +42,11 @@ export function PurchasingGate({
       access?.ok &&
       (requesterOnly
         ? access.value.permissions.includes(PROCUREMENT_PERMISSION.requestOwn)
-        : access.value.permissions.length > 0)
+        : access.value.permissions.some((code) =>
+            (PROCUREMENT_ENTRY_PERMISSION_CODES as readonly string[]).includes(
+              code,
+            ),
+          ))
     )
       return <>{children}</>;
     return (

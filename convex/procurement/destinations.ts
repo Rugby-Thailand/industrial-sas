@@ -1,8 +1,13 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
+import { grantedPermissionsForMembership } from "../lib/navigationGrants";
 import {
   TENANT_INDEX_MAX_PAGE_SIZE,
+  TENANT_INDEX_TIEBREAKER,
+  type TenantIndexEquality,
+  type TenantIndexRange,
+  type TenantOwnedDocument,
   type TenantTableName,
 } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
@@ -109,6 +114,50 @@ export async function reachable<
     : null;
 }
 
+type OwnerContext = Pick<TenantFunctionContext, "tenantDb" | "members">;
+
+/**
+ * Whether a record's owner can still act on it at its destination: an
+ * active member holding the permission whose own warehouse scope reaches
+ * that destination. Another member may take over a record whose owner
+ * cannot, so losing a warehouse never strands the owner's open work.
+ */
+export function ownerCanAct(ctx: OwnerContext, permissionCode: string) {
+  const cache = new Map<string, Promise<boolean>>();
+  const check = async (userId: string, warehouseId: string) => {
+    const member = await ctx.members.get(userId);
+    if (!member?.active) return false;
+    const [grants, membership] = await Promise.all([
+      grantedPermissionsForMembership(ctx.tenantDb, member.membershipId, [
+        permissionCode,
+      ]),
+      ctx.tenantDb.get<Doc<"memberships">>("memberships", member.membershipId),
+    ]);
+    if (grants.length === 0 || membership === null) return false;
+    if (membership.scopeMode === "ORG_WIDE") return true;
+    const grant = await ctx.tenantDb
+      .byIndex<Doc<"membershipWarehouses">>(
+        "membershipWarehouses",
+        "by_orgId_membershipId_warehouseId",
+        [
+          { field: "membershipId", value: membership._id },
+          { field: "warehouseId", value: warehouseId },
+        ],
+      )
+      .unique();
+    return grant !== null;
+  };
+  return (userId: string, warehouseId: string): Promise<boolean> => {
+    const key = `${userId}:${warehouseId}`;
+    let able = cache.get(key);
+    if (able === undefined) {
+      able = check(userId, warehouseId);
+      cache.set(key, able);
+    }
+    return able;
+  };
+}
+
 /** Records of one order, reached through the order's destination. */
 const ORDER_RECORDS: ReadonlySet<string> = new Set([
   "procurementReceivingEvents",
@@ -163,67 +212,120 @@ export async function scopedRows<Row>(
 const SCAN_PAGE = TENANT_INDEX_MAX_PAGE_SIZE;
 const SCAN_LIMIT = 3 * SCAN_PAGE;
 
+/** One queue index range: its equality prefix and the field ordering it. */
+export interface QueueRange {
+  readonly table: TenantTableName;
+  readonly index: string;
+  readonly equality: TenantIndexEquality;
+  /** The declared index field after `equality`, a number. */
+  readonly field: string;
+}
+
+type QueueRow = { readonly _id: string; readonly _creationTime: number };
+/** Where a scan resumes: at this key, from this creation time on. */
+type QueuePosition = { readonly key: number; readonly creationTime: number };
+
+const queueKey = (range: QueueRange, row: QueueRow) =>
+  (row as unknown as Readonly<Record<string, number>>)[range.field]!;
+
 /**
- * Up to `limit` rows of one index range, in ascending `key` order, that
- * `keep` accepts. `read(from)` returns up to a page of rows whose key is
- * at least `from`, so later pages page past rejected rows; rows sharing
- * the last key are read again and skipped. At most `SCAN_LIMIT` rows are
- * read; `complete` is false when the scan stopped before the range ended.
+ * Up to `size` rows of the range in index order, from a position on: the
+ * rest of its key by the `_creationTime` tie-breaker, then later keys. The
+ * last row read comes again (a shared creation time is never skipped).
  */
-export async function scanRange<Row extends { readonly _id: string }>(
-  read: (from: number | undefined, size: number) => Promise<readonly Row[]>,
-  key: (row: Row) => number,
+async function queuePage<Row extends QueueRow>(
+  ctx: ScopeContext,
+  range: QueueRange,
+  from: QueuePosition | undefined,
+  size: number,
+): Promise<readonly Row[]> {
+  const read = (
+    equality: TenantIndexEquality,
+    bound: TenantIndexRange | undefined,
+    limit: number,
+  ) =>
+    ctx.tenantDb
+      .byIndex<Row & TenantOwnedDocument>(
+        range.table,
+        range.index,
+        equality,
+        bound,
+      )
+      .take(limit);
+  if (from === undefined) return await read(range.equality, undefined, size);
+  const same = await read(
+    [...range.equality, { field: range.field, value: from.key }],
+    {
+      field: TENANT_INDEX_TIEBREAKER,
+      lower: { value: from.creationTime, inclusive: true },
+    },
+    size,
+  );
+  if (same.length === size) return same;
+  const later = await read(
+    range.equality,
+    { field: range.field, lower: { value: from.key, inclusive: false } },
+    size - same.length,
+  );
+  return [...same, ...later];
+}
+
+/**
+ * Up to `limit` rows of one index range, in index order, that `keep`
+ * accepts. Later pages page past rejected rows from the last row's key and
+ * creation time, so rows sharing one key never stall the scan. At most
+ * `SCAN_LIMIT` rows are read; `complete` is false when the scan stopped
+ * before the range ended.
+ */
+export async function scanRange<Row extends QueueRow>(
+  ctx: ScopeContext,
+  range: QueueRange,
   keep: (row: Row) => Promise<boolean>,
   limit: number,
 ): Promise<{ readonly rows: readonly Row[]; readonly complete: boolean }> {
   const kept: Row[] = [];
   const seen = new Set<string>();
-  let from: number | undefined;
+  let from: QueuePosition | undefined;
   for (let scanned = 0; scanned < SCAN_LIMIT;) {
-    const page = await read(from, SCAN_PAGE);
+    const page = await queuePage<Row>(ctx, range, from, SCAN_PAGE);
     scanned += page.length;
     const fresh = page.filter((row) => !seen.has(row._id));
     for (const row of fresh) seen.add(row._id);
     const accepted = await Promise.all(fresh.map(keep));
     kept.push(...fresh.filter((_, index) => accepted[index]));
     if (page.length < SCAN_PAGE) return { rows: kept, complete: true };
-    // A page of one repeated key cannot advance.
+    // Only a page of one repeated key and creation time cannot advance.
     if (kept.length >= limit || fresh.length === 0) break;
-    from = key(page[page.length - 1]!);
+    const last = page[page.length - 1]!;
+    from = { key: queueKey(range, last), creationTime: last._creationTime };
   }
   return { rows: kept, complete: false };
 }
 
 /**
- * A destination-keyed queue, oldest first: `scanRange` over the
- * organization-wide range for an organization-wide member, otherwise over
- * each scoped warehouse's range. The caller bounds the merged rows.
+ * A destination-keyed queue, oldest first: `scanRange` over the range
+ * `rangeOf(undefined)` names for an organization-wide member, otherwise
+ * over each scoped warehouse's range, so the warehouse scope applies at
+ * the index before any bound. The caller bounds the merged rows.
  */
-export async function scopedQueue<Row extends { readonly _id: string }>(
+export async function scopedQueue<Row extends QueueRow>(
   ctx: ScopeContext,
-  read: (
-    destinationWarehouseId: string | undefined,
-    from: number | undefined,
-    size: number,
-  ) => Promise<readonly Row[]>,
-  key: (row: Row) => number,
+  rangeOf: (destinationWarehouseId: string | undefined) => QueueRange,
   keep: (row: Row) => Promise<boolean>,
   limit: number,
 ): Promise<{ readonly rows: readonly Row[]; readonly complete: boolean }> {
   const scope = await destinationScope(ctx);
-  const ranges = await Promise.all(
-    (scope.all ? [undefined] : scope.ids).map((destination) =>
-      scanRange(
-        (from, size) => read(destination, from, size),
-        key,
-        keep,
-        limit,
-      ),
-    ),
+  const ranges = (scope.all ? [undefined] : scope.ids).map(rangeOf);
+  const scans = await Promise.all(
+    ranges.map((range) => scanRange(ctx, range, keep, limit)),
   );
+  // Every range orders by the same field.
+  const order = (row: QueueRow) => queueKey(ranges[0]!, row);
   return {
-    rows: ranges.flatMap((range) => range.rows).sort((a, b) => key(a) - key(b)),
-    complete: scope.complete && ranges.every((range) => range.complete),
+    rows: scans
+      .flatMap((scan) => scan.rows)
+      .sort((a, b) => order(a) - order(b) || a._creationTime - b._creationTime),
+    complete: scope.complete && scans.every((scan) => scan.complete),
   };
 }
 

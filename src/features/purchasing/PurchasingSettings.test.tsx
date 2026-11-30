@@ -39,7 +39,10 @@ vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
     const name = getFunctionName(ref);
     mocks.queryArgs.set(name, args);
-    return args === "skip" ? undefined : mocks.queries.get(name);
+    const value = mocks.queries.get(name);
+    if (args === "skip") return undefined;
+    // A function answers by arguments, as a search does.
+    return typeof value === "function" ? value(args) : value;
   },
 }));
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
@@ -516,6 +519,61 @@ describe("Purchasing settings", () => {
       status: "ACTIVE",
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("searches approvers by name when more members can approve than one answer lists", async () => {
+    grant(POLICY);
+    withApprovalRules();
+    mocks.queries.set(APPROVERS, (args: { search?: string }) => ({
+      ok: true,
+      value:
+        args.search === undefined
+          ? {
+              items: [owner, { userId: "u-2", name: "Approver" }],
+              isDone: false,
+            }
+          : { items: args.search === "Man" ? [manee] : [], isDone: true },
+    }));
+    const save = vi.fn().mockResolvedValueOnce(accepted("rule2"));
+    registerTestMutation(SAVE_RULE, save);
+    render(<PurchasingSettings />);
+    const section = screen.getByTestId("purchasing-settings-approvals");
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Add approval rule" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add approval rule",
+    });
+    expect(
+      within(dialog).queryByRole("checkbox", { name: "Manee" }),
+    ).toBeNull();
+    const search = within(dialog).getByRole("searchbox", {
+      name: "Find an approver by name",
+    });
+    fireEvent.change(search, { target: { value: "Man" } });
+    expect(mocks.queryArgs.get(APPROVERS)).toEqual({ search: "Man" });
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Manee" }));
+    // A member chosen from a search stays chosen, by name, once it clears.
+    fireEvent.change(search, { target: { value: "" } });
+    expect(
+      within(dialog).getByRole("checkbox", { name: "Manee" }),
+    ).toBeChecked();
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: /Rule name/ }),
+      { target: { value: "Office supplies" } },
+    );
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: /Priority/ }),
+      { target: { value: "2" } },
+    );
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Save rule" }),
+      );
+    });
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ approverUserIds: ["u-3"] }),
+    );
   });
 
   it("native Back closes the policy owner dialog before leaving settings, and a saved owner consumes its entry", async () => {

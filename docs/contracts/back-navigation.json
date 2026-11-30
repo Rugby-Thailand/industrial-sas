@@ -13035,6 +13035,54 @@
       ]
     },
     {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#useApproverChoices:search",
+      "policy": "presentation",
+      "expectation": "An approver name search inside the open approval rule or policy owner dialog, offered when more members can approve than one answer lists. It narrows the checkbox or select choices in place, opens no foreground and adds no Back step; the dialog keeps its own Back, Cancel and draft protection, and reopening it clears the search.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["src/components/ui/CheckboxControl#CheckboxField"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/input#Input"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "searches approvers by name when more members can approve than one answer lists"
+        }
+      ]
+    },
+    {
+      "id": "src/features/purchasing/PurchasingSettings.tsx#useApproverChoices:chosen",
+      "policy": "presentation",
+      "expectation": "Names of approvers chosen from a search, so a chosen member stays listed by name in the same dialog after the search changes. It only adds choices in place, opens no foreground and adds no Back step.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": ["src/components/ui/CheckboxControl#CheckboxField"]
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "searches approvers by name when more members can approve than one answer lists"
+        }
+      ]
+    },
+    {
       "id": "src/features/purchasing/PurchasingSettings.tsx#SettingsContent:supplierSearch",
       "policy": "presentation",
       "uses": ["branch", "return"],

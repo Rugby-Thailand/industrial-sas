@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBER_DIRECTORY_MAX } from "../lib/memberDirectory";
-import { grantedPermissionsForMembership } from "../lib/navigationGrants";
+import type { TenantDocumentAccess } from "../lib/tenantDb";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -158,38 +158,102 @@ export const overview = queryWithOrg({
   },
 });
 
+/** Approval grants read per directory query, and choices it answers. */
+const APPROVER_SCAN = MEMBER_DIRECTORY_MAX;
+const APPROVER_CHOICES = 100;
+
+/**
+ * The memberships granted `procurement.approval.decide` by an active role,
+ * read through the role indexes, so the organization's size never limits
+ * them: at most `APPROVER_SCAN` grants, and whether every grant was read.
+ */
+async function approvalHolders(tenantDb: TenantDocumentAccess) {
+  const permissions = await tenantDb
+    .byIndex<Doc<"rolePermissions">>(
+      "rolePermissions",
+      "by_orgId_permissionCode",
+      [
+        {
+          field: "permissionCode",
+          value: PROCUREMENT_PERMISSION.approvalDecide,
+        },
+      ],
+    )
+    .take(LIMIT);
+  const membershipIds = new Set<Id<"memberships">>();
+  let read = 0;
+  for (const permission of permissions) {
+    const role = await tenantDb.get<Doc<"roles">>("roles", permission.roleId);
+    if (role?.status !== "ACTIVE") continue;
+    for (let after: number | undefined; ;) {
+      const size = Math.min(LIMIT, APPROVER_SCAN - read);
+      if (size === 0) return { membershipIds, complete: false };
+      const page = await tenantDb
+        .byIndex<Doc<"membershipRoles">>(
+          "membershipRoles",
+          "by_orgId_roleId",
+          [{ field: "roleId", value: role._id }],
+          after === undefined
+            ? undefined
+            : {
+                field: "_creationTime",
+                lower: { value: after, inclusive: false },
+              },
+        )
+        .take(size);
+      read += page.length;
+      for (const row of page) membershipIds.add(row.membershipId);
+      if (page.length < size) break;
+      after = page[page.length - 1]!._creationTime;
+    }
+  }
+  // A full page of granting roles may not be all of them.
+  return { membershipIds, complete: permissions.length < LIMIT };
+}
+
 /**
  * Active members who may approve purchase requests, by name: the choices
- * for rule approvers and the policy owner. Incomplete when the organization
- * has more members than one directory read.
+ * for rule approvers and the policy owner. Members are found through the
+ * approval grant, never a whole-organization read, and `search` narrows
+ * them by name. Incomplete when more members match than one answer holds.
  */
 export const approverOptions = queryWithOrg({
   ...POLICY_ADMIN,
   target: { table: "procurementSettings" },
-  args: {},
+  args: { search: v.optional(v.string()) },
   returns: v.object({
     items: v.array(v.object({ userId: v.string(), name: v.string() })),
     isDone: v.boolean(),
   }),
-  handler: async (ctx) => {
-    const members = await ctx.members.listActive(MEMBER_DIRECTORY_MAX);
-    if (members === null) return { items: [], isDone: false };
-    const grants = await Promise.all(
-      members.map((member) =>
-        grantedPermissionsForMembership(ctx.tenantDb, member.membershipId, [
-          PROCUREMENT_PERMISSION.approvalDecide,
-        ]),
-      ),
+  handler: async (ctx, { search }) => {
+    const needle = routingKey(search ?? "");
+    if (needle.length > 200) return { items: [], isDone: true };
+    const holders = await approvalHolders(ctx.tenantDb);
+    const members = await Promise.all(
+      [...holders.membershipIds].map(async (membershipId) => {
+        const membership = await ctx.tenantDb.get<Doc<"memberships">>(
+          "memberships",
+          membershipId,
+        );
+        if (membership?.status !== "ACTIVE") return null;
+        const member = await ctx.members.get(membership.userId);
+        return member?.active && member.membershipId === membershipId
+          ? member
+          : null;
+      }),
     );
+    const matches = members
+      .filter(
+        (member): member is NonNullable<typeof member> =>
+          member !== null && routingKey(member.displayName).includes(needle),
+      )
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
     return {
-      items: members
-        .filter((_, index) => grants[index]!.length > 0)
-        .map((member) => ({
-          userId: member.userId,
-          name: member.displayName,
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-      isDone: true,
+      items: matches.slice(0, APPROVER_CHOICES).map((member) => ({
+        userId: member.userId,
+        name: member.displayName,
+      })),
+      isDone: holders.complete && matches.length <= APPROVER_CHOICES,
     };
   },
 });

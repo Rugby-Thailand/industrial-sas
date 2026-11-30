@@ -45968,7 +45968,14 @@
     "visibility": "public",
     "args": {
       "type": "object",
-      "value": {}
+      "value": {
+        "search": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        }
+      }
     },
     "returns": {
       "type": "union",
@@ -48918,6 +48925,12 @@
         "separateDelivery": {
           "fieldType": {
             "type": "boolean"
+          },
+          "optional": true
+        },
+        "expectedVersion": {
+          "fieldType": {
+            "type": "number"
           },
           "optional": true
         },

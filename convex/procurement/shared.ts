@@ -40,17 +40,6 @@ export const RELEASER = gate(PROCUREMENT_PERMISSION.orderRelease);
 export const RECEIVER = gate(PROCUREMENT_PERMISSION.receiptRecord);
 export const FINANCE = gate(PROCUREMENT_PERMISSION.financeRead);
 export const RELEASE_ADMIN = gate(PROCUREMENT_PERMISSION.releaseManage);
-export const PURCHASING_ENTRY_CODES = [
-  PROCUREMENT_PERMISSION.requestOwn,
-  PROCUREMENT_PERMISSION.approvalDecide,
-  PROCUREMENT_PERMISSION.sourcingManage,
-  PROCUREMENT_PERMISSION.orderRelease,
-  PROCUREMENT_PERMISSION.receiptRecord,
-  PROCUREMENT_PERMISSION.financeRead,
-  // Settings only: suppliers, and automatic release.
-  PROCUREMENT_PERMISSION.policyManage,
-  PROCUREMENT_PERMISSION.releaseManage,
-] as const;
 export const MAX_ACTIVE_RULES = 100;
 export const MAX_RULE_APPROVERS = 10;
 export const MAX_DELEGATIONS_PER_DELEGATE = 20;
@@ -68,10 +57,49 @@ export const commandOutcome = v.union(
   }),
 );
 
+type Assignment = Doc<"procurementApprovalAssignments">;
+
+/**
+ * Every approver of the request's current revision. A rule names at most
+ * `MAX_RULE_APPROVERS`; a larger set fails rather than closing only some.
+ */
+export async function currentAssignments(
+  ctx: TenantFunctionContext,
+  row: Doc<"procurementRequests">,
+): Promise<readonly Assignment[]> {
+  return await ctx.tenantDb
+    .byIndex<Assignment>(
+      "procurementApprovalAssignments",
+      "by_orgId_requestId_revision",
+      [
+        { field: "requestId", value: row._id },
+        { field: "revision", value: row.revision },
+      ],
+    )
+    .all(MAX_RULE_APPROVERS);
+}
+
+/**
+ * Whether the current revision is routed to the actor, directly or for an
+ * approver who delegates to them now: what an approver may read. A prior
+ * assignment does not expose a new revision or unsubmitted edits.
+ */
+export function routedToActor(
+  ctx: TenantFunctionContext,
+  assignments: readonly Assignment[],
+  delegators: readonly string[],
+) {
+  const principals = new Set([ctx.tenant.actor._id, ...delegators]);
+  return assignments.some((assignment) =>
+    principals.has(assignment.approverUserId),
+  );
+}
+
 /**
  * Whether a replayed result is still the actor's to see: its destination is
  * in their current warehouse scope, and a requester's request is their own.
- * Approvers decide the requests routed to them whatever their scope.
+ * An approver sees a replayed decision only while the request is still
+ * routed to them, as `approvals:getAssigned` reads it, whatever their scope.
  */
 async function replayVisible(
   ctx: TenantFunctionContext,
@@ -79,8 +107,15 @@ async function replayVisible(
   id: string,
 ) {
   if (table !== "procurementRequests") return recordReachable(ctx, table, id);
-  if (ctx.permission.code === APPROVER.permissionCode) return true;
   const row = await loadRequest(ctx.tenantDb, id);
+  if (ctx.permission.code === APPROVER.permissionCode) {
+    if (row === null || row.status === "DRAFT") return false;
+    const [assignments, delegators] = await Promise.all([
+      currentAssignments(ctx, row),
+      activeDelegators(ctx, Date.now()),
+    ]);
+    return routedToActor(ctx, assignments, delegators);
+  }
   const actor = ctx.tenant.actor._id;
   return (
     row !== null &&

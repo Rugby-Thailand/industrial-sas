@@ -1465,16 +1465,20 @@ describe("purchase order receiving", () => {
     );
     expect(record).toHaveBeenCalledTimes(1);
     expect(record.mock.calls[0]![0]).not.toHaveProperty("separateDelivery");
+    // An ordinary receipt omits the version, so a reload replays it.
+    expect(record.mock.calls[0]![0]).not.toHaveProperty("expectedVersion");
     fireEvent.click(within(dialog).getByLabelText(/separate delivery/));
     await act(async () => {
       fireEvent.click(
         within(dialog).getByRole("button", { name: "Record receipt" }),
       );
     });
+    // The confirmation names the receipt history the receiver reviewed.
     expect(record).toHaveBeenLastCalledWith(
       expect.objectContaining({
         deliveryReference: "DN-1",
         separateDelivery: true,
+        expectedVersion: 4,
       }),
     );
     expect(record.mock.calls[1]![0].requestId).not.toBe(

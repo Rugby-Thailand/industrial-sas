@@ -106,6 +106,7 @@ vi.mock("@/components/shell/NavigationPendingIndicator", () => ({
   NavigationPendingIndicator: () => null,
 }));
 
+import { PROCUREMENT_ENTRY_PERMISSION_CODES } from "../../../convex/model/authorization/navigationPermissions";
 import { DesktopShell } from "./DesktopShell";
 
 const originalMatchMedia = window.matchMedia;
@@ -287,3 +288,15 @@ it("shows the Purchasing sidebar entry only with an entitled grant and without a
     screen.getByRole("link", { name: "Purchase requests" }),
   ).toHaveAttribute("href", "/purchasing");
 });
+
+it.each(PROCUREMENT_ENTRY_PERMISSION_CODES)(
+  "shows the Purchasing sidebar entry to a member holding only %s",
+  (code) => {
+    // Release-only members included: the hub shows them failed sends.
+    state.purchasing = [code];
+    const { sidebar } = renderShell();
+    expect(
+      within(sidebar).getByRole("link", { name: "Purchase requests" }),
+    ).toHaveAttribute("href", "/purchasing");
+  },
+);

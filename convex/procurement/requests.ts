@@ -2,7 +2,10 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
-import { PROCUREMENT_ENTITLEMENT } from "../model/authorization/navigationPermissions";
+import {
+  PROCUREMENT_ENTITLEMENT,
+  PROCUREMENT_ENTRY_PERMISSION_CODES,
+} from "../model/authorization/navigationPermissions";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -22,10 +25,10 @@ import {
   destinationAccess,
   destinationOption,
   destinationOptions,
+  scopedRows,
 } from "./destinations";
 import {
   MAX_ACTIVE_RULES,
-  PURCHASING_ENTRY_CODES,
   REQUESTER,
   commandOutcome,
   conflictedUsers,
@@ -89,7 +92,7 @@ async function ownRequest(ctx: TenantFunctionContext, id: string) {
 }
 
 export const access = queryWithOrg({
-  anyPermissionCodes: PURCHASING_ENTRY_CODES,
+  anyPermissionCodes: PROCUREMENT_ENTRY_PERMISSION_CODES,
   target: { table: "procurementSettings" },
   args: {},
   returns: v.object({ permissions: v.array(v.string()) }),
@@ -102,7 +105,7 @@ export const access = queryWithOrg({
       .unique();
     return {
       permissions: entitlement?.enabled
-        ? await grantedPermissionsAmong(ctx, PURCHASING_ENTRY_CODES)
+        ? await grantedPermissionsAmong(ctx, PROCUREMENT_ENTRY_PERMISSION_CODES)
         : [],
     };
   },
@@ -114,27 +117,36 @@ export const listMine = queryWithOrg({
   args: {},
   returns: v.object({ items: v.array(requestSummary), isDone: v.boolean() }),
   handler: async (ctx) => {
-    const rows = await ctx.tenantDb
-      .byIndex<Doc<"procurementRequests">>(
-        "procurementRequests",
-        "by_orgId_requesterUserId_updatedAt",
-        [{ field: "requesterUserId", value: ctx.tenant.actor._id }],
-      )
-      .take(LIST_LIMIT + 1, "desc");
-    const reach = destinationAccess(ctx);
-    const visible = await Promise.all(
-      rows
-        .slice(0, LIST_LIMIT)
-        .map(async (row) =>
-          (await reach(row.destinationWarehouseId)) ? row : null,
-        ),
+    const requester = {
+      field: "requesterUserId",
+      value: ctx.tenant.actor._id,
+    } as const;
+    // Scope applies at the index, so requests elsewhere never crowd out
+    // the requester's own requests at the warehouses they reach.
+    const { rows, complete } = await scopedRows(ctx, (destination) =>
+      (destination === undefined
+        ? ctx.tenantDb.byIndex<Doc<"procurementRequests">>(
+            "procurementRequests",
+            "by_orgId_requesterUserId_updatedAt",
+            [requester],
+          )
+        : ctx.tenantDb.byIndex<Doc<"procurementRequests">>(
+            "procurementRequests",
+            "by_orgId_requesterUserId_destinationWarehouseId_updatedAt",
+            [
+              requester,
+              { field: "destinationWarehouseId", value: destination },
+            ],
+          )
+      ).take(LIST_LIMIT + 1, "desc"),
     );
+    const latest = [...rows].sort((a, b) => b.updatedAt - a.updatedAt);
     const names = nameReader(ctx);
     return {
       items: await Promise.all(
-        visible.flatMap((row) => (row === null ? [] : [summarize(names, row)])),
+        latest.slice(0, LIST_LIMIT).map((row) => summarize(names, row)),
       ),
-      isDone: rows.length <= LIST_LIMIT,
+      isDone: complete && latest.length <= LIST_LIMIT,
     };
   },
 });
@@ -325,8 +337,9 @@ export const submit = mutationWithOrg({
         if (!destination.ok) return destination;
         const settings = await loadSettings(ctx.tenantDb);
         if (settings === null) return refuse("MODULE_NOT_CONFIGURED");
+        const rules = await matchingRule(ctx, row);
         const route = routeRequest({
-          rules: await matchingRule(ctx, row),
+          rules,
           policyVersion: settings.policyVersion,
           ...(settings.policyOwnerUserId !== undefined &&
           (await isEligibleApprover(ctx, settings.policyOwnerUserId))
@@ -339,8 +352,14 @@ export const submit = mutationWithOrg({
 
         const now = Date.now();
         const actor = ctx.tenant.actor._id;
+        const matched = rules.find(
+          (rule) => rule.ruleId === route.value.ruleId,
+        );
         const snapshot = {
           ...route.value,
+          ...(matched === undefined
+            ? {}
+            : { ruleConditions: ruleConditions(matched) }),
           approverUserIds: route.value.approverUserIds.map(
             (userId) => userId as Id<"users">,
           ),
@@ -392,6 +411,21 @@ export const submit = mutationWithOrg({
  * Only the first matching rule can route the request. Saving caps active
  * rules at `MAX_ACTIVE_RULES`; more would fail here, never route past one.
  */
+/** A rule's version and routing conditions, frozen on a submitted route. */
+function ruleConditions(rule: Doc<"procurementApprovalRules">) {
+  return {
+    version: rule.version,
+    priority: rule.priority,
+    ...(rule.department === undefined ? {} : { department: rule.department }),
+    ...(rule.category === undefined ? {} : { category: rule.category }),
+    currency: rule.currency,
+    minTotalMinor: rule.minTotalMinor,
+    ...(rule.maxTotalMinor === undefined
+      ? {}
+      : { maxTotalMinor: rule.maxTotalMinor }),
+  };
+}
+
 async function matchingRule(ctx: TenantFunctionContext, facts: RoutingFacts) {
   const rules = await ctx.tenantDb
     .byIndex<Doc<"procurementApprovalRules">>(

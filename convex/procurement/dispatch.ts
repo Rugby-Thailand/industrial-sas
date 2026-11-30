@@ -56,7 +56,7 @@ import {
   type Dispatch,
   type Store,
 } from "./dispatchRecords";
-import { scanRange, scopedQueue } from "./destinations";
+import { scopedQueue } from "./destinations";
 import {
   currentOrder,
   finalizeIssue,
@@ -296,58 +296,60 @@ export const listExceptions = queryWithOrg({
   handler: async (ctx) => {
     const actor = ctx.tenant.actor._id;
     const recover = canRecoverDispatch(ctx);
-    const updated = (from: number | undefined) =>
-      from === undefined
-        ? undefined
-        : { field: "updatedAt", lower: { value: from, inclusive: true } };
-    const updatedAt = (row: Dispatch) => row.updatedAt;
-    // Scope and recovery eligibility apply before the bound, so older sends
-    // elsewhere never hide one the viewer may recover.
-    const [owned, open] = await Promise.all([
-      scanRange(
-        (from, size) =>
-          ctx.tenantDb
-            .byIndex<Dispatch>(
-              "procurementDispatches",
-              "by_orgId_ownerUserId_attention_updatedAt",
-              [
-                { field: "ownerUserId", value: actor },
-                { field: "attention", value: "OPEN" },
-              ],
-              updated(from),
-            )
-            .take(size),
-        updatedAt,
+    const table = "procurementDispatches";
+    const open = { field: "attention", value: "OPEN" } as const;
+    // Scope applies at the index and recovery eligibility before the bound,
+    // so sends elsewhere never hide one the viewer may recover.
+    const [owned, others] = await Promise.all([
+      scopedQueue<Dispatch>(
+        ctx,
+        (destination) =>
+          destination === undefined
+            ? {
+                table,
+                index: "by_orgId_ownerUserId_attention_updatedAt",
+                equality: [{ field: "ownerUserId", value: actor }, open],
+                field: "updatedAt",
+              }
+            : {
+                table,
+                index:
+                  "by_orgId_ownerUserId_destinationWarehouseId_attention_updatedAt",
+                equality: [
+                  { field: "ownerUserId", value: actor },
+                  { field: "destinationWarehouseId", value: destination },
+                  open,
+                ],
+                field: "updatedAt",
+              },
         recover,
         LIST_LIMIT + 1,
       ),
-      scopedQueue(
+      scopedQueue<Dispatch>(
         ctx,
-        (destination, from, size) =>
-          (destination === undefined
-            ? ctx.tenantDb.byIndex<Dispatch>(
-                "procurementDispatches",
-                "by_orgId_attention_updatedAt",
-                [{ field: "attention", value: "OPEN" }],
-                updated(from),
-              )
-            : ctx.tenantDb.byIndex<Dispatch>(
-                "procurementDispatches",
-                "by_orgId_destinationWarehouseId_attention_updatedAt",
-                [
+        (destination) =>
+          destination === undefined
+            ? {
+                table,
+                index: "by_orgId_attention_updatedAt",
+                equality: [open],
+                field: "updatedAt",
+              }
+            : {
+                table,
+                index: "by_orgId_destinationWarehouseId_attention_updatedAt",
+                equality: [
                   { field: "destinationWarehouseId", value: destination },
-                  { field: "attention", value: "OPEN" },
+                  open,
                 ],
-                updated(from),
-              )
-          ).take(size),
-        updatedAt,
+                field: "updatedAt",
+              },
         // The viewer's own sends are read above.
         async (row) => row.ownerUserId !== actor && (await recover(row)),
         LIST_LIMIT + 1,
       ),
     ]);
-    const rows = [...owned.rows, ...open.rows].sort(
+    const rows = [...owned.rows, ...others.rows].sort(
       (a, b) => a.updatedAt - b.updatedAt,
     );
     const names = nameReader(ctx);
@@ -371,7 +373,7 @@ export const listExceptions = queryWithOrg({
           updatedAt: row.updatedAt,
         })),
       ),
-      isDone: owned.complete && open.complete && rows.length <= LIST_LIMIT,
+      isDone: owned.complete && others.complete && rows.length <= LIST_LIMIT,
     };
   },
 });

@@ -3290,7 +3290,8 @@ describe("approval envelope across split orders", () => {
 
 describe("one business event per delivery", () => {
   it("refuses the same delivery reference under a renewed request ID unless a separate delivery is confirmed", async () => {
-    const { issue, receive, receiving, receiver } = await receivingSetup();
+    const { world, issue, receive, receiving, receiver } =
+      await receivingSetup();
     const { orderId } = await issue("same-delivery");
     const lines = [{ lineKey: "L1", acceptedUnits: 30 }];
     expect(
@@ -3338,6 +3339,7 @@ describe("one business event per delivery", () => {
           receivedOn: "2026-11-21",
           deliveryReference: "DN-1",
           separateDelivery: true,
+          expectedVersion: await receivingVersion(world, orderId),
           lines,
         }),
       ),
@@ -3783,5 +3785,311 @@ describe("round 2 audit regressions", () => {
     expect(allowed(await orgWide.query(receipts.listExceptions, {}))).toEqual(
       expected,
     );
+  });
+});
+
+describe("round 3 audit regressions", () => {
+  it("books one separate delivery when two confirmations review the same receipt history", async () => {
+    const { world, issue, receive, receiving, receiver } =
+      await receivingSetup();
+    const { orderId } = await issue("separate-twice");
+    const lines = [{ lineKey: "L1", acceptedUnits: 10 }];
+    expect(
+      allowed(
+        await receive("first-delivery", orderId, lines, 1, receiver, "DN-R3"),
+      ),
+    ).toMatchObject(OK);
+    const base = {
+      orderId,
+      expectedIssuedRevision: 1,
+      receivedOn: "2026-11-21",
+      deliveryReference: "DN-R3",
+      lines,
+    };
+    // A confirmation must name the receipt history it reviewed.
+    expect(
+      allowed(
+        await receiver.mutation(receipts.record, {
+          ...base,
+          requestId: "separate-unbound",
+          separateDelivery: true,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "FIELD_INVALID", field: "expectedVersion" });
+    const reviewed = await receivingVersion(world, orderId);
+    const confirm = async (requestId: string) =>
+      allowed(
+        await receiver.mutation(receipts.record, {
+          ...base,
+          requestId,
+          separateDelivery: true,
+          expectedVersion: reviewed,
+        }),
+      );
+    const outcomes = await Promise.all([
+      confirm("separate-confirm-a"),
+      confirm("separate-confirm-b"),
+    ]);
+    expect(outcomes.filter((outcome) => outcome.ok)).toHaveLength(1);
+    expect(outcomes).toContainEqual({ ok: false, code: "STALE_REVISION" });
+    expect((await receiving(orderId)).lines[0]!.acceptedUnits).toBe(20);
+    // The confirmation that was booked still replays.
+    const booked = outcomes[0]!.ok
+      ? "separate-confirm-a"
+      : "separate-confirm-b";
+    expect(await confirm(booked)).toMatchObject({ ok: true, replayed: true });
+    expect((await receiving(orderId)).lines[0]!.acceptedUnits).toBe(20);
+  });
+
+  it("keeps a buyer's local exception listed past more than 300 owned exceptions at a warehouse they lost", async () => {
+    const { issue, receive, receiving, world, buyer } = await receivingSetup();
+    const elsewhere = await issue(
+      "older-bravo",
+      undefined,
+      world.warehouses.bravoA,
+    );
+    const local = await issue("newer-alpha");
+    const damage = [
+      {
+        lineKey: "L1",
+        acceptedUnits: 0,
+        exceptionUnits: 1,
+        exceptionReason: "DAMAGED" as const,
+      },
+    ];
+    for (const [key, orderId] of [
+      ["bravo-receipt", elsewhere.orderId],
+      ["alpha-receipt", local.orderId],
+    ] as const)
+      expect(allowed(await receive(key, orderId, damage))).toMatchObject(OK);
+    const [older] = (await receiving(elsewhere.orderId)).exceptions;
+    const [localException] = (await receiving(local.orderId)).exceptions;
+    // More earlier open BRAVO exceptions of the same owner than one scan reads.
+    await world.t.run(async ({ db }) => {
+      const id = db.normalizeId(
+        "procurementReceivingExceptions",
+        older!.exceptionId,
+      )!;
+      const { _id, _creationTime, ...doc } = (await db.get(id))!;
+      for (let i = 1; i <= 301; i += 1)
+        await db.insert("procurementReceivingExceptions", {
+          ...doc,
+          createdAt: doc.createdAt - i,
+        });
+    });
+    await scopeMember(world, older!.owner.userId as GenericId<"users">, [
+      world.warehouses.alphaA,
+    ]);
+    expect(allowed(await buyer.query(receipts.listExceptions, {}))).toEqual({
+      items: [
+        expect.objectContaining({ exceptionId: localException!.exceptionId }),
+      ],
+      isDone: true,
+    });
+  });
+
+  it("stops replaying a delegated decision once the delegation is revoked", async () => {
+    const { world, requester, approverId, create } = await setup();
+    const delegateId = await addMember(
+      world,
+      "user_delegate",
+      "PROCUREMENT_APPROVER",
+    );
+    const delegate = world.t.withIdentity({
+      subject: "user_delegate",
+      org_id: "org_fixture_a",
+    });
+    const purchaseRequestId = await create("delegated-replay");
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "delegated-replay-submit",
+          purchaseRequestId,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+    const delegation = allowed(
+      await requester.mutation(policy.createDelegation, {
+        requestId: "delegated-replay-grant",
+        delegatorUserId: approverId,
+        delegateUserId: delegateId,
+        startsAt: 0,
+      }),
+    );
+    if (!delegation.ok) throw new Error(delegation.code);
+    const args = {
+      requestId: "delegated-replay-decide",
+      purchaseRequestId,
+      expectedRevision: 1,
+      expectedVersion: 2,
+      outcome: "APPROVED" as const,
+    };
+    expect(
+      allowed(await delegate.mutation(approvals.decide, args)),
+    ).toMatchObject(OK);
+    // While the delegate can still read the decided request, it replays.
+    expect(
+      allowed(await delegate.mutation(approvals.decide, args)),
+    ).toMatchObject({ ok: true, replayed: true });
+    expect(
+      allowed(
+        await requester.mutation(policy.revokeDelegation, {
+          requestId: "delegated-replay-revoke",
+          delegationId: delegation.id,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await delegate.query(approvals.getAssigned, { purchaseRequestId }),
+      ),
+    ).toBeNull();
+    expect(allowed(await delegate.mutation(approvals.decide, args))).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("finds approvers through the approval grant beyond 500 active memberships", async () => {
+    const { world, requester, approverId } = await setup();
+    await world.t.run(async ({ db }) => {
+      for (let i = 0; i < 499; i++) {
+        const userId = await db.insert("users", {
+          clerkUserId: `staff_${i}`,
+          displayName: `Staff ${i}`,
+          status: "ACTIVE",
+        });
+        await db.insert("memberships", {
+          orgId: world.orgA,
+          userId,
+          clerkMembershipId: `staff_membership_${i}`,
+          status: "ACTIVE",
+          scopeMode: "ORG_WIDE",
+          effectiveFrom: 0,
+        });
+      }
+    });
+    const approver = { userId: approverId, name: "user_approver" };
+    const options = allowed(await requester.query(policy.approverOptions, {}));
+    expect(options.isDone).toBe(true);
+    expect(options.items).toContainEqual(approver);
+    // A name search narrows the choices, ignoring case and spacing.
+    expect(
+      allowed(
+        await requester.query(policy.approverOptions, {
+          search: "  USER_APPROVER ",
+        }),
+      ),
+    ).toEqual({ items: [approver], isDone: true });
+    expect(
+      allowed(
+        await requester.query(policy.approverOptions, { search: "Staff 1" }),
+      ),
+    ).toEqual({ items: [], isDone: true });
+  });
+
+  it("keeps an older local request in My requests after a destination scope change", async () => {
+    const { world, raiser, draft } = await sourcingSetup();
+    const makeDraft = async (
+      suffix: string,
+      destinationWarehouseId: string,
+    ) => {
+      const result = allowed(
+        await raiser.mutation(requests.createDraft, {
+          requestId: `scoped-mine-${suffix}`,
+          ...draft,
+          destinationWarehouseId,
+        }),
+      );
+      if (!result.ok) throw new Error(result.code);
+      return result.id;
+    };
+    const local = await makeDraft("local", world.warehouses.alphaA);
+    const foreign = await makeDraft("foreign", world.warehouses.bravoA);
+    const userId = await world.t.run(async ({ db }) => {
+      const localRow = (await db.get(
+        db.normalizeId("procurementRequests", local)!,
+      ))!;
+      const foreignRow = (await db.get(
+        db.normalizeId("procurementRequests", foreign)!,
+      ))!;
+      await db.patch(localRow._id, { updatedAt: 1 });
+      const { _id, _creationTime, ...row } = foreignRow;
+      // A full list of newer requests elsewhere.
+      for (let i = 0; i < 50; i++)
+        await db.insert("procurementRequests", {
+          ...row,
+          number: `PR-SCOPED-${i}`,
+          sequence: 100 + i,
+          updatedAt: i + 2,
+        });
+      return localRow.requesterUserId;
+    });
+    await scopeMember(world, userId, [world.warehouses.alphaA]);
+    expect(
+      allowed(
+        await raiser.query(requests.getMine, { purchaseRequestId: local }),
+      ),
+    ).not.toBeNull();
+    expect(allowed(await raiser.query(requests.listMine, {}))).toEqual({
+      items: [expect.objectContaining({ purchaseRequestId: local })],
+      isDone: true,
+    });
+  });
+
+  it("freezes the matched rule's conditions on the submitted route", async () => {
+    const { world, requester, approverId, create } = await setup();
+    const { rules } = allowed(await requester.query(policy.overview, {}));
+    const before = rules[0]!;
+    expect(before.minTotalMinor).toBe(0);
+    const purchaseRequestId = await create("frozen-route");
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "frozen-route-submit",
+          purchaseRequestId,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await requester.mutation(policy.saveRule, {
+          requestId: "frozen-route-edit",
+          ruleId: before.ruleId,
+          expectedVersion: before.version,
+          name: before.name,
+          department: "production",
+          priority: before.priority,
+          currency: before.currency,
+          minTotalMinor: 100000,
+          status: "ACTIVE",
+          approverUserIds: [approverId],
+        }),
+      ),
+    ).toMatchObject(OK);
+    const { rule, revision, request } = await world.t.run(async ({ db }) => ({
+      rule: await db.get(
+        db.normalizeId("procurementApprovalRules", before.ruleId)!,
+      ),
+      revision: await db
+        .query("procurementRequestRevisions")
+        .filter((q) => q.eq(q.field("requestId"), purchaseRequestId))
+        .unique(),
+      request: await db.get(
+        db.normalizeId("procurementRequests", purchaseRequestId)!,
+      ),
+    }));
+    expect(rule).toMatchObject({ minTotalMinor: 100000, version: 2 });
+    const conditions = {
+      version: before.version,
+      priority: 1,
+      department: "production",
+      currency: "THB",
+      minTotalMinor: 0,
+    };
+    expect(revision!.route.ruleConditions).toEqual(conditions);
+    expect(request!.route!.ruleConditions).toEqual(conditions);
   });
 });

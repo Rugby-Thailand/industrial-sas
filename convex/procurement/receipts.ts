@@ -23,7 +23,7 @@ import {
 } from "../model/procurement/receiving";
 import { routingKey } from "../model/procurement/requests";
 import { ok, type Result } from "../model/result";
-import { orderAccess, reachable, scanRange, scopedQueue } from "./destinations";
+import { reachable, scopedQueue } from "./destinations";
 import { isCalendarDate, loadDemand, text, writeBalances } from "./orders";
 import {
   activeAllocations,
@@ -284,60 +284,61 @@ export const listExceptions = queryWithOrg({
   }),
   handler: async (ctx) => {
     const actor = ctx.tenant.actor._id;
-    const reach = orderAccess(ctx);
     const takeover = canTakeOverException(ctx);
-    const created = (from: number | undefined) =>
-      from === undefined
-        ? undefined
-        : { field: "createdAt", lower: { value: from, inclusive: true } };
-    const createdAt = (row: ReceivingException) => row.createdAt;
-    // Scope and takeover eligibility apply before the bound, so older
-    // exceptions elsewhere never hide one the viewer may resolve.
-    const [owned, open] = await Promise.all([
-      scanRange(
-        (from, size) =>
-          ctx.tenantDb
-            .byIndex<ReceivingException>(
-              "procurementReceivingExceptions",
-              "by_orgId_ownerUserId_state_createdAt",
-              [
-                { field: "ownerUserId", value: actor },
-                { field: "state", value: "OPEN" },
-              ],
-              created(from),
-            )
-            .take(size),
-        createdAt,
-        (row) => reach(row.orderId),
+    const table = "procurementReceivingExceptions";
+    const open = { field: "state", value: "OPEN" } as const;
+    // Scope applies at the index and takeover eligibility before the
+    // bound, so exceptions elsewhere never hide one the viewer may resolve.
+    const [owned, others] = await Promise.all([
+      scopedQueue<ReceivingException>(
+        ctx,
+        (destination) =>
+          destination === undefined
+            ? {
+                table,
+                index: "by_orgId_ownerUserId_state_createdAt",
+                equality: [{ field: "ownerUserId", value: actor }, open],
+                field: "createdAt",
+              }
+            : {
+                table,
+                index:
+                  "by_orgId_ownerUserId_destinationWarehouseId_state_createdAt",
+                equality: [
+                  { field: "ownerUserId", value: actor },
+                  { field: "destinationWarehouseId", value: destination },
+                  open,
+                ],
+                field: "createdAt",
+              },
+        async () => true,
         LIST_LIMIT + 1,
       ),
-      scopedQueue(
+      scopedQueue<ReceivingException>(
         ctx,
-        (destination, from, size) =>
-          (destination === undefined
-            ? ctx.tenantDb.byIndex<ReceivingException>(
-                "procurementReceivingExceptions",
-                "by_orgId_state_createdAt",
-                [{ field: "state", value: "OPEN" }],
-                created(from),
-              )
-            : ctx.tenantDb.byIndex<ReceivingException>(
-                "procurementReceivingExceptions",
-                "by_orgId_destinationWarehouseId_state_createdAt",
-                [
+        (destination) =>
+          destination === undefined
+            ? {
+                table,
+                index: "by_orgId_state_createdAt",
+                equality: [open],
+                field: "createdAt",
+              }
+            : {
+                table,
+                index: "by_orgId_destinationWarehouseId_state_createdAt",
+                equality: [
                   { field: "destinationWarehouseId", value: destination },
-                  { field: "state", value: "OPEN" },
+                  open,
                 ],
-                created(from),
-              )
-          ).take(size),
-        createdAt,
+                field: "createdAt",
+              },
         // Never the viewer's own: those are read above.
         takeover,
         LIST_LIMIT + 1,
       ),
     ]);
-    const rows = [...owned.rows, ...open.rows].sort(
+    const rows = [...owned.rows, ...others.rows].sort(
       (a, b) => a.createdAt - b.createdAt,
     );
     const names = nameReader(ctx);
@@ -378,7 +379,7 @@ export const listExceptions = queryWithOrg({
     );
     return {
       items,
-      isDone: owned.complete && open.complete && rows.length <= LIST_LIMIT,
+      isDone: owned.complete && others.complete && rows.length <= LIST_LIMIT,
     };
   },
 });
@@ -391,7 +392,9 @@ export const listExceptions = queryWithOrg({
  * counted once; damaged, excess and wrong items, and receipts on a line a
  * pending amendment reduces, are held as review exceptions. A delivery
  * reference the order already recorded is refused as a duplicate unless
- * `separateDelivery` confirms a second delivery under the same reference.
+ * `separateDelivery` confirms another delivery under the same reference.
+ * That confirmation names the receiving version the receiver reviewed, so
+ * a second identical confirmation is refused as stale rather than booked.
  */
 export const record = mutationWithOrg({
   ...RECEIVER,
@@ -403,6 +406,8 @@ export const record = mutationWithOrg({
     receivedOn: v.string(),
     deliveryReference: v.string(),
     separateDelivery: v.optional(v.boolean()),
+    /** The receiving version reviewed; required with `separateDelivery`. */
+    expectedVersion: v.optional(v.number()),
     note: v.optional(v.string()),
     lines: v.array(
       v.object({
@@ -426,10 +431,16 @@ export const record = mutationWithOrg({
         findDurableReplay: durableReplay(ctx, requestId),
       },
       async (audit, fingerprint) => {
+        if (
+          input.separateDelivery === true &&
+          input.expectedVersion === undefined
+        )
+          return refuse("FIELD_INVALID", "expectedVersion");
         const current = await issuedOrder(
           ctx,
           input.orderId,
           input.expectedIssuedRevision,
+          input.expectedVersion,
         );
         if (!current.ok) return current;
         const { order, lines, events } = current.value;

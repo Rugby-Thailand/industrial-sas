@@ -1,7 +1,7 @@
 import {
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
-  PROCUREMENT_PERMISSION,
+  PROCUREMENT_ENTRY_PERMISSION_CODES,
 } from "../../convex/model/authorization/navigationPermissions";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { isIsoDate } from "../../convex/model/hr/calendar";
@@ -792,16 +792,8 @@ export const PURCHASING_NAVIGATION: NavigationSection = {
     {
       href: ROUTES.purchasing,
       labelKey: "purchaseRequests",
-      permissionCodes: [
-        PROCUREMENT_PERMISSION.requestOwn,
-        PROCUREMENT_PERMISSION.approvalDecide,
-        PROCUREMENT_PERMISSION.sourcingManage,
-        PROCUREMENT_PERMISSION.receiptRecord,
-        PROCUREMENT_PERMISSION.financeRead,
-        // Settings only: the hub links them to Purchasing settings.
-        PROCUREMENT_PERMISSION.policyManage,
-        PROCUREMENT_PERMISSION.releaseManage,
-      ],
+      // The hub's entry grants; settings-only grants link to its settings.
+      permissionCodes: PROCUREMENT_ENTRY_PERMISSION_CODES,
       permissionMode: "ANY",
     },
   ],

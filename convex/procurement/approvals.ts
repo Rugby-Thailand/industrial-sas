@@ -14,10 +14,10 @@ import {
 import { ok } from "../model/result";
 import {
   APPROVER,
-  MAX_RULE_APPROVERS,
   activeDelegators,
   commandOutcome,
   conflictedUsers,
+  currentAssignments,
   describeRequest,
   loadRequest,
   nameReader,
@@ -25,6 +25,7 @@ import {
   refuse,
   requestDetail,
   requestSummary,
+  routedToActor,
   runCommand,
   summarize,
 } from "./shared";
@@ -86,26 +87,6 @@ function decisionCheck(
     delegatorUserIds,
     conflictedUserIds: conflictedUsers(row),
   });
-}
-
-/**
- * Every approver of the current revision. A rule names at most
- * `MAX_RULE_APPROVERS`; a larger set fails rather than closing only some.
- */
-async function currentAssignments(
-  ctx: TenantFunctionContext,
-  row: Doc<"procurementRequests">,
-) {
-  return await ctx.tenantDb
-    .byIndex<Assignment>(
-      "procurementApprovalAssignments",
-      "by_orgId_requestId_revision",
-      [
-        { field: "requestId", value: row._id },
-        { field: "revision", value: row.revision },
-      ],
-    )
-    .all(MAX_RULE_APPROVERS);
 }
 
 function openApprovers(assignments: readonly Assignment[]) {
@@ -187,11 +168,8 @@ export const getAssigned = queryWithOrg({
     if (row === null || row.status === "DRAFT") return null;
     const actor = ctx.tenant.actor._id;
     const delegators = await activeDelegators(ctx, Date.now());
-    // A prior assignment does not expose a new revision or unsubmitted edits.
     const routed = await currentAssignments(ctx, row);
-    const principals = new Set([actor, ...delegators]);
-    if (!routed.some((assignment) => principals.has(assignment.approverUserId)))
-      return null;
+    if (!routedToActor(ctx, routed, delegators)) return null;
     const check = decisionCheck(row, actor, delegators, openApprovers(routed));
     const frozen =
       row.status === "RETURNED"
@@ -249,13 +227,10 @@ export const decide = mutationWithOrg({
           currentAssignments(ctx, row),
           activeDelegators(ctx, now),
         ]);
-        const principals = new Set([actor, ...delegators]);
         // An unassigned approver cannot use refusals to inspect an unseen request.
         if (
           !conflictedUsers(row).has(actor) &&
-          !assignments.some((assignment) =>
-            principals.has(assignment.approverUserId),
-          )
+          !routedToActor(ctx, assignments, delegators)
         )
           return refuse("NOT_FOUND");
         const accepted = decisionCheck(

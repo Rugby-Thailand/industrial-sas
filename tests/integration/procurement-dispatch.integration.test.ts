@@ -1365,4 +1365,105 @@ describe("supplier dispatch within a warehouse scope", () => {
       expect.objectContaining({ dispatchId: released.id }),
     ]);
   }, 30_000);
+
+  it("lets an in-scope releaser take over a send whose owner lost its warehouse", async () => {
+    const {
+      world,
+      authorizedOrder,
+      release,
+      drain,
+      exceptions,
+      dispatchRows,
+      otherBuyer,
+    } = await setup();
+    const userId = await addMember(
+      world,
+      "scoped_releaser",
+      "PROCUREMENT_BUYER",
+    );
+    const scoped = world.t.withIdentity({
+      subject: "scoped_releaser",
+      org_id: "org_fixture_a",
+    });
+    // The order delivers to ALPHA; the owner keeps the release grant but
+    // loses ALPHA before the worker claims the send.
+    await scopeMember(world, userId, [world.warehouses.alphaA]);
+    const { orderId } = await authorizedOrder();
+    expect(
+      allowed(await release("scoped-in", orderId, 1, scoped)),
+    ).toMatchObject(OK);
+    await scopeMember(world, userId, [world.warehouses.bravoA]);
+    await drain();
+    expect(fake.attempts).toEqual([]);
+    const [row] = await dispatchRows();
+    expect(row).toMatchObject({
+      state: "FAILED",
+      failureCode: "RELEASER_UNAUTHORIZED",
+      attention: "OPEN",
+      ownerUserId: userId,
+    });
+    expect(await exceptions(otherBuyer)).toEqual([
+      expect.objectContaining({ dispatchId: row!._id }),
+    ]);
+    expect(
+      allowed(await otherBuyer.query(orders.getForRelease, { orderId }))
+        ?.deliveries?.[0],
+    ).toMatchObject({ recoverableByViewer: true });
+    expect(
+      allowed(
+        await otherBuyer.mutation(dispatch.retry, {
+          requestId: "takeover-retry",
+          dispatchId: row!._id,
+          expectedVersion: row!.version,
+        }),
+      ),
+    ).toMatchObject(OK);
+    const [taken] = await dispatchRows();
+    expect(taken!.ownerUserId).not.toBe(userId);
+    // The former owner, outside ALPHA, still cannot reach it.
+    expect(
+      allowed(
+        await scoped.mutation(dispatch.retry, {
+          requestId: "scoped-retry",
+          dispatchId: row!._id,
+          expectedVersion: taken!.version,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_FOUND" });
+  }, 30_000);
+
+  it("pages past more than a page of ineligible sends sharing one update time", async () => {
+    const {
+      world,
+      buyerId,
+      otherBuyer,
+      authorizedOrder,
+      release,
+      exceptions,
+      drain,
+      dispatchRows,
+    } = await setup();
+    const { orderId } = await authorizedOrder();
+    const released = allowed(await release("release-orphan", orderId));
+    if (!released.ok) throw new Error(released.code);
+    await world.t.run((ctx) =>
+      ctx.db.patch(buyerId, { status: "DEACTIVATED" }),
+    );
+    await drain();
+    const [orphan] = await dispatchRows();
+    // Earlier open sends, all updated at one instant, whose owner (the
+    // administrator) can still act on them.
+    await world.t.run(async ({ db }) => {
+      const { _id, _creationTime, ...doc } = orphan!;
+      for (let i = 1; i <= 101; i += 1)
+        await db.insert("procurementDispatches", {
+          ...doc,
+          ownerUserId: world.userA,
+          updatedAt: doc.updatedAt - 1,
+        });
+    });
+    expect(await exceptions(otherBuyer)).toEqual([
+      expect.objectContaining({ dispatchId: released.id }),
+    ]);
+  }, 30_000);
 });

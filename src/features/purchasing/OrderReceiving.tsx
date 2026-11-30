@@ -354,7 +354,7 @@ function RecordReceiptAction({
         dirty: JSON.stringify(form) !== JSON.stringify(initial),
         discard: () => setForm(initial),
       }}
-      send={(_version, requestId, expectedIssuedRevision) => {
+      send={(version, requestId, expectedIssuedRevision) => {
         const lines = [];
         for (const line of receiving.lines) {
           const row = form.lines[line.lineKey]!;
@@ -386,7 +386,11 @@ function RecordReceiptAction({
           expectedIssuedRevision,
           receivedOn: form.receivedOn,
           deliveryReference: form.deliveryReference,
-          ...(form.separateDelivery ? { separateDelivery: true } : {}),
+          // A separate delivery is confirmed against the receipts shown;
+          // an ordinary receipt omits the version, so it replays on reload.
+          ...(form.separateDelivery
+            ? { separateDelivery: true, expectedVersion: version }
+            : {}),
           ...(form.note.trim() === "" ? {} : { note: form.note }),
           lines,
         };

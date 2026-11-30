@@ -1,7 +1,6 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
-import { grantedPermissionsForMembership } from "../lib/navigationGrants";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { PROCUREMENT_PERMISSION } from "../model/authorization/navigationPermissions";
 import { committedUnits } from "../model/procurement/orders";
@@ -11,7 +10,7 @@ import {
   type AllocationReceipt,
   type LineReceipt,
 } from "../model/procurement/receiving";
-import { destinationAccess, scopedRows } from "./destinations";
+import { destinationAccess, ownerCanAct, scopedRows } from "./destinations";
 import { nameReader } from "./shared";
 import {
   exceptionReason,
@@ -279,41 +278,14 @@ type TakeoverContext = Pick<
  * caller holds the sourcing grant and has checked the order's destination.
  */
 export function canTakeOverException(ctx: TakeoverContext) {
-  const owners = new Map<string, Promise<boolean>>();
-  const ownerCanResolve = async (userId: string, warehouseId: string) => {
-    const member = await ctx.members.get(userId);
-    if (!member?.active) return false;
-    const [grants, membership] = await Promise.all([
-      grantedPermissionsForMembership(ctx.tenantDb, member.membershipId, [
-        PROCUREMENT_PERMISSION.sourcingManage,
-      ]),
-      ctx.tenantDb.get<Doc<"memberships">>("memberships", member.membershipId),
-    ]);
-    if (grants.length === 0 || membership === null) return false;
-    if (membership.scopeMode === "ORG_WIDE") return true;
-    const scope = await ctx.tenantDb
-      .byIndex<Doc<"membershipWarehouses">>(
-        "membershipWarehouses",
-        "by_orgId_membershipId_warehouseId",
-        [
-          { field: "membershipId", value: membership._id },
-          { field: "warehouseId", value: warehouseId },
-        ],
-      )
-      .unique();
-    return scope !== null;
-  };
-  return async (row: ReceivingException) => {
-    if (row.state !== "OPEN" || row.ownerUserId === ctx.tenant.actor._id)
-      return false;
-    const key = `${row.ownerUserId}:${row.destinationWarehouseId}`;
-    let resolvable = owners.get(key);
-    if (resolvable === undefined) {
-      resolvable = ownerCanResolve(row.ownerUserId, row.destinationWarehouseId);
-      owners.set(key, resolvable);
-    }
-    return !(await resolvable);
-  };
+  const ownerCanResolve = ownerCanAct(
+    ctx,
+    PROCUREMENT_PERMISSION.sourcingManage,
+  );
+  return async (row: ReceivingException) =>
+    row.state === "OPEN" &&
+    row.ownerUserId !== ctx.tenant.actor._id &&
+    !(await ownerCanResolve(row.ownerUserId, row.destinationWarehouseId));
 }
 
 /** An issued order's receipt evidence against its issued revision, or null. */

@@ -46,6 +46,21 @@ export const routeSnapshot = v.object({
   matchedBy: v.union(v.literal("RULE"), v.literal("POLICY_OWNER")),
   ruleId: v.optional(v.string()),
   ruleName: v.optional(v.string()),
+  /**
+   * The matched rule's version and conditions at submission. Rules are
+   * edited in place, so this keeps the routing explainable afterwards.
+   */
+  ruleConditions: v.optional(
+    v.object({
+      version: v.number(),
+      priority: v.number(),
+      department: v.optional(v.string()),
+      category: v.optional(v.string()),
+      currency: v.string(),
+      minTotalMinor: v.number(),
+      maxTotalMinor: v.optional(v.number()),
+    }),
+  ),
   fallbackReason: v.optional(
     v.union(
       v.literal("NO_MATCHING_RULE"),
@@ -351,6 +366,11 @@ export const procurementTables = {
     .index(
       "by_orgId_requesterUserId_updatedAt",
       byOrg("requesterUserId", "updatedAt"),
+    )
+    // A scoped requester's own requests, one warehouse at a time.
+    .index(
+      "by_orgId_requesterUserId_destinationWarehouseId_updatedAt",
+      byOrg("requesterUserId", "destinationWarehouseId", "updatedAt"),
     ),
   procurementRequestRevisions: defineTable(
     tenantFields({
@@ -652,6 +672,10 @@ export const procurementTables = {
       byOrg("ownerUserId", "attention", "updatedAt"),
     )
     .index(
+      "by_orgId_ownerUserId_destinationWarehouseId_attention_updatedAt",
+      byOrg("ownerUserId", "destinationWarehouseId", "attention", "updatedAt"),
+    )
+    .index(
       "by_orgId_destinationWarehouseId_attention_updatedAt",
       byOrg("destinationWarehouseId", "attention", "updatedAt"),
     ),
@@ -736,6 +760,10 @@ export const procurementTables = {
     .index(
       "by_orgId_ownerUserId_state_createdAt",
       byOrg("ownerUserId", "state", "createdAt"),
+    )
+    .index(
+      "by_orgId_ownerUserId_destinationWarehouseId_state_createdAt",
+      byOrg("ownerUserId", "destinationWarehouseId", "state", "createdAt"),
     )
     .index("by_orgId_state_createdAt", byOrg("state", "createdAt"))
     .index(

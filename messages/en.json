@@ -4845,6 +4845,8 @@
       "ruleApproversLabel": "Approvers",
       "ruleApproversHint": "Choose up to 10 members who can approve purchase requests.",
       "ruleApproversError": "Choose 1 to 10 members who can still approve purchase requests.",
+      "approverSearch": "Find an approver by name",
+      "approverSearchHint": "Only some members who can approve are listed. Search by name to find others.",
       "loadingApprovers": "Loading approvers",
       "noApprovers": "No members can approve purchase requests yet.",
       "changePolicyOwner": "Change policy owner",
