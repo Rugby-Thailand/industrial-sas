@@ -17,13 +17,15 @@ test("catalogue announces a rejected activation and blocks a duplicate click dur
 
   try {
     await page.goto("/en/storage-catalogue");
-    const status = page.getByRole("switch", {
-      name: "Building status: FIXTURE",
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByText("Draft")).toBeVisible();
+    const actions = page.getByRole("button", {
+      name: "Building actions: FIXTURE",
     });
-    await expect(status).toBeEnabled();
-    await expect(status).toHaveAttribute("aria-checked", "false");
+    await expect(actions).toBeEnabled();
     await expect(page.getByText("Checking status…")).toHaveCount(0);
-    await status.click();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Activate building" }).click();
 
     const confirmation = page.getByRole("dialog", {
       name: "Activate FIXTURE?",
@@ -50,8 +52,8 @@ test("catalogue announces a rejected activation and blocks a duplicate click dur
     await expect(
       page.getByRole("alert").filter({ hasText: "Check your connection" }),
     ).toHaveCount(1);
-    await expect(status).toBeEnabled();
-    await expect(status).toHaveAttribute("aria-checked", "false");
+    await expect(actions).toBeEnabled();
+    await expect(page.getByText("Draft")).toBeVisible();
     await page
       .getByRole("button", { name: "Status change failed: FIXTURE" })
       .click();

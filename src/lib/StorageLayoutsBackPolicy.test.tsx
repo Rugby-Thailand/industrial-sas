@@ -7,7 +7,10 @@ import { trackAppHistory } from "@/lib/browser/appHistory";
 const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
-  getTranslations: async () => () => "Storage layouts",
+  getTranslations: async () => (key: string) =>
+    key === "description"
+      ? "Plan buildings, floors, and QR-addressable storage spots."
+      : "Buildings & spots",
 }));
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
@@ -37,7 +40,12 @@ it("the actual storage catalogue route is a direct-entry hub while buildings loa
     { locale: "en", workspace: false },
   );
   expect(
-    screen.getByRole("heading", { name: "Storage layouts", level: 1 }),
+    screen.getByRole("heading", { name: "Buildings & spots", level: 1 }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "Plan buildings, floors, and QR-addressable storage spots.",
+    ),
   ).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Loading buildings");
   expect(screen.queryByRole("button", { name: "Back" })).toBeNull();

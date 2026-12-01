@@ -881,7 +881,7 @@ describe("building settings and creation", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Edit building settings" }),
     );
-    await screen.findByRole("dialog", { name: "Building dimensions" });
+    await screen.findByRole("dialog", { name: "Building settings" });
     await nativeBack();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(href()).toBe(BUILDING_URL);
@@ -929,7 +929,7 @@ describe("building settings and creation", () => {
       ).toBeNull(),
     );
     expect(
-      screen.getByRole("dialog", { name: "Building dimensions" }),
+      screen.getByRole("dialog", { name: "Building settings" }),
     ).toBeVisible();
     expect(screen.getByText("Floor 2 removed.")).toBeVisible();
   });
@@ -977,17 +977,28 @@ describe("layout task intent", () => {
   it("separates find, store and edit tasks and keeps viewing read-only", async () => {
     guarded(workspace([floor({ storageZones: [zone()] })]));
     const tasks = screen.getByRole("group", { name: "Task" });
+    const taskButtons = within(tasks).getAllByRole("button");
+    expect(taskButtons).toHaveLength(2);
+    for (const button of taskButtons)
+      expect(button).toHaveAttribute("aria-pressed");
     expect(
       within(tasks).getByRole("button", { name: "Find and view" }),
     ).toHaveAttribute("aria-pressed", "true");
-    // Storing is the existing Finished goods selection flow; a draft
-    // building cannot store yet, and nothing implies a selected unit.
+    // Storing sits outside the Task toggle group; a draft building keeps it
+    // focusable via aria-disabled with its reason and an inline activation link.
     expect(
-      within(tasks).getByRole("button", { name: "Store goods" }),
-    ).toBeDisabled();
+      within(tasks).queryByRole("button", { name: "Store goods" }),
+    ).toBeNull();
+    const store = screen.getByRole("button", { name: "Store goods" });
+    expect(store).toHaveAttribute("aria-disabled", "true");
+    expect(store).not.toBeDisabled();
+    expect(store).toHaveAccessibleDescription(
+      /Storing is available after the building is activated\./,
+    );
+    const hint = document.getElementById("layout-store-hint")!;
     expect(
-      screen.getByText("Storing is available after the building is activated."),
-    ).toBeVisible();
+      within(hint).getByRole("link", { name: "Review and activate" }),
+    ).toHaveAttribute("href", "/master-data/storage-layouts/pd/review");
     expect(
       screen.queryByRole("button", { name: "Add storage spot" }),
     ).toBeNull();
@@ -1009,14 +1020,34 @@ describe("layout task intent", () => {
         status: "ACTIVE",
       }),
     );
-    const store = within(screen.getByRole("group", { name: "Task" })).getByRole(
-      "link",
-      { name: "Store goods" },
-    );
+    const tasks = screen.getByRole("group", { name: "Task" });
+    expect(
+      within(tasks).queryByRole("link", { name: "Store goods" }),
+    ).toBeNull();
+    for (const button of within(tasks).getAllByRole("button"))
+      expect(button).toHaveAttribute("aria-pressed");
+    const store = screen.getByRole("link", { name: "Store goods" });
     expect(store).toHaveAttribute("href", "/finished-goods");
     expect(store).toHaveAccessibleDescription(
       "Choose a unit in Finished goods, then use Store to pick its spot here.",
     );
+  });
+
+  it("opens the floor editor from Draft setup progress and native Back closes it cleanly", async () => {
+    guarded(workspace([floor()]));
+    const progress = screen.getByTestId("building-setup-progress");
+    expect(progress).toHaveTextContent("Step 3/5");
+    fireEvent.click(
+      within(progress).getByRole("button", { name: "Next: add spots" }),
+    );
+    await waitFor(() => expect(params().get("editing")).toBe("1"));
+    expect(
+      screen.getByRole("button", { name: "Edit floor 1" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(BUILDING_URL));
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(ORIGIN));
   });
 
   it("opens layout help with the business checklist and QR explanation", async () => {

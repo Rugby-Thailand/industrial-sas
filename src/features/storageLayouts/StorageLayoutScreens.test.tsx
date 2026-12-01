@@ -19,7 +19,7 @@ const layoutAccess = vi.hoisted(() => ({
   manage: true,
   activate: false,
   ready: true,
-  query: vi.fn<() => unknown>(),
+  query: vi.fn<(...args: unknown[]) => unknown>(),
 }));
 beforeEach(() => {
   window.history.replaceState({}, "", "/");
@@ -47,7 +47,8 @@ vi.mock("@clerk/nextjs", () => ({
 
 vi.mock("convex/react", () => ({
   useMutation: () => mutation,
-  useQuery: () => layoutAccess.query(),
+  useQuery: (ref: unknown, args: unknown) =>
+    args === "skip" ? undefined : layoutAccess.query(ref, args),
 }));
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
@@ -470,33 +471,189 @@ describe("BuildingModelWorkspace", () => {
     expect(screen.getByLabelText("Name")).toBeVisible();
     expect(mutation).not.toHaveBeenCalled();
   });
-  it("puts the one building edit pen after the name and before the code", () => {
+  it("uses the shared PageHeader, labeled settings trigger, danger zone, and keeps settings disabled without shifting when dirty", async () => {
+    layoutAccess.activate = true;
+    renderWithIntl(
+      <NavigationGuardProvider>
+        <BuildingModelWorkspace
+          building={building}
+          floors={floors}
+          settingsAction={
+            <BuildingSettingsDialog
+              warehouseId="warehouse-a"
+              building={building}
+            />
+          }
+        />
+      </NavigationGuardProvider>,
+      { locale: "en", workspace: false },
+    );
+    const header = screen.getByRole("banner");
+    const heading = within(header).getByRole("heading", { level: 1 });
+    expect(heading).toHaveAccessibleName(building.name);
+    expect(heading).toHaveClass("text-[22px]", "sm:text-2xl");
+    expect(
+      within(header).getByRole("navigation", { name: "Breadcrumb" }),
+    ).toBeVisible();
+    expect(within(header).getByText(building.code)).toBeVisible();
+    expect(within(header).getByText("Draft")).toBeVisible();
+    // Exactly one primary (default) action in Draft state above the map,
+    // and the Map/Model view switch sits inside the map toolbar.
+    const primaryInHeader = header.querySelectorAll('[data-variant="default"]');
+    expect(primaryInHeader).toHaveLength(1);
+    expect(primaryInHeader[0]).toHaveAccessibleName("Review and activate");
+    expect(
+      within(header).queryByRole("group", { name: "Building view" }),
+    ).toBeNull();
+    const toolbar = document.querySelector<HTMLElement>(
+      "[data-workspace-toolbar]",
+    )!;
+    expect(
+      within(toolbar).getByRole("group", { name: "Building view" }),
+    ).toBeVisible();
+    // Settings is a labeled outline trigger in the header action area.
+    const settingsButton = within(header).getByRole("button", {
+      name: "Edit building settings",
+    });
+    expect(settingsButton).toHaveAttribute("data-variant", "outline");
+    expect(settingsButton).toHaveTextContent("Settings");
+    expect(settingsButton).toBeEnabled();
+    fireEvent.click(settingsButton);
+    const dialog = screen.getByRole("dialog", { name: "Building settings" });
+    expect(dialog).toBeVisible();
+    expect(
+      within(dialog).getByRole("heading", { name: "Name & size" }),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole("heading", { name: "Floors" }),
+    ).toBeVisible();
+    const dangerGroup = within(dialog).getByRole("group", {
+      name: "Danger zone",
+    });
+    expect(dangerGroup).toBeVisible();
+    expect(
+      within(dangerGroup).getByRole("button", { name: "Archive building" }),
+    ).toHaveAttribute("data-variant", "destructive");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Close building editor" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Building settings" }),
+      ).toBeNull(),
+    );
+    // Dirtying the floor keeps the settings button mounted and disabled with its reason.
+    fireEvent.click(screen.getByRole("button", { name: "Edit floor 1" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Floor dimensions/ }),
+    );
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Width (m)" }), {
+      target: { value: "25" },
+    });
+    const disabledSettings = within(header).getByRole("button", {
+      name: "Edit building settings",
+    });
+    expect(disabledSettings).toBeDisabled();
+    expect(disabledSettings).toHaveAccessibleDescription(
+      "Save or discard floor changes first",
+    );
+  });
+
+  it("shows Draft setup progress with a working Next: add spots action and hides it for Active buildings", () => {
+    const view = renderWithIntl(
+      <BuildingModelWorkspace building={building} floors={floors} />,
+      { locale: "en", workspace: false },
+    );
+    const progress = screen.getByTestId("building-setup-progress");
+    expect(progress).toHaveTextContent("Step 3/5");
+    expect(
+      within(progress).getByRole("button", { name: "Next: add spots" }),
+    ).toBeVisible();
+    expect(
+      screen.getByTestId("building-setup-dots").querySelectorAll("li"),
+    ).toHaveLength(5);
+    view.unmount();
     renderWithIntl(
       <BuildingModelWorkspace
-        building={building}
+        building={{ ...building, status: "ACTIVE" }}
         floors={floors}
-        settingsAction={
-          <BuildingSettingsDialog
-            warehouseId="warehouse-a"
-            building={building}
-          />
-        }
       />,
       { locale: "en", workspace: false },
     );
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading).toHaveAccessibleName(building.name);
-    const edits = screen.getAllByRole("button", {
-      name: "Edit building settings",
+    expect(screen.queryByTestId("building-setup-progress")).toBeNull();
+    const activeHeader = screen.getByRole("banner");
+    const primaryActive = activeHeader.querySelectorAll(
+      '[data-variant="default"]',
+    );
+    expect(primaryActive).toHaveLength(1);
+    expect(primaryActive[0]).toHaveAccessibleName("Store goods");
+  });
+
+  it("uses one name for the Storage hub matching sidebar navigation in en and th", () => {
+    for (const locale of ["en", "th"] as const) {
+      const messages = messagesFor(locale);
+      expect(messages.StorageLayouts.title).toBe(
+        messages.Navigation.storageLayouts,
+      );
+    }
+  });
+
+  it("renders list rows with a read-only StatusBadge and overflow lifecycle menu instead of a switch", () => {
+    localStorage.clear();
+    layoutAccess.activate = true;
+    layoutAccess.query.mockImplementation((_ref, args) => {
+      if (
+        typeof args === "object" &&
+        args !== null &&
+        "buildingId" in args &&
+        !("pageSize" in args)
+      ) {
+        return {
+          ok: true,
+          value: {
+            status: "DRAFT",
+            version: 2,
+            blocked: false,
+            grossAreaSqMm: building.grossAreaSqMm,
+            usableAreaSqMm: building.usableAreaSqMm,
+            reservedAreaSqMm: building.reservedAreaSqMm,
+            storedFootprintAreaSqMm: 0,
+            reservedFootprintAreaSqMm: 0,
+            measuredAreaPartial: false,
+            unmeasuredPalletCount: 0,
+          },
+        };
+      }
+      return {
+        ok: true,
+        value: {
+          status: "ready",
+          page: [building],
+          isDone: true,
+          continueCursor: "",
+        },
+      };
     });
-    expect(edits).toHaveLength(1);
-    expect(heading).not.toContainElement(edits[0]!);
-    expect(heading.nextElementSibling).toBe(edits[0]);
-    expect(edits[0]!.nextElementSibling).toHaveTextContent(building.code);
-    fireEvent.click(edits[0]!);
+    renderWithIntl(<StorageBuildingCatalogue />, {
+      locale: "en",
+      workspace: false,
+    });
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    const row = screen.getByRole("article");
+    expect(within(row).getByText("Draft")).toBeVisible();
+    const actionsTrigger = within(row).getByRole("button", {
+      name: `Building actions: ${building.code}`,
+    });
+    fireEvent.pointerDown(actionsTrigger, { button: 0, ctrlKey: false });
     expect(
-      screen.getByRole("dialog", { name: "Building dimensions" }),
+      screen.getByRole("menuitem", { name: "Activate building" }),
     ).toBeVisible();
+    expect(
+      screen.getByRole("menuitem", { name: "Review and activate" }),
+    ).toHaveAttribute(
+      "href",
+      `/master-data/storage-layouts/${building.buildingId}/review`,
+    );
   });
 
   it("handles buildings without saved floors", () => {
@@ -757,7 +914,7 @@ describe("BuildingSettingsDialog", () => {
     );
 
     expect(
-      screen.getByRole("dialog", { name: "Building dimensions" }),
+      screen.getByRole("dialog", { name: "Building settings" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Building name" })).toHaveValue(
       "Main storage",
@@ -2633,6 +2790,42 @@ describe("mobile storage workspace", () => {
         });
       });
   }
+  it("keeps breadcrumbs, header actions, setup progress, and map view controls accessible on narrow layouts", () => {
+    layoutAccess.activate = true;
+    renderWithIntl(
+      <NavigationGuardProvider>
+        <BuildingModelWorkspace
+          building={building}
+          floors={floors}
+          settingsAction={
+            <BuildingSettingsDialog
+              warehouseId="warehouse-a"
+              building={building}
+            />
+          }
+        />
+      </NavigationGuardProvider>,
+      { locale: "en", workspace: false, preserveProviders: true },
+    );
+    const header = screen.getByRole("banner");
+    expect(
+      within(header).getByRole("navigation", { name: "Breadcrumb" }),
+    ).toBeVisible();
+    expect(
+      within(header).getByRole("link", { name: "Review and activate" }),
+    ).toBeVisible();
+    expect(
+      within(header).getByRole("button", { name: "Edit building settings" }),
+    ).toBeVisible();
+    expect(screen.getByTestId("building-setup-progress")).toBeVisible();
+    const toolbar = document.querySelector<HTMLElement>(
+      "[data-workspace-toolbar]",
+    )!;
+    expect(
+      within(toolbar).getByRole("group", { name: "Building view" }),
+    ).toBeVisible();
+  });
+
   it("opens details only on interaction and keeps map selection, zoom and focus after Escape", async () => {
     mount();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

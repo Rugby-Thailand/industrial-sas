@@ -3,12 +3,14 @@
 import { Spinner } from "@/components/ui/spinner";
 
 import { useMutation, useQuery } from "convex/react";
+import { MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
-import AnimatedToggle from "@/components/ui/animated-toggle";
+import { IconButton } from "@/components/ui/IconButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusReason } from "@/components/ui/StatusReason";
 import { storageWriteMessage } from "./layoutActions";
@@ -48,6 +50,8 @@ export function BuildingStatusToggle({
   code,
   status,
   sharedControl,
+  showBadge = true,
+  triggerVariant = "ghost",
 }: {
   readonly warehouseId: string;
   readonly buildingId: string;
@@ -60,6 +64,9 @@ export function BuildingStatusToggle({
       | null
       | undefined;
   };
+  /** List rows show a read-only badge beside the overflow menu; headers already show it in PageHeader meta. */
+  readonly showBadge?: boolean;
+  readonly triggerVariant?: "ghost" | "outline";
 }) {
   const t = useTranslations("StorageLayouts");
   const workspace = useWorkspace();
@@ -200,13 +207,15 @@ export function BuildingStatusToggle({
     );
   }
 
-  if (!canChange || current === "ARCHIVED")
+  if (!canChange || current === "ARCHIVED") {
+    if (!showBadge) return null;
     return (
       <StatusBadge
         tone={active ? "success" : current === "DRAFT" ? "pending" : "muted"}
         label={label}
       />
     );
+  }
   // A newer authoritative status makes the previous attempt's error obsolete.
   const failure =
     error?.buildingId === buildingId &&
@@ -239,52 +248,88 @@ export function BuildingStatusToggle({
           : !controlLoading && !control
             ? t("statusUnavailable")
             : undefined;
+  const actionDisabled = operation.busy || !control || control.blocked;
   return (
     <div
       className="relative z-10 flex min-h-touch items-center gap-2"
       aria-busy={operation.busy}
     >
-      <AnimatedToggle
-        checked={active}
-        onChange={() => {
-          if (control)
-            setConfirming({
-              warehouseId,
-              buildingId,
-              status: current,
-              version: control.version,
-            });
-        }}
-        disabled={operation.busy || !control || control.blocked}
-        label={t("statusToggleLabel", { code })}
-        size="md"
-      />
-      <span className="text-xs font-medium">{label}</span>
-      <span className="flex size-12 shrink-0 items-center justify-center">
-        {operation.busy || controlLoading ? (
-          <span role="status">
-            <Spinner className="size-4 text-muted" aria-hidden="true" />
-            <span className="sr-only">
-              {t(operation.busy ? "statusSaving" : "statusLoading")}
-            </span>
+      {showBadge ? (
+        <StatusBadge tone={active ? "success" : "pending"} label={label} />
+      ) : null}
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <IconButton
+            variant={triggerVariant}
+            label={t("layoutActions.buildingActions", { code })}
+            disabled={operation.busy}
+            className="text-muted hover:text-text"
+          >
+            <MoreHorizontal aria-hidden="true" className="size-4" />
+          </IconButton>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={6}
+            className="z-50 min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+          >
+            <DropdownMenu.Item
+              disabled={actionDisabled}
+              onSelect={() => {
+                if (control && !control.blocked)
+                  setConfirming({
+                    warehouseId,
+                    buildingId,
+                    status: current,
+                    version: control.version,
+                  });
+              }}
+              className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised data-disabled:cursor-not-allowed data-disabled:text-disabled"
+            >
+              {active
+                ? t("layoutActions.statusConfirmDraft")
+                : t("layoutActions.statusConfirmActivate")}
+            </DropdownMenu.Item>
+            {!active ? (
+              <DropdownMenu.Item asChild>
+                <Link
+                  href={storageReviewPath(buildingId)}
+                  className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
+                >
+                  {t("review")}
+                </Link>
+              </DropdownMenu.Item>
+            ) : null}
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+      {operation.busy || controlLoading ? (
+        <span
+          className="flex size-11 shrink-0 items-center justify-center"
+          role="status"
+        >
+          <Spinner className="size-4 text-muted" aria-hidden="true" />
+          <span className="sr-only">
+            {t(operation.busy ? "statusSaving" : "statusLoading")}
           </span>
-        ) : message ? (
-          <StatusReason
-            key={failure ? `error-${failure.code}` : "blocked"}
-            label={
-              setupFailure
-                ? `${t("statusReviewSetup")} · ${code}`
-                : t(failure ? "statusErrorLabel" : "statusReasonLabel", {
-                    code,
-                  })
-            }
-            message={message}
-            tone={failure || !control ? "error" : "locked"}
-            href={setupFailure ? storageReviewPath(buildingId) : undefined}
-            announce={!!failure}
-          />
-        ) : null}
-      </span>
+        </span>
+      ) : message ? (
+        <StatusReason
+          key={failure ? `error-${failure.code}` : "blocked"}
+          label={
+            setupFailure
+              ? `${t("statusReviewSetup")} · ${code}`
+              : t(failure ? "statusErrorLabel" : "statusReasonLabel", {
+                  code,
+                })
+          }
+          message={message}
+          tone={failure || !control ? "error" : "locked"}
+          href={setupFailure ? storageReviewPath(buildingId) : undefined}
+          announce={!!failure}
+        />
+      ) : null}
       <StatusConfirmation
         open={confirming !== null}
         onOpenChange={(open) => {

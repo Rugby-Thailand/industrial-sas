@@ -357,7 +357,7 @@
     "storageFloorView": "แผนผังจัดเก็บ",
     "buildingModelView": "โมเดลอาคาร",
     "mapNoFloors": "อาคารนี้ยังไม่มีข้อมูลชั้นที่บันทึกไว้",
-    "title": "เครื่องมือวางแผนอาคารจัดเก็บ",
+    "title": "อาคารและจุดจัดเก็บ",
     "description": "วางแผนอาคาร ชั้น และจุดจัดเก็บพร้อมรหัส QR",
     "newBuilding": "สร้างอาคารใหม่",
     "newBuildingShort": "อาคาร",
@@ -387,6 +387,14 @@
     "saveBuilding": "บันทึกอาคาร",
     "addFloors": "เพิ่มชั้น",
     "openSettings": "แก้ไขการตั้งค่าอาคาร",
+    "settingsTitle": "การตั้งค่าอาคาร",
+    "settingsLabel": "ตั้งค่า",
+    "saveOrDiscardFloorFirst": "บันทึกหรือยกเลิกการแก้ไขชั้นก่อน",
+    "settingsSections": {
+      "nameAndSize": "ชื่อและขนาด",
+      "floors": "จำนวนชั้น",
+      "dangerZone": "เขตอันตราย"
+    },
     "closeSettings": "ปิดตัวแก้ไขอาคาร",
     "settingsDescription": "เปลี่ยนชื่ออาคาร แก้ขนาดที่วัดจริง หรือเปลี่ยนจำนวนชั้น",
     "draft": "ฉบับร่าง",
@@ -873,6 +881,18 @@
         "editHint": "เปลี่ยนขนาดชั้น พื้นที่ห้ามจัดเก็บ และจุดจัดเก็บ",
         "storageMapLabel": "แผนผัง",
         "buildingModelLabel": "โมเดล"
+      },
+      "buildingActions": "การจัดการอาคาร: {code}",
+      "progress": {
+        "label": "ความคืบหน้าการตั้งค่าอาคาร",
+        "stepCount": "ขั้นตอน {current}/{total}",
+        "next": {
+          "building": "ถัดไป: ระบุข้อมูลอาคาร",
+          "floors": "ถัดไป: เพิ่มชั้นอาคาร",
+          "spots": "ถัดไป: เพิ่มจุดจัดเก็บ",
+          "positions": "ถัดไป: เพิ่มตำแหน่งย่อย",
+          "activate": "ถัดไป: ตรวจและเปิดใช้งาน"
+        }
       },
       "help": {
         "open": "วิธีใช้ผัง",
