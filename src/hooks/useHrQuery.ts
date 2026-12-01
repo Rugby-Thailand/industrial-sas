@@ -59,6 +59,15 @@ const noSubscribe = () => () => {};
 const getSnapshot = () => snapshot;
 const getServerSnapshot = () => 0;
 
+/** Shared foreground and minute refresh for time-sensitive attendance reads. */
+export function useHrClockRefresh(enabled: boolean): number {
+  return useSyncExternalStore(
+    enabled ? subscribe : noSubscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
+}
+
 /**
  * Refresh time-dependent HR reads while keeping the previous subscription live
  * until its replacement answers. A minute tick must not unmount a dirty editor.
@@ -71,11 +80,7 @@ export function useHrQuery<Query extends FunctionReference<"query">>(
   refreshClock = true,
 ): FunctionReturnType<Query> | undefined {
   const enabled = refreshClock && args !== "skip";
-  const token = useSyncExternalStore(
-    enabled ? subscribe : noSubscribe,
-    getSnapshot,
-    getServerSnapshot,
-  );
+  const token = useHrClockRefresh(enabled);
   const [settledToken, setSettledToken] = useState(token);
   const previousArgs =
     args === "skip"

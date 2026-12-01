@@ -38,6 +38,7 @@ const state = vi.hoisted(() => ({
   // The workspace and actor the shell is rendered for; reset per test.
   organizationId: "org-a",
   warehouseId: "wh-1",
+  warehouseCount: 2,
   // An HR-only member: the warehouse workspace is refused.
   workspaceDenied: false,
   customerCanManage: false,
@@ -163,7 +164,7 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
     warehouses: [
       { id: "wh-1", code: "WH-1", name: "Main warehouse" },
       { id: "wh-2", code: "WH-2", name: "Overflow warehouse" },
-    ],
+    ].slice(0, state.warehouseCount),
     selectedWarehouseId: state.warehouseId,
     selectable: true,
     complete: true,
@@ -245,6 +246,7 @@ beforeEach(() => {
   state.pathname = "/master-data/storage-layouts";
   state.organizationId = "org-a";
   state.warehouseId = "wh-1";
+  state.warehouseCount = 2;
   state.workspaceDenied = false;
   state.customerCanManage = false;
   state.actorKey = "org-a:user-a";
@@ -723,6 +725,28 @@ describe("selected warehouse in the header", () => {
     // The rail control names the warehouse too, for its tooltip and readers.
     expect(screen.getByTestId("sidebar-warehouse-rail")).toHaveAccessibleName(
       `Current warehouse: ${LABEL}`,
+    );
+  });
+
+  it("keeps one warehouse as read-only context inside the Home drawer", async () => {
+    state.mobile = true;
+    state.pathname = "/dashboard";
+    state.warehouseCount = 1;
+    const header = renderShell();
+    expect(within(header).queryByTestId("header-warehouse")).toBeNull();
+    const { sheet } = await openDrawer(header);
+    expect(within(sheet).getByText(LABEL)).toBeVisible();
+    expect(within(sheet).queryByTestId("warehouse-select")).toBeNull();
+  });
+
+  it("keeps the Home warehouse switcher in the drawer when there is a choice", async () => {
+    state.mobile = true;
+    state.pathname = "/dashboard";
+    const header = renderShell();
+    expect(within(header).queryByTestId("header-warehouse")).toBeNull();
+    const { sheet } = await openDrawer(header);
+    expect(within(sheet).getByTestId("warehouse-select")).toHaveTextContent(
+      LABEL,
     );
   });
 

@@ -369,6 +369,15 @@ describe("Dashboard quick menus", () => {
     await waitFor(() => expect(location()).toBe(ORIGIN));
   });
 
+  it("hides the Home work queue while the quick-menu scope is stale", () => {
+    startAtHome();
+    const view = renderHome();
+    expect(screen.getByRole("heading", { name: "Work queue" })).toBeVisible();
+    mocks.activeOrg = "org-b";
+    view.rerender(ui());
+    expect(screen.queryByRole("heading", { name: "Work queue" })).toBeNull();
+  });
+
   it("preserves the editor draft on read retry and retires it on access loss", async () => {
     startAtHome(ORIGIN);
     const view = renderHome();
@@ -726,6 +735,84 @@ describe("Dashboard quick menus", () => {
     expect(
       screen.queryByRole("link", { name: /announcements/i }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeDisabled();
+  });
+
+  it("emphasizes the first authorized pinned shortcut and keeps lead unread badges accessible", () => {
+    startAtHome();
+    mocks.current = current({
+      ...snapshot,
+      pinnedKeys: [
+        "hr.payslips",
+        "planner.finishedGoods",
+        "hr.announcements",
+        "hr.notifications",
+      ],
+    });
+    const view = renderHome();
+    const quickMenu = screen.getByRole("region", { name: "Quick menu" });
+    const list = within(quickMenu).getByRole("list");
+    expect(list).toHaveClass("grid-cols-2");
+    expect(list).not.toHaveClass("sm:grid-cols-3");
+
+    const finishedGoods = within(quickMenu).getByRole("link", {
+      name: "Finished goods",
+    });
+    const announcements = within(quickMenu).getByRole("link", {
+      name: "Announcements, 1 unread notification",
+    });
+    expect(finishedGoods).toHaveAttribute("data-lead", "");
+    expect(announcements).not.toHaveAttribute("data-lead");
+
+    const allMenus = within(quickMenu).getByRole("button", {
+      name: "All menus",
+    });
+    expect(allMenus).not.toHaveClass("w-full");
+    fireEvent.click(allMenus);
+    expect(mocks.openMenus).toHaveBeenCalledOnce();
+
+    mocks.current = current({
+      ...snapshot,
+      pinnedKeys: [
+        "hr.announcements",
+        "planner.finishedGoods",
+        "hr.notifications",
+      ],
+    });
+    view.rerender(ui());
+
+    const leadAnnouncements = within(quickMenu).getByRole("link", {
+      name: "Announcements, 1 unread notification",
+    });
+    expect(leadAnnouncements).toHaveAttribute("data-lead", "");
+    expect(leadAnnouncements).toHaveAttribute("data-unread", "");
+    expect(leadAnnouncements).toHaveTextContent("1");
+    expect(
+      within(quickMenu).getByRole("link", { name: "Finished goods" }),
+    ).not.toHaveAttribute("data-lead");
+  });
+
+  it("retains empty, read error, and denied states in the Neon quick-menu layout", () => {
+    startAtHome();
+    mocks.current = current({ ...snapshot, pinnedKeys: [] });
+    const view = renderHome();
+    expect(screen.getByText("Pin shortcuts to keep them here.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeEnabled();
+
+    mocks.current = { status: "error", error: new Error("Read failed") };
+    view.rerender(ui());
+    expect(screen.getByText("Couldn’t load quick menus.")).toBeVisible();
+    const failedRead = mocks.calls.at(-1)?.args;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mocks.calls.at(-1)?.args).not.toEqual(failedRead);
+
+    mocks.current = { status: "success", data: { ok: false } };
+    view.rerender(ui());
+    expect(
+      screen.getByText(
+        "You don’t have access to quick menus in this organization.",
+      ),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Customize" })).toBeDisabled();
   });
 });

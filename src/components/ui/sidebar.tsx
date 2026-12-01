@@ -135,6 +135,7 @@ function Sidebar({
   mobileTitle = "Sidebar",
   mobileDescription,
   mobileCloseLabel,
+  mobileClassName,
   onMobileCloseAutoFocus,
   mobileCompletionRef,
   ...props
@@ -146,6 +147,7 @@ function Sidebar({
   mobileTitle?: string;
   mobileDescription?: string;
   mobileCloseLabel?: string;
+  mobileClassName?: string;
   /** Hand off focus after the mobile drawer finishes closing. */
   onMobileCloseAutoFocus?: (event: Event) => void;
   /** Consume the mobile drawer's history entry before a successor runs. */
@@ -183,7 +185,10 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          className={cn(
+            "w-(--sidebar-width) border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden",
+            mobileClassName,
+          )}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,

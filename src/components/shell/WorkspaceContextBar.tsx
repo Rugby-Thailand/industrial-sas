@@ -88,8 +88,10 @@ export function HeaderWarehouse() {
  */
 export function WorkspaceContextBar({
   collapsed = false,
+  switchOnlyWithChoice = false,
 }: {
   readonly collapsed?: boolean;
+  readonly switchOnlyWithChoice?: boolean;
 }) {
   const t = useTranslations("Workspace");
   const app = useTranslations("App");
@@ -107,6 +109,12 @@ export function WorkspaceContextBar({
     workspace.selectable && workspace.organization !== undefined;
   const selected = useSelectedWarehouse();
   const selectedLabel = selected ? warehouseLabel(selected) : undefined;
+  const singleWarehouse =
+    switchOnlyWithChoice &&
+    workspace.complete &&
+    workspace.warehouses.length === 1
+      ? selectedLabel
+      : undefined;
 
   // HR-only members have organization context, but no warehouse access.
   if (workspace.denied) return null;
@@ -186,6 +194,13 @@ export function WorkspaceContextBar({
               </>
             )}
           </div>
+        </>
+      ) : singleWarehouse !== undefined ? (
+        <>
+          <p id={labelId} className={labelClassName}>
+            {fieldLabel}
+          </p>
+          <p className="text-sm font-medium wrap-anywhere">{singleWarehouse}</p>
         </>
       ) : (
         <>

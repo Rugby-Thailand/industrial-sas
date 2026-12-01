@@ -31,7 +31,20 @@
     "switchTo": "เปลี่ยนภาษาเป็น"
   },
   "Home": {
+    "workQueue": {
+      "title": "คิวงาน",
+      "warehouse": "คลังสินค้า · {name}",
+      "personal": "ส่วนตัว",
+      "awaitingStorage": "รอจัดเก็บ",
+      "moving": "กำลังเคลื่อนย้าย",
+      "unread": "การแจ้งเตือนที่ยังไม่ได้อ่าน"
+    },
+    "recent": {
+      "title": "เปิดล่าสุด"
+    },
     "title": "หน้าแรก",
+    "clockedIn": "เข้างาน {time}",
+    "clockedOut": "ออกงาน {time}",
     "quickMenus": "เมนูด่วน",
     "customize": "ปรับแต่ง",
     "customizeTitle": "ปรับแต่งเมนูด่วน",

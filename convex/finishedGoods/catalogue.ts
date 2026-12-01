@@ -647,6 +647,35 @@ export const productSummary = queryWithOrg({
   },
 });
 
+/** Home only shows exact maintained counts and never starts a catalogue scan. */
+export const homeQueue = queryWithOrg({
+  args: {
+    warehouseId: v.id("warehouses"),
+    expectedClerkScope: v.object({
+      clerkOrgId: v.string(),
+      clerkUserId: v.string(),
+    }),
+  },
+  returns: v.any(),
+  permissionCode: READ,
+  target: { table: "finishedGoodsProducts" },
+  warehouseId: (args) => args.warehouseId,
+  preconditions: { expectedClerkScope: (args) => args.expectedClerkScope },
+  handler: async (ctx, args) => {
+    const state = await readinessState(ctx, args.warehouseId);
+    if (!state?.continuationKey || state.version !== PRODUCT_SUMMARY_VERSION)
+      return null;
+    const totals = await readWarehouseTotals(ctx.tenantDb, state);
+    if (!totals) return null;
+    return {
+      warehouseId: args.warehouseId,
+      clerkScope: args.expectedClerkScope,
+      awaitingStorage: totals.awaitingStorage,
+      moving: totals.moving,
+    };
+  },
+});
+
 /** Separate complete warehouse counters; each request reads at most 100 products
  * and their materialized summaries. The UI keeps scanning state out of the list.
  */
