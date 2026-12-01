@@ -1,0 +1,98 @@
+[
+  {
+    "file": "odoo-locations-full-path-is-empty.jpg",
+    "product": "Odoo 18 Inventory",
+    "screen": "Locations list (Internal filter)",
+    "comparesTo": "master-data/storage-layouts/[buildingId]/floors/[floorNumber]",
+    "shows": "Every row shows the full hierarchical location name (WH/Input/Order Processing/Dispatch Zone/Gate A, WH/Stock/Shelf 2/Small Refrigerator) alongside Location Type, an Is Empty checkbox column, Is a Dock Location and Storage Category.",
+    "anchor": "Every location reference shows its full path (building › floor › zone › spot), including in tables and search results. _(Odoo, Sortly)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/inventory/warehouses_storage/inventory_management/use_locations.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/locations2.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "odoo-locations-empty-filter.jpg",
+    "product": "Odoo 18 Inventory",
+    "screen": "Locations list with the Empty Locations filter",
+    "comparesTo": "master-data/storage-layouts/[buildingId]/floors/[floorNumber]",
+    "shows": "The search bar carries 'Internal' and 'Empty Locations' filter facets, and the remaining rows all have the Is Empty column ticked.",
+    "anchor": "Empty spots can be identified at a glance (badge, column, or filter). _(Odoo, SAP GWL)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/inventory/warehouses_storage/reporting/locations.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/empty-locations.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "odoo-storage-category-capacity.jpg",
+    "product": "Odoo 18 Inventory",
+    "screen": "Storage category form (High frequency pallets)",
+    "comparesTo": "finished-goods/pallets/[palletId]/storage",
+    "shows": "The storage category sets 'Allow New Product: If all products are same', Max Weight 3,000.00 kg, and a Capacity by Package tab limiting Pallet to 2.00, with a Locations smart button linking to the locations that use it.",
+    "anchor": "The location or spot detail shows used vs available capacity and the mixing rule. _(Odoo storage categories, SAP bin fields)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/inventory/shipping_receiving/daily_operations/storage_category.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/storage-category.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "odoo-lot-form-smart-buttons.jpg",
+    "product": "Odoo 18 Inventory",
+    "screen": "Lot/Serial Number form (0000000000029)",
+    "comparesTo": "finished-goods/batches/[batchId]",
+    "shows": "The lot form header has a row of smart buttons with counts (Repair Parts: 1, To Do: 0 / Done: 1, Sales 1, Transfers 1) plus Location and Traceability, above the lot's product and On Hand Quantity 78.00 Units.",
+    "anchor": "Pallet, batch, and location detail pages link to their history in one click. _(Odoo Traceability/History)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/inventory/product_management/product_tracking/lots.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/lot-number.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "odoo-lot-traceability-report.jpg",
+    "product": "Odoo 18 Inventory",
+    "screen": "Traceability Report for a lot",
+    "comparesTo": "finished-goods/batches/[batchId]",
+    "shows": "Opened from the lot via the breadcrumb Lots/Serial Numbers / 0000000000029, the report lists every stock move for the lot with linked Reference, Product, Date, Lot/Serial #, From, To and Quantity.",
+    "anchor": "Pallet, batch, and location detail pages link to their history in one click. _(Odoo Traceability/History)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/inventory/product_management/product_tracking/lots.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/traceability-report.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "sortly-search-location-path.jpg",
+    "product": "Sortly (web)",
+    "screen": "Items search results for 'brushes'",
+    "comparesTo": "finished-goods",
+    "shows": "Each search result card is headed by its folder path ('All Items > Warehouse 1', 'All Items > Jon's Van', highlighted by Sortly), so identical items in different locations are told apart, with LOW STOCK / OUT OF STOCK badges on the photos.",
+    "anchor": "Every location reference shows its full path (building › floor › zone › spot), including in tables and search results. _(Odoo, Sortly)_",
+    "sourcePage": "https://help.sortly.com/view-item-locations-in-sortly",
+    "imageUrl": "https://help.sortly.com/hubfs/Knowledge%20Base%20Import/view-item-locations-in-sortly3.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "sortly-inventory-summary-folder.jpg",
+    "product": "Sortly (web)",
+    "screen": "Inventory Summary report",
+    "comparesTo": "finished-goods/products/[productId]",
+    "shows": "The Inventory Summary table has a Folder column (highlighted by Sortly) listing each location holding Brushes (Warehouse 1, Jon's Van, 343 Main Street, 123 Main Street, Warehouse 2) next to its quantity and value, with low and zero quantities shown as red chips.",
+    "anchor": "Every location reference shows its full path (building › floor › zone › spot), including in tables and search results. _(Odoo, Sortly)_",
+    "sourcePage": "https://help.sortly.com/view-item-locations-in-sortly",
+    "imageUrl": "https://help.sortly.com/hubfs/Knowledge%20Base%20Import/view-item-locations-in-sortly2.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "fishbowl-location-inventory-tab.jpg",
+    "product": "Fishbowl",
+    "screen": "Location module, Inventory tab",
+    "comparesTo": "finished-goods/pallets/[palletId]/storage",
+    "shows": "The location's Inventory tab lists Part Num, Description, Qty, UOM and Tracking (serial, lot, expiry dates), with Part Num and Qty as hyperlinks.",
+    "anchor": "**Detail pages expose counts as links.** A location or pallet page links to its current stock, products, and rules, each with a count (Odoo smart buttons). A location's inventory tab lists item, quantity, unit, and tracking (Fishbowl).",
+    "sourcePage": "https://web.archive.org/web/20210923031707/https://www.fishbowlinventory.com/wiki/Location",
+    "imageUrl": "https://web.archive.org/web/20150412094340im_/http://www.fishbowlinventory.com/w/images/e/e9/Inventory_tab.png",
+    "via": "wayback",
+    "retrieved": "2026-11-04"
+  }
+]

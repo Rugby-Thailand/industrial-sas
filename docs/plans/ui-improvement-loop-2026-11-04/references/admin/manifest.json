@@ -1,0 +1,86 @@
+[
+  {
+    "file": "openai-usage-date-range.jpg",
+    "product": "OpenAI API Platform",
+    "screen": "Usage dashboard date-range picker",
+    "comparesTo": "ai-usage (period control)",
+    "shows": "The date-range picker is open with presets Week to date, Month to date, Last 7, 14, and 30 days, next to an All projects filter and an Export button.",
+    "anchor": "The period control defaults to this month and names it, and the time zone is visible on the page. _(OpenAI, Clerk)_",
+    "sourcePage": "https://web.archive.org/web/20261022115611/https://help.openai.com/en/articles/20001072-exporting-monthly-usage-details-from-the-api-usage-dashboard",
+    "imageUrl": "https://web.archive.org/web/20261009214052im_/https://images.ctfassets.net/j22is2dtoxu1/1eeSviw8LHY0UgGfnOJ6JK/1ff2f36e63415585d8c92fc2f655be1e/page_date_range_picker.png?q=80&fm=webp&w=1116",
+    "via": "wayback",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "openai-usage-export-dialog.jpg",
+    "product": "OpenAI API Platform",
+    "screen": "Usage dashboard export dialog",
+    "comparesTo": "ai-usage (CSV export)",
+    "shows": "The Export dialog has an Activity data / Cost data toggle (Cost data selected) with Group by Line Item, Projects All, File format CSV, start and end dates, and a 1-day interval.",
+    "anchor": "CSV export is reachable from the report and exports the filtered view. _(Anthropic, OpenAI)_",
+    "sourcePage": "https://web.archive.org/web/20261022115611/https://help.openai.com/en/articles/20001072-exporting-monthly-usage-details-from-the-api-usage-dashboard",
+    "imageUrl": "https://web.archive.org/web/20261009214052im_/https://images.ctfassets.net/j22is2dtoxu1/1yDxKoWGdDCh96YM8IURv6/76c3422ce9a0a35b279a872978c61bee/export_modal_monthly_report.png?q=80&fm=webp&w=796",
+    "via": "wayback",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "anthropic-console-usage.jpg",
+    "product": "Anthropic Claude Console",
+    "screen": "Usage page",
+    "comparesTo": "ai-usage (dimension filters, breakdown)",
+    "shows": "The Usage page filter row reads All Workspaces, All API keys, All Models, a Month/Day/Hour grain menu, a June 2025 month stepper, Group by: Model, and Export, above token totals and a daily token chart.",
+    "anchor": "Each filter (feature, warehouse, user, model) offers an explicit \"All\". _(Anthropic)_",
+    "sourcePage": "https://web.archive.org/web/20260203085521/https://support.claude.com/en/articles/9534590-cost-and-usage-reporting-in-the-claude-console",
+    "imageUrl": "https://web.archive.org/web/20260203104633im_/https://downloads.intercomcdn.com/i/o/lupk8zyo/1584664321/59b50eba0b61e0789f7055fcf9f4/image+(5).png?expires=1770111000&signature=ca08eed38ee24377514751bf74cb2e16ed0773dd2096178d840e5e452909018c&req=dSUvEs94mYJdWPMW1HO4zQwESHMrII5mqMITUZbanFAayHhp9iRqKG8KquJ8%0A02ClJSFngnFDS%2B3XIhs%3D%0A",
+    "via": "wayback",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "anthropic-console-cost.jpg",
+    "product": "Anthropic Claude Console",
+    "screen": "Cost page",
+    "comparesTo": "ai-usage (overview: money vs activity)",
+    "shows": "A separate Cost page with the same filters and Export splits Total token cost ($25.92) from web search ($0.47) and code execution ($0.00) cost cards, each noting what it can be broken down by, above a daily token cost chart.",
+    "anchor": "Money and activity are visually separate, and USD actual vs THB estimate are labelled distinctly. _(OpenAI, Anthropic; PRODUCT.md)_",
+    "sourcePage": "https://web.archive.org/web/20260203085521/https://support.claude.com/en/articles/9534590-cost-and-usage-reporting-in-the-claude-console",
+    "imageUrl": "https://web.archive.org/web/20260203105128im_/https://downloads.intercomcdn.com/i/o/lupk8zyo/1584679401/4d0bc8ed08625e1adee414e77030/CleanShot+2025-06-23+at+08_54_40%402x.png?expires=1770111000&signature=6ab1aea1be0475ea63f8538b5c159eba5f2665f9ac1847efed55ddeda1af953a&req=dSUvEs95lIVfWPMW1HO4zUR%2BiJzCUtFhCyIF5nuUsbwAz%2B5B%2BduxuJMgJP1e%0APGsE4w5bQC%2Fzk%2F6kh8I%3D%0A",
+    "via": "wayback",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "vercel-usage-allotment-table.jpg",
+    "product": "Vercel",
+    "screen": "Usage page, product table (video frame at 4 s)",
+    "comparesTo": "ai-usage (period control, usage table)",
+    "shows": "The default period is named by a Current Billing Cycle selector and the subtitle 'Current Billing Cycle: June 11, 2025 - July 11, 2025' (no time zone shown), above a per-product table of Included as a usage ring (for example 34.3M / 10M), On-demand, and Charge, with '-' where nothing is charged.",
+    "anchor": "The period control defaults to this month and names it, and the time zone is visible on the page. _(OpenAI, Clerk)_",
+    "sourcePage": "https://vercel.com/changelog/new-usage-dashboard-for-pro-customers",
+    "imageUrl": "https://assets.vercel.com/video/upload/contentful/video/e5382hct74si/3MrQJUbxtoIv75MsAVSEkj/8e563ee7e98f9c206bd06f10a055a0e2/light.mp4#t=4",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "vercel-usage-billing-cycle-chart.jpg",
+    "product": "Vercel",
+    "screen": "Usage page, on-demand charges chart (video frame at 8 s)",
+    "comparesTo": "ai-usage (overview chart for the current period)",
+    "shows": "The On-demand Charges chart spans the whole current billing cycle with bars only for elapsed days and the rest left empty (visible but not labelled or projected), with a per-product dollar tooltip and All Projects Selected, All Products Selected, and Export CSV above it.",
+    "anchor": "The current partial period is marked as incomplete or projected. _(Clerk, Vercel)_",
+    "sourcePage": "https://vercel.com/changelog/new-usage-dashboard-for-pro-customers",
+    "imageUrl": "https://assets.vercel.com/video/upload/contentful/video/e5382hct74si/3MrQJUbxtoIv75MsAVSEkj/8e563ee7e98f9c206bd06f10a055a0e2/light.mp4#t=8",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "clerk-analytics-show-incomplete-period.jpg",
+    "product": "Clerk Dashboard",
+    "screen": "Overview analytics settings",
+    "comparesTo": "ai-usage (period handling)",
+    "shows": "The Overview settings popover has a checked 'Show incomplete period: Show the current period with incomplete data' option, above dated metric cards and a stacked daily chart.",
+    "anchor": "The current partial period is marked as incomplete or projected. _(Clerk, Vercel)_",
+    "sourcePage": "https://clerk.com/changelog/2026-01-06-hide-incomplete-periods",
+    "imageUrl": "https://clerk.com/_media/changelog/2026-01-06-hide-incomplete-periods/show-incomplete.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  }
+]

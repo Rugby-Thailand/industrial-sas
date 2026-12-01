@@ -1,0 +1,98 @@
+[
+  {
+    "file": "github-command-palette-scope.jpg",
+    "product": "GitHub",
+    "screen": "Command palette on open",
+    "comparesTo": "shell search dialog (SearchDialog.tsx)",
+    "shows": "The current location 'octo-org /' is a scope token at the top left of the input, with a clear (x) button, a prefix tip line, and a Pages group whose rows say 'Jump to'.",
+    "anchor": "The current scope or section is visible in the dialog and can be removed. _(GitHub)_",
+    "sourcePage": "https://docs.github.com/en/get-started/accessibility/github-command-palette",
+    "imageUrl": "https://docs.github.com/assets/cb-22946/images/help/command-palette/command-palette-launch.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "github-command-palette-match-highlight.jpg",
+    "product": "GitHub",
+    "screen": "Command palette command results",
+    "comparesTo": "shell search dialog (result rows)",
+    "shows": "With 'switch theme to dark' typed in the github/docs scope, the matched characters 'Sw' are bold in every result title, under Top result and Commands groups, with a Clear link.",
+    "anchor": "Query matches are highlighted in result titles. _(Linear)_",
+    "sourcePage": "https://docs.github.com/en/get-started/accessibility/github-command-palette",
+    "imageUrl": "https://docs.github.com/assets/cb-27410/images/help/command-palette/command-palette-command-change-theme.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "linear-search-recent-issues.jpg",
+    "product": "Linear",
+    "screen": "Search page, empty query",
+    "comparesTo": "shell search dialog (empty state)",
+    "shows": "Before anything is typed, the search view lists Recent issues with their IDs (ENG-155, ENG-99, ENG-161, ENG-197) and status icons.",
+    "anchor": "Opening search with an empty query shows recent items or shortcuts, not a blank panel. _(Notion, Linear, Raycast, GitHub)_",
+    "sourcePage": "https://linear.app/docs/search",
+    "imageUrl": "https://webassets.linear.app/images/ornj730p/production/440cb0c4bf90cd1b66d95a54faed35c951c85fbc-2062x1165.heif?q=95&fm=png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "notion-search-recent-pages.jpg",
+    "product": "Notion",
+    "screen": "Search dialog, empty query (2023 help page)",
+    "comparesTo": "shell search dialog (empty state, keyboard)",
+    "shows": "On an empty query, the dialog (placeholder 'Search Acme Inc....') lists Recent pages and Recent searches above a footer legend: ↑↓ Select, ↵ Open, ⌘+↵ Open in a new window.",
+    "anchor": "Keyboard: arrows move the selection, Enter opens, Esc clears then closes, and focus returns to the trigger on close. _(GitHub, Raycast)_",
+    "sourcePage": "https://web.archive.org/web/20231129130514/https://www.notion.so/help/search",
+    "imageUrl": "https://web.archive.org/web/20231201185420im_/https://images.ctfassets.net/spoqsaf9291f/djWoyPjfC5yx3sOMjxsfk/5926dd174b48dca1eedce647e3472287/Recently_visited.png",
+    "via": "wayback",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "notion-ai-answer-citations.jpg",
+    "product": "Notion",
+    "screen": "Notion AI answer across sources (video frame at 11.2 s)",
+    "comparesTo": "shell search dialog (AI Search answer, useAiSearch.ts)",
+    "shows": "Each bullet in a Notion AI answer ends in source icons (Notion pages, Slack), and hovering one opens a card with the Slack thread title, date, and snippet; this is the AI answer view with an 'All sources' composer, not the 'Search all sources with AI' row in the search dialog.",
+    "anchor": "AI Search is a labelled row or button, not mixed in with keyword results, and AI answers show their source pages. _(Notion)_",
+    "sourcePage": "https://www.notion.com/help/enterprise-search",
+    "imageUrl": "https://videos.ctfassets.net/spoqsaf9291f/6ladtuyn4dwC2xLLdEOLhc/50d68d718a77dae275f284e83627da54/Personal_Agent_Enterprise_Search.mp4#t=11.2",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "raycast-search-bar-suggestions.jpg",
+    "product": "Raycast",
+    "screen": "Root search, empty query (v1 manual)",
+    "comparesTo": "shell search dialog (empty state, placeholder)",
+    "shows": "The empty launcher's placeholder reads 'Search for apps and commands...', and a Suggestions section of apps and commands appears before typing.",
+    "anchor": "Opening search with an empty query shows recent items or shortcuts, not a blank panel. _(Notion, Linear, Raycast, GitHub)_",
+    "sourcePage": "https://manual.raycast.com/v1/search-bar",
+    "imageUrl": "https://fz1sd71lwhbqy6sh.public.blob.vercel-storage.com/raycast/images/v1/search-bar-1.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "raycast-fallback-commands.jpg",
+    "product": "Raycast",
+    "screen": "Fallback commands for an unmatched query (v1 manual)",
+    "comparesTo": "shell search dialog (zero-result state)",
+    "shows": "For the unmatched query 'xyz', the list shows 'Use \"xyz\" with...' followed by fallback commands (File Search, Search Repositories, Search Google, Search Issues, and others), plus a gear to manage them.",
+    "anchor": "A zero-result query offers at least one fallback action that reuses the query. _(Raycast)_",
+    "sourcePage": "https://manual.raycast.com/v1/fallback-commands",
+    "imageUrl": "https://fz1sd71lwhbqy6sh.public.blob.vercel-storage.com/raycast/images/v1/fallback-commands-1.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "vercel-command-menu.jpg",
+    "product": "Vercel",
+    "screen": "Dashboard command menu (⌘K)",
+    "comparesTo": "shell search dialog (empty state, grouping)",
+    "shows": "The empty menu shows a 'Home' breadcrumb chip, the placeholder 'What do you need?', and Projects and Teams groups of actions (Search Projects..., Create New Project..., Search Teams...) with ⇧P and ⇧T shortcuts.",
+    "anchor": "Opening search with an empty query shows recent items or shortcuts, not a blank panel. _(Notion, Linear, Raycast, GitHub)_",
+    "sourcePage": "https://vercel.com/changelog/quickly-navigate-the-dashboard-with-shortcuts",
+    "imageUrl": "https://assets.vercel.com/image/upload/contentful/image/e5382hct74si/2eDoGksukxEnxdd8FwyfDU/5e278a3112a16e3d9890721ffb2c485d/preview.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  }
+]

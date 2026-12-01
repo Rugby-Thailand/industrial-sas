@@ -1,0 +1,122 @@
+[
+  {
+    "file": "odoo-barcode-batch-counter.jpg",
+    "product": "Odoo 18 Barcode",
+    "screen": "Batch transfer picking list in the Barcode app",
+    "comparesTo": "finished-goods/scan",
+    "shows": "Under a dark 'Scan a serial number' instruction bar, each product line shows a scanned/expected counter (1 / 2 Units, 3 / 3 Units, 4 / 4 Units), a coloured left stripe per source picking (WH/OUT/00013 vs WH/OUT/00012), and completed lines filled green.",
+    "anchor": "Each scanned line or ticket shows a scanned/expected count (`n/N`) or an explicit done state, and done uses icon or text as well as colour. _(Odoo)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/barcode/operations/process_transfers.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/batch-products.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "odoo-barcode-receipt-counter.jpg",
+    "product": "Odoo 18 Barcode",
+    "screen": "Receipt WH/IN/00013 ready to scan (phone layout)",
+    "comparesTo": "finished-goods/packages/scan",
+    "shows": "A 'Scan a product' instruction bar sits above a Soda Can line with a large 0/12 Units counter and a +12 button that fills the expected quantity in one tap, with Add Product and Validate fixed at the bottom.",
+    "anchor": "Quantity changes work without the soft keyboard (stepper, number pad, or fill-to-expected). _(Odoo)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/barcode/operations/receipts_deliveries.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/receipts-deliveries-scanner-overview.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "odoo-barcode-source-location-prompt.jpg",
+    "product": "Odoo 18 Barcode",
+    "screen": "Internal transfer created from scratch, Barcode app",
+    "comparesTo": "finished-goods/pallets/[palletId]/move",
+    "shows": "The header shows the route 'From WH/Stock To WH/Stock/Shelf 1' with the instruction 'Scan the source location, or scan a product' on the right, above a product line with a +1 button and ADD PRODUCT / PUT IN PACK / VALIDATE actions (doc highlight boxes added by Odoo).",
+    "anchor": "A single instruction line says what to scan next, and the camera view shows a live state prompt (aim / hold still / move closer / processing). _(Odoo, ML Kit showcase)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/barcode/operations/transfers_scratch.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/transfers-scratch-receipts-overview.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "odoo-barcode-line-editor-keypad.jpg",
+    "product": "Odoo 18 Barcode",
+    "screen": "Product line editor for a receipt line",
+    "comparesTo": "finished-goods/packages/scan",
+    "shows": "The quantity editor offers 0, -1, +1 and a green +12 fill-to-expected button plus a 6-pack packaging button, so the count can be set without the keyboard, with the destination location (WH/Stock) shown below.",
+    "anchor": "Quantity changes work without the soft keyboard (stepper, number pad, or fill-to-expected). _(Odoo)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/barcode/operations/receipts_deliveries.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/receipts-deliveries-product-line-editor.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "odoo-barcode-new-product-dialog.jpg",
+    "product": "Odoo 18 Barcode",
+    "screen": "New Product dialog after scanning an unknown barcode",
+    "comparesTo": "finished-goods/scan",
+    "shows": "After an unknown product is scanned and Create New Product is pressed, a New Product dialog shows the scanned barcode (016000437791) with name, price and photo filled from Barcode Lookup, and Save / Discard actions.",
+    "anchor": "An unrecognised or wrong code shows the code value plus at least one action (rescan, enter manually, link or create). It does not just dismiss. _(Odoo, Katana)_",
+    "sourcePage": "https://www.odoo.com/documentation/18.0/applications/inventory_and_mrp/barcode/setup/software.html",
+    "imageUrl": "https://www.odoo.com/documentation/18.0/_images/barcode-scan-for-new-product.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "katana-warehouse-receive-next-scan.jpg",
+    "product": "Katana Warehouse app",
+    "screen": "Receive purchase order: item counting screen",
+    "comparesTo": "finished-goods/scan",
+    "shows": "A 'Next scan: Brake cable 2 m +1 into A-01-01 · scan another bin to switch' strip tops the item card, which shows the bin, a progress bar with '7 of 12 pcs placed · 5 pcs remaining', Count all, large − / + buttons, and a 'Placed so far' list.",
+    "anchor": "A single instruction line says what to scan next, and the camera view shows a live state prompt (aim / hold still / move closer / processing). _(Odoo, ML Kit showcase)_",
+    "sourcePage": "https://support.katanamrp.com/en/articles/18225725-receive-purchase-orders-in-the-katana-warehouse-app",
+    "imageUrl": "https://downloads.intercomcdn.com/i/o/ep5ydul3/2786538840/4aa3a9f30dd979e0d0e3f448b594/1.png?expires=1793923200&signature=d40fd1634148d3040d52dc9e23bac277dae095c1fe296b69a7221fd5d6e2a9ae&req=dicvEMx9lYlbWfMW3nq%2BgVEv7%2BsCZE3q3PEpt0Gd5wjEbInHPZVhCCfddoKq%0Aeto0GXuwZUI3nqpQG7IJAw2o%2BGc%3D%0A",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "katana-warehouse-receive-not-on-po.jpg",
+    "product": "Katana Warehouse app",
+    "screen": "Receive purchase order: batch-tracked item with an unexpected batch",
+    "comparesTo": "finished-goods/scan",
+    "shows": "The next-scan strip says another batch label or a bin label starts a new line, and the scanned batch GRS-2412-843 is shown with a yellow 'Not on the PO' badge on both the item card and its 'Placed so far' line, next to the expected batch line.",
+    "anchor": "The scan screen accepts the next code without the user first tapping a field, and job tickets and location labels are routed automatically. _(Katana)_",
+    "sourcePage": "https://support.katanamrp.com/en/articles/18225725-receive-purchase-orders-in-the-katana-warehouse-app",
+    "imageUrl": "https://downloads.intercomcdn.com/i/o/ep5ydul3/2786540337/cfc3a6d6c08c7e204d6964aedc67/7.png?expires=1793923200&signature=5a1e8733d7950c548783deabcba1f1b97f46d1d51e61106e11f3fa3c59e76bac&req=dicvEMx6nYJcXvMW3nq%2BgUfs9ew9xcLI6xGVLQtvGUHhOpDDLWyfIoE%2B6tPE%0AaAvKHLqvkkG6RIefMKPONVGPG%2BE%3D%0A",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "sortly-quick-action-scanner.jpg",
+    "product": "Sortly mobile app",
+    "screen": "Quick Actions scanner with an Increase Quantity action",
+    "comparesTo": "finished-goods/packages/scan",
+    "shows": "The scanner opens with a corner-bracket reticle, flashlight and settings buttons, and a preselected 'Increase Quantity · Add 1 to quantity · Reason: Restocked' action card that each scan applies, with a 1/1 action pager and a + button to chain more actions.",
+    "anchor": "The scan screen accepts the next code without the user first tapping a field, and job tickets and location labels are routed automatically. _(Katana)_",
+    "sourcePage": "https://help.sortly.com/quick-actions-on-the-sortly-mobile-app",
+    "imageUrl": "https://help.sortly.com/hubfs/Knowledge%20Base%20Import/43700236961691.png",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "mlkit-barcode-reticle-prompt.jpg",
+    "product": "Google ML Kit Material showcase",
+    "screen": "Live barcode camera view (frame 16 of live_barcode.gif)",
+    "comparesTo": "finished-goods/scan",
+    "shows": "The camera preview is dimmed outside a white rectangular reticle, with the live prompt chip 'Point your camera at a barcode' at the bottom and close, flash and help icons at the top.",
+    "anchor": "A single instruction line says what to scan next, and the camera view shows a live state prompt (aim / hold still / move closer / processing). _(Odoo, ML Kit showcase)_",
+    "sourcePage": "https://github.com/googlesamples/mlkit/tree/master/android/material-showcase",
+    "imageUrl": "https://raw.githubusercontent.com/googlesamples/mlkit/master/android/material-showcase/screenshots/live_barcode.gif",
+    "via": "official-docs",
+    "retrieved": "2026-11-04"
+  },
+  {
+    "file": "inflow-app-scan-pick-list.jpg",
+    "product": "inFlow Inventory (iOS)",
+    "screen": "App Store screenshot: 'Scan barcodes to pick or receive'",
+    "comparesTo": "finished-goods/scan/records",
+    "shows": "A styled App Store screenshot shows a 'Tap to scan' camera viewfinder above sales order SO-000385, where the picked line has a ticked checkbox and each line shows its sublocation chip (Shelf 1, No sublocation) and quantity.",
+    "anchor": "Each scanned line or ticket shows a scanned/expected count (`n/N`) or an explicit done state, and done uses icon or text as well as colour. _(Odoo)_",
+    "sourcePage": "https://apps.apple.com/us/app/inflow-inventory/id1397589892",
+    "imageUrl": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/2f/c2/26/2fc2268c-d70a-ccba-6777-734aeaaca00a/app-store-2.png/1242x0w.png",
+    "via": "app-store",
+    "retrieved": "2026-11-04"
+  }
+]
