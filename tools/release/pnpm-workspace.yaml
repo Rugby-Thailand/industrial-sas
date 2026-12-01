@@ -3,6 +3,7 @@
 # the same major version except scoped Zod upgrades with compatibility checks.
 # Remaining reviewed items are in docs/operations/dependency-exceptions.md.
 overrides:
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
   "tar@<7.5.21": 7.5.22
   "smol-toml@<1.7.1": 1.9.1
   "@vercel/node>undici": 6.29.1

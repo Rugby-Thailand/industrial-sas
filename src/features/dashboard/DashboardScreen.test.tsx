@@ -37,6 +37,8 @@ import { readQuickMenuCommand, storeQuickMenuCommand } from "./quickMenuStore";
 
 const mocks = vi.hoisted(() => ({
   activeOrg: "org-a",
+  hrAccess: false,
+  recent: [] as string[],
   current: undefined as unknown,
   unread: undefined as unknown,
   calls: [] as { name: string; args: unknown }[],
@@ -45,6 +47,17 @@ const mocks = vi.hoisted(() => ({
   verify: vi.fn(),
   auth: vi.fn(),
   replace: vi.fn(),
+}));
+
+vi.mock("@/components/providers/HrAccessProvider", () => ({
+  useHrAccess: () =>
+    mocks.hrAccess
+      ? {
+          status: "READY",
+          permissions: ["hr.self.access"],
+          employee: { id: "employee-a" },
+        }
+      : { status: "UNAVAILABLE", permissions: [] },
 }));
 
 vi.mock("@clerk/nextjs", () => ({
@@ -80,6 +93,10 @@ vi.mock("convex/react", () => {
     },
   };
 });
+
+vi.mock("@/components/shell/search/recent", () => ({
+  useRecentDestinations: () => mocks.recent,
+}));
 
 vi.mock("@/components/shell/useOpenAllMenus", () => ({
   useOpenAllMenus: () => mocks.openMenus,
@@ -162,6 +179,8 @@ function openEditor() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.activeOrg = "org-a";
+  mocks.hrAccess = false;
+  mocks.recent = [];
   mocks.current = current();
   mocks.unread = unread(1, 100);
   mocks.calls = [];
@@ -367,6 +386,45 @@ describe("Dashboard quick menus", () => {
     );
     act(() => window.history.back());
     await waitFor(() => expect(location()).toBe(ORIGIN));
+  });
+
+  it("keeps a verified personal work queue available when the pins read fails", () => {
+    startAtHome();
+    mocks.hrAccess = true;
+    mocks.current = { status: "error", error: new Error("Pins read failed") };
+    renderHome();
+    expect(screen.getByRole("heading", { name: "Work queue" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Unread notifications 99+" }),
+    ).toBeVisible();
+    expect(screen.getByText("Couldn’t load quick menus.")).toBeVisible();
+  });
+
+  it("hides recent destinations when the quick-menu scope is stale", () => {
+    startAtHome();
+    mocks.recent = ["hr.announcements"];
+    mocks.current = current({
+      ...snapshot,
+      pinnedKeys: ["planner.finishedGoods", "hr.notifications"],
+    });
+    const view = renderHome();
+    expect(
+      screen.getByRole("heading", { name: "Recently opened from search" }),
+    ).toBeVisible();
+    mocks.activeOrg = "org-b";
+    view.rerender(ui());
+    expect(
+      screen.queryByRole("heading", { name: "Recently opened from search" }),
+    ).toBeNull();
+  });
+
+  it("hides the Home work queue while the quick-menu scope is stale", () => {
+    startAtHome();
+    const view = renderHome();
+    expect(screen.getByRole("heading", { name: "Work queue" })).toBeVisible();
+    mocks.activeOrg = "org-b";
+    view.rerender(ui());
+    expect(screen.queryByRole("heading", { name: "Work queue" })).toBeNull();
   });
 
   it("preserves the editor draft on read retry and retires it on access loss", async () => {
@@ -726,6 +784,84 @@ describe("Dashboard quick menus", () => {
     expect(
       screen.queryByRole("link", { name: /announcements/i }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeDisabled();
+  });
+
+  it("emphasizes the first authorized pinned shortcut and keeps lead unread badges accessible", () => {
+    startAtHome();
+    mocks.current = current({
+      ...snapshot,
+      pinnedKeys: [
+        "hr.payslips",
+        "planner.finishedGoods",
+        "hr.announcements",
+        "hr.notifications",
+      ],
+    });
+    const view = renderHome();
+    const quickMenu = screen.getByRole("region", { name: "Quick menu" });
+    const list = within(quickMenu).getByRole("list");
+    expect(list).toHaveClass("grid-cols-2");
+    expect(list).not.toHaveClass("sm:grid-cols-3");
+
+    const finishedGoods = within(quickMenu).getByRole("link", {
+      name: "Finished goods",
+    });
+    const announcements = within(quickMenu).getByRole("link", {
+      name: "Announcements, 1 unread notification",
+    });
+    expect(finishedGoods).toHaveAttribute("data-lead", "");
+    expect(announcements).not.toHaveAttribute("data-lead");
+
+    const allMenus = within(quickMenu).getByRole("button", {
+      name: "All menus",
+    });
+    expect(allMenus).not.toHaveClass("w-full");
+    fireEvent.click(allMenus);
+    expect(mocks.openMenus).toHaveBeenCalledOnce();
+
+    mocks.current = current({
+      ...snapshot,
+      pinnedKeys: [
+        "hr.announcements",
+        "planner.finishedGoods",
+        "hr.notifications",
+      ],
+    });
+    view.rerender(ui());
+
+    const leadAnnouncements = within(quickMenu).getByRole("link", {
+      name: "Announcements, 1 unread notification",
+    });
+    expect(leadAnnouncements).toHaveAttribute("data-lead", "");
+    expect(leadAnnouncements).toHaveAttribute("data-unread", "");
+    expect(leadAnnouncements).toHaveTextContent("1");
+    expect(
+      within(quickMenu).getByRole("link", { name: "Finished goods" }),
+    ).not.toHaveAttribute("data-lead");
+  });
+
+  it("retains empty, read error, and denied states in the Neon quick-menu layout", () => {
+    startAtHome();
+    mocks.current = current({ ...snapshot, pinnedKeys: [] });
+    const view = renderHome();
+    expect(screen.getByText("Pin shortcuts to keep them here.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Customize" })).toBeEnabled();
+
+    mocks.current = { status: "error", error: new Error("Read failed") };
+    view.rerender(ui());
+    expect(screen.getByText("Couldn’t load quick menus.")).toBeVisible();
+    const failedRead = mocks.calls.at(-1)?.args;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mocks.calls.at(-1)?.args).not.toEqual(failedRead);
+
+    mocks.current = { status: "success", data: { ok: false } };
+    view.rerender(ui());
+    expect(
+      screen.getByText(
+        "You don’t have access to quick menus in this organization.",
+      ),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Customize" })).toBeDisabled();
   });
 });

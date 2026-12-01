@@ -180,6 +180,42 @@ const employeeSummary = async (
   site: await siteSummary(ctx, employee),
 });
 
+/** Compact Home status. The attendance screen still owns every clock write. */
+export const homeStatus = queryWithOrg({
+  args: {
+    expectedClerkScope: v.object({
+      clerkOrgId: v.string(),
+      clerkUserId: v.string(),
+    }),
+    clockRefresh: v.number(),
+  },
+  returns: v.any(),
+  permissionCode: SELF,
+  preconditions: { expectedClerkScope: (args) => args.expectedClerkScope },
+  target: { table: "hrAttendanceDays" },
+  handler: async (ctx, args) => {
+    const clock = orgClock(ctx);
+    if (clock === null) return null;
+    const employee = await linkedEmployee(ctx);
+    if (employee?.status !== "ACTIVE") return null;
+    const state = await selfState(ctx, employee, clock);
+    if (state.kind !== "CLOCKED_IN" && state.kind !== "CLOCKED_OUT")
+      return null;
+    const occurredAt =
+      state.kind === "CLOCKED_IN"
+        ? state.day?.clockInAt
+        : state.day?.clockOutAt;
+    if (occurredAt === undefined) return null;
+    return {
+      kind: state.kind,
+      occurredAt,
+      timezone: clock.timezone,
+      employeeId: employee._id,
+      clerkScope: args.expectedClerkScope,
+    };
+  },
+});
+
 export const today = queryWithOrg({
   args: { clockRefresh: v.optional(v.number()) },
   returns: v.any(),

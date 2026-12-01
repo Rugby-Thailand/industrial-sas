@@ -31,7 +31,20 @@
     "switchTo": "Switch language to"
   },
   "Home": {
+    "workQueue": {
+      "title": "Work queue",
+      "warehouse": "Warehouse · {name}",
+      "personal": "Personal",
+      "awaitingStorage": "Awaiting storage",
+      "moving": "In transit",
+      "unread": "Unread notifications"
+    },
+    "recent": {
+      "title": "Recently opened from search"
+    },
     "title": "Home",
+    "clockedIn": "Clocked in {time}",
+    "clockedOut": "Clocked out {time}",
     "quickMenus": "Quick menu",
     "customize": "Customize",
     "customizeTitle": "Customize quick menu",

@@ -8,6 +8,7 @@ export const hrRefs = Object.freeze({
   accessDisplay: clientRef(api.hr.access.display),
   sitesPage: clientRef(api.hr.access.sitesPage),
   today: clientRef(api.hr.self.today),
+  homeStatus: clientRef(api.hr.self.homeStatus),
   history: clientRef(api.hr.self.history),
   holidays: clientRef(api.hr.self.holidays),
   shifts: clientRef(api.hr.roster.shifts),

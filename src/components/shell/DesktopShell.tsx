@@ -79,6 +79,7 @@ export function DesktopShell({
   const t = useTranslations("Navigation");
   const pathname = usePathname();
   const usageReport = pathname === ROUTES.aiUsage;
+  const home = pathname === ROUTES.dashboard;
   const menuOpener = useRef<HTMLButtonElement>(null);
   return (
     <TooltipProvider>
@@ -94,7 +95,7 @@ export function DesktopShell({
                 style={
                   {
                     "--sidebar-width-icon": "4rem",
-                    "--sidebar-width": "18rem",
+                    "--sidebar-width": home ? "14.25rem" : "18rem",
                   } as CSSProperties
                 }
               >
@@ -127,6 +128,7 @@ export function DesktopShell({
                       usageReport
                         ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
                         : "p-3 sm:p-4 lg:px-6 lg:py-4",
+                      home && "bg-surface",
                     )}
                   >
                     <NavigationContent>{children}</NavigationContent>
@@ -199,11 +201,12 @@ function NavigationDisclosure({
  * The organization this session works in, as the header's brand. Until it
  * resolves, a placeholder holds its place rather than repeating the product
  * name the sidebar already shows. The selected warehouse joins it as a
- * second line while the sidebar's selector is out of sight.
+ * second line on warehouse screens. Home keeps that context in the menu.
  */
 function HeaderBrand() {
   const name = useOrganizationName();
-  const storageContext = !isHrPath(usePathname());
+  const pathname = usePathname();
+  const storageContext = pathname !== ROUTES.dashboard && !isHrPath(pathname);
   const waiting = useConnectionStall() !== null;
   const t = useTranslations("App");
   return (
@@ -248,12 +251,13 @@ function AppSidebar({
   const collapsed = !isMobile && state === "collapsed";
   // The storage warehouse selection does not scope HR: each HR page picks
   // its own workplace. Keep the sidebar from implying otherwise there.
-  const storageContext = !isHrPath(usePathname());
+  const pathname = usePathname();
+  const storageContext = !isHrPath(pathname);
+  const home = pathname === ROUTES.dashboard;
   const drawer = useRef<SheetCompletionHandle>(null);
   const searchHandoff = useDrawerSearchHandoff(menuOpener, drawer);
   // This router outlives the drawer's links, which unmount as it closes.
   const router = useRouter();
-  const pathname = usePathname();
   const workspace = useWorkspace();
   const hr = useHrAccess();
   const mounted = useRef(true);
@@ -316,7 +320,11 @@ function AppSidebar({
             onMobileCloseAutoFocus: searchHandoff.onDrawerCloseAutoFocus,
             mobileCompletionRef: drawer,
           })}
-      className="absolute h-full border-border"
+      className={cn(
+        "absolute h-full border-border",
+        home && "[&_[data-slot=sidebar-inner]]:bg-surface",
+      )}
+      mobileClassName={home ? "bg-surface" : ""}
       mobileTitle={t("primary")}
       mobileCloseLabel={t("closeMenu")}
     >
@@ -340,7 +348,12 @@ function AppSidebar({
           </p>
           <NavigationDisclosure />
         </div>
-        {storageContext ? <WorkspaceContextBar collapsed={collapsed} /> : null}
+        {storageContext ? (
+          <WorkspaceContextBar
+            collapsed={collapsed}
+            switchOnlyWithChoice={home}
+          />
+        ) : null}
         <SidebarSearchTriggers
           collapsed={collapsed}
           {...(isMobile ? { onOpen: searchHandoff.request } : {})}

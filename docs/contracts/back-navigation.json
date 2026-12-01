@@ -362,7 +362,7 @@
       "file": "src/app/[locale]/(desktop)/dashboard/page.tsx",
       "policy": "hub",
       "targets": ["src/features/dashboard/DashboardScreen#DashboardScreen"],
-      "expectation": "Localized Home accepts direct launches and preserves the actual origin. The header has a null fallback on direct entry.",
+      "expectation": "Localized Home accepts direct launches and preserves the actual origin. The header has a null fallback on direct entry. The attendance status links to Today, where Back restores the Home locale, query and hash.",
       "tests": [
         "src/features/dashboard/DashboardScreen.test.tsx",
         "tests/e2e/navigation/home-quick-menu.spec.ts"
@@ -375,6 +375,10 @@
         {
           "file": "src/features/dashboard/DashboardScreen.test.tsx",
           "name": "explicit Cancel consumes Customize before Back restores the exact origin"
+        },
+        {
+          "file": "tests/e2e/navigation/home-quick-menu.spec.ts",
+          "name": "Home places shift status beside the title and Back from Today restores the Thai origin"
         },
         {
           "file": "tests/e2e/navigation/home-quick-menu.spec.ts",
@@ -2014,7 +2018,7 @@
     {
       "id": "src/features/dashboard/DashboardLiveContent.tsx#DashboardLiveContent:readRetryAttempt",
       "policy": "presentation",
-      "expectation": "Changes the active query subscription after a retry. Its loading, error, no-pins, notification count and configuration states render inline in Home. The separate shared Sheet owns the editor.",
+      "expectation": "Changes the active query subscription after a retry. Its loading, error, no-pins, notification count and configuration states render inline in Home. A verified snapshot also reveals the inline recent destinations from search. Independently authorized work counters do not change the foreground. The separate shared Sheet owns the editor.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -2025,6 +2029,11 @@
         {
           "shape": "and",
           "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/dashboard/DashboardRecent#DashboardRecent"],
           "falsy": []
         },
         {
@@ -2056,6 +2065,10 @@
         {
           "file": "src/features/dashboard/DashboardScreen.test.tsx",
           "name": "preserves the editor draft on read retry and retires it on access loss"
+        },
+        {
+          "file": "src/features/dashboard/DashboardScreen.test.tsx",
+          "name": "hides recent destinations when the quick-menu scope is stale"
         }
       ]
     },

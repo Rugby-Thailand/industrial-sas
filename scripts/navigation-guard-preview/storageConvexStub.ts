@@ -175,6 +175,17 @@ export function useQuery_experimental({
             } satisfies HrUnreadSummary,
           },
         };
+      case "hr/self:homeStatus":
+        return {
+          status: "success",
+          data: loaded({
+            kind: "CLOCKED_IN",
+            clerkScope: scope,
+            employeeId: "fixture-employee",
+            occurredAt: Date.UTC(2026, 11, 1, 1, 2),
+            timezone: "Asia/Bangkok",
+          }),
+        };
       case "hr/access:display":
         return {
           status: "success",
@@ -185,6 +196,11 @@ export function useQuery_experimental({
               actorUserId: "fixture-actor",
               organizationName: "Navigation fixture",
               permissions: ["hr.self.access"],
+              employee: {
+                id: "fixture-employee",
+                code: "EMP-1",
+                displayName: "Fixture employee",
+              },
               timezoneSupported: true,
               offsetMinutes: 420,
               sites: [],

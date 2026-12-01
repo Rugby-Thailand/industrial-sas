@@ -87,6 +87,35 @@ test("opens the Android launch URL as a direct Home hub with an unread badge", a
   ).toHaveCount(0);
 });
 
+test("Home places shift status beside the title and Back from Today restores the Thai origin", async ({
+  page,
+}) => {
+  const launch = "/th/dashboard?source=shift#quick-menu-heading";
+  await page.goto(launch);
+  await ready(page);
+  const title = page.getByRole("heading", { name: thai.Home.title, level: 1 });
+  const shift = page.getByRole("link", {
+    name: thai.Home.clockedIn.replace("{time}", "08:02"),
+  });
+  await expect(shift).toBeVisible();
+  await expect(page.getByTestId("header-warehouse")).toHaveCount(0);
+  await expect(page.getByTestId("warehouse-select")).toHaveCount(0);
+  const titleBox = await title.boundingBox();
+  const shiftBox = await shift.boundingBox();
+  expect(titleBox).not.toBeNull();
+  expect(shiftBox).not.toBeNull();
+  expect(
+    Math.abs(
+      titleBox!.y + titleBox!.height / 2 - shiftBox!.y - shiftBox!.height / 2,
+    ),
+  ).toBeLessThan(5);
+  await shift.click();
+  await expect(page).toHaveURL("/th/hr/today");
+  await page.goBack();
+  await expect(page).toHaveURL(launch);
+  await expect(shift).toBeVisible();
+});
+
 test("shows localized Home setup when the backend is unavailable", async ({
   page,
 }) => {

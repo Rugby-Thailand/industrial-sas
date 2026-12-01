@@ -677,3 +677,44 @@ it("refreshes live server business dates with untrusted invalidation tokens and 
     await w.t.run((ctx) => ctx.db.query("hrAttendanceDays").collect()),
   ).toHaveLength(0);
 });
+
+it("reads the exact clock receipt for Home only in the authenticated Clerk scope", async () => {
+  const w = await world();
+  const employeeId = await employee(w);
+  const occurredAt = at(DATE, 8 * 60 + 45);
+  vi.setSystemTime(occurredAt);
+  const expectedClerkScope = {
+    clerkOrgId: "org_fixture_a",
+    clerkUserId: "user_fixture_a",
+  };
+  const read = { expectedClerkScope, clockRefresh: 0 };
+  expect(await actor(w).query(api.hr.self.homeStatus, read)).toMatchObject({
+    ok: true,
+    value: null,
+  });
+  expect(
+    await actor(w).mutation(api.hr.self.clockIn, {
+      requestId: "home-status-clock-in",
+      expectedBusinessDate: DATE,
+    }),
+  ).toMatchObject({ ok: true, value: { written: true, occurredAt } });
+  expect(await actor(w).query(api.hr.self.homeStatus, read)).toMatchObject({
+    ok: true,
+    value: {
+      kind: "CLOCKED_IN",
+      occurredAt,
+      timezone: "Asia/Bangkok",
+      employeeId,
+      clerkScope: expectedClerkScope,
+    },
+  });
+  await expect(
+    actor(w).query(api.hr.self.homeStatus, {
+      ...read,
+      expectedClerkScope: {
+        ...expectedClerkScope,
+        clerkOrgId: "org_fixture_b",
+      },
+    }),
+  ).rejects.toMatchObject({ data: { code: "TENANT_SCOPE_MISMATCH" } });
+});

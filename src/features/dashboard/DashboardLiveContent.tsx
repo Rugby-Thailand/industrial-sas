@@ -11,6 +11,8 @@ import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { HR_CODES } from "@/lib/navigation";
 import { useOpenAllMenus } from "@/components/shell/useOpenAllMenus";
 import { Notice } from "@/components/ui/Notice";
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,8 @@ import {
   QuickMenuCustomizeSheet,
   type QuickMenuEditorProps,
 } from "./QuickMenuCustomizeSheet";
+import { DashboardRecent } from "./DashboardRecent";
+import { DashboardWorkQueue } from "./DashboardWorkQueue";
 import { quickMenuTile } from "./quickMenuCatalog";
 import {
   inspectQuickMenuCommand,
@@ -113,6 +117,7 @@ export function DashboardLiveContent() {
   const labels = useTranslations("Navigation");
   const { isLoaded, userId, orgId } = useAuth();
   const { isAuthenticated, isLoading } = useConvexAuth();
+  const hr = useHrAccess();
   const convex = useConvex();
   const saveMutation = useMutation(saveRef);
   const openAllMenus = useOpenAllMenus();
@@ -145,18 +150,25 @@ export function DashboardLiveContent() {
     sameClerkScope(current.data.value.clerkScope, activeClerk)
       ? current.data.value
       : null;
+  const readScope = isAuthenticated && !isLoading ? activeClerk : null;
+  const canReadUnread =
+    snapshot?.availableKeys.includes("hr.notifications") ||
+    (hr.status === "READY" &&
+      hr.employee !== undefined &&
+      hr.permissions.includes(HR_CODES.self));
   const unread = useQuery_experimental({
     query: unreadRef,
     args:
-      snapshot && snapshot.availableKeys.includes("hr.notifications")
-        ? { expectedClerkScope: snapshot.clerkScope, readRetryAttempt }
+      readScope && canReadUnread
+        ? { expectedClerkScope: readScope, readRetryAttempt }
         : "skip",
   });
   const unreadSummary =
+    canReadUnread &&
+    readScope &&
     unread.status === "success" &&
     unread.data.ok &&
-    snapshot &&
-    sameClerkScope(unread.data.value.clerkScope, snapshot.clerkScope)
+    sameClerkScope(unread.data.value.clerkScope, readScope)
       ? unread.data.value
       : null;
   const [open, setOpen] = useState(false);
@@ -626,50 +638,67 @@ export function DashboardLiveContent() {
       backRevocationEpoch={revocationEpoch}
       completionRef={sheetCompletion}
     >
-      <section aria-labelledby="quick-menu-heading" className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2
-            id="quick-menu-heading"
-            className="text-lg font-semibold text-text"
-          >
-            {t("quickMenus")}
-          </h2>
-          <SheetTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-link"
-              disabled={!snapshot}
-            >
-              <SlidersHorizontal aria-hidden />
-              {t("customize")}
-            </Button>
-          </SheetTrigger>
+      <div className="@container">
+        <div className="grid items-start gap-x-6 gap-y-4 @min-[46rem]:has-[>[data-home-work-queue]]:grid-cols-[minmax(0,1fr)_minmax(16rem,19rem)] @min-[46rem]:[&>[data-home-recent]]:col-start-1 @min-[46rem]:[&>[data-home-work-queue]]:col-start-2 @min-[46rem]:[&>[data-home-work-queue]]:row-span-2 @min-[46rem]:[&>[data-home-work-queue]]:row-start-1">
+          <section aria-labelledby="quick-menu-heading" className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="quick-menu-heading"
+                className="min-w-0 text-[0.9375rem] font-semibold tracking-tight text-text"
+              >
+                {t("quickMenus")}
+              </h2>
+              <SheetTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="-me-3 text-link hover:bg-accent-surface hover:text-link dense:-me-2.5"
+                  disabled={!snapshot}
+                >
+                  <SlidersHorizontal aria-hidden />
+                  {t("customize")}
+                </Button>
+              </SheetTrigger>
+            </div>
+            <QuickMenuOverview
+              denied={denied}
+              readFailed={readFailed}
+              loading={!snapshot}
+              onRetry={retryRead}
+              pinned={pinned}
+              count={(key) =>
+                unreadSummary
+                  ? (badgeCount(quickMenuTile(key).badge, unreadSummary) ?? 0)
+                  : 0
+              }
+              label={(key) => labels(quickMenuTile(key).labelKey)}
+            />
+            <UnreadBadgeStatus state={badgeStatus} onRetry={retryRead} />
+            <div className="flex items-center justify-start">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="-ms-3 text-muted hover:bg-raised hover:text-text dense:-ms-2.5"
+                onClick={openAllMenus}
+              >
+                {t("allMenus")}
+                <ChevronRight aria-hidden />
+              </Button>
+            </div>
+          </section>
+          <DashboardWorkQueue
+            clerkScope={readScope}
+            unreadSummary={unreadSummary}
+          />
+          {snapshot ? (
+            <DashboardRecent
+              availableKeys={available.filter((key) => !pinned.includes(key))}
+            />
+          ) : null}
         </div>
-        <QuickMenuOverview
-          denied={denied}
-          readFailed={readFailed}
-          loading={!snapshot}
-          onRetry={retryRead}
-          pinned={pinned}
-          count={(key) =>
-            unreadSummary
-              ? (badgeCount(quickMenuTile(key).badge, unreadSummary) ?? 0)
-              : 0
-          }
-          label={(key) => labels(quickMenuTile(key).labelKey)}
-        />
-        <UnreadBadgeStatus state={badgeStatus} onRetry={retryRead} />
-        <Button
-          type="button"
-          variant="outline"
-          className="relative w-full"
-          onClick={openAllMenus}
-        >
-          {t("allMenus")}
-          <ChevronRight aria-hidden className="absolute end-3 size-4" />
-        </Button>
-      </section>
+      </div>
       <QuickMenuCustomizeSheet
         pinned={draftPinned}
         available={available}
@@ -716,7 +745,13 @@ function UnreadBadgeStatus({
         {t(state === "error" ? "badgesUnavailable" : "badgesLoading")}
       </p>
       {state === "error" && (
-        <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-link hover:bg-accent-surface hover:text-link"
+          onClick={onRetry}
+        >
           {t("retryBadges")}
         </Button>
       )}
@@ -757,30 +792,35 @@ function QuickMenuOverview({
     );
   if (loading)
     return (
-      <div role="status" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <div role="status" className="grid grid-cols-2 gap-2 sm:gap-2.5">
         <span className="sr-only">{t("loading")}</span>
         {Array.from({ length: 6 }, (_, index) => (
           <div
             key={index}
             aria-hidden
-            className="min-h-22 rounded-xl border border-border bg-surface motion-safe:animate-pulse"
+            className={
+              index === 0
+                ? "min-h-22 rounded-lg border border-primary-border/25 bg-accent-surface/50 motion-safe:animate-pulse sm:min-h-15"
+                : "min-h-22 rounded-lg border border-border bg-surface motion-safe:animate-pulse sm:min-h-15"
+            }
           />
         ))}
       </div>
     );
   if (pinned.length === 0)
     return (
-      <p className="rounded-xl border border-dashed border-border px-4 py-5 text-sm text-muted">
+      <p className="rounded-lg border border-dashed border-border bg-surface px-4 py-5 text-sm leading-relaxed text-muted">
         {t("empty")}
       </p>
     );
   return (
-    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-      {pinned.map((key) => {
+    <ul className="grid grid-cols-2 gap-2 sm:gap-2.5">
+      {pinned.map((key, index) => {
         const { href, Icon } = quickMenuTile(key);
         const title = label(key);
         const unread = count(key);
         const pill = unreadBadgeText(unread);
+        const lead = index === 0;
         return (
           <li key={key} className="min-w-0">
             <Link
@@ -795,19 +835,53 @@ function QuickMenuOverview({
                     ].join(", ")
                   : undefined
               }
+              data-lead={lead ? "" : undefined}
               data-unread={pill ? "" : undefined}
-              className="relative flex h-full min-h-22 min-w-0 flex-col items-start justify-center gap-1.5 rounded-xl border border-border-strong bg-surface px-3 py-2.5 text-sm font-semibold text-text focus-ring transition-colors hover:border-link hover:bg-raised sm:flex-row sm:items-center sm:justify-start sm:gap-3 sm:px-4 sm:data-unread:pe-12"
+              className={
+                lead
+                  ? "group/tile grid h-full min-h-22 min-w-0 grid-cols-[2rem_minmax(0,1fr)] content-start items-center gap-x-2 gap-y-2 rounded-lg border border-primary-border/30 bg-accent-surface/65 px-3 py-2.5 text-sm text-text focus-ring transition-colors hover:border-primary-border hover:bg-accent-surface sm:flex sm:min-h-15 sm:items-center sm:gap-3 sm:px-3 sm:py-2.5"
+                  : "group/tile grid h-full min-h-22 min-w-0 grid-cols-[2rem_minmax(0,1fr)] content-start items-center gap-x-2 gap-y-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text focus-ring transition-colors hover:border-border-strong/55 hover:bg-raised sm:flex sm:min-h-15 sm:items-center sm:gap-3 sm:px-3 sm:py-2.5"
+              }
             >
-              <Icon aria-hidden className="size-6 shrink-0" />
-              <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
+              <span
+                aria-hidden
+                className={
+                  lead
+                    ? "col-start-1 row-start-1 grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground sm:size-9"
+                    : "col-start-1 row-start-1 grid size-8 shrink-0 place-items-center rounded-md bg-raised text-link sm:size-9"
+                }
+              >
+                <Icon aria-hidden className="size-4" />
+              </span>
+              <span
+                className={
+                  lead
+                    ? "col-span-2 row-start-2 min-w-0 text-sm leading-[1.45] font-semibold [overflow-wrap:anywhere] whitespace-normal text-text sm:flex-1 sm:leading-[1.35]"
+                    : "col-span-2 row-start-2 min-w-0 text-sm leading-[1.45] font-medium [overflow-wrap:anywhere] whitespace-normal text-text sm:flex-1 sm:leading-[1.35]"
+                }
+              >
+                {title}
+              </span>
               {pill && (
                 <span
                   aria-hidden
-                  className="absolute end-2 top-2 min-w-6 rounded-full bg-primary px-1.5 py-0.5 text-center text-xs font-semibold text-primary-foreground tabular-nums"
+                  className={
+                    lead
+                      ? "col-start-2 row-start-1 inline-flex h-5.5 min-w-6 shrink-0 items-center justify-center justify-self-end rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums sm:ms-auto"
+                      : "col-start-2 row-start-1 inline-flex h-5.5 min-w-6 shrink-0 items-center justify-center justify-self-end rounded-full bg-accent-surface px-1.5 text-xs font-semibold text-link tabular-nums sm:ms-auto"
+                  }
                 >
                   {pill}
                 </span>
               )}
+              <ChevronRight
+                aria-hidden
+                className={
+                  lead && !pill
+                    ? "col-start-2 row-start-1 size-4 shrink-0 justify-self-end text-link transition-transform group-hover/tile:translate-x-0.5 sm:ms-auto"
+                    : "hidden"
+                }
+              />
             </Link>
           </li>
         );

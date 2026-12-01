@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 import { PageBackButton } from "./PageBackButton";
 import { PageBreadcrumbs, type Crumb } from "./PageBreadcrumbs";
 import { IconButton } from "./IconButton";
@@ -22,6 +23,7 @@ export function PageHeader({
   summary,
   meta,
   children,
+  compact = false,
   breadcrumbs,
   showBack = true,
   backFallbackHref,
@@ -37,6 +39,8 @@ export function PageHeader({
   /** Short identifying facts under the title, such as a record code and status. */
   readonly meta?: ReactNode;
   readonly children?: ReactNode;
+  /** Keep brief context beside a short page title on narrow screens. */
+  readonly compact?: boolean;
   /** Pages above this one; top-level (sidebar) pages pass none. */
   readonly breadcrumbs?: readonly Crumb[];
   /** Pages outside the app shell (sign-in) have nowhere to go back to. */
@@ -51,12 +55,19 @@ export function PageHeader({
 }) {
   const resolvedHelpText = helpText ?? description;
   return (
-    <header className="mb-4 space-y-2">
+    <header className={cn("space-y-2", compact ? "mb-3" : "mb-4")}>
       {breadcrumbs?.length ? (
         <PageBreadcrumbs trail={breadcrumbs} current={title} />
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-64">
+      <div
+        className={cn(
+          "flex flex-wrap justify-between gap-x-4 gap-y-2",
+          compact ? "items-center" : "items-start",
+        )}
+      >
+        <div
+          className={cn("min-w-0 flex-1", compact ? "basis-24" : "basis-64")}
+        >
           <div className="flex min-h-touch items-center gap-1">
             {showBack ? (
               <PageBackButton
