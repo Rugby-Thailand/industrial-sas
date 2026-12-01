@@ -40,7 +40,7 @@
       "unread": "Unread notifications"
     },
     "recent": {
-      "title": "Recently opened"
+      "title": "Recently opened from search"
     },
     "title": "Home",
     "clockedIn": "Clocked in {time}",

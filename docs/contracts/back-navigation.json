@@ -2018,7 +2018,7 @@
     {
       "id": "src/features/dashboard/DashboardLiveContent.tsx#DashboardLiveContent:readRetryAttempt",
       "policy": "presentation",
-      "expectation": "Changes the active query subscription after a retry. Its loading, error, no-pins, notification count and configuration states render inline in Home. A verified snapshot also reveals the inline Work queue and Recent links. Neither creates a foreground. The separate shared Sheet owns the editor.",
+      "expectation": "Changes the active query subscription after a retry. Its loading, error, no-pins, notification count and configuration states render inline in Home. A verified snapshot also reveals the inline recent destinations from search. Independently authorized work counters do not change the foreground. The separate shared Sheet owns the editor.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -2033,10 +2033,7 @@
         },
         {
           "shape": "conditional",
-          "truthy": [
-            "src/features/dashboard/DashboardRecent#DashboardRecent",
-            "src/features/dashboard/DashboardWorkQueue#DashboardWorkQueue"
-          ],
+          "truthy": ["src/features/dashboard/DashboardRecent#DashboardRecent"],
           "falsy": []
         },
         {
@@ -2071,7 +2068,7 @@
         },
         {
           "file": "src/features/dashboard/DashboardScreen.test.tsx",
-          "name": "hides the Home work queue while the quick-menu scope is stale"
+          "name": "hides recent destinations when the quick-menu scope is stale"
         }
       ]
     },

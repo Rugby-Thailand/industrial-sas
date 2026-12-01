@@ -19,11 +19,11 @@ import { Link } from "@/i18n/navigation";
 import { clientRef } from "@/lib/convex/clientRef";
 import { ROUTES } from "@/lib/navigation";
 import { api } from "../../../convex/_generated/api";
+import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import {
   unreadBadgeText,
   type HrUnreadSummary,
   type QuickMenuClerkScope,
-  type QuickMenuKey,
 } from "../../../convex/model/home/quickMenu";
 import { sameClerkScope } from "./quickMenuStore";
 
@@ -72,38 +72,40 @@ function QueueRow({
 }
 
 export function DashboardWorkQueue({
-  availableKeys,
   clerkScope,
   unreadSummary,
 }: {
-  readonly availableKeys: readonly QuickMenuKey[];
-  readonly clerkScope: QuickMenuClerkScope;
+  readonly clerkScope: QuickMenuClerkScope | null;
   readonly unreadSummary: HrUnreadSummary | null;
 }) {
   const t = useTranslations("Home.workQueue");
   const workspace = useWorkspace();
   const warehouse =
     workspace.readiness.kind === "READY_TO_QUERY" &&
-    availableKeys.includes("planner.finishedGoods")
+    workspace.navigationPermissions.includes(
+      NAVIGATION_PERMISSION.storageLayouts,
+    )
       ? workspace.warehouses.find((w) => w.id === workspace.selectedWarehouseId)
       : undefined;
   const result = useQuery_experimental({
     query: queueRef,
-    args: warehouse
-      ? { warehouseId: warehouse.id, expectedClerkScope: clerkScope }
-      : "skip",
+    args:
+      warehouse && clerkScope
+        ? { warehouseId: warehouse.id, expectedClerkScope: clerkScope }
+        : "skip",
   });
   const value =
     result.status === "success" && result.data.ok ? result.data.value : null;
   const totals =
     warehouse &&
+    clerkScope &&
     value?.warehouseId === warehouse.id &&
     sameClerkScope(value.clerkScope, clerkScope)
       ? value
       : null;
   const unread =
+    clerkScope &&
     unreadSummary?.linked &&
-    availableKeys.includes("hr.notifications") &&
     sameClerkScope(unreadSummary.clerkScope, clerkScope)
       ? unreadBadgeText(unreadSummary.total)
       : null;

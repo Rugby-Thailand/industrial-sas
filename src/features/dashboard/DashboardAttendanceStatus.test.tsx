@@ -7,6 +7,7 @@ import { DashboardAttendanceStatus } from "./DashboardAttendanceStatus";
 
 const mock = vi.hoisted(() => ({
   organization: "org-a",
+  clockRefresh: 0,
   permission: true,
   query: vi.fn(),
 }));
@@ -33,26 +34,35 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   }),
 }));
 
+vi.mock("@/hooks/useHrQuery", () => ({
+  useHrClockRefresh: () => mock.clockRefresh,
+}));
+
 vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
 }));
 
 beforeEach(() => {
   mock.organization = "org-a";
+  mock.clockRefresh = 0;
   mock.permission = true;
-  mock.query.mockReset().mockReturnValue({
-    status: "success",
-    data: {
-      ok: true,
-      value: {
-        kind: "CLOCKED_IN",
-        occurredAt: Date.UTC(2026, 11, 1, 1, 2),
-        timezone: "Asia/Bangkok",
-        employeeId: "employee-a",
-        clerkScope: { clerkOrgId: "org-a", clerkUserId: "user-a" },
-      },
-    },
-  });
+  mock.query.mockReset().mockImplementation(({ args }) =>
+    args === "skip"
+      ? { status: "pending" }
+      : {
+          status: "success",
+          data: {
+            ok: true,
+            value: {
+              kind: "CLOCKED_IN",
+              occurredAt: Date.UTC(2026, 11, 1, 1, 2),
+              timezone: "Asia/Bangkok",
+              employeeId: "employee-a",
+              clerkScope: { clerkOrgId: "org-a", clerkUserId: "user-a" },
+            },
+          },
+        },
+  );
 });
 
 it("links the localized shift status to the existing attendance hub", () => {
@@ -72,7 +82,7 @@ it("hides a prior organization's shift status immediately", () => {
   mock.organization = "org-b";
   view.rerender(<DashboardAttendanceStatus />);
   expect(screen.queryByRole("link")).toBeNull();
-  expect(mock.query).toHaveBeenLastCalledWith(
+  expect(mock.query).toHaveBeenCalledWith(
     expect.objectContaining({
       args: expect.objectContaining({
         expectedClerkScope: { clerkOrgId: "org-b", clerkUserId: "user-a" },
@@ -98,4 +108,23 @@ it("skips the shift read without self-service permission and tolerates a failed 
   });
   view.rerender(<DashboardAttendanceStatus />);
   expect(screen.queryByRole("link")).toBeNull();
+});
+
+it("keeps the same focused status link while the next clock read is pending", () => {
+  const original = mock.query.getMockImplementation()!;
+  mock.query.mockImplementation((input) =>
+    input.args !== "skip" && input.args.clockRefresh === 1
+      ? { status: "pending" }
+      : original(input),
+  );
+  const view = renderWithIntl(<DashboardAttendanceStatus />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  const link = screen.getByRole("link", { name: "Clocked in 08:02" });
+  link.focus();
+  mock.clockRefresh = 1;
+  view.rerender(<DashboardAttendanceStatus />);
+  expect(screen.getByRole("link", { name: "Clocked in 08:02" })).toBe(link);
+  expect(link).toHaveFocus();
 });

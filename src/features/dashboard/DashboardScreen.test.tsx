@@ -37,6 +37,8 @@ import { readQuickMenuCommand, storeQuickMenuCommand } from "./quickMenuStore";
 
 const mocks = vi.hoisted(() => ({
   activeOrg: "org-a",
+  hrAccess: false,
+  recent: [] as string[],
   current: undefined as unknown,
   unread: undefined as unknown,
   calls: [] as { name: string; args: unknown }[],
@@ -45,6 +47,17 @@ const mocks = vi.hoisted(() => ({
   verify: vi.fn(),
   auth: vi.fn(),
   replace: vi.fn(),
+}));
+
+vi.mock("@/components/providers/HrAccessProvider", () => ({
+  useHrAccess: () =>
+    mocks.hrAccess
+      ? {
+          status: "READY",
+          permissions: ["hr.self.access"],
+          employee: { id: "employee-a" },
+        }
+      : { status: "UNAVAILABLE", permissions: [] },
 }));
 
 vi.mock("@clerk/nextjs", () => ({
@@ -80,6 +93,10 @@ vi.mock("convex/react", () => {
     },
   };
 });
+
+vi.mock("@/components/shell/search/recent", () => ({
+  useRecentDestinations: () => mocks.recent,
+}));
 
 vi.mock("@/components/shell/useOpenAllMenus", () => ({
   useOpenAllMenus: () => mocks.openMenus,
@@ -162,6 +179,8 @@ function openEditor() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.activeOrg = "org-a";
+  mocks.hrAccess = false;
+  mocks.recent = [];
   mocks.current = current();
   mocks.unread = unread(1, 100);
   mocks.calls = [];
@@ -367,6 +386,36 @@ describe("Dashboard quick menus", () => {
     );
     act(() => window.history.back());
     await waitFor(() => expect(location()).toBe(ORIGIN));
+  });
+
+  it("keeps a verified personal work queue available when the pins read fails", () => {
+    startAtHome();
+    mocks.hrAccess = true;
+    mocks.current = { status: "error", error: new Error("Pins read failed") };
+    renderHome();
+    expect(screen.getByRole("heading", { name: "Work queue" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Unread notifications 99+" }),
+    ).toBeVisible();
+    expect(screen.getByText("Couldn’t load quick menus.")).toBeVisible();
+  });
+
+  it("hides recent destinations when the quick-menu scope is stale", () => {
+    startAtHome();
+    mocks.recent = ["hr.announcements"];
+    mocks.current = current({
+      ...snapshot,
+      pinnedKeys: ["planner.finishedGoods", "hr.notifications"],
+    });
+    const view = renderHome();
+    expect(
+      screen.getByRole("heading", { name: "Recently opened from search" }),
+    ).toBeVisible();
+    mocks.activeOrg = "org-b";
+    view.rerender(ui());
+    expect(
+      screen.queryByRole("heading", { name: "Recently opened from search" }),
+    ).toBeNull();
   });
 
   it("hides the Home work queue while the quick-menu scope is stale", () => {

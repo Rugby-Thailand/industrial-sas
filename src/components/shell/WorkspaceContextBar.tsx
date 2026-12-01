@@ -117,7 +117,8 @@ export function WorkspaceContextBar({
       : undefined;
 
   // HR-only members have organization context, but no warehouse access.
-  if (workspace.denied) return null;
+  if (workspace.denied || (collapsed && singleWarehouse !== undefined))
+    return null;
 
   if (collapsed) {
     const label =

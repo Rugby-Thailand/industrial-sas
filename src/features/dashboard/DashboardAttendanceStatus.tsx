@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useQuery_experimental } from "convex/react";
 import { ChevronRight, Clock3 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { formatTime } from "@/features/hr/format";
@@ -30,16 +31,30 @@ export function DashboardAttendanceStatus() {
     access.permissions.includes(HR_CODES.self) &&
     Boolean(orgId && userId);
   const clockRefresh = useHrClockRefresh(canRead);
-  const status = useQuery_experimental({
+  const [settledRefresh, setSettledRefresh] = useState(clockRefresh);
+  const expectedClerkScope =
+    canRead && orgId && userId
+      ? { clerkOrgId: orgId, clerkUserId: userId }
+      : null;
+  const settled = useQuery_experimental({
+    query: hrRefs.homeStatus,
+    args: expectedClerkScope
+      ? { expectedClerkScope, clockRefresh: settledRefresh }
+      : "skip",
+  });
+  const refreshing = useQuery_experimental({
     query: hrRefs.homeStatus,
     args:
-      canRead && orgId && userId
-        ? {
-            expectedClerkScope: { clerkOrgId: orgId, clerkUserId: userId },
-            clockRefresh,
-          }
+      expectedClerkScope && clockRefresh !== settledRefresh
+        ? { expectedClerkScope, clockRefresh }
         : "skip",
   });
+  if (refreshing.status === "success" && clockRefresh !== settledRefresh) {
+    setSettledRefresh(clockRefresh);
+  }
+  // Keep the focused link while an equivalent subscription refreshes. Both
+  // reads still use the current scope, and a refusal takes effect immediately.
+  const status = refreshing.status === "pending" ? settled : refreshing;
   const value =
     canRead && status.status === "success" && status.data.ok
       ? status.data.value

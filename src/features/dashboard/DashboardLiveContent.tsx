@@ -11,6 +11,8 @@ import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
+import { HR_CODES } from "@/lib/navigation";
 import { useOpenAllMenus } from "@/components/shell/useOpenAllMenus";
 import { Notice } from "@/components/ui/Notice";
 import { Button } from "@/components/ui/button";
@@ -115,6 +117,7 @@ export function DashboardLiveContent() {
   const labels = useTranslations("Navigation");
   const { isLoaded, userId, orgId } = useAuth();
   const { isAuthenticated, isLoading } = useConvexAuth();
+  const hr = useHrAccess();
   const convex = useConvex();
   const saveMutation = useMutation(saveRef);
   const openAllMenus = useOpenAllMenus();
@@ -147,18 +150,25 @@ export function DashboardLiveContent() {
     sameClerkScope(current.data.value.clerkScope, activeClerk)
       ? current.data.value
       : null;
+  const readScope = isAuthenticated && !isLoading ? activeClerk : null;
+  const canReadUnread =
+    snapshot?.availableKeys.includes("hr.notifications") ||
+    (hr.status === "READY" &&
+      hr.employee !== undefined &&
+      hr.permissions.includes(HR_CODES.self));
   const unread = useQuery_experimental({
     query: unreadRef,
     args:
-      snapshot && snapshot.availableKeys.includes("hr.notifications")
-        ? { expectedClerkScope: snapshot.clerkScope, readRetryAttempt }
+      readScope && canReadUnread
+        ? { expectedClerkScope: readScope, readRetryAttempt }
         : "skip",
   });
   const unreadSummary =
+    canReadUnread &&
+    readScope &&
     unread.status === "success" &&
     unread.data.ok &&
-    snapshot &&
-    sameClerkScope(unread.data.value.clerkScope, snapshot.clerkScope)
+    sameClerkScope(unread.data.value.clerkScope, readScope)
       ? unread.data.value
       : null;
   const [open, setOpen] = useState(false);
@@ -678,17 +688,14 @@ export function DashboardLiveContent() {
               </Button>
             </div>
           </section>
+          <DashboardWorkQueue
+            clerkScope={readScope}
+            unreadSummary={unreadSummary}
+          />
           {snapshot ? (
-            <>
-              <DashboardWorkQueue
-                availableKeys={available}
-                clerkScope={snapshot.clerkScope}
-                unreadSummary={unreadSummary}
-              />
-              <DashboardRecent
-                availableKeys={available.filter((key) => !pinned.includes(key))}
-              />
-            </>
+            <DashboardRecent
+              availableKeys={available.filter((key) => !pinned.includes(key))}
+            />
           ) : null}
         </div>
       </div>

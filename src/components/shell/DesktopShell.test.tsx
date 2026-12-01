@@ -739,6 +739,14 @@ describe("selected warehouse in the header", () => {
     expect(within(sheet).queryByTestId("warehouse-select")).toBeNull();
   });
 
+  it("omits the collapsed Home warehouse action when it has no choice", () => {
+    state.pathname = "/dashboard";
+    state.warehouseCount = 1;
+    renderShell();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(screen.queryByTestId("sidebar-warehouse-rail")).toBeNull();
+  });
+
   it("keeps the Home warehouse switcher in the drawer when there is a choice", async () => {
     state.mobile = true;
     state.pathname = "/dashboard";

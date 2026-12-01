@@ -10,6 +10,7 @@ import { DashboardRecent } from "./DashboardRecent";
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   warehouse: "wh-1",
+  warehouseGrant: true,
   recent: vi.fn(),
 }));
 vi.mock("convex/react", () => ({ useQuery_experimental: mocks.query }));
@@ -21,6 +22,9 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
       { id: "wh-2", name: "North" },
     ],
     selectedWarehouseId: mocks.warehouse,
+    navigationPermissions: mocks.warehouseGrant
+      ? ["masterData.storageLayout.read"]
+      : [],
   }),
 }));
 vi.mock("@/components/shell/search/recent", () => ({
@@ -31,7 +35,6 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 const scope = { clerkOrgId: "org-a", clerkUserId: "user-a" };
 const props: ComponentProps<typeof DashboardWorkQueue> = {
-  availableKeys: ["planner.finishedGoods", "hr.notifications"],
   clerkScope: scope,
   unreadSummary: {
     linked: true,
@@ -57,6 +60,7 @@ function totals(awaitingStorage: number, moving: number) {
 }
 beforeEach(() => {
   mocks.warehouse = "wh-1";
+  mocks.warehouseGrant = true;
   mocks.query.mockReset();
 });
 afterEach(cleanup);
@@ -109,7 +113,8 @@ it("keeps personal notifications available when inventory fails and hides empty 
   view.rerender(<DashboardWorkQueue {...props} unreadSummary={null} />);
   expect(screen.queryByRole("heading")).toBeNull();
   mocks.query.mockReturnValue(totals(6, 1));
-  view.rerender(<DashboardWorkQueue {...props} availableKeys={[]} />);
+  mocks.warehouseGrant = false;
+  view.rerender(<DashboardWorkQueue {...props} unreadSummary={null} />);
   expect(screen.queryByRole("heading")).toBeNull();
   expect(mocks.query.mock.lastCall?.[0].args).toBe("skip");
 });
