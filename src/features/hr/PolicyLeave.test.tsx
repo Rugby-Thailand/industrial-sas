@@ -920,3 +920,77 @@ it("loads the selected opening date before choosing a later hire and never carri
     readinessAsOf: asOf,
   });
 });
+
+it("shows both annual periods and requires HR to choose how the signed opening treats carryover", async () => {
+  state.query.mockImplementation((name: string, args) =>
+    name === "hr/policies:carryoverReview"
+      ? envelope({
+          ok: true,
+          review: {
+            accountId: "annual27",
+            previousId: "annual26",
+            version: 2,
+            previousVersion: 3,
+            currentStart: "2027-01-01",
+            previousStart: "2026-01-01",
+            currentGranted: 12,
+            unused: 6,
+            source: "Signed register",
+            canConfirmIncluded: true,
+          },
+        })
+      : envelope({
+          ...policy(),
+          employees: [
+            {
+              id: "employee-1",
+              code: "E1",
+              displayName: "Employee",
+              accounts: [
+                {
+                  _id: args?.readinessAsOf ? "annual27" : "annual26",
+                  type: "ANNUAL",
+                  granted: 12,
+                  baseGrant: 6,
+                  used: 0,
+                  reserved: 0,
+                  paidUsed: 0,
+                  paidReserved: 0,
+                  version: 2,
+                  sourceReference: "Signed register",
+                },
+              ],
+            },
+          ],
+        }),
+  );
+  renderWithIntl(<HrPolicySettings />, { locale: "en" });
+  fireEvent.click(
+    screen.getByText("Reconcile opening leave balances", {
+      selector: "summary",
+    }),
+  );
+  expect(screen.queryByText(/The year starting 2026-01-01/)).toBeNull();
+  fireEvent.change(screen.getByLabelText(/Reconciled through/), {
+    target: { value: "2027-01-01" },
+  });
+  expect(screen.getByText(/The year starting 2026-01-01/)).toHaveTextContent(
+    "2027-01-01",
+  );
+  expect(state.mutation).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Confirm the opening already includes 6 days",
+    }),
+  );
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/policies:confirmCarryover",
+      expect.objectContaining({
+        included: true,
+        expectedVersion: 2,
+        expectedPreviousVersion: 3,
+      }),
+    ),
+  );
+});

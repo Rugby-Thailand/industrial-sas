@@ -7721,6 +7721,11 @@
       "render": [
         {
           "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["OpeningBalances"],
           "falsy": []
         },
@@ -7766,6 +7771,7 @@
           "shape": "conditional",
           "truthy": ["p"],
           "falsy": [
+            "CarryoverConfirmation",
             "OpeningEditor",
             "div",
             "li",
@@ -7786,6 +7792,7 @@
             "src/features/hr/HrShared#HrQueryState"
           ],
           "falsy": [
+            "CarryoverConfirmation",
             "OpeningEditor",
             "div",
             "li",
@@ -7867,6 +7874,11 @@
       "render": [
         {
           "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["OpeningEditor"],
           "falsy": []
         },
@@ -7879,6 +7891,7 @@
           "shape": "conditional",
           "truthy": ["p"],
           "falsy": [
+            "CarryoverConfirmation",
             "OpeningEditor",
             "div",
             "li",
@@ -7894,6 +7907,7 @@
             "src/features/hr/HrShared#HrQueryState"
           ],
           "falsy": [
+            "CarryoverConfirmation",
             "OpeningEditor",
             "div",
             "li",
@@ -7918,6 +7932,11 @@
       "render": [
         {
           "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["OpeningEditor"],
           "falsy": []
         },
@@ -7934,6 +7953,11 @@
       "expectation": "Leave type is an inline opening-balance form choice controlling its fields.",
       "uses": ["branch"],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": ["li", "ul"],

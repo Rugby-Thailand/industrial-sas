@@ -24,7 +24,12 @@ import {
 } from "../model/hr/policy";
 import { rosterPlanFor } from "../model/hr/roster";
 import { isEmployedOn } from "../model/hr/schedule";
-import { activePolicy, annualAccountsInPeriod, leaveAccount } from "./policies";
+import {
+  activePolicy,
+  annualAccountsInPeriod,
+  leaveAccount,
+  pendingImportedCarryover,
+} from "./policies";
 import { leaveTypeValidator } from "./schema/policy";
 import { deliverNotification } from "./notifications";
 import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
@@ -1277,6 +1282,9 @@ export const renewEntitlements = mutationWithOrg({
               baseGrant - (current.baseGrant ?? current.granted),
             );
             if (baseGrant > effectiveBase(current, asOf)) {
+              // HR must first establish how much of the signed opening is base grant.
+              if (await pendingImportedCarryover(ctx, employee, current))
+                continue;
               const dated =
                 policy.effectiveDate > clock.today || current.benefitSchedule;
               const from =

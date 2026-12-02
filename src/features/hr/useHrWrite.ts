@@ -204,6 +204,7 @@ function operationFor(intent: string): string | undefined {
     ["period:export:", "hr.period.exportVersion"],
     ["policy-draft:", "hr.policy.saveDraft"],
     ["policy-activate:", "hr.policy.activate"],
+    ["carryover:", "hr.leave.confirmCarryover"],
     ["opening:", "hr.leave.reconcileOpening"],
     ["leave-resubmit:", "hr.leave.resubmit"],
     ["leave-submit:", "hr.leave.submit"],

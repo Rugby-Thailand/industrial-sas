@@ -42,6 +42,7 @@ const OPERATIONS = new Map([
   ["hr.leave.renewEntitlements", HR_PERMISSION.selfAccess],
   ["hr.leave.decide", HR_PERMISSION.teamReview],
   ["hr.leave.adjust", HR_PERMISSION.adminManage],
+  ["hr.leave.confirmCarryover", HR_PERMISSION.adminManage],
   ["hr.leave.reconcileOpening", HR_PERMISSION.adminManage],
   ["hr.payslip.stage", HR_PERMISSION.adminManage],
   ["hr.payslip.discard", HR_PERMISSION.adminManage],

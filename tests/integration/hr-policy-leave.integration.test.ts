@@ -2223,6 +2223,11 @@ it("keeps the reconciled service year and its charges when HR confirms a hire-da
     reserved: 0,
   });
   vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+  expect(
+    result(await call(world, policies.carryoverReview, { employeeId })),
+  ).toMatchObject({
+    review: null,
+  });
   const renew = { requestId: rid() };
   written(await call(world, leave.renewEntitlements, renew, EMPLOYEE));
   expect(
@@ -2374,4 +2379,268 @@ it("can reserve an effective increase in advance without exposing the extra days
     "LEAVE_INSUFFICIENT_BALANCE",
   );
   written(await submit(world, "ANNUAL", "2026-12-15", "2026-12-24"));
+});
+
+it.each([false, true])(
+  "preserves an imported annual opening until HR confirms whether its carryover was included (%s)",
+  async (included) => {
+    const { world, employeeId } = await fixture();
+    await activate(world, employeeId);
+    const entered = written(
+      await call(world, policies.reconcileOpening, {
+        requestId: rid(),
+        employeeId,
+        type: "ANNUAL",
+        asOf: "2027-01-01",
+        granted: included ? 12 : 6,
+        baseGrant: 6,
+        used: 0,
+        reserved: 0,
+        paidUsed: 0,
+        paidReserved: 0,
+        sourceReference: "Signed advance opening register",
+        expectedVersion: 0,
+      }),
+    );
+    const advanceRenewal = { requestId: rid(), asOf: "2027-01-04" };
+    written(
+      await call(world, leave.renewEntitlements, advanceRenewal, EMPLOYEE),
+    );
+    written(
+      await call(world, leave.renewEntitlements, advanceRenewal, EMPLOYEE),
+    );
+    vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+    written(
+      await call(
+        world,
+        leave.renewEntitlements,
+        { requestId: rid() },
+        EMPLOYEE,
+      ),
+    );
+    const snapshot = result(
+      await call(world, policies.carryoverReview, { employeeId }),
+    );
+    expect(snapshot).toMatchObject({
+      ok: true,
+      review: { unused: 6, currentGranted: included ? 12 : 6 },
+    });
+    const review = snapshot.review as {
+      previousId: string;
+      previousVersion: number;
+      version: number;
+    };
+    const args = {
+      requestId: rid(),
+      employeeId,
+      previousId: review.previousId,
+      accountId: entered.documentId,
+      expectedPreviousVersion: review.previousVersion,
+      expectedVersion: review.version,
+      included,
+    };
+    for (const invalid of [
+      { expectedPreviousVersion: review.previousVersion + 1 },
+      { expectedVersion: review.version + 1 },
+      { previousId: entered.documentId },
+      { accountId: review.previousId },
+    ]) {
+      refused(
+        await call(world, policies.confirmCarryover, {
+          ...args,
+          ...invalid,
+          requestId: rid(),
+        }),
+        "OPENING_STALE",
+      );
+    }
+    expect(await account(world)).toMatchObject({ granted: 6 });
+    written(await call(world, policies.confirmCarryover, args));
+    expect(
+      written(await call(world, policies.confirmCarryover, args)).replayed,
+    ).toBe(true);
+    written(
+      await call(
+        world,
+        leave.renewEntitlements,
+        { requestId: rid() },
+        EMPLOYEE,
+      ),
+    );
+    refused(
+      await call(world, policies.confirmCarryover, {
+        ...args,
+        requestId: rid(),
+      }),
+      "OPENING_STALE",
+    );
+    expect(
+      await world.t.run((ctx) =>
+        ctx.db.get(entered.documentId as Id<"hrLeaveAccounts">),
+      ),
+    ).toMatchObject({ granted: 12, baseGrant: 6 });
+    expect(await account(world)).toMatchObject({ granted: 0 });
+    const ledger = await world.t.run((ctx) =>
+      ctx.db.query("hrLeaveLedger").collect(),
+    );
+    expect(
+      ledger.filter((x) => x.kind === "CARRYOVER").map((x) => x.grantedDelta),
+    ).toEqual([-6, included ? 0 : 6]);
+  },
+);
+
+async function activateNextLeavePolicy(
+  world: ConvexTenantWorld,
+  effectiveDate: string,
+) {
+  await world.t.run(async (ctx) => {
+    const holidays = await ctx.db.query("hrHolidays").collect();
+    for (const holiday of holidays)
+      await ctx.db.insert("hrHolidays", {
+        orgId: world.orgA,
+        warehouseId: world.warehouses.alphaA,
+        date: holiday.date.replace("2026", "2027"),
+        name: "Company holiday",
+        createdAt: 1,
+        createdByUserId: world.userA,
+      });
+  });
+  written(
+    await call(world, policies.saveDraft, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 1,
+      effectiveDate,
+      config: { ...thailandDefaults(), annualDays: 8 },
+    }),
+  );
+  written(
+    await call(world, policies.activate, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 2,
+      coverageConfirmed: true,
+      existingBenefitsReviewed: true,
+    }),
+  );
+}
+
+it("activates the next policy using reconciled adjacent periods without creating accounts or moving days", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  await activateNextLeavePolicy(world, "2027-01-01");
+  expect(await account(world)).toMatchObject({ granted: 6 });
+  expect(
+    await world.t.run((ctx) => ctx.db.query("hrLeaveAccounts").collect()),
+  ).toHaveLength(4);
+});
+
+it("keeps a signed opening intact through advance renewal and applies the dated increase after confirmation", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  const entered = written(
+    await call(world, policies.reconcileOpening, {
+      requestId: rid(),
+      employeeId,
+      type: "ANNUAL",
+      asOf: "2027-01-01",
+      granted: 12,
+      baseGrant: 6,
+      used: 0,
+      reserved: 0,
+      paidUsed: 0,
+      paidReserved: 0,
+      sourceReference: "Signed yearly register",
+      expectedVersion: 0,
+    }),
+  );
+  const readOpening = () =>
+    world.t.run((ctx) =>
+      ctx.db.get(entered.documentId as Id<"hrLeaveAccounts">),
+    );
+  const signed = await readOpening();
+  await activateNextLeavePolicy(world, "2027-01-15");
+  const renew = () =>
+    call(
+      world,
+      leave.renewEntitlements,
+      { requestId: rid(), asOf: "2027-01-15" },
+      EMPLOYEE,
+    );
+  written(await renew());
+  expect(await readOpening()).toEqual(signed);
+  vi.setSystemTime(new Date("2027-01-15T03:00:00Z"));
+  written(await renew());
+  expect(await readOpening()).toEqual(signed);
+  const prior = (await account(world))!;
+  const args = {
+    requestId: rid(),
+    employeeId,
+    accountId: entered.documentId,
+    previousId: prior._id,
+    expectedVersion: signed!.version,
+    expectedPreviousVersion: prior.version,
+    included: true,
+  };
+  written(await call(world, policies.confirmCarryover, args));
+  written(await renew());
+  written(await renew());
+  expect(await readOpening()).toMatchObject({ granted: 14, baseGrant: 8 });
+  expect(await account(world)).toMatchObject({ granted: 0 });
+});
+
+it("requires access to both annual accounts for carryover review, confirmation and replay", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  const prior = (await account(world))!;
+  const entered = written(
+    await call(world, policies.reconcileOpening, {
+      requestId: rid(),
+      employeeId,
+      type: "ANNUAL",
+      asOf: "2027-01-01",
+      granted: 6,
+      baseGrant: 6,
+      used: 0,
+      reserved: 0,
+      paidUsed: 0,
+      paidReserved: 0,
+      sourceReference: "Signed transfer opening",
+      expectedVersion: 0,
+    }),
+  );
+  vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+  const args = {
+    requestId: rid(),
+    employeeId,
+    accountId: entered.documentId,
+    previousId: prior._id,
+    expectedVersion: 1,
+    expectedPreviousVersion: prior.version,
+    included: false,
+  };
+  const { alphaA, bravoA } = world.warehouses;
+  await world.t.run(async (ctx) => {
+    const membership = await ctx.db
+      .query("memberships")
+      .withIndex("by_orgId_userId", (q) =>
+        q.eq("orgId", world.orgA).eq("userId", world.userA),
+      )
+      .unique();
+    await ctx.db.patch(membership!._id, { scopeMode: "WAREHOUSE_SCOPED" });
+  });
+  for (const id of [prior._id, entered.documentId as Id<"hrLeaveAccounts">]) {
+    await world.t.run((ctx) => ctx.db.patch(id, { warehouseId: bravoA }));
+    expect(
+      result(await call(world, policies.carryoverReview, { employeeId }))
+        .review,
+    ).toBeNull();
+    const denied = await call(world, policies.confirmCarryover, args);
+    expect(denied.value?.written).not.toBe(true);
+    expect(await account(world)).toMatchObject({ granted: 6 });
+    await world.t.run((ctx) => ctx.db.patch(id, { warehouseId: alphaA }));
+  }
+  written(await call(world, policies.confirmCarryover, args));
+  await world.t.run((ctx) => ctx.db.patch(prior._id, { warehouseId: bravoA }));
+  refused(await call(world, policies.confirmCarryover, args), "NOT_FOUND");
 });

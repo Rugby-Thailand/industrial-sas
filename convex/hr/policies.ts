@@ -216,6 +216,7 @@ async function readiness(
     return { blockers: [...blockers, "EMPLOYEE_LIMIT_EXCEEDED"], employees };
   const sites = new Set<string>();
   const previousPolicy = await activePolicy(ctx, "LEAVE", effectiveDate);
+  const today = orgClock(ctx)?.today;
   for (const employee of rows) {
     sites.add(employee.warehouseId);
     if (
@@ -254,6 +255,22 @@ async function readiness(
         employee.leaveServiceStartDate ?? employee.employmentStartDate,
         effectiveDate,
       );
+      // An established prior account supplies the next entitlement year.
+      // Activation itself never creates a grant or transfers unused days.
+      if (!account && previousPolicy && today && period.start > today) {
+        const prior = await leaveAccount(
+          ctx,
+          employee,
+          type,
+          addDays(period.start, -1),
+        );
+        if (
+          prior &&
+          prior.periodStart <= today &&
+          prior.periodEnd === addDays(period.start, -1)
+        )
+          continue;
+      }
       if (
         !account ||
         (!previousPolicy && account.asOf !== effectiveDate) ||
@@ -702,6 +719,239 @@ export const reconcileOpening = mutationWithOrg({
             { field: "sourceReference", to: source },
             { field: "type", to: args.type },
             { field: "periodStart", to: period.start },
+          ],
+        };
+      },
+    }),
+});
+
+/** An imported opening may already include the adjacent year's unused days. */
+export async function pendingImportedCarryover(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  current: Doc<"hrLeaveAccounts">,
+) {
+  if (current.type !== "ANNUAL" || current.rolloverPending) return null;
+  const previousEnd = addDays(current.periodStart, -1);
+  const previous = await leaveAccount(ctx, employee, "ANNUAL", previousEnd);
+  if (
+    !previous ||
+    previous.periodEnd !== previousEnd ||
+    previous.granted <= previous.used
+  )
+    return null;
+  const opening = await ctx.tenantDb
+    .byIndex<Doc<"hrLeaveLedger">>("hrLeaveLedger", "by_orgId_accountId_kind", [
+      { field: "accountId", value: current._id },
+      { field: "kind", value: "OPENING" },
+    ])
+    .page({ limit: 1, order: "desc" });
+  // Manual openings retain the signed source as the ledger reason.
+  return opening.page[0]?.reason === current.sourceReference ? previous : null;
+}
+
+async function carryoverAccountsAllowed(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  current: Doc<"hrLeaveAccounts"> | null,
+  previous: Doc<"hrLeaveAccounts"> | null,
+) {
+  if (
+    !current ||
+    !previous ||
+    current.employeeId !== employee._id ||
+    previous.employeeId !== employee._id
+  )
+    return false;
+  const scope = await siteScope(ctx);
+  return (
+    (await siteAllowed(ctx, scope, current.warehouseId)) &&
+    (await siteAllowed(ctx, scope, previous.warehouseId))
+  );
+}
+
+async function importedCarryover(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  today: string,
+) {
+  const current = await leaveAccount(ctx, employee, "ANNUAL", today);
+  if (!current) return null;
+  const previous = await pendingImportedCarryover(ctx, employee, current);
+  if (
+    !previous ||
+    previous.reserved > 0 ||
+    !(await carryoverAccountsAllowed(ctx, employee, current, previous))
+  )
+    return null;
+  const unused = previous.granted - previous.used;
+  const policy = await activePolicy(ctx, "LEAVE", current.periodStart);
+  const floor = Math.max(
+    previous.baseGrant ?? 0,
+    policy ? grantFor("ANNUAL", policy.config, true) : 0,
+  );
+  const includedBase = Math.min(
+    current.baseGrant ?? current.granted,
+    current.granted - unused,
+  );
+  return {
+    current,
+    previous,
+    unused,
+    includedBase,
+    canConfirmIncluded: includedBase >= floor,
+  };
+}
+async function carryoverEmployee(ctx: TenantFunctionContext, id: string) {
+  const employee = await ctx.tenantDb.get<Employee>("hrEmployees", id);
+  return employee &&
+    (await siteAllowed(ctx, await siteScope(ctx), employee.warehouseId))
+    ? employee
+    : null;
+}
+export const carryoverReview = queryWithOrg({
+  args: { employeeId: v.id("hrEmployees") },
+  returns: v.any(),
+  permissionCode: ADMIN,
+  target: { table: "hrEmployees", id: (args) => args.employeeId },
+  handler: async (ctx, args) => {
+    const employee = await carryoverEmployee(ctx, args.employeeId);
+    if (!employee) return { ok: false as const, code: "NOT_FOUND" };
+    const clock = orgClock(ctx);
+    if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+    const carry = await importedCarryover(ctx, employee, clock.today);
+    return {
+      ok: true as const,
+      review: carry
+        ? {
+            accountId: carry.current._id,
+            previousId: carry.previous._id,
+            version: carry.current.version,
+            previousVersion: carry.previous.version,
+            currentStart: carry.current.periodStart,
+            previousStart: carry.previous.periodStart,
+            currentGranted: carry.current.granted,
+            unused: carry.unused,
+            canConfirmIncluded: carry.canConfirmIncluded,
+            source: carry.current.sourceReference,
+          }
+        : null,
+    };
+  },
+});
+export const confirmCarryover = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    employeeId: v.id("hrEmployees"),
+    accountId: v.id("hrLeaveAccounts"),
+    previousId: v.id("hrLeaveAccounts"),
+    expectedVersion: v.number(),
+    expectedPreviousVersion: v.number(),
+    included: v.boolean(),
+  },
+  returns: v.any(),
+  permissionCode: ADMIN,
+  target: { table: "hrLeaveAccounts", id: (args) => args.accountId },
+  handler: async (ctx, args) =>
+    hrCommand(ctx, {
+      operation: "hr.leave.confirmCarryover",
+      requestId: args.requestId,
+      payload: args,
+      table: "hrLeaveAccounts",
+      replay: async (id) => {
+        const employee = await carryoverEmployee(ctx, args.employeeId);
+        if (!employee || id !== args.accountId) return fail("NOT_FOUND");
+        const current = await ctx.tenantDb.get<Doc<"hrLeaveAccounts">>(
+          "hrLeaveAccounts",
+          id,
+        );
+        const previous = await ctx.tenantDb.get<Doc<"hrLeaveAccounts">>(
+          "hrLeaveAccounts",
+          args.previousId,
+        );
+        return (await carryoverAccountsAllowed(
+          ctx,
+          employee,
+          current,
+          previous,
+        ))
+          ? {}
+          : fail("NOT_FOUND");
+      },
+      run: async () => {
+        const employee = await carryoverEmployee(ctx, args.employeeId);
+        if (!employee) return fail("NOT_FOUND");
+        const clock = orgClock(ctx);
+        if (!clock) return fail("TIMEZONE_UNSUPPORTED");
+        const carry = await importedCarryover(ctx, employee, clock.today);
+        if (
+          !carry ||
+          carry.current._id !== args.accountId ||
+          carry.previous._id !== args.previousId ||
+          carry.current.version !== args.expectedVersion ||
+          carry.previous.version !== args.expectedPreviousVersion
+        )
+          return fail("OPENING_STALE");
+        const { current, previous, unused } = carry;
+        if (args.included && !carry.canConfirmIncluded)
+          return fail("OPENING_BELOW_BENEFIT");
+        const credited = args.included ? 0 : unused;
+        const baseGrant = args.included
+          ? carry.includedBase
+          : (current.baseGrant ?? current.granted);
+        if (
+          baseGrant !== (current.baseGrant ?? current.granted) &&
+          (await ctx.tenantDb
+            .byIndex("hrLeaveLedger", "by_orgId_accountId_kind", [
+              { field: "accountId", value: current._id },
+              { field: "kind", value: "POLICY_GRANT" },
+            ])
+            .first())
+        )
+          return fail("OPENING_ALREADY_IN_USE");
+        await ctx.tenantDb.patch("hrLeaveAccounts", previous._id, {
+          granted: previous.granted - unused,
+          version: previous.version + 1,
+        });
+        await ctx.tenantDb.patch("hrLeaveAccounts", current._id, {
+          granted: current.granted + credited,
+          baseGrant,
+          version: current.version + 1,
+        });
+        const decision = args.included
+          ? "already included in opening"
+          : "additional to opening";
+        const reason = `HR confirmed ${unused} unused days from ${previous.periodStart} are ${decision} for ${current.periodStart}. Source: ${current.sourceReference}`;
+        for (const [accountId, grantedDelta] of [
+          [previous._id, -unused],
+          [current._id, credited],
+        ] as const)
+          await ctx.tenantDb.insert("hrLeaveLedger", {
+            employeeId: employee._id,
+            accountId,
+            kind: "CARRYOVER",
+            grantedDelta,
+            usedDelta: 0,
+            reservedDelta: 0,
+            paidUsedDelta: 0,
+            paidReservedDelta: 0,
+            reason,
+            at: clock.now,
+            actorUserId: ctx.tenant.actor._id,
+          });
+        return {
+          documentId: current._id,
+          warehouseId: current.warehouseId,
+          changes: [
+            { field: "openingTreatment", to: decision },
+            { field: "previousAccount", from: previous._id },
+            { field: "carriedDays", to: String(unused) },
+            { field: "newCredit", to: String(credited) },
+            {
+              field: "baseGrant",
+              from: String(current.baseGrant ?? current.granted),
+              to: String(baseGrant),
+            },
           ],
         };
       },
