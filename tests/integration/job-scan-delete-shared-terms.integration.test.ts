@@ -171,6 +171,9 @@ it("budgets marker removal and missing inserts together and keeps correct postin
       { orgId: world.orgA, requestId: "budget-test" },
       createMutationTenantStorage(ctx, "budget-test"),
     );
+    const exhausted = { ...searchBudget(), termPostingReadsLeft: 0 };
+    expect(await repostJobScanTerms(db, [termId], exhausted)).toEqual([termId]);
+    expect(await ctx.db.get(marker)).toBeTruthy();
     const tight = { ...searchBudget(), left: 3 };
     expect(await repostJobScanTerms(db, [termId], tight)).toEqual([termId]);
     expect(tight.left).toBe(3);

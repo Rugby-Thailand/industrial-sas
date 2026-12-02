@@ -148,12 +148,15 @@ async function termKey(text: string) {
 export interface SearchBudget {
   left: number;
   orphanChecksLeft: number;
+  termPostingReadsLeft: number;
 }
 export const searchBudget = (): SearchBudget => ({
   left: SEARCH_WRITE_BUDGET,
   // Linked terms consume reads without writes. Reserve foreground headroom
   // for source validation/deletion and defer the remaining checks.
   orphanChecksLeft: 256,
+  // Healthy terms spend no writes but can each read up to 512 postings.
+  termPostingReadsLeft: 1500,
 });
 
 /** The warehouse's readiness row while the index may answer, else null. */
@@ -601,6 +604,10 @@ export async function repostJobScanTerms(
 ) {
   const deferred: string[] = [];
   for (const termId of new Set(termIds)) {
+    if (budget.termPostingReadsLeft <= 0) {
+      deferred.push(termId);
+      continue;
+    }
     const collected = await collectIfOrphaned(db, termId, budget);
     if (collected === "deferred") {
       deferred.push(termId);
@@ -633,6 +640,7 @@ export async function repostJobScanTerms(
               },
         )
         .take(100);
+      budget.termPostingReadsLeft -= rows.length;
       for (const row of rows) {
         if (
           row.warehouseId !== term.warehouseId ||
