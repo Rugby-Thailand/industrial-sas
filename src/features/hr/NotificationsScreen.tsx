@@ -14,7 +14,9 @@ import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { HR_CODES } from "@/lib/navigation";
+import { CorrectionAlerts } from "./CorrectionAlerts";
 import { AnnouncementPager, AnnouncementTime } from "./AnnouncementsScreen";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { HrToolbar } from "./HrUi";
@@ -44,13 +46,19 @@ export function notificationHref(row: NotificationRow): string | undefined {
 }
 export function HrNotificationsScreen() {
   const t = useTranslations("Hr.notifications");
+  const access = useHrAccess();
+  const review =
+    access.status === "READY" && access.permissions.includes(HR_CODES.review);
   const back = useHrBack();
   return (
     <>
       <PageHeader title={t("title")} summary={t("summary")} {...back} />
-      <HrGate code={HR_CODES.self}>
-        <NotificationsContent />
-      </HrGate>
+      {review ? <CorrectionAlerts /> : null}
+      {!review || access.permissions.includes(HR_CODES.self) ? (
+        <HrGate code={HR_CODES.self}>
+          <NotificationsContent />
+        </HrGate>
+      ) : null}
     </>
   );
 }

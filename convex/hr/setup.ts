@@ -15,6 +15,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { foreignOpenBlocker } from "./intervalIntegrity";
 import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH, validateEmployeeDraft } from "../model/hr/employee";
 import { employeeOrgFields } from "./schema/org";
@@ -827,6 +828,15 @@ export const saveEmployee = mutationWithOrg({
         );
         if (invalidOrg) return invalidOrg;
 
+        if (before?.userId !== args.userId && before?.userId) {
+          const open = await ctx.tenantDb
+            .byIndex("hrAttendanceDays", "by_orgId_employeeId_open", [
+              { field: "employeeId", value: before._id },
+              { field: "open", value: true },
+            ])
+            .first();
+          if (open) return fail("HR_LINK_OPEN_PUNCH", "userId");
+        }
         if (args.userId !== undefined) {
           const member = await ctx.members.get(args.userId);
           if (member === null || !member.active)
@@ -838,6 +848,14 @@ export const saveEmployee = mutationWithOrg({
             .unique();
           if (linked !== null && linked._id !== before?._id)
             return fail("MEMBER_ALREADY_LINKED", "userId");
+          if (before?.userId !== args.userId) {
+            const conflict = await foreignOpenBlocker(
+              ctx,
+              before?._id,
+              args.userId,
+            );
+            if (conflict) return fail(conflict, "userId");
+          }
         }
         if (args.supervisorUserId !== undefined) {
           const supervisor = await ctx.members.get(args.supervisorUserId);

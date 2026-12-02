@@ -8,6 +8,7 @@
  * writes the decision with its audit row atomically.
  */
 import { v } from "convex/values";
+import { workedIntervalBlocker } from "./intervalIntegrity";
 
 import type { Doc } from "../_generated/dataModel";
 import { HR_PERMISSION } from "../lib/permissions";
@@ -664,6 +665,57 @@ async function reviewTarget(ctx: TenantFunctionContext, employeeId: string) {
   return employee;
 }
 
+/** Each pending correction is its review alert. Re-check access on every delivery and retained page. */
+export const correctionAlertsPage = queryWithOrg({
+  args: hrPageArgs,
+  returns: v.any(),
+  permissionCode: REVIEW,
+  target: { table: "hrCorrectionRequests" },
+  handler: async (ctx, args) => {
+    const input = hrListInput(args);
+    if (!input.ok) return input;
+    const scope = await reviewScope(ctx),
+      grants = new Map<string, Promise<boolean>>();
+    const employees = new Map<string, Employee>();
+    let complete = true;
+    const page = await hrScanPage(ctx, {
+      surface: "attendance-correction-alerts",
+      criteria: {},
+      pageSize: input.pageSize,
+      cursor: args.cursor,
+      scanCursor: args.scanCursor,
+      table: "hrCorrectionRequests",
+      lanes: [
+        {
+          key: "PENDING",
+          index: "by_orgId_status_submittedAt",
+          equality: [{ field: "status", value: "PENDING" }],
+          order: "desc",
+        },
+      ],
+      match: async (row: Doc<"hrCorrectionRequests">) => {
+        if (row.status !== "PENDING") return false;
+        const employee =
+          employees.get(row.employeeId) ??
+          (await ctx.tenantDb.get<Employee>("hrEmployees", row.employeeId));
+        if (!employee) return false;
+        employees.set(employee._id, employee);
+        const blocker = await reviewAccess(ctx, scope, employee, grants);
+        if (blocker === "LIMIT_EXCEEDED") complete = false;
+        return blocker === null;
+      },
+      hydrate: async (row) => ({
+        id: row._id,
+        employeeId: row.employeeId,
+        employeeName: employees.get(row.employeeId)!.displayName,
+        businessDate: row.businessDate,
+      }),
+    });
+    return complete
+      ? { ok: true as const, ...page }
+      : { ok: false as const, code: "LIMIT_EXCEEDED" };
+  },
+});
 export const decideCorrection = mutationWithOrg({
   args: {
     requestId: v.string(),
@@ -773,9 +825,22 @@ export const decideCorrection = mutationWithOrg({
           correction.proposedEndAt <= correction.proposedStartAt
         )
           return fail("CORRECTION_ORDER_INVALID");
+        const conflict = await workedIntervalBlocker(
+          ctx,
+          employee,
+          day.businessDate,
+          day,
+          correction.proposedStartAt,
+          correction.proposedEndAt,
+          clock.now,
+        );
+        if (conflict) return fail(conflict);
         if (historyFull(day)) return fail("CERTIFICATION_HISTORY_LIMIT");
         const revision = day.revision + 1;
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
+          ...(!day.attendanceUserId && !day.clockInAt
+            ? { attendanceUserId: correction.submittedByUserId }
+            : {}),
           ...retainedCertification(day),
           certification: {
             disposition: "WORKED",
@@ -958,6 +1023,16 @@ export const disposeDay = mutationWithOrg({
           });
           if (!resolved.ok) return fail(resolved.error.code);
           interval = resolved.value;
+          const conflict = await workedIntervalBlocker(
+            ctx,
+            employee,
+            date,
+            existing,
+            interval.startAt,
+            interval.endAt,
+            clock.now,
+          );
+          if (conflict) return fail(conflict);
         } else if (args.start !== undefined || args.end !== undefined) {
           return fail("DISPOSITION_TIMES_UNEXPECTED");
         }
@@ -967,6 +1042,9 @@ export const disposeDay = mutationWithOrg({
         const revision = day.revision + 1;
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
           plan: storedPlan(plan),
+          ...(!existing && employee.userId
+            ? { attendanceUserId: employee.userId }
+            : {}),
           ...retainedCertification(day),
           certification: {
             disposition,

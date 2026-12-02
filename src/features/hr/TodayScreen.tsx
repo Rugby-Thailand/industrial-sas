@@ -292,7 +292,7 @@ function TodayView({ today }: { readonly today: TodayValue }) {
                 }}
               />
             )}
-            {done && saved?.occurredAt === undefined ? (
+            {done && !today.openDay && saved?.occurredAt === undefined ? (
               <p
                 role="status"
                 className="flex items-center gap-2 text-sm font-semibold text-success"
@@ -444,7 +444,7 @@ function StateNotice({
 }) {
   const t = useTranslations("Hr.today");
   const locale = useLocale();
-  if (today.state === "UNRESOLVED_OPEN" && "openDay" in today && today.openDay)
+  if ("openDay" in today && today.openDay)
     return (
       <Notice
         tone="warning"
