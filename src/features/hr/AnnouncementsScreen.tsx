@@ -62,8 +62,10 @@ interface AnnouncementItem {
 export function AnnouncementPager({
   nav,
   nextCursor,
+  loading = false,
 }: {
   readonly nav: HrCursorNav;
+  readonly loading?: boolean;
   readonly nextCursor: string | null;
 }) {
   const t = useTranslations("Hr.announcements");
@@ -73,19 +75,23 @@ export function AnnouncementPager({
         <HrStackFirst nav={nav} />
         <Button
           variant="outline"
-          disabled={!nav.canPrevious}
-          onClick={nav.previous}
+          aria-disabled={!nav.canPrevious || loading}
+          onClick={() => {
+            if (nav.canPrevious && !loading) nav.previous();
+          }}
         >
           <ArrowLeft aria-hidden="true" />
           {t("previous")}
         </Button>
       </div>
-      <p className="text-sm text-muted">{t("page", { page: nav.page })}</p>
+      <p role="status" className="text-sm text-muted">
+        {t(loading ? "loadingPage" : "page", { page: nav.page })}
+      </p>
       <Button
         variant="outline"
-        disabled={!nextCursor}
+        aria-disabled={!nextCursor || loading}
         onClick={() => {
-          if (nextCursor) nav.next(nextCursor);
+          if (nextCursor && !loading) nav.next(nextCursor);
         }}
       >
         {t("next")}
@@ -164,25 +170,32 @@ function AnnouncementsFeed() {
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
-            <AnnouncementFeedPage result={value} nav={nav} />
+            <AnnouncementFeedPage result={value} />
           ) : (
             <HrInlineError code={value.code} />
           )
         }
       </OutcomeGate>
+      {outcome === undefined || (outcome.ok && outcome.value.ok) ? (
+        <AnnouncementPager
+          nav={nav}
+          loading={outcome === undefined}
+          nextCursor={
+            outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null
+          }
+        />
+      ) : null}
     </div>
   );
 }
 function AnnouncementFeedPage({
   result,
-  nav,
 }: {
   readonly result: {
     readonly items: readonly AnnouncementItem[];
     readonly nextCursor: string | null;
     readonly gate: string | null;
   };
-  readonly nav: HrCursorNav;
 }) {
   const t = useTranslations("Hr.announcements");
   return (
@@ -231,7 +244,6 @@ function AnnouncementFeedPage({
           body={t("emptyHint")}
         />
       )}
-      <AnnouncementPager nav={nav} nextCursor={result.nextCursor} />
     </>
   );
 }

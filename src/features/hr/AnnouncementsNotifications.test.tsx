@@ -628,3 +628,39 @@ it("nested receipt Back retains the announcement draft, while editor Back still 
     stop();
   }
 });
+
+it.each([HrAnnouncementsScreen, HrNotificationsScreen])(
+  "keeps paging focus through a delayed People page",
+  (Screen) => {
+    const page = {
+      ok: true,
+      items: [],
+      unreadCount: 0,
+      unreadCountComplete: true,
+      nextCursor: "page-two",
+      gate: null,
+    };
+    let loaded = false;
+    state.query.mockImplementation((_name, args) =>
+      args.cursor && !loaded
+        ? undefined
+        : envelope({
+            ...page,
+            nextCursor: args.cursor ? null : page.nextCursor,
+          }),
+    );
+    const view = renderWithIntl(<Screen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const next = screen.getByRole("button", { name: "Next" });
+    next.focus();
+    fireEvent.click(next);
+    expect(next).toHaveFocus();
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    loaded = true;
+    view.rerender(<Screen />);
+    expect(next).toHaveFocus();
+    expect(screen.getByText("Page 2")).toHaveAttribute("role", "status");
+  },
+);

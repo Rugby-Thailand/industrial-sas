@@ -3196,6 +3196,7 @@
       "pinnedOnly": "Pinned announcements only",
       "previous": "Previous",
       "next": "Next",
+      "loadingPage": "Loading page {page}",
       "page": "Page {page}",
       "status": {
         "DRAFT": "Draft",
@@ -3769,6 +3770,7 @@
       "saveAssignment": "Save assignment",
       "noEmployees": "No employees match",
       "noEmployeesHint": "Change the workplace, month or search.",
+      "rosterKeyboard": "Use arrow keys to move between editable days. Control or Command + Enter focuses Save when available.",
       "rosterTable": "Roster by employee and date",
       "rosterPagination": "Roster employee pages",
       "employee": "Employee",

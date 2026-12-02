@@ -3196,6 +3196,7 @@
       "pinnedOnly": "แสดงเฉพาะประกาศปักหมุด",
       "previous": "ก่อนหน้า",
       "next": "ถัดไป",
+      "loadingPage": "กำลังโหลดหน้า {page}",
       "page": "หน้า {page}",
       "status": {
         "DRAFT": "ฉบับร่าง",
@@ -3769,6 +3770,7 @@
       "saveAssignment": "บันทึกการจัดกะ",
       "noEmployees": "ไม่พบพนักงาน",
       "noEmployeesHint": "เปลี่ยนสถานที่ทำงาน เดือน หรือคำค้นหา",
+      "rosterKeyboard": "ใช้ปุ่มลูกศรเพื่อไปยังวันที่แก้ไขได้ กด Control หรือ Command พร้อม Enter เพื่อไปที่ปุ่มบันทึกเมื่อพร้อมใช้งาน",
       "rosterTable": "ตารางกะตามพนักงานและวันที่",
       "rosterPagination": "หน้าพนักงานในตารางกะ",
       "employee": "พนักงาน",
