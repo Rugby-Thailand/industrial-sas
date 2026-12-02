@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { payslipPdf } from "../fixtures/payslip-pdf";
 import type { GenericMutationCtx } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as payslips from "../../convex/hr/payslips";
@@ -166,7 +168,7 @@ async function fixture(requireFileHash = true) {
   return { world, ...ids };
 }
 async function source(code = "E1", net = "29000.00") {
-  const text = `%PDF-1.7\nPrivate payroll original ${code} net ${net}\n%%EOF\n`;
+  const text = payslipPdf(`Private payroll original ${code} net ${net}`);
   const base64 = btoa(text);
   const expectedHash = await pdfHash(new TextEncoder().encode(text));
   const csv = `${PAYSLIP_CSV_HEADER}\n${code},2026-10-01,2026-10-31,2026-10-30,30000.00,1000.00,${net}`;
@@ -779,4 +781,83 @@ it("refuses publication when the recorded excluded-row reason changes after stag
     "PAYSLIP_SOURCE_INTEGRITY_FAILED",
   );
   expect(result(await call(world, payslips.list, {})).items).toHaveLength(0);
+});
+
+it("refuses a truncated replacement before staging and keeps the published document available", async () => {
+  const { world } = await fixture();
+  const { row, args } = await published(world);
+  const bytes = "%PDF-1.7\n1 0 obj\n";
+  refused(
+    await call(world, payslips.stage, {
+      ...args,
+      requestId: rid(),
+      documents: [
+        {
+          employeeCode: "E1",
+          base64: btoa(bytes),
+          expectedHash: await pdfHash(new TextEncoder().encode(bytes)),
+        },
+      ],
+    }),
+    "PAYSLIP_PDF_INVALID",
+  );
+  expect(
+    await world.t.run(({ db }) => db.query("hrPayslipRows").collect()),
+  ).toEqual([row]);
+});
+it.each(["from", "to", "paymentDate"])(
+  "identifies an unsupported Gregorian payroll year in %s",
+  async (field) => {
+    const { world } = await fixture();
+    const args = await source();
+    const csv = args.csv.replace(
+      field === "from"
+        ? "2026-10-01"
+        : field === "to"
+          ? "2026-10-31"
+          : "2026-10-30",
+      (value) => value.replace("2026", "2569"),
+    );
+    const answer = result(await call(world, payslips.stage, { ...args, csv }));
+    expect(answer).toMatchObject({
+      written: false,
+      error: { code: "PAYSLIP_CSV_INVALID", field: "PAYSLIP_YEAR_INVALID:2" },
+    });
+  },
+);
+
+it("keeps the original incremental PDF bytes and refuses password-protected replacements", async () => {
+  const { world } = await fixture();
+  const stage = async (name: string) => {
+    const bytes = readFileSync(
+      new URL(`../fixtures/${name}-payslip.pdf`, import.meta.url),
+    );
+    return call(world, payslips.stage, {
+      ...(await source()),
+      documents: [
+        {
+          employeeCode: "E1",
+          base64: bytes.toString("base64"),
+          expectedHash: await pdfHash(bytes),
+        },
+      ],
+    });
+  };
+  const batch = written(await stage("incremental"));
+  written(
+    await call(world, payslips.publish, {
+      requestId: rid(),
+      importId: batch.documentId,
+      replacementConfirmed: false,
+    }),
+  );
+  refused(await stage("password-protected"), "PAYSLIP_PDF_INVALID");
+  const payload = await world.t.run(({ db }) =>
+    db.query("hrPayslipPayloads").unique(),
+  );
+  expect(payload?.sourceBase64).toBe(
+    readFileSync(
+      new URL("../fixtures/incremental-payslip.pdf", import.meta.url),
+    ).toString("base64"),
+  );
 });

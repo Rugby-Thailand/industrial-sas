@@ -128,6 +128,11 @@ export const PLANNER_PATHS: readonly string[] = Object.freeze([
   ROUTES.finishedGoods,
 ]);
 
+export function isPlannerPath(pathname: string): boolean {
+  const path = localeFree(pathname);
+  return PLANNER_PATHS.some((root) => isActivePath(path, root));
+}
+
 /* Destination registry ----------------------------------------------------
  *
  * One source for the sidebar menu, global search and AI navigation. Static

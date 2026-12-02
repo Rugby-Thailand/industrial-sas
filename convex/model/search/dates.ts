@@ -104,6 +104,7 @@ const ENGLISH_MONTH = `(${MONTH_NAMES.flatMap(([, names]) => names)
 const ERA = "(พ\\.?ศ\\.?|ค\\.?ศ\\.?|b\\.?e\\.?|c\\.?e\\.?|a\\.?d\\.?)";
 const YEAR = `(?:\\s*,?\\s*${ERA}?\\s*(\\d{2,4})(?!\\d))?`;
 const DAY = "(?<!\\d)(\\d{1,2})(?!\\d)";
+const LEADING_DAY = `(?<![a-z0-9]|[a-z0-9][._-])${DAY}`;
 const RANGE_JOIN = "\\s*(?:-|ถึง|จนถึง|to|until|through|thru)\\s*";
 
 function monthNumber(text: string): number | null {
@@ -208,6 +209,12 @@ export function scanDates(text: string, today: IsoDate | null): DateScan {
     regex.lastIndex = 0;
     for (let m = regex.exec(source); m !== null; m = regex.exec(source)) fn(m);
   };
+  // A separator between code characters belongs to the employee token.
+  // A final period in prose remains a date-word boundary.
+  const insideCode = (m: RegExpExecArray) =>
+    /^[a-z]/.test(m[0]) &&
+    (/[a-z0-9][._-]?$/.test(source.slice(0, m.index)) ||
+      /^[._-]?[a-z0-9]/.test(source.slice(m.index + m[0].length)));
   const single = (
     m: RegExpExecArray,
     day: number,
@@ -267,6 +274,7 @@ export function scanDates(text: string, today: IsoDate | null): DateScan {
 
   for (const [pattern, delta] of RELATIVE)
     each(pattern, (m) => {
+      if (insideCode(m)) return;
       const text = m[0];
       if (today === null) return add(m, { kind: "AMBIGUOUS", text });
       add(m, {
@@ -309,21 +317,23 @@ export function scanDates(text: string, today: IsoDate | null): DateScan {
     const [day, month] = dayFirst ? [first, second] : [second, first];
     single(m, day, month <= 12 ? month : null, year);
   });
-  each(`${DAY}\\s*${MONTH}${RANGE_JOIN}${DAY}\\s*${MONTH}${YEAR}`, (m) =>
-    range(
-      m,
-      Number(m[1]),
-      monthNumber(m[2]!),
-      Number(m[3]),
-      monthNumber(m[4]!),
-      resolveYear(m[5], m[6]),
-    ),
+  each(
+    `${LEADING_DAY}\\s*${MONTH}${RANGE_JOIN}${DAY}\\s*${MONTH}${YEAR}`,
+    (m) =>
+      range(
+        m,
+        Number(m[1]),
+        monthNumber(m[2]!),
+        Number(m[3]),
+        monthNumber(m[4]!),
+        resolveYear(m[5], m[6]),
+      ),
   );
-  each(`${DAY}${RANGE_JOIN}${DAY}\\s*${MONTH}${YEAR}`, (m) => {
+  each(`${LEADING_DAY}${RANGE_JOIN}${DAY}\\s*${MONTH}${YEAR}`, (m) => {
     const month = monthNumber(m[3]!);
     range(m, Number(m[1]), month, Number(m[2]), month, resolveYear(m[4], m[5]));
   });
-  each(`${DAY}\\s*${MONTH}${YEAR}`, (m) =>
+  each(`${LEADING_DAY}\\s*${MONTH}${YEAR}`, (m) =>
     single(m, Number(m[1]), monthNumber(m[2]!), resolveYear(m[3], m[4])),
   );
   each(
@@ -406,11 +416,13 @@ export function scanDates(text: string, today: IsoDate | null): DateScan {
   const weekdays: number[] = [];
   for (const [pattern, weekday] of WEEKDAYS)
     each(pattern, (m) => {
+      if (insideCode(m)) return;
       weekdays.push(weekday);
       spans.push([m.index, m.index + m[0].length]);
     });
   let qualifiers = false;
   each(QUALIFIERS, (m) => {
+    if (insideCode(m)) return;
     qualifiers = true;
     spans.push([m.index, m.index + m[0].length]);
   });

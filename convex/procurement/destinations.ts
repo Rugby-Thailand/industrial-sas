@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
-import { grantedPermissionsForMembership } from "../lib/navigationGrants";
+export { ownerCanAct } from "../lib/navigationGrants";
 import {
   TENANT_INDEX_ID_SUFFIX,
   TENANT_INDEX_MAX_PAGE_SIZE,
@@ -113,50 +113,6 @@ export async function reachable<
     (await destinationAccess(ctx)(row.destinationWarehouseId))
     ? row
     : null;
-}
-
-type OwnerContext = Pick<TenantFunctionContext, "tenantDb" | "members">;
-
-/**
- * Whether a record's owner can still act on it at its destination: an
- * active member holding the permission whose own warehouse scope reaches
- * that destination. Another member may take over a record whose owner
- * cannot, so losing a warehouse never strands the owner's open work.
- */
-export function ownerCanAct(ctx: OwnerContext, permissionCode: string) {
-  const cache = new Map<string, Promise<boolean>>();
-  const check = async (userId: string, warehouseId: string) => {
-    const member = await ctx.members.get(userId);
-    if (!member?.active) return false;
-    const [grants, membership] = await Promise.all([
-      grantedPermissionsForMembership(ctx.tenantDb, member.membershipId, [
-        permissionCode,
-      ]),
-      ctx.tenantDb.get<Doc<"memberships">>("memberships", member.membershipId),
-    ]);
-    if (grants.length === 0 || membership === null) return false;
-    if (membership.scopeMode === "ORG_WIDE") return true;
-    const grant = await ctx.tenantDb
-      .byIndex<Doc<"membershipWarehouses">>(
-        "membershipWarehouses",
-        "by_orgId_membershipId_warehouseId",
-        [
-          { field: "membershipId", value: membership._id },
-          { field: "warehouseId", value: warehouseId },
-        ],
-      )
-      .unique();
-    return grant !== null;
-  };
-  return (userId: string, warehouseId: string): Promise<boolean> => {
-    const key = `${userId}:${warehouseId}`;
-    let able = cache.get(key);
-    if (able === undefined) {
-      able = check(userId, warehouseId);
-      cache.set(key, able);
-    }
-    return able;
-  };
 }
 
 /** Records of one order, reached through the order's destination. */

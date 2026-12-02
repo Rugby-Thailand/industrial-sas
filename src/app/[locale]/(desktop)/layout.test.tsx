@@ -1,4 +1,4 @@
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const request = vi.hoisted(() => ({
@@ -19,9 +19,6 @@ vi.mock("@/lib/auth/appAccess", () => ({ readAppAccess: async () => "APP" }));
 vi.mock("@/components/auth/OrganizationRequired", () => ({
   OrganizationRequired: () => null,
 }));
-vi.mock("@/components/providers/WorkspaceAccessBoundary", () => ({
-  WorkspaceAccessBoundary: ({ children }: { children: ReactNode }) => children,
-}));
 vi.mock("@/components/shell/DesktopShell", () => ({
   DesktopShell: ({ children }: { children: ReactNode }) => children,
 }));
@@ -36,11 +33,10 @@ async function renderedShell() {
     children: <p>Page</p>,
     params: Promise.resolve({ locale: "th" }),
   });
-  if (!isValidElement<{ children: ReactElement }>(tree))
+  if (!isValidElement<{ defaultOpen?: boolean }>(tree))
     throw Error("no element");
-  const shell = tree.props.children as ReactElement<{ defaultOpen?: boolean }>;
-  expect(shell.type).toBe(DesktopShell);
-  return shell;
+  expect(tree.type).toBe(DesktopShell);
+  return tree;
 }
 
 beforeEach(() => {

@@ -227,7 +227,7 @@ async function buildStep(
       holidayName: (date) => holidayName.get(date),
       recorded: (_id, date) => {
         const day = days.get(date);
-        return day ? recordedDay(day) : undefined;
+        return day ? recordedDay(day, build.offsetMinutes) : undefined;
       },
       pending: (_id, date) => pending(date, days.get(date)),
     });

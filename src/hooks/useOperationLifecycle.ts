@@ -3,7 +3,7 @@
 import {
   useCallback,
   useInsertionEffect,
-  useLayoutEffect,
+  useEffect,
   useMemo,
   useRef,
 } from "react";
@@ -38,9 +38,9 @@ export function useOperationLifecycle(scope: string | undefined) {
     };
   }, [owner]);
 
-  // React replays layout lifetimes in StrictMode without replaying insertion
-  // effects. Invalidate the old tickets even when the scope text stays equal.
-  useLayoutEffect(
+  // StrictMode replays passive lifetimes as well as layout effects. A suspended
+  // editor loses only its layout effects and keeps ownership of its pending write.
+  useEffect(
     () => () => {
       lifecycle.current.generation += 1;
     },

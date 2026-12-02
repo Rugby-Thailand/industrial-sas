@@ -89,6 +89,7 @@ export function PackageAssignment({
           location?: ResolvedLocation;
           sameSize?: boolean;
           physical?: boolean;
+          reviewedAssignment?: string;
           uncertain?: boolean;
           locationMethod?: "MANUAL" | "SCAN";
           pendingRequest?: PendingRequest;
@@ -153,7 +154,39 @@ export function PackageAssignment({
     restored?.locationMethod ?? "MANUAL",
   );
   const [sameSize, setSameSize] = useState(restored?.sameSize ?? false);
-  const [physical, setPhysical] = useState(restored?.physical ?? false);
+  const assignment = location
+    ? {
+        warehouseId,
+        units: units.map((unit) => ({
+          unitId: unit.id,
+          version: unit.version,
+          fillPercent: Number(unit.fill),
+        })),
+        location: {
+          zoneId: location.zoneId,
+          ...(location.supportPositionId
+            ? { supportPositionId: location.supportPositionId }
+            : {}),
+          version: location.version,
+          code: location.code,
+          method: locationMethod,
+        },
+        sameSize,
+        physicalConfirmed: true,
+      }
+    : undefined;
+  const fingerprint = assignment && JSON.stringify(assignment);
+  const [reviewedAssignment, setReviewedAssignment] = useState(
+    restored?.physical
+      ? (restored.reviewedAssignment ?? restored.pendingRequest?.fingerprint)
+      : undefined,
+  );
+  const physical = Boolean(fingerprint && reviewedAssignment === fingerprint);
+  if (reviewedAssignment && !physical) setReviewedAssignment(undefined);
+  function setPhysical(confirmed: boolean) {
+    setReviewedAssignment(confirmed ? fingerprint : undefined);
+  }
+
   const [scanner, setScanner] = useState<"PACKAGES" | "LOCATION" | null>(null);
   const scannerRef = useRef<typeof scanner>(null);
   const scannerOpener = useRef<HTMLButtonElement>(null);
@@ -173,6 +206,7 @@ export function PackageAssignment({
       ...(location ? { location } : {}),
       sameSize,
       physical,
+      reviewedAssignment,
       uncertain,
       locationMethod,
       ...(pendingRequest ? { pendingRequest } : {}),
@@ -182,6 +216,7 @@ export function PackageAssignment({
       location,
       sameSize,
       physical,
+      reviewedAssignment,
       uncertain,
       locationMethod,
       pendingRequest,
@@ -344,27 +379,8 @@ export function PackageAssignment({
         Number(unit.fill) <= 100,
     );
   async function confirm() {
-    if (!valid || !physical || !location || !canManage) return;
-    const args = {
-      warehouseId,
-      units: units.map((unit) => ({
-        unitId: unit.id,
-        version: unit.version,
-        fillPercent: Number(unit.fill),
-      })),
-      location: {
-        zoneId: location.zoneId,
-        ...(location.supportPositionId
-          ? { supportPositionId: location.supportPositionId }
-          : {}),
-        version: location.version,
-        code: location.code,
-        method: locationMethod,
-      },
-      sameSize,
-      physicalConfirmed: physical,
-    };
-    const fingerprint = JSON.stringify(args);
+    if (!valid || !physical || !assignment || !fingerprint || !canManage)
+      return;
     const request =
       pendingRequest?.fingerprint === fingerprint
         ? pendingRequest
@@ -390,7 +406,7 @@ export function PackageAssignment({
     setPendingRequest(request);
     setUncertain(true);
     await op.run(
-      async () => assign({ ...args, requestId: request.id }),
+      async () => assign({ ...assignment, requestId: request.id }),
       (outcome) => {
         setUncertain(false);
         const id = written(outcome);

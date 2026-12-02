@@ -11,6 +11,7 @@ import {
   PROCUREMENT_PERMISSION,
 } from "../../../convex/model/authorization/navigationPermissions";
 import { Notice } from "@/components/ui/Notice";
+import { RetainOnRefresh } from "@/components/providers/RetainOnRefresh";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 
@@ -50,28 +51,8 @@ export function PurchasingGate({
   const t = useTranslations("Purchasing");
   const { authenticated, readiness } = useWorkspace();
   const access = usePurchasingAccess(authenticated);
-  if (authenticated && access !== undefined) {
-    if (
-      access?.ok &&
-      (requesterOnly
-        ? access.value.permissions.includes(PROCUREMENT_PERMISSION.requestOwn)
-        : access.value.permissions.some((code) =>
-            (PROCUREMENT_ENTRY_PERMISSION_CODES as readonly string[]).includes(
-              code,
-            ),
-          ))
-    )
-      return <>{children}</>;
-    return (
-      <Notice
-        tone="muted"
-        title={t("noAccessTitle")}
-        body={t("noAccessBody")}
-        testId="purchasing-no-access"
-      />
-    );
-  }
-  return (
+  const pending = access === undefined && authenticated;
+  const loading = (
     <LedgerPanelStatus
       state={
         authenticated || readiness.kind === "READY_TO_QUERY"
@@ -80,5 +61,29 @@ export function PurchasingGate({
       }
       label={t("loading")}
     />
+  );
+  if (!authenticated) return loading;
+  const allowed =
+    access?.ok &&
+    (requesterOnly
+      ? access.value.permissions.includes(PROCUREMENT_PERMISSION.requestOwn)
+      : access.value.permissions.some((code) =>
+          (PROCUREMENT_ENTRY_PERMISSION_CODES as readonly string[]).includes(
+            code,
+          ),
+        ));
+  return (
+    <RetainOnRefresh waiting={pending} fallback={loading}>
+      {allowed ? (
+        children
+      ) : (
+        <Notice
+          tone="muted"
+          title={t("noAccessTitle")}
+          body={t("noAccessBody")}
+          testId="purchasing-no-access"
+        />
+      )}
+    </RetainOnRefresh>
   );
 }

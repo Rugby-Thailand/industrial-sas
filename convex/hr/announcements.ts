@@ -9,12 +9,11 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { isEmployedOn } from "../model/hr/schedule";
 import { announcementAudienceValidator } from "./schema/announcements";
 import { activePolicy } from "./policies";
 import { deliverNotification, completeRows500 } from "./notifications";
 import {
-  employmentOf,
+  eligibleEmployees,
   fail,
   hrCommand,
   siteAllowed,
@@ -35,6 +34,16 @@ const pageArgs = {
 };
 const limitOf = (limit?: number) =>
   Number.isFinite(limit) ? Math.max(1, Math.min(30, Math.floor(limit!))) : 20;
+async function activeAudienceSite(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+) {
+  const site = await ctx.tenantDb.get<Doc<"warehouses">>(
+    "warehouses",
+    warehouseId,
+  );
+  return site?.status === "ACTIVE";
+}
 export async function canManageAnnouncement(
   ctx: TenantFunctionContext,
   announcement: Announcement,
@@ -354,38 +363,21 @@ export async function publishAnnouncement(
     row.audience.mode !== "SITES"
   )
     return fail("ANNOUNCEMENT_AUDIENCE_INVALID");
-  const employees: Employee[] = [];
-  if (row.audience.mode === "ORGANIZATION") {
-    const rows = await completeRows500(
-      ctx.tenantDb.byIndex<Employee>("hrEmployees", "by_orgId_code"),
+  const recipients: Employee[] = [];
+  const sites =
+    row.audience.mode === "SITES" ? row.audience.warehouseIds : [undefined];
+  for (const warehouseId of sites) {
+    if (warehouseId && !(await activeAudienceSite(ctx, warehouseId)))
+      return fail("ANNOUNCEMENT_AUDIENCE_INVALID");
+    const eligible = await eligibleEmployees(
+      ctx,
+      clock.today,
+      500 - recipients.length,
+      warehouseId,
     );
-    if (!rows) return fail("ANNOUNCEMENT_AUDIENCE_LIMIT");
-    employees.push(...rows);
-  } else {
-    for (const warehouseId of row.audience.warehouseIds) {
-      const warehouse = await ctx.tenantDb.get<Doc<"warehouses">>(
-        "warehouses",
-        warehouseId,
-      );
-      if (!warehouse || warehouse.status !== "ACTIVE")
-        return fail("ANNOUNCEMENT_AUDIENCE_INVALID");
-      const rows = await completeRows500(
-        ctx.tenantDb.byIndex<Employee>(
-          "hrEmployees",
-          "by_orgId_warehouseId_code",
-          [{ field: "warehouseId", value: warehouseId }],
-        ),
-      );
-      if (!rows || employees.length + rows.length > 500)
-        return fail("ANNOUNCEMENT_AUDIENCE_LIMIT");
-      employees.push(...rows);
-    }
+    if (!eligible) return fail("ANNOUNCEMENT_AUDIENCE_LIMIT");
+    recipients.push(...eligible);
   }
-  const recipients = employees.filter(
-    (employee) =>
-      employee.status === "ACTIVE" &&
-      isEmployedOn(employmentOf(employee), clock.today),
-  );
   if (!recipients.length) return fail("ANNOUNCEMENT_AUDIENCE_EMPTY");
   const version = row.version + 1;
   const acknowledgmentRequired =
@@ -694,6 +686,9 @@ export const schedule = mutationWithOrg({
           row.audience.mode !== "SITES"
         )
           return fail("ANNOUNCEMENT_AUDIENCE_INVALID");
+        for (const warehouseId of row.audience.warehouseIds)
+          if (!(await activeAudienceSite(ctx, warehouseId)))
+            return fail("ANNOUNCEMENT_AUDIENCE_INVALID");
         if (!ctx.scheduler)
           throw new Error("Mutation scheduler is unavailable.");
         const version = row.version + 1;

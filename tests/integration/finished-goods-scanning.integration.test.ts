@@ -23,6 +23,7 @@ import { archiveStorageBuilding } from "../../convex/storageLayouts/writes";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
+  seedSecondActorForOrgA,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 interface RuntimeFunction {
@@ -326,6 +327,34 @@ describe("ordered package scanning", () => {
       );
       expect(result.findings).toEqual([]);
     }
+    const review = await world.t.run((ctx) =>
+      ctx.db.get(unitIds[0] as Id<"finishedGoodsPallets">),
+    );
+    id(
+      await call(world, scanning.releaseLocationOnly, {
+        warehouseId: world.warehouseId,
+        requestId: "simple-release",
+        palletId: review!._id,
+        expectedPlacementId: review!.placementId,
+        expectedUpdatedAt: review!.updatedAt,
+        reason: "Wrong dock",
+        physicalConfirmed: true,
+      }),
+    );
+    const unitBatch = (palletId: string) =>
+      call(world, batches.resolveUnitBatch, {
+        warehouseId: world.warehouseId,
+        productId,
+        palletId,
+      }).then(value);
+    expect(await unitBatch(unitIds[0]!)).toMatchObject({
+      editable: true,
+      unit: { quantity: 60, status: "AWAITING_PLACEMENT" },
+    });
+    expect(await unitBatch(unitIds[1]!)).toMatchObject({
+      editable: false,
+      unit: { quantity: 40, status: "STORED" },
+    });
   });
   it("distinguishes an unregistered barcode from an unavailable package", async () => {
     const world = await setup();
@@ -415,6 +444,99 @@ describe("ordered package scanning", () => {
       measuredAreaPartial: true,
       occupiedFootprintAreaSqMm: 0,
     });
+  });
+  it("physically releases only the reviewed wrong holding and preserves the receipt, remaining units and quantities", async () => {
+    const world = await setup();
+    const input = await payload(world);
+    const assignmentId = id(
+      await call(world, scanning.confirmScanAssignment, input),
+    );
+    const before = await world.t.run((ctx) =>
+      ctx.db.query("finishedGoodsPallets").collect(),
+    );
+    const [first, second] = before;
+    const args = {
+      warehouseId: world.warehouseId,
+      palletId: first!._id,
+      expectedPlacementId: first!.placementId,
+      expectedUpdatedAt: first!.updatedAt,
+      reason: "Wrong dock on original scan",
+      physicalConfirmed: true,
+      requestId: "release-wrong",
+    };
+    const receipt = value(
+      await call(world, scanning.getScanAssignment, {
+        warehouseId: world.warehouseId,
+        assignmentId,
+      }),
+    );
+    expect(receipt.canReleaseLocationOnly).toBe(true);
+    const viewer = await seedSecondActorForOrgA(world, "SUPERVISOR");
+    const viewerCall = (fn: unknown, args: unknown) =>
+      world.t
+        .withIdentity({ ...identity, subject: viewer.clerkUserId })
+        .run((ctx) => (fn as RuntimeFunction)._handler(ctx, args));
+    expect(
+      await viewerCall(scanning.getScanAssignment, {
+        warehouseId: world.warehouseId,
+        assignmentId,
+      }),
+    ).toMatchObject({ ok: true, value: { canReleaseLocationOnly: false } });
+    expect(await viewerCall(scanning.releaseLocationOnly, args)).toMatchObject({
+      ok: false,
+    });
+
+    error(
+      await call(world, scanning.releaseLocationOnly, {
+        ...args,
+        physicalConfirmed: false,
+      }),
+      "PHYSICAL_CONFIRMATION_REQUIRED",
+    );
+    error(
+      await call(world, scanning.releaseLocationOnly, { ...args, reason: " " }),
+      "REASON_REQUIRED",
+    );
+    error(
+      await call(world, scanning.releaseLocationOnly, {
+        ...args,
+        expectedPlacementId: second!.placementId,
+      }),
+      "RESERVATION_CHANGED",
+    );
+    id(await call(world, scanning.releaseLocationOnly, args));
+    expect(
+      value(await call(world, scanning.releaseLocationOnly, args)),
+    ).toMatchObject({ replayed: true });
+    await world.t.run(async (ctx) => {
+      const after = await ctx.db.get(first!._id);
+      expect(after?.status).toBe("AWAITING_MEASUREMENT");
+      expect(after?.quantity).toBe(first!.quantity);
+      expect(after?.placementId).toBeUndefined();
+      expect(await ctx.db.get(second!._id)).toEqual(second);
+      expect(await ctx.db.get(first!.placementId!)).toMatchObject({
+        status: "RELEASED",
+        assignmentId,
+      });
+      const audit = (await ctx.db.query("auditEvents").collect()).filter(
+        (row) =>
+          row.action === "finishedGoods.scan.release" &&
+          row.outcome === "ALLOWED",
+      );
+      expect(audit).toHaveLength(1);
+      expect(audit[0]?.changes).toContainEqual({
+        field: "reason",
+        to: args.reason,
+      });
+    });
+    expect(
+      value(
+        await call(world, locationDetail, {
+          warehouseId: world.warehouseId,
+          zoneId: world.zoneId,
+        }),
+      ),
+    ).toMatchObject({ palletCount: 2, unmeasuredPalletCount: 2 });
   });
   it("preflights the final member before writing any placement", async () => {
     const world = await setup();
@@ -675,5 +797,55 @@ describe("ordered package scanning", () => {
       measuredAreaPartial: true,
       occupiedFootprintAreaSqMm: 1000000,
     });
+    for (const [index, unit] of input.units.entries()) {
+      const pallet = await world.t.run(async ({ db }) => {
+        const id = unit.unitId as Id<"finishedGoodsPallets">;
+        if (index === 0)
+          await db.patch(id, { lengthMm: 500, widthMm: 500, heightMm: 500 });
+        return db.get(id);
+      });
+      id(
+        await call(world, scanning.releaseLocationOnly, {
+          warehouseId: world.warehouseId,
+          requestId: `release-${index}`,
+          palletId: pallet!._id,
+          expectedPlacementId: pallet!.placementId,
+          expectedUpdatedAt: pallet!.updatedAt,
+          reason: "Verified wrong assignment",
+          physicalConfirmed: true,
+        }),
+      );
+      expect(
+        (await world.t.run((ctx) => ctx.db.get(pallet!._id)))?.status,
+      ).toBe(index === 0 ? "AWAITING_PLACEMENT" : "AWAITING_MEASUREMENT");
+    }
+    expect(
+      value(
+        await call(world, locationDetail, {
+          warehouseId: world.warehouseId,
+          zoneId: world.zoneId,
+        }),
+      ),
+    ).toMatchObject({
+      palletCount: 1,
+      unmeasuredPalletCount: 0,
+      occupiedFootprintAreaSqMm: 1000000,
+    });
+    const geometric = await world.t.run((ctx) => ctx.db.get(reservedId));
+    const geometricPallet = await world.t.run((ctx) =>
+      ctx.db.get(geometric!.palletId),
+    );
+    error(
+      await call(world, scanning.releaseLocationOnly, {
+        warehouseId: world.warehouseId,
+        requestId: "geometric-release",
+        palletId: geometric!.palletId,
+        expectedPlacementId: reservedId,
+        expectedUpdatedAt: geometricPallet!.updatedAt,
+        reason: "Geometric control",
+        physicalConfirmed: true,
+      }),
+      "RESERVATION_CHANGED",
+    );
   });
 });

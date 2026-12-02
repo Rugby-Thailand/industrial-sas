@@ -3,8 +3,10 @@ import type { Doc } from "../_generated/dataModel";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { evaluateDay, certificationIsCurrent } from "../model/hr/attendance";
 import type { IsoDate } from "../model/hr/calendar";
+import { closedEmployeeRows } from "./periodData";
 import { isEmployedOn } from "../model/hr/schedule";
 import {
+  hasCapturedPlan,
   closedPeriodCovering,
   dayOf,
   employmentOf,
@@ -132,13 +134,25 @@ export async function buildDayDetail(
   clock: OrgClock,
 ) {
   const names = new Map<string, string | null>();
-  const day = await dayOf(ctx, employee._id, date);
+  const [day, lockedPeriod] = await Promise.all([
+    dayOf(ctx, employee._id, date),
+    closedPeriodCovering(ctx, employee.warehouseId, date),
+  ]);
+  const frozen =
+    lockedPeriod?.status === "CLOSED"
+      ? (
+          await closedEmployeeRows(ctx, lockedPeriod, employee._id, date, date)
+        )[0]
+      : undefined;
   // Recorded evidence remains readable even if employment bounds later change.
   // An absent date outside employment must not invent an attendance obligation.
-  if (day === null && !isEmployedOn(employmentOf(employee), date)) return null;
-  const plan = day
-    ? planFromStored(day.plan)
-    : await livePlan(ctx, employee, date, clock.offset);
+  if (!frozen && day === null && !isEmployedOn(employmentOf(employee), date))
+    return null;
+  const plan = frozen
+    ? planFromStored(frozen.plan)
+    : day && hasCapturedPlan(day, clock.offset)
+      ? planFromStored(day.plan)
+      : await livePlan(ctx, employee, date, clock.offset);
   const evaluation = evaluateDay({
     plan,
     now: clock.now,
@@ -166,17 +180,23 @@ export async function buildDayDetail(
     businessDate: date,
     revision: day?.revision ?? 0,
     plan: planView(plan),
-    status: evaluation.status,
-    issue: evaluation.issue,
-    disposition: evaluation.disposition,
-    effectiveStartAt: evaluation.effectiveStartAt,
-    effectiveEndAt: evaluation.effectiveEndAt,
-    workedMinutes: evaluation.workedMinutes,
-    outsideShiftMinutes: evaluation.outsideShiftMinutes,
-    originalStartAt: day?.clockInAt,
-    originalEndAt: day?.clockOutAt,
-    locked:
-      (await closedPeriodCovering(ctx, employee.warehouseId, date)) !== null,
+    status: frozen ? ("READY" as const) : evaluation.status,
+    issue: frozen ? undefined : evaluation.issue,
+    disposition: frozen?.disposition ?? evaluation.disposition,
+    effectiveStartAt: frozen
+      ? frozen.actualStartAt
+      : evaluation.effectiveStartAt,
+    effectiveEndAt: frozen ? frozen.actualEndAt : evaluation.effectiveEndAt,
+    workedMinutes: frozen?.workedMinutes ?? evaluation.workedMinutes,
+    outsideShiftMinutes:
+      frozen?.outsideShiftMinutes ?? evaluation.outsideShiftMinutes,
+    originalStartAt: frozen?.originalCaptured
+      ? frozen.originalStartAt
+      : day?.clockInAt,
+    originalEndAt: frozen?.originalCaptured
+      ? frozen.originalEndAt
+      : day?.clockOutAt,
+    locked: lockedPeriod !== null,
     events: await Promise.all(
       [...events]
         .sort((a, b) => a.occurredAt - b.occurredAt)

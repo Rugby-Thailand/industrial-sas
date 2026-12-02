@@ -837,3 +837,68 @@ describe("durable Bangkok announcement scheduling", () => {
       });
   });
 });
+
+it("applies the publication limit to eligible recipients across workplace history", async () => {
+  const f = await fixture();
+  const { alphaA } = f.world.warehouses;
+  await f.world.t.run(async ({ db }) => {
+    for (let i = 0; i < 501; i++)
+      await db.insert("hrEmployees", {
+        orgId: f.world.orgA,
+        warehouseId: alphaA,
+        code: `F${i}`,
+        displayName: "Staff",
+        employmentStartDate: i % 2 ? "2020-01-01" : "2090-01-01",
+        status: i % 2 ? "INACTIVE" : "ACTIVE",
+        version: 1,
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: f.world.userA,
+        updatedByUserId: f.world.userA,
+      });
+  });
+  const org = await f.draft();
+  expect(await f.publish(org.documentId, 1, "org-eligible-only")).toMatchObject(
+    { written: true, recipientCount: 2 },
+  );
+  const site = await f.draft([alphaA]);
+  expect(
+    await f.publish(site.documentId, 1, "site-eligible-only"),
+  ).toMatchObject({ written: true, recipientCount: 1 });
+  await f.world.t.run(async ({ db }) => {
+    for (const row of await db.query("hrEmployees").collect())
+      if (row.code.startsWith("F"))
+        await db.patch(row._id, {
+          employmentStartDate: "2020-01-01",
+          status: "ACTIVE",
+        });
+  });
+  const large = await f.draft([alphaA]);
+  expect(await f.publish(large.documentId, 1, "site-too-large")).toMatchObject({
+    written: false,
+    error: { code: "ANNOUNCEMENT_AUDIENCE_LIMIT" },
+  });
+});
+it("refuses scheduling a draft with a closed workplace", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(Date.UTC(2026, 9, 12, 1));
+  const f = await fixture();
+  const draft = await f.draft([f.world.warehouses.alphaA]);
+  await f.world.t.run(({ db }) =>
+    db.patch(f.world.warehouses.alphaA, { status: "INACTIVE" }),
+  );
+  expect(
+    value(
+      await f.admin.mutation(refs.schedule, {
+        requestId: "closed-site-schedule",
+        announcementId: draft.documentId,
+        expectedVersion: 1,
+        publishDate: "2026-10-12",
+        publishTime: "09:00",
+      }),
+    ),
+  ).toMatchObject({
+    written: false,
+    error: { code: "ANNOUNCEMENT_AUDIENCE_INVALID" },
+  });
+});

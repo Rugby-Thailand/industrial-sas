@@ -25,8 +25,9 @@ async function call(
   fn: unknown,
   args: unknown,
   auth = true,
+  actorIdentity = identity,
 ): Promise<Record<string, unknown>> {
-  const harness = auth ? world.t.withIdentity(identity) : world.t;
+  const harness = auth ? world.t.withIdentity(actorIdentity) : world.t;
   return (await harness.run((ctx) =>
     (fn as RuntimeFunction)._handler(
       ctx as GenericMutationCtx<DataModel>,
@@ -668,6 +669,159 @@ describe("stored pallet moves", () => {
       ).rejects.toThrow();
     },
   );
+  it.each(["RESERVED", "IN_TRANSIT"] as const)(
+    "recovers an abandoned %s move without changing the pallet quantity",
+    async (status) => {
+      const w = await preparedWorld();
+      if (status === "IN_TRANSIT") id(await start(w));
+      const second = await seedSecondActorForOrgA(w, "ORG_ADMIN");
+      const asManager = (fn: unknown, args: unknown) =>
+        call(w, fn, args, true, {
+          subject: second.clerkUserId,
+          org_id: identity.org_id,
+        });
+      const before = await placementState(w);
+      const move = before.move!;
+      const args = {
+        ...w.args,
+        requestId: "recover",
+        expectedOwnerUserId: move.ownerUserId,
+        expectedStatus: status,
+        expectedTargetPlacementId: move.targetPlacementId,
+        expectedTargetUpdatedAt: move.targetUpdatedAt,
+        reason: "Confirmed at shift handover",
+        physicalConfirmed: true,
+      };
+      expect(value(await asManager(workflow.getPallet, w.base))).toMatchObject({
+        activeMove: { isOwner: false },
+      });
+      error(
+        await asManager(workflow.recoverMove, args),
+        "MOVE_OWNED_BY_ANOTHER_OPERATOR",
+      );
+      await w.t.run(async (ctx) => {
+        const owner = (await ctx.db.query("memberships").collect()).find(
+          (m) => m.userId === w.userA && m.orgId === w.orgA,
+        )!;
+        if (status === "RESERVED")
+          await ctx.db.patch(owner._id, { status: "SUSPENDED" });
+        else {
+          const grant = (await ctx.db.query("membershipRoles").collect()).find(
+            (r) => r.membershipId === owner._id,
+          )!;
+          const viewer = (await ctx.db.query("roles").collect()).find(
+            (r) => r.orgId === w.orgA && r.key === "SUPERVISOR",
+          )!;
+          await ctx.db.patch(grant._id, { roleId: viewer._id });
+        }
+      });
+      expect(value(await asManager(workflow.getPallet, w.base))).toMatchObject({
+        activeMove: { canRecover: true },
+      });
+      error(
+        await asManager(workflow.recoverMove, { ...args, reason: " " }),
+        "FIELD_INVALID",
+      );
+      error(
+        await asManager(workflow.recoverMove, {
+          ...args,
+          physicalConfirmed: false,
+        }),
+        "PHYSICAL_CONFIRMATION_REQUIRED",
+      );
+      error(
+        await asManager(workflow.recoverMove, {
+          ...args,
+          expectedTargetUpdatedAt: args.expectedTargetUpdatedAt - 1,
+        }),
+        "STALE_REVISION",
+      );
+      id(await asManager(workflow.recoverMove, args));
+      expect(value(await asManager(workflow.recoverMove, args))).toMatchObject({
+        replayed: true,
+      });
+      const after = await placementState(w);
+      expect(after.pallet).toEqual(before.pallet);
+      expect(after.source).toEqual(before.source);
+      expect(after.move?.status).toBe(
+        status === "RESERVED" ? "CANCELLED" : "IN_TRANSIT",
+      );
+      const target = await w.t.run((ctx) => ctx.db.get(move.targetPlacementId));
+      expect(target?.status).toBe(
+        status === "RESERVED" ? "RELEASED" : "RESERVED",
+      );
+      const audit = await w.t.run(async (ctx) =>
+        (await ctx.db.query("auditEvents").collect()).filter(
+          (row) =>
+            row.action === "finishedGoods.move.recover" &&
+            row.outcome === "ALLOWED",
+        ),
+      );
+      expect(audit).toHaveLength(1);
+      expect(audit[0]?.changes).toContainEqual({
+        field: "reason",
+        to: args.reason,
+      });
+      if (status === "IN_TRANSIT") {
+        expect(after.move?.ownerUserId).toBe(second.userId);
+        id(
+          await asManager(workflow.completeMove, {
+            ...w.args,
+            requestId: "handover-complete",
+            physicalConfirmed: true,
+            confirmationMethod: "ACKNOWLEDGEMENT",
+          }),
+        );
+      }
+    },
+  );
+  it("allows original completion when membership is restored before a concurrent takeover", async () => {
+    const w = await preparedWorld();
+    id(await start(w));
+    const second = await seedSecondActorForOrgA(w, "ORG_ADMIN");
+    const other = { subject: second.clerkUserId, org_id: identity.org_id };
+    const move = (await placementState(w)).move!;
+    const owner = await w.t.run(async (ctx) =>
+      (await ctx.db.query("memberships").collect()).find(
+        (row) => row.orgId === w.orgA && row.userId === w.userA,
+      )!,
+    );
+    await w.t.run((ctx) => ctx.db.patch(owner._id, { status: "SUSPENDED" }));
+    expect(
+      value(await call(w, workflow.getPallet, w.base, true, other)),
+    ).toMatchObject({ activeMove: { canRecover: true } });
+    await w.t.run((ctx) => ctx.db.patch(owner._id, { status: "ACTIVE" }));
+    const [completion, recovery] = await Promise.all([
+      call(w, workflow.completeMove, {
+        ...w.args,
+        requestId: "owner-complete",
+        confirmationMethod: "ACKNOWLEDGEMENT",
+        physicalConfirmed: true,
+      }),
+      call(
+        w,
+        workflow.recoverMove,
+        {
+          ...w.args,
+          requestId: "obsolete-handover",
+          expectedOwnerUserId: move.ownerUserId,
+          expectedStatus: "IN_TRANSIT",
+          expectedTargetPlacementId: move.targetPlacementId,
+          expectedTargetUpdatedAt: move.targetUpdatedAt,
+          physicalConfirmed: true,
+          reason: "Shift handover",
+        },
+        true,
+        other,
+      ),
+    ]);
+    id(completion);
+    expect(value(recovery)).toMatchObject({ written: false });
+    expect((await placementState(w)).move).toMatchObject({
+      ownerUserId: w.userA,
+      status: "COMPLETED",
+    });
+  });
   it("rejects stale source or target revisions without dropping either hold", async () => {
     const w = await preparedWorld();
     id(await start(w));

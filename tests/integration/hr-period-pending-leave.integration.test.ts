@@ -54,6 +54,7 @@ afterEach(() => vi.useRealTimers());
 
 it.each([
   { mode: "complete-preview", status: "PENDING" },
+  { mode: "departed-employee", status: "PENDING" },
   { mode: "staged", status: "PENDING" },
   { mode: "complete-preview", status: "CANCELLATION_REQUESTED" },
   { mode: "staged", status: "CANCELLATION_REQUESTED" },
@@ -169,7 +170,7 @@ it.each([
       }),
     );
     const draft = {
-      type: "ANNUAL",
+      type: mode === "departed-employee" ? "SICK" : "ANNUAL",
       from: "2026-10-13",
       to: "2026-10-13",
       reason: "One annual leave day",
@@ -261,7 +262,7 @@ it.each([
     const attendancePreview = await call(world, periods.preview, {
       periodId: period.documentId,
     });
-    if (mode === "complete-preview")
+    if (mode !== "staged")
       expect(attendancePreview.view.blocker).toBe("PERIOD_NOT_READY");
     const employeePage = await call(world, periods.draftEmployeesPage, {
       periodId: period.documentId,
@@ -275,7 +276,7 @@ it.each([
     let close = await call(world, periodClose.begin, {
       requestId: rid(),
       periodId: period.documentId,
-      ...(mode === "complete-preview"
+      ...(mode !== "staged"
         ? { expectedFingerprint: attendancePreview.view.fingerprint }
         : {}),
     });
@@ -312,7 +313,7 @@ it.each([
       state.requests.find((row) => row._id === request.documentId)?.status,
     ).toBe(status);
     expect(
-      state.accounts.find((row) => row.type === "ANNUAL")?.[
+      state.accounts.find((row) => row.type === draft.type)?.[
         status === "PENDING" ? "reserved" : "used"
       ],
     ).toBe(1);
@@ -335,7 +336,27 @@ it.each([
     ).toBe("DRAFT");
     // Resolving the outstanding request releases the close blocker. Approved
     // leave remains claimed, so this also verifies that claims alone do not block.
-    if (status === "PENDING") {
+    if (mode === "departed-employee") {
+      await world.t.run(async ({ db }) => {
+        const memberships = await db.query("memberships").collect();
+        await db.patch(
+          memberships.find((row) => row.userId === employeeUserId)!._id,
+          { status: "REVOKED" },
+        );
+      });
+      expect(
+        await call(world, leave.detail, { leaveRequestId: request.documentId }),
+      ).toMatchObject({ conflict: "LEAVE_ATTENDANCE_CONFLICT" });
+      written(
+        await call(world, leave.decide, {
+          requestId: rid(),
+          leaveRequestId: request.documentId,
+          expectedVersion: 1,
+          decision: "RETURN",
+          reason: "Employee worked the recorded shift",
+        }),
+      );
+    } else if (status === "PENDING") {
       written(
         await call(
           world,
@@ -368,7 +389,7 @@ it.each([
         (row: Answer) => row.employeeId === employee.documentId,
       )?.rows[0]?.status,
     ).toBe("READY");
-    if (mode === "complete-preview")
+    if (mode !== "staged")
       expect(
         (
           await call(world, periods.preview, {
@@ -376,5 +397,17 @@ it.each([
           })
         ).view.blocker,
       ).toBeNull();
+    if (mode === "departed-employee") {
+      const after = await call(world, periods.preview, {
+        periodId: period.documentId,
+      });
+      written(
+        await call(world, periodClose.begin, {
+          requestId: rid(),
+          periodId: period.documentId,
+          expectedFingerprint: after.view.fingerprint,
+        }),
+      );
+    }
   },
 );
