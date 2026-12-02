@@ -227,6 +227,11 @@ export const hrPolicyTables = {
       periodEnd: v.string(),
       granted: v.number(),
       baseGrant: v.optional(v.number()),
+      // Scheduled benefit levels preserve what an earlier leave date may use.
+      benefitSchedule: v.optional(
+        v.array(v.object({ from: v.string(), base: v.number() })),
+      ),
+      rolloverPending: v.optional(v.boolean()),
       used: v.number(),
       reserved: v.number(),
       paidUsed: v.number(),

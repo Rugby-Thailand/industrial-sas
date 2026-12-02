@@ -25057,6 +25057,12 @@
             "type": "string"
           },
           "optional": false
+        },
+        "asOf": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
         }
       }
     },
