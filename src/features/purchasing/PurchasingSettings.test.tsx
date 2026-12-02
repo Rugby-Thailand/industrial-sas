@@ -596,10 +596,7 @@ describe("Purchasing settings", () => {
       },
     });
     const reassign = vi.fn().mockResolvedValue(accepted("r-1"));
-    registerTestMutation(
-      api.procurement.approvals.reassignOrphaned,
-      reassign,
-    );
+    registerTestMutation(api.procurement.approvals.reassignOrphaned, reassign);
     render(<PurchasingSettings />);
     const trigger = screen.getByRole("button", { name: "Reassign approval" });
     fireEvent.click(trigger);

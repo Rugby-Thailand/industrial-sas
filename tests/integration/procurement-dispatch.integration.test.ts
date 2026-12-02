@@ -1468,15 +1468,8 @@ describe("supplier dispatch within a warehouse scope", () => {
   }, 30_000);
 
   it("refuses queued dispatch of an over-budget order when the policy owner loses their approval grant before worker claim (PUR-07)", async () => {
-    const {
-      world,
-      buyer,
-      authorizedOrder,
-      read,
-      release,
-      delivery,
-      drain,
-    } = await setup();
+    const { world, buyer, authorizedOrder, read, release, delivery, drain } =
+      await setup();
     const admin = world.t.withIdentity({
       subject: "user_fixture_a",
       org_id: "org_fixture_a",

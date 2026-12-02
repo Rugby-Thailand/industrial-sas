@@ -658,7 +658,7 @@ function SupplierCopy({
       <Totals revision={revision} money={money} />
       {(["paymentTerms", "deliveryDate", "supplierNote"] as const).map((key) =>
         terms[key] ? (
-          <p key={key} className="whitespace-pre-line wrap-anywhere text-text">
+          <p key={key} className="wrap-anywhere whitespace-pre-line text-text">
             {t(key)}: {terms[key]}
           </p>
         ) : null,
