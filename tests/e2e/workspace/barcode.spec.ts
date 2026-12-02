@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, expectNoAxeViolations, test } from "../support/fixtures";
 
-const url = "http://127.0.0.1:3219";
+import { barcodePreviewUrl as url } from "../support/barcodePreview";
 
 async function installCamera(page: Page) {
   await page.evaluate(() => {

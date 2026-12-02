@@ -39,6 +39,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { ownerCanAct, grantedPermissionsAmong } from "../lib/navigationGrants";
 import { diffFields } from "../lib/masterDataStore";
 import { adjustCustomerProductCount } from "../customers/activitySummary";
 import {
@@ -2044,6 +2045,21 @@ async function resolvePlacement(
       )
     : null;
 }
+const RECOVER = "masterData.storageLayout.activate";
+
+async function canRecoverMove(
+  ctx: TenantFunctionContext,
+  move: Doc<"finishedGoodsMoves">,
+) {
+  if (!isActiveMove(move) || move.ownerUserId === ctx.tenant.actor._id)
+    return false;
+  const grants = await grantedPermissionsAmong(ctx, [MANAGE, RECOVER]);
+  return (
+    grants.length === 2 &&
+    !(await ownerCanAct(ctx, MANAGE)(move.ownerUserId, move.warehouseId))
+  );
+}
+
 async function moveView(
   ctx: TenantFunctionContext,
   pallet: Doc<"finishedGoodsPallets">,
@@ -2062,6 +2078,7 @@ async function moveView(
     sourceDestination: await resolvePlacement(ctx, pallet, sourcePlacement),
     targetDestination: await resolvePlacement(ctx, pallet, targetPlacement),
     isOwner: move.ownerUserId === ctx.tenant.actor._id,
+    ...((await canRecoverMove(ctx, move)) ? { canRecover: true as const } : {}),
     canManageMove: move.ownerUserId === ctx.tenant.actor._id,
     destinationVerifiedForCurrentUser:
       move.verifiedAt !== undefined &&
@@ -2072,6 +2089,7 @@ async function moveView(
 async function moveContext(
   ctx: TenantFunctionContext,
   args: { warehouseId: string; palletId: string; moveId: string },
+  intent: "owner" | "recover" = "owner",
 ) {
   const pallet = await palletOf(ctx, args);
   const move = await ctx.tenantDb.get<Doc<"finishedGoodsMoves">>(
@@ -2087,7 +2105,11 @@ async function moveContext(
     return { error: "NOT_FOUND" } as const;
   if ((await stackChildren(ctx, pallet._id)).length)
     return { error: "PALLET_SUPPORTING_STACK" } as const;
-  if (move.ownerUserId !== ctx.tenant.actor._id)
+  if (
+    intent === "recover"
+      ? !(await canRecoverMove(ctx, move))
+      : move.ownerUserId !== ctx.tenant.actor._id
+  )
     return { error: "MOVE_OWNED_BY_ANOTHER_OPERATOR" } as const;
   if (!isActiveMove(move)) return { error: "MOVE_NOT_ACTIVE" } as const;
   const source = await ctx.tenantDb.get<Doc<"finishedGoodsPlacements">>(
@@ -2545,6 +2567,91 @@ export const completeMove = mutationWithOrg({
       },
     ),
 });
+export const recoverMove = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    ...moveArgs,
+    expectedOwnerUserId: v.id("users"),
+    expectedStatus: v.union(v.literal("RESERVED"), v.literal("IN_TRANSIT")),
+    expectedTargetPlacementId: v.id("finishedGoodsPlacements"),
+    expectedTargetUpdatedAt: v.number(),
+    reason: v.string(),
+    physicalConfirmed: v.boolean(),
+  },
+  returns: v.any(),
+  permissionCode: RECOVER,
+  target: { table: "finishedGoodsMoves" },
+  warehouseId: (a) => a.warehouseId,
+  handler: async (ctx, args) =>
+    command(
+      ctx,
+      args,
+      "finishedGoods.move.recover",
+      "finishedGoodsMoves",
+      async () => {
+        const state = await moveContext(ctx, args, "recover");
+        if ("error" in state) return failure(state.error!);
+        const { move, target } = state;
+        if (
+          move.status !== args.expectedStatus ||
+          move.ownerUserId !== args.expectedOwnerUserId ||
+          target._id !== args.expectedTargetPlacementId ||
+          target.updatedAt !== args.expectedTargetUpdatedAt ||
+          target.updatedAt !== move.targetUpdatedAt
+        )
+          return failure("STALE_REVISION");
+        const reason = args.reason.trim();
+        if (!reason || reason.length > 500)
+          return failure("FIELD_INVALID", "reason");
+        if (!args.physicalConfirmed)
+          return failure("PHYSICAL_CONFIRMATION_REQUIRED");
+        const changes = [
+          { field: "reason", to: reason },
+          { field: "physicalConfirmed", to: "true" },
+        ];
+        if (move.status === "RESERVED") {
+          await ctx.tenantDb.patch("finishedGoodsPlacements", target._id, {
+            status: "RELEASED",
+            ...stamp(ctx),
+          });
+          await ctx.tenantDb.patch("finishedGoodsMoves", move._id, {
+            status: "CANCELLED",
+            completedAt: Date.now(),
+            ...stamp(ctx),
+          });
+          return {
+            documentId: move._id,
+            changes: [
+              ...changes,
+              { field: "status", from: "RESERVED", to: "CANCELLED" },
+              { field: "ownerUserId", from: move.ownerUserId },
+            ],
+          };
+        }
+        // The pallet may be between locations. Both physical holds survive handover.
+        await ctx.tenantDb.patch("finishedGoodsMoves", move._id, {
+          ownerUserId: ctx.tenant.actor._id,
+          verifiedAt: undefined,
+          verifiedByUserId: undefined,
+          verifiedTargetUpdatedAt: undefined,
+          verificationMethod: undefined,
+          ...stamp(ctx),
+        });
+        return {
+          documentId: move._id,
+          changes: [
+            ...changes,
+            {
+              field: "ownerUserId",
+              from: move.ownerUserId,
+              to: ctx.tenant.actor._id,
+            },
+          ],
+        };
+      },
+    ),
+});
+
 export const cancelMove = mutationWithOrg({
   writer: inventoryWriter,
   args: moveArgs,

@@ -78,6 +78,92 @@ afterEach(() => {
 });
 
 describe("organization-scoped AI usage access", () => {
+  it("budgets only the selected interval on both partial UTC days", async () => {
+    const world = await worldWith("USAGE_READER");
+    const start = Date.parse("2026-10-14T17:00:00Z");
+    const end = start + DAY;
+    await insertOperations(world, [
+      ...Array.from({ length: 1000 }, (_, i) =>
+        operation(world, i, { startedAt: start - i - 1 }),
+      ),
+      operation(world, 1000, { startedAt: start }),
+      operation(world, 1001, { startedAt: end - 1 }),
+      operation(world, 1002, { startedAt: end }),
+    ]);
+    const report = () =>
+      world.t.withIdentity(identity).query(api.aiUsage.reports.summary, {
+        from: "2026-10-15",
+        to: "2026-10-15",
+      });
+    expect(await report()).toMatchObject({
+      ok: true,
+      value: {
+        complete: true,
+        byFeature: {
+          JOB_TICKET_SCAN: { operationCount: 2, knownCostUsdNano: 2 },
+        },
+      },
+    });
+    await insertOperations(
+      world,
+      Array.from({ length: 1000 }, (_, i) =>
+        operation(world, 1003 + i, { startedAt: start + i + 1 }),
+      ),
+    );
+    expect(await report()).toMatchObject({
+      ok: true,
+      value: { complete: false },
+    });
+  });
+
+  it("includes attempts from the same organization in each export page", async () => {
+    const world = await worldWith("USAGE_READER");
+    const op = operation(world, 1);
+    await insertOperations(world, [op]);
+    await world.t.run(async (ctx) => {
+      for (const orgId of [world.orgA, world.orgB]) {
+        await ctx.db.insert("aiUsageEvents", {
+          orgId,
+          actorUserId: world.userA,
+          feature: op.feature,
+          environment: op.environment,
+          requestedModel: op.requestedModel,
+          utcDay: op.utcDay,
+          operationId: op.operationId,
+          attemptNo: 1,
+          startedAt: op.startedAt,
+          status: "SUCCEEDED",
+          billingStatus: "REPORTED",
+          costUsdNano: orgId === world.orgA ? 1 : 2,
+          billingAccountRef: "fixture",
+          provider: "OPENROUTER",
+          currency: "USD",
+          unitKind: "MODEL_TOKEN",
+          durationMs: 1,
+          usageSource: "RESPONSE",
+        });
+      }
+    });
+    const page = await world.t
+      .withIdentity(identity)
+      .query(api.aiUsage.reports.operations, {
+        utcDay: op.utcDay,
+        from: "2026-10-15",
+        to: "2026-10-15",
+      });
+    expect(page).toMatchObject({
+      ok: true,
+      value: {
+        page: [
+          {
+            operationId: op.operationId,
+            attempts: [{ costUsdNano: 1 }],
+          },
+        ],
+      },
+    });
+  });
+
   it("stops an incomplete summary before overflowing days can bypass the overall read bound", async () => {
     const world = await worldWith("ORG_ADMIN");
     const firstDay = Date.parse("2026-09-01T00:00:00Z") / DAY;

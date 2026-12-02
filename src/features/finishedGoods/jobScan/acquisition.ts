@@ -18,6 +18,21 @@ type TicketImages = {
   deliveryImageUrl?: string;
 };
 
+export class UploadLimitError extends Error {
+  constructor(readonly retryAt: number) {
+    super("Ticket upload limit reached");
+  }
+}
+export type UploadAttempt = { assetId?: string; signal: AbortSignal };
+type Photo = {
+  controller: AbortController;
+  previewUrl: string;
+  image?: File;
+  attempt: UploadAttempt;
+  busy: boolean;
+  retryAt?: number;
+};
+
 export type AcquisitionPorts = {
   prepare: typeof prepareJobTicketPhoto;
   toDataUrl: (file: File) => Promise<string>;
@@ -25,7 +40,10 @@ export type AcquisitionPorts = {
     imageUrl: string,
     images?: TicketImages,
   ) => Promise<FunctionReturnType<typeof fgRefs.extractJobTicket>>;
-  upload: (file: File) => Promise<{ url: string; assetId: string } | undefined>;
+  upload: (
+    file: File,
+    attempt: UploadAttempt,
+  ) => Promise<{ url: string; assetId: string } | undefined>;
   createObjectURL: (file: File) => string;
   revokeObjectURL: (url: string) => void;
   addTicket: (ticket: TicketDraft) => void;
@@ -38,10 +56,7 @@ export type AcquisitionPorts = {
 
 /** One workflow lifetime. Never owns save completion, navigation or other scopes' drafts. */
 export class JobScanAcquisition {
-  private readonly photos = new Map<
-    string,
-    { controller: AbortController; previewUrl: string }
-  >();
+  private readonly photos = new Map<string, Photo>();
   private disposed = false;
 
   /** Ports are read on each use, so a React owner can supply its latest callbacks. */
@@ -58,8 +73,15 @@ export class JobScanAcquisition {
       ...newTicket("AI"),
       status: "reading" as const,
       previewUrl,
+      uploadState: "uploading" as const,
     };
-    const photo = { controller: new AbortController(), previewUrl };
+    const controller = new AbortController();
+    const photo: Photo = {
+      controller,
+      previewUrl,
+      busy: false,
+      attempt: { signal: controller.signal },
+    };
     this.photos.set(ticket.key, photo);
     // release() and dispose() remove the entry, so membership is the only check.
     const current = () => this.photos.get(ticket.key) === photo;
@@ -107,17 +129,12 @@ export class JobScanAcquisition {
         },
       });
       if (!current()) return;
-      const [attachment, outcome] = await Promise.all([
-        image.size <= MAX_JOB_TICKET_UPLOAD_BYTES
-          ? this.ports.upload(image).catch((error: unknown) => {
-              this.ports.onUploadError(error);
-              return undefined;
-            })
-          : undefined,
+      if (image.size <= MAX_JOB_TICKET_UPLOAD_BYTES) photo.image = image;
+      const [, outcome] = await Promise.all([
+        this.storePhoto(ticket.key, photo),
         reading,
       ]);
       if (!current()) return;
-      const imageUrl = attachment?.url;
       const result = outcome?.ok ? outcome.value : undefined;
       const barcodeFields = Object.fromEntries(
         codes.map((code) => [classifyTicketBarcode(code), code]),
@@ -128,9 +145,6 @@ export class JobScanAcquisition {
           result?.ok ? result.fields : {},
         ),
         status: "ready",
-        ...(imageUrl && attachment?.assetId
-          ? { imageUrl, imageAssetId: attachment.assetId }
-          : {}),
         ...(result?.ok
           ? {
               aiRaw: result.raw,
@@ -143,11 +157,9 @@ export class JobScanAcquisition {
           ? result?.error.code === "RATE_LIMITED"
             ? "aiRateLimited"
             : "aiFailed"
-          : !imageUrl
-            ? "uploadFailed"
-            : result.mock
-              ? "aiMock"
-              : "aiFilled",
+          : result.mock
+            ? "aiMock"
+            : "aiFilled",
       }));
     } catch {
       if (current())
@@ -155,8 +167,52 @@ export class JobScanAcquisition {
           ...row,
           status: "ready",
           notice: "photoProcessingFailed",
+          uploadState: "unavailable",
         }));
     }
+  }
+
+  private async storePhoto(key: string, photo: Photo) {
+    photo.busy = true;
+    let attachment: Awaited<ReturnType<AcquisitionPorts["upload"]>>;
+    try {
+      if (photo.image)
+        attachment = await this.ports.upload(photo.image, photo.attempt);
+    } catch (error) {
+      if (error instanceof UploadLimitError) photo.retryAt = error.retryAt;
+      else this.ports.onUploadError(error);
+    } finally {
+      photo.busy = false;
+    }
+    if (this.photos.get(key) !== photo) return;
+    if (attachment?.assetId && attachment.url) {
+      delete photo.image;
+      this.ports.updateTicket(key, (row) => ({
+        ...row,
+        uploadState: "stored",
+        uploadRetryAt: undefined,
+        imageUrl: attachment.url,
+        imageAssetId: attachment.assetId,
+      }));
+    } else {
+      this.ports.updateTicket(key, (row) => ({
+        ...row,
+        uploadState: photo.image ? "failed" : "unavailable",
+        uploadRetryAt: photo.retryAt,
+      }));
+    }
+  }
+
+  async retryUpload(key: string) {
+    const photo = this.photos.get(key);
+    if (!photo?.image || photo.busy) return;
+    delete photo.retryAt;
+    this.ports.updateTicket(key, (row) => ({
+      ...row,
+      uploadState: "uploading",
+      uploadRetryAt: undefined,
+    }));
+    await this.storePhoto(key, photo);
   }
 
   /** Cancel local preparation and reject late transport results; server actions may still finish. */

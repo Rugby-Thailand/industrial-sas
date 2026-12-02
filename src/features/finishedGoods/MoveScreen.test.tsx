@@ -674,6 +674,42 @@ describe("stored pallet movement", () => {
     );
     expect(complete).toBeEnabled();
   });
+  it.each(["RESERVED", "IN_TRANSIT"] as const)(
+    "requires a reason and physical check to recover a %s move",
+    async (status) => {
+      currentDetail = active(status);
+      currentDetail = {
+        ...currentDetail,
+        activeMove: {
+          ...currentDetail.activeMove!,
+          isOwner: false,
+          canRecover: true,
+        },
+      };
+      renderMove();
+      const action = screen.getByRole("button", {
+        name:
+          status === "RESERVED"
+            ? "Release unused reservation"
+            : "Take over move",
+      });
+      expect(action).toBeDisabled();
+      fireEvent.change(
+        screen.getByRole("textbox", { name: /Reason for recovery/ }),
+        { target: { value: "Shift ended" } },
+      );
+      expect(action).toBeDisabled();
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(action);
+      await waitFor(() => expect(callsFor("recoverMove")).toHaveLength(1));
+      expect(callsFor("recoverMove")[0]?.[1]).toMatchObject({
+        expectedOwnerUserId: "user-a",
+        expectedStatus: status,
+        reason: "Shift ended",
+        physicalConfirmed: true,
+      });
+    },
+  );
   it("blocks another operator from mutating a move", () => {
     currentDetail = active("IN_TRANSIT");
     currentDetail = {
@@ -848,7 +884,7 @@ describe("stored pallet movement", () => {
     [
       "en",
       [
-        "A location holds units without measured coordinates, so its free space is unknown. Measure or place those units, or choose another location.",
+        "This location holds units scanned without coordinates. Choose another location, or ask a supervisor to check the units and release any wrong assignment from its unit details.",
         "A pallet that could support this one has an active move. Finish or cancel that move to use its top.",
         "No valid position meets the current dimensions and storage constraints.",
       ],
@@ -856,7 +892,7 @@ describe("stored pallet movement", () => {
     [
       "th",
       [
-        "มีจุดจัดเก็บที่มีหน่วยจัดเก็บซึ่งยังไม่มีพิกัด จึงไม่ทราบพื้นที่ว่าง กรุณาระบุตำแหน่งของหน่วยเหล่านั้นหรือเลือกจุดอื่น",
+        "มีหน่วยที่สแกนเก็บโดยไม่มีพิกัด เลือกจุดอื่น หรือให้ผู้ดูแลตรวจสอบหน่วยจริงและปล่อยรายการที่บันทึกผิดในหน้ารายละเอียดหน่วย",
         "พาเลทที่อาจรองรับได้กำลังถูกย้าย กรุณาย้ายให้เสร็จหรือยกเลิกก่อนใช้ด้านบน",
         "ไม่มีตำแหน่งที่ตรงกับขนาดและข้อกำหนดการจัดเก็บในขณะนี้",
       ],

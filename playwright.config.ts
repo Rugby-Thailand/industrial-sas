@@ -45,7 +45,7 @@ export default defineConfig({
     // PATH. BUN_OPTIONS repeats --no-env-file for workers Next re-spawns.
     command: `bun run --bun --no-env-file next start --hostname 127.0.0.1 --port ${port}`,
     url: `${baseURL}/th/sign-in`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
     // Explicitly empty: the smoke suite must never inherit service credentials.
     env: {

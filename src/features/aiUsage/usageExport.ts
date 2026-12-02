@@ -213,12 +213,17 @@ export async function exportUsage(
         for (const op of page.value.page) {
           if (++count > EXPORT_OPERATION_LIMIT) return failed("LIMIT");
           if (!isCurrent()) return CANCELLED;
-          const attempts = await source.attempts({
-            operationId: op.operationId,
-          });
-          if (!isCurrent()) return CANCELLED;
-          if (!attempts.ok) return failed("DENIED");
-          for (const a of attempts.value) {
+          // During a mixed rollout an older backend returns operations alone.
+          let attempts = op.attempts;
+          if (attempts === undefined) {
+            const legacy = await source.attempts({
+              operationId: op.operationId,
+            });
+            if (!isCurrent()) return CANCELLED;
+            if (!legacy.ok) return failed("DENIED");
+            attempts = legacy.value;
+          }
+          for (const a of attempts) {
             const baht =
               rate !== null && a.costUsdNano !== undefined
                 ? estimateThb(a.costUsdNano, rate, feePercent)

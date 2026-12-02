@@ -11,6 +11,7 @@ import {
   locationMatchText,
   locationSearchReady,
   normalizeLocationSearch,
+  physicalLocationSource,
   unpostedLocation,
 } from "../lib/locationSearch";
 import { gramsOf, UNPOSTED_GRAM } from "../lib/textGrams";
@@ -141,27 +142,11 @@ export function jobLocationReader(
    */
   async function physicalSource(row: Doc<"locations">) {
     known.set(row._id, row);
-    const position = await ctx.tenantDb
-      .byIndex<Doc<"storagePositions">>(
-        "storagePositions",
-        "by_orgId_locationId",
-        [{ field: "locationId", value: row._id }],
-      )
-      .first();
-    if (position?.status === "ACTIVE" && position.warehouseId === warehouseId)
-      return {
-        source: position,
-        position,
-        zone: () => zoneOf(position.zoneId),
-      };
-    const zone = await ctx.tenantDb
-      .byIndex<Doc<"storageZones">>("storageZones", "by_orgId_locationId", [
-        { field: "locationId", value: row._id },
-      ])
-      .first();
-    return zone
-      ? { source: zone, position: undefined, zone: async () => zone }
-      : null;
+    const source = await physicalLocationSource(ctx.tenantDb, row);
+    if (!source) return null;
+    if ("zoneId" in source)
+      return { source, position: source, zone: () => zoneOf(source.zoneId) };
+    return { source, position: undefined, zone: async () => source };
   }
   async function physicalTarget(row: Doc<"locations">) {
     const found = await physicalSource(row);

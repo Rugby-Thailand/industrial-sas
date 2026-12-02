@@ -4,7 +4,6 @@ import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { OrganizationRequired } from "@/components/auth/OrganizationRequired";
-import { WorkspaceAccessBoundary } from "@/components/providers/WorkspaceAccessBoundary";
 import { DesktopShell } from "@/components/shell/DesktopShell";
 import {
   SIDEBAR_COOKIE_NAME,
@@ -44,9 +43,5 @@ export default async function DesktopLayout({
   const sidebarOpen = sidebarOpenFromCookie(
     (await cookies()).get(SIDEBAR_COOKIE_NAME)?.value,
   );
-  return (
-    <WorkspaceAccessBoundary>
-      <DesktopShell defaultOpen={sidebarOpen}>{children}</DesktopShell>
-    </WorkspaceAccessBoundary>
-  );
+  return <DesktopShell defaultOpen={sidebarOpen}>{children}</DesktopShell>;
 }

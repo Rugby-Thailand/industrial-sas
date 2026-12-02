@@ -29,8 +29,8 @@ import {
  * writes); readers use them only while the warehouse's readiness row is
  * current and no layout write bypassed them (`convex/lib/searchReadiness.ts`).
  */
-/** 2: readiness carries the layout generation and watermark. */
-export const LOCATION_SEARCH_VERSION = 2;
+/** Retired support positions fall back to their area. Rebuild older postings. */
+export const LOCATION_SEARCH_VERSION = 3;
 export const MIN_INDEXED_LOCATION_NEEDLE = 2;
 const GRAMS = "locationSearchGrams";
 const MAX_TEXT_GRAMS = 512;
@@ -74,6 +74,14 @@ export async function locationSourceTexts(
 ): Promise<string[]> {
   if (row.locationType === "NAMED_STORAGE")
     return [row.code, row.label ?? row.code];
+  const source = await physicalLocationSource(db, row);
+  return source ? [source.code, source.label] : [];
+}
+
+export async function physicalLocationSource(
+  db: Pick<TenantDocumentAccess, "byIndex">,
+  row: Doc<"locations">,
+) {
   const position = await db
     .byIndex<Doc<"storagePositions">>(
       "storagePositions",
@@ -81,13 +89,13 @@ export async function locationSourceTexts(
       [{ field: "locationId", value: row._id }],
     )
     .first();
-  if (position) return [position.code, position.label];
-  const zone = await db
+  if (position?.status === "ACTIVE" && position.warehouseId === row.warehouseId)
+    return position;
+  return db
     .byIndex<Doc<"storageZones">>("storageZones", "by_orgId_locationId", [
       { field: "locationId", value: row._id },
     ])
     .first();
-  return zone ? [zone.code, zone.label] : [];
 }
 
 /**

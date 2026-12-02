@@ -1,6 +1,7 @@
 import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 
+import { prepare } from "../../convex/finishedGoods/summaryMaintenance";
 import { summary } from "../../convex/finishedGoods/catalogue";
 import {
   invalidate as invalidateTotals,
@@ -17,7 +18,7 @@ import {
   createConvexTenantWorld,
   seedConvexAuthorization,
 } from "../fixtures/convex-tenant-world";
-import { settlePage } from "../fixtures/query-read-stats";
+import { measured, settlePage } from "../fixtures/query-read-stats";
 
 type Totals = {
   products: number;
@@ -29,7 +30,10 @@ type Totals = {
 };
 
 async function catalogueWorld() {
-  const world = await createConvexTenantWorld();
+  const world = await createConvexTenantWorld({
+    "../convex/finishedGoods/totalsBackfill.ts": () =>
+      import("../../convex/finishedGoods/totalsBackfill"),
+  });
   await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
     roleB: "ORG_ADMIN",
@@ -168,6 +172,70 @@ async function catalogueWorld() {
 }
 
 describe("maintained warehouse totals", () => {
+  it("finishes sampled totals during changes and excludes products created after the first page", async () => {
+    const seed = await catalogueWorld();
+    const warehouseId = seed.world.warehouses.alphaA;
+    const readPage = (scanCursor?: string) =>
+      measured<{
+        status: string;
+        freshness?: string;
+        scanCursor?: string;
+        totals: Totals;
+      }>(seed.world, summary, {
+        warehouseId,
+        allowSampled: true,
+        ...(scanCursor ? { scanCursor } : {}),
+      });
+    const first = await readPage();
+    expect(first.value.status).toBe("scanning");
+    await seed.run(async (db) => {
+      const writes = trackFinishedGoodsWrites(db);
+      await writes.db.patch("finishedGoodsProducts", seed.products[0]!, {
+        sku: "ZZ-after-filler",
+      });
+      await writes.db.insert("finishedGoodsProducts", {
+        warehouseId,
+        sku: "ZZ-NEW",
+        name: "New",
+        unit: "NEW",
+        storageFormat: "PALLET",
+        storageCondition: "ANY",
+        status: "ACTIVE",
+        createdAt: 2,
+        updatedAt: 2,
+        createdByUserId: seed.world.userA,
+        updatedByUserId: seed.world.userA,
+      });
+      await writes.flush();
+    });
+    const second = await readPage(first.value.scanCursor);
+    expect(second.value).toMatchObject({
+      status: "ready",
+      freshness: "sampled",
+      totals: { products: 123, units: ["KG", "PCS", "SET"] },
+    });
+    expect((await seed.build()).built).toBe(true);
+    expect((await readPage()).value).toMatchObject({
+      status: "ready",
+      totals: { products: 124, units: ["KG", "NEW", "PCS", "SET"] },
+    });
+  });
+  it("starts the maintained totals build when a manager prepares the summaries", async () => {
+    const seed = await catalogueWorld();
+    expect(
+      await measured(seed.world, prepare, {
+        warehouseId: seed.world.warehouses.alphaA,
+      }),
+    ).toMatchObject({ value: { ready: true } });
+    const jobs = await seed.world.t.run((ctx) =>
+      ctx.db.system.query("_scheduled_functions").collect(),
+    );
+    expect(jobs.some((job) => job.name.includes("totalsBackfill"))).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await seed.world.t.finishInProgressScheduledFunctions();
+    expect((await seed.read()).requests).toBe(1);
+  });
+
   it("answer the catalogue summary exactly, in one request, through writes", async () => {
     const seed = await catalogueWorld();
     expect(await seed.build()).toMatchObject({ built: true, counted: 123 });

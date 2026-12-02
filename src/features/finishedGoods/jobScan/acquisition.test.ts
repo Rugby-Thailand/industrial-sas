@@ -139,7 +139,8 @@ it("keeps AI fields and typed edits when extraction succeeds but upload fails", 
     aiFields: ["productBarcodeText"],
     aiRaw: "{}",
     aiUsageOperationId: "usage-a",
-    notice: "uploadFailed",
+    notice: "aiFilled",
+    uploadState: "failed",
   });
   expect(h.first().imageAssetId).toBeUndefined();
   expect(h.ports.onUploadError).toHaveBeenCalledExactlyOnceWith(error);
@@ -233,7 +234,11 @@ it("skips upload for an oversized image but still applies AI fields", async () =
   });
   await h.controller.acquire(file);
   expect(h.ports.upload).not.toHaveBeenCalled();
-  expect(h.first()).toMatchObject({ status: "ready", notice: "uploadFailed" });
+  expect(h.first()).toMatchObject({
+    status: "ready",
+    notice: "aiFilled",
+    uploadState: "unavailable",
+  });
   expect(h.first().values.factoryOrder).toBe("FO12345");
   h.controller.dispose();
 });
@@ -323,7 +328,11 @@ it("runs tickets in parallel and starts upload while each AI response is still p
   const secondWork = h.controller.acquire(file);
   await bothUploads.promise;
   expect(h.ports.extract).toHaveBeenCalledTimes(2);
-  expect(h.ports.updateTicket).not.toHaveBeenCalled();
+  // Independent storage acknowledgements may already be visible while AI is pending.
+  expect([...h.tickets.values()].map((ticket) => ticket.status)).toEqual([
+    "reading",
+    "reading",
+  ]);
   secondAI.resolve(extracted);
   await secondWork;
   expect([...h.tickets.values()].map((ticket) => ticket.status)).toEqual([
@@ -386,4 +395,27 @@ it("keeps a typed identifier, uses the other decoded barcode, and sends the clos
     aiFields: ["quantity"],
   });
   h.controller.dispose();
+});
+
+it("keeps independent evidence and AI failures and retries the prepared file without repeating extraction", async () => {
+  const h = harness();
+  h.ports.upload.mockResolvedValueOnce(undefined);
+  h.ports.extract.mockRejectedValueOnce(new Error("unavailable"));
+  await h.controller.acquire(file);
+  const ticket = h.first();
+  expect(ticket).toMatchObject({
+    notice: "aiFailed",
+    uploadState: "failed",
+    previewUrl: expect.any(String),
+  });
+  h.tickets.set(ticket.key, { ...ticket, values: { factoryOrder: "EDITED" } });
+  await h.controller.retryUpload(ticket.key);
+  expect(h.first()).toMatchObject({
+    imageAssetId: attachment.assetId,
+    uploadState: "stored",
+    values: { factoryOrder: "EDITED" },
+    notice: "aiFailed",
+  });
+  expect(h.ports.prepare).toHaveBeenCalledOnce();
+  expect(h.ports.extract).toHaveBeenCalledOnce();
 });
