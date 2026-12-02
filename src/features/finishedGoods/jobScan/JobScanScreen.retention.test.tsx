@@ -75,6 +75,7 @@ vi.mock("@/lib/uploadthing", () => ({
 }));
 vi.mock("./playShutterSound", () => ({
   createShutterSound: () => ({
+    prepare: vi.fn(),
     prime: vi.fn(),
     play: vi.fn(),
     dispose: vi.fn(),

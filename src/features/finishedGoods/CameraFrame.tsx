@@ -64,7 +64,12 @@ export function CameraFrame({
   aspect?: number;
   onClose?: (() => void) | undefined;
   closeLabel?: string;
-  shutter?: { label: string; disabled: boolean; onPress: () => void };
+  shutter?: {
+    label: string;
+    disabled: boolean;
+    capturing: boolean;
+    onPress: () => void;
+  };
   /** An optional hardware control, such as a supported flashlight. */
   topStart?: ReactNode;
   layout?: "camera" | "content";
@@ -143,9 +148,10 @@ export function CameraFrame({
         <button
           type="button"
           aria-label={shutter.label}
+          aria-disabled={shutter.capturing || undefined}
           disabled={shutter.disabled}
           onClick={shutter.onPress}
-          className="absolute bottom-4 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full border-2 border-white/80 bg-black/10 p-1 shadow-sm transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:opacity-40"
+          className="absolute bottom-4 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full border-2 border-white/80 bg-black/10 p-1 shadow-sm transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:not-aria-disabled:scale-95 disabled:opacity-40 aria-disabled:opacity-40"
         >
           <span
             aria-hidden="true"

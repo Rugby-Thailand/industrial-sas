@@ -424,12 +424,15 @@ test("a failed live retake can be captured again before its stream is released",
   await page.getByRole("button", { name: "Take another photo" }).click();
   await page.evaluate(() => {
     const decode = window.createImageBitmap;
-    window.createImageBitmap = () => {
-      window.createImageBitmap = decode;
-      return Promise.reject(
-        new DOMException("Cannot decode photo", "InvalidStateError"),
-      );
-    };
+    window.createImageBitmap = ((...args: unknown[]) => {
+      if (args[0] instanceof Blob) {
+        window.createImageBitmap = decode;
+        return Promise.reject(
+          new DOMException("Cannot decode photo", "InvalidStateError"),
+        );
+      }
+      return Reflect.apply(decode, window, args);
+    }) as typeof decode;
   });
   await shutter.click();
   await expect(page.getByText(/This image could not be opened/)).toBeVisible();
@@ -445,4 +448,59 @@ test("a failed live retake can be captured again before its stream is released",
   await expect(code).toHaveValue("F1-L3-11");
   await expect.poll(liveTracks).toBe(0);
   expect(await page.evaluate(() => window.locationAiRequests.length)).toBe(2);
+});
+
+test("a worker bitmap failure falls back to canvas JPEG delivery during live capture", async ({
+  page,
+}) => {
+  await page.goto(`${url}/?camera=portrait`);
+  await page.getByRole("button", { name: "Photo AI", exact: true }).click();
+  const shutter = page.getByRole("button", {
+    name: "Take location photo",
+    exact: true,
+  });
+  await expect(shutter).toBeEnabled();
+  await page.evaluate(() => {
+    const decode = window.createImageBitmap;
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    const state = { workerFaults: 0, canvasFallbacks: 0 };
+    (
+      window as Window & {
+        __stillPhotoFallbackProbe?: typeof state;
+      }
+    ).__stillPhotoFallbackProbe = state;
+    window.createImageBitmap = ((...args: unknown[]) => {
+      if (args[0] instanceof HTMLCanvasElement) {
+        state.workerFaults += 1;
+        window.createImageBitmap = decode;
+        return Promise.reject(
+          new DOMException("Worker bitmap failed", "InvalidStateError"),
+        );
+      }
+      return Reflect.apply(decode, window, args);
+    }) as typeof decode;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      if (type === "image/jpeg" && quality === 0.9) state.canvasFallbacks += 1;
+      return toBlob.call(this, callback, type, quality);
+    };
+  });
+  await shutter.click();
+  await expect(
+    page.getByRole("textbox", { name: "Review location code" }),
+  ).toHaveValue("F1-L3-11");
+  const probe = await page.evaluate(
+    () =>
+      (
+        window as Window & {
+          __stillPhotoFallbackProbe?: {
+            workerFaults: number;
+            canvasFallbacks: number;
+          };
+        }
+      ).__stillPhotoFallbackProbe,
+  );
+  expect(probe).toEqual({ workerFaults: 1, canvasFallbacks: 1 });
+  const requests = await page.evaluate(() => window.locationAiRequests);
+  expect(requests).toHaveLength(1);
+  expect(requests[0]!.prefix).toBe("data:image/jpeg;base64,");
 });

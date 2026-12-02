@@ -4500,6 +4500,38 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/jobScan/StillPhotoCamera.tsx#StillPhotoCamera:capturing",
+      "policy": "presentation",
+      "expectation": "While a JPEG is encoding, the existing camera frame displays the captured canvas and announces progress. The containing dialog owns Close and Back and can still dismiss the camera. Closing clears the feedback and discards a late encode.",
+      "uses": ["branch", "hidden"],
+      "tests": [
+        "src/features/finishedGoods/jobScan/useStillPhotoCamera.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/useStillPhotoCamera.test.tsx",
+          "name": "shows the captured frame and feedback before the JPEG is ready"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "the fullscreen photo camera Close retains photos and rejects late capture before the next Back"
+        }
+      ],
+      "render": [
+        {
+          "shape": "and",
+          "truthy": ["span"],
+          "falsy": []
+        },
+        {
+          "shape": "prop:hidden",
+          "truthy": ["canvas"],
+          "falsy": []
+        }
+      ]
+    },
+    {
       "id": "src/features/finishedGoods/jobScan/TicketFieldScanner.tsx#TicketFieldScanner:$overlay:Dialog:controlled",
       "policy": "overlay",
       "integration": "dialog",
