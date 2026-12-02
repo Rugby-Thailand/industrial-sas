@@ -744,6 +744,7 @@ function ApprovalSection({
         </div>
         <ApprovalRuleEditor approvers={approvers} />
       </div>
+      <ApprovalRecovery approvers={approvers} />
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3 text-sm">
         <p className="min-w-0 flex-1 wrap-anywhere text-text">
           {t("policyOwnerLine", {
@@ -1052,6 +1053,118 @@ function ApprovalRuleEditor({
             )}
           </fieldset>
         </fieldset>
+      )}
+    </SettingsCommand>
+  );
+}
+
+function ApprovalRecovery({
+  approvers,
+}: {
+  readonly approvers: Approvers | undefined;
+}) {
+  const t = useTranslations("Purchasing.settings");
+  const choices = useApproverChoices(approvers);
+  const [number, setNumber] = useState("");
+  const result = useQuery(
+    api.procurement.approvals.listOrphaned,
+    number.trim() ? { number: number.trim() } : {},
+  );
+  const items = result?.ok ? result.value.items : [];
+  const [request, setRequest] = useState<(typeof items)[number]>();
+  const [owner, setOwner] = useState("");
+  const [reason, setReason] = useState("");
+  const id = useId();
+  const reassign = useMutation(api.procurement.approvals.reassignOrphaned);
+  const reset = () => {
+    setRequest(undefined);
+    setNumber("");
+    setOwner("");
+    setReason("");
+    choices.clear();
+  };
+  return (
+    <SettingsCommand
+      scopeKey="recover-approval"
+      trigger={{ label: t("reassign"), outline: true }}
+      title={t("reassign")}
+      description={t("reassignBody")}
+      confirmLabel={t("saveReassignment")}
+      testId="purchasing-reassign-approval"
+      reset={reset}
+      draft={{ dirty: Boolean(owner || reason || request), discard: reset }}
+      send={(requestId) => {
+        if (!request || !owner || !reason.trim())
+          return { code: "FIELD_INVALID" };
+        const args = {
+          purchaseRequestId: request.purchaseRequestId,
+          expectedVersion: request.version,
+          expectedRevision: request.revision,
+          replacementApproverUserId: owner as Id<"users">,
+          reason: reason.trim(),
+        };
+        return reassign({ requestId: requestId(args), ...args });
+      }}
+    >
+      {(_field, pending) => (
+        <div className="space-y-3">
+          <FormField id={id + "-number"} label={t("findRequest")}>
+            {(props) => (
+              <Input
+                {...props}
+                value={number}
+                disabled={pending}
+                onChange={(e) => {
+                  setNumber(e.target.value);
+                  setRequest(undefined);
+                }}
+              />
+            )}
+          </FormField>
+          <FormSelect
+            label={t("submittedRequest")}
+            value={request?.purchaseRequestId ?? ""}
+            disabled={pending}
+            placeholder={t("submittedRequest")}
+            emptyLabel={t("noOrphans")}
+            options={items.map((row) => ({
+              value: row.purchaseRequestId,
+              label: row.number + " · " + row.title,
+            }))}
+            onValueChange={(value) =>
+              setRequest(items.find((row) => row.purchaseRequestId === value))
+            }
+          />
+          {choices.field}
+          <FormSelect
+            label={t("replacementApprover")}
+            value={owner}
+            disabled={pending}
+            placeholder={t("replacementApprover")}
+            emptyLabel={t("noApprovers")}
+            options={[
+              ...new Set([
+                ...(choices.items ?? []).map((row) => row.userId),
+                ...choices.chosen,
+              ]),
+            ].map((value) => ({ value, label: choices.nameOf(value) }))}
+            onValueChange={(value) => {
+              choices.remember(value);
+              setOwner(value);
+            }}
+          />
+          <FormField id={id + "-reason"} label={t("reassignReason")}>
+            {(props) => (
+              <Input
+                {...props}
+                disabled={pending}
+                maxLength={500}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
+          </FormField>
+        </div>
       )}
     </SettingsCommand>
   );

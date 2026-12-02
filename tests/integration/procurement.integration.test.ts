@@ -4288,6 +4288,478 @@ describe("round 5 audit regressions", () => {
     );
     expect(drafts).toHaveLength(1);
   });
+
+  it("recovers submitted requests orphaned by revoked approval grant or departure via audited reassignment while preserving original route and blocking conflicts (PUR-04)", async () => {
+    const {
+      world,
+      requester: admin,
+      approver,
+      approverId,
+      draft,
+      mine,
+    } = await setup();
+    const requester = admin;
+    const replacementId = await addMember(
+      world,
+      "user_replacement_approver",
+      "PROCUREMENT_APPROVER",
+    );
+    const delegateId = await addMember(
+      world,
+      "user_replacement_delegate",
+      "PROCUREMENT_APPROVER",
+    );
+    const delegate = world.t.withIdentity({
+      subject: "user_replacement_delegate",
+      org_id: "org_fixture_a",
+    });
+
+    // Submit a request routed to sole rule approver.
+    const created = allowed(
+      await requester.mutation(requests.createDraft, {
+        requestId: "pur04-create",
+        ...draft,
+      }),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const purchaseRequestId = created.id;
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "pur04-submit",
+          purchaseRequestId,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // Control: while the sole approver is still eligible, the request is NOT orphaned and reassignment is refused.
+    expect(
+      allowed(await admin.query(approvals.listOrphaned, {})).items,
+    ).toEqual([]);
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-premature",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: replacementId,
+          reason: "Approver is still active",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "APPROVER_STILL_ELIGIBLE" });
+
+    // Remove the sole approver's membership (departure).
+    await world.t.run(async (ctx) => {
+      const memberships = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", approverId),
+        )
+        .collect();
+      for (const m of memberships)
+        await ctx.db.patch(m._id, { status: "REVOKED" });
+    });
+
+    // Now the request appears in orphaned approvals for policy admin!
+    const orphaned = allowed(await admin.query(approvals.listOrphaned, {}));
+    expect(orphaned.items).toHaveLength(1);
+    expect(orphaned.items[0]).toMatchObject({
+      purchaseRequestId,
+      revision: 1,
+      version: 2,
+    });
+
+    expect(
+      allowed(
+        await admin.query(approvals.listOrphaned, {
+          number: orphaned.items[0]!.number,
+        }),
+      ).items,
+    ).toEqual(orphaned.items);
+    expect(
+      allowed(
+        await admin.query(approvals.listOrphaned, { number: "PR-999999" }),
+      ).items,
+    ).toEqual([]);
+
+    // Rejects blank reason and conflicted requester as replacement.
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-blank-reason",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: replacementId,
+          reason: "   ",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REASON_REQUIRED", field: "reason" });
+
+    const reqRow = await world.t.run((ctx) =>
+      ctx.db.get(purchaseRequestId as GenericId<"procurementRequests">),
+    );
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-conflict",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: reqRow!.requesterUserId,
+          reason: "Try conflicted requester",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "SELF_APPROVAL" });
+
+    // Also rejects a member without the approval grant.
+    const ineligibleId = await addMember(
+      world,
+      "user_pur04_no_grant",
+      "PROCUREMENT_REQUESTER",
+    );
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-ineligible",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: ineligibleId,
+          reason: "Try member without approval grant",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "APPROVER_INELIGIBLE" });
+
+    // Audited reassignment succeeds, retains original route snapshot, and allows replacement (or active delegate) to decide.
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-reassign-ok",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: replacementId,
+          reason: "Original approver departed; routed to replacement.",
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // No longer orphaned after reassignment.
+    expect(
+      allowed(await admin.query(approvals.listOrphaned, {})).items,
+    ).toEqual([]);
+
+    // Original route history + reassignment record are visible on the request.
+    const detail = (await mine(purchaseRequestId)).request;
+    expect(detail.route?.originalApprovers?.map((a) => a.userId)).toEqual([
+      approverId,
+    ]);
+    expect(detail.route?.approvers.map((a) => a.userId)).toEqual([
+      replacementId,
+    ]);
+    expect(detail.reassignments).toHaveLength(1);
+    expect(detail.reassignments![0]).toMatchObject({
+      revision: 1,
+      reason: "Original approver departed; routed to replacement.",
+    });
+
+    // Replacement's active delegate can also decide it cleanly!
+    expect(
+      allowed(
+        await admin.mutation(policy.createDelegation, {
+          requestId: "pur04-delegate",
+          delegatorUserId: replacementId,
+          delegateUserId: delegateId,
+          startsAt: Date.now() - 1000,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await delegate.mutation(approvals.decide, {
+          requestId: "pur04-decide-delegate",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 3,
+          outcome: "APPROVED",
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // Concurrent/stale reassignment after decision is refused cleanly.
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-after-decide",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 3,
+          replacementApproverUserId: replacementId,
+          reason: "Late reassignment attempt",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_SUBMITTED" });
+    // Avoid unused warning on approver handle
+    expect(approver).toBeDefined();
+  });
+
+  it("keeps rounding-inflating merged lines separate so policy-owner-raised requests authorize without false reapproval or self-approval deadlock (PUR-05)", async () => {
+    const {
+      requester: admin,
+      buyer,
+      approve,
+      demandOf,
+      createOrder,
+    } = await sourcingSetup();
+    const solventLine = {
+      description: "Industrial Solvent",
+      quantityUnits: 1100,
+      quantityScale: 3,
+      unit: "kg",
+      unitPriceMinor: 3333,
+    };
+    // Policy owner (admin) raises both requests (so owner would hit SELF_APPROVAL if reapproval triggered!).
+    const pr1 = await approve("pur05-1", [solventLine], admin);
+    const pr2 = await approve("pur05-2", [solventLine], admin);
+    const [d1] = await demandOf(pr1);
+    const [d2] = await demandOf(pr2);
+    const created = allowed(
+      await createOrder("pur05-po", [
+        { demandId: d1!.demandId, quantityUnits: 1100 },
+        { demandId: d2!.demandId, quantityUnits: 1100 },
+      ]),
+    );
+    if (!created.ok) throw new Error(created.code);
+
+    const detail = allowed(
+      await buyer.query(orders.get, { orderId: created.id }),
+    )!;
+    // Lines stay separate at 36.66 each (total 73.32) rather than merging to 73.33 (36.67 + 36.66).
+    expect(detail.revisions[0]!.lines).toHaveLength(2);
+    expect(detail.order.revisionStatus).toBe("DRAFT");
+    expect(
+      allowed(
+        await buyer.mutation(orders.authorize, {
+          requestId: "pur05-authorize",
+          orderId: created.id,
+          expectedRevision: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+  });
+
+  it("denies over-budget sign-off and manual issue when the policy owner loses their approval grant, and allows once an eligible replacement signs (PUR-07)", async () => {
+    const {
+      world,
+      requester: admin,
+      buyer,
+      approve,
+      demandOf,
+      createOrder,
+    } = await sourcingSetup();
+    const buyerOwnerId = await addMember(
+      world,
+      "user_buyer_owner",
+      "PROCUREMENT_BUYER",
+    );
+    const replacementOwnerId = await addMember(
+      world,
+      "user_new_owner",
+      "PROCUREMENT_APPROVER",
+    );
+    // Grant buyerOwner both approvalDecide and buyer+release permissions, and set them as policy owner.
+    const approverRole = await world.t.run(async (ctx) => {
+      const roles = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "PROCUREMENT_APPROVER"),
+        )
+        .unique();
+      const buyerMembership = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", buyerOwnerId),
+        )
+        .unique();
+      const buyerRole = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "PROCUREMENT_BUYER"),
+        )
+        .unique();
+      const replacementMembership = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", replacementOwnerId),
+        )
+        .unique();
+      const approverAssignId = await ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: buyerMembership!._id,
+        roleId: roles!._id,
+        grantedAt: 0,
+      });
+      await ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: replacementMembership!._id,
+        roleId: buyerRole!._id,
+        grantedAt: 0,
+      });
+      return { approverAssignId };
+    });
+    const buyerOwner = world.t.withIdentity({
+      subject: "user_buyer_owner",
+      org_id: "org_fixture_a",
+    });
+    const replacementOwner = world.t.withIdentity({
+      subject: "user_new_owner",
+      org_id: "org_fixture_a",
+    });
+
+    const settings = allowed(await admin.query(policy.overview, {}));
+    expect(
+      allowed(
+        await admin.mutation(policy.setPolicyOwner, {
+          requestId: "pur07-set-owner",
+          policyOwnerUserId: buyerOwnerId,
+          expectedPolicyVersion: settings.policyVersion,
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // Approve request at 1000/unit for 60 units (60,000 minor).
+    const pr = await approve("pur07-pr", [{ ...hundred, quantityUnits: 60 }]);
+    const [demandLine] = await demandOf(pr);
+    const created = allowed(
+      await createOrder("pur07-po", [
+        { demandId: demandLine!.demandId, quantityUnits: 60 },
+      ]),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const orderId = created.id;
+    const rev1 = allowed(await buyer.query(orders.get, { orderId }))!
+      .revisions[0]!;
+    // Raise unit price from 1,000 -> 1,700 minor units (102,000 total -> over budget!).
+    expect(
+      allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: "pur07-rev2",
+          orderId,
+          expectedRevision: 1,
+          terms: {},
+          lines: [
+            {
+              lineKey: rev1.lines[0]!.lineKey,
+              unitPriceMinor: 1700,
+              discountBasisPoints: 0,
+              taxRateBasisPoints: 0,
+              sources: [
+                {
+                  allocationId: rev1.lines[0]!.sources[0]!.allocationId,
+                  quantityUnits: 60,
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // 1. Revoke buyerOwner's approval grant while they keep buyer permission -> over-budget sign-off MUST be DENIED!
+    await world.t.run((ctx) => ctx.db.delete(approverRole.approverAssignId));
+    expect(
+      allowed(
+        await buyerOwner.mutation(orders.authorize, {
+          requestId: "pur07-denied-signoff",
+          orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REAPPROVAL_REQUIRED" });
+
+    // 2. Restore grant, sign while eligible (ALLOWED), then revoke grant BEFORE manual issue -> manual issue MUST be DENIED!
+    const restoredAssignId = await world.t.run(async (ctx) => {
+      const role = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "PROCUREMENT_APPROVER"),
+        )
+        .unique();
+      const mem = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", buyerOwnerId),
+        )
+        .unique();
+      return ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: mem!._id,
+        roleId: role!._id,
+        grantedAt: 0,
+      });
+    });
+    expect(
+      allowed(
+        await buyerOwner.mutation(orders.authorize, {
+          requestId: "pur07-allowed-signoff",
+          orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toMatchObject(OK);
+    // Revoke grant BEFORE manual issue!
+    await world.t.run((ctx) => ctx.db.delete(restoredAssignId));
+    expect(
+      allowed(
+        await buyerOwner.mutation(orders.recordManualSend, {
+          requestId: "pur07-denied-manual-issue",
+          orderId,
+          expectedRevision: 2,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Should be denied because signer lost approval grant",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REAPPROVAL_REQUIRED" });
+
+    // 3. Control: replacing with an eligible policy owner lets them re-sign and issue!
+    const latestPolicy = allowed(await admin.query(policy.overview, {}));
+    expect(
+      allowed(
+        await admin.mutation(policy.setPolicyOwner, {
+          requestId: "pur07-replace-owner",
+          policyOwnerUserId: replacementOwnerId,
+          expectedPolicyVersion: latestPolicy.policyVersion,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await replacementOwner.mutation(orders.authorize, {
+          requestId: "pur07-replacement-signoff",
+          orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await buyer.mutation(orders.recordManualSend, {
+          requestId: "pur07-replacement-issue",
+          orderId,
+          expectedRevision: 2,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Issued after eligible replacement signed",
+        }),
+      ),
+    ).toMatchObject(OK);
+  });
 });
 
 describe("round 6 audit regressions (PUR-01, PUR-02, PUR-03, PUR-09)", () => {

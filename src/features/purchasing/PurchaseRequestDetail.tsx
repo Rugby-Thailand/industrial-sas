@@ -421,7 +421,21 @@ function RouteAndHistory({ request }: { readonly request: Detail }) {
       ) : null}
       <div className="space-y-2 text-sm">
         <h2 className="font-semibold text-text">{t("historyTitle")}</h2>
-        {request.decisions.length === 0 ? (
+        {request.reassignments?.map((entry, index) => (
+          <p key={index}>
+            {t("settings.reassignmentHistory", {
+              from: entry.fromApprovers.map((p) => p.name).join(", "),
+              to: entry.toApprover.name,
+              by: entry.reassignedByName,
+              reason: entry.reason,
+              date: format.dateTime(entry.reassignedAt, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }),
+            })}
+          </p>
+        ))}
+        {request.decisions.length === 0 && !request.reassignments?.length ? (
           <p className="text-muted">{t("historyEmpty")}</p>
         ) : (
           <ol className="space-y-2" data-testid="purchase-request-decisions">

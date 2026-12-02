@@ -18,6 +18,7 @@ import { PERMISSIONS_BY_CODE } from "../lib/permissions";
 import { resolveTenantContext } from "../lib/tenantContext";
 import { createConvexTenantContextLookups } from "../lib/tenantContextLookups";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
+import { createMemberDirectory } from "../lib/memberDirectory";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -611,6 +612,7 @@ function storeFor(raw: MutationCtx, row: Dispatch, requestId: string): Store {
       { orgId: row.orgId, requestId },
       createMutationTenantStorage(raw, requestId),
     ),
+    members: createMemberDirectory(raw.db, row.orgId),
   };
 }
 

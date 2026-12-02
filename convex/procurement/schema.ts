@@ -68,6 +68,17 @@ export const routeSnapshot = v.object({
     ),
   ),
   approverUserIds: v.array(v.id("users")),
+  /** Preserved when an orphaned approval is reassigned to a replacement approver. */
+  originalApproverUserIds: v.optional(v.array(v.id("users"))),
+});
+
+export const approvalReassignment = v.object({
+  revision: v.number(),
+  fromApproverUserIds: v.array(v.id("users")),
+  toApproverUserId: v.id("users"),
+  reason: v.string(),
+  reassignedByUserId: v.id("users"),
+  reassignedAt: v.number(),
 });
 
 /** The material content of a request; frozen per submitted revision. */
@@ -361,6 +372,8 @@ export const procurementTables = {
       editorUserIds: v.array(v.id("users")),
       /** The current revision's route, while submitted or once decided. */
       route: v.optional(routeSnapshot),
+      /** Audited reassignments of orphaned open approvals. */
+      reassignments: v.optional(v.array(approvalReassignment)),
       submittedAt: v.optional(v.number()),
       decidedAt: v.optional(v.number()),
       /** The create's request ID and argument fingerprint, kept for good. */
@@ -371,6 +384,11 @@ export const procurementTables = {
   )
     .index("by_orgId_sequence", byOrg("sequence"))
     .index("by_orgId_creationRequestId", byOrg("creationRequestId"))
+    .index("by_orgId_status_updatedAt", byOrg("status", "updatedAt"))
+    .index(
+      "by_orgId_destinationWarehouseId_status_updatedAt",
+      byOrg("destinationWarehouseId", "status", "updatedAt"),
+    )
     .index(
       "by_orgId_requesterUserId_updatedAt",
       byOrg("requesterUserId", "updatedAt"),

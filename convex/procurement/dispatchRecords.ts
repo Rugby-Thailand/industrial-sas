@@ -33,8 +33,8 @@ export type Dispatch = Doc<"procurementDispatches">;
 type Order = Doc<"procurementOrders">;
 type Revision = Doc<"procurementOrderRevisions">;
 type Supplier = Doc<"procurementSuppliers">;
-/** Only the tenant-scoped database: worker settlement has no session. */
-export type Store = Pick<TenantFunctionContext, "tenantDb">;
+/** Tenant-scoped database + member directory: worker settlement has no session. */
+export type Store = Pick<TenantFunctionContext, "tenantDb" | "members">;
 
 export const loadDispatch = (store: Store, orderId: string, revision: number) =>
   store.tenantDb
