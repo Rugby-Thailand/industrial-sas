@@ -495,13 +495,16 @@ describe("aggregation", () => {
 
 describe("CLI and workflow", () => {
   it("refuses an open-ended window before calling the API", () => {
+    const tomorrow = new Date(Date.now() + 86_400_000)
+      .toISOString()
+      .slice(0, 10);
     const result = spawnSync(
       process.execPath,
       [
         "scripts/ci/ci-audit.mjs",
         "--repo=acme/app",
-        "--from=2026-11-01",
-        `--to=${new Date().toISOString().slice(0, 10)}`,
+        `--from=${tomorrow}`,
+        `--to=${tomorrow}`,
       ],
       { encoding: "utf8" },
     );
