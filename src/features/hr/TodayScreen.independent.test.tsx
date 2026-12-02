@@ -634,3 +634,36 @@ it("clears an old employee clock only after loading resolves to a different link
   ).not.toBeInTheDocument();
   expect(mocks.clockIn).not.toHaveBeenCalled();
 });
+
+it("asks before a clock-out in the first minute and preserves the open day if dismissed", async () => {
+  const confirm = vi
+    .spyOn(window, "confirm")
+    .mockReturnValueOnce(false)
+    .mockReturnValueOnce(true);
+  const clockInAt = Date.now() - 40000;
+  mocks.query.mockReturnValue({
+    ok: true,
+    value: {
+      ...base,
+      now: Date.now(),
+      clockInAt,
+      state: "CLOCKED_IN",
+      nextAction: "CLOCK_OUT",
+    },
+  });
+  mocks.clockOut.mockResolvedValue({
+    ok: true,
+    value: {
+      written: true,
+      kind: "CLOCK_OUT",
+      businessDate: base.today,
+      occurredAt: Date.now(),
+    },
+  });
+  render(<HrTodayScreen />);
+  fireEvent.click(screen.getByTestId("hr-clock-action"));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(mocks.clockOut).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("hr-clock-action"));
+  await waitFor(() => expect(mocks.clockOut).toHaveBeenCalledTimes(1));
+});

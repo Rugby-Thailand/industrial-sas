@@ -171,6 +171,14 @@ function TodayView({ today }: { readonly today: TodayValue }) {
 
   const submit = async () => {
     if (action === undefined || clock.locked) return;
+    if (
+      action === "CLOCK_OUT" &&
+      !clock.command &&
+      today.clockInAt !== undefined &&
+      today.now - today.clockInAt < 60_000 &&
+      !window.confirm(t("confirmShortClockOut"))
+    )
+      return;
     const command = action;
     const employee = employeeKey;
     setReceipt(null);

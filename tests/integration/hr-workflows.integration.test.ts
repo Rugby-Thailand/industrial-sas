@@ -247,7 +247,7 @@ describe("certification revision consistency (HR-034)", () => {
     );
     setNow("2026-10-08", "11:00");
     written(await call(world, self.clockIn, { requestId: rid("later-in") }));
-    setNow("2026-10-08", "12:00");
+    setNow("2026-10-08", "12:01");
     written(await call(world, self.clockOut, { requestId: rid("later-out") }));
     expect(value(await queue()).items).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ employeeId })]),
@@ -265,9 +265,9 @@ describe("certification revision consistency (HR-034)", () => {
       status: "READY",
       certification: { current: false },
       originalStartAt: at("2026-10-08", "11:00"),
-      originalEndAt: at("2026-10-08", "12:00"),
+      originalEndAt: at("2026-10-08", "12:01"),
       effectiveStartAt: at("2026-10-08", "11:00"),
-      effectiveEndAt: at("2026-10-08", "12:00"),
+      effectiveEndAt: at("2026-10-08", "12:01"),
     });
   });
 });
@@ -1855,3 +1855,53 @@ it.each([true, false])(
     ]);
   },
 );
+
+it("puts a short original punch into review and allows a same-shift correction using elapsed times", async () => {
+  const { world, employeeId } = await hrWorld();
+  const date = "2026-10-08";
+  setNow(date, "08:30");
+  written(await call(world, self.clockIn, { requestId: rid("in") }));
+  vi.setSystemTime(at(date, "08:30") + 40000);
+  written(await call(world, self.clockOut, { requestId: rid("out") }));
+  const detail = () => call(world, self.dayDetail, { businessDate: date });
+  expect(value(await detail()).detail).toMatchObject({
+    status: "EXCEPTION",
+    issue: "ZERO_WORKED_MINUTES",
+    originalEndAt: at(date, "08:30") + 40000,
+  });
+  expect(
+    value(await call(world, review.queue, { from: date, to: date }, SUPERVISOR))
+      .items,
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ employeeId, issue: "ZERO_WORKED_MINUTES" }),
+    ]),
+  );
+  setNow(date, "10:30");
+  const correction = written(
+    await call(world, self.submitCorrection, {
+      requestId: rid("elapsed"),
+      businessDate: date,
+      end: { minute: 630, nextDay: false },
+      reason: "Worked until the verified departure at 10:30",
+    }),
+  );
+  written(
+    await call(
+      world,
+      review.decideCorrection,
+      {
+        requestId: rid("certify"),
+        correctionId: correction.documentId,
+        expectedVersion: 1,
+        decision: "CERTIFY",
+      },
+      SUPERVISOR,
+    ),
+  );
+  expect(value(await detail()).detail).toMatchObject({
+    status: "READY",
+    workedMinutes: 60,
+    originalEndAt: at(date, "08:30") + 40000,
+  });
+});
