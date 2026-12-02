@@ -656,3 +656,51 @@ it("direct batch package scan Header Back uses its safe batch parent", async () 
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(mocks.replace).toHaveBeenCalledWith("/finished-goods/batches/batch-a");
 });
+
+it.each(["add", "remove", "unchanged"] as const)(
+  "binds the physical check to the reviewed package list after edit=%s",
+  async (edit) => {
+    show();
+    await add();
+    if (edit === "remove") await addAnotherPackage("P-B", "pallet-b");
+    await verify();
+    const openReview = async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Review storage assignment" }),
+      );
+      return screen.findByRole("dialog", { name: "Confirm package storage" });
+    };
+    let dialog = await openReview();
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", { name: /I placed these packages/ }),
+    );
+    fireEvent.click(
+      within(dialog).getAllByRole("button", { name: "Back to edit" })[0]!,
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    if (edit === "add") await addAnotherPackage("P-B", "pallet-b");
+    if (edit === "remove")
+      fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[1]!);
+    dialog = await openReview();
+    expect(
+      within(dialog)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual(
+      edit === "add" ? ["1. P-A · 100%", "2. P-B · 100%"] : ["1. P-A · 100%"],
+    );
+    const confirm = within(dialog).getByRole("button", {
+      name: "Confirm stored",
+    });
+    if (edit === "unchanged") expect(confirm).toBeEnabled();
+    else {
+      expect(confirm).toBeDisabled();
+      fireEvent.click(
+        within(dialog).getByRole("checkbox", {
+          name: /I placed these packages/,
+        }),
+      );
+      expect(confirm).toBeEnabled();
+    }
+  },
+);

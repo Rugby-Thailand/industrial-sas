@@ -1634,3 +1634,70 @@ describe("round 9 audit regressions", () => {
     expect(submit).toHaveBeenCalledOnce();
   });
 });
+
+it("retains the request while same-session purchasing access reloads and clears it on denial", () => {
+  openFrom(HUB_ORIGIN, NEW_URL);
+  const view = render(<NewPurchaseRequest />);
+  const redraw = () =>
+    view.rerender(
+      <DraftGuardProvider>
+        <NewPurchaseRequest />
+      </DraftGuardProvider>,
+    );
+  fillNewRequest();
+  const granted = mocks.queries.get(ACCESS);
+  mocks.queries.delete(ACCESS);
+  redraw();
+  expect(screen.queryByRole("textbox", { name: /What is it for/ })).toBeNull();
+  mocks.queries.set(ACCESS, granted);
+  redraw();
+  expect(screen.getByRole("textbox", { name: /^Item/ })).toHaveValue(
+    "Nitrile gloves",
+  );
+  mocks.queries.set(ACCESS, { ok: false });
+  redraw();
+  expect(screen.getByTestId("purchasing-no-access")).toBeVisible();
+  mocks.queries.set(ACCESS, granted);
+  redraw();
+  expect(screen.getByRole("textbox", { name: /^Item/ })).toHaveValue("");
+});
+
+it("keeps an unanswered save pending while access reloads and completes it once", async () => {
+  openFrom(HUB_ORIGIN, NEW_URL);
+  let finish!: (value: unknown) => void;
+  const create = vi.fn(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  registerTestMutation(CREATE, create);
+  const view = render(<NewPurchaseRequest />);
+  const redraw = () =>
+    view.rerender(
+      <DraftGuardProvider>
+        <NewPurchaseRequest />
+      </DraftGuardProvider>,
+    );
+  fillNewRequest();
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  await waitFor(() => expect(create).toHaveBeenCalledOnce());
+  const granted = mocks.queries.get(ACCESS);
+  mocks.queries.delete(ACCESS);
+  redraw();
+  const departure = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(departure);
+  expect(departure.defaultPrevented).toBe(true);
+  mocks.queries.set(ACCESS, granted);
+  redraw();
+  expect(screen.getByRole("textbox", { name: /^Item/ })).toBeDisabled();
+  await act(async () => {
+    finish(accepted("pr-retained"));
+  });
+  await waitFor(() =>
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+      "/purchasing/requests/pr-retained",
+    ),
+  );
+  expect(create).toHaveBeenCalledOnce();
+});

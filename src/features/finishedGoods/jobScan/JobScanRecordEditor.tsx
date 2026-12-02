@@ -27,6 +27,7 @@ import {
   TICKET_CODE_LIMITS,
   newTicket,
   hasInvalidQuantity,
+  parseTicketQuantity,
   isComplete,
   toPayload,
   type TicketDraft,
@@ -229,8 +230,12 @@ export function JobScanRecordEditor({
                       ]
                     : 500
                 }
-                type={NUMBER_FIELDS.has(field) ? "number" : "text"}
-                {...(NUMBER_FIELDS.has(field) ? { min: 0, step: "any" } : {})}
+                inputMode={NUMBER_FIELDS.has(field) ? "decimal" : undefined}
+                {...(NUMBER_FIELDS.has(field) &&
+                ticket.values[field]?.trim() &&
+                parseTicketQuantity(ticket.values[field]!.trim()) === undefined
+                  ? { error: t("invalidQuantity") }
+                  : {})}
                 onChange={(value) =>
                   setTicket((current) => ({
                     ...current,

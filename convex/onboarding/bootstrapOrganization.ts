@@ -1,6 +1,10 @@
 import { internalMutation } from "../_generated/server";
 import { v } from "convex/values";
 
+import { createMemberDirectory } from "../lib/memberDirectory";
+import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
+import { DEFAULT_ROLES } from "../lib/permissions";
+import { membershipScopeMode } from "../lib/validators";
 import { seedAuthorizationForOrganization } from "../lib/authorizationSeedConvex";
 
 const warehouseInput = v.object({
@@ -173,5 +177,176 @@ export const grantFirstAdminAndCreateWarehouse = internalMutation({
       adminGranted: !existingGrant,
       warehouseCreated,
     };
+  },
+});
+
+/** A deployment administrator assigns explicit access to the exact current membership. */
+export const setMemberAccess = internalMutation({
+  args: {
+    orgId: v.id("organizations"),
+    membershipId: v.id("memberships"),
+    requestId: v.string(),
+    change: v.union(
+      v.object({
+        kind: v.literal("role"),
+        role: v.union(
+          v.literal("WAREHOUSE_MANAGER"),
+          v.literal("SUPERVISOR"),
+          v.literal("HR_ADMIN"),
+        ),
+        granted: v.boolean(),
+      }),
+      v.object({
+        kind: v.literal("warehouse"),
+        warehouseId: v.id("warehouses"),
+        granted: v.boolean(),
+      }),
+      v.object({ kind: v.literal("scope"), scopeMode: membershipScopeMode }),
+    ),
+  },
+  returns: v.object({ changed: v.boolean(), replayed: v.boolean() }),
+  handler: async (ctx, { orgId, membershipId, requestId, change }) => {
+    requestId = requiredText(requestId, "requestId");
+    const [organization, membership] = await Promise.all([
+      ctx.db.get("organizations", orgId),
+      ctx.db.get("memberships", membershipId),
+    ]);
+    if (organization?.status !== "ACTIVE" || membership?.orgId !== orgId)
+      throw new Error("MEMBER_UNAVAILABLE");
+    const current = await createMemberDirectory(ctx.db, orgId).get(
+      membership.userId,
+    );
+    if (!current?.active || current.membershipId !== membershipId)
+      throw new Error("MEMBER_UNAVAILABLE");
+
+    const field =
+      change.kind === "role"
+        ? `role.${change.role}`
+        : change.kind === "warehouse"
+          ? `warehouse.${change.warehouseId}`
+          : "scopeMode";
+    const to =
+      change.kind === "scope" ? change.scopeMode : String(change.granted);
+    const action = "membership.access.set";
+    const receipt = await ctx.db
+      .query("auditEvents")
+      .withIndex("by_orgId_requestId", (q) =>
+        q.eq("orgId", orgId).eq("requestId", requestId),
+      )
+      .unique();
+    if (receipt) {
+      const recorded = receipt.changes?.[0];
+      if (
+        receipt.action !== action ||
+        receipt.entityId !== membershipId ||
+        recorded?.field !== field ||
+        recorded.to !== to
+      )
+        throw new Error("REQUEST_CONFLICT");
+      return { changed: recorded.from !== to, replayed: true };
+    }
+
+    let from: string;
+    if (change.kind === "scope") {
+      from = membership.scopeMode;
+      if (from !== to)
+        await ctx.db.patch("memberships", membershipId, {
+          scopeMode: change.scopeMode,
+        });
+    } else if (change.kind === "warehouse") {
+      const warehouse = await ctx.db.get("warehouses", change.warehouseId);
+      if (
+        warehouse?.orgId !== orgId ||
+        (change.granted && warehouse.status !== "ACTIVE")
+      )
+        throw new Error("WAREHOUSE_UNAVAILABLE");
+      const existing = await ctx.db
+        .query("membershipWarehouses")
+        .withIndex("by_orgId_membershipId_warehouseId", (q) =>
+          q
+            .eq("orgId", orgId)
+            .eq("membershipId", membershipId)
+            .eq("warehouseId", change.warehouseId),
+        )
+        .unique();
+      from = String(existing !== null);
+      if (existing && !change.granted)
+        await ctx.db.delete("membershipWarehouses", existing._id);
+      if (!existing && change.granted)
+        await ctx.db.insert("membershipWarehouses", {
+          orgId,
+          membershipId,
+          warehouseId: change.warehouseId,
+        });
+    } else {
+      const role = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", orgId).eq("key", change.role),
+        )
+        .unique();
+      if (
+        !role ||
+        (change.granted && (!role.seeded || role.status !== "ACTIVE"))
+      )
+        throw new Error("ROLE_UNAVAILABLE");
+      const existing = await ctx.db
+        .query("membershipRoles")
+        .withIndex("by_orgId_membershipId_roleId", (q) =>
+          q
+            .eq("orgId", orgId)
+            .eq("membershipId", membershipId)
+            .eq("roleId", role._id),
+        )
+        .unique();
+      from = String(existing !== null);
+      if (existing && !change.granted)
+        await ctx.db.delete("membershipRoles", existing._id);
+      if (!existing && change.granted) {
+        // A familiar role name must not silently grant customized privileges.
+        const expected = DEFAULT_ROLES.find(
+          (definition) => definition.key === change.role,
+        )!.permissionCodes;
+        const permissions = await ctx.db
+          .query("rolePermissions")
+          .withIndex("by_orgId_roleId_permissionCode", (q) =>
+            q.eq("orgId", orgId).eq("roleId", role._id),
+          )
+          .take(expected.length + 1);
+        const codes = new Set(permissions.map((row) => row.permissionCode));
+        if (
+          permissions.length !== expected.length ||
+          !expected.every((code) => codes.has(code))
+        )
+          throw new Error("ROLE_CUSTOMIZED");
+        const roles = await ctx.db
+          .query("membershipRoles")
+          .withIndex("by_orgId_membershipId_roleId", (q) =>
+            q.eq("orgId", orgId).eq("membershipId", membershipId),
+          )
+          .take(MEMBERSHIP_ROLE_LIMIT);
+        if (roles.length >= MEMBERSHIP_ROLE_LIMIT)
+          throw new Error("ROLE_LIMIT_REACHED");
+        await ctx.db.insert("membershipRoles", {
+          orgId,
+          membershipId,
+          roleId: role._id,
+          grantedAt: Date.now(),
+        });
+      }
+    }
+    await ctx.db.insert("auditEvents", {
+      orgId,
+      actorKind: "SYSTEM",
+      actorPlatformRef: "organization-onboarding",
+      action,
+      entityTable: "memberships",
+      entityId: membershipId,
+      requestId,
+      occurredAt: Date.now(),
+      outcome: "ALLOWED",
+      changes: [{ field, from, to }],
+    });
+    return { changed: from !== to, replayed: false };
   },
 });

@@ -53,6 +53,27 @@ overwrite an existing parent's metadata, status or clock. Each object's own
 lifecycle events maintain its source watermarks. Embedded provisioning does not
 assign a membership clock to those separate objects.
 
+## Assign access after a rejoin
+
+A deployment administrator can use the internal `onboarding/bootstrapOrganization:setMemberAccess` mutation for a returning member. Confirm the organization and the new local membership ID against the current Clerk mirror. The command checks that the organization, user and exact membership are active. The new membership starts with an empty set of local grants.
+
+Run one command per approved assignment in the intended deployment's existing provisioning workflow. For a warehouse manager, grant the role and then each assigned warehouse. For example, these are the arguments for the role assignment.
+
+```json
+{
+  "orgId": "<organization ID>",
+  "membershipId": "<current membership ID>",
+  "requestId": "<unique assignment ID>",
+  "change": { "kind": "role", "role": "WAREHOUSE_MANAGER", "granted": true }
+}
+```
+
+- A role change accepts the standard `WAREHOUSE_MANAGER`, `SUPERVISOR`, and `HR_ADMIN` roles. Customized role grants require separate review.
+- A warehouse change uses `{"kind":"warehouse","warehouseId":"<warehouse ID>","granted":true}`. Set `granted` to `false` to remove an individual role or site. Removing the final site leaves a warehouse-scoped member with no sites.
+- A scope change uses `{"kind":"scope","scopeMode":"ORG_WIDE"}` or `WAREHOUSE_SCOPED`. Organization-wide scope applies across the member's existing roles. For organization-wide People administration, assign `HR_ADMIN` and explicitly set `ORG_WIDE`. Explicit site assignments take effect again when returning to warehouse scope.
+
+Each command records the exact membership, assignment, before and after values, provisioning source and request ID in the organization audit history. Repeat an unanswered command with identical arguments and the original request ID. A replay returns the recorded outcome, even after a later removal. Use a fresh ID for a different assignment.
+
 ## Recovery and verification
 
 Deploy and verify this change on the dedicated staging backend before enabling

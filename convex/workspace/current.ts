@@ -61,7 +61,7 @@ async function allowedWarehouses(ctx: TenantFunctionContext): Promise<{
 }
 
 export const readCurrent = queryWithOrg({
-  args: {},
+  args: { refreshKey: v.optional(v.number()) },
   returns: workspaceValidator,
   permissionCode: "masterData.warehouse.read",
   target: { table: "warehouses" },

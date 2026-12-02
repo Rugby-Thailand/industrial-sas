@@ -19,6 +19,8 @@ export const fgRefs = Object.freeze({
   searchJobScanLocations: clientRef(
     api.finishedGoods.jobScanLocations.searchPage,
   ),
+  beginTicketUpload: clientRef(api.finishedGoods.attachments.beginUpload),
+  resolveTicketUpload: clientRef(api.finishedGoods.attachments.resolveUpload),
   extractJobTicket: typedClientRef(api.finishedGoods.jobScans.extractJobTicket),
   readJobTicketForSearch: typedClientRef(
     api.finishedGoods.jobScans.readJobTicketForSearch,
@@ -42,6 +44,9 @@ export const fgRefs = Object.freeze({
     api.finishedGoods.jobScans.assignJobScanLocation,
   ),
   listJobScans: clientRef(api.finishedGoods.jobScans.listJobScans),
+  releaseLocationOnly: clientRef(
+    api.finishedGoods.scanning.releaseLocationOnly,
+  ),
   getScanAssignment: clientRef(api.finishedGoods.scanning.getScanAssignment),
   cataloguePage: clientRef(api.finishedGoods.catalogue.page),
   catalogueSummary: clientRef(api.finishedGoods.catalogue.summary),
@@ -70,6 +75,7 @@ export const fgRefs = Object.freeze({
     api.finishedGoods.workflow.verifyMoveDestination,
   ),
   completeMove: clientRef(api.finishedGoods.workflow.completeMove),
+  recoverMove: clientRef(api.finishedGoods.workflow.recoverMove),
   cancelMove: clientRef(api.finishedGoods.workflow.cancelMove),
   returnMove: clientRef(api.finishedGoods.workflow.returnMove),
   reportMoveIssue: clientRef(api.finishedGoods.workflow.reportMoveIssue),

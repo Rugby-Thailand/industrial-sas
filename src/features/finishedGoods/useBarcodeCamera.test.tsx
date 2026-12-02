@@ -221,3 +221,38 @@ it("offers one close control on an active frame and a flashlight only with hardw
   expect(onClose).toHaveBeenCalledOnce();
   expect(screen.getByRole("button", { name: "Start camera" })).toBeVisible();
 });
+
+it("delivers each ticket label once until the operator starts another ticket", async () => {
+  const onCode = vi.fn();
+  renderWithIntl(
+    <BarcodeCameraBox mode="PACKAGES" imageTarget="TICKET" onCode={onCode} />,
+    { locale: "en" },
+  );
+  await waitFor(() => expect(mocks.decode).toHaveBeenCalledOnce());
+  let now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+  try {
+    for (const code of ["FO12345678", "SKU-A", "FO87654321"]) {
+      for (let read = 0; read < 4; read++) {
+        now += 1100;
+        act(() => emit(code));
+      }
+    }
+    expect(onCode.mock.calls).toEqual([
+      ["FO12345678"],
+      ["SKU-A"],
+      ["FO87654321"],
+    ]);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Scan another ticket with the same label",
+      }),
+    );
+    now += 1100;
+    act(() => emit("FO87654321"));
+    expect(onCode.mock.calls.at(-1)).toEqual(["FO87654321"]);
+    expect(onCode).toHaveBeenCalledTimes(4);
+  } finally {
+    clock.mockRestore();
+  }
+});

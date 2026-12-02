@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Camera, Flashlight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,8 @@ export function BarcodeCameraBox({
   closeControl = true,
   imageTarget = mode === "LOCATION" ? "LOCATION" : "ANY",
   onImageCodes,
+  onRepeatTicket,
+  onHeldTicketLabel,
   onReadWithAi,
   initialImageReview,
   onImageReviewChange,
@@ -61,6 +63,8 @@ export function BarcodeCameraBox({
   /** Hide the frame's close control when the owning dialog already provides one. */
   closeControl?: boolean;
   imageTarget?: BarcodeImageTarget;
+  onRepeatTicket?: () => void;
+  onHeldTicketLabel?: (code: string) => void;
   onImageCodes?: (codes: string[]) => void;
   onReadWithAi?: (file?: File, crop?: BarcodeCrop) => void;
   initialImageReview?: BarcodeImageReview | undefined;
@@ -76,6 +80,9 @@ export function BarcodeCameraBox({
   children?: (scan: { stopCamera: () => void }) => ReactNode;
 }) {
   const t = useTranslations("JobScan");
+  const visibleTicketLabel = useRef<string | null>(null);
+  const continuousTickets = imageTarget === "TICKET" && !stopAfterScan;
+
   const fullscreen = presentation === "fullscreen";
   const [camera, setCamera] = useState(startOnMount && !initialImageReview);
   const [imageSession, setImageSession] = useState(0);
@@ -97,6 +104,13 @@ export function BarcodeCameraBox({
   });
   function receive(code: string) {
     if (disabled) return;
+    if (continuousTickets) {
+      if (visibleTicketLabel.current === code) {
+        onHeldTicketLabel?.(code);
+        return;
+      }
+      visibleTicketLabel.current = code;
+    }
     if (stopAfterScan) close();
     onCode(code);
   }
@@ -111,6 +125,7 @@ export function BarcodeCameraBox({
   }
   function open() {
     if (scanDisabled) return;
+    visibleTicketLabel.current = null;
     onStart?.();
     onImageReviewChange?.(undefined);
     setImageSession((session) => session + 1);
@@ -214,6 +229,18 @@ export function BarcodeCameraBox({
           </Button>
         )}
         {progress}
+        {continuousTickets && camera && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              visibleTicketLabel.current = null;
+              onRepeatTicket?.();
+            }}
+          >
+            {t("repeatTicketLabel")}
+          </Button>
+        )}
         <BarcodeImagePicker
           key={`${imageSession}:${imageTarget}:${disabled}`}
           target={imageTarget}

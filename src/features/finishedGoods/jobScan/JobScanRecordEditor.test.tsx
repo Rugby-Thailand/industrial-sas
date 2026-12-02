@@ -70,11 +70,11 @@ beforeEach(() => {
   mocks.close.mockReset();
   mocks.history = { complete: true, items: [] };
 });
-function show() {
+function show(initial = record) {
   return renderWithIntl(
     <NavigationGuardProvider>
       <JobScanRecordEditor
-        record={record}
+        record={initial}
         warehouseId="warehouse-a"
         onClose={mocks.close}
       />
@@ -315,4 +315,29 @@ it("keeps normal new correction writes blocked on a newer revision after a known
   ).toBeDisabled();
   expect(screen.queryByRole("button", { name: "Retry correction" })).toBeNull();
   expect(mocks.save).toHaveBeenCalledOnce();
+});
+
+it.each(["๑๒๕๐", "1,250", "1250"])(
+  "preserves a pasted quantity %s through correction",
+  async (raw) => {
+    show({ ...record, quantity: 1200 });
+    const input = screen.getByLabelText("Quantity", { exact: true });
+    fireEvent.change(input, { target: { value: raw } });
+    fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+    expect(mocks.save.mock.calls[0]![0].fields.quantity).toBe(1250);
+  },
+);
+it("keeps an invalid quantity editable with its error and permits an explicit clear", async () => {
+  show({ ...record, quantity: 1200 });
+  const input = screen.getByLabelText("Quantity", { exact: true });
+  fireEvent.change(input, { target: { value: "1e3" } });
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(input).toHaveAccessibleDescription();
+  const save = screen.getByRole("button", { name: "Save correction" });
+  expect(save).toBeDisabled();
+  fireEvent.change(input, { target: { value: "" } });
+  fireEvent.click(save);
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0].fields).not.toHaveProperty("quantity");
 });

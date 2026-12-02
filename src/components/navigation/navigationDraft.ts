@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -87,8 +88,18 @@ export function useNavigationDraft(
     latest.current = entry;
   });
   const discard = useCallback(() => latest.current.discard(), []);
+  // Suspense disconnects layout effects while an editor is inaccessible.
+  // Keep the draft guard, but never invoke a hidden form's Save callback.
+  const visible = useRef(true);
+  useLayoutEffect(() => {
+    visible.current = true;
+    return () => {
+      visible.current = false;
+    };
+  }, []);
   const save = useCallback(
-    () => latest.current.save?.() ?? Promise.resolve(false),
+    () =>
+      (visible.current && latest.current.save?.()) || Promise.resolve(false),
     [],
   );
   const {
@@ -138,7 +149,7 @@ export function useNavigationDraft(
     entry.workflowScope,
     foregroundScope,
   ]);
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (owner === null) return;
     return () => owner.update(id, null);
   }, [owner, id]);

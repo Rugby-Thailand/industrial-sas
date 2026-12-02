@@ -153,6 +153,7 @@ function Catalogue({
   );
   const summaryScan = useScanContinuation(viewKey);
   const summaryOutcome = useQuery(fgRefs.catalogueSummary, {
+    allowSampled: true,
     warehouseId,
     ...(summaryScan.cursor ? { scanCursor: summaryScan.cursor } : {}),
   });
@@ -217,6 +218,13 @@ function Catalogue({
               </Button>
             )}
           </div>
+        )}
+      {summaryOutcome?.ok &&
+        "freshness" in summaryOutcome.value &&
+        summaryOutcome.value.freshness === "sampled" && (
+          <p className="mb-2 text-sm text-muted-foreground">
+            {t("copy.sampled-warehouse-totals")}
+          </p>
         )}
       <div className="@container mb-4 border-b border-border pb-3">
         <div className="grid gap-x-4 gap-y-2 @min-[18rem]:grid-cols-2 lg:@min-[38rem]:grid-cols-4">

@@ -45,6 +45,7 @@ export interface WorkspaceContextValue {
    * pages that authorize their own queries gate on this, not on readiness.
    */
   readonly authenticated: boolean;
+  readonly retryRead?: () => void;
   readonly selectWarehouse: (warehouseId: string) => void;
 }
 
@@ -92,12 +93,14 @@ export function WorkspaceProvider({
 }: {
   readonly children: ReactNode;
 }) {
-  const { isAuthenticated, isLoading: isAuthenticationLoading } =
-    useConvexAuth();
+  const { isAuthenticated, isLoading, isRefreshing } = useConvexAuth();
+  const isAuthenticationLoading = isLoading || isRefreshing;
   const canReadWorkspace = !isAuthenticationLoading && isAuthenticated;
+  const [refreshKey, setRefreshKey] = useState(0);
+  const retryRead = useCallback(() => setRefreshKey((n) => n + 1), []);
   const queryState = useQuery_experimental({
     query: readCurrentWorkspaceRef,
-    args: canReadWorkspace ? {} : "skip",
+    args: canReadWorkspace ? (refreshKey ? { refreshKey } : {}) : "skip",
   });
   const stored = useSyncExternalStore(
     subscribeWarehouse,
@@ -135,6 +138,7 @@ export function WorkspaceProvider({
         ...EMPTY_WORKSPACE,
         readiness: { kind: "ERROR", code: failureCodeOf(queryState.error) },
         failed: true,
+        retryRead,
         authenticated,
         selectWarehouse,
       };
@@ -179,6 +183,7 @@ export function WorkspaceProvider({
     isAuthenticated,
     isAuthenticationLoading,
     queryState,
+    retryRead,
     selectWarehouse,
     selection,
     stored,
