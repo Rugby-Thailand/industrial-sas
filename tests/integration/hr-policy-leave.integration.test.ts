@@ -2025,6 +2025,17 @@ it.each([false, true])(
         name: "New company holiday",
       }),
     );
+    // A second request spanning the new holiday must use the live plan at approval too.
+    const next = written(await submit(world, "ANNUAL", "2026-10-15", date));
+    written(
+      await call(world, leave.decide, {
+        requestId: rid(),
+        leaveRequestId: next.documentId,
+        decision: "APPROVE",
+        expectedVersion: 1,
+      }),
+    );
+    expect(await account(world)).toMatchObject({ used: 1, reserved: 0 });
     vi.setSystemTime(new Date("2026-10-17T03:00:00Z"));
     const history = result(
       await call(world, self.history, { from: date, to: date }, EMPLOYEE),
