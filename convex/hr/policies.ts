@@ -262,7 +262,10 @@ async function readiness(
   return { blockers: [...new Set(blockers)], employees };
 }
 export const current = queryWithOrg({
-  args: { capability: capabilityValidator },
+  args: {
+    capability: capabilityValidator,
+    readinessAsOf: v.optional(v.string()),
+  },
   returns: v.any(),
   permissionCode: ADMIN,
   target: { table: "hrPolicyDrafts" },
@@ -271,6 +274,8 @@ export const current = queryWithOrg({
     if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
     if (ctx.tenant.membership.scopeMode !== "ORG_WIDE")
       return { ok: false as const, code: "POLICY_ORG_SCOPE_REQUIRED" };
+    if (args.readinessAsOf !== undefined && !isIsoDate(args.readinessAsOf))
+      return { ok: false as const, code: "DATE_INVALID" };
     const stored = await draftOf(ctx, args.capability);
     const draft = stored ?? {
       config: thailandDefaults(),
@@ -291,7 +296,7 @@ export const current = queryWithOrg({
         ctx,
         args.capability,
         draft.config,
-        draft.effectiveDate,
+        args.readinessAsOf ?? draft.effectiveDate,
       )),
     };
   },

@@ -1831,3 +1831,67 @@ describe("leave period reads within one command", () => {
     expect(meter.ranges.hrPeriods ?? 0).toBe(0);
   });
 });
+
+it("finds an unlinked later hire and the exact balance period on the HR opening date", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  const hire = await world.t.run(async (ctx) => {
+    const old = (await ctx.db.get(employeeId))!;
+    return ctx.db.insert("hrEmployees", {
+      orgId: world.orgA,
+      warehouseId: old.warehouseId,
+      code: "NEW",
+      displayName: "Later hire",
+      employmentStartDate: "2026-11-02",
+      status: "ACTIVE",
+      schedule: old.schedule!,
+      supervisorUserId: world.userA,
+      version: 1,
+      createdAt: 1,
+      updatedAt: 1,
+      createdByUserId: world.userA,
+      updatedByUserId: world.userA,
+    });
+  });
+  const input = { capability: "LEAVE", readinessAsOf: "2026-11-02" };
+  expect(result(await call(world, policies.current, input)).employees).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: hire, accounts: [] }),
+    ]),
+  );
+  written(
+    await call(world, policies.reconcileOpening, {
+      requestId: rid(),
+      employeeId: hire,
+      type: "SICK",
+      asOf: input.readinessAsOf,
+      granted: 30,
+      used: 0,
+      reserved: 0,
+      paidUsed: 0,
+      paidReserved: 0,
+      expectedVersion: 0,
+      sourceReference: "Signed new hire register",
+    }),
+  );
+  expect(result(await call(world, policies.current, input)).employees).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: hire,
+        accounts: [expect.objectContaining({ version: 1 })],
+      }),
+    ]),
+  );
+  expect(
+    result(
+      await call(world, policies.current, {
+        ...input,
+        readinessAsOf: "2028-01-02",
+      }),
+    ).employees,
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: hire, accounts: [] }),
+    ]),
+  );
+});

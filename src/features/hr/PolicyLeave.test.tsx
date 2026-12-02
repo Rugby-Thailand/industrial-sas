@@ -822,3 +822,79 @@ it.each(["native", "explicit"] as const)(
     }
   },
 );
+
+it("loads the selected opening date before choosing a later hire and never carries the earlier account version", async () => {
+  const asOf = "2028-01-02";
+  state.query.mockImplementation((_name, args) =>
+    envelope({
+      ...policy(),
+      employees:
+        args?.readinessAsOf === asOf
+          ? [
+              {
+                id: "later",
+                code: "NEW",
+                displayName: "Later hire",
+                accounts: [],
+              },
+            ]
+          : [
+              {
+                id: "original",
+                code: "EMP",
+                displayName: "Original hire",
+                accounts: [
+                  {
+                    type: "ANNUAL",
+                    asOf: "2026-10-12",
+                    granted: 9,
+                    baseGrant: 6,
+                    used: 1,
+                    reserved: 0,
+                    paidUsed: 1,
+                    paidReserved: 0,
+                    sourceReference: "Earlier signed account",
+                    version: 7,
+                  },
+                ],
+              },
+            ],
+    }),
+  );
+  state.mutation.mockResolvedValue(envelope({ written: true, version: 1 }));
+  renderWithIntl(<HrPolicySettings />, { locale: "en" });
+  fireEvent.click(screen.getByText("Reconcile opening leave balances"));
+  expect(screen.getByLabelText(/Granted days/)).toHaveValue(9);
+  fireEvent.change(screen.getByLabelText(/Reconciled through/), {
+    target: { value: asOf },
+  });
+  expect(screen.getByText(/NEW · Later hire/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Granted days/)).toHaveValue(null);
+  for (const [label, value] of [
+    [/Granted days/, "6"],
+    [/Used days/, "0"],
+    [/Pending reserved days/, "0"],
+    [/Paid days already used/, "0"],
+    [/Paid days reserved/, "0"],
+    [/Annual days granted for this service year/, "6"],
+    [/Source \/ HR record reference/, "Signed new period"],
+  ] as const)
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save reconciled balance" }),
+  );
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/policies:reconcileOpening",
+      expect.objectContaining({
+        employeeId: "later",
+        expectedVersion: 0,
+        asOf,
+      }),
+    ),
+  );
+  expect(state.query).toHaveBeenCalledWith("hr/policies:current", {
+    capability: "LEAVE",
+    readinessAsOf: asOf,
+  });
+});

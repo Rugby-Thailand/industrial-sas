@@ -3048,7 +3048,7 @@
       "paidReserved": "Paid days reserved",
       "sourceReference": "Source / HR record reference",
       "reconcile": "Save reconciled balance",
-      "noEmployees": "No linked employees to reconcile.",
+      "noEmployees": "No active employees for this date.",
       "annualDays": "Annual leave days per service year",
       "firstYearAnnualDays": "Optional first-year annual days",
       "sickPaidDays": "Paid sick days per calendar year",
