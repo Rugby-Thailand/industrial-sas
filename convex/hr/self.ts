@@ -31,6 +31,8 @@ import {
 } from "../model/hr/schedule";
 import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
 import {
+  hasCapturedPlan,
+  storedPlan,
   periodLockCode,
   dayOf,
   employeeDaysInRange,
@@ -132,9 +134,10 @@ async function selfState(
     const day = await dayOf(ctx, employee._id, date);
     known.set(date, {
       day,
-      plan: day
-        ? planFromStored(day.plan)
-        : await livePlan(ctx, employee, date, clock.offset),
+      plan:
+        day && hasCapturedPlan(day, clock.offset)
+          ? planFromStored(day.plan)
+          : await livePlan(ctx, employee, date, clock.offset),
     });
   }
   const date = resolveClockInDate({
@@ -523,7 +526,7 @@ async function recordClock(
 ) {
   await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
     ...(kind === "CLOCK_IN"
-      ? { clockInAt: now, open: true }
+      ? { clockInAt: now, open: true, plan: day.plan }
       : { clockOutAt: now, open: false }),
     revision: day.revision + 1,
     updatedAt: now,
@@ -616,7 +619,7 @@ export const clockIn = mutationWithOrg({
         return await recordClock(
           ctx,
           employee,
-          day,
+          { ...day, plan: storedPlan(state.plan) },
           "CLOCK_IN",
           args.requestId,
           clock.now,
@@ -711,9 +714,6 @@ export const history = queryWithOrg({
         ? new Map()
         : employeeRosterInRange(ctx, employee, args.from, to),
     ]);
-    const holidays = new Map<IsoDate, string>();
-    for (const [date, name] of siteHolidays)
-      if (!recorded.has(date)) holidays.set(date, name);
     const corrections = new Map<
       IsoDate,
       { id: Id<"hrCorrectionRequests">; status: string }
@@ -740,11 +740,11 @@ export const history = queryWithOrg({
             ],
             offsetMinutes: clock.offset,
             now: clock.now,
-            holidayName: (date) => holidays.get(date),
+            holidayName: (date) => siteHolidays.get(date),
             assignment: (_id, date) => roster.get(date),
             recorded: (_id, date) => {
               const day = recorded.get(date);
-              return day ? recordedDay(day) : undefined;
+              return day ? recordedDay(day, clock.offset) : undefined;
             },
             pending: (_id, date) =>
               recorded.get(date)?.pendingCorrectionId !== undefined,
@@ -879,9 +879,10 @@ export const submitCorrection = mutationWithOrg({
           return fail("HR_DAY_ON_APPROVED_LEAVE");
         if (existing?.pendingCorrectionId !== undefined)
           return fail("CORRECTION_ALREADY_PENDING");
-        const plan = existing
-          ? planFromStored(existing.plan)
-          : await livePlan(ctx, employee, date, clock.offset);
+        const plan =
+          existing && hasCapturedPlan(existing, clock.offset)
+            ? planFromStored(existing.plan)
+            : await livePlan(ctx, employee, date, clock.offset);
         if (!startBelongsToDate(plan, date, clock.offset, args.start))
           return fail("CORRECTION_DATE_INVALID", "start");
         const interval = resolveProposedInterval({
@@ -956,6 +957,7 @@ export const submitCorrection = mutationWithOrg({
           })) as Id<"hrCorrectionRequests">;
         }
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
+          plan: storedPlan(plan),
           pendingCorrectionId: correctionId,
           updatedAt: clock.now,
         });

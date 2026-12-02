@@ -5,6 +5,7 @@ import { evaluateDay, certificationIsCurrent } from "../model/hr/attendance";
 import type { IsoDate } from "../model/hr/calendar";
 import { isEmployedOn } from "../model/hr/schedule";
 import {
+  hasCapturedPlan,
   closedPeriodCovering,
   dayOf,
   employmentOf,
@@ -136,9 +137,10 @@ export async function buildDayDetail(
   // Recorded evidence remains readable even if employment bounds later change.
   // An absent date outside employment must not invent an attendance obligation.
   if (day === null && !isEmployedOn(employmentOf(employee), date)) return null;
-  const plan = day
-    ? planFromStored(day.plan)
-    : await livePlan(ctx, employee, date, clock.offset);
+  const plan =
+    day && hasCapturedPlan(day, clock.offset)
+      ? planFromStored(day.plan)
+      : await livePlan(ctx, employee, date, clock.offset);
   const evaluation = evaluateDay({
     plan,
     now: clock.now,
