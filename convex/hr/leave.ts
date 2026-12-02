@@ -483,6 +483,11 @@ async function planLeaveRequest(
   args: LeaveDraft,
 ) {
   if (employee.status !== "ACTIVE") return fail("HR_EMPLOYEE_INACTIVE");
+  const site = await ctx.tenantDb.get<Doc<"warehouses">>(
+    "warehouses",
+    employee.warehouseId,
+  );
+  if (site?.status !== "ACTIVE") return fail("SITE_UNAVAILABLE");
   const clock = orgClock(ctx);
   if (!clock) return fail("TIMEZONE_UNSUPPORTED");
   if (
@@ -1246,6 +1251,11 @@ export const renewEntitlements = mutationWithOrg({
       run: async () => {
         const clock = orgClock(ctx);
         if (!clock) return fail("TIMEZONE_UNSUPPORTED");
+        const site = await ctx.tenantDb.get<Doc<"warehouses">>(
+          "warehouses",
+          employee.warehouseId,
+        );
+        if (site?.status !== "ACTIVE") return fail("SITE_UNAVAILABLE");
         const asOf = args.asOf ?? clock.today;
         if (!isIsoDate(asOf) || asOf < clock.today)
           return fail("DATE_INVALID", "asOf");
