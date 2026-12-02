@@ -76,7 +76,7 @@ export async function preparePayslipImport(
     for (const part of bytes) binary += String.fromCharCode(part);
     const base64 = btoa(binary);
     const { hasPayslipPage } =
-      await import("../../../convex/model/hr/readablePayslip");
+      await import("../../../shared/hr/readablePayslip");
     if (!pdfBytes(base64) || !(await hasPayslipPage(bytes)))
       throw new PayslipAccessError("PAYSLIP_PDF_INVALID");
     encodedSize += base64.length;

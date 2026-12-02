@@ -1,6 +1,6 @@
 /** Private, immutable imported statements. Never serialize amounts while masked. */
 import { v } from "convex/values";
-import { hasPayslipPage } from "../model/hr/readablePayslip";
+import { hasPayslipPage } from "../../shared/hr/readablePayslip";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { sha256Hex } from "../lib/idempotency";
