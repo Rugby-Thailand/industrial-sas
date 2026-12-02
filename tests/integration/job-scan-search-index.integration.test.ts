@@ -951,6 +951,14 @@ describe("index-backed job-scan search", () => {
     const deleted = await writes(jobScans.deleteJobScans, {
       warehouseId,
       requestId: "delete-30",
+      expectedVersions: await world.t.run((ctx) =>
+        Promise.all(
+          removed.map(async (id) => ({
+            id,
+            version: (await ctx.db.get(id))!.version ?? 1,
+          })),
+        ),
+      ),
       ids: removed,
     });
     console.log(
@@ -1056,6 +1064,9 @@ describe("index-backed job-scan search", () => {
       await call(jobScans.deleteJobScans, {
         warehouseId,
         requestId: `obsolete-delete-${start}`,
+        expectedVersions: saved
+          .slice(start, start + 50)
+          .map((id) => ({ id, version: 1 })),
         ids: saved.slice(start, start + 50),
       });
     await drainScheduled(world);

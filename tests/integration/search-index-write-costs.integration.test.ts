@@ -530,6 +530,9 @@ describe("search index write costs", () => {
       await costOf(world, identity, jobScans.deleteJobScans, {
         warehouseId,
         requestId: "delete-100",
+        expectedVersions: saved
+          .slice(400, 500)
+          .map((scan) => ({ id: scan._id, version: scan.version ?? 1 })),
         ids: saved.slice(400, 500).map((scan) => scan._id),
       })
     ).cost;

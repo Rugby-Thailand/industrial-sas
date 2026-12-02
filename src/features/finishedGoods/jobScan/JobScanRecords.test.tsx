@@ -353,6 +353,7 @@ describe("scanned record deletion", () => {
       expect(mocks.deleteScans).toHaveBeenCalledWith({
         warehouseId: "warehouse-a",
         ids: ["scan-c"],
+        expectedVersions: [{ id: "scan-c", version: 1 }],
         requestId: expect.any(String),
       }),
     );
@@ -383,6 +384,7 @@ describe("scanned record deletion", () => {
       expect(mocks.deleteScans).toHaveBeenCalledWith({
         warehouseId: "warehouse-a",
         ids: ["scan-c"],
+        expectedVersions: [{ id: "scan-c", version: 1 }],
         requestId: expect.any(String),
       }),
     );
@@ -530,6 +532,7 @@ describe("scanned record deletion", () => {
     expect(mocks.deleteScans).toHaveBeenCalledWith({
       warehouseId: "warehouse-a",
       ids: ["scan-a"],
+      expectedVersions: [{ id: "scan-a", version: 1 }],
       requestId: expect.any(String),
     });
     expect(screen.getByText("FO003")).toBeInTheDocument();
@@ -555,6 +558,10 @@ describe("scanned record deletion", () => {
     expect(mocks.deleteScans).toHaveBeenCalledWith({
       warehouseId: "warehouse-a",
       ids: ["scan-a", "scan-b"],
+      expectedVersions: [
+        { id: "scan-a", version: 1 },
+        { id: "scan-b", version: 1 },
+      ],
       requestId: expect.any(String),
     });
     expect(screen.queryByText("FO001")).not.toBeInTheDocument();
@@ -934,6 +941,38 @@ describe("retained rows and scan recovery", () => {
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
+
+  it.each([false, true])(
+    "blocks a stale confirmation after a live ticket correction (bulk %s)",
+    async (bulk) => {
+      const user = userEvent.setup();
+      const view = render();
+      if (bulk)
+        await user.click(
+          screen.getByRole("checkbox", { name: "Select all on this page" }),
+        );
+      await user.click(
+        screen.getByRole("button", {
+          name: bulk ? "Delete 2 selected records" : "Delete record FO001",
+        }),
+      );
+      mocks.records = mocks.records.map((record) =>
+        record.id === "scan-a"
+          ? { ...record, version: record.version + 1, quantity: 27 }
+          : record,
+      );
+      view.rerender(<JobScanRecordsScreen />);
+      expect(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Delete",
+        }),
+      ).toBeDisabled();
+      expect(
+        within(screen.getByRole("dialog")).getByRole("alert"),
+      ).toHaveTextContent("FO001 · Quantity 27");
+      expect(mocks.deleteScans).not.toHaveBeenCalled();
+    },
+  );
 
   it("dismisses deletion when a live result removes its target from the page", async () => {
     const user = userEvent.setup();

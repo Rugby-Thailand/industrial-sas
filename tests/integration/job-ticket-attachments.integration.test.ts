@@ -228,6 +228,7 @@ it("never sweeps attached photos and releases a deleted scan's asset after a rec
     .mutation(api.finishedGoods.jobScans.deleteJobScans, {
       warehouseId: w.warehouses.alphaA,
       requestId: "delete",
+      expectedVersions: [{ id: scan!._id, version: scan!.version ?? 1 }],
       ids: [scan!._id],
     });
   const asset = await w.t.run((ctx) => ctx.db.get(receipt.assetId));
