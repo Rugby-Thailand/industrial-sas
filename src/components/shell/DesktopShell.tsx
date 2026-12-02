@@ -16,6 +16,7 @@ import { useAuth } from "@clerk/nextjs";
 import { Menu, PanelLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { WorkspaceAccessBoundary } from "@/components/providers/WorkspaceAccessBoundary";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -85,58 +86,60 @@ export function DesktopShell({
     <TooltipProvider>
       <NavigationProgressProvider>
         <NavigationGuardProvider>
-          <GlobalSearchProvider>
-            {/* One stall answer for the notice and every loading presenter,
+          <WorkspaceAccessBoundary>
+            <GlobalSearchProvider>
+              {/* One stall answer for the notice and every loading presenter,
                 including the phone drawer's portal. */}
-            <ConnectionStallProvider>
-              <SidebarProvider
-                defaultOpen={defaultOpen}
-                className="relative h-dvh min-h-0 w-full overflow-hidden bg-canvas text-text"
-                style={
-                  {
-                    "--sidebar-width-icon": "4rem",
-                    "--sidebar-width": home ? "14.25rem" : "18rem",
-                  } as CSSProperties
-                }
-              >
-                <SkipToContentLink targetId={MAIN_ID}>
-                  {t("skipToContent")}
-                </SkipToContentLink>
-                <HrLandingRedirect />
-                <AppSidebar menuOpener={menuOpener} />
-                {/* On a short viewport (a phone in landscape, large text)
+              <ConnectionStallProvider>
+                <SidebarProvider
+                  defaultOpen={defaultOpen}
+                  className="relative h-dvh min-h-0 w-full overflow-hidden bg-canvas text-text"
+                  style={
+                    {
+                      "--sidebar-width-icon": "4rem",
+                      "--sidebar-width": home ? "14.25rem" : "18rem",
+                    } as CSSProperties
+                  }
+                >
+                  <SkipToContentLink targetId={MAIN_ID}>
+                    {t("skipToContent")}
+                  </SkipToContentLink>
+                  <HrLandingRedirect />
+                  <AppSidebar menuOpener={menuOpener} />
+                  {/* On a short viewport (a phone in landscape, large text)
                     the header and page share one scroll flow, so wrapped
                     notices and navigation cannot take all the height. */}
-                <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
-                  <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
-                    <div className="flex items-center gap-1 sm:gap-2">
-                      <MobileNavigationDisclosure menuOpener={menuOpener} />
-                      <HeaderBrand />
-                      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-                        <HeaderSearchTrigger />
-                        <LocaleSwitcher />
-                        <ThemeToggle />
+                  <SidebarInset className="min-w-0 overflow-hidden [@media(max-height:30rem)]:overflow-y-auto">
+                    <header className="shrink-0 border-b border-border bg-surface px-3 py-2 lg:px-6">
+                      <div className="flex items-center gap-1 sm:gap-2">
+                        <MobileNavigationDisclosure menuOpener={menuOpener} />
+                        <HeaderBrand />
+                        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+                          <HeaderSearchTrigger />
+                          <LocaleSwitcher />
+                          <ThemeToggle />
+                        </div>
                       </div>
-                    </div>
-                    <ConnectionNotice focusFallbackId={MAIN_ID} />
-                  </header>
-                  <main
-                    id={MAIN_ID}
-                    tabIndex={0}
-                    className={cn(
-                      "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
-                      usageReport
-                        ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
-                        : "p-3 sm:p-4 lg:px-6 lg:py-4",
-                      home && "bg-surface",
-                    )}
-                  >
-                    <NavigationContent>{children}</NavigationContent>
-                  </main>
-                </SidebarInset>
-              </SidebarProvider>
-            </ConnectionStallProvider>
-          </GlobalSearchProvider>
+                      <ConnectionNotice focusFallbackId={MAIN_ID} />
+                    </header>
+                    <main
+                      id={MAIN_ID}
+                      tabIndex={0}
+                      className={cn(
+                        "min-w-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [@media(max-height:30rem)]:flex-none [@media(max-height:30rem)]:overflow-visible",
+                        usageReport
+                          ? "bg-surface px-3.5 py-5 sm:px-6 sm:py-6 lg:px-9 lg:py-7"
+                          : "p-3 sm:p-4 lg:px-6 lg:py-4",
+                        home && "bg-surface",
+                      )}
+                    >
+                      <NavigationContent>{children}</NavigationContent>
+                    </main>
+                  </SidebarInset>
+                </SidebarProvider>
+              </ConnectionStallProvider>
+            </GlobalSearchProvider>
+          </WorkspaceAccessBoundary>
         </NavigationGuardProvider>
       </NavigationProgressProvider>
     </TooltipProvider>

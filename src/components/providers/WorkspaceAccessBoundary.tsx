@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -9,13 +9,32 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 
+import { useSessionRetry } from "./ConvexClientProvider";
+import { RetainOnRefresh } from "./RetainOnRefresh";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { isHomePath } from "./isHomePath";
 import { useWorkspace } from "./WorkspaceProvider";
 import { useObservability } from "./ObservabilityProvider";
 import { observabilityEvent } from "@/lib/observability/event";
-import { isOrganizationScopedPath } from "@/lib/navigation";
+import { isOrganizationScopedPath, isPlannerPath } from "@/lib/navigation";
 
-function QueryFailure() {
+function SessionFailure({ retry }: { retry: () => void }) {
+  const t = useTranslations("Panel");
+  return (
+    <Notice
+      tone="warning"
+      role="status"
+      title={t("sessionReconnect")}
+      action={
+        <Button type="button" onClick={retry}>
+          {t("retry")}
+        </Button>
+      }
+    />
+  );
+}
+
+function QueryFailure({ retry }: { retry?: (() => void) | undefined }) {
   const t = useTranslations("Panel");
 
   return (
@@ -27,7 +46,10 @@ function QueryFailure() {
         title={t("errorHint")}
         testId="workspace-query-error"
         action={
-          <Button type="button" onClick={() => window.location.reload()}>
+          <Button
+            type="button"
+            onClick={retry ?? (() => window.location.reload())}
+          >
             {t("retry")}
           </Button>
         }
@@ -42,38 +64,59 @@ export function WorkspaceAccessBoundary({
   readonly children: ReactNode;
 }) {
   const workspace = useWorkspace();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const observability = useObservability();
   const resetKey = `${workspace.selectedWarehouseId ?? "none"}:${pathname}`;
 
-  // Home, organization records and Purchasing authorize their own reads.
-  // Keep their content and drafts mounted during a warehouse read failure.
+  const retry = useSessionRetry();
+  const warehouseDependent =
+    !isHomePath(pathname) && !isOrganizationScopedPath(pathname);
+  const readFailed = workspace.failed && warehouseDependent;
+  const sessionFailed =
+    workspace.readiness?.kind === "SIGN_IN_REQUIRED" && !!retry;
+  const [verified, setVerified] = useState(false);
   if (
-    workspace.failed &&
-    !isHomePath(pathname) &&
-    !isOrganizationScopedPath(pathname)
+    !verified &&
+    workspace.authenticated &&
+    (!isPlannerPath(pathname) || workspace.permissionsReady)
   )
-    return <QueryFailure />;
+    setVerified(true);
+  const pending =
+    verified &&
+    workspace.loading &&
+    (!workspace.authenticated || isPlannerPath(pathname));
+  const fallback = readFailed ? (
+    <QueryFailure retry={workspace.retryRead} />
+  ) : sessionFailed ? (
+    <SessionFailure retry={retry} />
+  ) : (
+    <LedgerPanelStatus state={{ kind: "LOADING" }} />
+  );
 
   return (
-    <QueryErrorBoundary
-      resetKey={resetKey}
-      onFailure={() =>
-        observability.record(
-          observabilityEvent({
-            code: "workspace.query.failed",
-            severity: "error",
-            dimensions: {
-              route: pathname.replace(/^\/+/, "").replaceAll("/", "."),
-              warehouse: workspace.selectedWarehouseId ?? "none",
-            },
-            occurredAt: Date.now(),
-          }),
-        )
-      }
-      fallback={() => <QueryFailure />}
+    <RetainOnRefresh
+      waiting={!!(readFailed || sessionFailed || pending)}
+      fallback={fallback}
     >
-      {children}
-    </QueryErrorBoundary>
+      <QueryErrorBoundary
+        resetKey={resetKey}
+        onFailure={() =>
+          observability.record(
+            observabilityEvent({
+              code: "workspace.query.failed",
+              severity: "error",
+              dimensions: {
+                route: pathname.replace(/^\/+/, "").replaceAll("/", "."),
+                warehouse: workspace.selectedWarehouseId ?? "none",
+              },
+              occurredAt: Date.now(),
+            }),
+          )
+        }
+        fallback={() => <QueryFailure />}
+      >
+        {children}
+      </QueryErrorBoundary>
+    </RetainOnRefresh>
   );
 }

@@ -219,6 +219,7 @@
     "backHome": "Back to the dashboard"
   },
   "Panel": {
+    "sessionReconnect": "Reconnect to continue working.",
     "loading": "Loading",
     "loadingHint": "Preparing this page.",
     "empty": "No data",
