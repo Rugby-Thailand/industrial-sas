@@ -48,6 +48,7 @@ export async function withLocalConvex(
   try {
     mkdirSync(project);
     cpSync(join(root, "convex"), join(project, "convex"), { recursive: true });
+    cpSync(join(root, "shared"), join(project, "shared"), { recursive: true });
     cpSync(join(root, "package.json"), join(project, "package.json"));
     symlinkSync(
       join(root, "node_modules"),
