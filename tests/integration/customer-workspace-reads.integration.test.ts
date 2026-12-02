@@ -983,4 +983,246 @@ describe("customer workspace reads", () => {
       ),
     ).toMatchObject({ name: "Workspace Buyer" });
   });
+
+  it("excludes in-transit pallets from stored stock while preserving reserved, delivered, and returned pallets (CUST-08)", async () => {
+    const world = await setup();
+    const { t, orgA, userA, alpha, customerId } = world;
+
+    // Seed a dedicated product + 2 zones + 1 stored pallet so we can verify
+    // reserved -> in-transit -> delivered and returned states cleanly.
+    const seeded = await t.run(async (ctx) => {
+      const buildingId = await ctx.db.insert("storageBuildings", {
+        orgId: orgA,
+        warehouseId: alpha,
+        code: "B-C08",
+        name: "Building C08",
+        widthMm: 20_000,
+        depthMm: 20_000,
+        defaultFloorHeightMm: 4_000,
+        floorCount: 1,
+        totalHeightMm: 4_000,
+        grossAreaSqMm: 400_000_000,
+        reservedAreaSqMm: 0,
+        usableAreaSqMm: 400_000_000,
+        status: "ACTIVE",
+        version: 1,
+        ...world.stamps(10),
+      });
+      const floorId = await ctx.db.insert("storageFloors", {
+        orgId: orgA,
+        warehouseId: alpha,
+        buildingId,
+        floorNumber: 1,
+        widthMm: 20_000,
+        depthMm: 20_000,
+        heightMm: 4_000,
+        grossAreaSqMm: 400_000_000,
+        reservedAreaSqMm: 0,
+        usableAreaSqMm: 400_000_000,
+        version: 1,
+        updatedAt: 10,
+        updatedByUserId: userA,
+      });
+      const locA = await ctx.db.insert("locations", {
+        orgId: orgA,
+        warehouseId: alpha,
+        code: "B-C08-F01-Z01",
+        locationType: "FLOOR_BLOCK",
+        status: "ACTIVE",
+      });
+      const locB = await ctx.db.insert("locations", {
+        orgId: orgA,
+        warehouseId: alpha,
+        code: "B-C08-F01-Z02",
+        locationType: "FLOOR_BLOCK",
+        status: "ACTIVE",
+      });
+      const zoneA = await ctx.db.insert("storageZones", {
+        orgId: orgA,
+        warehouseId: alpha,
+        buildingId,
+        floorId,
+        locationId: locA,
+        code: "Z-SRC",
+        label: "Source Zone",
+        qrValue: `ISAS:LOCATION:1:${locA}`,
+        xMm: 0,
+        yMm: 0,
+        widthMm: 5_000,
+        depthMm: 5_000,
+        maxStackHeightMm: 4_000,
+        status: "ACTIVE",
+        ...world.stamps(10),
+      });
+      const zoneB = await ctx.db.insert("storageZones", {
+        orgId: orgA,
+        warehouseId: alpha,
+        buildingId,
+        floorId,
+        locationId: locB,
+        code: "Z-DST",
+        label: "Dest Zone",
+        qrValue: `ISAS:LOCATION:1:${locB}`,
+        xMm: 6_000,
+        yMm: 0,
+        widthMm: 5_000,
+        depthMm: 5_000,
+        maxStackHeightMm: 4_000,
+        status: "ACTIVE",
+        ...world.stamps(10),
+      });
+      const productId = await ctx.db.insert("finishedGoodsProducts", {
+        orgId: orgA,
+        warehouseId: alpha,
+        sku: "SKU-C08-TRANSIT",
+        name: "Transit Test Box",
+        unit: "PCS",
+        storageFormat: "PALLET",
+        storageCondition: "AMBIENT",
+        customerId,
+        customerLinkSource: "MANUAL",
+        status: "ACTIVE",
+        ...world.stamps(10),
+      });
+      const palletId = await ctx.db.insert("finishedGoodsPallets", {
+        orgId: orgA,
+        warehouseId: alpha,
+        productId,
+        code: "PLT-C08-001",
+        quantity: 500,
+        status: "STORED",
+        ...world.stamps(10),
+      });
+      const placementA = await ctx.db.insert("finishedGoodsPlacements", {
+        orgId: orgA,
+        warehouseId: alpha,
+        palletId,
+        buildingId,
+        floorId,
+        zoneId: zoneA,
+        locationId: locA,
+        positionCode: "Z-SRC-01",
+        qrValue: "Z-SRC-01",
+        status: "STORED",
+        xMm: 0,
+        yMm: 0,
+        zMm: 0,
+        widthMm: 1000,
+        depthMm: 1000,
+        heightMm: 1000,
+        rotation: 0,
+        ...world.stamps(10),
+      });
+      const placementB = await ctx.db.insert("finishedGoodsPlacements", {
+        orgId: orgA,
+        warehouseId: alpha,
+        palletId,
+        buildingId,
+        floorId,
+        zoneId: zoneB,
+        locationId: locB,
+        positionCode: "Z-DST-02",
+        qrValue: "Z-DST-02",
+        status: "RESERVED",
+        xMm: 0,
+        yMm: 0,
+        zMm: 0,
+        widthMm: 1000,
+        depthMm: 1000,
+        heightMm: 1000,
+        rotation: 0,
+        ...world.stamps(15),
+      });
+      await ctx.db.patch(palletId, { placementId: placementA });
+      const moveId = await ctx.db.insert("finishedGoodsMoves", {
+        orgId: orgA,
+        warehouseId: alpha,
+        palletId,
+        sourcePlacementId: placementA,
+        targetPlacementId: placementB,
+        sourceUpdatedAt: 10,
+        palletUpdatedAt: 10,
+        targetUpdatedAt: 15,
+        ownerUserId: userA,
+        status: "RESERVED",
+        reason: "RELOCATE",
+        ...world.stamps(20),
+      });
+      return {
+        productId,
+        palletId,
+        placementA,
+        placementB,
+        zoneA,
+        zoneB,
+        moveId,
+      };
+    });
+
+    const readTransitProduct = async () => {
+      const page = allowed(
+        await world.actorA.query(workspace.listCustomerWorkspaceProducts, {
+          customerId,
+          warehouseId: alpha,
+          pageSize: 20,
+          includePallets: true,
+        }),
+      ) as ProductsPage;
+      return page.items.find((item) => item.productId === seeded.productId)!;
+    };
+
+    // 1. Control: RESERVED move before pickup still counts as stored at source zone.
+    const whileReserved = await readTransitProduct();
+    expect(whileReserved.pallets).toHaveLength(1);
+    expect(whileReserved.pallets[0]).toMatchObject({
+      palletId: seeded.palletId,
+      positionCode: "Z-SRC-01",
+      zoneLabel: "Source Zone",
+    });
+
+    // 2. Pickup (IN_TRANSIT): source placement stays held, but pallet MUST NOT appear as stored at former zone!
+    await t.run(async (ctx) => {
+      await ctx.db.patch(seeded.moveId, { status: "IN_TRANSIT" });
+    });
+    const whileInTransit = await readTransitProduct();
+    expect(whileInTransit.pallets).toEqual([]);
+    expect(whileInTransit.movingPallets).toEqual([
+      {
+        palletId: seeded.palletId,
+        code: "PLT-C08-001",
+        quantity: 500,
+      },
+    ]);
+
+    // 3. Return to source (RETURNED move): stored pallet reappears at source zone.
+    await t.run(async (ctx) => {
+      await ctx.db.patch(seeded.moveId, { status: "RETURNED" });
+    });
+    const afterReturn = await readTransitProduct();
+    expect(afterReturn.pallets).toHaveLength(1);
+    expect(afterReturn.pallets[0]).toMatchObject({
+      palletId: seeded.palletId,
+      positionCode: "Z-SRC-01",
+      zoneLabel: "Source Zone",
+    });
+    expect(afterReturn.movingPallets ?? []).toEqual([]);
+
+    // 4. Complete delivery at new zone: stored pallet appears at destination zone.
+    await t.run(async (ctx) => {
+      await ctx.db.patch(seeded.placementA, { status: "RELEASED" });
+      await ctx.db.patch(seeded.placementB, { status: "STORED" });
+      await ctx.db.patch(seeded.palletId, { placementId: seeded.placementB });
+      await ctx.db.patch(seeded.moveId, {
+        status: "COMPLETED",
+      });
+    });
+    const afterDelivery = await readTransitProduct();
+    expect(afterDelivery.pallets).toHaveLength(1);
+    expect(afterDelivery.pallets[0]).toMatchObject({
+      palletId: seeded.palletId,
+      positionCode: "Z-DST-02",
+      zoneLabel: "Dest Zone",
+    });
+    expect(afterDelivery.movingPallets ?? []).toEqual([]);
+  });
 });

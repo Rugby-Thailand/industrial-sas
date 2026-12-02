@@ -1216,8 +1216,14 @@ export const jobScanRecordSearchPath = (
   })}`;
 
 /** The job scan page with a customer context (workspace-contract.md § Scan). */
-export const customerJobScanPath = (customerId: string): string =>
-  `${ROUTES.jobScan}?${new URLSearchParams({ customer: customerId })}`;
+export const customerJobScanPath = (
+  customerId: string,
+  warehouseId?: string,
+): string => {
+  const query = new URLSearchParams({ customer: customerId });
+  if (warehouseId) query.set("warehouseId", warehouseId);
+  return `${ROUTES.jobScan}?${query}`;
+};
 
 export const customerNewPath = (options?: {
   readonly prefill?: string;
@@ -1310,10 +1316,26 @@ export const batchPath = (id: string, warehouseId?: string) =>
   warehouseId
     ? `${FG_PATH}/batches/${encodeURIComponent(id)}?warehouseId=${encodeURIComponent(warehouseId)}`
     : `${FG_PATH}/batches/${encodeURIComponent(id)}`;
-export const palletPath = (id: string) =>
-  `${FG_PATH}/pallets/${encodeURIComponent(id)}`;
-export const measurePath = (id: string) => `${palletPath(id)}/measure`;
-export const storagePath = (id: string) => `${palletPath(id)}/storage`;
+export const palletPath = (id: string, warehouseId?: string) =>
+  warehouseId
+    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}?warehouseId=${encodeURIComponent(warehouseId)}`
+    : `${FG_PATH}/pallets/${encodeURIComponent(id)}`;
+export const palletMovePath = (id: string, warehouseId?: string) =>
+  warehouseId
+    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}/move?warehouseId=${encodeURIComponent(warehouseId)}`
+    : `${FG_PATH}/pallets/${encodeURIComponent(id)}/move`;
+export const palletStackPath = (id: string, warehouseId?: string) =>
+  warehouseId
+    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}/stack?warehouseId=${encodeURIComponent(warehouseId)}`
+    : `${FG_PATH}/pallets/${encodeURIComponent(id)}/stack`;
+export const measurePath = (id: string, warehouseId?: string) =>
+  warehouseId
+    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}/measure?warehouseId=${encodeURIComponent(warehouseId)}`
+    : `${FG_PATH}/pallets/${encodeURIComponent(id)}/measure`;
+export const storagePath = (id: string, warehouseId?: string) =>
+  warehouseId
+    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}/storage?warehouseId=${encodeURIComponent(warehouseId)}`
+    : `${FG_PATH}/pallets/${encodeURIComponent(id)}/storage`;
 
 export function packageScanPath(
   context: { unitId?: string; batchId?: string } = {},

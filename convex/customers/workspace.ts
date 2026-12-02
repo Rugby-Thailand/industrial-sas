@@ -79,6 +79,12 @@ const workspacePallet = v.object({
   zoneLabel: v.optional(v.string()),
 });
 
+const workspaceMovingPallet = v.object({
+  palletId: v.id("finishedGoodsPallets"),
+  code: v.string(),
+  quantity: v.number(),
+});
+
 const workspaceProduct = v.object({
   productId: v.id("finishedGoodsProducts"),
   sku: v.string(),
@@ -97,6 +103,8 @@ const workspaceProduct = v.object({
   totalQuantity: v.optional(v.number()),
   /** First stored pallets, newest placement data included. */
   pallets: v.array(workspacePallet),
+  /** Pallets currently in transit; shown separately from stored locations. */
+  movingPallets: v.optional(v.array(workspaceMovingPallet)),
   hasMorePallets: v.boolean(),
   /** Distinct zone labels among `pallets`. */
   zones: v.array(v.string()),
@@ -569,7 +577,10 @@ export const getCustomerWorkspace = queryWithOrg({
       const candidatesForName = createReviewCandidateReader(ctx.tenantDb);
       const hits = await Promise.all(
         [...groups.values()].map(async (group) => {
-          const { candidates } = await candidatesForName(group.display);
+          const { candidates, suggestionsIncomplete } = await candidatesForName(
+            group.display,
+          );
+          if (suggestionsIncomplete) complete = false;
           return candidates.some((candidate) => candidate._id === customer._id)
             ? group.count
             : 0;
@@ -753,7 +764,7 @@ export const listCustomerWorkspaceProducts = queryWithOrg({
                     { field: "status", value: "STORED" },
                   ],
                 )
-                .take(PALLETS_PER_PRODUCT + 1)
+                .take(PALLETS_PER_PRODUCT * 2 + 1)
             : [],
         ]);
         const live = palletRows.filter(
@@ -761,8 +772,32 @@ export const listCustomerWorkspaceProducts = queryWithOrg({
             pallet.retiredAt === undefined &&
             pallet.warehouseId === product.warehouseId,
         );
+        // Align with finishedGoodsSummary: a pallet with an IN_TRANSIT move
+        // holds its source placement for safe return, so it is moving rather
+        // than stored stock.
+        const liveWithTransit = await Promise.all(
+          live.map(async (pallet) => {
+            const moving = await ctx.tenantDb
+              .byIndex<Doc<"finishedGoodsMoves">>(
+                "finishedGoodsMoves",
+                "by_orgId_palletId_status",
+                [
+                  { field: "palletId", value: pallet._id },
+                  { field: "status", value: "IN_TRANSIT" },
+                ],
+              )
+              .first();
+            return { pallet, inTransit: moving !== null };
+          }),
+        );
+        const storedLive = liveWithTransit
+          .filter((entry) => !entry.inTransit)
+          .map((entry) => entry.pallet);
+        const movingLive = liveWithTransit
+          .filter((entry) => entry.inTransit)
+          .map((entry) => entry.pallet);
         const pallets = await Promise.all(
-          live.slice(0, PALLETS_PER_PRODUCT).map(async (pallet) => {
+          storedLive.slice(0, PALLETS_PER_PRODUCT).map(async (pallet) => {
             const placement = pallet.placementId
               ? await ctx.tenantDb.get<Doc<"finishedGoodsPlacements">>(
                   "finishedGoodsPlacements",
@@ -785,6 +820,13 @@ export const listCustomerWorkspaceProducts = queryWithOrg({
             };
           }),
         );
+        const movingPallets = movingLive
+          .slice(0, PALLETS_PER_PRODUCT)
+          .map((pallet) => ({
+            palletId: pallet._id,
+            code: pallet.code,
+            quantity: pallet.quantity,
+          }));
         return {
           productId: product._id,
           sku: product.sku,
@@ -800,7 +842,10 @@ export const listCustomerWorkspaceProducts = queryWithOrg({
             ? {}
             : { storedCount: summary.stored, totalQuantity: summary.quantity }),
           pallets,
-          hasMorePallets: palletRows.length > PALLETS_PER_PRODUCT,
+          ...(movingPallets.length > 0 ? { movingPallets } : {}),
+          hasMorePallets:
+            storedLive.length > PALLETS_PER_PRODUCT ||
+            palletRows.length > PALLETS_PER_PRODUCT * 2,
           zones: [
             ...new Set(
               pallets

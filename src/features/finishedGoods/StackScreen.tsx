@@ -18,6 +18,7 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Pallet } from "@/lib/convex/finishedGoodsApi";
 import { PalletScene } from "./PalletScene";
+import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import {
   ErrorNotice,
   Field,
@@ -34,17 +35,45 @@ import {
   useWriteError,
 } from "./shared";
 
-export function StackScreen({ palletId }: { palletId: string }) {
+export function StackScreen({
+  palletId,
+  requestedWarehouseId,
+}: {
+  palletId: string;
+  requestedWarehouseId?: string;
+}) {
   return (
     <QueryGate scope="WAREHOUSE">
-      {(warehouseId) => (
-        <StackLoader
-          key={`${warehouseId}:${palletId}`}
-          warehouseId={warehouseId}
+      {(activeWarehouseId) => (
+        <StackWarehouseView
+          activeWarehouseId={activeWarehouseId}
           palletId={palletId}
+          {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
         />
       )}
     </QueryGate>
+  );
+}
+
+function StackWarehouseView({
+  activeWarehouseId,
+  palletId,
+  requestedWarehouseId,
+}: {
+  activeWarehouseId: string;
+  palletId: string;
+  requestedWarehouseId?: string;
+}) {
+  const { warehouseId } = useEffectiveWarehouse(
+    activeWarehouseId,
+    requestedWarehouseId,
+  );
+  return (
+    <StackLoader
+      key={`${warehouseId}:${palletId}`}
+      warehouseId={warehouseId}
+      palletId={palletId}
+    />
   );
 }
 function Limits({

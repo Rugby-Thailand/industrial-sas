@@ -45,6 +45,7 @@ export interface LinePrimaryConnectionSummary {
   readonly name: string;
   readonly basicId: string;
   readonly state: LineConnectionState;
+  readonly intakeActiveDuringSetup?: boolean;
 }
 
 export interface LinePrimaryConnection extends LinePrimaryConnectionSummary {

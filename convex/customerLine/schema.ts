@@ -61,6 +61,8 @@ export const customerLineTables = {
       /** Sealed by transport; absent while disconnected. */
       sealedVerifier: v.optional(v.string()),
       sealedSender: v.optional(v.string()),
+      /** Preserves approved-group intake across verified same-bot credential rotation. */
+      intakeActiveDuringSetup: v.optional(v.boolean()),
       identityVerifiedAt: v.number(),
       webhookVerifiedAt: v.optional(v.number()),
       testSentAt: v.optional(v.number()),

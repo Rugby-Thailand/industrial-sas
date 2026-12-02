@@ -398,3 +398,283 @@ it("sets up a test OA and routes reviewed replies from two employees back to the
     ),
   ).toEqual(["accepted", "accepted"]);
 });
+
+it("preserves approved-group intake during same-bot credential rotation while still gating outgoing replies and post-disconnect reconnects (CUST-01)", async () => {
+  vi.useFakeTimers();
+  vi.stubEnv("LINE_SECRETS_KEY", Buffer.alloc(32, 23).toString("base64"));
+  const ROTATED_SECRET = "rotated-fixture-secret";
+  const ROTATED_TOKEN = "rotated-fixture-token";
+  let activeToken = ACCESS_TOKEN;
+  const pushes: string[] = [];
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: unknown, init?: RequestInit) => {
+      const request = new Request(input as RequestInfo | URL, init);
+      const url = new URL(request.url);
+      expect(url.origin).toBe("https://api.line.me");
+      expect(request.headers.get("authorization")).toBe(
+        `Bearer ${activeToken}`,
+      );
+      if (url.pathname === "/v2/bot/info") {
+        return Response.json({
+          userId: BOT,
+          basicId: "@fixture",
+          displayName: "Fixture OA",
+          chatMode: "bot",
+          markAsReadMode: "auto",
+        });
+      }
+      if (url.pathname.endsWith("/summary")) {
+        return Response.json({ groupId: GROUP, groupName: "Dispatch" });
+      }
+      const body = (await request.json()) as { messages: { text: string }[] };
+      pushes.push(body.messages[0]!.text);
+      return Response.json(
+        { sentMessages: [] },
+        { headers: { "x-line-request-id": "rotated-accepted" } },
+      );
+    }),
+  );
+
+  const modules = Object.fromEntries(
+    Object.entries(
+      import.meta.glob([
+        "../../convex/**/*.ts",
+        "!../../convex/_generated/**",
+        "!../../convex/**/*.test.ts",
+      ]),
+    ).map(([path, load]) => [
+      path.replace("../../convex/", "../convex/"),
+      load,
+    ]),
+  );
+  const world = await createConvexTenantWorld(modules);
+  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  await world.t.mutation(
+    internal.customerLine.provision.grantOrgAdminLineAccess,
+    { orgId: world.orgA },
+  );
+  const user = world.t.withIdentity({
+    subject: "user_fixture_a",
+    org_id: "org_fixture_a",
+  });
+  const line = api.customerLine.groups;
+  const transport = api.customerLine.transport;
+
+  const customer = value(
+    await user.mutation(api.customers.writes.createCustomer, {
+      requestId: "cust01-customer",
+      name: "Rotation Buyer Co.",
+    }),
+  );
+  if (!customer.ok) throw new Error("Expected fixture customer");
+
+  // 1. Initial setup: mentions before activation are ignored (control).
+  const initial = value(
+    await user.action(transport.connectPrimary, {
+      channelSecret: CHANNEL_SECRET,
+      accessToken: ACCESS_TOKEN,
+    }),
+  );
+  const deliverWith = async (
+    events: unknown[],
+    secret: string,
+    webhookPath = initial.webhookPath,
+  ) => {
+    const body = JSON.stringify({ destination: BOT, events });
+    const sig = createHmac("sha256", secret).update(body).digest("base64");
+    return world.t.fetch(webhookPath, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-line-signature": sig },
+      body,
+    });
+  };
+
+  const now = Date.now();
+  expect(
+    (
+      await deliverWith(
+        [
+          {
+            type: "join",
+            mode: "active",
+            webhookEventId: "c01-join-1",
+            timestamp: now,
+            source: { type: "group", groupId: GROUP },
+          },
+          {
+            type: "join",
+            mode: "active",
+            webhookEventId: "c01-join-test",
+            timestamp: now + 1,
+            source: { type: "group", groupId: OTHER_GROUP },
+          },
+        ],
+        CHANNEL_SECRET,
+      )
+    ).status,
+  ).toBe(200);
+  const groups = value(await user.query(line.listGroups, {})).page;
+  const approvedTarget = groups.find((g) => g.lastActivityAt === now)!;
+  const testGroup = groups.find((g) => g.lastActivityAt === now + 1)!;
+
+  // Control: mention during first-time setup is ignored.
+  expect(
+    (
+      await deliverWith(
+        [text("c01-first-setup", ALICE, now + 2, true)],
+        CHANNEL_SECRET,
+      )
+    ).status,
+  ).toBe(200);
+  expect(
+    value(await user.query(line.listQuestions, { groupId: approvedTarget._id }))
+      .page,
+  ).toEqual([]);
+
+  // Activate OA and approve customer group.
+  expect(
+    value(
+      await user.action(transport.testConnection, {
+        connectionId: initial._id,
+        groupId: testGroup._id,
+      }),
+    ),
+  ).toBeNull();
+  expect(
+    value(
+      await user.mutation(line.approveGroup, {
+        groupId: approvedTarget._id,
+        customerId: customer.customerId,
+        expectedVersion: approvedTarget.version,
+        confirmed: true,
+      }),
+    ),
+  ).toBeNull();
+
+  // Baseline question before rotation succeeds (control).
+  const beforeRotate = Date.now() + 10;
+  expect(
+    (
+      await deliverWith(
+        [text("c01-before-rotate", ALICE, beforeRotate, true)],
+        CHANNEL_SECRET,
+      )
+    ).status,
+  ).toBe(200);
+  expect(
+    value(await user.query(line.listQuestions, { groupId: approvedTarget._id }))
+      .page,
+  ).toHaveLength(1);
+
+  // 2. Rotate same-bot credentials: old secret is rejected (401), new secret preserves approved intake.
+  activeToken = ROTATED_TOKEN;
+  const rotated = value(
+    await user.action(transport.connectPrimary, {
+      channelSecret: ROTATED_SECRET,
+      accessToken: ROTATED_TOKEN,
+    }),
+  );
+  expect(rotated.state).toBe("setup");
+  expect(rotated.intakeActiveDuringSetup).toBe(true);
+
+  const duringRotationEvent = text(
+    "c01-during-rotation",
+    ALICE,
+    beforeRotate + 5,
+    true,
+  );
+  expect(
+    (await deliverWith([duringRotationEvent], CHANNEL_SECRET)).status,
+  ).toBe(401);
+  expect(
+    (await deliverWith([duringRotationEvent], ROTATED_SECRET)).status,
+  ).toBe(200);
+  // Redelivering the same event resolves idempotently to the single stored question.
+  expect(
+    (await deliverWith([duringRotationEvent], ROTATED_SECRET)).status,
+  ).toBe(200);
+
+  const duringRotationQuestions = value(
+    await user.query(line.listQuestions, { groupId: approvedTarget._id }),
+  ).page;
+  expect(duringRotationQuestions).toHaveLength(2);
+
+  // Outgoing replies MUST still be blocked until fresh verification completes!
+  expect(
+    value(
+      await user.mutation(line.queueReply, {
+        groupId: approvedTarget._id,
+        questionId: duringRotationQuestions[0]!._id,
+        text: "Should stay blocked until verified",
+        confirmedAudience: true,
+      }),
+    ),
+  ).toEqual({ code: "CONNECTION_NOT_READY" });
+
+  // After test ping, OA is active again and replies can be queued.
+  expect(
+    value(
+      await user.action(transport.testConnection, {
+        connectionId: rotated._id,
+        groupId: testGroup._id,
+      }),
+    ),
+  ).toBeNull();
+  expect(
+    value(
+      await user.mutation(line.queueReply, {
+        groupId: approvedTarget._id,
+        questionId: duringRotationQuestions[0]!._id,
+        text: "Verified reply after rotation",
+        confirmedAudience: true,
+      }),
+    ),
+  ).toBeNull();
+
+  // 3. Deliberate disconnect control: reconnecting after deliberate disconnect keeps intake paused until verified,
+  // and does not poison event deduplication on redelivery after reactivation.
+  expect(
+    value(
+      await user.mutation(line.disconnectConnection, {
+        connectionId: rotated._id,
+      }),
+    ),
+  ).toBeNull();
+  const reconnected = value(
+    await user.action(transport.connectPrimary, {
+      channelSecret: ROTATED_SECRET,
+      accessToken: ROTATED_TOKEN,
+    }),
+  );
+  expect(reconnected.state).toBe("setup");
+  expect(reconnected.intakeActiveDuringSetup).not.toBe(true);
+
+  const pausedEvent = text(
+    "c01-after-disconnect",
+    BOB,
+    beforeRotate + 20,
+    true,
+  );
+  expect((await deliverWith([pausedEvent], ROTATED_SECRET)).status).toBe(200);
+  expect(
+    value(await user.query(line.listQuestions, { groupId: approvedTarget._id }))
+      .page,
+  ).toHaveLength(2);
+
+  // Once verified again, redelivering that paused event is accepted (not poisoned by earlier setup skip).
+  expect(
+    value(
+      await user.action(transport.testConnection, {
+        connectionId: reconnected._id,
+        groupId: testGroup._id,
+      }),
+    ),
+  ).toBeNull();
+  expect((await deliverWith([pausedEvent], ROTATED_SECRET)).status).toBe(200);
+  expect(
+    value(await user.query(line.listQuestions, { groupId: approvedTarget._id }))
+      .page,
+  ).toHaveLength(3);
+});

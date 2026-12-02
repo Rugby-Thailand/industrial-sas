@@ -52,6 +52,8 @@ import { MoveHistory } from "./MoveHistory";
 import { Summary } from "./PalletSummary";
 import { recommendationReasons } from "./recommendationReason";
 import { DestinationPicker, destinationKey } from "./DestinationPicker";
+import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
+import { useQueryParams } from "@/lib/deepLink";
 import {
   ErrorNotice,
   Field,
@@ -63,6 +65,8 @@ import {
   Steps,
   mmText,
   palletPath,
+  palletMovePath,
+  palletStackPath,
   panel,
   productPath,
   storagePath,
@@ -78,36 +82,75 @@ import {
 export function PalletScreen({
   palletId,
   view = "detail",
+  requestedWarehouseId,
 }: {
   palletId: string;
   view?: "measure" | "storage" | "detail";
+  requestedWarehouseId?: string;
 }) {
+  const searchParams = useQueryParams();
+  const effectiveRequestedWarehouseId =
+    requestedWarehouseId ?? searchParams.get("warehouseId") ?? undefined;
   const draftScope = useDraftKey("fg-measure");
   if (!draftScope) return <Loading />;
   return (
     <QueryGate scope="WAREHOUSE">
-      {(warehouseId) => (
-        <PalletLoader
-          key={`${draftScope}:${warehouseId}:${palletId}:${view}`}
+      {(activeWarehouseId) => (
+        <PalletWarehouseView
           draftScope={draftScope}
-          warehouseId={warehouseId}
+          activeWarehouseId={activeWarehouseId}
           palletId={palletId}
           view={view}
+          {...(effectiveRequestedWarehouseId
+            ? { requestedWarehouseId: effectiveRequestedWarehouseId }
+            : {})}
         />
       )}
     </QueryGate>
   );
 }
+
+function PalletWarehouseView({
+  draftScope,
+  activeWarehouseId,
+  palletId,
+  view,
+  requestedWarehouseId,
+}: {
+  draftScope: string;
+  activeWarehouseId: string;
+  palletId: string;
+  view: "measure" | "storage" | "detail";
+  requestedWarehouseId?: string;
+}) {
+  const { warehouseId, crossWarehouseId } = useEffectiveWarehouse(
+    activeWarehouseId,
+    requestedWarehouseId,
+  );
+  return (
+    <PalletLoader
+      key={`${draftScope}:${warehouseId}:${palletId}:${view}`}
+      draftScope={draftScope}
+      warehouseId={warehouseId}
+      palletId={palletId}
+      view={view}
+      {...(crossWarehouseId ? { crossWarehouseId } : {})}
+    />
+  );
+}
+
 function PalletLoader({
   draftScope,
   warehouseId,
   palletId,
   view,
+  crossWarehouseId,
 }: {
   draftScope: string;
   warehouseId: string;
   palletId: string;
   view: "measure" | "storage" | "detail";
+  crossWarehouseId?: string;
 }) {
   const canManage = useCanManage();
   const result = useQuery(fgRefs.getPallet, {
@@ -146,7 +189,13 @@ function PalletLoader({
     );
   if (canManage && view === "storage" && detail.pallet.status !== "STORED")
     return <Recommendations warehouseId={warehouseId} detail={detail} />;
-  return <PalletDetailScreen warehouseId={warehouseId} detail={detail} />;
+  return (
+    <PalletDetailScreen
+      warehouseId={warehouseId}
+      detail={detail}
+      {...(crossWarehouseId ? { crossWarehouseId } : {})}
+    />
+  );
 }
 /**
  * Unmeasured units can be stored by their package label without dimensions.
@@ -850,11 +899,13 @@ function Recommendations({
 function PalletDetailScreen({
   warehouseId,
   detail,
+  crossWarehouseId,
 }: {
   warehouseId: string;
   detail: PalletDetail;
+  crossWarehouseId?: string;
 }) {
-  const crumbs = usePalletTrail(detail, false);
+  const crumbs = usePalletTrail(detail, false, crossWarehouseId);
   const { tr, locale } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
@@ -1052,7 +1103,7 @@ function PalletDetailScreen({
             {...(activeMove.issue ? { body: activeMove.issue } : {})}
           />
           <Button asChild className="mt-3">
-            <Link href={`${palletPath(pallet._id)}/move`}>
+            <Link href={palletMovePath(pallet._id, crossWarehouseId)}>
               {canManage && activeMove.isOwner
                 ? tr("Resume move", "ดำเนินการย้ายต่อ")
                 : tr("View move", "ดูการย้าย")}
@@ -1073,7 +1124,7 @@ function PalletDetailScreen({
           {tr("Supported by", "รองรับโดย")}{" "}
           <Link
             className="text-link underline"
-            href={palletPath(detail.supportPallet._id)}
+            href={palletPath(detail.supportPallet._id, crossWarehouseId)}
           >
             {detail.supportPallet.code}
           </Link>
@@ -1100,7 +1151,7 @@ function PalletDetailScreen({
             <Link
               className="block text-link underline"
               key={child._id}
-              href={palletPath(child.palletId)}
+              href={palletPath(child.palletId, crossWarehouseId)}
             >
               {tr("View upper pallet", "ดูพาเลทด้านบน")} · {child.positionCode}
             </Link>
@@ -1168,8 +1219,8 @@ function PalletDetailScreen({
                     <Link
                       href={
                         stored
-                          ? `${palletPath(pallet._id)}/move`
-                          : storagePath(pallet._id)
+                          ? palletMovePath(pallet._id, crossWarehouseId)
+                          : storagePath(pallet._id, crossWarehouseId)
                       }
                     >
                       <MoveRight className="size-4" aria-hidden="true" />
@@ -1345,7 +1396,7 @@ function PalletDetailScreen({
               (pallet.storageFormat ?? detail.product?.storageFormat) ===
                 "PALLET" ? (
                 <Button variant="outline" asChild>
-                  <Link href={`${palletPath(pallet._id)}/stack`}>
+                  <Link href={palletStackPath(pallet._id, crossWarehouseId)}>
                     <Layers3 className="size-4" />
                     {tr("Stack on top", "ซ้อนด้านบน")}
                   </Link>
@@ -1353,7 +1404,7 @@ function PalletDetailScreen({
               ) : null}
               {canManage ? (
                 <Button variant="outline" asChild>
-                  <Link href={productPath(pallet.productId)}>
+                  <Link href={productPath(pallet.productId, crossWarehouseId)}>
                     {tr("Product and batches", "สินค้าและชุดจัดเตรียม")}
                   </Link>
                 </Button>
