@@ -18,9 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAppEnvironment } from "./EnvironmentProvider";
-
-const RetryContext = createContext<(() => void) | undefined>(undefined);
-export const useSessionRetry = () => useContext(RetryContext);
+import { RetryContext } from "./SessionRetryContext";
 
 type TokenRequest = { forceRefreshToken: boolean };
 type AuthAdapter = {

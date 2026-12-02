@@ -10,7 +10,8 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as ConvexReact from "convex/react";
 import { useConvexAuth } from "convex/react";
-import { ConvexClientProvider, useSessionRetry } from "./ConvexClientProvider";
+import { ConvexClientProvider } from "./ConvexClientProvider";
+import { useSessionRetry } from "./SessionRetryContext";
 import { EnvironmentProvider } from "./EnvironmentProvider";
 import { messagesFor } from "@/i18n/messages";
 

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 
-import { useSessionRetry } from "./ConvexClientProvider";
+import { useSessionRetry } from "./SessionRetryContext";
 import { RetainOnRefresh } from "./RetainOnRefresh";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { isHomePath } from "./isHomePath";
