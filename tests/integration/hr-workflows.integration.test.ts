@@ -1771,3 +1771,87 @@ it("uses the published Saturday in both histories and queues until a revision re
     ).page,
   ).toHaveLength(1);
 });
+
+it.each([true, false])(
+  "records a pre-midnight arrival against the upcoming shift (previous day worked %s)",
+  async (previousWorked) => {
+    const { world, employeeId, supervisorId } = await hrWorld();
+    written(
+      await call(
+        world,
+        setup.saveEmployee,
+        {
+          requestId: rid("midnight"),
+          employeeId,
+          expectedVersion: 1,
+          warehouseId: world.warehouses.alphaA,
+          code: "EMP-001",
+          displayName: "Midnight worker",
+          userId: world.userA,
+          supervisorUserId: supervisorId,
+          status: "ACTIVE",
+          employmentStartDate: "2026-01-01",
+          schedule: {
+            ...DAY_SHIFT,
+            workDays: previousWorked ? [1, 2] : [2],
+            startTime: "00:00",
+            endTime: "08:00",
+          },
+        },
+        HR_ADMIN,
+      ),
+    );
+    if (previousWorked) {
+      setNow("2026-10-12", "00:00");
+      written(await call(world, self.clockIn, { requestId: rid("first-in") }));
+      setNow("2026-10-12", "08:00");
+      written(
+        await call(world, self.clockOut, { requestId: rid("first-out") }),
+      );
+    }
+    setNow("2026-10-12", "23:29");
+    expect(value(await call(world, self.today, {})).businessDate).toBe(
+      "2026-10-12",
+    );
+    setNow("2026-10-12", "23:50");
+    expect(value(await call(world, self.today, {}))).toMatchObject({
+      nextAction: "CLOCK_IN",
+      businessDate: "2026-10-13",
+    });
+    refused(
+      await call(world, self.clockIn, {
+        requestId: rid("stale"),
+        expectedBusinessDate: "2026-10-12",
+      }),
+      "HR_CLOCK_DAY_CHANGED",
+    );
+    expect(
+      written(
+        await call(world, self.clockIn, {
+          requestId: rid("in"),
+          expectedBusinessDate: "2026-10-13",
+        }),
+      ),
+    ).toMatchObject({
+      businessDate: "2026-10-13",
+      occurredAt: at("2026-10-12", "23:50"),
+    });
+    setNow("2026-10-13", "08:00");
+    written(
+      await call(world, self.clockOut, {
+        requestId: rid("out"),
+        expectedBusinessDate: "2026-10-13",
+      }),
+    );
+    expect(
+      value(
+        await call(world, self.history, {
+          from: "2026-10-13",
+          to: "2026-10-13",
+        }),
+      ).rows,
+    ).toMatchObject([
+      { status: "READY", workedMinutes: 430, outsideShiftMinutes: 10 },
+    ]);
+  },
+);
