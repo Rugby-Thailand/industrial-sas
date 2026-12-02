@@ -33,6 +33,7 @@ const OPERATIONS = new Map([
   ["hr.period.beginClose", HR_PERMISSION.periodClose],
   ["hr.period.closeVersion", HR_PERMISSION.periodClose],
   ["hr.period.cancelClose", HR_PERMISSION.periodClose],
+  ["hr.period.discardRevision", HR_PERMISSION.periodClose],
   ["hr.period.revise", HR_PERMISSION.periodClose],
   ["hr.period.exportVersion", HR_PERMISSION.periodExport],
   ["hr.leave.submit", HR_PERMISSION.selfAccess],

@@ -224,6 +224,66 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("realistic attendance period close", () => {
+  it("discards an empty revision while preserving the published nonworking day and its export", async () => {
+    const { world, client, periodId, employeeIds } = await fixture(1, {
+      employee: 0,
+      startDay: 3,
+      endDay: 3,
+    });
+    const versionId = await publish(world, periodId);
+    const exportClosed = async () =>
+      written(
+        await client.mutation(api.hr.periods.exportCsv, {
+          versionId,
+          requestId: rid(),
+        }),
+      ).content;
+    const original = await exportClosed();
+    const revisionKey = rid();
+    written(
+      await client.mutation(api.hr.periods.startRevision, {
+        periodId,
+        requestId: revisionKey,
+        reason: "Review employment dates",
+      }),
+    );
+    written(
+      await client.mutation(api.hr.setup.saveEmployee, {
+        requestId: rid(),
+        employeeId: employeeIds[0]!,
+        expectedVersion: 1,
+        warehouseId: world.warehouses.alphaA,
+        code: "E0000",
+        displayName: PROFILES[0]!.name,
+        status: "INACTIVE",
+        employmentStartDate: "2026-11-01",
+        employmentEndDate: "2026-11-01",
+        schedule: {
+          workDays: [1, 2, 3, 4, 5],
+          startTime: "08:30",
+          endTime: "17:30",
+          endsNextDay: false,
+          breakMinutes: 60,
+        },
+      }),
+    );
+    const read = async () =>
+      answer(
+        await client.query(api.hr.periods.preview, {
+          periodId,
+          clockFree: true,
+        }),
+      );
+    expect((await read()).view.blocker).toBe("PERIOD_EMPTY");
+    const command = { periodId, revisionKey, requestId: rid() };
+    written(await client.mutation(api.hr.periods.discardRevision, command));
+    expect(
+      written(await client.mutation(api.hr.periods.discardRevision, command))
+        .replayed,
+    ).toBe(true);
+    expect((await read()).view).toMatchObject({ kind: "CLOSED", version: 1 });
+    expect(await exportClosed()).toBe(original);
+  });
   it("freezes 120 scheduled employees for 31 days with exact totals, employee history and every CSV byte", async () => {
     const { world, client, periodId } = await fixture(120);
     const versionId = await publish(world, periodId);

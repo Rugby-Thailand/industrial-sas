@@ -333,6 +333,14 @@ const schema = defineSchema({
       "by_orgId_warehouseId_businessDate",
       byOrg("warehouseId", "businessDate"),
     )
+    .index(
+      "by_orgId_warehouseId_businessDate_updatedAt",
+      byOrg("warehouseId", "businessDate", "updatedAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_open_businessDate",
+      byOrg("warehouseId", "open", "businessDate"),
+    )
     .index("by_orgId_employeeId_open", byOrg("employeeId", "open")),
   /** Original clock events; never edited or deleted. */
   hrAttendanceEvents: defineTable(
@@ -386,6 +394,10 @@ const schema = defineSchema({
     }),
   )
     .index("by_orgId_dayId", byOrg("dayId"))
+    .index(
+      "by_orgId_warehouseId_status_businessDate",
+      byOrg("warehouseId", "status", "businessDate"),
+    )
     .index("by_orgId_dayId_submittedAt", byOrg("dayId", "submittedAt"))
     .index(
       "by_orgId_employeeId_businessDate",
@@ -414,6 +426,7 @@ const schema = defineSchema({
       /** The version number the current draft will close as. */
       draftVersion: v.number(),
       latestClosedVersion: v.number(),
+      revisionKey: v.optional(v.string()),
       revisionReason: v.optional(v.string()),
       /** The unpublished version a CLOSING period is building. */
       closingVersionId: v.optional(v.id("hrPeriodVersions")),
