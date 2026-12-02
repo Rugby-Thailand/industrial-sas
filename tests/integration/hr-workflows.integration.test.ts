@@ -1656,3 +1656,118 @@ describe("periods and CSV export (HR-040 – HR-043)", () => {
     expect(daysB).toHaveLength(0);
   });
 });
+
+it("uses the published Saturday in both histories and queues until a revision reopens it", async () => {
+  const { world, employeeId, supervisorId } = await hrWorld();
+  const date = "2026-10-17";
+  setNow("2026-10-19", "09:00");
+  const periodId = written(
+    await call(
+      world,
+      periods.create,
+      {
+        requestId: rid("create"),
+        warehouseId: world.warehouses.alphaA,
+        startDate: date,
+        endDate: date,
+      },
+      HR_ADMIN,
+    ),
+  ).documentId;
+  const preview = value(
+    await call(world, periods.preview, { periodId }, HR_ADMIN),
+  );
+  written(
+    await call(
+      world,
+      periodClose.begin,
+      {
+        requestId: rid("close"),
+        periodId,
+        expectedFingerprint: preview.view.fingerprint,
+      },
+      HR_ADMIN,
+    ),
+  );
+  written(
+    await call(
+      world,
+      setup.saveEmployee,
+      {
+        requestId: rid("add-saturdays"),
+        employeeId,
+        expectedVersion: 1,
+        code: "EMP-001",
+        displayName: "Saturday worker",
+        warehouseId: world.warehouses.alphaA,
+        userId: world.userA,
+        supervisorUserId: supervisorId,
+        employmentStartDate: "2026-01-01",
+        status: "ACTIVE",
+        schedule: { ...DAY_SHIFT, workDays: [1, 2, 3, 4, 5, 6] },
+      },
+      HR_ADMIN,
+    ),
+  );
+  const range = { from: date, to: date };
+  const frozen = {
+    status: "READY",
+    disposition: "NONWORKING",
+    workedMinutes: 0,
+    plan: { kind: "NONWORKING" },
+  };
+  expect(value(await call(world, self.history, range)).rows).toMatchObject([
+    frozen,
+  ]);
+  expect(
+    value(await call(world, self.dayDetail, { businessDate: date })).detail,
+  ).toMatchObject({ ...frozen, locked: true });
+  expect(
+    value(
+      await call(
+        world,
+        review.dayDetail,
+        { employeeId, businessDate: date },
+        SUPERVISOR,
+      ),
+    ).detail,
+  ).toMatchObject(frozen);
+  expect(
+    value(await call(world, review.queue, range, SUPERVISOR)).items,
+  ).toEqual([]);
+  expect(
+    value(
+      await call(
+        world,
+        review.queuePage,
+        { ...range, tab: "OPEN", pageSize: 20 },
+        SUPERVISOR,
+      ),
+    ).page,
+  ).toEqual([]);
+  written(
+    await call(
+      world,
+      periods.startRevision,
+      {
+        requestId: rid("reopen"),
+        periodId,
+        reason: "Review Saturday schedule",
+      },
+      HR_ADMIN,
+    ),
+  );
+  expect(value(await call(world, self.history, range)).rows).toMatchObject([
+    { issue: "MISSING_RECORD" },
+  ]);
+  expect(
+    value(
+      await call(
+        world,
+        review.queuePage,
+        { ...range, tab: "OPEN", pageSize: 20 },
+        SUPERVISOR,
+      ),
+    ).page,
+  ).toHaveLength(1);
+});
