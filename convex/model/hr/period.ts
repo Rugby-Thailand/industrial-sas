@@ -91,7 +91,7 @@ export interface PeriodRow {
   readonly workedMinutes: number;
   readonly outsideShiftMinutes: number;
   readonly status: DayStatus;
-  readonly issue?: DayIssue;
+  readonly issue?: DayIssue | "OUTSIDE_EMPLOYMENT";
   readonly disposition: Disposition | null;
   readonly correctionReason?: string;
   readonly recorded: boolean;
@@ -135,8 +135,9 @@ export function buildPeriodRows(input: {
   const rows: PeriodRow[] = [];
   for (const employee of employees) {
     for (const date of dates) {
-      if (!isEmployedOn(employee.employment, date)) continue;
       const day = input.recorded(employee.id, date);
+      const employed = isEmployedOn(employee.employment, date);
+      if (!employed && !day) continue;
       // A captured plan is never recomputed; otherwise holiday, then the
       // dated roster assignment, then the weekly schedule fallback.
       const plan =
@@ -182,10 +183,12 @@ export function buildPeriodRows(input: {
             : { actualEndAt: evaluation.effectiveEndAt }),
           workedMinutes: evaluation.workedMinutes,
           outsideShiftMinutes: evaluation.outsideShiftMinutes,
-          status: evaluation.status,
-          ...(evaluation.issue === undefined
-            ? {}
-            : { issue: evaluation.issue }),
+          status: employed ? evaluation.status : "EXCEPTION",
+          ...(!employed
+            ? { issue: "OUTSIDE_EMPLOYMENT" as const }
+            : evaluation.issue === undefined
+              ? {}
+              : { issue: evaluation.issue }),
           disposition: evaluation.disposition,
           ...(reason === undefined ? {} : { correctionReason: reason }),
           recorded: day !== undefined,
@@ -244,17 +247,20 @@ export type CloseBlocker =
   | "PERIOD_INCLUDES_FUTURE"
   | "PERIOD_SHIFT_UNFINISHED"
   | "PERIOD_NOT_READY"
-  | "PERIOD_EMPTY";
+  | "PERIOD_EMPTY"
+  | "EMPLOYMENT_EXCLUDES_ATTENDANCE";
 
 /** Why a period cannot close now, or null when every row is ready. */
 export function closeBlocker(input: {
   readonly endDate: IsoDate;
   readonly today: IsoDate;
-  readonly rows: readonly Pick<PeriodRow, "status">[];
+  readonly rows: readonly Pick<PeriodRow, "status" | "issue">[];
 }): CloseBlocker | null {
   if (compareDates(input.endDate, input.today) >= 0)
     return "PERIOD_INCLUDES_FUTURE";
   if (input.rows.length === 0) return "PERIOD_EMPTY";
+  if (input.rows.some((row) => row.issue === "OUTSIDE_EMPLOYMENT"))
+    return "EMPLOYMENT_EXCLUDES_ATTENDANCE";
   if (input.rows.some((row) => row.status === "EXCEPTION"))
     return "PERIOD_NOT_READY";
   if (input.rows.some((row) => row.status !== "READY"))

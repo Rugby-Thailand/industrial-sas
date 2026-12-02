@@ -508,8 +508,19 @@ it("captured day remains readable after employment dates exclude it", async () =
     businessDate: "2026-10-05",
   });
   vi.setSystemTime(Date.UTC(2026, 9, 20, 3));
-  expect((await event(w, id, "OFFBOARD", "2026-09-30")).written).toBe(true);
-  expect((await event(w, id, "REINSTATE", "2026-10-19")).written).toBe(true);
+  expect(await event(w, id, "OFFBOARD", "2026-09-30")).toMatchObject({
+    written: false,
+    error: { code: "EMPLOYMENT_EXCLUDES_ATTENDANCE" },
+  });
+  // Reconstruct the historical separation gap saved by the older command.
+  await w.t.run(({ db }) =>
+    db.patch(id, {
+      employmentIntervals: [
+        { startDate: "2026-01-01", endDate: "2026-09-30" },
+        { startDate: "2026-10-19" },
+      ],
+    }),
+  );
   const after = await query(w, api.hr.self.dayDetail, {
     businessDate: "2026-10-05",
   });

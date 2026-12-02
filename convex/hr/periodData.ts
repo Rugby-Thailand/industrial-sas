@@ -128,14 +128,14 @@ export async function liveRows(
   readonly rows: readonly PeriodRow[];
   readonly byEmployee: readonly (readonly PeriodRow[])[];
 } | null> {
-  const employees = await siteEmployeesInRange(
+  const eligible = await siteEmployeesInRange(
     ctx,
     period.warehouseId,
     period.startDate,
     period.endDate,
     MAX_PREVIEW_EMPLOYEES,
   );
-  if (employees === null) return null;
+  if (eligible === null) return null;
   const [{ days, holidays }, roster] = await Promise.all([
     loadSiteDays(
       ctx,
@@ -149,6 +149,22 @@ export async function liveRows(
       period.endDate,
     ),
   ]);
+  // Historical employment edits could move a worker outside the whole range.
+  // Include their stored days in the preview so HR can identify the conflict.
+  const included = new Map(
+    eligible.map((employee) => [employee._id, employee]),
+  );
+  for (const { employeeId } of days.values()) {
+    if (included.has(employeeId)) continue;
+    const employee = await ctx.tenantDb.get<Employee>(
+      "hrEmployees",
+      employeeId,
+    );
+    if (employee && employee.warehouseId === period.warehouseId)
+      included.set(employeeId, employee);
+    if (included.size > MAX_PREVIEW_EMPLOYEES) return null;
+  }
+  const employees = [...included.values()];
   const pending = new Map<string, Awaited<ReturnType<typeof periodPending>>>(
     await Promise.all(
       employees.map(
