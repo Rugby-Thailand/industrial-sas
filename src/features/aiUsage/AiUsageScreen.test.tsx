@@ -26,7 +26,25 @@ const state = vi.hoisted(() => ({
   client: null as unknown,
 }));
 // The real client is stable across renders.
-state.client = { query: (...args: unknown[]) => state.query(...args) };
+const subscriptions = new Set<() => Promise<void>>();
+state.client = {
+  query: (...args: unknown[]) => state.query(...args),
+  watchQuery: (...args: unknown[]) => {
+    let value: unknown;
+    return {
+      localQueryResult: () => value,
+      onUpdate: (notify: () => void) => {
+        const refresh = async () => {
+          value = await state.query(...args);
+          if (subscriptions.has(refresh)) notify();
+        };
+        subscriptions.add(refresh);
+        void refresh();
+        return () => subscriptions.delete(refresh);
+      },
+    };
+  },
+};
 
 vi.mock("convex/react", async () => {
   const { getFunctionName: name } = await import("convex/server");
@@ -934,6 +952,56 @@ describe("AiUsageScreen CSV export lifecycle", () => {
       )
       .filter((name) => name !== "aiUsage/reports:recent");
 
+  it("reads both CSV pages at the same ledger state when calls settle between pages", async () => {
+    let firstSettled = false;
+    const second = deferred<ReturnType<typeof opsPage>>();
+    const settled = (id: string, dollars: number) => ({
+      ...exportOp(id),
+      attempts: [{ ...exportAttempt, costUsdNano: dollars * 1_000_000_000 }],
+    });
+    const pending = {
+      ...exportOp("first"),
+      status: "PENDING",
+      attempts: [
+        {
+          ...exportAttempt,
+          status: "PENDING",
+          billingStatus: "UNKNOWN",
+          costUsdNano: undefined,
+        },
+      ],
+    };
+    route({
+      "aiUsage/reports:operations": async (args) => {
+        if ((args as { cursor?: string }).cursor) return second.promise;
+        return opsPage([firstSettled ? settled("first", 1) : pending], "next");
+      },
+    });
+    renderWithIntl(<AiUsageScreen estimate={estimateOf(10, 0)} />, {
+      locale: "en",
+    });
+    const button = await screen.findByRole("button", { name: EXPORT_NAME });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(exportCalls()).toHaveLength(2));
+    await act(async () => {
+      firstSettled = true;
+      second.resolve(opsPage([settled("second", 2)]));
+      await Promise.all([...subscriptions].map((refresh) => refresh()));
+    });
+    await waitFor(() => expect(clicks).toHaveLength(1));
+    const { parse } = await import("csv-parse/sync");
+    const rows = parse(await blobs[0]!.text(), {
+      bom: true,
+      columns: true,
+    }) as Record<string, string>[];
+    expect(rows.map((row) => [row.operation_id, row.cost_usd_nano])).toEqual([
+      ["first", "1000000000"],
+      ["second", "2000000000"],
+    ]);
+    expect(subscriptions.size).toBe(0);
+  });
+
   it("downloads one CSV for the organization and estimate snapshot it started with", async () => {
     route({
       "aiUsage/reports:operations": async () => opsPage([exportOp("op-a")]),
@@ -1000,6 +1068,7 @@ describe("AiUsageScreen CSV export lifecycle", () => {
       expect(exportCalls()).toHaveLength(before);
       expect(blobs).toHaveLength(0);
       expect(clicks).toHaveLength(0);
+      expect(subscriptions.size).toBe(0);
     },
   );
 });

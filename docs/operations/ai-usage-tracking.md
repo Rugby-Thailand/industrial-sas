@@ -90,7 +90,7 @@ The report supports up to 93 days. Summary queries accept at most 1,000 summary 
 
 **Recent activity** lists the selected period's operations newest first, with time in the organization timezone, feature, user, warehouse, requested and actual model, result, provider calls/retries, confirmed USD, the inference-only baht estimate, and unknown or pending cost. Each row expands to show provider calls and retries, the model actually used, duration and operation ID. It loads in pages through the daily index: each request reads at most 99 index rows (plus one probe row per smaller day), so a narrow filter may need several **Show more** requests and never scans the lifetime ledger. Newer activity is announced with a **Show latest** action rather than reshuffling rows already loaded.
 
-CSV paginates operations, exports up to 3,000 operations, includes each attempt, and refuses a partial download if the cap is exceeded. CSV is UTF-8 with a BOM and escapes spreadsheet formulas.
+CSV includes every attempt for up to 3,000 matching operations. The export keeps its pages subscribed until it can read them together. If a call finishes during paging, the file uses the same ledger state for every page. If the page boundaries or report timezone change, the export asks the reader to try again. Exceeding the operation cap also prevents a partial download. CSV is UTF-8 with a BOM and escapes spreadsheet formulas.
 
 The first tracking date appears in the report. Usage before this release cannot be reliably reconstructed per photo/user from existing tickets; no synthetic historical events are created. Usage history survives removing a draft or deleting a saved scan. Automatic retention/deletion is not enabled.
 

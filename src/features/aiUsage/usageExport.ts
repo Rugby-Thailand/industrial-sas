@@ -1,3 +1,4 @@
+import type { ConvexReactClient, Watch } from "convex/react";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 
 import { api } from "../../../convex/_generated/api";
@@ -19,6 +20,8 @@ type SummaryRef = ReturnType<
 >;
 type Report = Exclude<RefValue<SummaryRef>, { error: string }>;
 type OperationArgs = FunctionArgs<typeof operationsRef>;
+type PageAnswer = FunctionReturnType<typeof operationsRef>;
+type AttemptsAnswer = FunctionReturnType<typeof attemptsRef>;
 type Filter = Omit<OperationArgs, "utcDay" | "from" | "to" | "cursor">;
 
 /** The most operations one CSV may contain. */
@@ -26,12 +29,55 @@ export const EXPORT_OPERATION_LIMIT = 3000;
 
 /** Where an export reads its rows; bound to the report's Convex client. */
 export interface UsageExportSource {
-  readonly operations: (
-    args: OperationArgs,
-  ) => Promise<FunctionReturnType<typeof operationsRef>>;
+  readonly operations: (args: OperationArgs) => Promise<() => PageAnswer>;
   readonly attempts: (
     args: FunctionArgs<typeof attemptsRef>,
-  ) => Promise<FunctionReturnType<typeof attemptsRef>>;
+  ) => Promise<() => AttemptsAnswer>;
+}
+
+/** Keep each query subscribed until the file has been read from one Convex
+ * client transition. An abort also releases a query still waiting for data. */
+function subscribe<T>(watch: Watch<T>, signal: AbortSignal): Promise<() => T> {
+  return new Promise((resolve, reject) => {
+    const read = () => {
+      const value = watch.localQueryResult();
+      if (value === undefined) throw new Error("Usage page unavailable");
+      return value;
+    };
+    let ready = false;
+    const onUpdate = () => {
+      if (ready) return;
+      try {
+        if (watch.localQueryResult() !== undefined) {
+          ready = true;
+          resolve(read);
+        }
+      } catch (error) {
+        reject(error);
+      }
+    };
+    const unsubscribe = watch.onUpdate(onUpdate);
+    const release = () => {
+      unsubscribe();
+      reject(new Error("Export closed"));
+    };
+    if (signal.aborted) release();
+    else {
+      signal.addEventListener("abort", release, { once: true });
+      onUpdate();
+    }
+  });
+}
+
+export function usageExportSource(
+  client: Pick<ConvexReactClient, "watchQuery">,
+  signal: AbortSignal,
+): UsageExportSource {
+  return {
+    operations: (args) =>
+      subscribe(client.watchQuery(operationsRef, args), signal),
+    attempts: (args) => subscribe(client.watchQuery(attemptsRef, args), signal),
+  };
 }
 
 /**
@@ -54,7 +100,10 @@ export interface UsageExportScope {
 export type UsageExportResult =
   | { readonly kind: "READY"; readonly csv: string; readonly fileName: string }
   | { readonly kind: "CANCELLED" }
-  | { readonly kind: "FAILED"; readonly reason: "DENIED" | "LIMIT" | "ERROR" };
+  | {
+      readonly kind: "FAILED";
+      readonly reason: "DENIED" | "LIMIT" | "ERROR" | "CHANGED";
+    };
 
 export function usageExportScope(
   report: Pick<Report, "range" | "users">,
@@ -125,8 +174,9 @@ function estimateColumns(estimate: UsageEstimate | null): unknown[] {
 }
 
 const CANCELLED: UsageExportResult = Object.freeze({ kind: "CANCELLED" });
-const failed = (reason: "DENIED" | "LIMIT" | "ERROR"): UsageExportResult =>
-  Object.freeze({ kind: "FAILED", reason });
+const failed = (
+  reason: "DENIED" | "LIMIT" | "ERROR" | "CHANGED",
+): UsageExportResult => Object.freeze({ kind: "FAILED", reason });
 
 export const USAGE_CSV_HEADERS = Object.freeze([
   "operation_id",
@@ -195,13 +245,15 @@ export async function exportUsage(
   const rows: unknown[][] = [],
     { rate, feePercent } = estimateInputs(scope.estimate),
     estimate = estimateColumns(scope.estimate);
-  let count = 0;
+  const pages: { read: () => PageAnswer; next: string | null }[] = [];
+  const legacyReads = new Map<string, () => AttemptsAnswer>();
+  let discovered = 0;
   try {
     for (const utcDay of scope.utcDays) {
       let cursor: string | undefined;
       for (;;) {
         if (!isCurrent()) return CANCELLED;
-        const page = await source.operations({
+        const read = await source.operations({
           utcDay,
           from: scope.from,
           to: scope.to,
@@ -209,69 +261,93 @@ export async function exportUsage(
           ...(cursor ? { cursor } : {}),
         });
         if (!isCurrent()) return CANCELLED;
+        const page = read();
         if (!page.ok) return failed("DENIED");
+        discovered += page.value.page.length;
+        if (discovered > EXPORT_OPERATION_LIMIT) return failed("LIMIT");
+        const next = page.value.isDone ? null : page.value.continueCursor;
+        pages.push({ read, next });
+        // Older backends serve attempts through a separate query. Keep those
+        // results in the same live snapshot as the operation pages.
         for (const op of page.value.page) {
-          if (++count > EXPORT_OPERATION_LIMIT) return failed("LIMIT");
+          if (op.attempts !== undefined) continue;
+          const legacy = await source.attempts({ operationId: op.operationId });
           if (!isCurrent()) return CANCELLED;
-          // During a mixed rollout an older backend returns operations alone.
-          let attempts = op.attempts;
-          if (attempts === undefined) {
-            const legacy = await source.attempts({
-              operationId: op.operationId,
-            });
-            if (!isCurrent()) return CANCELLED;
-            if (!legacy.ok) return failed("DENIED");
-            attempts = legacy.value;
-          }
-          for (const a of attempts) {
-            const baht =
-              rate !== null && a.costUsdNano !== undefined
-                ? estimateThb(a.costUsdNano, rate, feePercent)
-                : null;
-            rows.push([
-              op.operationId,
-              op.feature,
-              op.environment,
-              op.actorUserId,
-              scope.users.find((u) => u.id === op.actorUserId)?.name,
-              op.warehouseId,
-              op.requestedModel,
-              new Date(op.startedAt).toISOString(),
-              scope.timezone,
-              op.status,
-              op.attemptCount,
-              op.jobScanId,
-              a.attemptNo,
-              new Date(a.startedAt).toISOString(),
-              a.status,
-              a.httpStatus,
-              a.provider,
-              a.billingAccountRef,
-              a.providerGenerationId,
-              a.actualModel,
-              a.isByok,
-              a.inputUnitCount,
-              a.outputUnitCount,
-              a.reasoningUnitCount,
-              a.cachedInputUnitCount,
-              a.cacheWriteUnitCount,
-              a.totalUnitCount,
-              a.billingStatus === "REPORTED" ? a.costUsd : undefined,
-              a.costUsdNano,
-              a.billingStatus,
-              a.usageSource,
-              a.durationMs,
-              ...estimate,
-              baht?.inference,
-              baht?.fundingFee,
-              baht?.withFundingFee,
-              "ATTEMPT",
-              a.billingStatus === "ESTIMATED" ? a.costUsd : undefined,
-            ]);
-          }
+          if (!legacy().ok) return failed("DENIED");
+          legacyReads.set(op.operationId, legacy);
         }
-        if (page.value.isDone) break;
-        cursor = page.value.continueCursor;
+        if (next === null) break;
+        cursor = next;
+      }
+    }
+
+    // No await from here through serialization. Convex publishes all active
+    // query results together, so even pages loaded first reflect this read.
+    let count = 0;
+    for (const { read, next } of pages) {
+      const page = read();
+      if (!page.ok) return failed("DENIED");
+      if (
+        (page.value.isDone ? null : page.value.continueCursor) !== next ||
+        (page.value.timezone !== undefined &&
+          page.value.timezone !== scope.timezone)
+      )
+        return failed("CHANGED");
+      for (const op of page.value.page) {
+        if (++count > EXPORT_OPERATION_LIMIT) return failed("LIMIT");
+        let attempts = op.attempts;
+        if (attempts === undefined) {
+          const legacy = legacyReads.get(op.operationId)?.();
+          if (!legacy) return failed("CHANGED");
+          if (!legacy.ok) return failed("DENIED");
+          attempts = legacy.value;
+        }
+        for (const a of attempts) {
+          const baht =
+            rate !== null && a.costUsdNano !== undefined
+              ? estimateThb(a.costUsdNano, rate, feePercent)
+              : null;
+          rows.push([
+            op.operationId,
+            op.feature,
+            op.environment,
+            op.actorUserId,
+            scope.users.find((u) => u.id === op.actorUserId)?.name,
+            op.warehouseId,
+            op.requestedModel,
+            new Date(op.startedAt).toISOString(),
+            scope.timezone,
+            op.status,
+            op.attemptCount,
+            op.jobScanId,
+            a.attemptNo,
+            new Date(a.startedAt).toISOString(),
+            a.status,
+            a.httpStatus,
+            a.provider,
+            a.billingAccountRef,
+            a.providerGenerationId,
+            a.actualModel,
+            a.isByok,
+            a.inputUnitCount,
+            a.outputUnitCount,
+            a.reasoningUnitCount,
+            a.cachedInputUnitCount,
+            a.cacheWriteUnitCount,
+            a.totalUnitCount,
+            a.billingStatus === "REPORTED" ? a.costUsd : undefined,
+            a.costUsdNano,
+            a.billingStatus,
+            a.usageSource,
+            a.durationMs,
+            ...estimate,
+            baht?.inference,
+            baht?.fundingFee,
+            baht?.withFundingFee,
+            "ATTEMPT",
+            a.billingStatus === "ESTIMATED" ? a.costUsd : undefined,
+          ]);
+        }
       }
     }
   } catch {
