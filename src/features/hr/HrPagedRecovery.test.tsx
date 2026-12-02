@@ -344,7 +344,11 @@ describe("rows of the previous page while the next loads", () => {
     const item = () => screen.getByRole("button", { name: /Employee A/ });
     expect(item()).toBeEnabled();
     pending = true;
-    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    fireEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Review queue pages" }),
+      ).getByRole("button", { name: "Next page" }),
+    );
     expect(item()).toBeDisabled();
     expect(screen.getByTestId("hr-paged-updating")).toHaveAttribute("inert");
     fireEvent.click(item());

@@ -66,6 +66,7 @@ import type * as hr_announcementSchedule from "../hr/announcementSchedule.js";
 import type * as hr_announcements from "../hr/announcements.js";
 import type * as hr_dayDetail from "../hr/dayDetail.js";
 import type * as hr_employeeProfile from "../hr/employeeProfile.js";
+import type * as hr_intervalIntegrity from "../hr/intervalIntegrity.js";
 import type * as hr_leave from "../hr/leave.js";
 import type * as hr_navigationIntent from "../hr/navigationIntent.js";
 import type * as hr_notifications from "../hr/notifications.js";
@@ -295,6 +296,7 @@ declare const fullApi: ApiFromModules<{
   "hr/announcements": typeof hr_announcements;
   "hr/dayDetail": typeof hr_dayDetail;
   "hr/employeeProfile": typeof hr_employeeProfile;
+  "hr/intervalIntegrity": typeof hr_intervalIntegrity;
   "hr/leave": typeof hr_leave;
   "hr/navigationIntent": typeof hr_navigationIntent;
   "hr/notifications": typeof hr_notifications;
