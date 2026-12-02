@@ -947,6 +947,12 @@ async function pendingConflict(
     holidaysInRange(ctx, employee.warehouseId, row.from, row.to),
     employeeRosterInRange(ctx, employee, row.from, row.to),
   ]);
+  // A time-only shift move with the same paid duration preserves the captured
+  // plan. Replan when leave covers different dates or scheduled minutes.
+  const scheduledMinutes = (plan: Request["daySnapshots"][number]["plan"]) =>
+    plan.startAt !== undefined && plan.endAt !== undefined
+      ? (plan.endAt - plan.startAt) / 60_000 - plan.breakMinutes
+      : 0;
   const charged = new Set(row.dates);
   for (const snapshot of row.daySnapshots) {
     const date = snapshot.date;
@@ -975,9 +981,7 @@ async function pendingConflict(
       );
     if (
       snapshot.plan.kind !== current.kind ||
-      snapshot.plan.startAt !== current.startAt ||
-      snapshot.plan.endAt !== current.endAt ||
-      snapshot.plan.breakMinutes !== current.breakMinutes
+      scheduledMinutes(snapshot.plan) !== scheduledMinutes(current)
     )
       return "LEAVE_PLAN_CHANGED";
   }
