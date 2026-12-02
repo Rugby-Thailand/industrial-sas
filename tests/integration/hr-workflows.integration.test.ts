@@ -1498,6 +1498,51 @@ describe("periods and CSV export (HR-040 – HR-043)", () => {
         HR_ADMIN,
       ),
     );
+    const originalRevision = value(
+      await call(world, periods.preview, { periodId }, HR_ADMIN),
+    ).period.revisionKey;
+    const discard = (key: string) =>
+      call(
+        world,
+        periods.discardRevision,
+        {
+          requestId: rid("discard-revision"),
+          periodId,
+          revisionKey: key,
+        },
+        HR_ADMIN,
+      );
+    written(await discard(originalRevision));
+    const restored = value(
+      await call(world, periods.preview, { periodId }, HR_ADMIN),
+    );
+    expect(restored.view).toMatchObject({ kind: "CLOSED", version: 1 });
+    expect(
+      written(
+        await call(
+          world,
+          periods.exportCsv,
+          { requestId: rid("discard-control"), versionId },
+          HR_ADMIN,
+        ),
+      ).content,
+    ).toBe(csv);
+    written(
+      await call(
+        world,
+        periods.startRevision,
+        {
+          requestId: rid("reopen"),
+          periodId,
+          reason: "Review overtime evidence",
+        },
+        HR_ADMIN,
+      ),
+    );
+    const reopened = value(
+      await call(world, periods.preview, { periodId }, HR_ADMIN),
+    ).period.revisionKey;
+    refused(await discard(originalRevision), "PERIOD_REVISION_STALE");
     written(
       await call(world, self.submitCorrection, {
         requestId: rid("revised"),
@@ -1506,6 +1551,7 @@ describe("periods and CSV export (HR-040 – HR-043)", () => {
         reason: "Left later after audit",
       }),
     );
+    refused(await discard(reopened), "PERIOD_REVISION_PENDING");
     const pending = value(
       await call(world, self.dayDetail, { businessDate: "2026-10-08" }),
     );
@@ -1522,6 +1568,7 @@ describe("periods and CSV export (HR-040 – HR-043)", () => {
         SUPERVISOR,
       ),
     );
+    refused(await discard(reopened), "PERIOD_REVISION_CHANGED");
     preview = value(await call(world, periods.preview, { periodId }, HR_ADMIN));
     expect(preview.view.totals.workedMinutes).toBe(4 * 480 + 30);
     const v2 = written(
@@ -1745,12 +1792,13 @@ it("uses the published Saturday in both histories and queues until a revision re
       ),
     ).page,
   ).toEqual([]);
+  const revisionKey = rid("reopen");
   written(
     await call(
       world,
       periods.startRevision,
       {
-        requestId: rid("reopen"),
+        requestId: revisionKey,
         periodId,
         reason: "Review Saturday schedule",
       },
@@ -1770,6 +1818,31 @@ it("uses the published Saturday in both histories and queues until a revision re
       ),
     ).page,
   ).toHaveLength(1);
+  const discard = { requestId: rid("restore"), periodId, revisionKey };
+  expect(
+    await call(world, periods.discardRevision, discard, EMPLOYEE),
+  ).toMatchObject({ ok: false });
+  written(await call(world, periods.discardRevision, discard, HR_ADMIN));
+  expect(
+    written(await call(world, periods.discardRevision, discard, HR_ADMIN))
+      .replayed,
+  ).toBe(true);
+  expect(value(await call(world, self.history, range)).rows).toMatchObject([
+    frozen,
+  ]);
+  expect(
+    value(await call(world, self.dayDetail, { businessDate: date })).detail,
+  ).toMatchObject({ ...frozen, locked: true });
+  expect(
+    value(
+      await call(
+        world,
+        review.queuePage,
+        { ...range, tab: "OPEN", pageSize: 20 },
+        SUPERVISOR,
+      ),
+    ).page,
+  ).toEqual([]);
 });
 
 it.each([true, false])(

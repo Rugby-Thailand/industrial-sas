@@ -417,6 +417,10 @@ function period(input: {
         endDate: "2026-09-07",
         status: input.status,
         draftVersion: input.draftVersion,
+        revisionKey:
+          input.status === "DRAFT" && input.latestClosedVersion > 0
+            ? "revision-abc"
+            : undefined,
         latestClosedVersion: input.latestClosedVersion,
         timezone: ZONE,
       },
@@ -506,6 +510,36 @@ describe("period next action", () => {
       screen.queryByRole("button", { name: /Export|Download/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Period steps" })).toBeNull();
+  });
+
+  it("restores the previous published version from a blocked empty revision", async () => {
+    period({
+      status: "DRAFT",
+      draftVersion: 2,
+      latestClosedVersion: 1,
+      versions: [1],
+      view: draftView("PERIOD_EMPTY", []),
+    });
+    const discard = mutation(hrRefs.discardRevision);
+    discard.mockResolvedValue({
+      ok: true,
+      requestId: "m",
+      value: { written: true, documentId: "p1" },
+    });
+    renderPeriod();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Discard revision and restore version 1",
+      }),
+    );
+    await waitFor(() =>
+      expect(discard).toHaveBeenCalledWith(
+        expect.objectContaining({
+          periodId: "p1",
+          revisionKey: "revision-abc",
+        }),
+      ),
+    );
   });
 
   it("closes a ready draft through one confirmation naming the version", async () => {

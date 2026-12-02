@@ -711,3 +711,28 @@ it("roster paging protects an assignment draft and pending save through completi
   await traverse("back");
   await waitFor(() => expect(here()).toBe("/en/hr/today"));
 });
+
+it("has one roster tab stop and moves focus across editable dates and employee rows", async () => {
+  const value = rosterValue();
+  value.page.push({
+    ...value.page[0]!,
+    id: "e2",
+    code: "E002",
+    displayName: "Nara",
+  });
+  state.queries.set(getFunctionName(hrRefs.roster), query(value));
+  open(HrRosterScreen, "/en/hr/roster#grid");
+  fireEvent.click(screen.getByRole("button", { name: "Assign shifts" }));
+  const table = await screen.findByRole("table");
+  const cells = within(table).getAllByRole("button");
+  expect(cells.filter((el) => el.tabIndex === 0)).toHaveLength(1);
+  const first = cells[1]!;
+  first.focus();
+  fireEvent.keyDown(first, { key: "ArrowRight" });
+  expect(cells[2]).toHaveFocus();
+  fireEvent.keyDown(cells[2]!, { key: "ArrowDown" });
+  expect(cells[5]).toHaveFocus();
+  fireEvent.keyDown(cells[5]!, { key: "ArrowLeft" });
+  fireEvent.keyDown(cells[4]!, { key: "ArrowLeft" });
+  expect(cells[4]).toHaveFocus();
+});

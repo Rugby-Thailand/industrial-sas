@@ -2068,3 +2068,310 @@ it.each([false, true])(
     });
   },
 );
+
+it("finds an unlinked later hire and the exact balance period on the HR opening date", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  const hire = await world.t.run(async (ctx) => {
+    const old = (await ctx.db.get(employeeId))!;
+    return ctx.db.insert("hrEmployees", {
+      orgId: world.orgA,
+      warehouseId: old.warehouseId,
+      code: "NEW",
+      displayName: "Later hire",
+      employmentStartDate: "2026-11-02",
+      status: "ACTIVE",
+      schedule: old.schedule!,
+      supervisorUserId: world.userA,
+      version: 1,
+      createdAt: 1,
+      updatedAt: 1,
+      createdByUserId: world.userA,
+      updatedByUserId: world.userA,
+    });
+  });
+  const input = { capability: "LEAVE", readinessAsOf: "2026-11-02" };
+  expect(result(await call(world, policies.current, input)).employees).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: hire, accounts: [] }),
+    ]),
+  );
+  written(
+    await call(world, policies.reconcileOpening, {
+      requestId: rid(),
+      employeeId: hire,
+      type: "SICK",
+      asOf: input.readinessAsOf,
+      granted: 30,
+      used: 0,
+      reserved: 0,
+      paidUsed: 0,
+      paidReserved: 0,
+      expectedVersion: 0,
+      sourceReference: "Signed new hire register",
+    }),
+  );
+  expect(result(await call(world, policies.current, input)).employees).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: hire,
+        accounts: [expect.objectContaining({ version: 1 })],
+      }),
+    ]),
+  );
+  expect(
+    result(
+      await call(world, policies.current, {
+        ...input,
+        readinessAsOf: "2028-01-02",
+      }),
+    ).employees,
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: hire, accounts: [] }),
+    ]),
+  );
+});
+
+it("keeps the reconciled service year and its charges when HR confirms a hire-date correction", async () => {
+  const { world, employeeId, employeeUser } = await fixture();
+  await activate(world, employeeId);
+  const request = written(await submit(world, "ANNUAL", "2026-10-13"));
+  const setup = await import("../../convex/hr/setup");
+  const correction = {
+    employeeId,
+    expectedVersion: 1,
+    warehouseId: world.warehouses.alphaA,
+    code: "EMP1",
+    displayName: "Employee 1",
+    userId: employeeUser,
+    supervisorUserId: world.userA,
+    employmentStartDate: "2020-04-01",
+    status: "ACTIVE",
+    schedule: {
+      workDays: [1, 2, 3, 4, 5],
+      startTime: "08:30",
+      endTime: "17:30",
+      endsNextDay: false,
+      breakMinutes: 60,
+    },
+  };
+  refused(
+    await call(world, setup.saveEmployee, { ...correction, requestId: rid() }),
+    "LEAVE_ANNIVERSARY_CONFIRMATION_REQUIRED",
+  );
+  written(
+    await call(world, setup.saveEmployee, {
+      ...correction,
+      requestId: rid(),
+      preserveLeaveAnniversary: true,
+    }),
+  );
+  expect(await world.t.run((ctx) => ctx.db.get(employeeId))).toMatchObject({
+    employmentStartDate: "2020-04-01",
+    leaveServiceStartDate: "2020-01-01",
+  });
+  // The dated opening screen must resolve the same retained service year.
+  const readiness = result(
+    await call(world, policies.current, {
+      capability: "LEAVE",
+      readinessAsOf: "2026-12-31",
+    }),
+  );
+  expect(readiness.employees).toMatchObject([
+    {
+      id: employeeId,
+      annualConflicts: [],
+      accounts: expect.arrayContaining([
+        expect.objectContaining({
+          type: "ANNUAL",
+          periodStart: "2026-01-01",
+          periodEnd: "2026-12-31",
+          reserved: 1,
+        }),
+      ]),
+    },
+  ]);
+  written(
+    await call(world, leave.decide, {
+      requestId: rid(),
+      leaveRequestId: request.documentId,
+      expectedVersion: 1,
+      decision: "APPROVE",
+    }),
+  );
+  expect(result(await call(world, leave.self, {}, EMPLOYEE))).toMatchObject({
+    gate: null,
+    accounts: expect.arrayContaining([
+      expect.objectContaining({
+        type: "ANNUAL",
+        periodStart: "2026-01-01",
+        used: 1,
+        reserved: 0,
+      }),
+    ]),
+  });
+
+  vi.setSystemTime(new Date("2026-12-01T03:00:00Z"));
+  const january = { requestId: rid(), asOf: "2027-01-04" };
+  written(await call(world, leave.renewEntitlements, january, EMPLOYEE));
+  written(await submit(world, "ANNUAL", january.asOf));
+  expect(await account(world)).toMatchObject({
+    periodStart: "2026-01-01",
+    granted: 6,
+    used: 1,
+    reserved: 0,
+  });
+  vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+  const renew = { requestId: rid() };
+  written(await call(world, leave.renewEntitlements, renew, EMPLOYEE));
+  expect(
+    written(await call(world, leave.renewEntitlements, renew, EMPLOYEE))
+      .replayed,
+  ).toBe(true);
+  const balances = await world.t.run(async ({ db }) => ({
+    annual: (await db.query("hrLeaveAccounts").collect())
+      .filter((a) => a.type === "ANNUAL")
+      .sort((a, b) => a.periodStart.localeCompare(b.periodStart)),
+    transfers: (await db.query("hrLeaveLedger").collect()).filter(
+      (e) => e.kind === "CARRYOVER",
+    ),
+  }));
+  expect(balances.annual).toMatchObject([
+    {
+      periodStart: "2026-01-01",
+      periodEnd: "2026-12-31",
+      granted: 1,
+      used: 1,
+      reserved: 0,
+    },
+    {
+      periodStart: "2027-01-01",
+      periodEnd: "2027-12-31",
+      granted: 11,
+      used: 0,
+      reserved: 1,
+      rolloverPending: false,
+    },
+  ]);
+  expect(balances.transfers.map((e) => [e.accountId, e.grantedDelta])).toEqual([
+    [balances.annual[0]!._id, -5],
+    [balances.annual[1]!._id, 5],
+  ]);
+});
+
+it("refuses an overlapping ANNUAL opening left by a historical hire-date change", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  await world.t.run((ctx) =>
+    ctx.db.patch(employeeId, { employmentStartDate: "2020-04-01" }),
+  );
+  expect(
+    result(await call(world, policies.current, { capability: "LEAVE" })),
+  ).toMatchObject({
+    employees: [
+      expect.objectContaining({
+        annualConflicts: [
+          { start: "2026-01-01", end: "2026-12-31", used: 0, reserved: 0 },
+        ],
+      }),
+    ],
+  });
+  refused(
+    await opening(world, employeeId, "ANNUAL", 6),
+    "LEAVE_PERIOD_OVERLAP",
+  );
+  refused(
+    await call(
+      world,
+      leave.renewEntitlements,
+      { requestId: rid(), asOf: "2027-01-04" },
+      EMPLOYEE,
+    ),
+    "LEAVE_PERIOD_OVERLAP",
+  );
+});
+
+it("books the next entitlement year from the base and transfers the remaining prior days only at rollover", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  vi.setSystemTime(new Date("2026-12-01T03:00:00Z"));
+  written(
+    await call(
+      world,
+      leave.renewEntitlements,
+      { requestId: rid(), asOf: "2027-01-04" },
+      EMPLOYEE,
+    ),
+  );
+  written(await submit(world, "ANNUAL", "2027-01-04"));
+  written(await submit(world, "PERSONAL", "2027-01-05"));
+  expect(await account(world)).toMatchObject({ granted: 6, reserved: 0 });
+  const december = written(await submit(world, "ANNUAL", "2026-12-28"));
+  vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+  refused(
+    await call(world, leave.renewEntitlements, { requestId: rid() }, EMPLOYEE),
+    "ANNUAL_ROLLOVER_PENDING_RESERVATIONS",
+  );
+  written(
+    await call(world, leave.decide, {
+      requestId: rid(),
+      leaveRequestId: december.documentId,
+      expectedVersion: 1,
+      decision: "APPROVE",
+    }),
+  );
+  for (let i = 0; i < 2; i++)
+    written(
+      await call(
+        world,
+        leave.renewEntitlements,
+        { requestId: rid() },
+        EMPLOYEE,
+      ),
+    );
+  expect(
+    result(await call(world, leave.self, {}, EMPLOYEE)).accounts,
+  ).toContainEqual(
+    expect.objectContaining({ type: "ANNUAL", granted: 11, reserved: 1 }),
+  );
+});
+
+it("can reserve an effective increase in advance without exposing the extra days to earlier dates", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  written(
+    await call(world, policies.saveDraft, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 1,
+      effectiveDate: "2026-12-15",
+      config: { ...thailandDefaults(), annualDays: 10 },
+    }),
+  );
+  written(
+    await call(world, policies.activate, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 2,
+      coverageConfirmed: true,
+      existingBenefitsReviewed: true,
+    }),
+  );
+  written(
+    await call(
+      world,
+      leave.renewEntitlements,
+      { requestId: rid(), asOf: "2026-12-15" },
+      EMPLOYEE,
+    ),
+  );
+  expect(
+    result(await call(world, leave.self, {}, EMPLOYEE)).accounts,
+  ).toContainEqual(expect.objectContaining({ type: "ANNUAL", available: 6 }));
+  refused(
+    await submit(world, "ANNUAL", "2026-11-02", "2026-11-11"),
+    "LEAVE_INSUFFICIENT_BALANCE",
+  );
+  written(await submit(world, "ANNUAL", "2026-12-15", "2026-12-24"));
+});

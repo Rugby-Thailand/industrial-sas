@@ -429,16 +429,53 @@ function OpeningBalances({ policy }: { readonly policy: ReadyPolicy }) {
   const t = useTranslations("Hr.policy");
   const leave = useTranslations("Hr.leave");
   const id = useId();
-  const [employeeId, setEmployee] = useState(policy.employees[0]?.id ?? "");
+  const [asOf, setAsOf] = useState(policy.draft.effectiveDate);
+  const defaultDate = asOf === policy.draft.effectiveDate;
+  const dated = useQuery(
+    hrRefs.policyCurrent,
+    !defaultDate && asOf
+      ? { capability: "LEAVE", readinessAsOf: asOf }
+      : "skip",
+  );
+  const selected = defaultDate
+    ? policy
+    : dated?.ok && dated.value.ok
+      ? dated.value
+      : undefined;
+  const employees = selected?.employees ?? [];
+  const [requestedEmployee, setEmployee] = useState("");
   const [type, setType] = useState<AccountType>("ANNUAL");
-  const employee = policy.employees.find((item) => item.id === employeeId);
+  const employee =
+    employees.find((item) => item.id === requestedEmployee) ?? employees[0];
+  const employeeId = employee?.id ?? "";
   const account = employee?.accounts.find((item) => item.type === type);
   return (
     <details className="rounded-lg border border-border p-4">
       <summary className="min-h-touch cursor-pointer font-semibold text-text">
         {t("opening")}
       </summary>
-      {policy.employees.length === 0 ? (
+      <FormField id={`${id}-asof`} label={t("asOf")} required>
+        {(field) => (
+          <Input
+            {...field}
+            type="date"
+            value={asOf}
+            onChange={(event) => {
+              const value = event.target.value;
+              guardedNavigate(() => setAsOf(value));
+            }}
+          />
+        )}
+      </FormField>
+      {!selected && asOf ? (
+        <HrQueryState outcome={dated}>
+          {() =>
+            dated?.ok && !dated.value.ok ? (
+              <HrInlineError code={dated.value.code} />
+            ) : null
+          }
+        </HrQueryState>
+      ) : employees.length === 0 ? (
         <p className="text-sm text-muted">{t("noEmployees")}</p>
       ) : (
         <div className="space-y-4 pt-3">
@@ -448,7 +485,7 @@ function OpeningBalances({ policy }: { readonly policy: ReadyPolicy }) {
                 <SelectControl
                   id={field.id}
                   value={employeeId}
-                  options={policy.employees.map((item) => ({
+                  options={employees.map((item) => ({
                     value: item.id,
                     label: `${item.code} · ${item.displayName}`,
                   }))}
@@ -477,13 +514,20 @@ function OpeningBalances({ policy }: { readonly policy: ReadyPolicy }) {
               )}
             </FormField>
           </div>
+          {type === "ANNUAL" && employee?.annualConflicts?.length ? (
+            <ul>
+              {employee.annualConflicts.map((account) => (
+                <li key={account.start}>{t("overlapAccount", account)}</li>
+              ))}
+            </ul>
+          ) : null}
           {employee ? (
             <OpeningEditor
-              key={`${employeeId}-${type}`}
+              key={`${employeeId}-${type}-${asOf}`}
               employeeId={employeeId}
               type={type}
               account={account}
-              effectiveDate={policy.draft.effectiveDate}
+              effectiveDate={asOf}
             />
           ) : null}
         </div>
@@ -507,9 +551,8 @@ function OpeningEditor({
   const t = useTranslations("Hr.policy");
   const id = useId();
   const save = useMutation(hrRefs.reconcileLeaveOpening);
-  const write = useHrWrite(`opening:${employeeId}:${type}`);
+  const write = useHrWrite(`opening:${employeeId}:${type}:${effectiveDate}`);
   const initial = {
-    asOf: account?.asOf ?? effectiveDate,
     granted: account ? String(account.granted) : "",
     used: account ? String(account.used) : "",
     reserved: account ? String(account.reserved) : "",
@@ -538,7 +581,7 @@ function OpeningEditor({
       paidReserved: Number(draft.paidReserved),
     };
     if (
-      !draft.asOf ||
+      !effectiveDate ||
       (type === "ANNUAL" &&
         (draft.baseGrant === "" ||
           !Number.isInteger(Number(draft.baseGrant)) ||
@@ -566,7 +609,7 @@ function OpeningEditor({
         employeeId,
         type,
         expectedVersion: version,
-        asOf: draft.asOf,
+        asOf: effectiveDate,
         sourceReference: draft.sourceReference.trim(),
         ...numbers,
         ...(type === "ANNUAL" ? { baseGrant: Number(draft.baseGrant) } : {}),
@@ -591,16 +634,6 @@ function OpeningEditor({
       className="space-y-3"
     >
       <fieldset disabled={write.locked} className="grid gap-3 sm:grid-cols-3">
-        <FormField id={`${id}-asof`} label={t("asOf")} required>
-          {(field) => (
-            <Input
-              {...field}
-              type="date"
-              value={draft.asOf}
-              onChange={(event) => change("asOf", event.target.value)}
-            />
-          )}
-        </FormField>
         {(
           ["granted", "used", "reserved", "paidUsed", "paidReserved"] as const
         ).map((key) => (

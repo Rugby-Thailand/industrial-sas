@@ -7,7 +7,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { isIsoDate } from "../model/hr/calendar";
+import { addDays, isIsoDate } from "../model/hr/calendar";
 import {
   ACCOUNT_TYPES,
   POLICY_PRESET,
@@ -127,13 +127,48 @@ export async function activePolicy(
       .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))[0] ?? null
   );
 }
+/** Annual accounts span at most one service year, including leap years. */
+export async function annualAccountsInPeriod(
+  ctx: TenantFunctionContext,
+  employeeId: string,
+  period: { start: string; end: string },
+) {
+  const rows = await ctx.tenantDb
+    .byIndex<Doc<"hrLeaveAccounts">>(
+      "hrLeaveAccounts",
+      "by_orgId_employeeId_type_periodStart",
+      [
+        { field: "employeeId", value: employeeId },
+        { field: "type", value: "ANNUAL" },
+      ],
+      {
+        field: "periodStart",
+        lower: { value: addDays(period.start, -366), inclusive: true },
+        upper: { value: period.end, inclusive: true },
+      },
+    )
+    .all(733);
+  return rows.filter((account) => account.periodEnd >= period.start);
+}
 export async function leaveAccount(
   ctx: TenantFunctionContext,
   employee: Employee,
   type: (typeof ACCOUNT_TYPES)[number],
   date: string,
 ) {
-  const period = accountPeriod(type, employee.employmentStartDate, date);
+  const period = accountPeriod(
+    type,
+    employee.leaveServiceStartDate ?? employee.employmentStartDate,
+    date,
+  );
+  if (type === "ANNUAL") {
+    const rows = await annualAccountsInPeriod(ctx, employee._id, period);
+    return rows.length === 1 &&
+      rows[0]!.periodStart === period.start &&
+      rows[0]!.periodEnd === period.end
+      ? rows[0]!
+      : null;
+  }
   return await ctx.tenantDb
     .byIndex<Doc<"hrLeaveAccounts">>(
       "hrLeaveAccounts",
@@ -168,6 +203,12 @@ async function readiness(
     warehouseId: string;
     employmentStartDate: string;
     accounts: Doc<"hrLeaveAccounts">[];
+    annualConflicts: {
+      start: string;
+      end: string;
+      used: number;
+      reserved: number;
+    }[];
   }[] = [];
   if (capability !== "LEAVE") return { blockers, employees };
   const rows = await eligibleEmployees(ctx, effectiveDate, 500);
@@ -210,7 +251,7 @@ async function readiness(
       if (account) accounts.push(account);
       const period = accountPeriod(
         type,
-        employee.employmentStartDate,
+        employee.leaveServiceStartDate ?? employee.employmentStartDate,
         effectiveDate,
       );
       if (
@@ -226,7 +267,29 @@ async function readiness(
       )
         blockers.push(`OPENING_BELOW_BENEFIT:${employee.code}:${type}`);
     }
+    const annual = accountPeriod(
+      "ANNUAL",
+      employee.leaveServiceStartDate ?? employee.employmentStartDate,
+      effectiveDate,
+    );
+    const annualRows = await annualAccountsInPeriod(ctx, employee._id, annual);
+    const annualConflicts =
+      annualRows.length > 1 ||
+      annualRows.some(
+        (row) =>
+          row.periodStart !== annual.start || row.periodEnd !== annual.end,
+      )
+        ? annualRows.map((row) => ({
+            start: row.periodStart,
+            end: row.periodEnd,
+            used: row.used,
+            reserved: row.reserved,
+          }))
+        : [];
+    if (annualConflicts.length)
+      blockers.push(`LEAVE_PERIOD_OVERLAP:${employee.code}`);
     employees.push({
+      annualConflicts,
       id: employee._id,
       code: employee.code,
       displayName: employee.displayName,
@@ -256,7 +319,10 @@ async function readiness(
   return { blockers: [...new Set(blockers)], employees };
 }
 export const current = queryWithOrg({
-  args: { capability: capabilityValidator },
+  args: {
+    capability: capabilityValidator,
+    readinessAsOf: v.optional(v.string()),
+  },
   returns: v.any(),
   permissionCode: ADMIN,
   target: { table: "hrPolicyDrafts" },
@@ -265,6 +331,8 @@ export const current = queryWithOrg({
     if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
     if (ctx.tenant.membership.scopeMode !== "ORG_WIDE")
       return { ok: false as const, code: "POLICY_ORG_SCOPE_REQUIRED" };
+    if (args.readinessAsOf !== undefined && !isIsoDate(args.readinessAsOf))
+      return { ok: false as const, code: "DATE_INVALID" };
     const stored = await draftOf(ctx, args.capability);
     const draft = stored ?? {
       config: thailandDefaults(),
@@ -285,7 +353,7 @@ export const current = queryWithOrg({
         ctx,
         args.capability,
         draft.config,
-        draft.effectiveDate,
+        args.readinessAsOf ?? draft.effectiveDate,
       )),
     };
   },
@@ -555,7 +623,7 @@ export const reconcileOpening = mutationWithOrg({
           return fail("OPENING_INVALID", "baseGrant");
         const period = accountPeriod(
           args.type,
-          employee.employmentStartDate,
+          employee.leaveServiceStartDate ?? employee.employmentStartDate,
           args.asOf,
         );
         const effectivePolicy = await activePolicy(ctx, "LEAVE", args.asOf);
@@ -566,6 +634,12 @@ export const reconcileOpening = mutationWithOrg({
         )
           return fail("OPENING_BELOW_BENEFIT");
         const stored = await leaveAccount(ctx, employee, args.type, args.asOf);
+        if (
+          args.type === "ANNUAL" &&
+          !stored &&
+          (await annualAccountsInPeriod(ctx, employee._id, period)).length
+        )
+          return fail("LEAVE_PERIOD_OVERLAP", "asOf");
         if ((stored?.version ?? 0) !== args.expectedVersion)
           return fail("OPENING_STALE");
         // Once anything but an opening has touched an account, however many

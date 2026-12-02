@@ -17,7 +17,11 @@ export const hrPayslipTables = {
       sourceHash: v.string(),
       inclusionHash: v.optional(v.string()),
       policyVersionId: v.id("hrPolicyVersions"),
-      status: v.union(v.literal("STAGED"), v.literal("PUBLISHED")),
+      status: v.union(
+        v.literal("STAGED"),
+        v.literal("PUBLISHED"),
+        v.literal("DISCARDED"),
+      ),
       rowCount: v.number(),
       exclusions: v.optional(
         v.array(
@@ -63,7 +67,15 @@ export const hrPayslipTables = {
     }),
   )
     .index("by_orgId_importId", byOrg("importId"))
-    .index("by_orgId_employeeId_from", byOrg("employeeId", "from")),
+    .index("by_orgId_employeeId_from", byOrg("employeeId", "from"))
+    .index(
+      "by_orgId_employeeId_publishedAt",
+      byOrg("employeeId", "publishedAt"),
+    )
+    .index(
+      "by_orgId_employeeId_from_publishedAt",
+      byOrg("employeeId", "from", "publishedAt"),
+    ),
   /** Immutable original bytes of one statement; never listed or subscribed. */
   hrPayslipPayloads: defineTable(
     tenantFields({

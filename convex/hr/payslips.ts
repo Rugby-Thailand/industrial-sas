@@ -102,18 +102,28 @@ async function verifiedPayload(
     ? payload
     : null;
 }
-/** Version metadata only: rows carry no PDF bytes after the payload split. */
-async function versions(
+// Missing publication timestamps sort before every numeric timestamp in Convex.
+const publishedRange = {
+  field: "publishedAt",
+  lower: { value: Number.MIN_SAFE_INTEGER, inclusive: true },
+};
+async function latestPublished(
   ctx: TenantFunctionContext,
   employeeId: string,
   from: string,
 ) {
-  return await ctx.tenantDb
-    .byIndex<Statement>("hrPayslipRows", "by_orgId_employeeId_from", [
-      { field: "employeeId", value: employeeId },
-      { field: "from", value: from },
-    ])
-    .all(101);
+  const [latest] = await ctx.tenantDb
+    .byIndex<Statement>(
+      "hrPayslipRows",
+      "by_orgId_employeeId_from_publishedAt",
+      [
+        { field: "employeeId", value: employeeId },
+        { field: "from", value: from },
+      ],
+      publishedRange,
+    )
+    .take(1, "desc");
+  return latest;
 }
 async function ownedPublished(ctx: TenantFunctionContext, rowId: string) {
   const employee = await linkedEmployee(ctx);
@@ -139,15 +149,16 @@ export const list = queryWithOrg({
     const policy = await policyOf(ctx);
     if (!policy) return { ok: false as const, code: "POLICY_NOT_ACTIVE" };
     const page = await ctx.tenantDb
-      .byIndex<Statement>("hrPayslipRows", "by_orgId_employeeId_from", [
-        { field: "employeeId", value: employee._id },
-      ])
+      .byIndex<Statement>(
+        "hrPayslipRows",
+        "by_orgId_employeeId_publishedAt",
+        [{ field: "employeeId", value: employee._id }],
+        publishedRange,
+      )
       .page({ limit: 20, cursor: args.cursor, order: "desc" });
     return {
       ok: true as const,
-      items: page.page
-        .filter((row) => row.publishedAt !== undefined)
-        .map(rowMetadata),
+      items: page.page.map(rowMetadata),
       isDone: page.isDone,
       continueCursor: page.continueCursor,
       ...(await policyMetadata(ctx, policy)),
@@ -199,10 +210,9 @@ export const imports = queryWithOrg({
         "hrPayslipImports",
         "by_orgId_createdAt",
       )
-      // Legacy imports can still carry 4 MiB of inline PDF bytes until the
-      // payload migration finishes. Three batches leave room for metadata and
-      // authorization reads within Convex's 16 MiB transaction budget.
-      .page({ limit: 3, cursor: args.cursor, order: "desc" });
+      // Include room for one maximum-size legacy batch and its twenty
+      // possible inline predecessors when checking whether it can publish.
+      .page({ limit: 1, cursor: args.cursor, order: "desc" });
     const items = [];
     for (const batch of page.page) {
       const rows = await ctx.tenantDb
@@ -210,13 +220,24 @@ export const imports = queryWithOrg({
           { field: "importId", value: batch._id },
         ])
         .take(MAX_IMPORT_ROWS + 1);
+      let stale =
+        batch.status === "STAGED" && batch.policyVersionId !== policy._id;
+      if (batch.status === "STAGED" && !stale) {
+        for (const row of rows) {
+          const latest = await latestPublished(ctx, row.employeeId, row.from);
+          if (latest?._id !== row.predecessorId) {
+            stale = true;
+            break;
+          }
+        }
+      }
       items.push({
         id: batch._id,
         from: batch.from,
         to: batch.to,
         sourceName: batch.sourceName,
         sourceHash: batch.sourceHash,
-        status: batch.status,
+        status: stale ? ("STALE" as const) : batch.status,
         rowCount: batch.rowCount,
         exclusions: batch.exclusions ?? [],
         rows: rows.map((row) => ({
@@ -349,11 +370,9 @@ export const stage = mutationWithOrg({
               file.expectedHash.toLowerCase() !== hash)
           )
             return fail("PAYSLIP_HASH_MISMATCH", source.code);
-          const prior = await versions(ctx, employee._id, args.from);
-          if (prior.length >= 100) return fail("PAYSLIP_VERSION_LIMIT");
-          const latest = prior
-            .filter((row) => row.publishedAt !== undefined)
-            .sort((a, b) => b.version - a.version)[0];
+          const latest = await latestPublished(ctx, employee._id, args.from);
+          if ((latest?.version ?? 0) >= 100)
+            return fail("PAYSLIP_VERSION_LIMIT");
           validated.push({
             source,
             employee,
@@ -427,6 +446,41 @@ export const stage = mutationWithOrg({
     }),
 });
 
+/** Drop a draft from publication while retaining its private source and audit trail. */
+export const discard = mutationWithOrg({
+  args: { importId: v.string(), requestId: v.string() },
+  returns: v.any(),
+  permissionCode: ADMIN,
+  target: { table: "hrPayslipImports" },
+  handler: async (ctx, args) => {
+    if (ctx.tenant.membership.scopeMode !== "ORG_WIDE")
+      return fail("POLICY_ORG_SCOPE_REQUIRED");
+    return await hrCommand(ctx, {
+      operation: "hr.payslip.discard",
+      requestId: args.requestId,
+      payload: args,
+      table: "hrPayslipImports",
+      run: async () => {
+        const batch = await ctx.tenantDb.get<Doc<"hrPayslipImports">>(
+          "hrPayslipImports",
+          args.importId,
+        );
+        if (!batch) return fail("NOT_FOUND");
+        if (batch.status === "PUBLISHED")
+          return fail("PAYSLIP_ALREADY_PUBLISHED");
+        if (batch.status === "DISCARDED") return fail("PAYSLIP_DISCARDED");
+        await ctx.tenantDb.patch("hrPayslipImports", batch._id, {
+          status: "DISCARDED",
+        });
+        return {
+          documentId: batch._id,
+          changes: [{ field: "status", from: "STAGED", to: "DISCARDED" }],
+        };
+      },
+    });
+  },
+});
+
 export const publish = mutationWithOrg({
   args: {
     requestId: v.string(),
@@ -462,6 +516,7 @@ export const publish = mutationWithOrg({
           args.importId,
         );
         if (!batch) return fail("NOT_FOUND");
+        if (batch.status === "DISCARDED") return fail("PAYSLIP_DISCARDED");
         if (batch.status !== "STAGED") return fail("PAYSLIP_ALREADY_PUBLISHED");
         if (batch.policyVersionId !== policy._id)
           return fail("PAYSLIP_POLICY_CHANGED");
@@ -524,11 +579,9 @@ export const publish = mutationWithOrg({
           );
           if (!employee || employee.code !== row.employeeCode)
             return fail("PAYSLIP_EMPLOYEE_CHANGED", row.employeeCode);
-          const prior = await versions(ctx, row.employeeId, row.from);
-          if (prior.length > 100) return fail("PAYSLIP_VERSION_LIMIT");
-          const latest = prior
-            .filter((candidate) => candidate.publishedAt !== undefined)
-            .sort((a, b) => b.version - a.version)[0];
+          const latest = await latestPublished(ctx, row.employeeId, row.from);
+          if ((latest?.version ?? 0) >= 100)
+            return fail("PAYSLIP_VERSION_LIMIT");
           if (latest?._id !== row.predecessorId)
             return fail("PAYSLIP_PUBLICATION_STALE");
           if (latest && !args.replacementConfirmed)
