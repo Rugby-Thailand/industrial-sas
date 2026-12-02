@@ -1625,6 +1625,33 @@ export async function memberName(
   return name;
 }
 
+/** Find a recorded day that a narrower employment window would remove from payroll. */
+export async function excludedAttendanceField(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  start: string,
+  end?: string,
+) {
+  const outside = (bound: "upper" | "lower", date: string) =>
+    ctx.tenantDb
+      .byIndex<AttendanceDay>(
+        "hrAttendanceDays",
+        "by_orgId_employeeId_businessDate",
+        [{ field: "employeeId", value: employee._id }],
+        { field: "businessDate", [bound]: { value: date, inclusive: false } },
+      )
+      .first();
+  if (start > employee.employmentStartDate && (await outside("upper", start)))
+    return "employmentStartDate";
+  if (
+    end &&
+    (!employee.employmentEndDate || end < employee.employmentEndDate) &&
+    (await outside("lower", end))
+  )
+    return "employmentEndDate";
+  return null;
+}
+
 /** Authoritative event bounds, read in the same transaction as employee writes. */
 export async function employmentDateBounds(
   ctx: TenantFunctionContext,
