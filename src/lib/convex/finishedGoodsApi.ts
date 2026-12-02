@@ -70,6 +70,7 @@ export const fgRefs = Object.freeze({
     api.finishedGoods.workflow.verifyMoveDestination,
   ),
   completeMove: clientRef(api.finishedGoods.workflow.completeMove),
+  recoverMove: clientRef(api.finishedGoods.workflow.recoverMove),
   cancelMove: clientRef(api.finishedGoods.workflow.cancelMove),
   returnMove: clientRef(api.finishedGoods.workflow.returnMove),
   reportMoveIssue: clientRef(api.finishedGoods.workflow.reportMoveIssue),
