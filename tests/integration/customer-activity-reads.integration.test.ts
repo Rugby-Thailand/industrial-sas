@@ -434,6 +434,7 @@ describe("customer activity reads stay truthful at high cardinality", () => {
       await actorA.mutation(api.finishedGoods.jobScans.deleteJobScans, {
         warehouseId: alpha,
         requestId: "void-delete-newer",
+        expectedVersions: [{ id: newerId!, version: 1 }],
         ids: [newerId!],
       }),
     );

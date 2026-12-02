@@ -1793,6 +1793,7 @@
     "statusMapped": "Set",
     "statusUnmapped": "Not set",
     "deleteTitle": "Delete {count, plural, one {# scanned record} other {# scanned records}}?",
+    "deleteReviewChanged": "A selected ticket changed. Cancel and review the updated selection before deleting.",
     "deleteDescription": "The selected job tickets and the location details saved in those records will be permanently removed. This cannot be undone.",
     "deleting": "Deleting…",
     "selectLocation": "Choose a location",

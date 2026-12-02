@@ -14162,6 +14162,30 @@
             }
           },
           "optional": false
+        },
+        "expectedVersions": {
+          "fieldType": {
+            "type": "array",
+            "value": {
+              "type": "object",
+              "value": {
+                "id": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "finishedGoodsJobScans"
+                  },
+                  "optional": false
+                },
+                "version": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            }
+          },
+          "optional": true
         }
       }
     },

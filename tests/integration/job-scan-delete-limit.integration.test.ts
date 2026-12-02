@@ -71,6 +71,7 @@ it("atomically deletes 300 diverse scans within read-call limits and completes d
   const result = await measured<{ written: boolean }>(world, deleteJobScans, {
     warehouseId,
     requestId: "limit-delete-300",
+    expectedVersions: ids.map((id) => ({ id, version: 1 })),
     ids,
   });
   expect(result.value.written).toBe(true);

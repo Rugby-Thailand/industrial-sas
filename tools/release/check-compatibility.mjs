@@ -87,3 +87,5 @@ for (const { name, valid, invalid } of fixtures) {
 console.log(
   "Release-tool Zod compatibility passed: four published schemas and scoped resolutions.",
 );
+
+await import("./check-archive-compatibility.mjs");

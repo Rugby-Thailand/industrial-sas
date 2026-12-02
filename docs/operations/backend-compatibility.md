@@ -164,3 +164,7 @@ change can use an explicit fresh-environment/reset cutover instead of retaining
 obsolete fields merely to satisfy that snapshot. Meaningful immutable HR
 history remains a current domain requirement. Existing migrations/fallbacks
 with uncertain live dependencies are not silently executed or deleted.
+
+## Reviewed job ticket deletion
+
+The delete mutation accepts the previous IDs-only request shape so a tab can replay an already committed deletion after losing its response. A fresh IDs-only request receives `STALE_REVISION` and preserves every selected ticket. During a mixed deployment, refresh the frontend and review the current selection before confirming again. A frontend rollback requires restoring a version-aware frontend to initiate new deletions. Rows created before ticket versioning use initial version 1.

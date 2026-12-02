@@ -1784,6 +1784,7 @@ describe("customer v2 linking model and backend", () => {
         await actorA.mutation(jobScans.deleteJobScans, {
           warehouseId,
           requestId: "during-pause-delete",
+          expectedVersions: [{ id: original, version: 1 }],
           ids: [original],
         }),
       );
@@ -1895,6 +1896,12 @@ describe("customer v2 linking model and backend", () => {
       await actorA.mutation(jobScans.deleteJobScans, {
         warehouseId: alpha,
         requestId: "pres-delete",
+        expectedVersions: [
+          {
+            id: scanId,
+            version: (await t.run((ctx) => ctx.db.get(scanId)))!.version ?? 1,
+          },
+        ],
         ids: [scanId],
       }),
     );

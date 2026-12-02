@@ -9351,7 +9351,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanRecords.tsx#Records:shown",
       "policy": "presentation",
-      "expectation": "Retained server rows drive same-page list readiness, pagination and read-only continuation, supply the current record baseline to the separately owned correction Dialog, and show the single/bulk record context label inside the separately owned location Dialog. Selecting or closing correction or location assignment is independently owned; a reactive row update does not create another foreground. Loading uses the aria-hidden shared Spinner in the existing inline status; it adds no foreground or history entry.",
+      "expectation": "Retained server rows drive same-page list readiness, pagination and read-only continuation, supply the current record baseline to the separately owned correction Dialog, and show the single/bulk record context label inside the separately owned location Dialog. Selecting or closing correction or location assignment is independently owned; a reactive row update does not create another foreground. A changed ticket shows an inline alert with current quantities inside the existing delete dialog. Loading uses the aria-hidden shared Spinner in the existing inline status; it adds no foreground or history entry.",
       "uses": ["branch"],
       "render": [
         {
@@ -9373,6 +9373,11 @@
             "src/components/ui/StickyActionBar#StickyActionBar",
             "src/components/ui/button#Button"
           ],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": ["div[role=alert]", "li", "p", "ul"],
           "falsy": []
         },
         {
