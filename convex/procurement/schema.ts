@@ -316,7 +316,11 @@ export const procurementTables = {
     }),
   )
     .index("by_orgId_normalizedName", byOrg("normalizedName"))
-    .index("by_orgId_status_normalizedName", byOrg("status", "normalizedName")),
+    .index("by_orgId_status_normalizedName", byOrg("status", "normalizedName"))
+    .index(
+      "by_orgId_status_currency_normalizedName",
+      byOrg("status", "currency", "normalizedName"),
+    ),
   procurementApprovalRules: defineTable(
     tenantFields({
       name: v.string(),
@@ -459,7 +463,22 @@ export const procurementTables = {
       /** Demand withdrawn from the request; written by later slices. */
       canceledUnits: v.number(),
       openUnits: v.number(),
-      state: v.union(v.literal("OPEN"), v.literal("FILLED")),
+      state: v.union(
+        v.literal("OPEN"),
+        v.literal("FILLED"),
+        v.literal("WITHDRAWN"),
+      ),
+      /** Audited withdrawals of unallocated approved demand before order issue. */
+      withdrawals: v.optional(
+        v.array(
+          v.object({
+            units: v.number(),
+            reason: v.string(),
+            withdrawnByUserId: v.id("users"),
+            withdrawnAt: v.number(),
+          }),
+        ),
+      ),
       approvedAt: v.number(),
       updatedAt: v.number(),
     }),
@@ -467,8 +486,16 @@ export const procurementTables = {
     .index("by_orgId_requestId_lineKey", byOrg("requestId", "lineKey"))
     .index("by_orgId_state_approvedAt", byOrg("state", "approvedAt"))
     .index(
+      "by_orgId_state_currency_approvedAt",
+      byOrg("state", "currency", "approvedAt"),
+    )
+    .index(
       "by_orgId_destinationWarehouseId_state_approvedAt",
       byOrg("destinationWarehouseId", "state", "approvedAt"),
+    )
+    .index(
+      "by_orgId_destinationWarehouseId_state_currency_approvedAt",
+      byOrg("destinationWarehouseId", "state", "currency", "approvedAt"),
     ),
   /**
    * The durable PR-to-PO bridge: one order line drawing on one request
@@ -541,6 +568,14 @@ export const procurementTables = {
     .index("by_orgId_creationRequestId", byOrg("creationRequestId"))
     .index("by_orgId_status_updatedAt", byOrg("status", "updatedAt"))
     .index(
+      "by_orgId_status_dispatchStatus_updatedAt",
+      byOrg("status", "dispatchStatus", "updatedAt"),
+    )
+    .index(
+      "by_orgId_status_dispatchStatus_receivingStatus_updatedAt",
+      byOrg("status", "dispatchStatus", "receivingStatus", "updatedAt"),
+    )
+    .index(
       "by_orgId_receivingStatus_updatedAt",
       byOrg("receivingStatus", "updatedAt"),
     )
@@ -555,6 +590,20 @@ export const procurementTables = {
     .index(
       "by_orgId_destinationWarehouseId_status_updatedAt",
       byOrg("destinationWarehouseId", "status", "updatedAt"),
+    )
+    .index(
+      "by_orgId_destinationWarehouseId_status_dispatchStatus_updatedAt",
+      byOrg("destinationWarehouseId", "status", "dispatchStatus", "updatedAt"),
+    )
+    .index(
+      "by_orgId_warehouse_status_dispatch_receiving_updatedAt",
+      byOrg(
+        "destinationWarehouseId",
+        "status",
+        "dispatchStatus",
+        "receivingStatus",
+        "updatedAt",
+      ),
     )
     .index(
       "by_orgId_destinationWarehouseId_receivingStatus_updatedAt",

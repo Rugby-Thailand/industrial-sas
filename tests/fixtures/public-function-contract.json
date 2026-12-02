@@ -41250,7 +41250,20 @@
     "visibility": "public",
     "args": {
       "type": "object",
-      "value": {}
+      "value": {
+        "cursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "limit": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        }
+      }
     },
     "returns": {
       "type": "union",
@@ -41347,6 +41360,12 @@
                       "type": "boolean"
                     },
                     "optional": false
+                  },
+                  "continueCursor": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   }
                 }
               },
@@ -45818,12 +45837,267 @@
       ]
     }
   },
+  "procurement/orders:listEligibleSuppliers": {
+    "kind": "query",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "currency": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "namePrefix": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "selectedId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "cursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "limit": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "items": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "object",
+                        "value": {
+                          "supplierId": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          },
+                          "name": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          },
+                          "currency": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          }
+                        }
+                      }
+                    },
+                    "optional": false
+                  },
+                  "selected": {
+                    "fieldType": {
+                      "type": "object",
+                      "value": {
+                        "supplierId": {
+                          "fieldType": {
+                            "type": "string"
+                          },
+                          "optional": false
+                        },
+                        "name": {
+                          "fieldType": {
+                            "type": "string"
+                          },
+                          "optional": false
+                        },
+                        "currency": {
+                          "fieldType": {
+                            "type": "string"
+                          },
+                          "optional": false
+                        }
+                      }
+                    },
+                    "optional": true
+                  },
+                  "isDone": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": false
+                  },
+                  "continueCursor": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
   "procurement/orders:listQueue": {
     "kind": "query",
     "visibility": "public",
     "args": {
       "type": "object",
-      "value": {}
+      "value": {
+        "ordersFilter": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "ACTIONABLE"
+              },
+              {
+                "type": "literal",
+                "value": "COMPLETED"
+              },
+              {
+                "type": "literal",
+                "value": "ALL"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "ordersCursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "ordersLimit": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "demandFilter": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "ORDERABLE"
+              },
+              {
+                "type": "literal",
+                "value": "BLOCKED"
+              },
+              {
+                "type": "literal",
+                "value": "ALL"
+              }
+            ]
+          },
+          "optional": true
+        },
+        "demandCursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "demandLimit": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        }
+      }
     },
     "returns": {
       "type": "union",
@@ -45908,6 +46182,12 @@
                             },
                             "optional": false
                           },
+                          "canceledUnits": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": true
+                          },
                           "unitPriceMinor": {
                             "fieldType": {
                               "type": "number"
@@ -45937,6 +46217,26 @@
                               "type": "string"
                             },
                             "optional": false
+                          },
+                          "orderability": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "literal",
+                                  "value": "ORDERABLE"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "NO_ACTIVE_SUPPLIER"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "DESTINATION_CLOSED"
+                                }
+                              ]
+                            },
+                            "optional": true
                           }
                         }
                       }
@@ -46238,6 +46538,36 @@
                       "type": "boolean"
                     },
                     "optional": false
+                  },
+                  "ordersIsDone": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
+                  "ordersContinueCursor": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  },
+                  "demandIsDone": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
+                  "demandContinueCursor": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  },
+                  "suppliersIsDone": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
                   }
                 }
               },
@@ -46981,6 +47311,12 @@
                           "value": {
                             "type": "object",
                             "value": {
+                              "demandId": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": true
+                              },
                               "lineKey": {
                                 "fieldType": {
                                   "type": "string"
@@ -47022,6 +47358,41 @@
                                   "type": "string"
                                 },
                                 "optional": false
+                              },
+                              "withdrawals": {
+                                "fieldType": {
+                                  "type": "array",
+                                  "value": {
+                                    "type": "object",
+                                    "value": {
+                                      "units": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "reason": {
+                                        "fieldType": {
+                                          "type": "string"
+                                        },
+                                        "optional": false
+                                      },
+                                      "withdrawnByName": {
+                                        "fieldType": {
+                                          "type": "string"
+                                        },
+                                        "optional": false
+                                      },
+                                      "withdrawnAt": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  }
+                                },
+                                "optional": true
                               },
                               "orders": {
                                 "fieldType": {
@@ -47232,6 +47603,177 @@
                 }
               }
             }
+          },
+          "optional": false
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "union",
+                "value": [
+                  {
+                    "type": "object",
+                    "value": {
+                      "ok": {
+                        "fieldType": {
+                          "type": "literal",
+                          "value": true
+                        },
+                        "optional": false
+                      },
+                      "id": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "replayed": {
+                        "fieldType": {
+                          "type": "boolean"
+                        },
+                        "optional": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "value": {
+                      "ok": {
+                        "fieldType": {
+                          "type": "literal",
+                          "value": false
+                        },
+                        "optional": false
+                      },
+                      "code": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "field": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      }
+                    }
+                  }
+                ]
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "procurement/orders:withdrawDemand": {
+    "kind": "mutation",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "requestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "demandId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "quantityUnits": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "expectedOpenUnits": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "reason": {
+          "fieldType": {
+            "type": "string"
           },
           "optional": false
         }
@@ -48863,6 +49405,51 @@
       }
     }
   },
+  "procurement/receipts:backfillLegacyReceivingStatus": {
+    "kind": "mutation",
+    "visibility": "internal",
+    "args": {
+      "type": "object",
+      "value": {
+        "orgId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "organizations"
+          },
+          "optional": false
+        },
+        "batchSize": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "object",
+      "value": {
+        "scanned": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "updated": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "isDone": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": false
+        }
+      }
+    }
+  },
   "procurement/receipts:cancelOutstanding": {
     "kind": "mutation",
     "visibility": "public",
@@ -50127,7 +50714,20 @@
     "visibility": "public",
     "args": {
       "type": "object",
-      "value": {}
+      "value": {
+        "cursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "limit": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        }
+      }
     },
     "returns": {
       "type": "union",
@@ -50230,6 +50830,12 @@
                       "type": "boolean"
                     },
                     "optional": false
+                  },
+                  "continueCursor": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   }
                 }
               },

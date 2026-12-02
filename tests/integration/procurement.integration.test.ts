@@ -930,11 +930,14 @@ async function sourcingSetup() {
     lines = [hundred],
     author = requester,
     destinationWarehouseId = draft.destinationWarehouseId,
+    currency = draft.currency,
+    decider = approver,
   ) => {
     const created = allowed(
       await author.mutation(requests.createDraft, {
         requestId: `pr-${key}`,
         ...draft,
+        currency,
         destinationWarehouseId,
         lines,
       }),
@@ -948,7 +951,7 @@ async function sourcingSetup() {
       }),
     );
     allowed(
-      await approver.mutation(approvals.decide, {
+      await decider.mutation(approvals.decide, {
         requestId: `approve-${key}`,
         purchaseRequestId: created.id,
         expectedRevision: 1,
@@ -4756,5 +4759,756 @@ describe("round 5 audit regressions", () => {
         }),
       ),
     ).toMatchObject(OK);
+  });
+});
+
+describe("round 6 audit regressions (PUR-01, PUR-02, PUR-03, PUR-09)", () => {
+  it("lists eligible active suppliers by currency with prefix search and continuation behind 100 earlier other-currency suppliers (PUR-01)", async () => {
+    const base = await sourcingSetup();
+    const { world, buyer, approve, demandOf } = base;
+    const [demand] = await demandOf(await approve("pur01-thb-req"));
+
+    // Seed 100 alphabetically earlier active USD suppliers plus 3 active and 1 inactive THB suppliers.
+    const thbIds = await world.t.run(async (ctx) => {
+      const now = Date.now();
+      for (let i = 1; i <= 100; i += 1) {
+        const name = `AAA-${String(i).padStart(3, "0")} USD Supply`;
+        await ctx.db.insert("procurementSuppliers", {
+          orgId: world.orgA,
+          name,
+          normalizedName: name.toLowerCase(),
+          status: "ACTIVE",
+          currency: "USD",
+          version: 1,
+          createdAt: now,
+          createdByUserId: world.userA,
+          updatedAt: now,
+          updatedByUserId: world.userA,
+        });
+      }
+      const makeThb = (name: string, status: "ACTIVE" | "INACTIVE") =>
+        ctx.db.insert("procurementSuppliers", {
+          orgId: world.orgA,
+          name,
+          normalizedName: name.toLowerCase(),
+          status,
+          currency: "THB",
+          version: 1,
+          createdAt: now,
+          createdByUserId: world.userA,
+          updatedAt: now,
+          updatedByUserId: world.userA,
+        });
+      const zetaAlpha = await makeThb("Zeta Alpha THB", "ACTIVE");
+      const zetaBeta = await makeThb("Zeta Beta THB", "ACTIVE");
+      const zetaGamma = await makeThb("Zeta Gamma THB", "ACTIVE");
+      await makeThb("Zeta Inactive THB", "INACTIVE");
+      return { zetaAlpha, zetaBeta, zetaGamma };
+    });
+
+    // Queue listQueue does not claim isDone: true when the supplier directory is capped.
+    const queue = allowed(await buyer.query(orders.listQueue, {}));
+    expect(queue.isDone).toBe(false);
+
+    // Currency-filtered supplier picker paginates active THB suppliers directly.
+    const page1 = allowed(
+      await buyer.query(orders.listEligibleSuppliers, {
+        currency: "THB",
+        limit: 2,
+      }),
+    );
+    expect(page1.items.every((s) => s.currency === "THB")).toBe(true);
+    expect(page1.items).toHaveLength(2);
+    expect(page1.isDone).toBe(false);
+    expect(page1.continueCursor).toBeTruthy();
+
+    const page2 = allowed(
+      await buyer.query(orders.listEligibleSuppliers, {
+        currency: "THB",
+        limit: 2,
+        cursor: page1.continueCursor!,
+      }),
+    );
+    expect(page2.items.every((s) => s.currency === "THB")).toBe(true);
+    const allThbNames = [
+      ...page1.items.map((s) => s.name),
+      ...page2.items.map((s) => s.name),
+    ];
+    expect(allThbNames).toContain("Zeta Alpha THB");
+    expect(allThbNames).toContain("Zeta Beta THB");
+    expect(allThbNames).toContain("Zeta Gamma THB");
+    expect(allThbNames).not.toContain("Zeta Inactive THB");
+
+    // Prefix search locates a supplier directly even past the first page.
+    const searched = allowed(
+      await buyer.query(orders.listEligibleSuppliers, {
+        currency: "THB",
+        namePrefix: "zeta gamma",
+      }),
+    );
+    expect(searched.items).toEqual([
+      {
+        supplierId: thbIds.zetaGamma,
+        name: "Zeta Gamma THB",
+        currency: "THB",
+      },
+    ]);
+    expect(searched.isDone).toBe(true);
+
+    // Empty currency control returns empty + isDone: true.
+    expect(
+      allowed(
+        await buyer.query(orders.listEligibleSuppliers, { currency: "EUR" }),
+      ),
+    ).toMatchObject({ items: [], isDone: true });
+
+    // Buyer can create a PO with the discovered THB supplier.
+    expect(
+      allowed(
+        await buyer.mutation(orders.createDraft, {
+          requestId: "pur01-create-po",
+          supplierId: thbIds.zetaGamma,
+          sources: [{ demandId: demand!.demandId, quantityUnits: 10 }],
+        }),
+      ),
+    ).toMatchObject(OK);
+  });
+
+  it("keeps local legacy issued orders visible to warehouse-scoped Receiving and Finance behind 51+ outside-warehouse legacy rows with continuation and backfill (PUR-02)", async () => {
+    const base = await receivingSetup();
+    const { world, issue } = base;
+    const alpha = world.warehouses.alphaA;
+    const bravo = world.warehouses.bravoA;
+
+    const scoped = async (clerkUserId: string, roleKey: string) => {
+      const userId = await addMember(world, clerkUserId, roleKey);
+      await scopeMember(world, userId, [alpha]);
+      return world.t.withIdentity({
+        subject: clerkUserId,
+        org_id: "org_fixture_a",
+      });
+    };
+    const alphaReceiver = await scoped("pur02_recv", "PROCUREMENT_RECEIVER");
+    const alphaFinance = await scoped("pur02_fin", "PROCUREMENT_FINANCE");
+
+    // Local legacy issued order at ALPHA (no receivingStatus).
+    const localIssued = await issue("pur02-local-legacy", undefined, alpha);
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(
+        localIssued.orderId as GenericId<"procurementOrders">,
+        {
+          receivingStatus: undefined,
+          updatedAt: 1_000,
+        },
+      );
+    });
+
+    // Control: both scoped roles see the local legacy order before outside rows exist.
+    expect(
+      allowed(await alphaReceiver.query(receipts.listReceiving, {})).items.map(
+        (i) => i.orderId,
+      ),
+    ).toEqual([localIssued.orderId]);
+    expect(
+      allowed(await alphaFinance.query(finance.list, {})).items.map(
+        (i) => i.orderId,
+      ),
+    ).toEqual([localIssued.orderId]);
+
+    // Add 51 newer legacy issued orders at BRAVO (outside ALPHA scope).
+    const bravoIssued = await issue("pur02-bravo-seed", undefined, bravo);
+    await world.t.run(async (ctx) => {
+      const template = await ctx.db.get(
+        bravoIssued.orderId as GenericId<"procurementOrders">,
+      );
+      await ctx.db.patch(
+        bravoIssued.orderId as GenericId<"procurementOrders">,
+        {
+          receivingStatus: undefined,
+          updatedAt: 2_000,
+        },
+      );
+      for (let i = 1; i <= 51; i += 1) {
+        const orderId = await ctx.db.insert("procurementOrders", {
+          orgId: world.orgA,
+          number: `PO-99${String(i).padStart(4, "0")}`,
+          sequence: 99_000 + i,
+          status: "ACTIVE",
+          supplierId: template!.supplierId,
+          supplierName: template!.supplierName,
+          currency: template!.currency,
+          destinationWarehouseId: bravo,
+          destination: template!.destination,
+          revision: 1,
+          issuedRevision: 1,
+          revisionStatus: "AUTHORIZED",
+          dispatchStatus: "ISSUED",
+          totalMinor: template!.totalMinor,
+          nextLineNumber: 2,
+          buyerUserId: template!.buyerUserId,
+          createdAt: 2_000 + i,
+          createdByUserId: template!.createdByUserId,
+          updatedAt: 2_000 + i,
+          updatedByUserId: template!.updatedByUserId,
+        });
+        const srcRev = await ctx.db
+          .query("procurementOrderRevisions")
+          .withIndex("by_orgId_orderId_revision", (q) =>
+            q
+              .eq("orgId", world.orgA)
+              .eq(
+                "orderId",
+                bravoIssued.orderId as GenericId<"procurementOrders">,
+              )
+              .eq("revision", 1),
+          )
+          .unique();
+        const {
+          _id: _srcRevId,
+          _creationTime: _srcRevCt,
+          ...srcRevRest
+        } = srcRev!;
+        await ctx.db.insert("procurementOrderRevisions", {
+          ...srcRevRest,
+          orderId,
+        });
+      }
+    });
+
+    // Both scoped roles MUST still see ALPHA's legacy order despite 52 newer BRAVO legacy rows.
+    const recvAfter = allowed(
+      await alphaReceiver.query(receipts.listReceiving, {}),
+    );
+    expect(recvAfter.items.map((i) => i.orderId)).toEqual([
+      localIssued.orderId,
+    ]);
+    expect(recvAfter.isDone).toBe(true);
+
+    const finAfter = allowed(await alphaFinance.query(finance.list, {}));
+    expect(finAfter.items.map((i) => i.orderId)).toEqual([localIssued.orderId]);
+    expect(finAfter.isDone).toBe(true);
+
+    // Continuation across > 25 local issued orders at ALPHA for both scoped roles.
+    await world.t.run(async (ctx) => {
+      const localDoc = await ctx.db.get(
+        localIssued.orderId as GenericId<"procurementOrders">,
+      );
+      const localRev = await ctx.db
+        .query("procurementOrderRevisions")
+        .withIndex("by_orgId_orderId_revision", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq(
+              "orderId",
+              localIssued.orderId as GenericId<"procurementOrders">,
+            )
+            .eq("revision", 1),
+        )
+        .unique();
+      for (let i = 1; i <= 26; i += 1) {
+        const orderId = await ctx.db.insert("procurementOrders", {
+          orgId: world.orgA,
+          number: `PO-88${String(i).padStart(4, "0")}`,
+          sequence: 88_000 + i,
+          status: "ACTIVE",
+          supplierId: localDoc!.supplierId,
+          supplierName: localDoc!.supplierName,
+          currency: localDoc!.currency,
+          destinationWarehouseId: alpha,
+          destination: localDoc!.destination,
+          revision: 1,
+          issuedRevision: 1,
+          revisionStatus: "AUTHORIZED",
+          dispatchStatus: "ISSUED",
+          receivingStatus: "AWAITING",
+          totalMinor: localDoc!.totalMinor,
+          nextLineNumber: 2,
+          buyerUserId: localDoc!.buyerUserId,
+          createdAt: 5_000 + i,
+          createdByUserId: localDoc!.createdByUserId,
+          updatedAt: 5_000 + i,
+          updatedByUserId: localDoc!.updatedByUserId,
+        });
+        const {
+          _id: _locRevId,
+          _creationTime: _locRevCt,
+          ...localRevRest
+        } = localRev!;
+        await ctx.db.insert("procurementOrderRevisions", {
+          ...localRevRest,
+          orderId,
+        });
+      }
+    });
+
+    const finPage1 = allowed(await alphaFinance.query(finance.list, {}));
+    expect(finPage1.items).toHaveLength(25);
+    expect(finPage1.isDone).toBe(false);
+    expect(finPage1.continueCursor).toBeTruthy();
+
+    const finPage2 = allowed(
+      await alphaFinance.query(finance.list, {
+        cursor: finPage1.continueCursor!,
+      }),
+    );
+    expect(finPage2.isDone).toBe(true);
+    expect(
+      [...finPage1.items, ...finPage2.items].map((i) => i.orderId),
+    ).toContain(localIssued.orderId);
+
+    const recvPage1 = allowed(
+      await alphaReceiver.query(receipts.listReceiving, { limit: 25 }),
+    );
+    expect(recvPage1.items).toHaveLength(25);
+    expect(recvPage1.isDone).toBe(false);
+    expect(recvPage1.continueCursor).toBeTruthy();
+    const recvPage2 = allowed(
+      await alphaReceiver.query(receipts.listReceiving, {
+        limit: 25,
+        cursor: recvPage1.continueCursor!,
+      }),
+    );
+    expect(recvPage2.isDone).toBe(true);
+    expect(
+      [...recvPage1.items, ...recvPage2.items].map((i) => i.orderId),
+    ).toContain(localIssued.orderId);
+
+    // Backfill populates receivingStatus: "AWAITING" for legacy issued orders.
+    const backfilled = await world.t.mutation(
+      internal.procurement.receipts.backfillLegacyReceivingStatus,
+      { orgId: world.orgA },
+    );
+    expect(backfilled.updated).toBeGreaterThanOrEqual(1);
+    const patchedLocal = await world.t.run((ctx) =>
+      ctx.db.get(localIssued.orderId as GenericId<"procurementOrders">),
+    );
+    expect(patchedLocal?.receivingStatus).toBe("AWAITING");
+  });
+
+  it("keeps pending drafts, amending issued orders, and receipt-reopened orders discoverable behind 50+ completed orders (PUR-03)", async () => {
+    const base = await receivingSetup();
+    const { world, buyer, approve, demandOf, createOrder, issue, receive } =
+      base;
+    const [draftDemand] = await demandOf(await approve("pur03-draft-req"));
+    const draftRes = allowed(
+      await createOrder("pur03-draft-po", [
+        { demandId: draftDemand!.demandId, quantityUnits: 20 },
+      ]),
+    );
+    if (!draftRes.ok) throw new Error(draftRes.code);
+    const draftOrderId = draftRes.id;
+
+    // Issue and fully receive a real order so it reaches receivingStatus: "CLOSED".
+    const realClosed = await issue("pur03-real-closed");
+    expect(
+      allowed(
+        await receive("pur03-receive-all", realClosed.orderId, [
+          { lineKey: "L1", acceptedUnits: 60 },
+        ]),
+      ),
+    ).toMatchObject(OK);
+
+    // Rebuilding an older row must retain the closed balance and its event order.
+    await world.t.run((ctx) =>
+      ctx.db.patch(realClosed.orderId as GenericId<"procurementOrders">, {
+        receivingStatus: undefined,
+      }),
+    );
+    const refill = internal.procurement.receipts.backfillLegacyReceivingStatus;
+    expect(await world.t.mutation(refill, { orgId: world.orgA })).toMatchObject(
+      { updated: 1, isDone: true },
+    );
+    expect(await world.t.mutation(refill, { orgId: world.orgA })).toMatchObject(
+      { updated: 0, isDone: true },
+    );
+
+    // Add 50 newer completed orders (ACTIVE + ISSUED + CLOSED).
+    await world.t.run(async (ctx) => {
+      const template = await ctx.db.get(
+        realClosed.orderId as GenericId<"procurementOrders">,
+      );
+      await ctx.db.patch(draftOrderId as GenericId<"procurementOrders">, {
+        updatedAt: 1_000,
+      });
+      for (let i = 1; i <= 50; i += 1) {
+        await ctx.db.insert("procurementOrders", {
+          orgId: world.orgA,
+          number: `PO-77${String(i).padStart(4, "0")}`,
+          sequence: 77_000 + i,
+          status: "ACTIVE",
+          supplierId: template!.supplierId,
+          supplierName: template!.supplierName,
+          currency: template!.currency,
+          destinationWarehouseId: template!.destinationWarehouseId,
+          destination: template!.destination,
+          revision: 1,
+          issuedRevision: 1,
+          revisionStatus: "AUTHORIZED",
+          dispatchStatus: "ISSUED",
+          receivingStatus: "CLOSED",
+          totalMinor: template!.totalMinor,
+          nextLineNumber: 2,
+          buyerUserId: template!.buyerUserId,
+          createdAt: 5_000 + i,
+          createdByUserId: template!.createdByUserId,
+          updatedAt: 5_000 + i,
+          updatedByUserId: template!.updatedByUserId,
+        });
+      }
+    });
+
+    // Default actionable buyer queue surfaces the older draft and excludes the 51 closed orders.
+    const actionable = allowed(await buyer.query(orders.listQueue, {}));
+    expect(actionable.orders.map((o) => o.orderId)).toContain(draftOrderId);
+    expect(actionable.orders.map((o) => o.orderId)).not.toContain(
+      realClosed.orderId,
+    );
+
+    // Completed history filter paginates across all 51 completed orders.
+    const completed1 = allowed(
+      await buyer.query(orders.listQueue, { ordersFilter: "COMPLETED" }),
+    );
+    expect(completed1.orders).toHaveLength(50);
+    expect(completed1.ordersIsDone).toBe(false);
+    expect(completed1.ordersContinueCursor).toBeTruthy();
+
+    const completed2 = allowed(
+      await buyer.query(orders.listQueue, {
+        ordersFilter: "COMPLETED",
+        ordersCursor: completed1.ordersContinueCursor!,
+      }),
+    );
+    expect(completed2.ordersIsDone).toBe(true);
+    expect(
+      [...completed1.orders, ...completed2.orders].map((o) => o.orderId),
+    ).toContain(realClosed.orderId);
+
+    // Pending revision of a closed issued order appears in actionable queue.
+    const rev1 = await buyer.query(orders.get, { orderId: realClosed.orderId });
+    if (!rev1.ok || rev1.value === null) throw new Error("Missing order");
+    const firstLine = rev1.value.revisions[0]!.lines[0]!;
+    expect(
+      allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: "pur03-amend-closed",
+          orderId: realClosed.orderId,
+          expectedRevision: 1,
+          terms: { supplierNote: "Amendment note" },
+          lines: [
+            {
+              lineKey: firstLine.lineKey,
+              unitPriceMinor: firstLine.unitPriceMinor,
+              discountBasisPoints: firstLine.discountBasisPoints,
+              taxRateBasisPoints: firstLine.taxRateBasisPoints,
+              sources: firstLine.sources.map((s) => ({
+                allocationId: s.allocationId,
+                quantityUnits: s.quantityUnits,
+              })),
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await buyer.query(orders.listQueue, {})).orders.map(
+        (o) => o.orderId,
+      ),
+    ).toContain(realClosed.orderId);
+
+    // Discard pending amendment so it returns to CLOSED, then reopen via receipt correction.
+    expect(
+      allowed(
+        await buyer.mutation(orders.cancelDraft, {
+          requestId: "pur03-discard-amend",
+          orderId: realClosed.orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await buyer.query(orders.listQueue, {})).orders.map(
+        (o) => o.orderId,
+      ),
+    ).not.toContain(realClosed.orderId);
+
+    const recDetail = allowed(
+      await base.receiver.query(receipts.get, { orderId: realClosed.orderId }),
+    );
+    const receiptEventId = recDetail!.events[0]!.eventId;
+    expect(
+      allowed(
+        await base.receiver.mutation(receipts.correct, {
+          requestId: "pur03-reopen-correction",
+          orderId: realClosed.orderId,
+          expectedIssuedRevision: 1,
+          expectedVersion: recDetail!.version,
+          eventId: receiptEventId,
+          note: "Reopen 5 units after recount",
+          lines: [{ lineKey: "L1", deltaUnits: -5 }],
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await buyer.query(orders.listQueue, {})).orders.map(
+        (o) => o.orderId,
+      ),
+    ).toContain(realClosed.orderId);
+  });
+
+  it("separates orderable and unorderable demand, paginates demand, and supports audited withdrawal preserving allocations (PUR-09)", async () => {
+    const base = await receivingSetup();
+    const { world, buyer, approve, createOrder } = base;
+    const alpha = world.warehouses.alphaA;
+    const bravo = world.warehouses.bravoA;
+
+    // Case A: 50 old USD demand lines (no active USD supplier) + 1 newer THB demand line.
+    const usdLines = Array.from({ length: 50 }, (_, i) => ({
+      ...hundred,
+      description: `USD Item ${String(i + 1).padStart(2, "0")}`,
+    }));
+    const usdReq = await approve(
+      "pur09-usd-50",
+      usdLines,
+      base.raiser,
+      alpha,
+      "USD",
+      base.requester,
+    );
+    const thbReq = await approve(
+      "pur09-thb-new",
+      [{ ...hundred, description: "Orderable THB Bolt" }],
+      base.raiser,
+      alpha,
+      "THB",
+    );
+    const { thbDemandId, usdDemandIds } = await world.t.run(async (ctx) => {
+      const usdRows = await ctx.db
+        .query("procurementDemandLines")
+        .withIndex("by_orgId_requestId_lineKey", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("requestId", usdReq as GenericId<"procurementRequests">),
+        )
+        .collect();
+      const thbRows = await ctx.db
+        .query("procurementDemandLines")
+        .withIndex("by_orgId_requestId_lineKey", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("requestId", thbReq as GenericId<"procurementRequests">),
+        )
+        .collect();
+      for (const d of usdRows) {
+        await ctx.db.patch(d._id, { approvedAt: 1_000 });
+      }
+      await ctx.db.patch(thbRows[0]!._id, { approvedAt: 9_000 });
+      return {
+        thbDemandId: thbRows[0]!._id as string,
+        usdDemandIds: usdRows.map((r) => r._id as string),
+      };
+    });
+    expect(usdDemandIds).toHaveLength(50);
+
+    // Default actionable demand queue returns the newer orderable THB line, NOT blocked by 50 old USD lines.
+    const orderable = allowed(await buyer.query(orders.listQueue, {}));
+    expect(orderable.demand.map((d) => d.demandId)).toContain(thbDemandId);
+    expect(
+      orderable.demand.find((d) => d.demandId === thbDemandId)?.orderability,
+    ).toBe("ORDERABLE");
+
+    // Blocked filter surfaces the 50 unorderable USD lines with NO_ACTIVE_SUPPLIER.
+    const blocked = allowed(
+      await buyer.query(orders.listQueue, { demandFilter: "BLOCKED" }),
+    );
+    expect(blocked.demand).toHaveLength(50);
+    expect(
+      blocked.demand.every((d) => d.orderability === "NO_ACTIVE_SUPPLIER"),
+    ).toBe(true);
+
+    // ALL filter paginates oldest-first with demandContinueCursor to reach the 51st THB line.
+    const all1 = allowed(
+      await buyer.query(orders.listQueue, {
+        demandFilter: "ALL",
+        demandLimit: 25,
+      }),
+    );
+    expect(all1.demand).toHaveLength(25);
+    expect(all1.demandIsDone).toBe(false);
+    expect(all1.demandContinueCursor).toBeTruthy();
+    const all2 = allowed(
+      await buyer.query(orders.listQueue, {
+        demandFilter: "ALL",
+        demandLimit: 25,
+        demandCursor: all1.demandContinueCursor!,
+      }),
+    );
+    const all3 = allowed(
+      await buyer.query(orders.listQueue, {
+        demandFilter: "ALL",
+        demandLimit: 25,
+        demandCursor: all2.demandContinueCursor!,
+      }),
+    );
+    expect(all3.demandIsDone).toBe(true);
+    expect(
+      [...all1.demand, ...all2.demand, ...all3.demand].map((d) => d.demandId),
+    ).toContain(thbDemandId);
+
+    const visited = new Set<string>();
+    let cursor: string | undefined;
+    for (let i = 0; i < 35; i++) {
+      const page = allowed(
+        await buyer.query(orders.listQueue, {
+          demandFilter: "ALL",
+          demandLimit: 1,
+          ...(cursor ? { demandCursor: cursor } : {}),
+        }),
+      );
+      expect(page.demand).toHaveLength(1);
+      visited.add(page.demand[0]!.demandId);
+      cursor = page.demandContinueCursor;
+      expect(cursor).toBeTruthy();
+    }
+    expect(visited.size).toBe(35);
+
+    // Case B: Closed destination — 50 old THB lines at BRAVO (inactive) do not hide ALPHA's THB line.
+    const bravoLines = Array.from({ length: 50 }, (_, i) => ({
+      ...hundred,
+      description: `Bravo Closed Item ${String(i + 1).padStart(2, "0")}`,
+    }));
+    const bravoReq = await approve(
+      "pur09-bravo-50",
+      bravoLines,
+      base.raiser,
+      bravo,
+      "THB",
+    );
+    const bravoDemandIds = await world.t.run(async (ctx) => {
+      const rows = await ctx.db
+        .query("procurementDemandLines")
+        .withIndex("by_orgId_requestId_lineKey", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("requestId", bravoReq as GenericId<"procurementRequests">),
+        )
+        .collect();
+      for (const [i, d] of rows.entries()) {
+        await ctx.db.patch(d._id, { approvedAt: 500 + i });
+      }
+      await ctx.db.patch(bravo, { status: "INACTIVE" });
+      return rows.map((r) => r._id as string);
+    });
+    const orderableWithClosed = allowed(
+      await buyer.query(orders.listQueue, {}),
+    );
+    expect(orderableWithClosed.demand.map((d) => d.demandId)).toContain(
+      thbDemandId,
+    );
+    expect(
+      orderableWithClosed.demand.some(
+        (d) => d.destinationWarehouseId === bravo,
+      ),
+    ).toBe(false);
+
+    const blockedClosed = allowed(
+      await buyer.query(orders.listQueue, { demandFilter: "BLOCKED" }),
+    );
+    expect(
+      blockedClosed.demand.some(
+        (d) =>
+          d.destinationWarehouseId === bravo &&
+          d.orderability === "DESTINATION_CLOSED",
+      ),
+    ).toBe(true);
+
+    // Case C: Audited withdrawal of open approved demand preserves existing allocations.
+    const partialDraft = allowed(
+      await createOrder("pur09-partial-draft", [
+        { demandId: thbDemandId, quantityUnits: 40 },
+      ]),
+    );
+    if (!partialDraft.ok) throw new Error(partialDraft.code);
+
+    // Refuses blank reason and over-withdrawal beyond openUnits (60).
+    expect(
+      allowed(
+        await buyer.mutation(orders.withdrawDemand, {
+          requestId: "pur09-blank-reason",
+          expectedOpenUnits: 60,
+          demandId: thbDemandId,
+          reason: "   ",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REASON_REQUIRED", field: "reason" });
+    expect(
+      allowed(
+        await buyer.mutation(orders.withdrawDemand, {
+          requestId: "pur09-too-many",
+          expectedOpenUnits: 60,
+          demandId: thbDemandId,
+          quantityUnits: 61,
+          reason: "Too much",
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      code: "INSUFFICIENT_QUANTITY",
+      field: "quantityUnits",
+    });
+
+    // Withdraw remaining 60 open units with reason; idempotent replay succeeds.
+    const withdrawArgs = {
+      requestId: "pur09-withdraw-60",
+      expectedOpenUnits: 60,
+      demandId: thbDemandId,
+      reason: "Remaining 60 units no longer needed",
+    };
+    expect(
+      allowed(await buyer.mutation(orders.withdrawDemand, withdrawArgs)),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await buyer.mutation(orders.withdrawDemand, withdrawArgs)),
+    ).toMatchObject({ ok: true, replayed: true });
+
+    // Existing 40-unit allocation is preserved intact; 60 units are recorded as canceledUnits.
+    const sourcing = allowed(
+      await buyer.query(orders.requestSourcing, { purchaseRequestId: thbReq }),
+    );
+    expect(sourcing!.lines[0]).toMatchObject({
+      approvedUnits: 100,
+      openUnits: 0,
+      canceledUnits: 60,
+    });
+    expect(sourcing!.lines[0]!.orders).toEqual([
+      expect.objectContaining({
+        orderId: partialDraft.id,
+        holdingUnits: 40,
+      }),
+    ]);
+
+    // Closed-destination unallocated demand can also be withdrawn by authorized buyer.
+    expect(
+      allowed(
+        await buyer.mutation(orders.withdrawDemand, {
+          requestId: "pur09-withdraw-bravo",
+          expectedOpenUnits: 100,
+          demandId: bravoDemandIds[0]!,
+          reason: "Destination warehouse closed",
+        }),
+      ),
+    ).toMatchObject(OK);
+    const bravoRow = await world.t.run((ctx) =>
+      ctx.db.get(bravoDemandIds[0]! as GenericId<"procurementDemandLines">),
+    );
+    expect(bravoRow).toMatchObject({
+      openUnits: 0,
+      canceledUnits: 100,
+      state: "WITHDRAWN",
+    });
+
+    const audits = await storedAuditEvents(world, world.orgA);
+    expect(
+      audits.some((e) => e.action === "procurement.demand.withdrawn"),
+    ).toBe(true);
   });
 });

@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { grantedPermissionsForMembership } from "../lib/navigationGrants";
 import {
+  TENANT_INDEX_ID_SUFFIX,
   TENANT_INDEX_MAX_PAGE_SIZE,
   TENANT_INDEX_TIEBREAKER,
   type TenantIndexEquality,
@@ -175,12 +176,18 @@ export async function recordReachable(
   table: TenantTableName,
   id: string,
 ): Promise<boolean> {
-  if (table === "procurementRequests" || table === "procurementOrders")
+  if (
+    table === "procurementRequests" ||
+    table === "procurementOrders" ||
+    table === "procurementDemandLines"
+  )
     return (
       (await reachable(
         ctx,
         await ctx.tenantDb.get<
-          Doc<"procurementRequests"> | Doc<"procurementOrders">
+          | Doc<"procurementRequests">
+          | Doc<"procurementOrders">
+          | Doc<"procurementDemandLines">
         >(table, id),
       )) !== null
     );
@@ -385,5 +392,146 @@ export async function destinationOptions(ctx: ScopeContext) {
       name: row.name,
     })),
     isDone: complete,
+  };
+}
+
+type Table = "procurementOrders" | "procurementDemandLines";
+type Position = { key: number; created: number; id: string };
+
+function decode(cursor: string | undefined): Position | undefined {
+  if (!cursor) return;
+  const p = JSON.parse(cursor) as Position;
+  if (
+    !p ||
+    !Number.isFinite(p.key) ||
+    !Number.isFinite(p.created) ||
+    typeof p.id !== "string"
+  )
+    throw new Error("Invalid queue cursor");
+  return p;
+}
+
+function compare(a: Position, b: Position) {
+  return (
+    a.key - b.key ||
+    a.created - b.created ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+}
+
+/** Merge disjoint tenant index ranges in their real (key, creation time, id)
+ * order. Filtered-out rows advance the cursor even on an empty page. */
+export async function scopedQueuePage<T extends Table>(
+  ctx: TenantFunctionContext,
+  table: T,
+  field: "updatedAt" | "approvedAt",
+  direction: "asc" | "desc",
+  branches: readonly TenantIndexEquality[],
+  cursor: string | undefined,
+  limit: number,
+  key: (row: Doc<T>) => number,
+  keep?: (row: Doc<T>) => Promise<boolean>,
+) {
+  const size = Math.max(1, Math.min(Math.floor(limit), 50));
+  const position = decode(cursor);
+  const scope = await destinationScope(ctx);
+  // Many grants would multiply every range. Scan one bounded tenant window
+  // and check the actual grants for each destination in that case.
+  const checkScope = !scope.all && (!scope.complete || scope.ids.length > 8);
+  const destinations = scope.all || checkScope ? [undefined] : scope.ids;
+  const reach = destinationAccess(ctx);
+  const scanSize = keep || checkScope ? TENANT_INDEX_MAX_PAGE_SIZE : size + 1;
+  const ranges = destinations.flatMap((destination) =>
+    branches.map((branch) =>
+      destination === undefined
+        ? branch
+        : [{ field: "destinationWarehouseId", value: destination }, ...branch],
+    ),
+  );
+  const pages = await Promise.all(
+    ranges.map(async (prefix) => {
+      const fieldIndex = [
+        "by_orgId",
+        ...prefix.map((term) => term.field),
+        field,
+      ].join("_");
+      // The full field-based name for this range exceeds Convex’s 64-character limit.
+      const index =
+        fieldIndex ===
+        "by_orgId_destinationWarehouseId_status_dispatchStatus_receivingStatus_updatedAt"
+          ? "by_orgId_warehouse_status_dispatch_receiving_updatedAt"
+          : fieldIndex;
+      const take = (
+        terms: TenantIndexEquality,
+        n: number,
+        range?: TenantIndexRange,
+      ) =>
+        ctx.tenantDb
+          .byIndex<Doc<T> & TenantOwnedDocument>(table, index, terms, range)
+          .take(n, direction);
+      if (!position) return take(prefix, scanSize);
+      const beyond = (name: string, value: number | string) => ({
+        field: name,
+        [direction === "asc" ? "lower" : "upper"]: { value, inclusive: false },
+      });
+      const sameKey = [...prefix, { field, value: position.key }];
+      const sameTime = [
+        ...sameKey,
+        { field: TENANT_INDEX_TIEBREAKER, value: position.created },
+      ];
+      const rows = [
+        ...(await take(
+          sameTime,
+          scanSize,
+          beyond(TENANT_INDEX_ID_SUFFIX, position.id),
+        )),
+      ];
+      if (rows.length < scanSize)
+        rows.push(
+          ...(await take(
+            sameKey,
+            scanSize - rows.length,
+            beyond(TENANT_INDEX_TIEBREAKER, position.created),
+          )),
+        );
+      if (rows.length < scanSize)
+        rows.push(
+          ...(await take(
+            prefix,
+            scanSize - rows.length,
+            beyond(field, position.key),
+          )),
+        );
+      return rows;
+    }),
+  );
+  const pos = (row: Doc<T>): Position => ({
+    key: key(row),
+    created: row._creationTime,
+    id: row._id,
+  });
+  const combined = pages
+    .flat()
+    .sort((a, b) => compare(pos(a), pos(b)) * (direction === "asc" ? 1 : -1));
+  const scanned = combined.slice(0, scanSize);
+  const accepted = await Promise.all(
+    scanned.map(
+      async (row) =>
+        (!checkScope || (await reach(row.destinationWarehouseId))) &&
+        (!keep || (await keep(row))),
+    ),
+  );
+  const matches = scanned.filter((_, i) => accepted[i]);
+  const rows = matches.slice(0, size);
+  const moreMatches = matches.length > size;
+  const next = moreMatches
+    ? rows.at(-1)
+    : combined.length >= scanSize
+      ? scanned.at(-1)
+      : undefined;
+  return {
+    rows,
+    isDone: next === undefined,
+    continueCursor: next ? JSON.stringify(pos(next)) : undefined,
   };
 }

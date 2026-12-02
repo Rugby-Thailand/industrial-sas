@@ -39,8 +39,14 @@ vi.mock("convex/react", () => ({
       ? { status: "pending" }
       : { status: "success", data };
   },
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    args === "skip" ? undefined : mocks.queries.get(getFunctionName(ref)),
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    const result = mocks.queries.get(getFunctionName(ref));
+    return args === "skip"
+      ? undefined
+      : typeof result === "function"
+        ? result(args)
+        : result;
+  },
 }));
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
@@ -388,6 +394,119 @@ describe("Purchasing Orders queue", () => {
     expect(pick).not.toBeChecked();
     await nativeBack();
     await waitFor(() => expect(href()).toBe(ORIGIN));
+  });
+
+  it("keeps the selected currency-matched supplier across pages and a name search", async () => {
+    openFrom(ORIGIN, HUB_ORIGIN);
+    mocks.queries.set(LIST_ORDERS, {
+      ok: true,
+      value: { ...queue, suppliers: [], suppliersIsDone: false },
+    });
+    const first = {
+      supplierId: "first",
+      name: "First local supplier",
+      currency: "THB",
+    };
+    const second = {
+      supplierId: "second",
+      name: "Second local supplier",
+      currency: "THB",
+    };
+    const search = vi.fn(
+      ({
+        cursor,
+        namePrefix,
+        selectedId,
+      }: {
+        cursor?: string;
+        namePrefix?: string;
+        selectedId?: string;
+      }) => ({
+        ok: true,
+        value: {
+          items: namePrefix ? [] : cursor ? [second] : [first],
+          isDone: Boolean(cursor || namePrefix),
+          continueCursor: cursor || namePrefix ? undefined : "page2",
+          selected: selectedId === "first" ? first : undefined,
+        },
+      }),
+    );
+    mocks.queries.set(
+      getFunctionName(api.procurement.orders.listEligibleSuppliers),
+      search,
+    );
+    const create = vi.fn().mockResolvedValue(accepted("po-3"));
+    registerTestMutation(CREATE_ORDER, create);
+    render(<PurchasingHub />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Order Nitrile/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Create order draft" }));
+    const dialog = await screen.findByRole("dialog");
+    chooseOption("Supplier", first.name);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Next page" }));
+    expect(search).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        currency: "THB",
+        selectedId: "first",
+        cursor: "page2",
+      }),
+    );
+    fireEvent.change(within(dialog).getByRole("searchbox"), {
+      target: { value: "other" },
+    });
+    expect(
+      within(dialog).getByRole("combobox", { name: /Supplier/ }),
+    ).toHaveTextContent(first.name);
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Create draft" }),
+    );
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ supplierId: "first" }),
+      ),
+    );
+  });
+
+  it("opens completed order history and pages past an empty blocked-demand window", async () => {
+    openDirectly(HUB_ORIGIN);
+    mocks.queries.set(
+      LIST_ORDERS,
+      ({
+        ordersFilter,
+        demandFilter,
+        demandCursor,
+      }: {
+        ordersFilter: string;
+        demandFilter: string;
+        demandCursor?: string;
+      }) => ({
+        ok: true,
+        value: {
+          ...queue,
+          orders:
+            ordersFilter === "COMPLETED"
+              ? [{ ...summary, number: "PO-ARCHIVE" }]
+              : [],
+          demand:
+            demandFilter === "BLOCKED" && demandCursor
+              ? [{ ...queue.demand[0], orderability: "DESTINATION_CLOSED" }]
+              : [],
+          demandIsDone: demandFilter !== "BLOCKED" || Boolean(demandCursor),
+          demandContinueCursor:
+            demandFilter === "BLOCKED" && !demandCursor ? "more" : undefined,
+        },
+      }),
+    );
+    render(<PurchasingHub />);
+    chooseOption("Order status", "Completed");
+    expect(screen.getByRole("link", { name: /PO-ARCHIVE/ })).toBeVisible();
+    chooseOption("Demand status", "Blocked");
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("Destination closed")).toBeVisible();
+    expect(
+      screen.getByRole("checkbox", { name: /Order Nitrile/ }),
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(screen.queryByText("Destination closed")).toBeNull();
   });
 
   it("holds items for different warehouses apart instead of ordering them together", async () => {
@@ -958,7 +1077,10 @@ describe("purchase order detail", () => {
     await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
   });
 
-  it("a buyer opens an approved request with its orders on each line", () => {
+  it("a buyer opens an approved request with its orders on each line", async () => {
+    openFrom(ORIGIN, "/en/purchasing/requests/pr-1");
+    const withdraw = vi.fn().mockResolvedValue(accepted("d-1"));
+    registerTestMutation(api.procurement.orders.withdrawDemand, withdraw);
     mocks.queries.set(GET_MINE, denied);
     mocks.queries.set(GET_ASSIGNED, denied);
     mocks.queries.set(REQUEST_SOURCING, {
@@ -993,6 +1115,7 @@ describe("purchase order detail", () => {
         lines: [
           {
             lineKey: "L1",
+            demandId: "d-1",
             approvedUnits: 100,
             openUnits: 40,
             orderedUnits: 0,
@@ -1019,6 +1142,34 @@ describe("purchase order detail", () => {
       screen.getByRole("link", { name: "PO-000001 (60 box)" }),
     ).toHaveAttribute("href", "/purchasing/orders/po-1");
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    const open = screen.getByRole("button", { name: "Withdraw demand" });
+    fireEvent.click(open);
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(open);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Quantity to withdraw"), {
+      target: { value: "5" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Reason for withdrawal"), {
+      target: { value: "Plan changed" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Confirm withdrawal" }),
+    );
+    await waitFor(() =>
+      expect(withdraw).toHaveBeenCalledExactlyOnceWith({
+        requestId: expect.any(String),
+        demandId: "d-1",
+        expectedOpenUnits: 40,
+        quantityUnits: 5,
+        reason: "Plan changed",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(ORIGIN));
   });
 });
 
