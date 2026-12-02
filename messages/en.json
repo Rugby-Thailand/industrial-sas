@@ -2369,6 +2369,8 @@
       "workDays": "Working days",
       "shiftStart": "Shift start",
       "shiftEnd": "Shift end",
+      "leaveAnniversaryHint": "Leave service start for annual entitlement: {date}",
+      "preserveLeaveAnniversary": "Save hire date {hireDate} and keep leave service start {anniversary}",
       "endsNextDay": "Shift ends the next day (overnight)",
       "breakMinutes": "Unpaid break (minutes)",
       "breakHint": "Must be shorter than the shift",
@@ -2683,6 +2685,8 @@
       "SCHEDULE_BREAK_INVALID": "The break must be nonnegative and shorter than the shift",
       "SITE_UNAVAILABLE": "The site is unavailable or outside your scope",
       "EMPLOYEE_STALE": "Someone else changed this employee. Reopen it",
+      "LEAVE_ANNIVERSARY_CONFIRMATION_REQUIRED": "This hire date would change a reconciled annual leave period. Confirm to keep its existing service anniversary, balances and usage.",
+      "LEAVE_PERIOD_OVERLAP": "An annual account already overlaps this service year. Review its dates and usage in leave policy settings.",
       "EMPLOYEE_SITE_LOCKED": "The site cannot change once attendance exists",
       "EMPLOYEE_CODE_TAKEN": "This employee code is already used",
       "MEMBER_UNAVAILABLE": "No active organization member was found",
@@ -3085,6 +3089,7 @@
         "HOLIDAYS_REQUIRED": "Set at least 13 holidays including 1 May for this workplace: {detail}"
       },
       "baseGrant": "Annual days granted for this service year (excluding carryover)",
+      "overlapAccount": "Existing annual account {start} to {end} · {used} used · {reserved} reserved",
       "baseGrantHint": "Enter the verified annual benefit separately from carried-over days.",
       "countingHint": "Spouse childbirth and qualifying newborn care default to 15 scheduled working days as a protective company benefit. Maternity counts calendar days."
     },

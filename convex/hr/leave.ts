@@ -23,7 +23,7 @@ import {
   type LeaveType,
 } from "../model/hr/policy";
 import { isEmployedOn } from "../model/hr/schedule";
-import { activePolicy, leaveAccount } from "./policies";
+import { activePolicy, annualAccountsInPeriod, leaveAccount } from "./policies";
 import { leaveTypeValidator } from "./schema/policy";
 import { deliverNotification } from "./notifications";
 import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
@@ -160,7 +160,8 @@ export const self = queryWithOrg({
                     active.config,
                     accountPeriod(
                       account.type as AccountType,
-                      employee.employmentStartDate,
+                      employee.leaveServiceStartDate ??
+                        employee.employmentStartDate,
                       clock.today,
                     ).eligible,
                   ),
@@ -522,7 +523,11 @@ async function planLeaveRequest(
   let payPercent = 100;
   if (ACCOUNT_TYPES.some((type) => type === args.type)) {
     const type = args.type as AccountType;
-    const period = accountPeriod(type, employee.employmentStartDate, args.from);
+    const period = accountPeriod(
+      type,
+      employee.leaveServiceStartDate ?? employee.employmentStartDate,
+      args.from,
+    );
     if (args.to > period.end) return fail("LEAVE_SPLIT_PERIOD_REQUIRED");
     account = await leaveAccount(ctx, employee, type, args.from);
     if (
@@ -1172,7 +1177,7 @@ export const renewEntitlements = mutationWithOrg({
             documentId = current._id;
             const period = accountPeriod(
               type,
-              employee.employmentStartDate,
+              employee.leaveServiceStartDate ?? employee.employmentStartDate,
               clock.today,
             );
             const baseGrant = grantFor(type, policy.config, period.eligible);
@@ -1185,9 +1190,14 @@ export const renewEntitlements = mutationWithOrg({
           }
           const period = accountPeriod(
             type,
-            employee.employmentStartDate,
+            employee.leaveServiceStartDate ?? employee.employmentStartDate,
             clock.today,
           );
+          if (
+            type === "ANNUAL" &&
+            (await annualAccountsInPeriod(ctx, employee._id, period)).length
+          )
+            return fail("LEAVE_PERIOD_OVERLAP");
           if (!(await activePolicy(ctx, "LEAVE", period.start)))
             return fail("OPENING_BALANCE_REQUIRED");
           const previous = await leaveAccount(

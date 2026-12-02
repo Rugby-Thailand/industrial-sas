@@ -241,6 +241,8 @@ const schema = defineSchema({
       reviewerUserIds: v.optional(v.array(v.id("users"))),
       supervisorUserId: v.optional(v.id("users")),
       employmentStartDate: v.string(),
+      /** Explicitly retained for a reconciled leave ledger after a hire-date correction. */
+      leaveServiceStartDate: v.optional(v.string()),
       employmentEndDate: v.optional(v.string()),
       status: v.union(v.literal("ACTIVE"), v.literal("INACTIVE")),
       schedule: v.optional(hrSchedule),
