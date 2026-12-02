@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
+import { seedSecondActorForOrgA } from "../fixtures/convex-tenant-world";
 import { signUploadReceipt } from "../../convex/lib/uploadReceipt";
 import {
   PUBLIC_API_ACTOR,
@@ -437,4 +438,83 @@ it("runs the registered scheduled dispatcher and bounds each tenant expiry batch
     vi.useRealTimers();
     vi.unstubAllGlobals();
   }
+});
+
+it("returns a UTC reset at the existing upload limit while the legacy intent keeps its refusal shape", async () => {
+  const w = await createPublicApiWorld(modules);
+  const actor = w.t.withIdentity(PUBLIC_API_ACTOR);
+  const args = { warehouseId: w.warehouses.alphaA };
+  const limit = 86400000;
+  const windowStart = Math.floor(Date.now() / limit) * limit;
+  await w.t.run((ctx) =>
+    ctx.db.insert("actionQuotas", {
+      orgId: w.orgA,
+      actorUserId: w.userA,
+      key: "finishedGoods.ticketUpload",
+      windowStart,
+      count: 99,
+    }),
+  );
+  expect(
+    await actor.mutation(api.finishedGoods.attachments.beginUpload, args),
+  ).toMatchObject({ ok: true, value: { status: "pending" } });
+  expect(
+    await actor.mutation(api.finishedGoods.attachments.beginUpload, args),
+  ).toMatchObject({
+    ok: true,
+    value: { status: "limited", retryAt: windowStart + limit },
+  });
+  expect(
+    await actor.mutation(api.finishedGoods.attachments.createIntent, args),
+  ).toMatchObject({ ok: true, value: null });
+});
+it("recovers a finalized photo for its uploader after a lost response and admits a pending intent only once", async () => {
+  const w = await createPublicApiWorld(modules);
+  const actor = w.t.withIdentity(PUBLIC_API_ACTOR);
+  const warehouseId = w.warehouses.alphaA;
+  const receipt = await uploaded(w);
+  expect(
+    await actor.query(api.finishedGoods.attachments.resolveUpload, {
+      warehouseId,
+      assetId: receipt.assetId,
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { assetId: receipt.assetId, url: receipt.url },
+  });
+  const other = await seedSecondActorForOrgA(w, "ORG_ADMIN");
+  const colleague = w.t.withIdentity({
+    ...PUBLIC_API_ACTOR,
+    subject: other.clerkUserId,
+  });
+  expect(
+    await colleague.query(api.finishedGoods.attachments.resolveUpload, {
+      warehouseId,
+      assetId: receipt.assetId,
+    }),
+  ).toMatchObject({ ok: true, value: null });
+  const pending = await actor.mutation(
+    api.finishedGoods.attachments.beginUpload,
+    { warehouseId },
+  );
+  if (!pending.ok || pending.value.status !== "pending")
+    throw Error("Expected pending intent");
+  const args = { warehouseId, assetId: pending.value.assetId };
+  expect(
+    await actor.query(api.finishedGoods.attachments.resolveUpload, args),
+  ).toMatchObject({ ok: true, value: null });
+  expect(
+    await actor.mutation(api.finishedGoods.attachments.claimUpload, args),
+  ).toMatchObject({ ok: true, value: { assetId: args.assetId } });
+  expect(
+    await actor.mutation(api.finishedGoods.attachments.claimUpload, args),
+  ).toMatchObject({ ok: true, value: null });
+  expect(
+    await w.t
+      .withIdentity(PUBLIC_API_FOREIGN_ACTOR)
+      .query(api.finishedGoods.attachments.resolveUpload, {
+        warehouseId: w.warehouses.alphaB,
+        assetId: receipt.assetId,
+      }),
+  ).toMatchObject({ ok: true, value: null });
 });

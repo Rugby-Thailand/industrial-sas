@@ -1,42 +1,120 @@
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
 import { internal } from "../_generated/api";
-import { mutationWithOrg } from "../lib/tenantFunctions";
+import {
+  mutationWithOrg,
+  queryWithOrg,
+  type TenantFunctionContext,
+} from "../lib/tenantFunctions";
 import { consumeActionQuota } from "../lib/actionQuota";
 import { verifyUploadReceipt } from "../lib/uploadReceipt";
 
 export const ATTACHMENT_GRACE_MS = 7 * 86_400_000;
 
-/** Called by upload middleware with the user's Convex JWT, before a provider URL is issued. */
-export const createIntent = mutationWithOrg({
-  args: { warehouseId: v.id("warehouses") },
-  returns: v.union(v.object({ assetId: v.id("jobTicketAssets") }), v.null()),
+const uploadScope = {
   permissionCode: "masterData.storageLayout.manage",
   target: { table: "jobTicketAssets" },
-  warehouseId: (args) => args.warehouseId,
+  warehouseId: (args: { warehouseId: Id<"warehouses"> }) => args.warehouseId,
+} as const;
+const warehouse = { warehouseId: v.id("warehouses") };
+const asset = v.object({ assetId: v.id("jobTicketAssets") });
+const intentArgs = { ...warehouse, assetId: v.id("jobTicketAssets") };
+
+async function openIntent(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  claimRequired: boolean,
+) {
+  if (!process.env.UPLOADTHING_TOKEN) return { status: "unavailable" } as const;
+  const now = Date.now();
+  const quota = await consumeActionQuota(
+    ctx.tenantDb,
+    ctx.tenant.actor._id,
+    { key: "finishedGoods.ticketUpload", limit: 100, windowMs: 86400000 },
+    now,
+  );
+  if (!quota.allowed)
+    return { status: "limited", retryAt: now + quota.retryAfterMs } as const;
+  const id = await ctx.tenantDb.insert("jobTicketAssets", {
+    warehouseId,
+    createdByUserId: ctx.tenant.actor._id,
+    state: "PENDING",
+    expiresAt: now + ATTACHMENT_GRACE_MS,
+    ...(claimRequired ? { awaitingRegistration: true } : {}),
+  });
+  return { status: "pending", assetId: id as Id<"jobTicketAssets"> } as const;
+}
+
+/** Existing middleware creates an already-admitted intent. */
+export const createIntent = mutationWithOrg({
+  ...uploadScope,
+  args: warehouse,
+  returns: v.union(asset, v.null()),
   handler: async (ctx, args) => {
-    // Fail closed before any provider registration when the callback bridge isn't configured.
-    if (!process.env.UPLOADTHING_TOKEN) return null;
-    const quota = await consumeActionQuota(
-      ctx.tenantDb,
-      ctx.tenant.actor._id,
-      {
-        key: "finishedGoods.ticketUpload",
-        limit: 100,
-        windowMs: 86_400_000,
-      },
-      Date.now(),
-    );
-    if (!quota.allowed) return null;
-    const id = await ctx.tenantDb.insert("jobTicketAssets", {
-      warehouseId: args.warehouseId,
-      createdByUserId: ctx.tenant.actor._id,
-      state: "PENDING",
-      expiresAt: Date.now() + ATTACHMENT_GRACE_MS,
+    const intent = await openIntent(ctx, args.warehouseId, false);
+    return intent.status === "pending" ? { assetId: intent.assetId } : null;
+  },
+});
+
+export const beginUpload = mutationWithOrg({
+  ...uploadScope,
+  args: warehouse,
+  returns: v.union(
+    v.object({
+      status: v.literal("pending"),
+      assetId: v.id("jobTicketAssets"),
+    }),
+    v.object({ status: v.literal("limited"), retryAt: v.number() }),
+    v.object({ status: v.literal("unavailable") }),
+  ),
+  handler: (ctx, args) => openIntent(ctx, args.warehouseId, true),
+});
+
+async function ownedIntent(
+  ctx: TenantFunctionContext,
+  args: { warehouseId: Id<"warehouses">; assetId: Id<"jobTicketAssets"> },
+) {
+  const row = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
+    "jobTicketAssets",
+    args.assetId,
+  );
+  return row &&
+    row.warehouseId === args.warehouseId &&
+    row.createdByUserId === ctx.tenant.actor._id &&
+    row.expiresAt > Date.now()
+    ? row
+    : null;
+}
+
+/** Admit the uploader's pending intent for exactly one provider registration. */
+export const claimUpload = mutationWithOrg({
+  ...uploadScope,
+  args: intentArgs,
+  returns: v.union(asset, v.null()),
+  handler: async (ctx, args) => {
+    const row = await ownedIntent(ctx, args);
+    if (row?.state !== "PENDING" || !row.awaitingRegistration) return null;
+    await ctx.tenantDb.patch("jobTicketAssets", row._id, {
+      awaitingRegistration: undefined,
     });
-    const assetId = id as Id<"jobTicketAssets">;
-    return { assetId };
+    return { assetId: row._id };
+  },
+});
+
+/** Recover only a provider-confirmed, attachable photo belonging to this uploader. */
+export const resolveUpload = queryWithOrg({
+  ...uploadScope,
+  args: intentArgs,
+  returns: v.union(
+    v.object({ assetId: v.id("jobTicketAssets"), url: v.string() }),
+    v.null(),
+  ),
+  handler: async (ctx, args) => {
+    const row = await ownedIntent(ctx, args);
+    return row?.state === "READY" && row.url
+      ? { assetId: row._id, url: row.url }
+      : null;
   },
 });
 

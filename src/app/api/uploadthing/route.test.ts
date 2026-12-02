@@ -72,7 +72,7 @@ beforeEach(() => {
     .mockResolvedValue({ ok: true, value: { assetId: "asset-owned" } });
 });
 
-function requestUpload() {
+function requestUpload(intentId?: string) {
   return post(
     new NextRequest(
       "https://planner.test/api/uploadthing?actionType=upload&slug=jobTicketImage",
@@ -81,7 +81,7 @@ function requestUpload() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           files: [{ name: "ticket.jpg", size: 1024, type: "image/jpeg" }],
-          input: { warehouseId: "warehouse-a" },
+          input: { warehouseId: "warehouse-a", intentId },
         }),
       },
     ),
@@ -117,6 +117,16 @@ describe("UploadThing POST organization authorization", () => {
     });
   });
 
+  it("claims the reviewed intent for the same warehouse before provider registration", async () => {
+    session.current = { userId: "user_member", orgId: "org_a" };
+    expect((await requestUpload("asset-owned")).status).toBe(200);
+    expect(bridge.mutate).toHaveBeenCalledWith(
+      expect.anything(),
+      { warehouseId: "warehouse-a", assetId: "asset-owned" },
+      { token: "fixture-jwt" },
+    );
+    expect(registrations[0]?.metadata).toEqual({ assetId: "asset-owned" });
+  });
   it("must reject an org-less session instead of granting a signed upload URL", async () => {
     session.current = { userId: "user_no_org", orgId: null };
     const response = await requestUpload();

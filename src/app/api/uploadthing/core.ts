@@ -20,8 +20,20 @@ const uploadInput = {
         typeof value.warehouseId === "string" &&
         value.warehouseId.length > 0 &&
         value.warehouseId.length <= 128
-      )
-        return { value: { warehouseId: value.warehouseId } };
+      ) {
+        const intentId = "intentId" in value ? value.intentId : undefined;
+        if (
+          intentId !== undefined &&
+          (typeof intentId !== "string" || !intentId || intentId.length > 128)
+        )
+          return { issues: [{ message: "Invalid photo intent" }] };
+        return {
+          value: {
+            warehouseId: value.warehouseId,
+            ...(intentId ? { intentId } : {}),
+          },
+        };
+      }
       return { issues: [{ message: "Warehouse required" }] };
     },
   },
@@ -31,7 +43,10 @@ export const uploadRouter = {
     { image: { maxFileSize: "16MB", maxFileCount: 1 } },
     { awaitServerData: true },
   )
-    .input<{ warehouseId: string }, { warehouseId: string }>(uploadInput)
+    .input<
+      { warehouseId: string; intentId?: string },
+      { warehouseId: string; intentId?: string }
+    >(uploadInput)
     .middleware(async ({ input, files }) => {
       if (
         files.some(
@@ -46,14 +61,18 @@ export const uploadRouter = {
         throw new UploadThingError("Unauthorized");
       const token = await session.getToken({ template: "convex" });
       if (!token) throw new UploadThingError("Unauthorized");
-      const outcome = await fetchMutation(
-        api.finishedGoods.attachments.createIntent,
-        {
-          // The registered validator, tenant resolver and permission gate validate this ID.
-          warehouseId: input.warehouseId as Id<"warehouses">,
-        },
-        { token },
-      );
+      const warehouseId = input.warehouseId as Id<"warehouses">;
+      const outcome = input.intentId
+        ? await fetchMutation(
+            api.finishedGoods.attachments.claimUpload,
+            { warehouseId, assetId: input.intentId as Id<"jobTicketAssets"> },
+            { token },
+          )
+        : await fetchMutation(
+            api.finishedGoods.attachments.createIntent,
+            { warehouseId },
+            { token },
+          );
       if (!outcome.ok || !outcome.value)
         throw new UploadThingError("Upload unavailable");
       const assetId = outcome.value.assetId;
