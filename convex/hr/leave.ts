@@ -22,12 +22,16 @@ import {
   type AccountType,
   type LeaveType,
 } from "../model/hr/policy";
+import { rosterPlanFor } from "../model/hr/roster";
 import { isEmployedOn } from "../model/hr/schedule";
 import { activePolicy, leaveAccount } from "./policies";
 import { leaveTypeValidator } from "./schema/policy";
 import { deliverNotification } from "./notifications";
 import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
 import {
+  employeeDaysInRange,
+  employeeRosterInRange,
+  holidaysInRange,
   periodLockReader,
   dayOf,
   employmentOf,
@@ -931,6 +935,54 @@ export const cancel = mutationWithOrg({
     });
   },
 });
+/** Recheck the entire submitted range, including days that originally consumed no leave. */
+async function pendingConflict(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  row: Request,
+  offset: number,
+) {
+  const [days, holidays, roster] = await Promise.all([
+    employeeDaysInRange(ctx, employee._id, row.from, row.to),
+    holidaysInRange(ctx, employee.warehouseId, row.from, row.to),
+    employeeRosterInRange(ctx, employee, row.from, row.to),
+  ]);
+  const charged = new Set(row.dates);
+  for (const snapshot of row.daySnapshots) {
+    const date = snapshot.date;
+    if (!isEmployedOn(employmentOf(employee), date))
+      return "LEAVE_EMPLOYMENT_CHANGED";
+    const day = days.get(date);
+    if (
+      charged.has(date) &&
+      ((day?.revision ?? 0) !== snapshot.revision ||
+        day?.clockInAt !== undefined ||
+        day?.clockOutAt !== undefined ||
+        day?.certification ||
+        day?.pendingCorrectionId)
+    )
+      return "LEAVE_ATTENDANCE_CONFLICT";
+    const current =
+      day?.plan ??
+      storedPlan(
+        rosterPlanFor({
+          date,
+          schedule: employee.schedule,
+          assignment: roster.get(date),
+          offsetMinutes: offset,
+          holidayName: holidays.get(date),
+        }),
+      );
+    if (
+      snapshot.plan.kind !== current.kind ||
+      snapshot.plan.startAt !== current.startAt ||
+      snapshot.plan.endAt !== current.endAt ||
+      snapshot.plan.breakMinutes !== current.breakMinutes
+    )
+      return "LEAVE_PLAN_CHANGED";
+  }
+  return null;
+}
 export const decide = mutationWithOrg({
   args: {
     requestId: v.string(),
@@ -993,12 +1045,18 @@ export const decide = mutationWithOrg({
           return fail("LEAVE_STALE");
         let status: Request["status"];
         const attendanceRevisions = [];
+        const conflict =
+          row.status === "PENDING"
+            ? await pendingConflict(ctx, employee, row, clock.offset)
+            : null;
+        if (args.decision === "APPROVE" && conflict) return fail(conflict);
         if (args.decision === "RETURN") {
           // Statutory notification/evidence types cannot be rejected like discretionary annual leave.
           if (
             row.type !== "ANNUAL" &&
             row.type !== "PERSONAL" &&
-            row.type !== "TRAINING"
+            row.type !== "TRAINING" &&
+            !conflict
           )
             return fail("STATUTORY_LEAVE_EVIDENCE_REVIEW_REQUIRED");
           status = "RETURNED";
@@ -1017,27 +1075,8 @@ export const decide = mutationWithOrg({
           for (const date of row.dates) {
             const periodLock = await lockForDate(date);
             if (periodLock !== null) return fail(periodLock);
-            const day = await dayOf(ctx, employee._id, date);
-            const snapshot = row.daySnapshots.find(
-              (item) => item.date === date,
-            );
-            if (args.decision === "APPROVE") {
-              if (
-                (day?.revision ?? 0) !== snapshot?.revision ||
-                day?.clockInAt !== undefined ||
-                day?.clockOutAt !== undefined ||
-                day?.certification ||
-                day?.pendingCorrectionId
-              )
-                return fail("LEAVE_ATTENDANCE_CONFLICT");
-              // Approval records attendance and consumes the day. The plan
-              // stays pinned to the submission capture (roster changes to
-              // claimed dates are refused at the roster), but a later
-              // separation/reinstatement can leave a date outside employment;
-              // that is refused rather than recorded and charged.
-              if (!isEmployedOn(employmentOf(employee), date))
-                return fail("LEAVE_EMPLOYMENT_CHANGED");
-            } else {
+            if (args.decision === "CONFIRM_CANCEL") {
+              const day = await dayOf(ctx, employee._id, date);
               const applied = row.attendanceRevisions?.find(
                 (item) => item.date === date,
               );
@@ -1498,11 +1537,16 @@ export const detail = queryWithOrg({
       (await reviewAccess(ctx, await reviewScope(ctx), employee)) !== null
     )
       return { ok: false as const, code: "NOT_FOUND" };
+    const clock = orgClock(ctx);
     return {
       ok: true as const,
       request,
       employeeName: employee.displayName,
       employeeCode: employee.code,
+      conflict:
+        request.status === "PENDING" && clock
+          ? await pendingConflict(ctx, employee, request, clock.offset)
+          : null,
       canAdjust: await holds(ctx, HR_PERMISSION.adminManage),
       revisions: await requestRevisions(ctx, request._id),
     };
