@@ -78,6 +78,8 @@ export type TicketDraft = {
   previewUrl?: string;
   imageUrl?: string;
   imageAssetId?: string;
+  uploadState?: "uploading" | "failed" | "unavailable" | "stored" | "omitted";
+  uploadRetryAt?: number | undefined;
   aiUsageOperationId?: string;
   aiRaw?: string;
   notice?:

@@ -31,6 +31,8 @@ const mocks = vi.hoisted(() => ({
   resize: vi.fn(),
   prepareUpload: vi.fn(),
   upload: vi.fn(),
+  beginUpload: vi.fn(),
+  resolveUpload: vi.fn(),
   extract: vi.fn(),
   toDataUrl: vi.fn(),
   imageCodes: undefined as ((codes: string[]) => void) | undefined,
@@ -74,6 +76,9 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: mocks.replace }),
 }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({
+    query: mocks.resolveUpload,
+  }),
   useQuery: (query: unknown, args: unknown) => mocks.customerQuery(query, args),
   useMutation: getTestMutation,
   useAction: () => mocks.extract,
@@ -198,6 +203,7 @@ vi.mock("./prepareJobTicketPhoto", async (original) => ({
 
 beforeEach(() => {
   registerTestMutation(fgRefs.saveJobScans, mocks.save);
+  registerTestMutation(fgRefs.beginTicketUpload, mocks.beginUpload);
 
   mocks.realPhotos = false;
   mocks.canReadCustomers = false;
@@ -205,6 +211,12 @@ beforeEach(() => {
   mocks.warehouseId = "warehouse-a";
   mocks.actorId = "actor-a";
   window.history.replaceState({ __NA: true }, "", "/en/finished-goods/scan");
+  mocks.beginUpload
+    .mockReset()
+    .mockResolvedValue(
+      querySuccess({ status: "pending", assetId: "asset-owned" }),
+    );
+  mocks.resolveUpload.mockReset().mockResolvedValue(querySuccess(null));
   mocks.upload.mockReset().mockResolvedValue(undefined);
   mocks.extract.mockReset().mockResolvedValue(querySuccess({ ok: false }));
   mocks.toDataUrl.mockReset().mockResolvedValue("data:image/jpeg;base64,AA");
@@ -1019,6 +1031,7 @@ it("uploads one resized image, extracts independently, and saves its owned asset
     expect(screen.getByRole("button", { name: /Save 1/ })).toBeEnabled(),
   );
   expect(mocks.upload).toHaveBeenCalledExactlyOnceWith([resized], {
+    intentId: "asset-owned",
     warehouseId: "warehouse-a",
   });
   expect(mocks.toDataUrl).toHaveBeenCalledExactlyOnceWith(resized);
@@ -1066,6 +1079,7 @@ it("starts AI before WebP compression finishes and uploads WebP without waiting 
   expect(mocks.upload).not.toHaveBeenCalled();
   await act(async () => compressed(webp));
   expect(mocks.upload).toHaveBeenCalledExactlyOnceWith([webp], {
+    intentId: "asset-owned",
     warehouseId: "warehouse-a",
   });
   expect(screen.getByRole("button", { name: /Save 1/ })).toBeDisabled();
@@ -1154,9 +1168,7 @@ it("keeps AI fields when the upload file exceeds UploadThing's size limit", asyn
   mocks.extract.mockResolvedValue(successfulExtraction());
   start();
   submitPhoto();
-  await screen.findByText(
-    "Photo not stored (upload failed). Check the fields.",
-  );
+  await screen.findByText("Local preview only. Photo storage is unconfirmed.");
   expect(mocks.extract).toHaveBeenCalledOnce();
   expect(mocks.upload).not.toHaveBeenCalled();
   expect(screen.getByRole("textbox", { name: /Job No\./ })).toHaveValue(
@@ -1177,12 +1189,16 @@ it.each(["rejected", "missing"])(
     const { container } = start();
     submitPhoto();
     await screen.findByText(
-      "Photo not stored (upload failed). Check the fields.",
+      "Local preview only. Photo storage is unconfirmed.",
     );
     const job = screen.getByRole("textbox", { name: /Job No\./ });
     expect(job).toBeEnabled();
     expect(job).toHaveValue("FO69070073");
     expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
+    expect(screen.getByRole("button", { name: /Save 1/ })).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continue without photo" }),
+    );
     fireEvent.change(job, { target: { value: "FO69070074" } });
     fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
@@ -1272,6 +1288,13 @@ it.each(["warehouse", "actor"] as const)(
       new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),
     );
     mocks.extract.mockResolvedValue(successfulExtraction());
+    mocks.beginUpload
+      .mockResolvedValueOnce(
+        querySuccess({ status: "pending", assetId: "old-asset" }),
+      )
+      .mockResolvedValueOnce(
+        querySuccess({ status: "pending", assetId: "new-asset" }),
+      );
     let finishOld!: (
       result: { serverData: { url: string; assetId: string } }[],
     ) => void;
@@ -1592,4 +1615,58 @@ it("shows translated quota refusal while retaining the independently uploaded ph
     imageAssetId: "asset-owned",
   });
   expect(mocks.save.mock.calls[0]![0].items[0]).not.toHaveProperty("imageUrl");
+});
+
+it("recovers the original stored photo on retry after AI and upload acknowledgement both fail", async () => {
+  mocks.resize.mockResolvedValue(
+    new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),
+  );
+  mocks.extract.mockRejectedValue(new Error("AI unavailable"));
+  mocks.upload.mockResolvedValue([
+    { ufsUrl: storedPhotoUrl, serverData: null },
+  ]);
+  const { container } = start();
+  submitPhoto();
+  await screen.findByText(
+    "AI could not read this photo. Fill in the fields by hand.",
+  );
+  expect(
+    screen.getByText("Local preview only. Photo storage is unconfirmed."),
+  ).toBeVisible();
+  expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
+  fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
+    target: { value: "FO69070073" },
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: /Product barcode/ }), {
+    target: { value: "DEMO-BOX" },
+  });
+  expect(screen.getByRole("button", { name: /Save 1/ })).toBeDisabled();
+  mocks.resolveUpload.mockResolvedValue(
+    querySuccess({ assetId: "asset-owned", url: storedPhotoUrl }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Retry photo upload" }));
+  await screen.findByText("Photo stored");
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0].items[0]).toMatchObject({
+    imageAssetId: "asset-owned",
+    factoryOrder: "FO69070073",
+  });
+  expect(mocks.upload).toHaveBeenCalledOnce();
+  expect(mocks.beginUpload).toHaveBeenCalledOnce();
+  expect(mocks.extract).toHaveBeenCalledOnce();
+});
+it("shows when the operator can retry a daily-limit refusal", async () => {
+  mocks.resize.mockResolvedValue(
+    new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),
+  );
+  mocks.beginUpload.mockResolvedValue(
+    querySuccess({ status: "limited", retryAt: Date.UTC(2027, 0, 1) }),
+  );
+  start();
+  submitPhoto();
+  expect(
+    await screen.findByText(/Daily photo limit reached. Retry after .+2027/),
+  ).toBeVisible();
+  expect(mocks.upload).not.toHaveBeenCalled();
 });

@@ -72,6 +72,7 @@ vi.mock("@/lib/uploadthing", () => ({
   useUploadThing: () => ({ startUpload: vi.fn() }),
 }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ mutation: vi.fn(), query: vi.fn() }),
   useQuery: () => undefined,
   useMutation: getTestMutation,
   useAction: () => vi.fn(),
