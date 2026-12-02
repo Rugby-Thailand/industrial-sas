@@ -1732,6 +1732,7 @@
     "startCamera": "Start camera",
     "stopCamera": "Stop camera",
     "startingCamera": "Starting camera…",
+    "capturingPhoto": "Capturing photo…",
     "repeatTicketLabel": "Scan another ticket with the same label",
     "pointCamera": "Point the camera at a barcode or QR code.",
     "cameraError": "Camera unavailable. Allow camera access or type instead.",

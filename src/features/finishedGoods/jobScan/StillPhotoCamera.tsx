@@ -1,6 +1,6 @@
 "use client";
 
-import { useImperativeHandle, type ReactNode, type Ref } from "react";
+import { useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
@@ -50,12 +50,15 @@ export function StillPhotoCamera({
 }) {
   const t = useTranslations("JobScan");
   const fullscreen = presentation === "fullscreen";
-  const { videoRef, state, capture, stop, retry } = useStillPhotoCamera({
-    onPhoto,
-    fileName,
-    stopAfterCapture,
-    ...(canCapture ? { canCapture } : {}),
-  });
+  const [capturing, setCapturing] = useState(false);
+  const { videoRef, snapshotRef, state, capture, stop, retry } =
+    useStillPhotoCamera({
+      onPhoto,
+      fileName,
+      onCapturingChange: setCapturing,
+      stopAfterCapture,
+      ...(canCapture ? { canCapture } : {}),
+    });
   const video = useVideoAspect();
   useImperativeHandle(ref, () => ({ stop }), [stop]);
   const failed = state === "error" || state === "permission";
@@ -64,6 +67,7 @@ export function StillPhotoCamera({
   const shutter = {
     label: captureLabel,
     disabled: state !== "on" || captureDisabled,
+    capturing,
     onPress: capture,
   };
 
@@ -86,7 +90,23 @@ export function StillPhotoCamera({
           {...video.videoProps}
           className={cameraMediaClass}
         />
+        <canvas
+          ref={snapshotRef}
+          aria-hidden="true"
+          hidden={!capturing}
+          className={`pointer-events-none absolute inset-0 ${cameraMediaClass}`}
+        />
         {fullscreen && state === "on" && <CameraGuide shape="photo" />}
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-0 grid place-items-center"
+        >
+          {capturing && (
+            <span className="rounded-full bg-black/75 px-3 py-1 text-sm text-white">
+              {t("capturingPhoto")}
+            </span>
+          )}
+        </div>
       </CameraFrame>
       {(failed || dock) && (
         <div className={fullscreen ? fullscreenCameraDockClass : "space-y-3"}>
@@ -116,9 +136,10 @@ export function StillPhotoCamera({
             <button
               type="button"
               aria-label={shutter.label}
+              aria-disabled={shutter.capturing || undefined}
               disabled={shutter.disabled}
               onClick={shutter.onPress}
-              className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-white p-1 focus-ring active:scale-95 disabled:opacity-40"
+              className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-white p-1 focus-ring active:not-aria-disabled:scale-95 disabled:opacity-40 aria-disabled:opacity-40"
             >
               <span
                 aria-hidden="true"

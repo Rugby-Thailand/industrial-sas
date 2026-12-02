@@ -62,6 +62,10 @@ afterEach(() => {
 
 it("resumes audio inside the gesture and plays one click per delivered photo on one context", async () => {
   const sound = createShutterSound();
+  sound.prepare();
+  expect(audio.contexts).toHaveLength(1);
+  expect(audio.resume).not.toHaveBeenCalled();
+  expect(audio.oscillators).toHaveLength(0);
   sound.prime();
   expect(audio.resume).toHaveBeenCalledOnce();
   expect(audio.oscillators).toHaveLength(0);
@@ -99,6 +103,7 @@ it("never throws when audio is unavailable, blocked or rejected", async () => {
   vi.stubGlobal("AudioContext", undefined);
   const missing = createShutterSound();
   expect(() => {
+    missing.prepare();
     missing.prime();
     missing.play();
     missing.dispose();

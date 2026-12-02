@@ -1732,6 +1732,7 @@
     "startCamera": "เปิดกล้อง",
     "stopCamera": "ปิดกล้อง",
     "startingCamera": "กำลังเปิดกล้อง…",
+    "capturingPhoto": "กำลังถ่ายรูป…",
     "repeatTicketLabel": "สแกนใบ Job ถัดไปที่ใช้ฉลากเดียวกัน",
     "pointCamera": "เล็งกล้องไปที่บาร์โค้ดหรือ QR",
     "cameraError": "ใช้กล้องไม่ได้ อนุญาตการเข้าถึงกล้อง หรือพิมพ์แทน",

@@ -8,6 +8,8 @@
  * the capture.
  */
 export interface ShutterSound {
+  /** Construct the audio context while the camera starts. */
+  prepare(): void;
   /** Unlock audio during the shutter gesture; plays nothing audible. */
   prime(): void;
   /** One click for one delivered photo. */
@@ -92,6 +94,13 @@ export function createShutterSound(): ShutterSound {
   };
 
   return {
+    prepare() {
+      try {
+        ensure();
+      } catch {
+        // If startup is blocked, the shutter gesture can try again.
+      }
+    },
     prime() {
       try {
         const audio = ensure();

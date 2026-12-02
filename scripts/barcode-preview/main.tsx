@@ -4,9 +4,10 @@ import { NextIntlClientProvider } from "next-intl";
 import en from "../../messages/en.json";
 import th from "../../messages/th.json";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { JobScanRecordsScreen } from "@/features/finishedGoods/jobScan/JobScanRecords";
 import { JobScanScreen } from "@/features/finishedGoods/jobScan/JobScanScreen";
 import { readBarcodeImage } from "@/features/finishedGoods/barcodeImage";
-import { previewCalls } from "./adapters";
+import { previewCalls, previewConfig } from "./adapters";
 import "./regression";
 import "./synthetic";
 import "../../src/app/globals.css";
@@ -16,17 +17,24 @@ declare global {
     barcodePreview: {
       readBarcodeImage: typeof readBarcodeImage;
       calls: typeof previewCalls;
+      config: typeof previewConfig;
     };
   }
 }
-window.barcodePreview = { readBarcodeImage, calls: previewCalls };
+window.barcodePreview = {
+  readBarcodeImage,
+  calls: previewCalls,
+  config: previewConfig,
+};
 function App() {
   const [locale, setLocale] = useState<"en" | "th">("en"),
     [dark, setDark] = useState(true);
+  const screen = new URLSearchParams(window.location.search).get("screen");
   return (
     <NextIntlClientProvider
       locale={locale}
       messages={locale === "en" ? en : th}
+      timeZone="Asia/Bangkok"
     >
       <div className="border-b border-border bg-surface p-3 text-sm">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
@@ -55,7 +63,7 @@ function App() {
         </div>
       </div>
       <NavigationGuardProvider>
-        <JobScanScreen />
+        {screen === "records" ? <JobScanRecordsScreen /> : <JobScanScreen />}
       </NavigationGuardProvider>
     </NextIntlClientProvider>
   );
