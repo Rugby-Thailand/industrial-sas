@@ -31,7 +31,7 @@ const RELEVANT: Partial<Record<TenantTableName, readonly string[]>> = {
   ],
   storageBuildings: ["name", "warehouseId"],
   locations: ["code", "label", "locationType", "warehouseId"],
-  storagePositions: ["code", "label", "locationId", "warehouseId"],
+  storagePositions: ["code", "label", "locationId", "warehouseId", "status"],
   storageZones: ["code", "label", "locationId", "warehouseId"],
 };
 

@@ -345,6 +345,49 @@ async function reconcileNow(fixture: Fixture) {
 }
 
 describe("index-backed location picker search", () => {
+  it("indexes the active area when its default position is retired and restores the position on activation", async () => {
+    const fixture = await setup(30);
+    const { world, warehouseId } = fixture;
+    const position = await world.t.run(async ({ db }) => {
+      for (const row of await db.query("storagePositions").collect()) {
+        if ((await db.get(row.locationId))?.status !== "ACTIVE") continue;
+        await db.patch(row.zoneId, { label: "Fallback Area" });
+        await db.patch(row._id, {
+          label: "Earlier Position",
+          status: "INACTIVE",
+        });
+        return row;
+      }
+      throw new Error("Missing active location");
+    });
+    const matches = async (text: string) =>
+      (
+        await traverse(world, { warehouseId, pageSize: 20, text })
+      ).pages.flatMap((page) => page.items);
+    expect(await matches("Fallback Area")).toEqual([position.locationId]);
+    await runBackfill(fixture);
+    expect(await matches("Fallback Area")).toEqual([position.locationId]);
+    expect(await matches("Earlier Position")).toEqual([]);
+    const setStatus = mutationWithOrg({
+      writer: inventoryWriter,
+      args: { warehouseId: v.id("warehouses") },
+      permissionCode: "masterData.storageLayout.manage",
+      target: { table: "storagePositions" },
+      warehouseId: (args) => args.warehouseId,
+      handler: async (ctx) =>
+        ctx.tenantDb.patch("storagePositions", position._id, {
+          status: "ACTIVE",
+        }),
+    });
+    await world.t
+      .withIdentity(identity)
+      .run((ctx) =>
+        (setStatus as unknown as Runtime)._handler(ctx, { warehouseId }),
+      );
+    expect(await matches("Earlier Position")).toEqual([position.locationId]);
+    expect(await matches("Fallback Area")).toEqual([]);
+  });
+
   it("returns the same pages as the keyset scan for every needle and filter", async () => {
     const fixture = await setup(640);
     expect((await runBackfill(fixture)).ready).toBe(true);
