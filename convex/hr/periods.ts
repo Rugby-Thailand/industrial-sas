@@ -40,6 +40,7 @@ import {
   periodPending,
   periodRosterOf,
   published,
+  versionNumbered,
   scopedPeriod,
 } from "./periodData";
 import {
@@ -99,22 +100,6 @@ async function recentVersions(
     if (version !== null) versions.push(version);
   }
   return versions;
-}
-
-/** One version by number: an exact indexed lookup, unbounded by listings. */
-async function versionNumbered(
-  ctx: TenantFunctionContext,
-  periodId: string,
-  version: number,
-): Promise<Version | null> {
-  if (!Number.isSafeInteger(version) || version < 1) return null;
-  const found = await ctx.tenantDb
-    .byIndex<Version>("hrPeriodVersions", "by_orgId_periodId_version", [
-      { field: "periodId", value: periodId },
-      { field: "version", value: version },
-    ])
-    .unique();
-  return published(found) ? found : null;
 }
 
 const versionSummary = (version: Version) => ({
@@ -606,7 +591,7 @@ export const draftEmployeesPage = queryWithOrg({
           holidayName: (date) => known.get(date),
           recorded: (_id, date) => {
             const day = days.get(date);
-            return day ? recordedDay(day) : undefined;
+            return day ? recordedDay(day, clock.offset) : undefined;
           },
           pending: (_id, date) => pending(date, days.get(date)),
         });

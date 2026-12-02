@@ -36,6 +36,7 @@ import { guardedNavigate } from "@/lib/navigationGuard";
 import {
   PAYSLIP_CSV_HEADER,
   inspectPayslipSource,
+  supportedPayslipDate,
   selectPayslipSource,
   type PayslipExclusion,
 } from "../../../convex/model/hr/payslip";
@@ -137,6 +138,7 @@ function ImportContent() {
 }
 function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
   const t = useTranslations("Hr.payslips");
+  const locale = useLocale();
   const id = useId();
   const stage = useMutation(hrRefs.stagePayslips);
   const write = useHrWrite("payslip-import-stage");
@@ -299,12 +301,21 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
               key={field}
               id={`${id}-${field}`}
               label={t(field)}
+              hint={locale === "th" ? t("yearExample") : undefined}
+              error={
+                (field === "from" ? from : to) &&
+                !supportedPayslipDate(field === "from" ? from : to)
+                  ? t("yearInvalid")
+                  : undefined
+              }
               required
             >
               {(props) => (
                 <Input
                   {...props}
                   type="date"
+                  min="1900-01-01"
+                  max="2200-12-31"
                   value={field === "from" ? from : to}
                   onChange={(event) => {
                     changed();
@@ -409,7 +420,9 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
                           !exclusion
                             ? row.valid
                               ? "sourceFormatValid"
-                              : "sourceRowInvalid"
+                              : row.yearInvalid
+                                ? "yearInvalid"
+                                : "sourceRowInvalid"
                             : "sourceRowExcluded",
                         )}
                       />
@@ -469,18 +482,21 @@ function ImportForm({ hashRequired }: { readonly hashRequired: boolean }) {
             tone="danger"
             role="alert"
             title={t(
-              error === "CSV_HEADER_INVALID"
-                ? "headerInvalid"
-                : error === "CSV_ROW_LIMIT"
-                  ? "rowLimitInvalid"
-                  : error === "PAYSLIP_CSV_INVALID"
-                    ? "amountsInvalid"
-                    : error === "CSV_EXCLUSIONS_INVALID"
-                      ? "exclusionsInvalid"
-                      : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID" ||
-                          error === "PAYSLIP_PDF_INVALID"
-                        ? "filesInvalid"
-                        : "sourceInvalid",
+              error === "PAYSLIP_PDF_INVALID"
+                ? "pdfUnreadable"
+                : error === "PAYSLIP_YEAR_INVALID"
+                  ? "yearInvalid"
+                  : error === "CSV_HEADER_INVALID"
+                    ? "headerInvalid"
+                    : error === "CSV_ROW_LIMIT"
+                      ? "rowLimitInvalid"
+                      : error === "PAYSLIP_CSV_INVALID"
+                        ? "amountsInvalid"
+                        : error === "CSV_EXCLUSIONS_INVALID"
+                          ? "exclusionsInvalid"
+                          : error === "PAYSLIP_DOCUMENT_MAPPING_INVALID"
+                            ? "filesInvalid"
+                            : "sourceInvalid",
             )}
           />
         ) : null}

@@ -42,6 +42,8 @@ import {
   type HrLaneSource,
 } from "./pagination";
 import {
+  hasCapturedPlan,
+  storedPlan,
   MAX_SITE_EMPLOYEES,
   MAX_HR_EMPLOYEE_SCAN,
   employeesInRange,
@@ -49,6 +51,7 @@ import {
   siteEmployeesInRange,
   retainReviewer,
   periodLockCode,
+  periodLockReader,
   dayOf,
   employeeDaysInRange,
   employeeRosterInRange,
@@ -202,12 +205,15 @@ export const queue = queryWithOrg({
         holidayName: (date) => holidays.get(date),
         recorded: (id, date) => {
           const day = days.get(`${id}:${date}`);
-          return day ? recordedDay(day) : undefined;
+          return day ? recordedDay(day, clock.offset) : undefined;
         },
         pending: (id, date) =>
           days.get(`${id}:${date}`)?.pendingCorrectionId !== undefined,
       });
+      const locked = periodLockReader(ctx, warehouseId, dates);
       for (const row of rows) {
+        if (row.status === "EXCEPTION" && (await locked(row.businessDate)))
+          continue;
         const day = days.get(`${row.employeeId}:${row.businessDate}`);
         const certified =
           day !== undefined &&
@@ -329,7 +335,11 @@ export const queuePage = queryWithOrg({
 
     const sites = new Map<
       string,
-      Promise<{ code: string; holidays: ReadonlyMap<string, string> }>
+      Promise<{
+        code: string;
+        holidays: ReadonlyMap<string, string>;
+        locked: ReturnType<typeof periodLockReader>;
+      }>
     >();
     const siteInfo = (warehouseId: string) => {
       let entry = sites.get(warehouseId);
@@ -344,7 +354,11 @@ export const queuePage = queryWithOrg({
             dates.length === 0
               ? new Map()
               : await holidaysInRange(ctx, warehouseId, args.from, to);
-          return { code: site?.code ?? "", holidays };
+          return {
+            code: site?.code ?? "",
+            holidays,
+            locked: periodLockReader(ctx, warehouseId, dates),
+          };
         })();
         sites.set(warehouseId, entry);
       }
@@ -433,14 +447,17 @@ async function evaluateEmployee(
     readonly dates: readonly string[];
     readonly tab: "OPEN" | "CERTIFIED";
     readonly clock: NonNullable<ReturnType<typeof orgClock>>;
-    readonly site: Promise<{ holidays: ReadonlyMap<string, string> }>;
+    readonly site: Promise<{
+      holidays: ReadonlyMap<string, string>;
+      locked: ReturnType<typeof periodLockReader>;
+    }>;
   },
 ): Promise<QueueDay[]> {
   const employment = employmentOf(employee);
   const employed = input.dates.filter((date) => isEmployedOn(employment, date));
   if (employed.length === 0) return [];
   // One date-range read of the employee's days instead of one per date.
-  const [{ holidays }, recorded, roster] = await Promise.all([
+  const [{ holidays, locked }, recorded, roster] = await Promise.all([
     input.site,
     employeeDaysInRange(ctx, employee._id, input.from, input.to),
     employeeRosterInRange(ctx, employee, input.from, input.to),
@@ -466,7 +483,7 @@ async function evaluateEmployee(
     assignment: (_id, date) => roster.get(date),
     recorded: (_id, date) => {
       const day = days.get(date);
-      return day ? recordedDay(day) : undefined;
+      return day ? recordedDay(day, input.clock.offset) : undefined;
     },
     pending: (_id, date) => days.get(date)?.pendingCorrectionId !== undefined,
   });
@@ -479,6 +496,7 @@ async function evaluateEmployee(
       row.status === "READY";
     if (input.tab === "OPEN" ? row.status !== "EXCEPTION" : !certified)
       continue;
+    if (input.tab === "OPEN" && (await locked(row.businessDate))) continue;
     items.push({
       businessDate: row.businessDate,
       status: row.status,
@@ -882,9 +900,10 @@ export const disposeDay = mutationWithOrg({
           return fail("DECISION_STALE");
         if (existing?.pendingCorrectionId !== undefined)
           return fail("DAY_HAS_PENDING_CORRECTION");
-        const plan = existing
-          ? planFromStored(existing.plan)
-          : await livePlan(ctx, employee, date, clock.offset);
+        const plan =
+          existing && hasCapturedPlan(existing, clock.offset)
+            ? planFromStored(existing.plan)
+            : await livePlan(ctx, employee, date, clock.offset);
         const evaluation = evaluateDay({
           plan,
           now: clock.now,
@@ -947,6 +966,7 @@ export const disposeDay = mutationWithOrg({
         if (historyFull(day)) return fail("CERTIFICATION_HISTORY_LIMIT");
         const revision = day.revision + 1;
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
+          plan: storedPlan(plan),
           ...retainedCertification(day),
           certification: {
             disposition,

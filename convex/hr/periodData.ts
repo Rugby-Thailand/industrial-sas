@@ -98,6 +98,53 @@ export async function periodRosterOf(
 export const published = (version: Version | null): version is Version =>
   version !== null && version.build === undefined;
 
+/** One version by number: an exact indexed lookup, unbounded by listings. */
+export async function versionNumbered(
+  ctx: TenantFunctionContext,
+  periodId: string,
+  version: number,
+): Promise<Version | null> {
+  if (!Number.isSafeInteger(version) || version < 1) return null;
+  const found = await ctx.tenantDb
+    .byIndex<Version>("hrPeriodVersions", "by_orgId_periodId_version", [
+      { field: "periodId", value: periodId },
+      { field: "version", value: version },
+    ])
+    .unique();
+  return published(found) ? found : null;
+}
+
+/** Select employee rows from the current published version of this closed period. */
+export async function closedEmployeeRows(
+  ctx: TenantFunctionContext,
+  period: Period,
+  employeeId: string,
+  from: IsoDate,
+  to: IsoDate,
+) {
+  const version = await versionNumbered(
+    ctx,
+    period._id,
+    period.latestClosedVersion,
+  );
+  if (!version || period.status !== "CLOSED") return [];
+  return await ctx.tenantDb
+    .byIndex<Doc<"hrPeriodRows">>(
+      "hrPeriodRows",
+      "by_orgId_versionId_employeeId_businessDate",
+      [
+        { field: "versionId", value: version._id },
+        { field: "employeeId", value: employeeId },
+      ],
+      {
+        field: "businessDate",
+        lower: { value: from, inclusive: true },
+        upper: { value: to, inclusive: true },
+      },
+    )
+    .all(datesInRange(from, to).length);
+}
+
 /**
  * The fingerprint of a period's rows: a hash chain over each employee's rows
  * in roster index order, so a staged build can extend it chunk by chunk and
@@ -187,7 +234,7 @@ export async function liveRows(
     holidayName: (date) => holidays.get(date),
     recorded: (id, date) => {
       const day = days.get(`${id}:${date}`);
-      return day ? recordedDay(day) : undefined;
+      return day ? recordedDay(day, clock.offset) : undefined;
     },
     pending: (id, date) => pending.get(id)!(date, days.get(`${id}:${date}`)),
   });

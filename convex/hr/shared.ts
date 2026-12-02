@@ -38,6 +38,7 @@ import { type RecordedDay } from "../model/hr/period";
 import { rosterPlanFor, type RosterAssignment } from "../model/hr/roster";
 import {
   isEmployedInRange,
+  isEmployedOn,
   type DayPlan,
   type RosterProvenance,
   type Schedule,
@@ -972,7 +973,32 @@ export async function livePlan(
   });
 }
 
-export function recordedDay(day: AttendanceDay): RecordedDay {
+/** A leave certification withdrawn before the business date keeps its history,
+ * but the otherwise empty row no longer captures the schedule. This also
+ * recognizes cancellations created before the calendar was released on read.
+ */
+export function hasCapturedPlan(
+  day: AttendanceDay,
+  offset: number | undefined,
+): boolean {
+  return (
+    day.open ||
+    day.clockInAt !== undefined ||
+    day.clockOutAt !== undefined ||
+    day.certification !== undefined ||
+    day.approvedLeaveRequestId !== undefined ||
+    day.pendingCorrectionId !== undefined ||
+    day.certificationHistory?.at(-1)?.disposition !== "LEAVE" ||
+    offset === undefined ||
+    toLocal(day.updatedAt, offset).date >= day.businessDate
+  );
+}
+
+export function recordedDay(
+  day: AttendanceDay,
+  offset: number,
+): RecordedDay | undefined {
+  if (!hasCapturedPlan(day, offset)) return undefined;
   return {
     plan: planFromStored(day.plan),
     revision: day.revision,
@@ -1138,6 +1164,64 @@ export async function loadSiteDays(
   for (const [date, name] of siteHolidays)
     if (wanted.has(date)) holidays.set(date, name);
   return { days, holidays };
+}
+
+/** Atomic policy/audience limit applies to active employees on the effective date.
+ * Page through equal hire dates by employee code, which is unique per tenant. */
+export async function eligibleEmployees(
+  ctx: TenantFunctionContext,
+  date: string,
+  limit: number,
+  warehouseId?: string,
+) {
+  const scope = warehouseId
+    ? [{ field: "warehouseId", value: warehouseId }]
+    : [];
+  const prefix = [...scope, { field: "status", value: "ACTIVE" }];
+  const index = warehouseId
+    ? "by_orgId_warehouseId_status_employmentStartDate_code"
+    : "by_orgId_status_employmentStartDate_code";
+  const result: Employee[] = [];
+  const include = (rows: readonly Employee[]) => {
+    for (const employee of rows) {
+      if (isEmployedOn(employmentOf(employee), date)) result.push(employee);
+      if (result.length > limit) return false;
+    }
+    return true;
+  };
+  let upper = { value: date, inclusive: true };
+  for (;;) {
+    const rows = await ctx.tenantDb
+      .byIndex<Employee>("hrEmployees", index, prefix, {
+        field: "employmentStartDate",
+        upper,
+      })
+      .take(100, "desc");
+    if (!include(rows)) return null;
+    if (rows.length < 100) break;
+    const last = rows[rows.length - 1]!;
+    let code = last.code;
+    for (;;) {
+      const sameDate = await ctx.tenantDb
+        .byIndex<Employee>(
+          "hrEmployees",
+          index,
+          [
+            ...prefix,
+            { field: "employmentStartDate", value: last.employmentStartDate },
+          ],
+          { field: "code", upper: { value: code, inclusive: false } },
+        )
+        .take(100, "desc");
+      if (!include(sameDate)) return null;
+      if (sameDate.length < 100) break;
+      code = sameDate[sameDate.length - 1]!.code;
+    }
+    upper = { value: last.employmentStartDate, inclusive: false };
+  }
+  return result.sort((a, b) =>
+    a.code < b.code ? -1 : a.code > b.code ? 1 : 0,
+  );
 }
 
 /** Site employees employed at any point of the range, or null over the bound. */

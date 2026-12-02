@@ -22,12 +22,17 @@ import {
   type AccountType,
   type LeaveType,
 } from "../model/hr/policy";
+import { rosterPlanFor } from "../model/hr/roster";
 import { isEmployedOn } from "../model/hr/schedule";
 import { activePolicy, leaveAccount } from "./policies";
 import { leaveTypeValidator } from "./schema/policy";
 import { deliverNotification } from "./notifications";
 import { hrListInput, hrPageArgs, hrScanPage } from "./pagination";
 import {
+  employeeDaysInRange,
+  employeeRosterInRange,
+  holidaysInRange,
+  hasCapturedPlan,
   periodLockReader,
   dayOf,
   employmentOf,
@@ -383,14 +388,24 @@ async function charge(
     clock &&
     account.periodEnd < clock.today
   ) {
-    const employee = await ctx.tenantDb.get<Employee>(
-      "hrEmployees",
-      request.employeeId,
-    );
-    const current = employee
-      ? await leaveAccount(ctx, employee, "ANNUAL", clock.today)
-      : null;
-    if (current && current._id !== account._id) {
+    // A renewal consumes only its immediate predecessor. Move the credit to
+    // the most recently opened period even when this year's renewal is pending.
+    const [current] = await ctx.tenantDb
+      .byIndex<Doc<"hrLeaveAccounts">>(
+        "hrLeaveAccounts",
+        "by_orgId_employeeId_type_periodStart",
+        [
+          { field: "employeeId", value: request.employeeId },
+          { field: "type", value: "ANNUAL" },
+        ],
+        {
+          field: "periodStart",
+          lower: { value: account.periodEnd, inclusive: false },
+          upper: { value: clock.today, inclusive: true },
+        },
+      )
+      .take(1, "desc");
+    if (current) {
       await ctx.tenantDb.patch("hrLeaveAccounts", account._id, {
         granted: account.granted - request.days,
       });
@@ -414,7 +429,7 @@ async function charge(
           paidReservedDelta: 0,
           at: clock.now,
           actorUserId: ctx.tenant.actor._id,
-          reason: `Restored annual days transferred to live account ${current._id}`,
+          reason: `Restored annual days transferred to account ${current._id}`,
         });
     }
   }
@@ -487,9 +502,10 @@ async function planLeaveRequest(
     const periodLock = await lockForDate(date);
     if (periodLock !== null) return fail(periodLock);
     const day = await dayOf(ctx, employee._id, date);
-    const plan = day
-      ? day.plan
-      : await livePlan(ctx, employee, date, clock.offset);
+    const plan =
+      day && hasCapturedPlan(day, clock.offset)
+        ? day.plan
+        : storedPlan(await livePlan(ctx, employee, date, clock.offset));
     if (plan.kind === "NONWORKING" && plan.reason === "NO_SCHEDULE")
       return fail("SCHEDULE_REQUIRED");
     if (plan.kind === "SCHEDULED" || args.type === "MATERNITY")
@@ -499,9 +515,7 @@ async function planLeaveRequest(
       ...(day ? { dayId: day._id } : {}),
       revision: day?.revision ?? 0,
       scheduled: plan.kind === "SCHEDULED",
-      plan: day
-        ? day.plan
-        : storedPlan(await livePlan(ctx, employee, date, clock.offset)),
+      plan,
       ...("holidayName" in plan && plan.holidayName
         ? { holidayName: plan.holidayName }
         : {}),
@@ -931,6 +945,59 @@ export const cancel = mutationWithOrg({
     });
   },
 });
+/** Recheck the entire submitted range, including days that originally consumed no leave. */
+async function pendingConflict(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  row: Request,
+  offset: number,
+) {
+  const [days, holidays, roster] = await Promise.all([
+    employeeDaysInRange(ctx, employee._id, row.from, row.to),
+    holidaysInRange(ctx, employee.warehouseId, row.from, row.to),
+    employeeRosterInRange(ctx, employee, row.from, row.to),
+  ]);
+  // A time-only shift move with the same paid duration preserves the captured
+  // plan. Replan when leave covers different dates or scheduled minutes.
+  const scheduledMinutes = (plan: Request["daySnapshots"][number]["plan"]) =>
+    plan.startAt !== undefined && plan.endAt !== undefined
+      ? (plan.endAt - plan.startAt) / 60_000 - plan.breakMinutes
+      : 0;
+  const charged = new Set(row.dates);
+  for (const snapshot of row.daySnapshots) {
+    const date = snapshot.date;
+    if (!isEmployedOn(employmentOf(employee), date))
+      return "LEAVE_EMPLOYMENT_CHANGED";
+    const day = days.get(date);
+    if (
+      charged.has(date) &&
+      ((day?.revision ?? 0) !== snapshot.revision ||
+        day?.clockInAt !== undefined ||
+        day?.clockOutAt !== undefined ||
+        day?.certification ||
+        day?.pendingCorrectionId)
+    )
+      return "LEAVE_ATTENDANCE_CONFLICT";
+    const current =
+      day && hasCapturedPlan(day, offset)
+        ? day.plan
+        : storedPlan(
+            rosterPlanFor({
+              date,
+              schedule: employee.schedule,
+              assignment: roster.get(date),
+              offsetMinutes: offset,
+              holidayName: holidays.get(date),
+            }),
+          );
+    if (
+      snapshot.plan.kind !== current.kind ||
+      scheduledMinutes(snapshot.plan) !== scheduledMinutes(current)
+    )
+      return "LEAVE_PLAN_CHANGED";
+  }
+  return null;
+}
 export const decide = mutationWithOrg({
   args: {
     requestId: v.string(),
@@ -993,12 +1060,18 @@ export const decide = mutationWithOrg({
           return fail("LEAVE_STALE");
         let status: Request["status"];
         const attendanceRevisions = [];
+        const conflict =
+          row.status === "PENDING"
+            ? await pendingConflict(ctx, employee, row, clock.offset)
+            : null;
+        if (args.decision === "APPROVE" && conflict) return fail(conflict);
         if (args.decision === "RETURN") {
           // Statutory notification/evidence types cannot be rejected like discretionary annual leave.
           if (
             row.type !== "ANNUAL" &&
             row.type !== "PERSONAL" &&
-            row.type !== "TRAINING"
+            row.type !== "TRAINING" &&
+            !conflict
           )
             return fail("STATUTORY_LEAVE_EVIDENCE_REVIEW_REQUIRED");
           status = "RETURNED";
@@ -1017,27 +1090,8 @@ export const decide = mutationWithOrg({
           for (const date of row.dates) {
             const periodLock = await lockForDate(date);
             if (periodLock !== null) return fail(periodLock);
-            const day = await dayOf(ctx, employee._id, date);
-            const snapshot = row.daySnapshots.find(
-              (item) => item.date === date,
-            );
-            if (args.decision === "APPROVE") {
-              if (
-                (day?.revision ?? 0) !== snapshot?.revision ||
-                day?.clockInAt !== undefined ||
-                day?.clockOutAt !== undefined ||
-                day?.certification ||
-                day?.pendingCorrectionId
-              )
-                return fail("LEAVE_ATTENDANCE_CONFLICT");
-              // Approval records attendance and consumes the day. The plan
-              // stays pinned to the submission capture (roster changes to
-              // claimed dates are refused at the roster), but a later
-              // separation/reinstatement can leave a date outside employment;
-              // that is refused rather than recorded and charged.
-              if (!isEmployedOn(employmentOf(employee), date))
-                return fail("LEAVE_EMPLOYMENT_CHANGED");
-            } else {
+            if (args.decision === "CONFIRM_CANCEL") {
+              const day = await dayOf(ctx, employee._id, date);
               const applied = row.attendanceRevisions?.find(
                 (item) => item.date === date,
               );
@@ -1498,11 +1552,16 @@ export const detail = queryWithOrg({
       (await reviewAccess(ctx, await reviewScope(ctx), employee)) !== null
     )
       return { ok: false as const, code: "NOT_FOUND" };
+    const clock = orgClock(ctx);
     return {
       ok: true as const,
       request,
       employeeName: employee.displayName,
       employeeCode: employee.code,
+      conflict:
+        request.status === "PENDING" && clock
+          ? await pendingConflict(ctx, employee, request, clock.offset)
+          : null,
       canAdjust: await holds(ctx, HR_PERMISSION.adminManage),
       revisions: await requestRevisions(ctx, request._id),
     };

@@ -391,3 +391,98 @@ it("approval refuses atomically when a later separation and reinstatement left o
   expect(after.account).toMatchObject({ used: 0, reserved: 3 });
   expect(after.requests[0]).toMatchObject({ status: "PENDING", version: 1 });
 });
+
+it("releases a conflicting sick notification with a recorded reason after the employee departs", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  const request = await submit(world, "2026-10-13", "2026-10-15", "SICK");
+  const sendBack = () =>
+    call(world, "hr/leave:decide", {
+      requestId: rid(),
+      leaveRequestId: request.documentId,
+      expectedVersion: 1,
+      decision: "RETURN",
+      reason: "Employment ended during the submitted leave interval",
+    });
+  refused(await sendBack(), "STATUTORY_LEAVE_EVIDENCE_REVIEW_REQUIRED");
+  vi.setSystemTime(new Date("2026-10-20T03:00:00Z"));
+  written(
+    await call(world, "hr/employeeProfile:recordEmploymentEvent", {
+      requestId: rid(),
+      employeeId,
+      expectedVersion: 1,
+      kind: "OFFBOARD",
+      effectiveDate: "2026-10-14",
+      separationType: "RESIGNATION",
+      reason: "Resigned",
+    }),
+  );
+  refused(await approve(world, request.documentId), "LEAVE_EMPLOYMENT_CHANGED");
+  written(await sendBack());
+  const { requests } = await state(world);
+  expect(requests[0]).toMatchObject({ status: "RETURNED", version: 2 });
+  expect(requests[0]!.history.at(-1)).toMatchObject({
+    action: "RETURNED",
+    reason: "Employment ended during the submitted leave interval",
+  });
+  await world.t.run(async ({ db }) => {
+    expect(await db.query("hrLeaveDayClaims").first()).toBeNull();
+    const accounts = await db.query("hrLeaveAccounts").collect();
+    expect(accounts.find((row) => row.type === "SICK")).toMatchObject({
+      used: 0,
+      reserved: 0,
+      paidReserved: 0,
+    });
+  });
+});
+
+it.each(["added", "removed"] as const)(
+  "requires a new leave plan after a holiday is %s even on an originally unclaimed date",
+  async (change) => {
+    const { world, employeeId } = await fixture();
+    await activate(world, employeeId);
+    const addHoliday = () =>
+      call(world, "hr/setup:saveHoliday", {
+        requestId: rid(),
+        warehouseId: world.warehouses.alphaA,
+        date: "2026-10-14",
+        name: "Company holiday",
+      });
+    const holiday = change === "removed" ? written(await addHoliday()) : null;
+    const request = await submit(world, "2026-10-13", "2026-10-14");
+    if (holiday)
+      written(
+        await call(world, "hr/setup:deleteHoliday", {
+          requestId: rid(),
+          holidayId: holiday.documentId,
+        }),
+      );
+    else written(await addHoliday());
+    refused(await approve(world, request.documentId), "LEAVE_PLAN_CHANGED");
+    const before = await state(world);
+    expect(before.days).toHaveLength(0);
+    expect(before.account).toMatchObject({
+      used: 0,
+      reserved: change === "added" ? 2 : 1,
+    });
+    written(
+      await call(world, "hr/leave:decide", {
+        requestId: rid(),
+        leaveRequestId: request.documentId,
+        expectedVersion: 1,
+        decision: "RETURN",
+        reason: "Replan after calendar change",
+      }),
+    );
+    expect((await state(world)).account).toMatchObject({
+      used: 0,
+      reserved: 0,
+    });
+    const replacement = await submit(world, "2026-10-13", "2026-10-14");
+    written(await approve(world, replacement.documentId));
+    expect((await state(world)).account).toMatchObject({
+      used: change === "added" ? 1 : 2,
+      reserved: 0,
+    });
+  },
+);

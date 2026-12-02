@@ -922,7 +922,7 @@ describe("today", () => {
       value: {
         timezone: ZONE,
         today: "2026-10-09",
-        now: at("2026-10-09", "08:20"),
+        now: at("2026-10-09", "17:30"),
         state: "CLOCKED_IN",
         employee: {
           id: "e1",

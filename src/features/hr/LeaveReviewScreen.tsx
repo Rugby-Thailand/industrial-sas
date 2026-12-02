@@ -92,7 +92,13 @@ function ReviewContent() {
     </section>
   );
 }
-function ReviewItem({ item }: { readonly item: QueueItem }) {
+function ReviewItem({
+  item,
+  conflict,
+}: {
+  readonly item: QueueItem;
+  readonly conflict?: string | null;
+}) {
   const t = useTranslations("Hr.leave");
   const id = useId();
   const [reason, setReason] = useState("");
@@ -124,6 +130,7 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
           item.status === "PENDING" ||
           item.status === "CANCELLATION_REQUESTED" ? (
             <div className="space-y-3">
+              {conflict ? <HrInlineError code={conflict} /> : null}
               <FormField id={id} label={t("decisionReason")}>
                 {(field) => (
                   <Input
@@ -168,7 +175,10 @@ function ReviewItem({ item }: { readonly item: QueueItem }) {
                       disabled={
                         write.locked ||
                         reason.trim().length < 3 ||
-                        !["ANNUAL", "PERSONAL", "TRAINING"].includes(item.type)
+                        (!conflict &&
+                          !["ANNUAL", "PERSONAL", "TRAINING"].includes(
+                            item.type,
+                          ))
                       }
                       onClick={() => decision("RETURN")}
                     >
@@ -217,6 +227,7 @@ function ReviewDetailContent({ requestId }: { readonly requestId: string }) {
           outcome.value.ok ? (
             <div className="space-y-4">
               <ReviewItem
+                conflict={outcome.value.conflict}
                 item={{
                   ...outcome.value.request,
                   employeeName: outcome.value.employeeName,
