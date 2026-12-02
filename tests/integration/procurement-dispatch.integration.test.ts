@@ -243,7 +243,11 @@ async function setup() {
         }),
       ),
     ).toMatchObject(OK);
-    return { orderId: order.id, purchaseRequestId: created.id };
+    return {
+      orderId: order.id,
+      purchaseRequestId: created.id,
+      demandIds: demand.map((line) => line.demandId),
+    };
   };
   const read = async (orderId: string) =>
     allowed(await buyer.query(orders.get, { orderId }))!;
@@ -813,14 +817,17 @@ describe("supplier dispatch from 360", () => {
     const view = async ({
       orderId,
       purchaseRequestId,
+      demandIds,
     }: {
       orderId: string;
       purchaseRequestId: string;
+      demandIds: readonly string[];
     }) => {
       const detail = await read(orderId);
       const sourcing = allowed(
         await buyer.query(orders.requestSourcing, { purchaseRequestId }),
       )!;
+      expect(sourcing.lines.map((line) => line.demandId)).toEqual(demandIds);
       return {
         order: {
           dispatchStatus: detail.order.dispatchStatus,
@@ -829,10 +836,12 @@ describe("supplier dispatch from 360", () => {
           nextAction: detail.order.nextAction,
         },
         receiving: detail.receiving?.lines,
-        demand: sourcing.lines.map(({ orders: rows, ...line }) => ({
-          ...line,
-          orders: rows.map(({ orderId: _, number: __, ...row }) => row),
-        })),
+        demand: sourcing.lines.map(
+          ({ demandId: _demandId, orders: rows, ...line }) => ({
+            ...line,
+            orders: rows.map(({ orderId: _, number: __, ...row }) => row),
+          }),
+        ),
       };
     };
     expect(await view(manual)).toEqual(await view(sent));
