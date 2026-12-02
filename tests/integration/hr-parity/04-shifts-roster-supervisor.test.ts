@@ -272,7 +272,23 @@ it("registered period close rejects an unseen OFF revision and freezes the revie
       userId: world.userA,
       employmentStartDate: "2026-01-01",
     }),
-  ).toMatchObject({ written: true });
+  ).toMatchObject({
+    written: false,
+    error: { code: "EMPLOYEE_SITE_LOCKED", field: "warehouseId" },
+  });
+  const employeeId = frozen.rows[0]!.employeeId;
+  expect(
+    await world.t.run((ctx) => ctx.db.get("hrEmployees", employeeId)),
+  ).toMatchObject({ warehouseId, version: 1 });
+
+  // Earlier releases allowed this transfer. Its frozen roster must still be
+  // protected when an administrator opens the employee at the new workplace.
+  await world.t.run((ctx) =>
+    ctx.db.patch("hrEmployees", employeeId, {
+      warehouseId: world.warehouses.bravoA,
+      version: 2,
+    }),
+  );
   expect(
     await registered(world, "mutation", "hr/roster:assignRoster", {
       warehouseId: world.warehouses.bravoA,
