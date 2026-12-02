@@ -82,7 +82,14 @@ it("refuses certifying a pending correction after retroactive offboarding remove
       separationType: "RESIGNATION",
       reason: "Corrected final working date",
     }),
-  ).toMatchObject({ written: true });
+  ).toMatchObject({
+    written: false,
+    error: { code: "EMPLOYMENT_EXCLUDES_ATTENDANCE" },
+  });
+  // Keep coverage for inconsistent employee records saved before the edit guard.
+  await world.t.run(({ db }) =>
+    db.patch(employeeId, { employmentEndDate: "2026-10-08" }),
+  );
   // The other review mutation already refuses attendance outside employment.
   expect(
     await call(world, review.disposeDay, {
