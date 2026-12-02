@@ -1883,3 +1883,74 @@ it("excludes former employees from the leave policy workforce limit", async () =
     config: { annualDays: 10 },
   });
 });
+
+describe("multi-year annual leave restoration", () => {
+  it.each([true, false])(
+    "preserves one restored day in the latest allowance regardless of renewal order (restore first %s)",
+    async (restoreFirst) => {
+      const { world, employeeId } = await fixture();
+      await activate(world, employeeId);
+      const request = written(
+        await submit(world, "ANNUAL", "2026-12-30", "2026-12-31"),
+      );
+      written(
+        await call(world, leave.decide, {
+          requestId: rid(),
+          leaveRequestId: request.documentId,
+          expectedVersion: 1,
+          decision: "APPROVE",
+        }),
+      );
+      const renew = async () =>
+        written(
+          await call(
+            world,
+            leave.renewEntitlements,
+            { requestId: rid() },
+            EMPLOYEE,
+          ),
+        );
+      vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+      await renew();
+      const annual = async (from: string) =>
+        await world.t.run(async (ctx) =>
+          (await ctx.db.query("hrLeaveAccounts").collect()).find(
+            (account) =>
+              account.type === "ANNUAL" && account.periodStart === from,
+          ),
+        );
+      expect(await annual("2027-01-01")).toMatchObject({
+        granted: 10,
+        baseGrant: 6,
+      });
+      vi.setSystemTime(new Date("2028-01-01T03:00:00Z"));
+      const restore = async () =>
+        written(
+          await call(world, leave.adjust, {
+            requestId: rid(),
+            leaveRequestId: request.documentId,
+            expectedVersion: 2,
+            restoreDates: ["2026-12-31"],
+            reason: "Confirmed attendance on the original date",
+          }),
+        );
+      if (restoreFirst) {
+        expect(await annual("2028-01-01")).toBeNull();
+        await restore();
+        await renew();
+      } else {
+        await renew();
+        await restore();
+      }
+      expect(await annual("2028-01-01")).toMatchObject({
+        granted: 17,
+        baseGrant: 6,
+        used: 0,
+      });
+      expect(await annual("2026-01-01")).toMatchObject({
+        granted: 1,
+        used: 1,
+      });
+    },
+  );
+});
