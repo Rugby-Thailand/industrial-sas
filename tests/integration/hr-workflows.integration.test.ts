@@ -1980,7 +1980,11 @@ it("puts a short original punch into review and allows a same-shift correction u
 });
 
 it("records the actual next-day arrival and routes the still-open correction only to authorized reviewers", async () => {
-  const { world, employeeId } = await hrWorld();
+  const { world, employeeId, unlinkedId } = await hrWorld();
+  // Isolate the earlier day's close from unrelated missing attendance.
+  await world.t.run((ctx) =>
+    ctx.db.patch(unlinkedId, { warehouseId: world.warehouses.bravoA }),
+  );
   setNow("2026-10-08", "08:30");
   written(await call(world, self.clockIn, { requestId: rid("prior") }));
   setNow("2026-10-09", "08:45");
@@ -2020,6 +2024,35 @@ it("records the actual next-day arrival and routes the still-open correction onl
   ).toEqual([at("2026-10-08", "08:30"), at("2026-10-09", "08:45")]);
   setNow("2026-10-09", "17:30");
   written(await call(world, self.clockOut, { requestId: rid("out") }));
+  const periodId = written(
+    await call(
+      world,
+      periods.create,
+      {
+        requestId: rid("prior-day-period"),
+        warehouseId: world.warehouses.alphaA,
+        startDate: "2026-10-08",
+        endDate: "2026-10-08",
+      },
+      HR_ADMIN,
+    ),
+  ).documentId;
+  const closePriorDay = async () => {
+    const { view } = value(
+      await call(world, periods.preview, { periodId }, HR_ADMIN),
+    );
+    return call(
+      world,
+      periodClose.begin,
+      {
+        periodId,
+        requestId: rid("prior-day-close"),
+        expectedFingerprint: view.fingerprint,
+      },
+      HR_ADMIN,
+    );
+  };
+  refused(await closePriorDay(), "PERIOD_NOT_READY");
   written(
     await call(
       world,
@@ -2033,6 +2066,7 @@ it("records the actual next-day arrival and routes the still-open correction onl
       SUPERVISOR,
     ),
   );
+  written(await closePriorDay());
   expect(value(await alerts(SUPERVISOR)).page).toEqual([]);
   expect(await rows(world, "hrAttendanceEvents")).toHaveLength(3);
 });
@@ -2102,8 +2136,55 @@ it("protects a linked open punch and rejects overlapping certifications after a 
       },
       HR_ADMIN,
     );
+  const createPeriod = async (warehouseId: GenericId<"warehouses">) =>
+    written(
+      await call(
+        world,
+        periods.create,
+        {
+          requestId: rid("create-site-period"),
+          warehouseId,
+          startDate: first.businessDate,
+          endDate: first.businessDate,
+        },
+        HR_ADMIN,
+      ),
+    ).documentId as string;
+  const closePeriod = async (periodId: string) => {
+    const { view } = value(
+      await call(world, periods.preview, { periodId }, HR_ADMIN),
+    );
+    return call(
+      world,
+      periodClose.begin,
+      {
+        periodId,
+        requestId: rid("close-site"),
+        expectedFingerprint: view.fingerprint,
+      },
+      HR_ADMIN,
+    );
+  };
+  const originalSite = await createPeriod(world.warehouses.alphaA);
   refused(await disposition(12), "HR_WORK_INTERVAL_OVERLAP");
+  refused(await closePeriod(originalSite), "PERIOD_NOT_READY");
   written(await disposition(10));
+  written(await closePeriod(originalSite));
+  const newSite = await createPeriod(world.warehouses.bravoA);
+  const frozen = written(await closePeriod(newSite));
+  const revisionKey = rid("review-new-site");
+  written(
+    await call(
+      world,
+      periods.startRevision,
+      {
+        requestId: revisionKey,
+        periodId: newSite,
+        reason: "Review reported arrival time",
+      },
+      HR_ADMIN,
+    ),
+  );
   const request = written(
     await call(world, self.submitCorrection, {
       requestId: rid("new-site"),
@@ -2126,6 +2207,39 @@ it("protects a linked open punch and rejects overlapping certifications after a 
     ),
     "HR_WORK_INTERVAL_OVERLAP",
   );
+
+  const discard = () =>
+    call(
+      world,
+      periods.discardRevision,
+      {
+        requestId: rid("discard-new-site"),
+        periodId: newSite,
+        revisionKey,
+      },
+      HR_ADMIN,
+    );
+  refused(await discard(), "PERIOD_REVISION_PENDING");
+  refused(await closePeriod(newSite), "PERIOD_NOT_READY");
+  written(
+    await call(
+      world,
+      review.decideCorrection,
+      {
+        requestId: rid("return-conflict"),
+        correctionId: request.documentId,
+        expectedVersion: 1,
+        decision: "RETURN",
+        reason: "Earlier arrival conflicts with the signed interval",
+      },
+      HR_ADMIN,
+    ),
+  );
+  written(await discard());
+  expect(
+    value(await call(world, periods.preview, { periodId: newSite }, HR_ADMIN))
+      .view,
+  ).toMatchObject({ kind: "CLOSED", versionId: frozen.documentId });
 
   expect(await rows(world, "hrAttendanceEvents")).toHaveLength(1);
   expect(
