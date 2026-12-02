@@ -2122,6 +2122,7 @@
         "MISSING_RECORD": "No attendance",
         "OUTSIDE_EMPLOYMENT": "Recorded attendance outside employment dates",
         "MISSING_END": "Missing clock-out",
+        "ZERO_WORKED_MINUTES": "No worked minutes after the scheduled break",
         "IMPLAUSIBLE": "Implausible interval",
         "UNPLANNED_WORK": "Unplanned work",
         "PENDING_CORRECTION": "Request pending"
@@ -2157,6 +2158,7 @@
       "planned": "Planned shift",
       "site": "Workplace",
       "clockIn": "Clock in",
+      "confirmShortClockOut": "You clocked in less than a minute ago. Record your departure now?",
       "clockOut": "Clock out",
       "submitting": "Saving…",
       "actual": "Today's recorded events",
@@ -2877,6 +2879,7 @@
       "SHIFT_LIMIT_EXCEEDED": "This site has reached the limit of 99 shift definitions. Edit an existing definition.",
       "PERIOD_CLOSED": "A selected date is in a closed period; its roster cannot change.",
       "ROSTER_DAY_FROZEN": "A selected date has a frozen attendance plan. Roster recalculation is not supported.",
+      "LEAVE_PLAN_CHANGED": "The work calendar changed after submission. Return the request for a new leave calculation.",
       "LEAVE_EMPLOYMENT_CHANGED": "Employment no longer covers a requested date, so this request cannot be approved.",
       "ROSTER_DAY_LEAVE_CLAIMED": "A selected date has an active leave request; its plan cannot change until the request is withdrawn or returned.",
       "HR_PERIOD_CLOSING": "This attendance period is being closed. Try again after HR publishes or cancels the close",
@@ -3163,7 +3166,7 @@
         "CANCELLATION_REQUESTED": "Cancellation requested",
         "WITHDRAWN": "Withdrawn"
       },
-      "statutoryReview": "Statutory leave is reviewed as a notification with evidence; it cannot be returned like discretionary annual leave.",
+      "statutoryReview": "Review the evidence for statutory leave. Open the record to return it with a reason if employment, attendance or the calendar conflicts with the request.",
       "renew": "Refresh this year’s entitlements",
       "renewHint": "New periods are granted from your reconciled previous accounts. HR must reconcile initial or missing historical usage.",
       "actualDuration": "Actual qualifying duration",
@@ -3418,6 +3421,9 @@
       "sourceSelectionHint": "Every row starts included. Invalid included rows block validation. Exclude a row only with a recorded reason; excluded rows will not be published. File identity and employee mapping are checked again on the server.",
       "includeSourceRow": "Include row {row} · {employee}",
       "unknownEmployee": "Unknown employee code",
+      "yearInvalid": "Use Gregorian years 1900–2200.",
+      "yearExample": "For example, 2026 CE is 2569 BE.",
+      "pdfUnreadable": "Choose a complete, unencrypted PDF with a readable page.",
       "sourceFormatValid": "Source format valid",
       "sourceRowInvalid": "Invalid source row",
       "sourceRowExcluded": "Excluded",
@@ -3475,6 +3481,7 @@
       "searchHint": "Workplace code or name",
       "noMatches": "No workplaces found. Try a different code or name.",
       "pagination": "Workplace choices",
+      "unavailableSelection": "Unavailable workplace ({id})",
       "chosenElsewhere": "Chosen workplaces not on this page"
     },
     "org": {

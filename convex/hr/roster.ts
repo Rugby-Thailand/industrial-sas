@@ -45,6 +45,7 @@ import {
   isHrPageSize,
 } from "./pagination";
 import {
+  hasCapturedPlan,
   diff,
   employedInRange,
   employeeRosterRowsInRange,
@@ -553,7 +554,8 @@ async function rosterRow(
   ]);
   const days = new Map<IsoDate, Doc<"hrAttendanceDays">>();
   for (const day of recorded)
-    if (day.warehouseId === siteId) days.set(day.businessDate, day);
+    if (day.warehouseId === siteId && hasCapturedPlan(day, input.offset))
+      days.set(day.businessDate, day);
   const cells = await Promise.all(
     dates.map(async (date) => {
       const revisionRow = rows.get(date);
@@ -710,6 +712,7 @@ export const assignRoster = mutationWithOrg({
         const periods = await sitePeriods(ctx, site._id);
         const employees = new Map<string, Employee | null>();
         const rosterRows = new Map<string, ReadonlyMap<IsoDate, RosterRow>>();
+        const offset = orgClock(ctx)?.offset;
         const recordedDates = new Map<string, ReadonlySet<string>>();
         const claimedDates = new Map<string, ReadonlySet<string>>();
         const plans: { row: RosterRow | null; cell: (typeof args.cells)[0] }[] =
@@ -761,7 +764,11 @@ export const assignRoster = mutationWithOrg({
               .all(dates.length * 2);
             recordedDates.set(
               employee._id,
-              new Set(days.map((day) => day.businessDate)),
+              new Set(
+                days
+                  .filter((day) => hasCapturedPlan(day, offset))
+                  .map((day) => day.businessDate),
+              ),
             );
             claimedDates.set(
               employee._id,

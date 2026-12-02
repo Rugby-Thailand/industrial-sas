@@ -229,6 +229,7 @@ export function HrSiteChecklist({
   readonly onChange: (value: readonly string[]) => void;
   readonly emptyLabel: string;
 }) {
+  const t = useTranslations("Hr.sitePicker");
   const access = useHrAccess();
   const toggle = (siteId: string, checked: boolean) =>
     onChange(
@@ -239,6 +240,16 @@ export function HrSiteChecklist({
   if (access.sitesComplete !== false)
     return (
       <>
+        {value
+          .filter((id) => !access.sites.some((site) => site.id === id))
+          .map((id) => (
+            <CheckboxField
+              key={id}
+              label={t("unavailableSelection", { id })}
+              checked
+              onChange={() => toggle(id, false)}
+            />
+          ))}
         {access.sites.map((site) => (
           <CheckboxField
             key={site.id}

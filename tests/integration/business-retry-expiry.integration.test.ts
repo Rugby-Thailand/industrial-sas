@@ -1,3 +1,4 @@
+import { payslipPdf } from "../fixtures/payslip-pdf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import { IDEMPOTENCY_RETENTION_MS } from "../../convex/lib/idempotency";
@@ -500,7 +501,7 @@ describe.each([-1, 0, 1])("publication retries at expiry %d ms", (offset) => {
         expectedFingerprint: preview.view.fingerprint,
       };
       success(await w.actor.mutation(api.hr.periodClose.publish, period));
-      const pdf = "%PDF-1.7\nRetry payroll original\n%%EOF\n";
+      const pdf = payslipPdf("Retry payroll original");
       const hash = await pdfHash(new TextEncoder().encode(pdf));
       const batch = success(
         await w.actor.mutation(api.hr.payslips.stage, {

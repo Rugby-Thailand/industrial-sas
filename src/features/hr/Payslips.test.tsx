@@ -1,3 +1,4 @@
+import { payslipPdf } from "../../../tests/fixtures/payslip-pdf";
 import { webcrypto } from "node:crypto";
 import {
   act,
@@ -390,7 +391,7 @@ const file = (name: string, text: string): File =>
   }) as File;
 const csv = `${PAYSLIP_CSV_HEADER}\nEMP-1,2026-09-01,2026-09-30,2026-10-01,30000.00,1500.00,28500.00`;
 it("binds exact source PDF bytes to each CSV employee and rejects mismatched filenames", async () => {
-  const pdf = file("EMP-1.pdf", "%PDF-exact-source");
+  const pdf = file("EMP-1.pdf", payslipPdf("exact-source"));
   const prepared = await preparePayslipImport(
     file("source.csv", csv),
     [pdf],
@@ -398,14 +399,14 @@ it("binds exact source PDF bytes to each CSV employee and rejects mismatched fil
     "2026-09-30",
   );
   expect(prepared.rows[0]?.net).toBe(2850000);
-  expect(prepared.documents[0]?.base64).toBe(btoa("%PDF-exact-source"));
+  expect(prepared.documents[0]?.base64).toBe(btoa(payslipPdf("exact-source")));
   expect(prepared.documents[0]?.expectedHash).toBe(
-    await pdfHash(new TextEncoder().encode("%PDF-exact-source")),
+    await pdfHash(new TextEncoder().encode(payslipPdf("exact-source"))),
   );
   await expect(
     preparePayslipImport(
       file("source.csv", csv),
-      [file("OTHER.pdf", "%PDF-exact-source")],
+      [file("OTHER.pdf", payslipPdf("exact-source"))],
       "2026-09-01",
       "2026-09-30",
     ),
@@ -415,7 +416,7 @@ it("refuses arithmetic mismatches before staging any files", async () => {
   await expect(
     preparePayslipImport(
       file("source.csv", csv.replace("28500.00", "28600.00")),
-      [file("EMP-1.pdf", "%PDF-source")],
+      [file("EMP-1.pdf", payslipPdf("source"))],
       "2026-09-01",
       "2026-09-30",
     ),
@@ -495,7 +496,7 @@ it("stages verified source files without publishing and retries the exact uncert
     target: { files: [file("source.csv", csv)] },
   });
   fireEvent.change(screen.getByLabelText(/PDF documents/), {
-    target: { files: [file("EMP-1.pdf", "%PDF-source")] },
+    target: { files: [file("EMP-1.pdf", payslipPdf("source"))] },
   });
   await screen.findByLabelText("Include row 2 · EMP-1");
   fireEvent.click(screen.getByRole("button", { name: "Validate files" }));
@@ -520,7 +521,7 @@ it("stages verified source files without publishing and retries the exact uncert
 });
 it("rejects over-size PDFs and duplicate employee documents before staging", async () => {
   const tooLarge = {
-    ...file("EMP-1.pdf", "%PDF-source"),
+    ...file("EMP-1.pdf", payslipPdf("source")),
     size: 384 * 1024 + 1,
   };
   await expect(
@@ -534,7 +535,7 @@ it("rejects over-size PDFs and duplicate employee documents before staging", asy
   await expect(
     preparePayslipImport(
       file("source.csv", csv),
-      [file("EMP-1.pdf", "%PDF-a"), file("EMP-1.pdf", "%PDF-b")],
+      [file("EMP-1.pdf", payslipPdf("a")), file("EMP-1.pdf", payslipPdf("b"))],
       "2026-09-01",
       "2026-09-30",
     ),
@@ -545,7 +546,10 @@ const withInvalidRow = `${csv}\nEMP-2,2026-09-01,2026-09-30,2026-10-01,,0.00,0.0
 it("retains the original source and includes only explicitly selected employee documents", async () => {
   const prepared = await preparePayslipImport(
     file("source.csv", withInvalidRow),
-    [file("EMP-1.pdf", "%PDF-one"), file("EMP-2.pdf", "%PDF-excluded")],
+    [
+      file("EMP-1.pdf", payslipPdf("one")),
+      file("EMP-2.pdf", payslipPdf("excluded")),
+    ],
     row.from,
     row.to,
     [
@@ -570,7 +574,7 @@ it("retains the original source and includes only explicitly selected employee d
   await expect(
     preparePayslipImport(
       file("source.csv", withInvalidRow),
-      [file("EMP-1.pdf", "%PDF-one")],
+      [file("EMP-1.pdf", payslipPdf("one"))],
       row.from,
       row.to,
     ),
@@ -578,7 +582,7 @@ it("retains the original source and includes only explicitly selected employee d
   await expect(
     preparePayslipImport(
       file("source.csv", withInvalidRow),
-      [file("EMP-1.pdf", "%PDF-one")],
+      [file("EMP-1.pdf", payslipPdf("one"))],
       row.from,
       row.to,
       [{ rowNumber: 3, reason: "x" }],
@@ -609,7 +613,7 @@ function importFixture() {
     target: { files: [file("source.csv", withInvalidRow)] },
   });
   fireEvent.change(screen.getByLabelText(/PDF documents/), {
-    target: { files: [file("EMP-1.pdf", "%PDF-one")] },
+    target: { files: [file("EMP-1.pdf", payslipPdf("one"))] },
   });
 }
 it("shows invalid source rows included by default and invalidates previews when row selection changes", async () => {

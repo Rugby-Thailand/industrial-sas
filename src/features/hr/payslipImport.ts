@@ -2,6 +2,7 @@ import {
   MAX_IMPORT_ROWS,
   MAX_PDF_BYTES,
   selectPayslipSource,
+  supportedPayslipDate,
   pdfBytes,
   pdfHash,
   type SourceRow,
@@ -32,6 +33,8 @@ export async function preparePayslipImport(
   to: string,
   exclusions: readonly PayslipExclusion[] = [],
 ): Promise<PreparedPayslipImport> {
+  if (!supportedPayslipDate(from) || !supportedPayslipDate(to))
+    throw new PayslipAccessError("PAYSLIP_YEAR_INVALID");
   if (csvFile.size > 100_000)
     throw new PayslipAccessError("PAYSLIP_SOURCE_INVALID");
   const csv = await csvFile.text();
@@ -72,7 +75,10 @@ export async function preparePayslipImport(
     let binary = "";
     for (const part of bytes) binary += String.fromCharCode(part);
     const base64 = btoa(binary);
-    if (!pdfBytes(base64)) throw new PayslipAccessError("PAYSLIP_PDF_INVALID");
+    const { hasPayslipPage } =
+      await import("../../../shared/hr/readablePayslip");
+    if (!pdfBytes(base64) || !(await hasPayslipPage(bytes)))
+      throw new PayslipAccessError("PAYSLIP_PDF_INVALID");
     encodedSize += base64.length;
     if (encodedSize > 4 * 1024 * 1024)
       throw new PayslipAccessError("PAYSLIP_SOURCE_INVALID");

@@ -1,5 +1,8 @@
 import type { GenericMutationCtx } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as roster from "../../convex/hr/roster";
+import * as periods from "../../convex/hr/periods";
+import * as setup from "../../convex/hr/setup";
 import * as policies from "../../convex/hr/policies";
 import * as leave from "../../convex/hr/leave";
 import { meteredCall } from "../fixtures/hr-read-meter";
@@ -1831,3 +1834,237 @@ describe("leave period reads within one command", () => {
     expect(meter.ranges.hrPeriods ?? 0).toBe(0);
   });
 });
+
+it("excludes former employees from the leave policy workforce limit", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  await world.t.run(async ({ db }) => {
+    for (let index = 0; index < 500; index += 1) {
+      await db.insert("hrEmployees", {
+        orgId: world.orgA,
+        warehouseId: world.warehouses.alphaA,
+        code: `SEPARATED-${String(index).padStart(3, "0")}`,
+        displayName: `Former worker ${index}`,
+        employmentStartDate: "2020-01-01",
+        employmentEndDate: "2025-10-10",
+        status: "INACTIVE",
+        version: 1,
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: world.userA,
+        updatedByUserId: world.userA,
+      });
+    }
+  });
+  written(
+    await call(world, policies.saveDraft, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 1,
+      effectiveDate: "2026-10-14",
+      config: { ...thailandDefaults(), annualDays: 10 },
+    }),
+  );
+  const readiness = async () =>
+    result(await call(world, policies.current, { capability: "LEAVE" }));
+  const publish = async () =>
+    call(world, policies.activate, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 2,
+      coverageConfirmed: true,
+      existingBenefitsReviewed: true,
+    });
+  expect(await readiness()).toMatchObject({
+    blockers: [],
+    employees: [{ id: employeeId, code: "EMP1" }],
+  });
+  written(await publish());
+  vi.setSystemTime(new Date("2026-10-14T03:00:00Z"));
+  expect((await readiness()).active).toMatchObject({
+    version: 2,
+    config: { annualDays: 10 },
+  });
+});
+
+describe("multi-year annual leave restoration", () => {
+  it.each([true, false])(
+    "preserves one restored day in the latest allowance regardless of renewal order (restore first %s)",
+    async (restoreFirst) => {
+      const { world, employeeId } = await fixture();
+      await activate(world, employeeId);
+      const request = written(
+        await submit(world, "ANNUAL", "2026-12-30", "2026-12-31"),
+      );
+      written(
+        await call(world, leave.decide, {
+          requestId: rid(),
+          leaveRequestId: request.documentId,
+          expectedVersion: 1,
+          decision: "APPROVE",
+        }),
+      );
+      const renew = async () =>
+        written(
+          await call(
+            world,
+            leave.renewEntitlements,
+            { requestId: rid() },
+            EMPLOYEE,
+          ),
+        );
+      vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+      await renew();
+      const annual = async (from: string) =>
+        await world.t.run(async (ctx) =>
+          (await ctx.db.query("hrLeaveAccounts").collect()).find(
+            (account) =>
+              account.type === "ANNUAL" && account.periodStart === from,
+          ),
+        );
+      expect(await annual("2027-01-01")).toMatchObject({
+        granted: 10,
+        baseGrant: 6,
+      });
+      vi.setSystemTime(new Date("2028-01-01T03:00:00Z"));
+      const restore = async () =>
+        written(
+          await call(world, leave.adjust, {
+            requestId: rid(),
+            leaveRequestId: request.documentId,
+            expectedVersion: 2,
+            restoreDates: ["2026-12-31"],
+            reason: "Confirmed attendance on the original date",
+          }),
+        );
+      if (restoreFirst) {
+        expect(await annual("2028-01-01")).toBeNull();
+        await restore();
+        await renew();
+      } else {
+        await renew();
+        await restore();
+      }
+      expect(await annual("2028-01-01")).toMatchObject({
+        granted: 17,
+        baseGrant: 6,
+        used: 0,
+      });
+      expect(await annual("2026-01-01")).toMatchObject({
+        granted: 1,
+        used: 1,
+      });
+    },
+  );
+});
+it.each([false, true])(
+  "lets the live calendar plan an empty leave day after withdrawal or cancellation (approved %s)",
+  async (approved) => {
+    const { world, employeeId } = await fixture();
+    await activate(world, employeeId);
+    const date = "2026-10-16";
+    const request = written(await submit(world, "ANNUAL", date, date));
+    const decision = (
+      decision: "APPROVE" | "CONFIRM_CANCEL",
+      expectedVersion: number,
+    ) =>
+      call(world, leave.decide, {
+        requestId: rid(),
+        leaveRequestId: request.documentId,
+        decision,
+        expectedVersion,
+      });
+    if (approved) written(await decision("APPROVE", 1));
+    const withdrawn = written(
+      await call(
+        world,
+        leave.cancel,
+        {
+          requestId: rid(),
+          leaveRequestId: request.documentId,
+          expectedVersion: approved ? 2 : 1,
+          reason: "Plans changed before leave starts.",
+        },
+        EMPLOYEE,
+      ),
+    );
+    expect(withdrawn.status).toBe(
+      approved ? "CANCELLATION_REQUESTED" : "WITHDRAWN",
+    );
+    if (approved)
+      expect(written(await decision("CONFIRM_CANCEL", 3)).status).toBe(
+        "CANCELLED",
+      );
+    expect(await account(world)).toMatchObject({ used: 0, reserved: 0 });
+    const stored = await world.t.run(async ({ db }) => ({
+      days: await db.query("hrAttendanceDays").collect(),
+      claims: await db.query("hrLeaveDayClaims").collect(),
+    }));
+    expect(stored.claims).toEqual([]);
+    if (approved) {
+      expect(stored.days).toHaveLength(1);
+      expect(stored.days[0]).toMatchObject({
+        businessDate: date,
+        plan: { kind: "SCHEDULED" },
+      });
+      expect(stored.days[0]?.certification).toBeUndefined();
+      expect(stored.days[0]?.clockInAt).toBeUndefined();
+    } else expect(stored.days).toEqual([]);
+    const action = await call(world, roster.assignRoster, {
+      requestId: rid(),
+      warehouseId: world.warehouses.alphaA,
+      action: { kind: "OFF" },
+      cells: [{ employeeId, date, expectedRevision: 0 }],
+    });
+    written(action);
+    written(
+      await call(world, setup.saveHoliday, {
+        requestId: rid(),
+        warehouseId: world.warehouses.alphaA,
+        date,
+        name: "New company holiday",
+      }),
+    );
+    // A second request spanning the new holiday must use the live plan at approval too.
+    const next = written(await submit(world, "ANNUAL", "2026-10-15", date));
+    written(
+      await call(world, leave.decide, {
+        requestId: rid(),
+        leaveRequestId: next.documentId,
+        decision: "APPROVE",
+        expectedVersion: 1,
+      }),
+    );
+    expect(await account(world)).toMatchObject({ used: 1, reserved: 0 });
+    vi.setSystemTime(new Date("2026-10-17T03:00:00Z"));
+    const history = result(
+      await call(world, self.history, { from: date, to: date }, EMPLOYEE),
+    );
+    expect(history.rows).toMatchObject([
+      {
+        businessDate: date,
+        plan: { kind: "NONWORKING", holidayName: "New company holiday" },
+        status: "READY",
+        disposition: "NONWORKING",
+      },
+    ]);
+    if (approved)
+      expect(stored.days[0]?.certificationHistory).toMatchObject([
+        { disposition: "LEAVE" },
+      ]);
+    const period = written(
+      await call(world, periods.create, {
+        requestId: rid(),
+        warehouseId: world.warehouses.alphaA,
+        startDate: date,
+        endDate: date,
+      }),
+    );
+    const preview = result(
+      await call(world, periods.preview, { periodId: period.documentId }),
+    );
+    expect(preview).toMatchObject({
+      view: { blocker: null, totals: { nonworkingDays: 1, exceptions: 0 } },
+    });
+  },
+);
