@@ -37008,6 +37008,151 @@
       }
     }
   },
+  "onboarding/bootstrapOrganization:setMemberAccess": {
+    "kind": "mutation",
+    "visibility": "internal",
+    "args": {
+      "type": "object",
+      "value": {
+        "orgId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "organizations"
+          },
+          "optional": false
+        },
+        "membershipId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "memberships"
+          },
+          "optional": false
+        },
+        "requestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "change": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "role"
+                    },
+                    "optional": false
+                  },
+                  "role": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "WAREHOUSE_MANAGER"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "SUPERVISOR"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "HR_ADMIN"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "granted": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "warehouse"
+                    },
+                    "optional": false
+                  },
+                  "warehouseId": {
+                    "fieldType": {
+                      "type": "id",
+                      "tableName": "warehouses"
+                    },
+                    "optional": false
+                  },
+                  "granted": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "scope"
+                    },
+                    "optional": false
+                  },
+                  "scopeMode": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "ORG_WIDE"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "WAREHOUSE_SCOPED"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            ]
+          },
+          "optional": false
+        }
+      }
+    },
+    "returns": {
+      "type": "object",
+      "value": {
+        "changed": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": false
+        },
+        "replayed": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": false
+        }
+      }
+    }
+  },
   "operations/duplicateAudit:page": {
     "kind": "query",
     "visibility": "internal",
