@@ -941,6 +941,7 @@ function PalletDetailScreen({
   if (placement?.mode === "LOCATION_ONLY")
     return (
       <LocationOnlyPalletDetail
+        key={`${placement._id}:${pallet.updatedAt}`}
         warehouseId={warehouseId}
         detail={detail}
         assignmentId={placement.assignmentId}
@@ -1430,6 +1431,40 @@ function LocationOnlyPalletDetail({
     assignmentId,
   });
   const receipt = outcome?.ok ? outcome.value : null;
+  const release = useMutation(fgRefs.releaseLocationOnly);
+  const op = useOperation(
+    `fg-release-location:${warehouseId}:${detail.pallet._id}`,
+  );
+  async function submitRelease(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const reason = String(form.get("reason") ?? "").trim();
+    const placement = detail.placement;
+    if (
+      !reason ||
+      placement?.mode !== "LOCATION_ONLY" ||
+      !form.has("confirmed")
+    )
+      return;
+    const args = {
+      warehouseId,
+      palletId: detail.pallet._id,
+      expectedPlacementId: placement._id,
+      expectedUpdatedAt: detail.pallet.updatedAt,
+      reason,
+      physicalConfirmed: true,
+    };
+    await op.run(
+      async () =>
+        written(
+          await release({
+            ...args,
+            requestId: op.request(JSON.stringify(args), "durable"),
+          }),
+        ),
+      () => op.clearRequests(),
+    );
+  }
   return (
     <>
       <Heading
@@ -1502,6 +1537,41 @@ function LocationOnlyPalletDetail({
               ))}
             </ol>
           </>
+        )}
+        {receipt?.canReleaseLocationOnly && (
+          <form
+            onSubmit={submitRelease}
+            className="space-y-3 border-t border-border pt-4"
+          >
+            <h3 className="font-semibold">
+              {tr(
+                "Release a wrong location assignment",
+                "ปล่อยหน่วยจากจุดจัดเก็บที่บันทึกผิด",
+              )}
+            </h3>
+            <fieldset disabled={op.busy} className="space-y-3">
+              <label className="block">
+                {tr("Reason for release", "เหตุผลที่ปล่อย")}
+                <input
+                  name="reason"
+                  required
+                  maxLength={500}
+                  className="mt-1 block w-full rounded border p-2"
+                />
+              </label>
+              <label className="flex items-start gap-2">
+                <input name="confirmed" type="checkbox" required />
+                {tr(
+                  "I checked the unit label and confirmed the unit is clear of this location.",
+                  "ตรวจสอบฉลากแล้ว และยืนยันว่าหน่วยนี้ไม่ได้อยู่ในจุดจัดเก็บนี้",
+                )}
+              </label>
+              <ErrorNotice message={op.error} />
+              <Button type="submit" variant="outline">
+                {tr("Release this unit", "ปล่อยหน่วยนี้")}
+              </Button>
+            </fieldset>
+          </form>
         )}
       </section>
     </>

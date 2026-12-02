@@ -42,6 +42,9 @@ export const fgRefs = Object.freeze({
     api.finishedGoods.jobScans.assignJobScanLocation,
   ),
   listJobScans: clientRef(api.finishedGoods.jobScans.listJobScans),
+  releaseLocationOnly: clientRef(
+    api.finishedGoods.scanning.releaseLocationOnly,
+  ),
   getScanAssignment: clientRef(api.finishedGoods.scanning.getScanAssignment),
   cataloguePage: clientRef(api.finishedGoods.catalogue.page),
   catalogueSummary: clientRef(api.finishedGoods.catalogue.summary),
