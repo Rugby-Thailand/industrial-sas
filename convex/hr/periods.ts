@@ -563,9 +563,21 @@ export const draftEmployeesPage = queryWithOrg({
         },
       ],
       peekLanes: 0,
-      match: (employee: Employee) =>
+      match: async (employee: Employee) =>
         employee.warehouseId === period.warehouseId &&
-        employedInRange(employee, period.startDate, period.endDate),
+        (employedInRange(employee, period.startDate, period.endDate) ||
+          (await ctx.tenantDb
+            .byIndex<Doc<"hrAttendanceDays">>(
+              "hrAttendanceDays",
+              "by_orgId_employeeId_businessDate",
+              [{ field: "employeeId", value: employee._id }],
+              {
+                field: "businessDate",
+                lower: { value: period.startDate, inclusive: true },
+                upper: { value: period.endDate, inclusive: true },
+              },
+            )
+            .first()) !== null),
       hydrate: async (employee) => {
         holidays ??= await holidaysInRange(
           ctx,

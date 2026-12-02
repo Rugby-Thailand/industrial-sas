@@ -34,7 +34,10 @@ function written(result: any) {
   return value;
 }
 
-async function fixture(employees: number) {
+async function fixture(
+  employees: number,
+  employment?: { employee: number; startDay: number; endDay: number },
+) {
   const world = await createConvexTenantWorld(
     {
       "../convex/hr/periods.ts": () => import("../../convex/hr/periods"),
@@ -65,14 +68,18 @@ async function fixture(employees: number) {
     const id = await world.t.run(async (ctx) => {
       const profile = index % 6;
       const night = profile === 2;
+      const interval = employment?.employee === index ? employment : undefined;
       const employeeId = await ctx.db.insert("hrEmployees", {
         orgId: world.orgA,
         warehouseId: world.warehouses.alphaA,
         code: `E${String(index).padStart(4, "0")}`,
         displayName: PROFILES[profile]!.name,
         ...(index === 3 ? { userId: world.userA } : {}),
-        employmentStartDate: "2020-01-01",
-        status: "ACTIVE",
+        employmentStartDate: interval
+          ? dateOf(interval.startDay)
+          : "2020-01-01",
+        ...(interval ? { employmentEndDate: dateOf(interval.endDay) } : {}),
+        status: interval ? "INACTIVE" : "ACTIVE",
         version: 1,
         schedule: {
           workDays: [1, 2, 3, 4, 5],
@@ -86,7 +93,11 @@ async function fixture(employees: number) {
         createdByUserId: world.userA,
         updatedByUserId: world.userA,
       });
-      for (let day = 1; day <= 31; day += 1) {
+      for (
+        let day = interval?.startDay ?? 1;
+        day <= (interval?.endDay ?? 31);
+        day += 1
+      ) {
         const weekday = new Date(`${dateOf(day)}T12:00:00Z`).getUTCDay();
         if (weekday === 0 || weekday === 6 || day === 13) continue;
         const start = instant(day, night ? "22:00" : "08:30");
@@ -438,14 +449,9 @@ describe("realistic attendance period close", () => {
   });
 
   it("includes only employed dates and scans past former staff between active roster pages", async () => {
-    const { world, client, periodId, employeeIds } = await fixture(51);
-    // Historical setup: this employee joined and left inside the period.
+    const employment = { employee: 0, startDay: 15, endDay: 20 };
+    const { world, client, periodId } = await fixture(51, employment);
     await world.t.run(async (ctx) => {
-      await ctx.db.patch(employeeIds[0]!, {
-        employmentStartDate: "2026-10-15",
-        employmentEndDate: "2026-10-20",
-        status: "INACTIVE",
-      });
       for (let index = 0; index < 120; index += 1) {
         await ctx.db.insert("hrEmployees", {
           orgId: world.orgA,
@@ -472,10 +478,7 @@ describe("realistic attendance period close", () => {
     );
     expect(csv.isDone).toBe(true);
     expect(csv.rowCount).toBe(1556); // 50 full months plus six employed dates.
-    expect(
-      csv.content ===
-        expectedCsv(periodId, 51, { employee: 0, startDay: 15, endDay: 20 }),
-    ).toBe(true);
+    expect(csv.content === expectedCsv(periodId, 51, employment)).toBe(true);
     const expected = csvRecords(expectedCsv(periodId, 51)).filter((record) => {
       if (record[3] !== "E0000") return true;
       return [15, 16, 17, 18, 19, 20].some((day) => record[5] === dateOf(day));

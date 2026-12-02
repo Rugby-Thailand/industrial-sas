@@ -41,6 +41,7 @@ import { isEmployedOn, openDayDeadline } from "../model/hr/schedule";
 import {
   closingPeriodAt,
   employmentDateBounds,
+  excludedAttendanceField,
   employmentOf,
   openDays,
   planFromStored,
@@ -445,6 +446,15 @@ export const recordEmploymentEvent = mutationWithOrg({
             )
           )
             return fail("LIFECYCLE_OPEN_SHIFT", "effectiveDate");
+          if (
+            await excludedAttendanceField(
+              ctx,
+              employee,
+              employee.employmentStartDate,
+              args.effectiveDate,
+            )
+          )
+            return fail("EMPLOYMENT_EXCLUDES_ATTENDANCE", "effectiveDate");
         }
         // A staged close reads its site's employees from one snapshot; no
         // lifecycle change may land until it publishes or cancels.

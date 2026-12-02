@@ -181,8 +181,7 @@ async function buildStep(
   for (const employee of employees) {
     if (evaluated === BUILD_EMPLOYEES) break;
     examined += 1;
-    if (!employedInRange(employee, period.startDate, period.endDate)) continue;
-    evaluated += 1;
+
     // Explicit snapshot validation, beyond the write guards: any source
     // revised after the snapshot discards the attempt.
     if (employee.updatedAt > build.snapshotAt)
@@ -196,6 +195,12 @@ async function buildStep(
       period.startDate,
       period.endDate,
     );
+    if (
+      !days.size &&
+      !employedInRange(employee, period.startDate, period.endDate)
+    )
+      continue;
+    evaluated += 1;
     for (const day of days.values())
       if (day.updatedAt > build.snapshotAt)
         return await discard(ctx, version, {
@@ -232,9 +237,11 @@ async function buildStep(
     if (open !== undefined)
       return await discard(ctx, version, {
         code:
-          open.status === "EXCEPTION"
-            ? "PERIOD_NOT_READY"
-            : "PERIOD_SHIFT_UNFINISHED",
+          open.issue === "OUTSIDE_EMPLOYMENT"
+            ? "EMPLOYMENT_EXCLUDES_ATTENDANCE"
+            : open.status === "EXCEPTION"
+              ? "PERIOD_NOT_READY"
+              : "PERIOD_SHIFT_UNFINISHED",
         employeeId: employee._id,
         businessDate: open.businessDate,
       });

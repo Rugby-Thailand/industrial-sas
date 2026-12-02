@@ -26,7 +26,7 @@ import {
   type EmploymentState,
 } from "../model/hr/lifecycle";
 import { validateEmployeeOrgReferences } from "./org";
-import { employmentDateBounds } from "./shared";
+import { employmentDateBounds, excludedAttendanceField } from "./shared";
 import { validateSchedule } from "../model/hr/schedule";
 import {
   HR_MAX_CHUNK,
@@ -812,6 +812,13 @@ export const saveEmployee = mutationWithOrg({
             await employmentDateBounds(ctx, before),
           );
           if (invalidDates) return fail(invalidDates.code, invalidDates.field);
+          const excluded = await excludedAttendanceField(
+            ctx,
+            before,
+            args.employmentStartDate,
+            args.employmentEndDate,
+          );
+          if (excluded) return fail("EMPLOYMENT_EXCLUDES_ATTENDANCE", excluded);
         }
         const invalidOrg = await validateEmployeeOrgReferences(
           ctx,
