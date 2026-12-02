@@ -1568,6 +1568,7 @@
       "prepare-goods-scan-packages-and-confirm-their-storage-location": "จัดเตรียมสินค้า สแกนบรรจุภัณฑ์ และยืนยันจุดจัดเก็บ",
       "scan-packages-27bf0c": "สแกนพัสดุ",
       "add-finished-good": "เพิ่มสินค้าสำเร็จรูป",
+      "sampled-warehouse-totals": "ยอดรวมแสดงจำนวนสินค้า ณ เวลาที่อ่านแต่ละหน้า สต็อกอาจเปลี่ยนระหว่างการนับ",
       "warehouse-totals-could-not-be-loaded-refresh-to-try-again": "โหลดยอดรวมคลังสินค้าไม่สำเร็จ กรุณารีเฟรชเพื่อลองอีกครั้ง",
       "products": "สินค้า",
       "awaiting-storage": "รอจัดเก็บ",

@@ -1568,6 +1568,7 @@
       "prepare-goods-scan-packages-and-confirm-their-storage-location": "Prepare goods, scan packages and confirm their storage location.",
       "scan-packages-27bf0c": "Scan Packages",
       "add-finished-good": "Add finished good",
+      "sampled-warehouse-totals": "Counts reflect stock as each page was read. Stock may have changed during the count.",
       "warehouse-totals-could-not-be-loaded-refresh-to-try-again": "Warehouse totals could not be loaded. Refresh to try again.",
       "products": "Products",
       "awaiting-storage": "Awaiting storage",

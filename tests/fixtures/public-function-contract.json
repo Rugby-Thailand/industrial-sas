@@ -12947,6 +12947,12 @@
             "type": "string"
           },
           "optional": true
+        },
+        "allowSampled": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": true
         }
       }
     },
@@ -17728,6 +17734,12 @@
         "batchSize": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "ifNeeded": {
+          "fieldType": {
+            "type": "boolean"
           },
           "optional": true
         },
