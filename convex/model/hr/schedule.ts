@@ -24,6 +24,8 @@ import {
 export const MAX_PLAUSIBLE_MINUTES = 16 * 60;
 /** An open day becomes an exception this long after its planned end. */
 export const OPEN_DAY_GRACE_MINUTES = 4 * 60;
+/** Early arrivals can cross midnight into the next scheduled shift. */
+export const EARLY_ARRIVAL_MINUTES = 30;
 
 /** A schedule as callers supply it and as it is stored. */
 export interface Schedule {
@@ -227,13 +229,15 @@ export function planFor(input: {
  *
  * A clock-in before yesterday's overnight shift has ended belongs to
  * yesterday when yesterday has not been clocked into yet (a late overnight
- * arrival). Otherwise it is the local calendar date.
+ * arrival). An eligible upcoming shift may receive an early arrival within
+ * the pre-shift window. Otherwise the local calendar date applies.
  */
 export function resolveClockInDate(input: {
   readonly now: number;
   readonly offsetMinutes: number;
   readonly planOf: (date: IsoDate) => DayPlan;
   readonly hasClockIn: (date: IsoDate) => boolean;
+  readonly upcoming?: DayPlan | undefined;
 }): IsoDate {
   const today = toLocal(input.now, input.offsetMinutes).date;
   const yesterday = addDays(today, -1);
@@ -245,6 +249,12 @@ export function resolveClockInDate(input: {
     !input.hasClockIn(yesterday)
   )
     return yesterday;
+  if (
+    input.upcoming?.kind === "SCHEDULED" &&
+    input.upcoming.startAt > input.now &&
+    input.upcoming.startAt - input.now <= EARLY_ARRIVAL_MINUTES * MS_PER_MINUTE
+  )
+    return addDays(today, 1);
   return today;
 }
 

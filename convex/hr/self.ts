@@ -15,6 +15,7 @@ import {
 import { resolveProposedInterval } from "../model/hr/attendance";
 import {
   addDays,
+  toLocal,
   compareDates,
   inclusiveDayCount,
   isIsoDate,
@@ -25,6 +26,7 @@ import { buildPeriodRows, periodTotals } from "../model/hr/period";
 import {
   isEmployedOn,
   openDayDeadline,
+  EARLY_ARRIVAL_MINUTES,
   startBelongsToDate,
   resolveClockInDate,
   type DayPlan,
@@ -128,16 +130,34 @@ async function selfState(
     IsoDate,
     { day: AttendanceDay | null; plan: DayPlan }
   >();
-  for (const date of [yesterday, today]) {
+  const load = async (date: IsoDate) => {
     const day = await dayOf(ctx, employee._id, date);
-    known.set(date, {
+    const entry = {
       day,
       plan: day
         ? planFromStored(day.plan)
         : await livePlan(ctx, employee, date, clock.offset),
-    });
+    };
+    known.set(date, entry);
+    return entry;
+  };
+  const [, current] = await Promise.all([load(yesterday), load(today)]);
+  const tomorrow = addDays(today, 1);
+  let upcoming: DayPlan | undefined;
+  if (
+    !unresolved &&
+    toLocal(clock.now, clock.offset).minute >= 1440 - EARLY_ARRIVAL_MINUTES &&
+    isEmployedOn(employmentOf(employee), tomorrow) &&
+    (current.plan.kind === "NONWORKING" ||
+      current.day?.clockOutAt !== undefined ||
+      (current.day?.certification &&
+        current.day.certification.revision === current.day.revision) ||
+      !isEmployedOn(employmentOf(employee), today))
+  ) {
+    upcoming = (await load(tomorrow)).plan;
   }
   const date = resolveClockInDate({
+    upcoming,
     now: clock.now,
     offsetMinutes: clock.offset,
     planOf: (candidate) => known.get(candidate)!.plan,
