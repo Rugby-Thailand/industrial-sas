@@ -1541,10 +1541,11 @@ it.each([
     expect(screen.getByRole("button", { name: /Save 1/ })).toBeDisabled();
     expect(screen.getByRole("alert")).toHaveTextContent(label);
     fireEvent.click(screen.getByRole("button", { name: "Go to ticket #1" }));
-    expect(screen.getByRole("listitem")).toHaveFocus();
+
     expect(scroll).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
-    fireEvent.click(screen.getByRole("button", { name: /More details/ }));
     const input = screen.getByRole("textbox", { name: label });
+    expect(input).toHaveFocus();
+    expect(input).toHaveAccessibleDescription();
     expect(input).toHaveAttribute("aria-invalid", "true");
     if (maxLength !== undefined)
       expect(input).toHaveAttribute("maxlength", String(maxLength));

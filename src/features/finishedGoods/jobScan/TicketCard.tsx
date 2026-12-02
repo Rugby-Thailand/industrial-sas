@@ -2,7 +2,8 @@
 
 import { Spinner } from "@/components/ui/spinner";
 
-import { useId } from "react";
+import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
@@ -45,9 +46,12 @@ function TicketInput({
   const value = ticket.values[field] ?? "";
   const required = (REQUIRED_FIELDS as readonly string[]).includes(field);
   const codeField = required ? (field as TicketCodeField) : undefined;
-  const invalid = ticketFieldError(ticket)?.field === field;
+  const issue = ticketFieldError(ticket);
+  const errors = useTranslations("WriteError");
+  const invalid = issue?.field === field;
   const inputProps = {
     value,
+    "data-ticket-field": field,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
       onChange(field, event.target.value),
     disabled: disabled || ticket.status === "reading",
@@ -66,6 +70,13 @@ function TicketInput({
       id={id}
       label={t(field)}
       required={required}
+      error={
+        invalid
+          ? issue.code === "FIELD_INVALID"
+            ? t("invalidQuantity")
+            : errors(`FG_${issue.code}`)
+          : undefined
+      }
       className="gap-1"
       labelClassName="text-xs text-muted"
     >
@@ -86,7 +97,12 @@ function TicketInput({
   );
 }
 
+export interface TicketCardHandle {
+  revealInvalidField(): HTMLElement | null;
+}
+
 export function TicketCard({
+  ref,
   ticket,
   customerNameMismatch,
   index,
@@ -97,6 +113,7 @@ export function TicketCard({
   disabled = false,
   duplicate = false,
 }: {
+  ref?: Ref<TicketCardHandle>;
   ticket: TicketDraft;
   customerNameMismatch: boolean;
   index: number;
@@ -110,6 +127,21 @@ export function TicketCard({
   const t = useTranslations("JobScan");
   const errors = useTranslations("WriteError");
   const issue = ticketFieldError(ticket);
+  const card = useRef<HTMLLIElement>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailIssue =
+    issue && DETAIL_FIELDS.some((field) => field === issue.field);
+  useImperativeHandle(ref, () => ({
+    revealInvalidField() {
+      if (!issue) return null;
+      if (detailIssue && !detailsOpen) flushSync(() => setDetailsOpen(true));
+      return (
+        card.current?.querySelector<HTMLElement>(
+          `[data-ticket-field="${issue.field}"]`,
+        ) ?? null
+      );
+    },
+  }));
   const filled = DETAIL_FIELDS.filter((field) =>
     ticket.values[field]?.trim(),
   ).length;
@@ -117,6 +149,7 @@ export function TicketCard({
   return (
     // The save blocker scrolls to and focuses this row by its key.
     <li
+      ref={card}
       data-ticket-key={ticket.key}
       tabIndex={-1}
       className="scroll-mt-3 space-y-3 border-b border-border py-3 focus-ring"
@@ -143,7 +176,7 @@ export function TicketCard({
       {duplicate && (
         <p className="text-sm text-warning">{t("duplicateTickets")}</p>
       )}
-      {issue && (
+      {issue && detailIssue && !detailsOpen && (
         <p role="alert" className="text-sm text-danger">
           {t(issue.field)}:{" "}
           {issue.code === "FIELD_INVALID"
@@ -202,6 +235,8 @@ export function TicketCard({
         <p className="text-sm text-warning">{t("customerNameMismatch")}</p>
       )}
       <CollapsibleSection
+        open={detailsOpen}
+        onToggle={setDetailsOpen}
         label={t("moreDetails")}
         badge={t("filledCount", { count: filled })}
         contentClassName="grid gap-2 sm:grid-cols-2"
