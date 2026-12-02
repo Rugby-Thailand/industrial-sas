@@ -483,6 +483,28 @@ it("requires a new preview after the server refuses stale calculated charges", a
   expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
   expect(screen.queryByTestId("hr-leave-preview")).not.toBeInTheDocument();
 });
+it("prepares the allowance for the selected leave date and keeps the draft for another preview", async () => {
+  openLeave();
+  state.preview.mockResolvedValueOnce(
+    envelope({ ok: false, code: "OPENING_BALANCE_REQUIRED" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview leave charges" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Prepare allowance for 2026-10-20",
+    }),
+  );
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/leave:renewEntitlements",
+      expect.objectContaining({ asOf: "2026-10-20" }),
+    ),
+  );
+  expect(screen.getByLabelText(/Start date/)).toHaveValue("2026-10-20");
+  expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
+});
 it("shows the split-period refusal without sending a mutation", async () => {
   openLeave();
   state.preview.mockResolvedValueOnce(

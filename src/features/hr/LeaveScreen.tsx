@@ -90,7 +90,8 @@ function LeaveView({ result }: { readonly result: SelfLeave }) {
           testId="hr-leave-gate"
         />
       ) : null}
-      {result.gate === "OPENING_BALANCE_REQUIRED" ? (
+      {result.gate === "OPENING_BALANCE_REQUIRED" ||
+      result.accounts.some((account) => account.rolloverPending) ? (
         <RenewEntitlements employeeId={result.employeeId} />
       ) : null}
       <Panel className="space-y-4">
@@ -426,6 +427,9 @@ export function LeaveForm({
         ) : previewError ? (
           <HrInlineError code={previewError} />
         ) : null}
+        {previewError === "OPENING_BALANCE_REQUIRED" ? (
+          <RenewEntitlements employeeId={employeeId} asOf={draft.from} />
+        ) : null}
         {preview ? (
           <section
             className="bg-surface-alt space-y-3 rounded-lg p-4"
@@ -609,19 +613,34 @@ export function LeaveCancel({
   );
 }
 
-function RenewEntitlements({ employeeId }: { readonly employeeId: string }) {
+function RenewEntitlements({
+  employeeId,
+  asOf,
+}: {
+  readonly employeeId: string;
+  readonly asOf?: string;
+}) {
   const t = useTranslations("Hr.leave");
   const renew = useMutation(hrRefs.renewLeaveEntitlements);
-  const write = useHrWrite(`leave-renewal:${employeeId}`);
+  const write = useHrWrite(
+    `leave-renewal:${employeeId}${asOf ? ":" + asOf : ""}`,
+  );
   usePendingGuard(write.pending);
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">{t("renewHint")}</p>
+      <p className="text-sm text-muted">
+        {asOf ? t("prepareHint", { date: asOf }) : t("renewHint")}
+      </p>
       <Button
         disabled={write.locked}
-        onClick={() => void write.submit((requestId) => renew({ requestId }))}
+        type="button"
+        onClick={() =>
+          void write.submit((requestId) =>
+            renew({ requestId, ...(asOf ? { asOf } : {}) }),
+          )
+        }
       >
-        {t("renew")}
+        {asOf ? t("prepareAllowance", { date: asOf }) : t("renew")}
       </Button>
       <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
     </div>

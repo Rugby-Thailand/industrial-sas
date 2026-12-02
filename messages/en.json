@@ -3147,6 +3147,8 @@
       },
       "statutoryReview": "Statutory leave is reviewed as a notification with evidence; it cannot be returned like discretionary annual leave.",
       "renew": "Refresh this year’s entitlements",
+      "prepareAllowance": "Prepare allowance for {date}",
+      "prepareHint": "Prepare the base allowance for {date}, then preview again. Previous-year days transfer after the year ends and pending requests are resolved.",
       "renewHint": "New periods are granted from your reconciled previous accounts. HR must reconcile initial or missing historical usage.",
       "actualDuration": "Actual qualifying duration",
       "startedHint": "Started leave must be adjusted by HR; closed periods require a revision.",

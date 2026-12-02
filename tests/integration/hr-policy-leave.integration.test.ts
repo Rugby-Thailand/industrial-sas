@@ -1831,3 +1831,87 @@ describe("leave period reads within one command", () => {
     expect(meter.ranges.hrPeriods ?? 0).toBe(0);
   });
 });
+
+it("books the next entitlement year from the base and transfers the remaining prior days only at rollover", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  vi.setSystemTime(new Date("2026-12-01T03:00:00Z"));
+  written(
+    await call(
+      world,
+      leave.renewEntitlements,
+      { requestId: rid(), asOf: "2027-01-04" },
+      EMPLOYEE,
+    ),
+  );
+  written(await submit(world, "ANNUAL", "2027-01-04"));
+  written(await submit(world, "PERSONAL", "2027-01-05"));
+  expect(await account(world)).toMatchObject({ granted: 6, reserved: 0 });
+  const december = written(await submit(world, "ANNUAL", "2026-12-28"));
+  vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+  refused(
+    await call(world, leave.renewEntitlements, { requestId: rid() }, EMPLOYEE),
+    "ANNUAL_ROLLOVER_PENDING_RESERVATIONS",
+  );
+  written(
+    await call(world, leave.decide, {
+      requestId: rid(),
+      leaveRequestId: december.documentId,
+      expectedVersion: 1,
+      decision: "APPROVE",
+    }),
+  );
+  for (let i = 0; i < 2; i++)
+    written(
+      await call(
+        world,
+        leave.renewEntitlements,
+        { requestId: rid() },
+        EMPLOYEE,
+      ),
+    );
+  expect(
+    result(await call(world, leave.self, {}, EMPLOYEE)).accounts,
+  ).toContainEqual(
+    expect.objectContaining({ type: "ANNUAL", granted: 11, reserved: 1 }),
+  );
+});
+
+it("can reserve an effective increase in advance without exposing the extra days to earlier dates", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  written(
+    await call(world, policies.saveDraft, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 1,
+      effectiveDate: "2026-12-15",
+      config: { ...thailandDefaults(), annualDays: 10 },
+    }),
+  );
+  written(
+    await call(world, policies.activate, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 2,
+      coverageConfirmed: true,
+      existingBenefitsReviewed: true,
+    }),
+  );
+  written(
+    await call(
+      world,
+      leave.renewEntitlements,
+      { requestId: rid(), asOf: "2026-12-15" },
+      EMPLOYEE,
+    ),
+  );
+  expect(
+    result(await call(world, leave.self, {}, EMPLOYEE)).accounts,
+  ).toContainEqual(expect.objectContaining({ type: "ANNUAL", available: 6 }));
+  refused(
+    await submit(world, "ANNUAL", "2026-11-02", "2026-11-11"),
+    "LEAVE_INSUFFICIENT_BALANCE",
+  );
+  written(await submit(world, "ANNUAL", "2026-12-15", "2026-12-24"));
+});

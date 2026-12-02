@@ -7986,9 +7986,14 @@
     {
       "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:previewError",
       "policy": "presentation",
-      "expectation": "Preview refusal changes inline error feedback in the retained leave form.",
+      "expectation": "Preview refusal shows inline feedback and an entitlement preparation action for the requested date.",
       "uses": ["branch"],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["RenewEntitlements"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
