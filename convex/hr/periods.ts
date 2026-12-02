@@ -29,6 +29,7 @@ import {
   renderAttendanceCsvPart,
 } from "../model/hr/csv";
 import { evaluateDay } from "../model/hr/attendance";
+import { isEmployedOn } from "../model/hr/schedule";
 import { normalizeReason } from "../model/hr/employee";
 import {
   MAX_PREVIEW_EMPLOYEES,
@@ -58,8 +59,10 @@ import {
 } from "./pagination";
 import {
   employedInRange,
+  employmentOf,
   employeeDaysInRange,
   fail,
+  hasCapturedPlan,
   holidaysInRange,
   hrCommand,
   orgClock,
@@ -74,6 +77,7 @@ import {
   siteResolver,
   siteScope,
   scopedSitesAnyStatus,
+  type AttendanceDay,
   type Employee,
 } from "./shared";
 
@@ -780,11 +784,104 @@ export const startRevision = mutationWithOrg({
 const revisionKey = (period: Period) =>
   period.revisionKey ?? String(period.updatedAt);
 
+// A large historical workforce can still have very few punches in this period.
+async function checkRecordedEmployment(
+  ctx: TenantFunctionContext,
+  period: Period,
+  offset: number,
+) {
+  const days = await ctx.tenantDb
+    .byIndex<Doc<"hrAttendanceDays">>(
+      "hrAttendanceDays",
+      "by_orgId_warehouseId_businessDate",
+      [{ field: "warehouseId", value: period.warehouseId }],
+      {
+        field: "businessDate",
+        lower: { value: period.startDate, inclusive: true },
+        upper: { value: period.endDate, inclusive: true },
+      },
+    )
+    .all(201);
+  if (days.length > 200) return "LIMIT_EXCEEDED";
+  const employees = new Map<string, Employee>();
+  for (const day of days) {
+    if (!hasCapturedPlan(day, offset)) continue;
+    const employee =
+      employees.get(day.employeeId) ??
+      (await ctx.tenantDb.get<Employee>("hrEmployees", day.employeeId));
+    if (!employee || !isEmployedOn(employmentOf(employee), day.businessDate))
+      return "EMPLOYMENT_EXCLUDES_ATTENDANCE";
+    employees.set(day.employeeId, employee);
+  }
+  return null;
+}
+
+// Attendance timestamps do not change when HR edits an employee. Older closes
+// have no proof of employment coverage, so verify their whole site roster.
+async function discardEmploymentBlocker(
+  ctx: TenantFunctionContext,
+  period: Period,
+  version: Version,
+  offset: number,
+) {
+  const limit = 500;
+  const employees = await ctx.tenantDb
+    .byIndex<Employee>(
+      "hrEmployees",
+      "by_orgId_warehouseId_updatedAt",
+      [{ field: "warehouseId", value: period.warehouseId }],
+      version.employmentCoverageAsOf !== undefined
+        ? {
+            field: "updatedAt",
+            lower: { value: version.employmentCoverageAsOf, inclusive: true },
+          }
+        : undefined,
+    )
+    .all(limit + 1);
+  if (employees.length > limit)
+    return await checkRecordedEmployment(ctx, period, offset);
+
+  const dates = datesInRange(period.startDate, period.endDate);
+  let probes = 0;
+  let remainingDays = 200;
+  for (const employee of employees) {
+    const employment = employmentOf(employee);
+    for (let i = 0; i < dates.length; i++) {
+      const from = dates[i]!;
+      if (isEmployedOn(employment, from)) continue;
+      // One existence check for a consecutive gap, including a wholly
+      // ineligible employee. Empty dates are safe to restore from the close.
+      while (i + 1 < dates.length && !isEmployedOn(employment, dates[i + 1]!))
+        i++;
+      if (++probes > limit) return await checkRecordedEmployment(ctx, period, offset);
+      const recorded = await ctx.tenantDb
+        .byIndex<AttendanceDay>(
+          "hrAttendanceDays",
+          "by_orgId_employeeId_businessDate",
+          [{ field: "employeeId", value: employee._id }],
+          {
+            field: "businessDate",
+            lower: { value: from, inclusive: true },
+            upper: { value: dates[i]!, inclusive: true },
+          },
+        )
+        .all(Math.min(dates.length + 1, remainingDays + 1));
+      if (recorded.some((day) => hasCapturedPlan(day, offset)))
+        return "EMPLOYMENT_EXCLUDES_ATTENDANCE";
+      if (recorded.length > remainingDays) return "LIMIT_EXCEEDED";
+      remainingDays -= recorded.length;
+    }
+  }
+  return null;
+}
+
 async function discardBlocker(
   ctx: TenantFunctionContext,
   period: Period,
   version: Version,
 ) {
+  const offset = timezoneOffsetMinutes(version.timezone);
+  if (!offset.ok) return "TIMEZONE_UNSUPPORTED";
   const site = { field: "warehouseId", value: period.warehouseId };
   const range = {
     field: "businessDate",
@@ -863,14 +960,15 @@ async function discardBlocker(
           ],
         )
         .first();
+      const source = recordedDay(day, offset.value);
+      if (!source || !frozen) return "PERIOD_REVISION_CHANGED";
       const actual = evaluateDay({
-        ...recordedDay(day),
+        ...source,
         now: Date.now(),
         pendingCorrection: day.pendingCorrectionId !== undefined,
       });
       if (
         actual.status !== "READY" ||
-        !frozen ||
         actual.disposition !== frozen.disposition ||
         actual.effectiveStartAt !== frozen.actualStartAt ||
         actual.effectiveEndAt !== frozen.actualEndAt ||
@@ -884,7 +982,7 @@ async function discardBlocker(
         return "PERIOD_REVISION_CHANGED";
     }
   }
-  return null;
+  return await discardEmploymentBlocker(ctx, period, version, offset.value);
 }
 
 export const discardRevision = mutationWithOrg({

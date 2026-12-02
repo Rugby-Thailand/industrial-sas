@@ -1792,12 +1792,13 @@ it("uses the published Saturday in both histories and queues until a revision re
       ),
     ).page,
   ).toEqual([]);
+  const revisionKey = rid("reopen");
   written(
     await call(
       world,
       periods.startRevision,
       {
-        requestId: rid("reopen"),
+        requestId: revisionKey,
         periodId,
         reason: "Review Saturday schedule",
       },
@@ -1817,6 +1818,31 @@ it("uses the published Saturday in both histories and queues until a revision re
       ),
     ).page,
   ).toHaveLength(1);
+  const discard = { requestId: rid("restore"), periodId, revisionKey };
+  expect(
+    await call(world, periods.discardRevision, discard, EMPLOYEE),
+  ).toMatchObject({ ok: false });
+  written(await call(world, periods.discardRevision, discard, HR_ADMIN));
+  expect(
+    written(await call(world, periods.discardRevision, discard, HR_ADMIN))
+      .replayed,
+  ).toBe(true);
+  expect(value(await call(world, self.history, range)).rows).toMatchObject([
+    frozen,
+  ]);
+  expect(
+    value(await call(world, self.dayDetail, { businessDate: date })).detail,
+  ).toMatchObject({ ...frozen, locked: true });
+  expect(
+    value(
+      await call(
+        world,
+        review.queuePage,
+        { ...range, tab: "OPEN", pageSize: 20 },
+        SUPERVISOR,
+      ),
+    ).page,
+  ).toEqual([]);
 });
 
 it.each([true, false])(

@@ -7761,9 +7761,11 @@
           "falsy": [
             "OpeningEditor",
             "div",
+            "li",
             "p",
             "src/components/ui/FormField#FormField",
-            "src/components/ui/SelectControl#SelectControl"
+            "src/components/ui/SelectControl#SelectControl",
+            "ul"
           ]
         },
         {
@@ -7843,12 +7845,19 @@
         },
         {
           "shape": "conditional",
+          "truthy": ["li", "ul"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["p"],
           "falsy": [
             "OpeningEditor",
             "div",
+            "li",
             "src/components/ui/FormField#FormField",
-            "src/components/ui/SelectControl#SelectControl"
+            "src/components/ui/SelectControl#SelectControl",
+            "ul"
           ]
         },
         {
@@ -7860,9 +7869,11 @@
           "falsy": [
             "OpeningEditor",
             "div",
+            "li",
             "p",
             "src/components/ui/FormField#FormField",
-            "src/components/ui/SelectControl#SelectControl"
+            "src/components/ui/SelectControl#SelectControl",
+            "ul"
           ]
         },
         {

@@ -2171,6 +2171,27 @@ it("keeps the reconciled service year and its charges when HR confirms a hire-da
     employmentStartDate: "2020-04-01",
     leaveServiceStartDate: "2020-01-01",
   });
+  // The dated opening screen must resolve the same retained service year.
+  const readiness = result(
+    await call(world, policies.current, {
+      capability: "LEAVE",
+      readinessAsOf: "2026-12-31",
+    }),
+  );
+  expect(readiness.employees).toMatchObject([
+    {
+      id: employeeId,
+      annualConflicts: [],
+      accounts: expect.arrayContaining([
+        expect.objectContaining({
+          type: "ANNUAL",
+          periodStart: "2026-01-01",
+          periodEnd: "2026-12-31",
+          reserved: 1,
+        }),
+      ]),
+    },
+  ]);
   written(
     await call(world, leave.decide, {
       requestId: rid(),

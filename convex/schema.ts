@@ -262,6 +262,7 @@ const schema = defineSchema({
       "by_orgId_warehouseId_status_employmentStartDate_code",
       byOrg("warehouseId", "status", "employmentStartDate", "code"),
     )
+    .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
     .index("by_orgId_userId", byOrg("userId"))
     .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
     .index("by_orgId_supervisorUserId", byOrg("supervisorUserId")),
@@ -486,6 +487,8 @@ const schema = defineSchema({
       siteCode: v.string(),
       siteName: v.string(),
       revisionReason: v.optional(v.string()),
+      /** Snapshot time for closes that verified every recorded day against employment. */
+      employmentCoverageAsOf: v.optional(v.number()),
       fingerprint: v.string(),
       totals: v.object({
         employees: v.number(),
