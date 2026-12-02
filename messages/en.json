@@ -2712,7 +2712,7 @@
       "EMPLOYEE_STALE": "Someone else changed this employee. Reopen it",
       "LEAVE_ANNIVERSARY_CONFIRMATION_REQUIRED": "This hire date would change a reconciled annual leave period. Confirm to keep its existing service anniversary, balances and usage.",
       "LEAVE_PERIOD_OVERLAP": "An annual account already overlaps this service year. Review its dates and usage in leave policy settings.",
-      "EMPLOYEE_SITE_LOCKED": "The site cannot change once attendance exists",
+      "EMPLOYEE_SITE_LOCKED": "The site cannot change once attendance, active leave, or closed periods exist",
       "EMPLOYEE_CODE_TAKEN": "This employee code is already used",
       "MEMBER_UNAVAILABLE": "No active organization member was found",
       "MEMBER_ALREADY_LINKED": "This account is linked to another employee",
