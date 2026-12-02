@@ -383,14 +383,24 @@ async function charge(
     clock &&
     account.periodEnd < clock.today
   ) {
-    const employee = await ctx.tenantDb.get<Employee>(
-      "hrEmployees",
-      request.employeeId,
-    );
-    const current = employee
-      ? await leaveAccount(ctx, employee, "ANNUAL", clock.today)
-      : null;
-    if (current && current._id !== account._id) {
+    // A renewal consumes only its immediate predecessor. Move the credit to
+    // the most recently opened period even when this year's renewal is pending.
+    const [current] = await ctx.tenantDb
+      .byIndex<Doc<"hrLeaveAccounts">>(
+        "hrLeaveAccounts",
+        "by_orgId_employeeId_type_periodStart",
+        [
+          { field: "employeeId", value: request.employeeId },
+          { field: "type", value: "ANNUAL" },
+        ],
+        {
+          field: "periodStart",
+          lower: { value: account.periodEnd, inclusive: false },
+          upper: { value: clock.today, inclusive: true },
+        },
+      )
+      .take(1, "desc");
+    if (current) {
       await ctx.tenantDb.patch("hrLeaveAccounts", account._id, {
         granted: account.granted - request.days,
       });
@@ -414,7 +424,7 @@ async function charge(
           paidReservedDelta: 0,
           at: clock.now,
           actorUserId: ctx.tenant.actor._id,
-          reason: `Restored annual days transferred to live account ${current._id}`,
+          reason: `Restored annual days transferred to account ${current._id}`,
         });
     }
   }
