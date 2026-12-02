@@ -27,6 +27,7 @@ export type DayIssue =
   | "MISSING_RECORD"
   | "MISSING_END"
   | "IMPLAUSIBLE"
+  | "ZERO_WORKED_MINUTES"
   | "UNPLANNED_WORK"
   | "PENDING_CORRECTION";
 
@@ -210,6 +211,14 @@ export function evaluateDay(input: DayInput): DayEvaluation {
         return Object.freeze({
           status: "EXCEPTION",
           issue: "UNPLANNED_WORK",
+          disposition: null,
+          certified: false,
+          ...interval,
+        });
+      if (interval.workedMinutes === 0)
+        return Object.freeze({
+          status: "EXCEPTION",
+          issue: "ZERO_WORKED_MINUTES",
           disposition: null,
           certified: false,
           ...interval,

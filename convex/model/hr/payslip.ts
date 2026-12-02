@@ -21,6 +21,9 @@ export function satang(text: string): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+export const supportedPayslipDate = (date: unknown): date is string =>
+  isIsoDate(date) && Number(date.slice(0, 4)) <= 2200;
+
 /** Deliberately narrow canonical CSV contract: quoted names are not columns. */
 export function parsePayslipCsv(csv: string): {
   rows: SourceRow[];
@@ -48,6 +51,14 @@ export function parsePayslipCsv(csv: string): {
       netText,
       ...extra
     ] = line.split(",");
+    if (
+      [from, to, paymentDate].some(
+        (date) => isIsoDate(date) && !supportedPayslipDate(date),
+      )
+    ) {
+      errors.push(`PAYSLIP_YEAR_INVALID:${index + 2}`);
+      continue;
+    }
     if (
       !code ||
       code.length > 80 ||
@@ -154,6 +165,10 @@ export function inspectPayslipSource(csv: string) {
   return lines.slice(1).map((line, index) => ({
     rowNumber: index + 2,
     employeeCode: (line.split(",")[0] ?? "").slice(0, 80),
+    yearInvalid: line
+      .split(",")
+      .slice(1, 4)
+      .some((date) => isIsoDate(date) && !supportedPayslipDate(date)),
     valid:
       parsePayslipCsv(`${PAYSLIP_CSV_HEADER}\n${line}`).errors.length === 0,
   }));

@@ -15,6 +15,7 @@ import {
 import { resolveProposedInterval } from "../model/hr/attendance";
 import {
   addDays,
+  toLocal,
   compareDates,
   inclusiveDayCount,
   isIsoDate,
@@ -25,13 +26,18 @@ import { buildPeriodRows, periodTotals } from "../model/hr/period";
 import {
   isEmployedOn,
   openDayDeadline,
+  EARLY_ARRIVAL_MINUTES,
   startBelongsToDate,
   resolveClockInDate,
   type DayPlan,
 } from "../model/hr/schedule";
+import { closedEmployeeRows } from "./periodData";
 import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
 import {
+  hasCapturedPlan,
+  storedPlan,
   periodLockCode,
+  sitePeriodsEndingFrom,
   dayOf,
   employeeDaysInRange,
   employeeRosterInRange,
@@ -128,16 +134,35 @@ async function selfState(
     IsoDate,
     { day: AttendanceDay | null; plan: DayPlan }
   >();
-  for (const date of [yesterday, today]) {
+  const load = async (date: IsoDate) => {
     const day = await dayOf(ctx, employee._id, date);
-    known.set(date, {
+    const entry = {
       day,
-      plan: day
-        ? planFromStored(day.plan)
-        : await livePlan(ctx, employee, date, clock.offset),
-    });
+      plan:
+        day && hasCapturedPlan(day, clock.offset)
+          ? planFromStored(day.plan)
+          : await livePlan(ctx, employee, date, clock.offset),
+    };
+    known.set(date, entry);
+    return entry;
+  };
+  const [, current] = await Promise.all([load(yesterday), load(today)]);
+  const tomorrow = addDays(today, 1);
+  let upcoming: DayPlan | undefined;
+  if (
+    !unresolved &&
+    toLocal(clock.now, clock.offset).minute >= 1440 - EARLY_ARRIVAL_MINUTES &&
+    isEmployedOn(employmentOf(employee), tomorrow) &&
+    (current.plan.kind === "NONWORKING" ||
+      current.day?.clockOutAt !== undefined ||
+      (current.day?.certification &&
+        current.day.certification.revision === current.day.revision) ||
+      !isEmployedOn(employmentOf(employee), today))
+  ) {
+    upcoming = (await load(tomorrow)).plan;
   }
   const date = resolveClockInDate({
+    upcoming,
     now: clock.now,
     offsetMinutes: clock.offset,
     planOf: (candidate) => known.get(candidate)!.plan,
@@ -523,7 +548,7 @@ async function recordClock(
 ) {
   await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
     ...(kind === "CLOCK_IN"
-      ? { clockInAt: now, open: true }
+      ? { clockInAt: now, open: true, plan: day.plan }
       : { clockOutAt: now, open: false }),
     revision: day.revision + 1,
     updatedAt: now,
@@ -616,7 +641,7 @@ export const clockIn = mutationWithOrg({
         return await recordClock(
           ctx,
           employee,
-          day,
+          { ...day, plan: storedPlan(state.plan) },
           "CLOCK_IN",
           args.requestId,
           clock.now,
@@ -711,9 +736,6 @@ export const history = queryWithOrg({
         ? new Map()
         : employeeRosterInRange(ctx, employee, args.from, to),
     ]);
-    const holidays = new Map<IsoDate, string>();
-    for (const [date, name] of siteHolidays)
-      if (!recorded.has(date)) holidays.set(date, name);
     const corrections = new Map<
       IsoDate,
       { id: Id<"hrCorrectionRequests">; status: string }
@@ -723,7 +745,7 @@ export const history = queryWithOrg({
       if (latest)
         corrections.set(date, { id: latest._id, status: latest.status });
     }
-    const rows =
+    const liveRows =
       compareDates(args.from, to) > 0
         ? []
         : buildPeriodRows({
@@ -740,25 +762,62 @@ export const history = queryWithOrg({
             ],
             offsetMinutes: clock.offset,
             now: clock.now,
-            holidayName: (date) => holidays.get(date),
+            holidayName: (date) => siteHolidays.get(date),
             assignment: (_id, date) => roster.get(date),
             recorded: (_id, date) => {
               const day = recorded.get(date);
-              return day ? recordedDay(day) : undefined;
+              return day ? recordedDay(day, clock.offset) : undefined;
             },
             pending: (_id, date) =>
               recorded.get(date)?.pendingCorrectionId !== undefined,
           });
+    const periods =
+      args.from <= to
+        ? (
+            await sitePeriodsEndingFrom(ctx, employee.warehouseId, args.from)
+          ).filter(
+            (period) => period.status === "CLOSED" && period.startDate <= to,
+          )
+        : [];
+    const frozen = (
+      await Promise.all(
+        periods.map((period) =>
+          closedEmployeeRows(ctx, period, employee._id, args.from, to),
+        ),
+      )
+    ).flat();
+    const rows = [
+      ...liveRows.filter(
+        (row) =>
+          !periods.some(
+            (period) =>
+              row.businessDate >= period.startDate &&
+              row.businessDate <= period.endDate,
+          ),
+      ),
+      ...frozen.map((row) => ({
+        ...row,
+        plan: planFromStored(row.plan),
+        status: "READY" as const,
+        issue: undefined,
+        originalStartAt: row.originalCaptured
+          ? row.originalStartAt
+          : recorded.get(row.businessDate)?.clockInAt,
+        originalEndAt: row.originalCaptured
+          ? row.originalEndAt
+          : recorded.get(row.businessDate)?.clockOutAt,
+      })),
+    ].sort((a, b) => b.businessDate.localeCompare(a.businessDate));
     return {
       ok: true as const,
       today: clock.today,
       timezone: clock.timezone,
       summary: periodTotals(rows),
-      rows: [...rows].reverse().map((row) => ({
+      rows: rows.map((row) => ({
         businessDate: row.businessDate,
         plan: planView(row.plan),
-        originalStartAt: recorded.get(row.businessDate)?.clockInAt,
-        originalEndAt: recorded.get(row.businessDate)?.clockOutAt,
+        originalStartAt: row.originalStartAt,
+        originalEndAt: row.originalEndAt,
         effectiveStartAt: row.actualStartAt,
         effectiveEndAt: row.actualEndAt,
         workedMinutes: row.workedMinutes,
@@ -879,9 +938,10 @@ export const submitCorrection = mutationWithOrg({
           return fail("HR_DAY_ON_APPROVED_LEAVE");
         if (existing?.pendingCorrectionId !== undefined)
           return fail("CORRECTION_ALREADY_PENDING");
-        const plan = existing
-          ? planFromStored(existing.plan)
-          : await livePlan(ctx, employee, date, clock.offset);
+        const plan =
+          existing && hasCapturedPlan(existing, clock.offset)
+            ? planFromStored(existing.plan)
+            : await livePlan(ctx, employee, date, clock.offset);
         if (!startBelongsToDate(plan, date, clock.offset, args.start))
           return fail("CORRECTION_DATE_INVALID", "start");
         const interval = resolveProposedInterval({
@@ -956,6 +1016,7 @@ export const submitCorrection = mutationWithOrg({
           })) as Id<"hrCorrectionRequests">;
         }
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
+          plan: storedPlan(plan),
           pendingCorrectionId: correctionId,
           updatedAt: clock.now,
         });

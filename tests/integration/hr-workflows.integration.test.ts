@@ -247,7 +247,7 @@ describe("certification revision consistency (HR-034)", () => {
     );
     setNow("2026-10-08", "11:00");
     written(await call(world, self.clockIn, { requestId: rid("later-in") }));
-    setNow("2026-10-08", "12:00");
+    setNow("2026-10-08", "12:01");
     written(await call(world, self.clockOut, { requestId: rid("later-out") }));
     expect(value(await queue()).items).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ employeeId })]),
@@ -265,9 +265,9 @@ describe("certification revision consistency (HR-034)", () => {
       status: "READY",
       certification: { current: false },
       originalStartAt: at("2026-10-08", "11:00"),
-      originalEndAt: at("2026-10-08", "12:00"),
+      originalEndAt: at("2026-10-08", "12:01"),
       effectiveStartAt: at("2026-10-08", "11:00"),
-      effectiveEndAt: at("2026-10-08", "12:00"),
+      effectiveEndAt: at("2026-10-08", "12:01"),
     });
   });
 });
@@ -1654,5 +1654,254 @@ describe("periods and CSV export (HR-040 – HR-043)", () => {
       (row) => row.orgId === world.orgB,
     );
     expect(daysB).toHaveLength(0);
+  });
+});
+
+it("uses the published Saturday in both histories and queues until a revision reopens it", async () => {
+  const { world, employeeId, supervisorId } = await hrWorld();
+  const date = "2026-10-17";
+  setNow("2026-10-19", "09:00");
+  const periodId = written(
+    await call(
+      world,
+      periods.create,
+      {
+        requestId: rid("create"),
+        warehouseId: world.warehouses.alphaA,
+        startDate: date,
+        endDate: date,
+      },
+      HR_ADMIN,
+    ),
+  ).documentId;
+  const preview = value(
+    await call(world, periods.preview, { periodId }, HR_ADMIN),
+  );
+  written(
+    await call(
+      world,
+      periodClose.begin,
+      {
+        requestId: rid("close"),
+        periodId,
+        expectedFingerprint: preview.view.fingerprint,
+      },
+      HR_ADMIN,
+    ),
+  );
+  written(
+    await call(
+      world,
+      setup.saveEmployee,
+      {
+        requestId: rid("add-saturdays"),
+        employeeId,
+        expectedVersion: 1,
+        code: "EMP-001",
+        displayName: "Saturday worker",
+        warehouseId: world.warehouses.alphaA,
+        userId: world.userA,
+        supervisorUserId: supervisorId,
+        employmentStartDate: "2026-01-01",
+        status: "ACTIVE",
+        schedule: { ...DAY_SHIFT, workDays: [1, 2, 3, 4, 5, 6] },
+      },
+      HR_ADMIN,
+    ),
+  );
+  const range = { from: date, to: date };
+  const frozen = {
+    status: "READY",
+    disposition: "NONWORKING",
+    workedMinutes: 0,
+    plan: { kind: "NONWORKING" },
+  };
+  expect(value(await call(world, self.history, range)).rows).toMatchObject([
+    frozen,
+  ]);
+  expect(
+    value(await call(world, self.dayDetail, { businessDate: date })).detail,
+  ).toMatchObject({ ...frozen, locked: true });
+  expect(
+    value(
+      await call(
+        world,
+        review.dayDetail,
+        { employeeId, businessDate: date },
+        SUPERVISOR,
+      ),
+    ).detail,
+  ).toMatchObject(frozen);
+  expect(
+    value(await call(world, review.queue, range, SUPERVISOR)).items,
+  ).toEqual([]);
+  expect(
+    value(
+      await call(
+        world,
+        review.queuePage,
+        { ...range, tab: "OPEN", pageSize: 20 },
+        SUPERVISOR,
+      ),
+    ).page,
+  ).toEqual([]);
+  written(
+    await call(
+      world,
+      periods.startRevision,
+      {
+        requestId: rid("reopen"),
+        periodId,
+        reason: "Review Saturday schedule",
+      },
+      HR_ADMIN,
+    ),
+  );
+  expect(value(await call(world, self.history, range)).rows).toMatchObject([
+    { issue: "MISSING_RECORD" },
+  ]);
+  expect(
+    value(
+      await call(
+        world,
+        review.queuePage,
+        { ...range, tab: "OPEN", pageSize: 20 },
+        SUPERVISOR,
+      ),
+    ).page,
+  ).toHaveLength(1);
+});
+
+it.each([true, false])(
+  "records a pre-midnight arrival against the upcoming shift (previous day worked %s)",
+  async (previousWorked) => {
+    const { world, employeeId, supervisorId } = await hrWorld();
+    written(
+      await call(
+        world,
+        setup.saveEmployee,
+        {
+          requestId: rid("midnight"),
+          employeeId,
+          expectedVersion: 1,
+          warehouseId: world.warehouses.alphaA,
+          code: "EMP-001",
+          displayName: "Midnight worker",
+          userId: world.userA,
+          supervisorUserId: supervisorId,
+          status: "ACTIVE",
+          employmentStartDate: "2026-01-01",
+          schedule: {
+            ...DAY_SHIFT,
+            workDays: previousWorked ? [1, 2] : [2],
+            startTime: "00:00",
+            endTime: "08:00",
+          },
+        },
+        HR_ADMIN,
+      ),
+    );
+    if (previousWorked) {
+      setNow("2026-10-12", "00:00");
+      written(await call(world, self.clockIn, { requestId: rid("first-in") }));
+      setNow("2026-10-12", "08:00");
+      written(
+        await call(world, self.clockOut, { requestId: rid("first-out") }),
+      );
+    }
+    setNow("2026-10-12", "23:29");
+    expect(value(await call(world, self.today, {})).businessDate).toBe(
+      "2026-10-12",
+    );
+    setNow("2026-10-12", "23:50");
+    expect(value(await call(world, self.today, {}))).toMatchObject({
+      nextAction: "CLOCK_IN",
+      businessDate: "2026-10-13",
+    });
+    refused(
+      await call(world, self.clockIn, {
+        requestId: rid("stale"),
+        expectedBusinessDate: "2026-10-12",
+      }),
+      "HR_CLOCK_DAY_CHANGED",
+    );
+    expect(
+      written(
+        await call(world, self.clockIn, {
+          requestId: rid("in"),
+          expectedBusinessDate: "2026-10-13",
+        }),
+      ),
+    ).toMatchObject({
+      businessDate: "2026-10-13",
+      occurredAt: at("2026-10-12", "23:50"),
+    });
+    setNow("2026-10-13", "08:00");
+    written(
+      await call(world, self.clockOut, {
+        requestId: rid("out"),
+        expectedBusinessDate: "2026-10-13",
+      }),
+    );
+    expect(
+      value(
+        await call(world, self.history, {
+          from: "2026-10-13",
+          to: "2026-10-13",
+        }),
+      ).rows,
+    ).toMatchObject([
+      { status: "READY", workedMinutes: 430, outsideShiftMinutes: 10 },
+    ]);
+  },
+);
+
+it("puts a short original punch into review and allows a same-shift correction using elapsed times", async () => {
+  const { world, employeeId } = await hrWorld();
+  const date = "2026-10-08";
+  setNow(date, "08:30");
+  written(await call(world, self.clockIn, { requestId: rid("in") }));
+  vi.setSystemTime(at(date, "08:30") + 40000);
+  written(await call(world, self.clockOut, { requestId: rid("out") }));
+  const detail = () => call(world, self.dayDetail, { businessDate: date });
+  expect(value(await detail()).detail).toMatchObject({
+    status: "EXCEPTION",
+    issue: "ZERO_WORKED_MINUTES",
+    originalEndAt: at(date, "08:30") + 40000,
+  });
+  expect(
+    value(await call(world, review.queue, { from: date, to: date }, SUPERVISOR))
+      .items,
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ employeeId, issue: "ZERO_WORKED_MINUTES" }),
+    ]),
+  );
+  setNow(date, "10:30");
+  const correction = written(
+    await call(world, self.submitCorrection, {
+      requestId: rid("elapsed"),
+      businessDate: date,
+      end: { minute: 630, nextDay: false },
+      reason: "Worked until the verified departure at 10:30",
+    }),
+  );
+  written(
+    await call(
+      world,
+      review.decideCorrection,
+      {
+        requestId: rid("certify"),
+        correctionId: correction.documentId,
+        expectedVersion: 1,
+        decision: "CERTIFY",
+      },
+      SUPERVISOR,
+    ),
+  );
+  expect(value(await detail()).detail).toMatchObject({
+    status: "READY",
+    workedMinutes: 60,
+    originalEndAt: at(date, "08:30") + 40000,
   });
 });

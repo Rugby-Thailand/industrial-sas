@@ -24,6 +24,7 @@ import { capabilityValidator, policyConfigValidator } from "./schema/policy";
 import { isEmployedOn, validateSchedule } from "../model/hr/schedule";
 import {
   employmentOf,
+  eligibleEmployees,
   fail,
   hrCommand,
   siteAllowed,
@@ -169,19 +170,12 @@ async function readiness(
     accounts: Doc<"hrLeaveAccounts">[];
   }[] = [];
   if (capability !== "LEAVE") return { blockers, employees };
-  const rows = await ctx.tenantDb
-    .byIndex<Employee>("hrEmployees", "by_orgId_code")
-    .all(501);
-  if (rows.length > 500)
+  const rows = await eligibleEmployees(ctx, effectiveDate, 500);
+  if (!rows)
     return { blockers: [...blockers, "EMPLOYEE_LIMIT_EXCEEDED"], employees };
   const sites = new Set<string>();
   const previousPolicy = await activePolicy(ctx, "LEAVE", effectiveDate);
   for (const employee of rows) {
-    if (
-      employee.status !== "ACTIVE" ||
-      !isEmployedOn(employmentOf(employee), effectiveDate)
-    )
-      continue;
     sites.add(employee.warehouseId);
     if (
       !employee.schedule ||
