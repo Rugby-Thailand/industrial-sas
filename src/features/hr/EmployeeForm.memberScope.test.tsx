@@ -1,4 +1,4 @@
-import { fireEvent, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +6,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { openSelect, selectedLabel } from "@tests/fixtures/select-control";
 
 const state = vi.hoisted(() => ({
+  mutation: vi.fn(),
   queries: new Map<string, unknown>(),
 }));
 
@@ -14,7 +15,7 @@ vi.mock("convex/react", async () => {
   return {
     useQuery: (reference: Parameters<typeof name>[0], args: unknown) =>
       args === "skip" ? undefined : state.queries.get(name(reference)),
-    useMutation: () => vi.fn(),
+    useMutation: () => state.mutation,
   };
 });
 vi.mock("@/components/providers/HrAccessProvider", () => ({
@@ -76,6 +77,7 @@ const option = (menu: HTMLElement, value: string) =>
 
 beforeEach(() => {
   state.queries.clear();
+  state.mutation.mockReset();
 });
 
 describe("employee account selector scope (HR-001)", () => {
@@ -133,4 +135,48 @@ describe("employee account selector scope (HR-001)", () => {
       within(menu).getByRole("option", { name: "Free member" }),
     ).not.toHaveAttribute("data-disabled");
   });
+});
+
+it("shows both dates before HR confirms keeping the reconciled annual service year", async () => {
+  state.mutation
+    .mockResolvedValueOnce({
+      ok: true,
+      value: {
+        written: false,
+        error: {
+          code: "LEAVE_ANNIVERSARY_CONFIRMATION_REQUIRED",
+          field: "employmentStartDate",
+        },
+      },
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      value: { written: true, documentId: "e1" },
+    });
+  render({
+    id: "e1",
+    code: "EMP-001",
+    displayName: "Employee",
+    status: "ACTIVE",
+    siteId: "w1",
+    employmentStartDate: "2020-01-01",
+    version: 1,
+  });
+  fireEvent.change(screen.getByLabelText(/Employment start/), {
+    target: { value: "2020-04-01" },
+  });
+  fireEvent.click(screen.getByTestId("hr-employee-save"));
+  const confirm = await screen.findByRole("button", {
+    name: "Save hire date 2020-04-01 and keep leave service start 2020-01-01",
+  });
+  expect(state.mutation.mock.calls[0]?.[0]).not.toHaveProperty(
+    "preserveLeaveAnniversary",
+  );
+  fireEvent.click(confirm);
+  await waitFor(() =>
+    expect(state.mutation.mock.calls[1]?.[0]).toMatchObject({
+      employmentStartDate: "2020-04-01",
+      preserveLeaveAnniversary: true,
+    }),
+  );
 });

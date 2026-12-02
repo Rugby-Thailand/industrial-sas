@@ -50,6 +50,7 @@ export interface EmployeeRecord {
   /** `false` when the active supervisor lacks HR team review. */
   readonly supervisorReviewAccess?: boolean | undefined;
   readonly employmentStartDate: string;
+  readonly leaveServiceStartDate?: string | undefined;
   readonly employmentEndDate?: string | undefined;
   readonly branchId?: string | undefined;
   readonly branchName?: string | undefined;
@@ -283,7 +284,7 @@ export function EmployeeForm({
   const set = <Key extends keyof Draft>(key: Key, value: Draft[Key]) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
-  const send = async () => {
+  const send = async (preserveLeaveAnniversary = false) => {
     const next = validate(draft, required, t);
     if (baseline !== undefined) {
       const invalidDates = validateEmploymentChronology(
@@ -314,6 +315,9 @@ export function EmployeeForm({
       save({
         requestId,
         replaceOrgFields: true,
+        ...(preserveLeaveAnniversary
+          ? { preserveLeaveAnniversary: true as const }
+          : {}),
         ...(baseline === undefined
           ? {}
           : { employeeId: baseline.id, expectedVersion: baseline.version }),
@@ -628,6 +632,13 @@ export function EmployeeForm({
               label={t("employmentStart")}
               required
               error={errors.employmentStartDate}
+              hint={
+                employee?.leaveServiceStartDate
+                  ? t("leaveAnniversaryHint", {
+                      date: employee.leaveServiceStartDate,
+                    })
+                  : undefined
+              }
             >
               {(field) => (
                 <Input
@@ -841,6 +852,23 @@ export function EmployeeForm({
           {form("cancel")}
         </Button>
       </div>
+      {write.state.kind === "REFUSED" &&
+      write.state.code === "LEAVE_ANNIVERSARY_CONFIRMATION_REQUIRED" ? (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={write.locked}
+          onClick={() => void send(true)}
+        >
+          {t("preserveLeaveAnniversary", {
+            hireDate: draft.employmentStartDate,
+            anniversary:
+              baseline?.leaveServiceStartDate ??
+              baseline?.employmentStartDate ??
+              "",
+          })}
+        </Button>
+      ) : null}
       <WriteFeedback
         state={write.state}
         onRetry={() => void write.retry().then(finish)}

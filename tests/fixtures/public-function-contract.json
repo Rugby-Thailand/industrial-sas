@@ -36858,6 +36858,13 @@
           },
           "optional": false
         },
+        "preserveLeaveAnniversary": {
+          "fieldType": {
+            "type": "literal",
+            "value": true
+          },
+          "optional": true
+        },
         "employmentEndDate": {
           "fieldType": {
             "type": "string"

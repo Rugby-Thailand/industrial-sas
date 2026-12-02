@@ -514,6 +514,13 @@ function OpeningBalances({ policy }: { readonly policy: ReadyPolicy }) {
               )}
             </FormField>
           </div>
+          {type === "ANNUAL" && employee?.annualConflicts?.length ? (
+            <ul>
+              {employee.annualConflicts.map((account) => (
+                <li key={account.start}>{t("overlapAccount", account)}</li>
+              ))}
+            </ul>
+          ) : null}
           {employee ? (
             <OpeningEditor
               key={`${employeeId}-${type}-${asOf}`}

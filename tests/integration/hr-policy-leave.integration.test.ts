@@ -2132,3 +2132,85 @@ it("finds an unlinked later hire and the exact balance period on the HR opening 
     ]),
   );
 });
+
+it("keeps the reconciled service year and its charges when HR confirms a hire-date correction", async () => {
+  const { world, employeeId, employeeUser } = await fixture();
+  await activate(world, employeeId);
+  const request = written(await submit(world, "ANNUAL", "2026-10-13"));
+  const setup = await import("../../convex/hr/setup");
+  const correction = {
+    employeeId,
+    expectedVersion: 1,
+    warehouseId: world.warehouses.alphaA,
+    code: "EMP1",
+    displayName: "Employee 1",
+    userId: employeeUser,
+    supervisorUserId: world.userA,
+    employmentStartDate: "2020-04-01",
+    status: "ACTIVE",
+    schedule: {
+      workDays: [1, 2, 3, 4, 5],
+      startTime: "08:30",
+      endTime: "17:30",
+      endsNextDay: false,
+      breakMinutes: 60,
+    },
+  };
+  refused(
+    await call(world, setup.saveEmployee, { ...correction, requestId: rid() }),
+    "LEAVE_ANNIVERSARY_CONFIRMATION_REQUIRED",
+  );
+  written(
+    await call(world, setup.saveEmployee, {
+      ...correction,
+      requestId: rid(),
+      preserveLeaveAnniversary: true,
+    }),
+  );
+  expect(await world.t.run((ctx) => ctx.db.get(employeeId))).toMatchObject({
+    employmentStartDate: "2020-04-01",
+    leaveServiceStartDate: "2020-01-01",
+  });
+  written(
+    await call(world, leave.decide, {
+      requestId: rid(),
+      leaveRequestId: request.documentId,
+      expectedVersion: 1,
+      decision: "APPROVE",
+    }),
+  );
+  expect(result(await call(world, leave.self, {}, EMPLOYEE))).toMatchObject({
+    gate: null,
+    accounts: expect.arrayContaining([
+      expect.objectContaining({
+        type: "ANNUAL",
+        periodStart: "2026-01-01",
+        used: 1,
+        reserved: 0,
+      }),
+    ]),
+  });
+});
+
+it("refuses an overlapping ANNUAL opening left by a historical hire-date change", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  await world.t.run((ctx) =>
+    ctx.db.patch(employeeId, { employmentStartDate: "2020-04-01" }),
+  );
+  expect(
+    result(await call(world, policies.current, { capability: "LEAVE" })),
+  ).toMatchObject({
+    employees: [
+      expect.objectContaining({
+        annualConflicts: [
+          { start: "2026-01-01", end: "2026-12-31", used: 0, reserved: 0 },
+        ],
+      }),
+    ],
+  });
+  refused(
+    await opening(world, employeeId, "ANNUAL", 6),
+    "LEAVE_PERIOD_OVERLAP",
+  );
+});
