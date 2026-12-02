@@ -92,6 +92,30 @@ function scripted(operations: Reply[], attempts: Reply[]) {
 }
 
 describe("usage CSV export", () => {
+  it("exports 3,000 operations in 30 requests when the page supplies its attempts", async () => {
+    const pages = Array.from(
+      { length: 30 },
+      (_, page) => async () =>
+        pageOf(
+          Array.from({ length: 100 }, (_, index) => ({
+            ...op(`op-${page * 100 + index}`, "A"),
+            attempts: [attemptOf(1)],
+          })),
+          page < 29 ? String(page + 1) : null,
+        ),
+    );
+    const { source, calls } = scripted(pages, []);
+    const result = await exportUsage(
+      source,
+      usageExportScope(reportOf("A", [20362]), {}, estimateOf(10)),
+      () => true,
+    );
+    expect(result.kind).toBe("READY");
+    if (result.kind !== "READY") return;
+    expect(result.csv.split("\r\n")).toHaveLength(3001);
+    expect(calls).toHaveLength(30);
+  });
+
   it("builds one single-scope CSV across pages and days with the frozen settings", async () => {
     const report = reportOf("A", [20362, 20363]);
     const filter = { feature: "JOB_TICKET_SCAN" as const };

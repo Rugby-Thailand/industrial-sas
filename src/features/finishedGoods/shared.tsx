@@ -175,6 +175,7 @@ export function Field({
   value,
   onChange,
   type = "text",
+  inputMode,
   required = false,
   min,
   max,
@@ -189,6 +190,7 @@ export function Field({
   value: string;
   onChange: (value: string) => void;
   type?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   required?: boolean;
   min?: number;
   max?: number;
@@ -214,6 +216,7 @@ export function Field({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           type={type}
+          inputMode={inputMode}
           required={required}
           disabled={disabled}
           {...(min === undefined ? {} : { min })}

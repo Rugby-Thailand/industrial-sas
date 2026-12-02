@@ -1400,6 +1400,7 @@ const schema = defineSchema({
         v.literal("ATTACHED"),
         v.literal("DELETING"),
       ),
+      awaitingRegistration: v.optional(v.boolean()),
       expiresAt: v.number(),
       fileKey: v.optional(v.string()),
       url: v.optional(v.string()),

@@ -21,6 +21,7 @@ export function useJobScanAcquisition(ports: AcquisitionPorts) {
 
   return {
     acquire: (file: File) => controller.current?.acquire(file),
+    retryUpload: (key: string) => controller.current?.retryUpload(key),
     release: (key: string) => controller.current?.release(key),
   };
 }

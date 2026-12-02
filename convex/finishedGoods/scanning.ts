@@ -6,6 +6,8 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { grantedPermissionsAmong } from "../lib/navigationGrants";
+import { measured } from "../model/finishedGoods/placement";
 import { command, created, failure, stamp } from "./commands";
 import {
   firstActiveMove,
@@ -479,6 +481,95 @@ export const confirmScanAssignment = mutationWithOrg({
       },
     ),
 });
+const RELEASE = "masterData.storageLayout.activate";
+const canReleaseLocationOnly = async (ctx: TenantFunctionContext) =>
+  (await grantedPermissionsAmong(ctx, [MANAGE, RELEASE])).length === 2;
+
+export const releaseLocationOnly = mutationWithOrg({
+  writer: inventoryWriter,
+  args: {
+    warehouseId: v.id("warehouses"),
+    requestId: v.string(),
+    palletId: v.id("finishedGoodsPallets"),
+    expectedPlacementId: v.id("finishedGoodsPlacements"),
+    expectedUpdatedAt: v.number(),
+    reason: v.string(),
+    physicalConfirmed: v.boolean(),
+  },
+  returns: v.any(),
+  permissionCode: RELEASE,
+  target: { table: "finishedGoodsPallets" },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) => {
+    if (!(await canReleaseLocationOnly(ctx)))
+      return failure("PERMISSION_DENIED");
+    return command(
+      ctx,
+      args,
+      "finishedGoods.scan.release",
+      "finishedGoodsPallets",
+      async () => {
+        const reason = args.reason.trim();
+        if (!reason || reason.length > 500) return failure("REASON_REQUIRED");
+        if (!args.physicalConfirmed)
+          return failure("PHYSICAL_CONFIRMATION_REQUIRED");
+        const pallet = await palletOf(ctx, args);
+        if (!pallet || pallet.retiredAt) return failure("NOT_FOUND");
+        if (
+          pallet.status !== "STORED" ||
+          pallet.updatedAt !== args.expectedUpdatedAt ||
+          pallet.placementId !== args.expectedPlacementId
+        )
+          return failure("RESERVATION_CHANGED");
+        const placement = await ctx.tenantDb.get<
+          Doc<"finishedGoodsPlacements">
+        >("finishedGoodsPlacements", args.expectedPlacementId);
+        if (
+          !placement ||
+          placement.mode !== "LOCATION_ONLY" ||
+          placement.status !== "STORED" ||
+          placement.palletId !== pallet._id ||
+          placement.warehouseId !== args.warehouseId
+        )
+          return failure("RESERVATION_CHANGED");
+        if (
+          (await firstActiveMove(ctx, pallet._id)) ||
+          (await hasHeldPlacement(ctx, {
+            field: "supportPalletId",
+            value: pallet._id,
+          }))
+        )
+          return failure("UNIT_UNAVAILABLE");
+        // Batch packages can be assigned by label before they have dimensions.
+        const status =
+          pallet.preparationBatchId || measured(pallet)
+            ? "AWAITING_PLACEMENT"
+            : "AWAITING_MEASUREMENT";
+        await ctx.tenantDb.patch("finishedGoodsPlacements", placement._id, {
+          status: "RELEASED",
+          ...stamp(ctx),
+        });
+        await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
+          placementId: undefined,
+          status,
+          ...stamp(ctx),
+        });
+        return {
+          documentId: pallet._id,
+          changes: [
+            { field: "placementId", from: placement._id },
+            { field: "assignmentId", from: placement.assignmentId },
+            { field: "locationId", from: placement.locationId },
+            { field: "status", from: "STORED", to: status },
+            { field: "physicalConfirmed", to: "true" },
+            { field: "reason", to: reason },
+          ],
+        };
+      },
+    );
+  },
+});
+
 export const getScanAssignment = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
@@ -527,6 +618,7 @@ export const getScanAssignment = queryWithOrg({
     );
     return {
       ...receipt,
+      canReleaseLocationOnly: await canReleaseLocationOnly(ctx),
       orderedUnits,
       location: {
         zoneId: receipt.zoneId,

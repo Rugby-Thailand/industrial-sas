@@ -680,7 +680,11 @@ export const homeQueue = queryWithOrg({
  * and their materialized summaries. The UI keeps scanning state out of the list.
  */
 export const summary = queryWithOrg({
-  args: { warehouseId: v.id("warehouses"), scanCursor: v.optional(v.string()) },
+  args: {
+    warehouseId: v.id("warehouses"),
+    scanCursor: v.optional(v.string()),
+    allowSampled: v.optional(v.boolean()),
+  },
   returns: v.any(),
   permissionCode: READ,
   target: { table: "finishedGoodsProducts" },
@@ -688,7 +692,7 @@ export const summary = queryWithOrg({
   handler: async (ctx, args) => {
     // Exact maintained totals answer in one request; the paged scan below
     // remains for warehouses whose totals are not built (or are suspect).
-    if (!args.scanCursor) {
+    if (args.allowSampled || !args.scanCursor) {
       const state = await readinessState(ctx, args.warehouseId);
       const totals =
         state?.continuationKey && state.version === PRODUCT_SUMMARY_VERSION
@@ -703,7 +707,9 @@ export const summary = queryWithOrg({
           scanned: totals.products,
         };
     }
-    const ready = await readiness(ctx, args.warehouseId);
+    const ready = args.allowSampled
+      ? await readinessState(ctx, args.warehouseId)
+      : await readiness(ctx, args.warehouseId);
     const empty = {
       products: 0,
       awaitingMeasurement: 0,
@@ -721,13 +727,14 @@ export const summary = queryWithOrg({
         scanned: 0,
       };
     const scope = catalogueScope(ctx, [
-      "summary-v2",
+      args.allowSampled ? "summary-sampled-v1" : "summary-v2",
       args.warehouseId,
       ready.generation ?? 0,
     ]);
     type State = {
       scope: string;
       range?: NativeRangeState;
+      through?: number;
       totals: typeof empty;
     };
     const prior = args.scanCursor
@@ -758,11 +765,33 @@ export const summary = queryWithOrg({
       )
     )
       throw new Error("CATALOGUE_CURSOR_INVALID");
+    const warehouse = [{ field: "warehouseId", value: args.warehouseId }];
+    // Freeze membership at the first page. A later SKU change cannot move a
+    // product between pages in creation order. Stock is sampled per page.
+    const through = args.allowSampled
+      ? (prior?.through ??
+        (
+          await ctx.tenantDb
+            .byIndex<Doc<"finishedGoodsProducts">>(
+              "finishedGoodsProducts",
+              "by_orgId_warehouseId",
+              warehouse,
+            )
+            .take(1, "desc")
+        )[0]?._creationTime ??
+        0)
+      : undefined;
     const chunk = await ctx.tenantDb
       .byIndex<Doc<"finishedGoodsProducts">>(
         "finishedGoodsProducts",
-        "by_orgId_warehouseId_sku",
-        [{ field: "warehouseId", value: args.warehouseId }],
+        args.allowSampled ? "by_orgId_warehouseId" : "by_orgId_warehouseId_sku",
+        warehouse,
+        through === undefined
+          ? undefined
+          : {
+              field: "_creationTime",
+              upper: { value: through, inclusive: true },
+            },
       )
       .page({
         limit: 100,
@@ -778,7 +807,7 @@ export const summary = queryWithOrg({
         continueCursor: "",
         scanned: totals.products,
         scanCursor: await signCatalogueCursor(
-          { scope, range: advance.range, totals },
+          { scope, range: advance.range, totals, through },
           ready.continuationKey,
         ),
       };
@@ -803,6 +832,9 @@ export const summary = queryWithOrg({
     totals.units.sort();
     return {
       status: advance.exhausted ? ("ready" as const) : ("scanning" as const),
+      ...(args.allowSampled && prior && advance.exhausted
+        ? { freshness: "sampled" as const }
+        : {}),
       totals: advance.exhausted ? totals : empty,
       isDone: advance.exhausted,
       continueCursor: "",
@@ -812,6 +844,7 @@ export const summary = queryWithOrg({
             scanCursor: await signCatalogueCursor(
               {
                 scope,
+                through,
                 range: advance.range,
                 totals,
               },

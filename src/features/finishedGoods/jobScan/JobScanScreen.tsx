@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useConvex, useMutation, useQuery } from "convex/react";
 import {
   Camera,
   CheckCircle2,
@@ -47,6 +47,7 @@ import { ScanIcon } from "@/components/ui/ScanIcon";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
+import { UploadLimitError } from "./acquisition";
 import { useUploadThing } from "@/lib/uploadthing";
 import {
   ErrorNotice,
@@ -63,7 +64,7 @@ import { LocationPicker } from "./LocationPicker";
 import { usePhotoSelection } from "./usePhotoSelection";
 import { PhotoCapture } from "./PhotoCapture";
 import { ScanProgress } from "./ScanProgress";
-import { TicketCard } from "./TicketCard";
+import { TicketCard, type TicketCardHandle } from "./TicketCard";
 import { TicketFieldScanner } from "./TicketFieldScanner";
 import { toDataUrl } from "./imageDataUrl";
 import { useJobScanAcquisition } from "./useJobScanAcquisition";
@@ -97,6 +98,11 @@ type FieldScanTarget = {
 
 export const JOB_SCAN_PATH = "/finished-goods/scan";
 export const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
+
+const photoNeedsDecision = (ticket: TicketDraft) =>
+  ticket.uploadState === "failed" ||
+  ticket.uploadState === "unavailable" ||
+  ticket.uploadState === "uploading";
 
 export function JobScanScreen({
   requestedWarehouseId,
@@ -268,11 +274,14 @@ function JobScanWorkflow({
     useScanCustomer();
   // Tickets are not persisted, so neither are their save IDs (see module map).
   const operation = useOperation();
+  const convex = useConvex();
+  const beginUpload = useMutation(fgRefs.beginTicketUpload);
   const extract = useAction(fgRefs.extractJobTicket);
   const save = useMutation(fgRefs.saveJobScans);
   const { startUpload } = useUploadThing("jobTicketImage");
   const [location, setLocation] = useState<PickedLocation>();
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);
+  const cards = useRef(new Map<string, TicketCardHandle>());
   const ticketsRef = useRef<TicketDraft[]>([]);
   function setTickets(
     change: TicketDraft[] | ((current: TicketDraft[]) => TicketDraft[]),
@@ -318,8 +327,38 @@ function JobScanWorkflow({
     toDataUrl,
     extract: (imageUrl, images) =>
       extract({ warehouseId, imageUrl, ...images }),
-    upload: async (image) =>
-      (await startUpload([image], { warehouseId }))?.[0]?.serverData,
+    upload: async (image, attempt) => {
+      const recover = async () => {
+        if (!attempt.assetId || attempt.signal.aborted) return;
+        const result = await convex.query(fgRefs.resolveTicketUpload, {
+          warehouseId,
+          assetId: attempt.assetId,
+        });
+        if (!result.ok) throw new Error("Photo recovery unavailable");
+        return result.value ?? undefined;
+      };
+      const committed = await recover();
+      if (committed || attempt.signal.aborted) return committed;
+      const intent = await beginUpload({
+        warehouseId,
+      });
+      if (!intent.ok || attempt.signal.aborted) return;
+      if (intent.value.status === "limited")
+        throw new UploadLimitError(intent.value.retryAt);
+      if (intent.value.status !== "pending") return;
+      attempt.assetId = intent.value.assetId;
+      try {
+        const data = (
+          await startUpload([image], { warehouseId, intentId: attempt.assetId })
+        )?.[0]?.serverData;
+        if (data?.assetId === attempt.assetId && data.url) return data;
+      } catch (error) {
+        const found = await recover();
+        if (found) return found;
+        throw error;
+      }
+      return recover();
+    },
     createObjectURL: (file) => URL.createObjectURL(file),
     revokeObjectURL: (url) => URL.revokeObjectURL(url),
     addTicket: (ticket) => setTickets((current) => [...current, ticket]),
@@ -532,6 +571,7 @@ function JobScanWorkflow({
       currentTickets.some(
         (ticket) =>
           ticket.status === "reading" ||
+          photoNeedsDecision(ticket) ||
           !isComplete(ticket) ||
           ticketFieldError(ticket),
       ) ||
@@ -671,13 +711,18 @@ function JobScanWorkflow({
   /** What stops saving, naming the tickets to fix and where to go. */
   function saveBlocker(): {
     text: string;
-    jump?: () => void;
+    jump?: {
+      selector: string;
+      block: ScrollLogicalPosition;
+      invalidTicketKey?: string;
+    };
     jumpLabel?: string;
   } | null {
     if (photos.photos.length) return { text: t("sendPhotosFirst") };
     if (reading) return { text: t("waitReading") };
     const named = (
-      message: "saveBlockedTickets" | "invalidFieldTickets",
+      message:
+        "saveBlockedTickets" | "invalidFieldTickets" | "photoDecisionRequired",
       rows: TicketDraft[],
     ) => {
       if (!rows.length) return null;
@@ -686,10 +731,21 @@ function JobScanWorkflow({
         text: t(message, { count: rows.length, numbers: ticketNumbers(rows) }),
         // A ticket can be taller than the space above the save bar, so
         // align its top (number and required fields) rather than its centre.
-        jump: () => jumpTo(`[data-ticket-key="${rows[0]!.key}"]`, "start"),
+        jump: {
+          selector: `[data-ticket-key="${rows[0]!.key}"]`,
+          block: "start" as const,
+          ...(message === "invalidFieldTickets"
+            ? { invalidTicketKey: rows[0]!.key }
+            : {}),
+        },
         jumpLabel: t("goToTicket", { number: first + 1 }),
       };
     };
+    const photoDecision = named(
+      "photoDecisionRequired",
+      tickets.filter(photoNeedsDecision),
+    );
+    if (photoDecision) return photoDecision;
     const incomplete = named(
       "saveBlockedTickets",
       tickets.filter((ticket) => !isComplete(ticket)),
@@ -707,7 +763,7 @@ function JobScanWorkflow({
             tickets.filter((ticket) => duplicateKeys.includes(ticket.key)),
           ),
         }),
-        jump: () => jumpTo("[data-duplicate-review]", "center"),
+        jump: { selector: "[data-duplicate-review]", block: "center" },
         jumpLabel: t("goToDuplicateReview"),
       };
     return null;
@@ -718,8 +774,14 @@ function JobScanWorkflow({
       ? `${numbers.slice(0, 5).join(", ")} +${numbers.length - 5}`
       : numbers.join(", ");
   }
-  function jumpTo(selector: string, block: ScrollLogicalPosition) {
-    const target = document.querySelector<HTMLElement>(selector);
+  function jumpTo(
+    selector: string | HTMLElement,
+    block: ScrollLogicalPosition,
+  ) {
+    const target =
+      typeof selector === "string"
+        ? document.querySelector<HTMLElement>(selector)
+        : selector;
     target?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
@@ -918,6 +980,11 @@ function JobScanWorkflow({
               <BarcodeCameraBox
                 mode="PACKAGES"
                 imageTarget="TICKET"
+                onHeldTicketLabel={(code) => {
+                  if (undoneCodes.current.has(code))
+                    setFeedback(t("scanUndoneIgnored"));
+                }}
+                onRepeatTicket={() => undoneCodes.current.clear()}
                 onImageCodes={onImageCodes}
                 onCode={onBarcode}
                 closeControl={false}
@@ -963,6 +1030,10 @@ function JobScanWorkflow({
           <ol className="space-y-3">
             {tickets.map((ticket, index) => (
               <TicketCard
+                ref={(handle) => {
+                  if (handle) cards.current.set(ticket.key, handle);
+                  else cards.current.delete(ticket.key);
+                }}
                 key={ticket.key}
                 ticket={ticket}
                 customerNameMismatch={
@@ -995,6 +1066,17 @@ function JobScanWorkflow({
                         : item,
                     ),
                   );
+                }}
+                onRetryUpload={() => {
+                  if (!acquisitionBlocked.current)
+                    void acquisition.retryUpload(ticket.key);
+                }}
+                onOmitPhoto={() => {
+                  if (acquisitionBlocked.current) return;
+                  update(ticket.key, (row) => ({
+                    ...row,
+                    uploadState: "omitted",
+                  }));
                 }}
                 onRemove={() => {
                   if (panelRef.current === "BARCODE") changePanel(null);
@@ -1061,7 +1143,19 @@ function JobScanWorkflow({
                 {blocker?.text ?? t("locationNotStock")}
               </p>
               {blocker?.jump && (
-                <Button variant="link" className="px-0" onClick={blocker.jump}>
+                <Button
+                  variant="link"
+                  className="px-0"
+                  onClick={() => {
+                    const jump = blocker.jump!;
+                    const field = jump.invalidTicketKey
+                      ? cards.current
+                          .get(jump.invalidTicketKey)
+                          ?.revealInvalidField()
+                      : undefined;
+                    jumpTo(field ?? jump.selector, jump.block);
+                  }}
+                >
                   {blocker.jumpLabel}
                 </Button>
               )}

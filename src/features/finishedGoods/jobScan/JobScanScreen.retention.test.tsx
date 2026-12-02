@@ -37,6 +37,7 @@ const mocks = vi.hoisted(() => ({
   locations: [] as string[],
 }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ mutation: vi.fn(), query: vi.fn() }),
   useQuery: () => undefined,
   useConvexAuth: () => ({ isAuthenticated: true, isLoading: false }),
   useQuery_experimental: () => ({

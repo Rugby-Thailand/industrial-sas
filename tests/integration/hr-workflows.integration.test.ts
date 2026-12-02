@@ -764,11 +764,10 @@ describe("attendance (HR-020 – HR-025)", () => {
     setNow("2026-10-08", "08:30");
     written(await call(world, self.clockIn, { requestId: rid("open-in") }));
 
-    // HR ends employment the day before the still-open business date.
-    await editEmployment(world, ids, {
-      start: "2026-01-01",
-      end: "2026-10-07",
-    });
+    // Historical data from before employee edits checked recorded shifts.
+    await world.t.run(({ db }) =>
+      db.patch(employeeId, { employmentEndDate: "2026-10-07" }),
+    );
     setNow("2026-10-08", "17:40");
     expect(value(await call(world, self.today, {}))).toMatchObject({
       state: "OUTSIDE_EMPLOYMENT",
@@ -797,7 +796,12 @@ describe("attendance (HR-020 – HR-025)", () => {
     );
 
     // Moving the start after the open date is outside employment too.
-    await editEmployment(world, ids, { start: "2026-10-09" });
+    await world.t.run(({ db }) =>
+      db.patch(employeeId, {
+        employmentStartDate: "2026-10-09",
+        employmentEndDate: undefined,
+      }),
+    );
     refused(
       await call(world, self.clockOut, { requestId }),
       "HR_OUTSIDE_EMPLOYMENT",

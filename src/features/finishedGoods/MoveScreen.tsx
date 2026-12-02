@@ -366,6 +366,105 @@ function Acknowledgement({
   );
 }
 
+function RecoverMove({
+  move,
+  palletId,
+  warehouseId,
+}: {
+  move: NonNullable<PalletDetail["activeMove"]>;
+  palletId: string;
+  warehouseId: string;
+}) {
+  const { tr } = useUnitText(undefined);
+  const [reason, setReason] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const recover = useMutation(fgRefs.recoverMove);
+  const op = useOperation(`fg-move-recovery:${warehouseId}:${move._id}`);
+  useDraftGuard(
+    Boolean(reason.trim() || confirmed),
+    () => {
+      setReason("");
+      setConfirmed(false);
+    },
+    op.busy,
+  );
+  const reserved = move.status === "RESERVED";
+  const label = reserved
+    ? tr("Release unused reservation", "ปล่อยพื้นที่จองที่ยังไม่ได้ใช้")
+    : tr("Take over move", "รับช่วงการย้าย");
+  async function submit() {
+    if (!reason.trim() || !confirmed || op.busy) return;
+    const args = {
+      warehouseId,
+      palletId,
+      moveId: move._id,
+      expectedOwnerUserId: move.ownerUserId,
+      expectedStatus: reserved
+        ? ("RESERVED" as const)
+        : ("IN_TRANSIT" as const),
+      expectedTargetPlacementId: move.targetPlacementId,
+      expectedTargetUpdatedAt: move.targetUpdatedAt,
+      reason: reason.trim(),
+      physicalConfirmed: confirmed,
+    };
+    await op.run(
+      async () =>
+        written(
+          await recover({
+            ...args,
+            requestId: op.request(JSON.stringify(args), "durable"),
+          }),
+        ),
+      () => {
+        op.clearRequests();
+        setReason("");
+        setConfirmed(false);
+      },
+    );
+  }
+  return (
+    <Panel className="mb-5 space-y-3">
+      <h2 className="font-semibold">{label}</h2>
+      <p>
+        {tr(
+          "The assigned operator no longer has access to manage this move.",
+          "ผู้รับผิดชอบเดิมไม่มีสิทธิ์จัดการการย้ายนี้แล้ว",
+        )}
+      </p>
+      <Field
+        label={tr("Reason for recovery", "เหตุผลในการรับช่วงงาน")}
+        value={reason}
+        onChange={setReason}
+        required
+        maxLength={500}
+        disabled={op.busy}
+      />
+      <Acknowledgement
+        checked={confirmed}
+        onChange={setConfirmed}
+        disabled={op.busy}
+      >
+        {reserved
+          ? tr(
+              "I verified that the pallet is still at the source.",
+              "ตรวจสอบแล้วว่าพาเลทยังอยู่ที่ต้นทาง",
+            )
+          : tr(
+              "I located the pallet and accept responsibility for completing or returning it.",
+              "พบพาเลทแล้วและรับผิดชอบการย้ายให้เสร็จหรือนำกลับต้นทาง",
+            )}
+      </Acknowledgement>
+      <ErrorNotice message={op.error} />
+      <Button
+        onClick={submit}
+        disabled={op.busy || !reason.trim() || !confirmed}
+      >
+        {label}
+      </Button>
+    </Panel>
+  );
+}
+
 function ActiveMove({
   detail,
   warehouseId,
@@ -610,7 +709,14 @@ function ActiveMove({
           <Notice tone="warning" title={move.issue} />
         </div>
       ) : null}
-      {!owner ? (
+      {canManage && move.canRecover ? (
+        <RecoverMove
+          key={`${move.ownerUserId}:${move.targetUpdatedAt}`}
+          move={move}
+          palletId={detail.pallet._id}
+          warehouseId={warehouseId}
+        />
+      ) : !owner ? (
         <div className="mb-5">
           <Notice
             title={t("copy.view-only-move")}

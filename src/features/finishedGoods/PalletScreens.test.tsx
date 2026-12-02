@@ -1102,7 +1102,7 @@ describe("exact storage recommendations", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
     expect(items).toEqual([
-      "A location holds units without measured coordinates, so its free space is unknown. Measure or place those units, or choose another location.",
+      "This location holds units scanned without coordinates. Choose another location, or ask a supervisor to check the units and release any wrong assignment from its unit details.",
       "A pallet that could support this one has no stacking limits. Enable stacking and set its maximum levels to use its top.",
       "No valid position meets the current dimensions and storage constraints.",
     ]);
@@ -1715,7 +1715,7 @@ it("does not offer pallet stacking for a stored box", () => {
   expect(screen.getByRole("link", { name: "Move box" })).toBeVisible();
 });
 
-it("reads saved location-only group order without inventing a geometric scene", () => {
+it("reads saved location-only group order without inventing a geometric scene", async () => {
   currentDetail = {
     ...reservedPalletDetail,
     pallet: { ...reservedPalletDetail.pallet, status: "STORED" },
@@ -1745,6 +1745,7 @@ it("reads saved location-only group order without inventing a geometric scene", 
   mocks.query.mockImplementation((name) =>
     name.endsWith(":getScanAssignment")
       ? querySuccess({
+          canReleaseLocationOnly: true,
           location: { code: "LOC-1", name: "Packing zone" },
           sameSize: false,
           orderedUnits: [
@@ -1768,6 +1769,20 @@ it("reads saved location-only group order without inventing a geometric scene", 
   );
   renderPallet();
   expect(screen.getByText("LOC-1 · Packing zone")).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Reason for release"), {
+    target: { value: "Reviewed on the floor" },
+  });
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /I checked the unit label/ }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Release this unit" }));
+  await waitFor(() =>
+    expect(callsFor("releaseLocationOnly")[0]?.[1]).toMatchObject({
+      expectedPlacementId: "scan-placement",
+      reason: "Reviewed on the floor",
+      physicalConfirmed: true,
+    }),
+  );
   // The breadcrumb trail is also a list; the saved group order is the other one.
   const group = screen
     .getAllByRole("list")

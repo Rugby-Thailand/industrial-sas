@@ -1926,6 +1926,27 @@
   ],
   "states": [
     {
+      "id": "src/features/finishedGoods/jobScan/TicketCard.tsx#TicketCard:detailsOpen",
+      "policy": "presentation",
+      "expectation": "More details expands inline in the same ticket card. The save blocker opens the fields and focuses the invalid input. Collapsing the section moves its error summary back above the details.",
+      "uses": ["branch", "open"],
+      "render": [
+        { "shape": "and", "truthy": ["p[role=alert]"], "falsy": [] },
+        {
+          "shape": "prop:open",
+          "truthy": ["src/components/ui/CollapsibleSection#CollapsibleSection"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "names and blocks an out-of-range AI %s until corrected"
+        }
+      ]
+    },
+    {
       "id": "src/features/dashboard/DashboardLiveContent.tsx#DashboardLiveContent:open",
       "policy": "overlay",
       "integration": "sheet",
@@ -2069,19 +2090,6 @@
         {
           "file": "src/features/dashboard/DashboardScreen.test.tsx",
           "name": "hides recent destinations when the quick-menu scope is stale"
-        }
-      ]
-    },
-    {
-      "id": "src/components/providers/ConvexClientProvider.tsx#ConvexClientProvider:client",
-      "policy": "presentation",
-      "uses": ["return"],
-      "expectation": "Provider readiness controls loading versus connected children; it is not a user-created predecessor.",
-      "render": [
-        {
-          "shape": "early-return",
-          "truthy": [],
-          "falsy": []
         }
       ]
     },
