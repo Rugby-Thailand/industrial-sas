@@ -36,8 +36,8 @@ export function recommendationReason(
       "ไม่มีพื้นหรือชั้นวางที่ใช้ได้ กรุณาตรวจสอบผังและตำแหน่งจัดเก็บที่เปิดใช้งาน",
     ],
     LOCATION_GEOMETRY_UNKNOWN: [
-      "A location holds units without measured coordinates, so its free space is unknown. Measure or place those units, or choose another location.",
-      "มีจุดจัดเก็บที่มีหน่วยจัดเก็บซึ่งยังไม่มีพิกัด จึงไม่ทราบพื้นที่ว่าง กรุณาระบุตำแหน่งของหน่วยเหล่านั้นหรือเลือกจุดอื่น",
+      "This location holds units scanned without coordinates. Choose another location, or ask a supervisor to check the units and release any wrong assignment from its unit details.",
+      "มีหน่วยที่สแกนเก็บโดยไม่มีพิกัด เลือกจุดอื่น หรือให้ผู้ดูแลตรวจสอบหน่วยจริงและปล่อยรายการที่บันทึกผิดในหน้ารายละเอียดหน่วย",
     ],
     STORED_PALLET_REQUIRED: [
       "Store this pallet before moving it.",
