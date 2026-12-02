@@ -106,6 +106,7 @@ export const hrRefs = Object.freeze({
   advanceClose: clientRef(api.hr.periodClose.advance),
   publishClose: clientRef(api.hr.periodClose.publish),
   cancelClose: clientRef(api.hr.periodClose.cancel),
+  discardRevision: clientRef(api.hr.periods.discardRevision),
   startRevision: clientRef(api.hr.periods.startRevision),
   exportCsv: clientRef(api.hr.periods.exportCsv),
   companyProfile: clientRef(api.hr.org.getCompanyProfile),

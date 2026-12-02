@@ -199,6 +199,7 @@ function operationFor(intent: string): string | undefined {
     ["period:close:", "hr.period.beginClose"],
     ["period:publish:", "hr.period.closeVersion"],
     ["period:cancel:", "hr.period.cancelClose"],
+    ["period:discard:", "hr.period.discardRevision"],
     ["period:revise:", "hr.period.revise"],
     ["period:export:", "hr.period.exportVersion"],
     ["policy-draft:", "hr.policy.saveDraft"],

@@ -409,6 +409,15 @@ function PeriodView({
             canExport={canExport}
           />
         ) : null}
+        {period.revisionKey &&
+        (view.kind === "DRAFT" || view.kind === "PAGED") ? (
+          <DiscardRevision
+            key={period.revisionKey}
+            periodId={period.id}
+            revisionKey={period.revisionKey}
+            version={period.latestClosedVersion}
+          />
+        ) : null}
         {hasVersions ||
         (period.revisionReason && period.status !== "CLOSED") ? (
           <HrDisclosure
@@ -810,6 +819,41 @@ function CloseControls({
       )}
       <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
     </section>
+  );
+}
+
+function DiscardRevision({
+  periodId,
+  revisionKey,
+  version,
+}: {
+  readonly periodId: string;
+  readonly revisionKey: string;
+  readonly version: number;
+}) {
+  const t = useTranslations("Hr.period");
+  const discard = useMutation(hrRefs.discardRevision);
+  const write = useHrWrite(`period:discard:${periodId}:${revisionKey}`);
+  usePendingGuard(write.pending);
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted">
+        {t("discardRevisionHint", { version })}
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={write.locked}
+        onClick={() =>
+          void write.submit((requestId) =>
+            discard({ requestId, periodId, revisionKey }),
+          )
+        }
+      >
+        {t("discardRevision", { version })}
+      </Button>
+      <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
+    </div>
   );
 }
 
