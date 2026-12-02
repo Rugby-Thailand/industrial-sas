@@ -5,8 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  ws@>=8.0.0 <8.23.0: 8.23.0
   cross-spawn@>=7.0.0 <7.1.0: 7.1.0
-  tar@<7.5.21: 7.5.22
+  tar@<8.0.5: 8.0.5
   smol-toml@<1.7.1: 1.9.1
   '@vercel/node>undici': 6.29.1
   vercel>undici: 6.29.1
@@ -21,6 +22,17 @@ overrides:
   '@vercel/express>zod': 4.6.6
   '@vercel/hono>zod': 4.6.6
   '@vercel/python-analysis>zod': 4.6.6
+
+patchedDependencies:
+  '@mapbox/node-pre-gyp@2.0.3':
+    hash: 42a1f7d429f0a2edfbeecc0c1aed65a6e4f173c7a8d5528eea54ca6e32963ab0
+    path: patches/@mapbox__node-pre-gyp@2.0.3.patch
+  '@vercel/container@18.0.0':
+    hash: a25c02d78e9a5c8599a7ab0f2ca1bc0e3cbc297c30a4ff6af23dcac15a8aa43c
+    path: patches/@vercel__container@18.0.0.patch
+  '@vercel/fun@1.3.6':
+    hash: a839365bb349e942c34c4cc0fb100fdcbe8f763d8281332cc64260f3044450f2
+    path: patches/@vercel__fun@1.3.6.patch
 
 importers:
 
@@ -225,10 +237,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@isaacs/fs-minipass@4.0.1':
-    resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
-    engines: {node: '>=18.0.0'}
 
   '@mapbox/node-pre-gyp@2.0.3':
     resolution: {integrity: sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg==}
@@ -1004,10 +1012,6 @@ packages:
     resolution: {integrity: sha512-mxIojEAQcuEvT/lyXq+jf/3cO/KoA6z4CeNDGGevTybECPOMFCnQy3OPahluUkbqgPNGw5Bi78UC7Po6Lhy+NA==}
     engines: {node: '>= 14.16.0'}
 
-  chownr@3.0.0:
-    resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
-    engines: {node: '>=18'}
-
   cjs-module-lexer@1.2.3:
     resolution: {integrity: sha512-0TNiGstbQmCFwt4akjjBg5pLRTSyj/PkWQ1ZoO2zntmg9yLqSRxwEa4iCfQLGjqhiqBfOJa7W/E8wfGrTDmlZQ==}
 
@@ -1330,10 +1334,6 @@ packages:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
     engines: {node: '>=16 || 14 >=14.17'}
 
-  minizlib@3.1.0:
-    resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
-    engines: {node: '>= 18'}
-
   mkdirp@1.0.4:
     resolution: {integrity: sha512-vVqVZQyf3WLx2Shd0qJ9xuvqgAyKPLAiqITEtqW0oIUjzo3PePDd6fW9iFz30ef7Ysp/oiWqbhszeGWW2T6Gzw==}
     engines: {node: '>=10'}
@@ -1590,9 +1590,9 @@ packages:
   tar-stream@3.1.7:
     resolution: {integrity: sha512-qJj60CXt7IU1Ffyc3NJMjh6EkuCFej46zUqJ4J7pqYlThyd9bO0XBTmcOIhSzZJVWfsLks0+nle/j538YAW9RQ==}
 
-  tar@7.5.22:
-    resolution: {integrity: sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==}
-    engines: {node: '>=18'}
+  tar@8.0.5:
+    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==}
+    engines: {node: '>=22'}
 
   text-decoder@1.2.7:
     resolution: {integrity: sha512-vlLytXkeP4xvEq2otHeJfSQIRyWxo/oZGEbXrtEEF9Hnmrdly59sUbzZ/QgyWuLYHctCHxFF4tRQZNQ9k60ExQ==}
@@ -1693,20 +1693,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.21.0:
-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -1731,10 +1719,6 @@ packages:
 
   yallist@4.0.0:
     resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
-
-  yallist@5.0.0:
-    resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
-    engines: {node: '>=18'}
 
   yauzl-clone@1.0.4:
     resolution: {integrity: sha512-igM2RRCf3k8TvZoxR2oguuw4z1xasOnA31joCqHIyLkeWrvAc2Jgay5ISQ2ZplinkoGaJ6orCz56Ey456c5ESA==}
@@ -1860,11 +1844,7 @@ snapshots:
   '@esbuild/win32-x64@0.27.0':
     optional: true
 
-  '@isaacs/fs-minipass@4.0.1':
-    dependencies:
-      minipass: 7.1.3
-
-  '@mapbox/node-pre-gyp@2.0.3':
+  '@mapbox/node-pre-gyp@2.0.3(patch_hash=42a1f7d429f0a2edfbeecc0c1aed65a6e4f173c7a8d5528eea54ca6e32963ab0)':
     dependencies:
       consola: 3.4.2
       detect-libc: 2.1.2
@@ -1872,7 +1852,7 @@ snapshots:
       node-fetch: 2.7.0
       nopt: 8.1.0
       semver: 7.8.5
-      tar: 7.5.22
+      tar: 8.0.5
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -2228,11 +2208,11 @@ snapshots:
     dependencies:
       execa: 5.1.1
 
-  '@vercel/container@18.0.0(@vercel/build-utils@14.20.0)':
+  '@vercel/container@18.0.0(patch_hash=a25c02d78e9a5c8599a7ab0f2ca1bc0e3cbc297c30a4ff6af23dcac15a8aa43c)(@vercel/build-utils@14.20.0)':
     dependencies:
       '@vercel/build-utils': 14.20.0
       smol-toml: 1.9.1
-      tar: 7.5.22
+      tar: 8.0.5
 
   '@vercel/detect-agent@1.2.5': {}
 
@@ -2280,7 +2260,7 @@ snapshots:
       - rollup
       - supports-color
 
-  '@vercel/fun@1.3.6':
+  '@vercel/fun@1.3.6(patch_hash=a839365bb349e942c34c4cc0fb100fdcbe8f763d8281332cc64260f3044450f2)':
     dependencies:
       '@tootallnate/once': 2.0.1
       async-listen: 1.2.0
@@ -2292,7 +2272,7 @@ snapshots:
       path-to-regexp: 8.4.2
       semver: 7.5.4
       stat-mode: 0.3.0
-      tar: 7.5.22
+      tar: 8.0.5
       tinyexec: 0.3.2
       tree-kill: 1.2.2
       uid-promise: 1.0.0
@@ -2391,7 +2371,7 @@ snapshots:
 
   '@vercel/nft@1.10.0':
     dependencies:
-      '@mapbox/node-pre-gyp': 2.0.3
+      '@mapbox/node-pre-gyp': 2.0.3(patch_hash=42a1f7d429f0a2edfbeecc0c1aed65a6e4f173c7a8d5528eea54ca6e32963ab0)
       '@rollup/pluginutils': 5.4.0
       acorn: 8.19.0
       acorn-import-attributes: 1.9.5(acorn@8.19.0)
@@ -2630,8 +2610,6 @@ snapshots:
     dependencies:
       readdirp: 4.1.2
 
-  chownr@3.0.0: {}
-
   cjs-module-lexer@1.2.3: {}
 
   code-block-writer@10.1.1: {}
@@ -2648,7 +2626,7 @@ snapshots:
     dependencies:
       esbuild: 0.27.0
       prettier: 3.10.1
-      ws: 8.21.0
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -2944,10 +2922,6 @@ snapshots:
 
   minipass@7.1.3: {}
 
-  minizlib@3.1.0:
-    dependencies:
-      minipass: 7.1.3
-
   mkdirp@1.0.4: {}
 
   mri@1.2.0: {}
@@ -3154,7 +3128,7 @@ snapshots:
       '@vercel/sandbox': 3.3.0
       async-retry: 1.3.3
       debug: 4.4.3
-      ws: 8.22.0
+      ws: 8.23.0
       zod: 4.6.6
     transitivePeerDependencies:
       - bare-abort-controller
@@ -3211,13 +3185,7 @@ snapshots:
       - bare-abort-controller
       - react-native-b4a
 
-  tar@7.5.22:
-    dependencies:
-      '@isaacs/fs-minipass': 4.0.1
-      chownr: 3.0.0
-      minipass: 7.1.3
-      minizlib: 3.1.0
-      yallist: 5.0.0
+  tar@8.0.5: {}
 
   text-decoder@1.2.7:
     dependencies:
@@ -3287,12 +3255,12 @@ snapshots:
       '@vercel/build-utils': 14.20.0
       '@vercel/cli-auth': 0.3.10
       '@vercel/cli-config': 0.3.1
-      '@vercel/container': 18.0.0(@vercel/build-utils@14.20.0)
+      '@vercel/container': 18.0.0(patch_hash=a25c02d78e9a5c8599a7ab0f2ca1bc0e3cbc297c30a4ff6af23dcac15a8aa43c)(@vercel/build-utils@14.20.0)
       '@vercel/detect-agent': 1.2.5
       '@vercel/elysia': 18.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@14.20.0)
       '@vercel/express': 18.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@14.20.0)
       '@vercel/fastify': 18.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@14.20.0)
-      '@vercel/fun': 1.3.6
+      '@vercel/fun': 1.3.6(patch_hash=a839365bb349e942c34c4cc0fb100fdcbe8f763d8281332cc64260f3044450f2)
       '@vercel/go': 21.0.0(@vercel/build-utils@14.20.0)
       '@vercel/h3': 18.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@14.20.0)
       '@vercel/hono': 18.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@14.20.0)
@@ -3352,9 +3320,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.21.0: {}
-
-  ws@8.22.0: {}
+  ws@8.23.0: {}
 
   xdg-app-paths@5.1.0:
     dependencies:
@@ -3370,8 +3336,6 @@ snapshots:
       os-paths: 4.4.0
 
   yallist@4.0.0: {}
-
-  yallist@5.0.0: {}
 
   yauzl-clone@1.0.4:
     dependencies:

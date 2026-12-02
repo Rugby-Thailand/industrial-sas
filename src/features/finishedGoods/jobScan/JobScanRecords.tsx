@@ -177,6 +177,7 @@ function Records({
   } | null>(null);
   const [remapEpoch, setRemapEpoch] = useState(0);
   const [deletion, setDeletion] = useState<{
+    expectedVersions: { id: string; version: number }[];
     ids: string[];
     requestId: string;
   } | null>(null);
@@ -281,6 +282,13 @@ function Records({
   const visibleIdSet = new Set(visibleIds);
   const deletionVisible =
     deletion !== null && deletion.ids.every((id) => visibleIdSet.has(id));
+  const changedDeleteRows =
+    records?.filter((record) =>
+      deletion?.expectedVersions.some(
+        (snapshot) =>
+          snapshot.id === record.id && snapshot.version !== record.version,
+      ),
+    ) ?? [];
   if (deletion && fresh && !operation.busy && !deleting && !deletionVisible)
     setDeletion(null);
   const selectionScope = requestKey;
@@ -408,12 +416,26 @@ function Records({
   const confirmDelete = (ids: string[]) => {
     if (!actionable || !ids.length) return;
     operation.setError("");
-    setDeletion({ ids: [...ids], requestId: crypto.randomUUID() });
+    const expectedVersions = records
+      ?.filter((record) => ids.includes(record.id))
+      .map(({ id, version }) => ({ id, version }));
+    if (expectedVersions?.length !== ids.length) return;
+    setDeletion({
+      ids: [...ids],
+      expectedVersions,
+      requestId: crypto.randomUUID(),
+    });
   };
 
   async function onDelete() {
     // A confirmation opened on fresh rows waits while they are being updated.
-    if (!deletion || !actionable || !deletionVisible) return;
+    if (
+      !deletion ||
+      !actionable ||
+      !deletionVisible ||
+      changedDeleteRows.length
+    )
+      return;
     // Live query rows can disappear as soon as the delete commits. Preserve the
     // owned confirmation until the successful operation consumes its entry.
     setDeleting(true);
@@ -1098,6 +1120,18 @@ function Records({
               <DialogDescription>{t("deleteDescription")}</DialogDescription>
             </DialogHeader>
             <ErrorNotice message={operation.error} />
+            {fresh && changedDeleteRows.length > 0 && (
+              <div role="alert" className="text-sm text-warning">
+                <p>{t("deleteReviewChanged")}</p>
+                <ul>
+                  {changedDeleteRows.map((row) => (
+                    <li key={row.id}>
+                      {row.factoryOrder} · {t("quantity")} {row.quantity ?? "—"}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {!fresh && (
               <p role="status" className="text-sm text-muted">
                 {t("recordList.actionsWait")}
@@ -1113,7 +1147,7 @@ function Records({
               </Button>
               <Button
                 variant="destructive"
-                disabled={!actionable}
+                disabled={!actionable || changedDeleteRows.length > 0}
                 onClick={onDelete}
               >
                 <Trash2 aria-hidden="true" />

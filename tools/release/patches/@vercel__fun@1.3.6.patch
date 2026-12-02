@@ -1,0 +1,40 @@
+diff --git a/dist/src/install-node.js b/dist/src/install-node.js
+--- a/dist/src/install-node.js
++++ b/dist/src/install-node.js
+@@ -8,7 +8,6 @@
+ const tar_1 = require("tar");
+ const node_fetch_1 = __importDefault(require("node-fetch"));
+ const debug_1 = __importDefault(require("debug"));
+-const node_zlib_1 = require("node:zlib");
+ const promises_1 = require("node:stream/promises");
+ const node_path_1 = require("node:path");
+ const node_fs_1 = require("node:fs");
+@@ -57,6 +56,6 @@
+     }
+     else {
+         debug('Extracting Node.js %s tarball to %o', version, dest);
+-        await (0, promises_1.pipeline)(res.body, (0, node_zlib_1.createGunzip)(), (0, tar_1.extract)({ strip: 1, C: dest }));
++        await (0, tar_1.extract)({ input: res.body, strip: 1, cwd: dest });
+     }
+ }
+diff --git a/dist/src/install-python.js b/dist/src/install-python.js
+--- a/dist/src/install-python.js
++++ b/dist/src/install-python.js
+@@ -8,8 +8,6 @@
+ const tar_1 = require("tar");
+ const node_fetch_1 = __importDefault(require("node-fetch"));
+ const debug_1 = __importDefault(require("debug"));
+-const node_zlib_1 = require("node:zlib");
+-const promises_1 = require("node:stream/promises");
+ const node_path_1 = require("node:path");
+ const promises_2 = require("node:fs/promises");
+ const debug = (0, debug_1.default)('@vercel/fun:install-python');
+@@ -28,7 +26,7 @@
+         throw new Error(`HTTP request ${tarballUrl} failed: ${res.status}`);
+     }
+     debug('Extracting Python %s tarball to %o', version, dest);
+-    await (0, promises_1.pipeline)(res.body, (0, node_zlib_1.createGunzip)(), (0, tar_1.extract)({ strip: 1, C: dest }));
++    await (0, tar_1.extract)({ input: res.body, strip: 1, cwd: dest });
+     // tar@7.5.9+ drops symlinks whose target is itself a symlink.
+     // The Python tarballs have bin/python -> python3 -> python3.6,
+     // so bin/python gets silently skipped. Recreate it if missing.
