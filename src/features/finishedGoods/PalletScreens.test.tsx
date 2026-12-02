@@ -25,6 +25,9 @@ const mocks = vi.hoisted(() => ({
   actorId: "user-a",
   push: vi.fn(),
   replace: vi.fn(),
+  selectWarehouse: vi.fn(),
+  warehouses: undefined as
+    { id: string; code: string; name: string }[] | undefined,
   query: vi.fn<(name: string, args?: unknown) => unknown>(),
   write:
     vi.fn<
@@ -44,6 +47,8 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => {
     ...actual,
     useWorkspace: () => ({
       ...finishedGoodsWorkspace,
+      ...(mocks.warehouses ? { warehouses: mocks.warehouses } : {}),
+      selectWarehouse: mocks.selectWarehouse,
       navigationPermissions: mocks.canManage
         ? finishedGoodsWorkspace.navigationPermissions
         : ["masterData.storageLayout.read"],
@@ -2041,4 +2046,53 @@ it("refuses fractional discrete measurement quantities before calling the server
   expect(
     screen.getByRole("spinbutton", { name: "Actual quantity" }),
   ).toHaveAttribute("step", "1");
+});
+
+it("resolves an authorized cross-warehouse pallet link and carries its warehouse on onward actions (CUST-07)", () => {
+  mocks.warehouses = [
+    { id: "warehouse-a", code: "WH-A", name: "Warehouse A" },
+    { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+  ];
+  mocks.selectWarehouse.mockClear();
+  currentDetail = {
+    ...reservedPalletDetail,
+    pallet: {
+      ...reservedPalletDetail.pallet,
+      _id: "pallet-b",
+      warehouseId: "warehouse-b",
+      code: "P-WH-B",
+      status: "STORED",
+    },
+  };
+  mocks.query.mockImplementation((name, args) => {
+    if (name.endsWith(":getPallet")) {
+      const { warehouseId } = args as { warehouseId: string };
+      return querySuccess(warehouseId === "warehouse-b" ? currentDetail : null);
+    }
+    return querySuccess(null);
+  });
+
+  render(
+    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+      <PalletScreen palletId="pallet-b" requestedWarehouseId="warehouse-b" />
+    </NextIntlClientProvider>,
+  );
+
+  expect(screen.getAllByText("P-WH-B")[0]).toBeVisible();
+  expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b");
+  expect(screen.getByRole("link", { name: /Move/i })).toHaveAttribute(
+    "href",
+    "/finished-goods/pallets/pallet-b/move?warehouseId=warehouse-b",
+  );
+
+  // Control: unauthorized warehouseId must NOT load warehouse-b pallet.
+  mocks.warehouses = [{ id: "warehouse-a", code: "WH-A", name: "Warehouse A" }];
+  cleanup();
+  render(
+    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+      <PalletScreen palletId="pallet-b" requestedWarehouseId="warehouse-b" />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByText("This record is unavailable")).toBeVisible();
+  mocks.warehouses = undefined;
 });

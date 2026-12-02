@@ -737,12 +737,25 @@ const schema = defineSchema({
       codeSequenceKey: v.optional(v.string()),
       // Derived newline-joined normalized aliases for zero-extra-read search.
       aliasSearchText: v.optional(v.string()),
+      // Derived compact stems for indexed review-candidate lookup past small directories.
+      nameStem: v.optional(v.string()),
+      legalNameThStem: v.optional(v.string()),
+      legalNameEnStem: v.optional(v.string()),
     }),
   )
     .index("by_orgId_code", byOrg("code"))
     .index("by_orgId_status_normalizedName", byOrg("status", "normalizedName"))
     .index("by_orgId_normalizedName", byOrg("normalizedName"))
-    .index("by_orgId_codeSequenceKey", byOrg("codeSequenceKey")),
+    .index("by_orgId_codeSequenceKey", byOrg("codeSequenceKey"))
+    .index("by_orgId_status_nameStem", byOrg("status", "nameStem"))
+    .index(
+      "by_orgId_status_legalNameThStem",
+      byOrg("status", "legalNameThStem"),
+    )
+    .index(
+      "by_orgId_status_legalNameEnStem",
+      byOrg("status", "legalNameEnStem"),
+    ),
   customerCatalogueSignals: defineTable(
     tenantFields({ generation: v.number() }),
   ).index("by_orgId", byOrg()),

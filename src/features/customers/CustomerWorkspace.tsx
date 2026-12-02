@@ -255,7 +255,14 @@ function WorkspaceContent({
               {showWarehouse && access?.canScan && !archived ? (
                 <Button asChild>
                   <Link
-                    href={customerJobScanPath(customerId)}
+                    href={customerJobScanPath(
+                      customerId,
+                      workspace.warehouses.some(
+                        ({ id }) => id === state.warehouse,
+                      )
+                        ? state.warehouse
+                        : undefined,
+                    )}
                     onNavigate={() => {
                       if (
                         workspace.warehouses.some(

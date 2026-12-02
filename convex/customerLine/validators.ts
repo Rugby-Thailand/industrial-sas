@@ -45,6 +45,7 @@ export const connectionView = v.object({
   basicId: v.string(),
   state: connectionState,
   webhookPath: v.string(),
+  intakeActiveDuringSetup: v.optional(v.boolean()),
   identityVerifiedAt: v.number(),
   webhookVerifiedAt: v.optional(v.number()),
   testSentAt: v.optional(v.number()),

@@ -3611,7 +3611,66 @@ describe("customer workspace navigation", () => {
     expect(filter()).toHaveTextContent("Awaiting location");
     fireEvent.click(screen.getByRole("link", { name: "Scan job ticket" }));
     expect(mocks.selectWarehouse).toHaveBeenCalledWith("wh-1");
-    expect(href()).toBe("/en/finished-goods/scan?customer=customer-a");
+    expect(href()).toBe(
+      "/en/finished-goods/scan?customer=customer-a&warehouseId=wh-1",
+    );
+  });
+
+  it("carries the row warehouse on customer Stock pallet links and displays moving pallets separately (CUST-07, CUST-08)", () => {
+    const view = withWorkspace(`${WORKSPACE_URL}?section=stock`);
+    mocks.queries.set(WORKSPACE_PRODUCTS, {
+      ok: true,
+      value: {
+        canViewWarehouseData: true,
+        items: [
+          {
+            productId: "prod-b",
+            sku: "SKU-B",
+            name: "Warehouse B Box",
+            unit: "PCS",
+            status: "ACTIVE",
+            warehouseId: "wh-2",
+            warehouseName: "Warehouse B",
+            storedCount: 1,
+            zones: ["Zone B"],
+            pallets: [
+              {
+                palletId: "pallet-b1",
+                code: "PLT-B-01",
+                quantity: 500,
+                positionCode: "B-01",
+                zoneLabel: "Zone B",
+              },
+            ],
+            movingPallets: [
+              {
+                palletId: "pallet-b2",
+                code: "PLT-B-MOVING",
+                quantity: 250,
+              },
+            ],
+            hasMorePallets: false,
+          },
+        ],
+        isDone: true,
+        continueCursor: "",
+      },
+    });
+    view.rerender(
+      <DraftGuardProvider>
+        <CustomerDetail customerId="customer-a" />
+      </DraftGuardProvider>,
+    );
+    const palletLink = screen.getByRole("link", { name: /PLT-B-01/ });
+    expect(palletLink).toHaveAttribute(
+      "href",
+      "/finished-goods/pallets/pallet-b1?warehouseId=wh-2",
+    );
+    const movingLink = screen.getByRole("link", { name: /PLT-B-MOVING/ });
+    expect(movingLink).toHaveAttribute(
+      "href",
+      "/finished-goods/pallets/pallet-b2?warehouseId=wh-2",
+    );
   });
 
   it("copies a multiline delivery address and reports success and failure in place", async () => {

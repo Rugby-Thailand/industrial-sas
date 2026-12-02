@@ -1646,4 +1646,163 @@ describe("CustomerLineSettings", () => {
       expect(window.location.pathname).toBe("/en/master-data/customers/line"),
     );
   });
+
+  it("keeps LINE inbox, group questions, and group contacts pagers mounted and preserves keyboard focus across deferred page loads (A11Y-03)", async () => {
+    // 1. Inbox deferred paging
+    let inboxPage: Record<string, unknown> | undefined = {
+      ok: true,
+      value: { page: [ACTIVE_GROUP], continueCursor: "cursor-inbox-2" },
+    };
+    mocks.queryResolvers.set(
+      getFunctionName(customerLineRefs.listGroups),
+      (args) =>
+        args.cursor === "cursor-inbox-2"
+          ? inboxPage
+          : {
+              ok: true,
+              value: { page: [ACTIVE_GROUP], continueCursor: "cursor-inbox-2" },
+            },
+    );
+
+    const inboxView = renderScreen(<CustomerLineInbox />);
+    const inboxNext = screen.getByTestId("line-groups-next");
+    inboxNext.focus();
+    expect(document.activeElement).toBe(inboxNext);
+
+    // Defer page 2 (query returns undefined while loading).
+    inboxPage = undefined;
+    fireEvent.click(inboxNext);
+    // Pager button MUST stay mounted and focused (not unmounted or native-disabled)!
+    const stillMountedInboxNext = screen.getByTestId("line-groups-next");
+    expect(stillMountedInboxNext).toBeInTheDocument();
+    expect(stillMountedInboxNext).not.toBeDisabled();
+    expect(stillMountedInboxNext).toHaveAttribute("aria-disabled", "true");
+    expect(document.activeElement).toBe(stillMountedInboxNext);
+
+    // Resolve page 2 with a next cursor still present -> focus stays on Next, page announced.
+    inboxPage = {
+      ok: true,
+      value: {
+        page: [{ ...ACTIVE_GROUP, _id: "grp-page-2", name: "Page 2 Group" }],
+        continueCursor: "cursor-inbox-3",
+      },
+    };
+    inboxView.rerender(
+      <DraftGuardProvider>
+        <CustomerLineInbox />
+      </DraftGuardProvider>,
+    );
+    expect(screen.getByText("Page 2 Group")).toBeVisible();
+    expect(document.activeElement).toBe(screen.getByTestId("line-groups-next"));
+    expect(screen.getByTestId("line-groups-pager-status")).toHaveTextContent(
+      /Page 2/i,
+    );
+    inboxView.unmount();
+
+    // 2. Group questions & contacts deferred paging
+    let qPage2: Record<string, unknown> | undefined = undefined;
+    let cPage2: Record<string, unknown> | undefined = undefined;
+    mocks.queryResolvers.clear();
+    mocks.queryResolvers.set(
+      getFunctionName(customerLineRefs.listQuestions),
+      (args) =>
+        args.cursor === "cursor-q-2"
+          ? qPage2
+          : {
+              ok: true,
+              value: {
+                page: [
+                  {
+                    _id: "q-1",
+                    text: "Question page 1",
+                    senderLabel: "LINE member 1",
+                    createdAt: Date.UTC(2026, 10, 20, 4, 0),
+                    state: "open",
+                  } satisfies LineQuestion,
+                ],
+                continueCursor: "cursor-q-2",
+              },
+            },
+    );
+    mocks.queryResolvers.set(
+      getFunctionName(customerLineRefs.listContacts),
+      (args) =>
+        args.cursor === "cursor-c-2"
+          ? cPage2
+          : {
+              ok: true,
+              value: {
+                page: [
+                  {
+                    _id: "c-1",
+                    name: "Contact page 1",
+                    state: "observed",
+                  } satisfies LineContact,
+                ],
+                continueCursor: "cursor-c-2",
+              },
+            },
+    );
+
+    const groupView = renderScreen(
+      <CustomerLineGroup groupId={ACTIVE_GROUP._id} />,
+    );
+    const qNext = screen.getByTestId("line-questions-next");
+    qNext.focus();
+    fireEvent.click(qNext);
+    expect(screen.getByTestId("line-questions-next")).toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      screen.getByTestId("line-questions-next"),
+    );
+
+    const cNext = screen.getByTestId("line-contacts-next");
+    cNext.focus();
+    fireEvent.click(cNext);
+    expect(screen.getByTestId("line-contacts-next")).toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      screen.getByTestId("line-contacts-next"),
+    );
+
+    // Resolve both as final page (no continueCursor) -> focus moves safely to Previous (never body!).
+    qPage2 = {
+      ok: true,
+      value: {
+        page: [
+          {
+            _id: "q-2",
+            text: "Question page 2",
+            senderLabel: "LINE member 2",
+            createdAt: Date.UTC(2026, 10, 20, 4, 5),
+            state: "open",
+          } satisfies LineQuestion,
+        ],
+        continueCursor: null,
+      },
+    };
+    cPage2 = {
+      ok: true,
+      value: {
+        page: [
+          {
+            _id: "c-2",
+            name: "Contact page 2",
+            state: "verified",
+          } satisfies LineContact,
+        ],
+        continueCursor: null,
+      },
+    };
+    groupView.rerender(
+      <DraftGuardProvider>
+        <CustomerLineGroup groupId={ACTIVE_GROUP._id} />
+      </DraftGuardProvider>,
+    );
+    expect(screen.getByText("Contact page 2")).toBeVisible();
+    expect(document.activeElement).toBe(
+      screen.getByTestId("line-contacts-previous"),
+    );
+    expect(screen.getByTestId("line-contacts-pager-status")).toHaveTextContent(
+      /Page 2/i,
+    );
+  });
 });
