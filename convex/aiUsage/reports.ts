@@ -67,6 +67,16 @@ const rangeOf = (
     ...(args.to === undefined ? {} : { to: args.to }),
   });
 
+function operationAttempts(ctx: TenantFunctionContext, operationId: string) {
+  return ctx.tenantDb
+    .byIndex<Doc<"aiUsageEvents">>(
+      "aiUsageEvents",
+      "by_orgId_operationId_attemptNo",
+      [{ field: "operationId", value: operationId }],
+    )
+    .all(MAX_ATTEMPTS);
+}
+
 /** Display names of the actors and warehouses that appear in usage rows only. */
 async function dimensionLabels(
   ctx: TenantFunctionContext,
@@ -184,15 +194,19 @@ export const summary = queryWithOrg({
               "aiUsageOperations",
               "by_orgId_utcDay_startedAt",
               [{ field: "utcDay", value: utcDay }],
+              {
+                field: "startedAt",
+                lower: { value: range.start, inclusive: true },
+                upper: { value: range.end, inclusive: false },
+              },
             )
             .all(Math.min(1000, 3000 - rowsRead));
           rowsRead += rows.length;
-          for (const row of rows)
-            if (row.startedAt >= range.start && row.startedAt < range.end) {
-              const metrics = contribution(row);
-              if (metrics.ok) accumulate(row, metrics.value);
-              else invalid = true;
-            }
+          for (const row of rows) {
+            const metrics = contribution(row);
+            if (metrics.ok) accumulate(row, metrics.value);
+            else invalid = true;
+          }
         }
       } catch (error) {
         // An explicit partial report is preferable to a silently truncated total.
@@ -352,13 +366,7 @@ export const recent = queryWithOrg({
     );
     const items = [];
     for (const row of rows) {
-      const attempts = await ctx.tenantDb
-        .byIndex<Doc<"aiUsageEvents">>(
-          "aiUsageEvents",
-          "by_orgId_operationId_attemptNo",
-          [{ field: "operationId", value: row.operationId }],
-        )
-        .all(MAX_ATTEMPTS);
+      const attempts = await operationAttempts(ctx, row.operationId);
       items.push({
         operationId: row.operationId,
         startedAt: row.startedAt,
@@ -415,13 +423,19 @@ export const operations = queryWithOrg({
       )
       .page({ limit: 100, ...(args.cursor ? { cursor: args.cursor } : {}) });
     const filter = filterOf(args);
+    const selected = page.page.filter(
+      (row) =>
+        row.startedAt >= range.start &&
+        row.startedAt < range.end &&
+        matches(row, filter),
+    );
     return {
       ...page,
-      page: page.page.filter(
-        (row) =>
-          row.startedAt >= range.start &&
-          row.startedAt < range.end &&
-          matches(row, filter),
+      page: await Promise.all(
+        selected.map(async (row) => ({
+          ...row,
+          attempts: await operationAttempts(ctx, row.operationId),
+        })),
       ),
     };
   },
@@ -430,14 +444,7 @@ export const attempts = queryWithOrg({
   args: { operationId: v.string() },
   permissionCode: READ,
   target: { table: "aiUsageEvents" },
-  handler: (ctx, args) =>
-    ctx.tenantDb
-      .byIndex<Doc<"aiUsageEvents">>(
-        "aiUsageEvents",
-        "by_orgId_operationId_attemptNo",
-        [{ field: "operationId", value: args.operationId }],
-      )
-      .all(MAX_ATTEMPTS),
+  handler: (ctx, args) => operationAttempts(ctx, args.operationId),
 });
 /**
  * Retired. Baht estimates now use the automatic daily USD/THB rate and

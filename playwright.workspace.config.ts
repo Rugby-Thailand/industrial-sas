@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import {
+  barcodePreviewPort,
+  barcodePreviewUrl,
+} from "./tests/e2e/support/barcodePreview";
 import { runPolicy } from "./tests/e2e/support/policy";
 
 /**
@@ -30,6 +34,14 @@ if (
   barcodePort === port
 )
   throw new Error("BARCODE_PORT must be a different valid port");
+
+if (
+  !Number.isInteger(barcodePreviewPort) ||
+  barcodePreviewPort < 1 ||
+  barcodePreviewPort > 65535 ||
+  [port, barcodePort].includes(barcodePreviewPort)
+)
+  throw new Error("BARCODE_PREVIEW_PORT must be a different valid port");
 
 export default defineConfig({
   ...policy,
@@ -67,21 +79,20 @@ export default defineConfig({
       // Override the Vite config's default port together with readiness/baseURL.
       command: `pnpm exec vite --config scripts/storage-workspace-preview/vite.config.mjs --host 127.0.0.1 --port ${port} --strictPort`,
       url: baseURL,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
     {
-      command:
-        "pnpm exec vite --config scripts/barcode-preview/vite.config.mjs",
-      url: "http://127.0.0.1:3219",
-      reuseExistingServer: !process.env.CI,
+      command: `pnpm exec vite --config scripts/barcode-preview/vite.config.mjs --host 127.0.0.1 --port ${barcodePreviewPort} --strictPort`,
+      url: barcodePreviewUrl,
+      reuseExistingServer: false,
       timeout: 120_000,
       env: { BARCODE_PRIVATE_MANIFEST: "" },
     },
     {
       command: `pnpm exec vite --config scripts/barcode-scanning-preview/vite.config.mjs --host 127.0.0.1 --port ${barcodePort} --strictPort`,
       url: `http://127.0.0.1:${barcodePort}`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
   ],
