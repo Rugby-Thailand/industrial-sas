@@ -2103,6 +2103,7 @@
       "issue": {
         "MISSING_RECORD": "No attendance",
         "MISSING_END": "Missing clock-out",
+        "ZERO_WORKED_MINUTES": "No worked minutes after the scheduled break",
         "IMPLAUSIBLE": "Implausible interval",
         "UNPLANNED_WORK": "Unplanned work",
         "PENDING_CORRECTION": "Request pending"
@@ -2138,6 +2139,7 @@
       "planned": "Planned shift",
       "site": "Workplace",
       "clockIn": "Clock in",
+      "confirmShortClockOut": "You clocked in less than a minute ago. Record your departure now?",
       "clockOut": "Clock out",
       "submitting": "Saving…",
       "actual": "Today's recorded events",
