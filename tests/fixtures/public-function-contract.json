@@ -59418,7 +59418,14 @@
     "visibility": "public",
     "args": {
       "type": "object",
-      "value": {}
+      "value": {
+        "refreshKey": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        }
+      }
     },
     "returns": {
       "type": "union",

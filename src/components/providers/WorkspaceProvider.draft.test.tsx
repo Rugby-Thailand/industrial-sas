@@ -1,4 +1,7 @@
 import { getTestMutation } from "@tests/fixtures/convex-mutation";
+import { getFunctionName } from "convex/server";
+import { WorkspaceAccessBoundary } from "./WorkspaceAccessBoundary";
+import { NewCustomerForm } from "@/features/customers/CustomerForm";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,31 +13,48 @@ import { trackAppHistory } from "@/lib/browser/appHistory";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceProvider";
 
 const backend = vi.hoisted(() => ({
+  authenticated: true,
+  failing: false,
   warehouses: [{ id: "warehouse-a", code: "A", name: "Warehouse A" }],
 }));
 vi.mock("convex/react", () => ({
-  useConvexAuth: () => ({ isAuthenticated: true, isLoading: false }),
-  useQuery_experimental: () => ({
-    status: "success",
-    data: {
-      ok: true,
-      requestId: "workspace",
-      value: {
-        organization: { id: "org", name: "Company" },
-        warehouses: backend.warehouses,
-        navigationPermissions: [
-          "masterData.storageLayout.manage",
-          "masterData.storageLayout.read",
-        ],
-        complete: true,
-      },
-    },
+  useConvexAuth: () => ({
+    isAuthenticated: backend.authenticated,
+    isLoading: !backend.authenticated,
   }),
-  useQuery: () => undefined,
+  useQuery_experimental: () =>
+    backend.failing
+      ? { status: "error", error: new Error("offline") }
+      : {
+          status: "success",
+          data: {
+            ok: true,
+            requestId: "workspace",
+            value: {
+              organization: { id: "org", name: "Company" },
+              warehouses: backend.warehouses,
+              navigationPermissions: [
+                "masterData.storageLayout.manage",
+                "masterData.storageLayout.read",
+              ],
+              complete: true,
+            },
+          },
+        },
+  useQueries: () => ({}),
+  useConvex: () => ({ query: vi.fn() }),
+  useQuery: (ref: Parameters<typeof getFunctionName>[0]) =>
+    getFunctionName(ref) === "customers/catalogue:viewer"
+      ? { ok: true, value: { canManage: true } }
+      : undefined,
   useMutation: getTestMutation,
 }));
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({
@@ -46,6 +66,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 let stop: () => void;
 beforeEach(() => {
+  backend.authenticated = true;
+  backend.failing = false;
   window.localStorage.clear();
   backend.warehouses = [{ id: "warehouse-a", code: "A", name: "Warehouse A" }];
   window.history.replaceState(
@@ -164,3 +186,49 @@ it("does not retain an implicit warehouse after its authorization is revoked", (
     screen.queryByRole("textbox", { name: /building name/i }),
   ).not.toBeInTheDocument();
 });
+
+it.each([
+  ["storage", "auth", /building name/i],
+  ["storage", "workspace read", /building name/i],
+  ["customer", "auth", /Customer name/],
+] as const)(
+  "restores the %s draft after a same-session %s interruption",
+  (form, interruption, name) => {
+    const make = () => (
+      <WorkspaceProvider>
+        <NavigationGuardProvider>
+          <WorkspaceAccessBoundary>
+            {form === "storage" ? (
+              <NewStorageBuildingForm />
+            ) : (
+              <NewCustomerForm />
+            )}
+          </WorkspaceAccessBoundary>
+        </NavigationGuardProvider>
+      </WorkspaceProvider>
+    );
+    if (form === "customer")
+      window.history.replaceState({}, "", "/en/master-data/customers/new");
+    const view = renderWithIntl(make(), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const field = screen.getByRole("textbox", { name });
+    fireEvent.input(field, { target: { value: "Unsaved fixture" } });
+    expect(field).toHaveValue("Unsaved fixture");
+    backend.authenticated = interruption !== "auth";
+    backend.failing = interruption === "workspace read";
+    view.rerender(make());
+    expect(screen.queryByRole("textbox", { name })).toBeNull();
+    const departure = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(departure);
+    expect(departure.defaultPrevented).toBe(true);
+    backend.authenticated = true;
+    backend.failing = false;
+    view.rerender(make());
+    expect(screen.getByRole("textbox", { name })).toHaveValue(
+      "Unsaved fixture",
+    );
+  },
+);

@@ -2094,19 +2094,6 @@
       ]
     },
     {
-      "id": "src/components/providers/ConvexClientProvider.tsx#ConvexClientProvider:client",
-      "policy": "presentation",
-      "uses": ["return"],
-      "expectation": "Provider readiness controls loading versus connected children; it is not a user-created predecessor.",
-      "render": [
-        {
-          "shape": "early-return",
-          "truthy": [],
-          "falsy": []
-        }
-      ]
-    },
-    {
       "id": "src/components/shell/search/GlobalSearchProvider.tsx#GlobalSearchProvider:state",
       "policy": "overlay",
       "integration": "delegated-overlay",
