@@ -1,5 +1,6 @@
 /** Private, immutable imported statements. Never serialize amounts while masked. */
 import { v } from "convex/values";
+import { hasPayslipPage } from "../model/hr/readablePayslip";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { sha256Hex } from "../lib/idempotency";
@@ -13,6 +14,7 @@ import { fromLocal, isIsoDate } from "../model/hr/calendar";
 import {
   freshUntil,
   MAX_IMPORT_ROWS,
+  supportedPayslipDate,
   selectPayslipSource,
   pdfBytes,
   pdfHash,
@@ -78,6 +80,7 @@ const rowMetadata = (row: Statement) => ({
 async function verifiedPayload(
   ctx: TenantFunctionContext,
   row: Statement,
+  requireReadablePage = false,
 ): Promise<Payload | null | "PENDING"> {
   if (row.payloadId === undefined) return "PENDING";
   const payload = await ctx.tenantDb.get<Payload>(
@@ -94,6 +97,7 @@ async function verifiedPayload(
   const bytes = pdfBytes(payload.sourceBase64);
   return bytes !== null &&
     bytes.length === payload.byteLength &&
+    (!requireReadablePage || (await hasPayslipPage(bytes))) &&
     (await pdfHash(bytes)) === row.sourceHash
     ? payload
     : null;
@@ -284,7 +288,11 @@ export const stage = mutationWithOrg({
             "PAYSLIP_SOURCE_CONFIRMATION_REQUIRED",
             "sourceConfirmed",
           );
-        if (!isIsoDate(args.from) || !isIsoDate(args.to) || args.from > args.to)
+        if (
+          !supportedPayslipDate(args.from) ||
+          !supportedPayslipDate(args.to) ||
+          args.from > args.to
+        )
           return fail("PAYSLIP_PERIOD_INVALID");
         if (
           !args.sourceName.trim() ||
@@ -332,7 +340,8 @@ export const stage = mutationWithOrg({
           if (!file)
             return fail("PAYSLIP_DOCUMENT_MAPPING_INVALID", source.code);
           const bytes = pdfBytes(file.base64);
-          if (!bytes) return fail("PAYSLIP_PDF_INVALID", source.code);
+          if (!bytes || !(await hasPayslipPage(bytes)))
+            return fail("PAYSLIP_PDF_INVALID", source.code);
           const hash = await pdfHash(bytes);
           if (
             (policy.config.requireFileHash && !file.expectedHash) ||
@@ -494,7 +503,7 @@ export const publish = mutationWithOrg({
           );
           // Only this batch's own payloads are read (bounded by the stage
           // size limit); predecessor versions are compared by metadata alone.
-          const payload = await verifiedPayload(ctx, row);
+          const payload = await verifiedPayload(ctx, row, true);
           if (payload === "PENDING")
             return fail("PAYSLIP_SOURCE_MIGRATION_PENDING", row.employeeCode);
           if (

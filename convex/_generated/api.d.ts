@@ -163,6 +163,7 @@ import type * as model_hr_payslip from "../model/hr/payslip.js";
 import type * as model_hr_period from "../model/hr/period.js";
 import type * as model_hr_policy from "../model/hr/policy.js";
 import type * as model_hr_profile from "../model/hr/profile.js";
+import type * as model_hr_readablePayslip from "../model/hr/readablePayslip.js";
 import type * as model_hr_roster from "../model/hr/roster.js";
 import type * as model_hr_schedule from "../model/hr/schedule.js";
 import type * as model_hr_workRules from "../model/hr/workRules.js";
@@ -392,6 +393,7 @@ declare const fullApi: ApiFromModules<{
   "model/hr/period": typeof model_hr_period;
   "model/hr/policy": typeof model_hr_policy;
   "model/hr/profile": typeof model_hr_profile;
+  "model/hr/readablePayslip": typeof model_hr_readablePayslip;
   "model/hr/roster": typeof model_hr_roster;
   "model/hr/schedule": typeof model_hr_schedule;
   "model/hr/workRules": typeof model_hr_workRules;

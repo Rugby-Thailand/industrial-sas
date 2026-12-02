@@ -1,3 +1,4 @@
+import { payslipPdf } from "../fixtures/payslip-pdf";
 /**
  * Payslip metadata/payload split: statement listing, predecessor and version
  * checks never read original PDF bytes; publication reads only its own
@@ -107,9 +108,7 @@ const migrate = (
 
 /** A valid PDF of exactly `size` bytes whose content varies by `label`. */
 function pdf(label: string, size = MAX_PDF_BYTES) {
-  const head = `%PDF-1.7\n% ${label}\n`;
-  const tail = "\n%%EOF\n";
-  const text = head + "x".repeat(size - head.length - tail.length) + tail;
+  const text = payslipPdf(label, size);
   return { text, base64: btoa(text) };
 }
 

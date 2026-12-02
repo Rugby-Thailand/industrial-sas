@@ -1,3 +1,4 @@
+import { payslipPdf } from "../fixtures/payslip-pdf";
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import * as payslips from "../../convex/hr/payslips";
@@ -62,7 +63,7 @@ it("independent reveals after a committed download ticket each create a reveal a
     iat: Math.floor(now / 1000),
     fva: [0, -1],
   });
-  const pdf = "%PDF-1.7\nPayroll E1\n%%EOF\n";
+  const pdf = payslipPdf("Payroll E1");
   const staged = await client.mutation(api.hr.payslips.stage, {
     requestId: "reveal-audit-stage",
     from: "2026-10-01",

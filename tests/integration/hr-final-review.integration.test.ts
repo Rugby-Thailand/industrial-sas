@@ -1,3 +1,4 @@
+import { payslipPdf } from "../fixtures/payslip-pdf";
 import { makeFunctionReference } from "convex/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -315,7 +316,7 @@ it("publishes the exact selected source set, including deliberate exclusion of a
     "ONE,2026-10-01,2026-10-31,2026-10-30,30000.00,1000.00,29000.00",
     "TWO,2026-10-01,2026-10-31,2026-10-30,25000.00,1000.00,24000.00",
   ].join("\n");
-  const original = "%PDF-1.7\nPrivate original for TWO\n%%EOF\n";
+  const original = payslipPdf("Private original for TWO");
   const stage = value<{ written: true; documentId: Id<"hrPayslipImports"> }>(
     await f.review.mutation(refs.payslipStage, {
       requestId: "independent-selected-source",
