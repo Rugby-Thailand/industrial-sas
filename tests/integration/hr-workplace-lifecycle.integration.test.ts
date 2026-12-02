@@ -881,7 +881,7 @@ describe("changing an employee workplace with active policies, pending work, and
     );
   });
 
-  it("transfers reconciled leave accounts to the new workplace so site-scoped HR admins can review and confirm carryover", async () => {
+  it("preserves signed account scope across a transfer and allows HR with access to both workplaces to confirm carryover", async () => {
     const { world } = await createWorld();
     const { alphaA, bravoA } = world.warehouses;
 
@@ -966,7 +966,16 @@ describe("changing an employee workplace with active policies, pending work, and
       ),
     ).toEqual({ ok: false, code: "NOT_FOUND" });
 
-    // Destination-site admin sees and confirms the transferred carryover cleanly.
+    // The signed opening still belongs to Alpha, even after the employee moves.
+    const destinationReview = await query(
+      world,
+      "hr/policies:carryoverReview",
+      { employeeId: empId },
+      bravoAdmin.identity,
+    );
+    expect(destinationReview).toMatchObject({ ok: true, review: null });
+
+    // The organization-wide reviewer can still reconcile the original accounts.
     const review = await query<{
       ok: boolean;
       review: {
@@ -976,31 +985,21 @@ describe("changing an employee workplace with active policies, pending work, and
         previousVersion: number;
         unused: number;
       } | null;
-    }>(
-      world,
-      "hr/policies:carryoverReview",
-      { employeeId: empId },
-      bravoAdmin.identity,
-    );
+    }>(world, "hr/policies:carryoverReview", { employeeId: empId });
     expect(review.ok).toBe(true);
     expect(review.review).not.toBeNull();
     expect(review.review!.unused).toBe(2);
 
     written(
-      await mutate(
-        world,
-        "hr/policies:confirmCarryover",
-        {
-          requestId: rid("carry-confirm"),
-          employeeId: empId,
-          accountId: review.review!.accountId,
-          previousId: review.review!.previousId,
-          expectedVersion: review.review!.version,
-          expectedPreviousVersion: review.review!.previousVersion,
-          included: true,
-        },
-        bravoAdmin.identity,
-      ),
+      await mutate(world, "hr/policies:confirmCarryover", {
+        requestId: rid("carry-confirm"),
+        employeeId: empId,
+        accountId: review.review!.accountId,
+        previousId: review.review!.previousId,
+        expectedVersion: review.review!.version,
+        expectedPreviousVersion: review.review!.previousVersion,
+        included: true,
+      }),
     );
   });
 });

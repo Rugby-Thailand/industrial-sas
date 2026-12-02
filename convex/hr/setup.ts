@@ -974,21 +974,6 @@ export const saveEmployee = mutationWithOrg({
           status: args.status,
           schedule,
         };
-        let transferLeaveAccounts: Doc<"hrLeaveAccounts">[] = [];
-        if (before !== null && before.warehouseId !== site._id) {
-          const accounts = await ctx.tenantDb
-            .byIndex<Doc<"hrLeaveAccounts">>(
-              "hrLeaveAccounts",
-              "by_orgId_employeeId",
-              [{ field: "employeeId", value: before._id }],
-            )
-            .all(1001);
-          if (accounts.length > 1000)
-            return fail("LIMIT_EXCEEDED", "warehouseId");
-          transferLeaveAccounts = accounts.filter(
-            (account) => account.warehouseId !== site._id,
-          );
-        }
         const now = Date.now();
         const actor = ctx.tenant.actor._id;
         let id: Id<"hrEmployees">;
@@ -1009,11 +994,6 @@ export const saveEmployee = mutationWithOrg({
             updatedAt: now,
             updatedByUserId: actor,
           });
-          for (const account of transferLeaveAccounts) {
-            await ctx.tenantDb.patch("hrLeaveAccounts", account._id, {
-              warehouseId: site._id,
-            });
-          }
         }
         return {
           documentId: id,
