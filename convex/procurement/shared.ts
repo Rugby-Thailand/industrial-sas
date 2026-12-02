@@ -76,7 +76,11 @@ export async function currentAssignments(
         { field: "revision", value: row.revision },
       ],
     )
-    .all(MAX_RULE_APPROVERS);
+    .all(
+      MAX_RULE_APPROVERS +
+        (row.reassignments?.filter((entry) => entry.revision === row.revision)
+          .length ?? 0),
+    );
 }
 
 /**
@@ -115,6 +119,11 @@ async function replayVisible(
       activeDelegators(ctx, Date.now()),
     ]);
     return routedToActor(ctx, assignments, delegators);
+  }
+  if (ctx.permission.code === POLICY_ADMIN.permissionCode) {
+    return (
+      row !== null && (await destinationAccess(ctx)(row.destinationWarehouseId))
+    );
   }
   const actor = ctx.tenant.actor._id;
   return (
@@ -311,7 +320,7 @@ export const conflictedUsers = (
 
 /** Eligible principals must be active members with the same grant as an approver. */
 export async function isEligibleApprover(
-  ctx: TenantFunctionContext,
+  ctx: Pick<TenantFunctionContext, "tenantDb" | "members">,
   userId: string,
 ) {
   const member = await ctx.members.get(userId);
@@ -427,7 +436,20 @@ export const requestDetail = v.object({
       fallbackReason: v.optional(v.string()),
       policyVersion: v.number(),
       approvers: v.array(person),
+      originalApprovers: v.optional(v.array(person)),
     }),
+  ),
+  reassignments: v.optional(
+    v.array(
+      v.object({
+        revision: v.number(),
+        fromApprovers: v.array(person),
+        toApprover: person,
+        reason: v.string(),
+        reassignedByName: v.string(),
+        reassignedAt: v.number(),
+      }),
+    ),
   ),
   decisions: v.array(
     v.object({
@@ -525,7 +547,39 @@ export async function describeRequest(
                 name: await names(userId),
               })),
             ),
+            ...(row.route.originalApproverUserIds === undefined
+              ? {}
+              : {
+                  originalApprovers: await Promise.all(
+                    row.route.originalApproverUserIds.map(async (userId) => ({
+                      userId,
+                      name: await names(userId),
+                    })),
+                  ),
+                }),
           },
+        }),
+    ...(row.reassignments === undefined || row.reassignments.length === 0
+      ? {}
+      : {
+          reassignments: await Promise.all(
+            row.reassignments.map(async (entry) => ({
+              revision: entry.revision,
+              fromApprovers: await Promise.all(
+                entry.fromApproverUserIds.map(async (userId) => ({
+                  userId,
+                  name: await names(userId),
+                })),
+              ),
+              toApprover: {
+                userId: entry.toApproverUserId,
+                name: await names(entry.toApproverUserId),
+              },
+              reason: entry.reason,
+              reassignedByName: await names(entry.reassignedByUserId),
+              reassignedAt: entry.reassignedAt,
+            })),
+          ),
         }),
     decisions: await Promise.all(
       [...decisions].reverse().map(async (decision) => ({

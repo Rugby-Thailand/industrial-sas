@@ -10,7 +10,7 @@ import {
   type AllocationReceipt,
   type LineReceipt,
 } from "../model/procurement/receiving";
-import { destinationAccess, ownerCanAct, scopedRows } from "./destinations";
+import { scopedQueuePage, ownerCanAct } from "./destinations";
 import { nameReader } from "./shared";
 import {
   exceptionReason,
@@ -136,6 +136,14 @@ export function issuedLines(
 export async function refreshReceiving(ctx: Store, orderId: string) {
   const order = await ctx.tenantDb.get<Order>("procurementOrders", orderId);
   if (order === null || order.issuedRevision === undefined) return;
+  await ctx.tenantDb.patch("procurementOrders", order._id, {
+    receivingStatus: await receivingProgress(ctx, order),
+    receivingVersion: receivingVersionOf(order) + 1,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function receivingProgress(ctx: Store, order: Order) {
   const [allocations, exceptions] = await Promise.all([
     activeAllocations(ctx, order._id),
     orderExceptions(ctx, order._id),
@@ -154,15 +162,10 @@ export async function refreshReceiving(ctx: Store, orderId: string) {
       canceledUnits: line.canceledUnits + canceledUnits,
     });
   }
-  const status = statusOf({
+  return statusOf({
     lines: [...lines.values()],
     openExceptions: exceptions.filter((row) => row.state === "OPEN").length,
     amendmentPending: amendmentPending(order),
-  });
-  await ctx.tenantDb.patch("procurementOrders", order._id, {
-    receivingStatus: status,
-    receivingVersion: receivingVersionOf(order) + 1,
-    updatedAt: Date.now(),
   });
 }
 
@@ -420,59 +423,27 @@ export async function describeReceiving(
   };
 }
 
-/**
- * Issued orders in the given receiving states at destinations the member
- * reaches, most recently changed first.
- */
+/** Issued rows in modern and legacy receiving states, ordered identically in each scope. */
 export async function issuedOrders(
   ctx: TenantFunctionContext,
   statuses: readonly Order["receivingStatus"][],
   limit: number,
+  cursor?: string,
 ) {
-  const { rows: found, complete } = await scopedRows(ctx, (destination) =>
-    Promise.all([
-      ...statuses.map((status) =>
-        destination === undefined
-          ? ctx.tenantDb
-              .byIndex<Order>(
-                "procurementOrders",
-                "by_orgId_receivingStatus_updatedAt",
-                [{ field: "receivingStatus", value: status }],
-              )
-              .take(limit + 1, "desc")
-          : ctx.tenantDb
-              .byIndex<Order>(
-                "procurementOrders",
-                "by_orgId_destinationWarehouseId_receivingStatus_updatedAt",
-                [
-                  { field: "destinationWarehouseId", value: destination },
-                  { field: "receivingStatus", value: status },
-                ],
-              )
-              .take(limit + 1, "desc"),
-      ),
-    ]).then((batches) => batches.flat()),
+  const branches = [...statuses, undefined].map((value) => [
+    value === undefined
+      ? { field: "receivingStatus", missing: true as const, value }
+      : { field: "receivingStatus", value },
+  ]);
+  return scopedQueuePage(
+    ctx,
+    "procurementOrders",
+    "updatedAt",
+    "desc",
+    branches,
+    cursor,
+    limit,
+    (row) => row.updatedAt,
+    async (row) => row.issuedRevision !== undefined,
   );
-  // Orders issued before receiving was deployed have no receipt activity yet.
-  const reach = destinationAccess(ctx);
-  const legacy = await ctx.tenantDb
-    .byIndex<Order>(
-      "procurementOrders",
-      "by_orgId_receivingStatus_issuedRevision",
-      [{ field: "receivingStatus", missing: true, value: undefined }],
-      { field: "issuedRevision", lower: { inclusive: true, value: 1 } },
-    )
-    .take(limit + 1, "desc");
-  const reachable = await Promise.all(
-    legacy.map(async (row) =>
-      (await reach(row.destinationWarehouseId)) ? row : null,
-    ),
-  );
-  const rows = [...found, ...reachable.filter((row) => row !== null)].sort(
-    (a, b) => b.updatedAt - a.updatedAt,
-  );
-  return {
-    rows: rows.slice(0, limit),
-    isDone: complete && legacy.length <= limit && rows.length <= limit,
-  };
 }

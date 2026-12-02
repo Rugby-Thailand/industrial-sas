@@ -18,7 +18,7 @@ import {
   releaseOutcome,
   reservationState,
 } from "./schema";
-import { loadSettings } from "./shared";
+import { isEligibleApprover, loadSettings } from "./shared";
 
 /*
  * Automatic release records shared by the rule settings, the evaluation
@@ -117,7 +117,11 @@ export async function procurementEnabled(store: Store) {
  */
 export async function canEnableRelease(ctx: TenantFunctionContext) {
   const settings = await loadSettings(ctx.tenantDb);
-  if (settings?.policyOwnerUserId === ctx.tenant.actor._id) return true;
+  if (
+    settings?.policyOwnerUserId === ctx.tenant.actor._id &&
+    (await isEligibleApprover(ctx, ctx.tenant.actor._id))
+  )
+    return true;
   const granted = await grantedPermissionsAmong(ctx, [
     PROCUREMENT_PERMISSION.policyManage,
   ]);

@@ -79,6 +79,21 @@ Purchasing has not been deployed, so these changes replace validators and fields
 - A submitted route (`procurementRequests.route` and `procurementRequestRevisions.route`) stores the optional `ruleConditions`: the matched rule's version, priority, department, category, currency and spend bounds at submission. Rules are still edited in place; the frozen conditions explain the original routing.
 - `procurement.order.release` opens the Purchasing sidebar entry, as it already opened the hub. The sidebar, the hub gate and `procurement/requests:access` share one entry-grant list.
 
+### Purchasing queue rollout
+
+The buyer queue starts with orderable demand and actionable orders. Its separate
+continuations and filters are optional. Receiving and Finance accept an optional
+cursor and can return an empty page with a continuation. Follow it to reach
+the remaining scoped records. For each organization, run the internal
+`procurement/receipts:backfillLegacyReceivingStatus` mutation with its `orgId`
+until `isDone` is true. It derives receiving progress from current allocations,
+exceptions and pending amendments. Each completed batch leaves the legacy
+index, so interrupted batches can be retried.
+
+Buyers with sourcing permission can withdraw an open quantity on an approved
+request at a destination in their scope. The confirmation records the reviewed
+balance, units, actor and reason. Existing allocations remain on their orders.
+
 ## Reviewing the function snapshot
 
 After reviewing every changed validator and its runtime behavior, refresh the snapshot with:

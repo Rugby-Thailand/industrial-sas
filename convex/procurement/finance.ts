@@ -24,7 +24,10 @@ const LIST_LIMIT = 25;
 export const list = queryWithOrg({
   ...FINANCE,
   target: { table: "procurementOrders" },
-  args: {},
+  args: {
+    cursor: v.optional(v.string()),
+    limit: v.optional(v.number()),
+  },
   returns: v.object({
     items: v.array(
       v.object({
@@ -38,12 +41,14 @@ export const list = queryWithOrg({
       }),
     ),
     isDone: v.boolean(),
+    continueCursor: v.optional(v.string()),
   }),
-  handler: async (ctx) => {
-    const { rows, isDone } = await issuedOrders(
+  handler: async (ctx, { cursor, limit }) => {
+    const { rows, isDone, continueCursor } = await issuedOrders(
       ctx,
       ["AWAITING", "PARTIAL", "CLOSED"],
-      LIST_LIMIT,
+      limit ?? LIST_LIMIT,
+      cursor,
     );
     const items = await Promise.all(
       rows.map(async (row) => {
@@ -63,6 +68,7 @@ export const list = queryWithOrg({
     return {
       items: items.flatMap((item) => (item === null ? [] : [item])),
       isDone,
+      ...(continueCursor === undefined ? {} : { continueCursor }),
     };
   },
 });

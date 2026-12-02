@@ -159,6 +159,8 @@ export interface SourceCandidate {
   readonly quantityScale: number;
   readonly unitPriceMinor: number;
   readonly quantityUnits: number;
+  readonly approvedUnits?: number;
+  readonly openUnits?: number;
 }
 
 export interface GroupedLine<Source extends SourceCandidate> {
@@ -170,23 +172,105 @@ export interface GroupedLine<Source extends SourceCandidate> {
 }
 
 /**
+ * True when merging `members` into a single order line at the lowest approved
+ * estimate never inflates any source's rounded commitment beyond its own
+ * approved line headroom (preserving the strict split-order comparison without
+ * triggering false over-budget reapproval from automatic merging).
+ */
+function mergePreservesRoundedComparison<Source extends SourceCandidate>(
+  members: readonly Source[],
+): boolean {
+  if (members.length <= 1) return true;
+  const unitPriceMinor = Math.min(
+    ...members.map((member) => member.unitPriceMinor),
+  );
+  const totalUnits = members.reduce((sum, m) => sum + m.quantityUnits, 0);
+  if (!Number.isSafeInteger(totalUnits) || totalUnits <= 0) return false;
+  let offsetUnits = 0;
+  for (const member of members) {
+    const approvedSolo = roundedCommitment({
+      quantityUnits: member.quantityUnits,
+      quantityScale: member.quantityScale,
+      unitPriceMinor: member.unitPriceMinor,
+    });
+    const mergedShare = roundedCommitment({
+      quantityUnits: member.quantityUnits,
+      quantityScale: member.quantityScale,
+      unitPriceMinor,
+      line: { quantityUnits: totalUnits, offsetUnits },
+    });
+    if (approvedSolo === null || mergedShare === null) return false;
+    if (mergedShare > approvedSolo) {
+      if (
+        member.approvedUnits === undefined ||
+        member.approvedUnits <= member.quantityUnits
+      ) {
+        return false;
+      }
+      const openUnits = member.openUnits ?? member.approvedUnits;
+      const priorUnits = Math.max(0, member.approvedUnits - openUnits);
+      const remainingUnits = Math.max(0, openUnits - member.quantityUnits);
+      const approvedLine = roundedCommitment({
+        quantityUnits: member.approvedUnits,
+        quantityScale: member.quantityScale,
+        unitPriceMinor: member.unitPriceMinor,
+      });
+      const priorRounded = roundedCommitment({
+        quantityUnits: priorUnits,
+        quantityScale: member.quantityScale,
+        unitPriceMinor: member.unitPriceMinor,
+      });
+      const remainingRounded = roundedCommitment({
+        quantityUnits: remainingUnits,
+        quantityScale: member.quantityScale,
+        unitPriceMinor: member.unitPriceMinor,
+      });
+      if (
+        approvedLine === null ||
+        priorRounded === null ||
+        remainingRounded === null ||
+        priorRounded + mergedShare + remainingRounded > approvedLine
+      ) {
+        return false;
+      }
+    }
+    offsetUnits += member.quantityUnits;
+  }
+  return true;
+}
+
+/**
  * Merge compatible request lines into order lines: the same item, unit and
  * quantity precision. Lines in another unit stay separate; nothing is
- * converted. A merged line starts at the lowest approved estimate.
+ * converted. A merged line starts at the lowest approved estimate, and lines
+ * stay separate whenever automatic merging would round any source above its
+ * individual approved-price comparison.
  */
 export function groupSources<Source extends SourceCandidate>(
   sources: readonly Source[],
 ): readonly GroupedLine<Source>[] {
-  const groups = new Map<string, Source[]>();
+  const bucketsByKey = new Map<string, Source[][]>();
+  const orderedBuckets: Source[][] = [];
   for (const source of sources) {
     const key = [
       routingKey(source.description),
       routingKey(source.unit),
       source.quantityScale,
     ].join("\u0000");
-    groups.set(key, [...(groups.get(key) ?? []), source]);
+    const candidates = bucketsByKey.get(key) ?? [];
+    const target = candidates.find((bucket) =>
+      mergePreservesRoundedComparison([...bucket, source]),
+    );
+    if (target) {
+      target.push(source);
+    } else {
+      const fresh = [source];
+      candidates.push(fresh);
+      bucketsByKey.set(key, candidates);
+      orderedBuckets.push(fresh);
+    }
   }
-  return [...groups.values()].map((members) => ({
+  return orderedBuckets.map((members) => ({
     description: members[0]!.description,
     unit: members[0]!.unit,
     quantityScale: members[0]!.quantityScale,

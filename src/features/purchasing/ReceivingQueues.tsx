@@ -83,7 +83,6 @@ export function ReceivingQueue({
           </li>
         ))}
       </ul>
-      <RecentOnly isDone={queue.isDone} />
     </>
   );
 }
@@ -233,7 +232,6 @@ export function FinanceBook({ book }: { readonly book: FinanceValue }) {
           </li>
         ))}
       </ul>
-      <RecentOnly isDone={book.isDone} />
     </>
   );
 }
