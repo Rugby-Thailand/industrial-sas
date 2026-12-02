@@ -1,3 +1,4 @@
+import { payslipPdf } from "../../fixtures/payslip-pdf";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { makeFunctionReference } from "convex/server";
 import type { RegisteredMutation, RegisteredQuery } from "convex/server";
@@ -217,7 +218,7 @@ it("[guess] S01-07 company tax ID, address and bank flow into payroll/tax docume
       requestId: requestId(),
     }),
   ).documentId as Id<"hrEmployees">;
-  const base64 = btoa("%PDF-1.7\nOriginal employer statement\n%%EOF");
+  const base64 = btoa(payslipPdf("Original employer statement"));
   const hash = await pdfHash(new TextEncoder().encode(atob(base64)));
   const rowId = await world.t.run(async (ctx) => {
     const policyVersionId = await ctx.db.insert("hrPolicyVersions", {
