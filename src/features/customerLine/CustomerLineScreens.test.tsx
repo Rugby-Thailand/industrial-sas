@@ -1655,10 +1655,13 @@ describe("CustomerLineSettings", () => {
     };
     mocks.queryResolvers.set(
       getFunctionName(customerLineRefs.listGroups),
-      (args) => (args.cursor === "cursor-inbox-2" ? inboxPage : {
-        ok: true,
-        value: { page: [ACTIVE_GROUP], continueCursor: "cursor-inbox-2" },
-      }),
+      (args) =>
+        args.cursor === "cursor-inbox-2"
+          ? inboxPage
+          : {
+              ok: true,
+              value: { page: [ACTIVE_GROUP], continueCursor: "cursor-inbox-2" },
+            },
     );
 
     const inboxView = renderScreen(<CustomerLineInbox />);
@@ -1691,7 +1694,9 @@ describe("CustomerLineSettings", () => {
     );
     expect(screen.getByText("Page 2 Group")).toBeVisible();
     expect(document.activeElement).toBe(screen.getByTestId("line-groups-next"));
-    expect(screen.getByTestId("line-groups-pager-status")).toHaveTextContent(/Page 2/i);
+    expect(screen.getByTestId("line-groups-pager-status")).toHaveTextContent(
+      /Page 2/i,
+    );
     inboxView.unmount();
 
     // 2. Group questions & contacts deferred paging
@@ -1739,18 +1744,24 @@ describe("CustomerLineSettings", () => {
             },
     );
 
-    const groupView = renderScreen(<CustomerLineGroup groupId={ACTIVE_GROUP._id} />);
+    const groupView = renderScreen(
+      <CustomerLineGroup groupId={ACTIVE_GROUP._id} />,
+    );
     const qNext = screen.getByTestId("line-questions-next");
     qNext.focus();
     fireEvent.click(qNext);
     expect(screen.getByTestId("line-questions-next")).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByTestId("line-questions-next"));
+    expect(document.activeElement).toBe(
+      screen.getByTestId("line-questions-next"),
+    );
 
     const cNext = screen.getByTestId("line-contacts-next");
     cNext.focus();
     fireEvent.click(cNext);
     expect(screen.getByTestId("line-contacts-next")).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByTestId("line-contacts-next"));
+    expect(document.activeElement).toBe(
+      screen.getByTestId("line-contacts-next"),
+    );
 
     // Resolve both as final page (no continueCursor) -> focus moves safely to Previous (never body!).
     qPage2 = {
@@ -1787,7 +1798,11 @@ describe("CustomerLineSettings", () => {
       </DraftGuardProvider>,
     );
     expect(screen.getByText("Contact page 2")).toBeVisible();
-    expect(document.activeElement).toBe(screen.getByTestId("line-contacts-previous"));
-    expect(screen.getByTestId("line-contacts-pager-status")).toHaveTextContent(/Page 2/i);
+    expect(document.activeElement).toBe(
+      screen.getByTestId("line-contacts-previous"),
+    );
+    expect(screen.getByTestId("line-contacts-pager-status")).toHaveTextContent(
+      /Page 2/i,
+    );
   });
 });

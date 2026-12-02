@@ -27,8 +27,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   selectWarehouse: vi.fn(),
   warehouses: undefined as
-    | { id: string; code: string; name: string }[]
-    | undefined,
+    { id: string; code: string; name: string }[] | undefined,
   query: vi.fn<(name: string, args?: unknown) => unknown>(),
   write:
     vi.fn<
@@ -2072,9 +2071,7 @@ it("resolves an authorized cross-warehouse pallet link and carries its warehouse
   );
 
   // Control: unauthorized warehouseId must NOT load warehouse-b pallet.
-  mocks.warehouses = [
-    { id: "warehouse-a", code: "WH-A", name: "Warehouse A" },
-  ];
+  mocks.warehouses = [{ id: "warehouse-a", code: "WH-A", name: "Warehouse A" }];
   cleanup();
   render(
     <NextIntlClientProvider locale="en" messages={messagesFor("en")}>

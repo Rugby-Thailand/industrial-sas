@@ -1148,7 +1148,15 @@ describe("customer workspace reads", () => {
         reason: "RELOCATE",
         ...world.stamps(20),
       });
-      return { productId, palletId, placementA, placementB, zoneA, zoneB, moveId };
+      return {
+        productId,
+        palletId,
+        placementA,
+        placementB,
+        zoneA,
+        zoneB,
+        moveId,
+      };
     });
 
     const readTransitProduct = async () => {

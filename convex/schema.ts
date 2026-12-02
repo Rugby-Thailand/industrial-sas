@@ -740,8 +740,14 @@ const schema = defineSchema({
     .index("by_orgId_normalizedName", byOrg("normalizedName"))
     .index("by_orgId_codeSequenceKey", byOrg("codeSequenceKey"))
     .index("by_orgId_status_nameStem", byOrg("status", "nameStem"))
-    .index("by_orgId_status_legalNameThStem", byOrg("status", "legalNameThStem"))
-    .index("by_orgId_status_legalNameEnStem", byOrg("status", "legalNameEnStem")),
+    .index(
+      "by_orgId_status_legalNameThStem",
+      byOrg("status", "legalNameThStem"),
+    )
+    .index(
+      "by_orgId_status_legalNameEnStem",
+      byOrg("status", "legalNameEnStem"),
+    ),
   customerCatalogueSignals: defineTable(
     tenantFields({ generation: v.number() }),
   ).index("by_orgId", byOrg()),

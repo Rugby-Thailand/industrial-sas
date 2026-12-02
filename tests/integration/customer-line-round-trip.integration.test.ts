@@ -413,7 +413,9 @@ it("preserves approved-group intake during same-bot credential rotation while st
       const request = new Request(input as RequestInfo | URL, init);
       const url = new URL(request.url);
       expect(url.origin).toBe("https://api.line.me");
-      expect(request.headers.get("authorization")).toBe(`Bearer ${activeToken}`);
+      expect(request.headers.get("authorization")).toBe(
+        `Bearer ${activeToken}`,
+      );
       if (url.pathname === "/v2/bot/info") {
         return Response.json({
           userId: BOT,
@@ -519,8 +521,12 @@ it("preserves approved-group intake during same-bot credential rotation while st
 
   // Control: mention during first-time setup is ignored.
   expect(
-    (await deliverWith([text("c01-first-setup", ALICE, now + 2, true)], CHANNEL_SECRET))
-      .status,
+    (
+      await deliverWith(
+        [text("c01-first-setup", ALICE, now + 2, true)],
+        CHANNEL_SECRET,
+      )
+    ).status,
   ).toBe(200);
   expect(
     value(await user.query(line.listQuestions, { groupId: approvedTarget._id }))
@@ -573,11 +579,22 @@ it("preserves approved-group intake during same-bot credential rotation while st
   expect(rotated.state).toBe("setup");
   expect(rotated.intakeActiveDuringSetup).toBe(true);
 
-  const duringRotationEvent = text("c01-during-rotation", ALICE, beforeRotate + 5, true);
-  expect((await deliverWith([duringRotationEvent], CHANNEL_SECRET)).status).toBe(401);
-  expect((await deliverWith([duringRotationEvent], ROTATED_SECRET)).status).toBe(200);
+  const duringRotationEvent = text(
+    "c01-during-rotation",
+    ALICE,
+    beforeRotate + 5,
+    true,
+  );
+  expect(
+    (await deliverWith([duringRotationEvent], CHANNEL_SECRET)).status,
+  ).toBe(401);
+  expect(
+    (await deliverWith([duringRotationEvent], ROTATED_SECRET)).status,
+  ).toBe(200);
   // Redelivering the same event resolves idempotently to the single stored question.
-  expect((await deliverWith([duringRotationEvent], ROTATED_SECRET)).status).toBe(200);
+  expect(
+    (await deliverWith([duringRotationEvent], ROTATED_SECRET)).status,
+  ).toBe(200);
 
   const duringRotationQuestions = value(
     await user.query(line.listQuestions, { groupId: approvedTarget._id }),
@@ -634,7 +651,12 @@ it("preserves approved-group intake during same-bot credential rotation while st
   expect(reconnected.state).toBe("setup");
   expect(reconnected.intakeActiveDuringSetup).not.toBe(true);
 
-  const pausedEvent = text("c01-after-disconnect", BOB, beforeRotate + 20, true);
+  const pausedEvent = text(
+    "c01-after-disconnect",
+    BOB,
+    beforeRotate + 20,
+    true,
+  );
   expect((await deliverWith([pausedEvent], ROTATED_SECRET)).status).toBe(200);
   expect(
     value(await user.query(line.listQuestions, { groupId: approvedTarget._id }))
