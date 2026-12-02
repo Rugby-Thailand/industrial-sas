@@ -22,6 +22,8 @@ export const hrRefs = Object.freeze({
   policyCurrent: clientRef(api.hr.policies.current),
   savePolicyDraft: clientRef(api.hr.policies.saveDraft),
   activatePolicy: clientRef(api.hr.policies.activate),
+  carryoverReview: clientRef(api.hr.policies.carryoverReview),
+  confirmCarryover: clientRef(api.hr.policies.confirmCarryover),
   reconcileLeaveOpening: clientRef(api.hr.policies.reconcileOpening),
   leaveSelf: clientRef(api.hr.leave.self),
   leaveHistory: clientRef(api.hr.leave.history),

@@ -2068,3 +2068,117 @@ it.each([false, true])(
     });
   },
 );
+
+it.each([false, true])(
+  "preserves an imported annual opening until HR confirms whether its carryover was included (%s)",
+  async (included) => {
+    const { world, employeeId } = await fixture();
+    await activate(world, employeeId);
+    const entered = written(
+      await call(world, policies.reconcileOpening, {
+        requestId: rid(),
+        employeeId,
+        type: "ANNUAL",
+        asOf: "2027-01-01",
+        granted: included ? 12 : 6,
+        baseGrant: 6,
+        used: 0,
+        reserved: 0,
+        paidUsed: 0,
+        paidReserved: 0,
+        sourceReference: "Signed advance opening register",
+        expectedVersion: 0,
+      }),
+    );
+    vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+    written(
+      await call(
+        world,
+        leave.renewEntitlements,
+        { requestId: rid() },
+        EMPLOYEE,
+      ),
+    );
+    const snapshot = result(
+      await call(world, policies.carryoverReview, { employeeId }),
+    );
+    expect(snapshot).toMatchObject({
+      ok: true,
+      review: { unused: 6, currentGranted: included ? 12 : 6 },
+    });
+    const review = snapshot.review as {
+      previousId: string;
+      previousVersion: number;
+      version: number;
+    };
+    const args = {
+      requestId: rid(),
+      employeeId,
+      previousId: review.previousId,
+      accountId: entered.documentId,
+      expectedPreviousVersion: review.previousVersion,
+      expectedVersion: review.version,
+      included,
+    };
+    written(await call(world, policies.confirmCarryover, args));
+    written(await call(world, policies.confirmCarryover, args));
+    refused(
+      await call(world, policies.confirmCarryover, {
+        ...args,
+        requestId: rid(),
+      }),
+      "OPENING_STALE",
+    );
+    expect(
+      await world.t.run((ctx) =>
+        ctx.db.get(entered.documentId as Id<"hrLeaveAccounts">),
+      ),
+    ).toMatchObject({ granted: 12, baseGrant: 6 });
+    expect(await account(world)).toMatchObject({ granted: 0 });
+    const ledger = await world.t.run((ctx) =>
+      ctx.db.query("hrLeaveLedger").collect(),
+    );
+    expect(
+      ledger.filter((x) => x.kind === "CARRYOVER").map((x) => x.grantedDelta),
+    ).toEqual([-6, included ? 0 : 6]);
+  },
+);
+
+it("activates the next policy using reconciled adjacent periods without creating accounts or moving days", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  await world.t.run(async (ctx) => {
+    const holidays = await ctx.db.query("hrHolidays").collect();
+    for (const holiday of holidays)
+      await ctx.db.insert("hrHolidays", {
+        orgId: world.orgA,
+        warehouseId: world.warehouses.alphaA,
+        date: holiday.date.replace("2026", "2027"),
+        name: "Company holiday",
+        createdAt: 1,
+        createdByUserId: world.userA,
+      });
+  });
+  written(
+    await call(world, policies.saveDraft, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 1,
+      effectiveDate: "2027-01-01",
+      config: { ...thailandDefaults(), annualDays: 8 },
+    }),
+  );
+  written(
+    await call(world, policies.activate, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 2,
+      coverageConfirmed: true,
+      existingBenefitsReviewed: true,
+    }),
+  );
+  expect(await account(world)).toMatchObject({ granted: 6 });
+  expect(
+    await world.t.run((ctx) => ctx.db.query("hrLeaveAccounts").collect()),
+  ).toHaveLength(4);
+});

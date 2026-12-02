@@ -477,6 +477,9 @@ function OpeningBalances({ policy }: { readonly policy: ReadyPolicy }) {
               )}
             </FormField>
           </div>
+          {employee && type === "ANNUAL" ? (
+            <CarryoverConfirmation key={employee.id} employeeId={employee.id} />
+          ) : null}
           {employee ? (
             <OpeningEditor
               key={`${employeeId}-${type}`}
@@ -492,6 +495,64 @@ function OpeningBalances({ policy }: { readonly policy: ReadyPolicy }) {
   );
 }
 
+function CarryoverConfirmation({
+  employeeId,
+}: {
+  readonly employeeId: string;
+}) {
+  const t = useTranslations("Hr.policy");
+  const result = useQuery(hrRefs.carryoverReview, { employeeId });
+  const confirm = useMutation(hrRefs.confirmCarryover);
+  const write = useHrWrite(`carryover:${employeeId}`);
+  usePendingGuard(write.pending);
+  const review = result?.ok && result.value.ok ? result.value.review : null;
+  if (!review) return null;
+  const submit = (included: boolean) =>
+    write.submit((requestId) =>
+      confirm({
+        requestId,
+        employeeId,
+        accountId: review.accountId,
+        previousId: review.previousId,
+        expectedVersion: review.version,
+        expectedPreviousVersion: review.previousVersion,
+        included,
+      }),
+    );
+  return (
+    <section className="space-y-3">
+      <h4>{t("confirmCarryoverTitle")}</h4>
+      <p>
+        {t("confirmCarryoverDetails", {
+          unused: review.unused,
+          previous: review.previousStart,
+          current: review.currentStart,
+          granted: review.currentGranted,
+          source: review.source,
+        })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={write.locked || !review.canConfirmIncluded}
+          onClick={() => void submit(true)}
+        >
+          {t("carryIncluded", { days: review.unused })}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={write.locked}
+          onClick={() => void submit(false)}
+        >
+          {t("carryAdditional", { days: review.unused })}
+        </Button>
+      </div>
+      <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
+    </section>
+  );
+}
 type OpeningAccount = ReadyPolicy["employees"][number]["accounts"][number];
 function OpeningEditor({
   employeeId,

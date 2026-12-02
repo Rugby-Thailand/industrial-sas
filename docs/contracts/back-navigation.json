@@ -1931,7 +1931,11 @@
       "expectation": "More details expands inline in the same ticket card. The save blocker opens the fields and focuses the invalid input. Collapsing the section moves its error summary back above the details.",
       "uses": ["branch", "open"],
       "render": [
-        { "shape": "and", "truthy": ["p[role=alert]"], "falsy": [] },
+        {
+          "shape": "and",
+          "truthy": ["p[role=alert]"],
+          "falsy": []
+        },
         {
           "shape": "prop:open",
           "truthy": ["src/components/ui/CollapsibleSection#CollapsibleSection"],
@@ -7694,6 +7698,11 @@
       "render": [
         {
           "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["OpeningBalances"],
           "falsy": []
         },
@@ -7739,6 +7748,7 @@
           "shape": "conditional",
           "truthy": ["p"],
           "falsy": [
+            "CarryoverConfirmation",
             "OpeningEditor",
             "div",
             "src/components/ui/FormField#FormField",
@@ -7817,6 +7827,11 @@
       "render": [
         {
           "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["OpeningEditor"],
           "falsy": []
         }
@@ -7828,6 +7843,11 @@
       "expectation": "Leave type is an inline opening-balance form choice controlling its fields.",
       "uses": ["branch"],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": [

@@ -822,3 +822,60 @@ it.each(["native", "explicit"] as const)(
     }
   },
 );
+
+it("shows both annual periods and requires HR to choose how the signed opening treats carryover", async () => {
+  state.query.mockImplementation((name: string) =>
+    name === "hr/policies:carryoverReview"
+      ? envelope({
+          ok: true,
+          review: {
+            accountId: "annual27",
+            previousId: "annual26",
+            version: 2,
+            previousVersion: 3,
+            currentStart: "2027-01-01",
+            previousStart: "2026-01-01",
+            currentGranted: 12,
+            unused: 6,
+            source: "Signed register",
+            canConfirmIncluded: true,
+          },
+        })
+      : envelope({
+          ...policy(),
+          employees: [
+            {
+              id: "employee-1",
+              code: "E1",
+              displayName: "Employee",
+              accounts: [],
+            },
+          ],
+        }),
+  );
+  renderWithIntl(<HrPolicySettings />, { locale: "en" });
+  fireEvent.click(
+    screen.getByText("Reconcile opening leave balances", {
+      selector: "summary",
+    }),
+  );
+  expect(screen.getByText(/The year starting 2026-01-01/)).toHaveTextContent(
+    "2027-01-01",
+  );
+  expect(state.mutation).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Confirm the opening already includes 6 days",
+    }),
+  );
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/policies:confirmCarryover",
+      expect.objectContaining({
+        included: true,
+        expectedVersion: 2,
+        expectedPreviousVersion: 3,
+      }),
+    ),
+  );
+});
