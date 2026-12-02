@@ -148,12 +148,15 @@ async function termKey(text: string) {
 export interface SearchBudget {
   left: number;
   orphanChecksLeft: number;
+  termPostingReadsLeft: number;
 }
 export const searchBudget = (): SearchBudget => ({
   left: SEARCH_WRITE_BUDGET,
   // Linked terms consume reads without writes. Reserve foreground headroom
   // for source validation/deletion and defer the remaining checks.
   orphanChecksLeft: 256,
+  // Healthy terms spend no writes but can each read up to 512 postings.
+  termPostingReadsLeft: 1500,
 });
 
 /** The warehouse's readiness row while the index may answer, else null. */
@@ -601,6 +604,10 @@ export async function repostJobScanTerms(
 ) {
   const deferred: string[] = [];
   for (const termId of new Set(termIds)) {
+    if (budget.termPostingReadsLeft <= 0) {
+      deferred.push(termId);
+      continue;
+    }
     const collected = await collectIfOrphaned(db, termId, budget);
     if (collected === "deferred") {
       deferred.push(termId);
@@ -614,13 +621,54 @@ export async function repostJobScanTerms(
     }
     if (!term.shared) continue;
     const grams = gramsOf(term.text, 3);
-    if (grams.length > MAX_TERM_GRAMS) continue;
-    if (grams.length + 1 > budget.left) {
+    const missing = new Set(
+      grams.length > MAX_TERM_GRAMS ? [UNPOSTED_GRAM] : grams,
+    );
+    const stale: TermGram[] = [];
+    let after: number | undefined;
+    for (;;) {
+      const rows = await db
+        .byIndex<TermGram>(
+          TERM_GRAMS,
+          "by_orgId_termId",
+          [{ field: "termId", value: termId }],
+          after === undefined
+            ? undefined
+            : {
+                field: "_creationTime",
+                lower: { value: after, inclusive: false },
+              },
+        )
+        .take(100);
+      budget.termPostingReadsLeft -= rows.length;
+      for (const row of rows) {
+        if (
+          row.warehouseId !== term.warehouseId ||
+          row.field !== term.field ||
+          row.key !== term.key ||
+          row.text !== term.text ||
+          !missing.delete(row.gram)
+        )
+          stale.push(row);
+      }
+      if (rows.length < 100) break;
+      after = rows[rows.length - 1]!._creationTime;
+    }
+    if (stale.length + missing.size > budget.left) {
       deferred.push(termId);
       continue;
     }
-    await unpostTerm(db, termId, budget);
-    await postTerm(db, term, budget);
+    for (const row of stale) await db.delete(TERM_GRAMS, row._id);
+    for (const gram of missing)
+      await db.insert(TERM_GRAMS, {
+        warehouseId: term.warehouseId,
+        field: term.field,
+        key: term.key,
+        text: term.text,
+        termId: term._id,
+        gram,
+      });
+    budget.left -= stale.length + missing.size;
   }
   return deferred;
 }

@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
 import { deleteJobScans } from "../../convex/finishedGoods/jobScans";
+import { createTenantDocumentAccess } from "../../convex/lib/tenantDb";
+import { createMutationTenantStorage } from "../../convex/lib/tenantStorage";
+import {
+  BUILDING_FIELD,
+  repostJobScanTerms,
+  searchBudget,
+} from "../../convex/lib/jobScanSearch";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
   createConvexTenantWorld,
@@ -84,6 +91,13 @@ it("300 deletes with retained shared terms stay within read calls and preserve s
       })),
     );
   }
+  const postingIds = () =>
+    world.t.run(async ({ db }) =>
+      (await db.query("finishedGoodsJobScanTermGrams").collect())
+        .map((row) => row._id)
+        .sort(),
+    );
+  const originalPostings = await postingIds();
   const result = await measured<{ written: boolean }>(world, deleteJobScans, {
     warehouseId: world.warehouses.alphaA,
     requestId: "shared-delete",
@@ -119,6 +133,9 @@ it("300 deletes with retained shared terms stay within read calls and preserve s
     grams: (await ctx.db.query("finishedGoodsJobScanTermGrams").collect())
       .length,
   }));
+  expect(
+    (await postingIds()).filter((id) => !originalPostings.includes(id)),
+  ).toHaveLength(0);
   expect(remaining).toEqual({
     scans: 300,
     rows: 300,
@@ -126,3 +143,50 @@ it("300 deletes with retained shared terms stay within read calls and preserve s
     grams: 2100,
   });
 }, 120000);
+
+it("budgets marker removal and missing inserts together and keeps correct posting IDs", async () => {
+  const world = await createConvexTenantWorld();
+  await world.t.run(async (ctx) => {
+    const warehouseId = world.warehouses.alphaA;
+    const text = "abcdef";
+    const fields = {
+      orgId: world.orgA,
+      warehouseId,
+      field: BUILDING_FIELD,
+      key: text,
+      text,
+    };
+    const termId = await ctx.db.insert("finishedGoodsJobScanTerms", {
+      ...fields,
+      shared: true,
+    });
+    const insert = (gram: string) =>
+      ctx.db.insert("finishedGoodsJobScanTermGrams", {
+        ...fields,
+        termId,
+        gram,
+      });
+    const kept = await insert("abc");
+    const marker = await insert("");
+    const db = createTenantDocumentAccess(
+      { orgId: world.orgA, requestId: "budget-test" },
+      createMutationTenantStorage(ctx, "budget-test"),
+    );
+    const exhausted = { ...searchBudget(), termPostingReadsLeft: 0 };
+    expect(await repostJobScanTerms(db, [termId], exhausted)).toEqual([termId]);
+    expect(await ctx.db.get(marker)).toBeTruthy();
+    const tight = { ...searchBudget(), left: 3 };
+    expect(await repostJobScanTerms(db, [termId], tight)).toEqual([termId]);
+    expect(tight.left).toBe(3);
+    expect(await ctx.db.get(marker)).toBeTruthy();
+    const enough = { ...searchBudget(), left: 4 };
+    expect(await repostJobScanTerms(db, [termId], enough)).toEqual([]);
+    expect(enough.left).toBe(0);
+    expect(await ctx.db.get(kept)).toBeTruthy();
+    expect(
+      (await ctx.db.query("finishedGoodsJobScanTermGrams").collect())
+        .map((row) => row.gram)
+        .sort(),
+    ).toEqual(["abc", "bcd", "cde", "def"]);
+  });
+});
