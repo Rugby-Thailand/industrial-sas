@@ -1583,6 +1583,41 @@ it.each([
   },
 );
 
+it("reveals an invalid quantity after the operator continues without an unconfirmed photo", async () => {
+  mocks.resize.mockResolvedValue(
+    new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),
+  );
+  mocks.extract.mockResolvedValue(
+    querySuccess({
+      ok: true,
+      fields: {
+        factoryOrder: "FO69070073",
+        productBarcodeText: "DEMO-BOX",
+        quantity: 1_000_000_001,
+      },
+      raw: "{}",
+      mock: false,
+    }),
+  );
+  start();
+  submitPhoto();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Continue without photo" }),
+  );
+  const save = screen.getByRole("button", { name: /Save 1/ });
+  expect(save).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Go to ticket #1" }));
+  const quantity = screen.getByRole("textbox", { name: "Quantity" });
+  expect(quantity).toHaveFocus();
+  fireEvent.change(quantity, { target: { value: "๑,๒๓๔" } });
+  fireEvent.click(save);
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  const item = mocks.save.mock.calls[0]![0].items[0];
+  expect(item).toMatchObject({ quantity: 1234, factoryOrder: "FO69070073" });
+  expect(item).not.toHaveProperty("imageAssetId");
+  expect(item).not.toHaveProperty("imageUrl");
+});
+
 it("shows translated quota refusal while retaining the independently uploaded photo for manual save", async () => {
   mocks.resize.mockResolvedValue(
     new File(["photo"], "photo.webp", { type: "image/webp" }),
