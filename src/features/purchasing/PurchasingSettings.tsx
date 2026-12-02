@@ -162,7 +162,7 @@ function SettingsContent() {
  * or Cancel closes it, a dirty form asks first, a pending write cannot be
  * dismissed, and a recorded write consumes the entry once it settles.
  */
-function SettingsCommand({
+export function SettingsCommand({
   scopeKey,
   trigger,
   title,

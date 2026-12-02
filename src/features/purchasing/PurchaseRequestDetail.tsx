@@ -28,6 +28,9 @@ import { formatDecimal } from "../../../convex/model/procurement/money";
 import type { DecisionOutcome } from "../../../convex/model/procurement/approval";
 import { PurchaseRequestEditor, useRequestOwner } from "./PurchaseRequestForm";
 import { PurchasingGate } from "./PurchasingGate";
+import { SettingsCommand } from "./PurchasingSettings";
+import { quantityUnitsAt } from "./OrdersQueue";
+import { Input } from "@/components/ui/input";
 import { RequestStatusBadge } from "./RequestStatusBadge";
 import {
   draftFromRequest,
@@ -271,6 +274,18 @@ function Sourcing({ lines }: { readonly lines: readonly SourcingLine[] }) {
                 canceled: amount(line.canceledUnits, line),
               })}
             </p>
+            {line.demandId ? (
+              <WithdrawDemand line={line} demandId={line.demandId} />
+            ) : null}
+            {line.withdrawals?.map((entry, i) => (
+              <p className="text-xs text-muted" key={i}>
+                {t("withdrawHistory", {
+                  quantity: amount(entry.units, line),
+                  by: entry.withdrawnByName,
+                  reason: entry.reason,
+                })}
+              </p>
+            ))}
             <ul className="flex flex-wrap gap-x-3 text-xs">
               {line.orders.map((order) => (
                 <li key={order.orderId}>
@@ -290,6 +305,90 @@ function Sourcing({ lines }: { readonly lines: readonly SourcingLine[] }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+function WithdrawDemand({
+  line,
+  demandId,
+}: {
+  line: SourcingLine;
+  demandId: string;
+}) {
+  const t = useTranslations("Purchasing.orders");
+  const id = useId();
+  const withdraw = useMutation(api.procurement.orders.withdrawDemand);
+  const [quantity, setQuantity] = useState("");
+  const [reason, setReason] = useState("");
+  const [reviewed, setReviewed] = useState(line.openUnits);
+  const initial = formatDecimal(reviewed, line.quantityScale);
+  const reset = () => {
+    setReviewed(line.openUnits);
+    setQuantity(formatDecimal(line.openUnits, line.quantityScale));
+    setReason("");
+  };
+  return (
+    <SettingsCommand
+      scopeKey={demandId}
+      trigger={
+        line.openUnits > 0 ? { label: t("withdraw"), outline: true } : null
+      }
+      title={t("withdraw")}
+      description={t("withdrawBody", {
+        line: line.lineKey,
+        quantity: initial + " " + line.unit,
+      })}
+      confirmLabel={t("withdrawConfirm")}
+      testId="purchasing-withdraw-demand"
+      tone="destructive"
+      reset={reset}
+      draft={{
+        dirty: Boolean(reason) || quantity !== initial,
+        discard: reset,
+      }}
+      send={(requestId) => {
+        const units = quantityUnitsAt(quantity, line.quantityScale);
+        if (units === null || units > reviewed)
+          return { code: "FIELD_INVALID", field: "quantityUnits" };
+        if (!reason.trim()) return { code: "REASON_REQUIRED", field: "reason" };
+        const args = {
+          demandId,
+          quantityUnits: units,
+          expectedOpenUnits: reviewed,
+          reason: reason.trim(),
+        };
+        return withdraw({ requestId: requestId(args), ...args });
+      }}
+    >
+      {(field, pending) => (
+        <div className="space-y-3">
+          <FormField id={id + "-quantity"} label={t("withdrawQuantity")}>
+            {(props) => (
+              <Input
+                {...props}
+                disabled={pending}
+                aria-invalid={field === "quantityUnits"}
+                inputMode="decimal"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField id={id + "-reason"} label={t("withdrawReason")}>
+            {(props) => (
+              <Input
+                {...props}
+                disabled={pending}
+                aria-invalid={field === "reason"}
+                maxLength={1000}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
+          </FormField>
+        </div>
+      )}
+    </SettingsCommand>
   );
 }
 

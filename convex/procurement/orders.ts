@@ -23,7 +23,11 @@ import {
   type HoldingChange,
   type EnvelopeLine,
 } from "../model/procurement/orders";
-import { totalMinor as sumMinor } from "../model/procurement/money";
+import {
+  PROCUREMENT_CURRENCIES,
+  totalMinor as sumMinor,
+} from "../model/procurement/money";
+import { routingKey } from "../model/procurement/requests";
 import { canonicalArgumentText } from "../model/inventory/requestIdentity";
 import { ok, type Result } from "../model/result";
 import {
@@ -48,10 +52,10 @@ import {
   refreshReceiving,
 } from "./receiving";
 import {
+  scopedQueuePage,
   chooseDestination,
   destinationAccess,
   reachable,
-  scopedRows,
 } from "./destinations";
 import {
   cancel as cancelDelivery,
@@ -109,7 +113,8 @@ type Demand = Doc<"procurementDemandLines">;
 
 const QUEUE_LIMIT = 50;
 const DEMAND_LIMIT = 50;
-const SUPPLIER_LIMIT = 100;
+const SUPPLIER_LIMIT = TENANT_INDEX_MAX_PAGE_SIZE - 1;
+const SUPPLIER_PAGE_DEFAULT = 25;
 const REVISION_LIMIT = 100;
 /** Pending revisions an envelope sign-off reads completely, or refuses. */
 const PENDING_REVISION_LIMIT = TENANT_INDEX_MAX_PAGE_SIZE - 1;
@@ -404,13 +409,20 @@ export async function writeBalances(
     const row = demand.get(demandId)!;
     const canceledUnits =
       row.canceledUnits + (canceledDelta.get(demandId) ?? 0);
+    const orderedUnits = row.orderedUnits + (orderedDelta.get(demandId) ?? 0);
     const open = openUnits({ ...row, heldUnits, canceledUnits });
+    const state =
+      open > 0
+        ? ("OPEN" as const)
+        : heldUnits === 0 && orderedUnits === 0 && canceledUnits > 0
+          ? ("WITHDRAWN" as const)
+          : ("FILLED" as const);
     await ctx.tenantDb.patch("procurementDemandLines", demandId, {
       heldUnits,
-      orderedUnits: row.orderedUnits + (orderedDelta.get(demandId) ?? 0),
+      orderedUnits,
       canceledUnits,
       openUnits: open,
-      state: open > 0 ? ("OPEN" as const) : ("FILLED" as const),
+      state,
       updatedAt: now,
     });
   }
@@ -659,10 +671,234 @@ async function describeRevision(
 
 /* Queries --------------------------------------------------------------- */
 
+const ordersFilterValidator = v.union(
+  v.literal("ACTIONABLE"),
+  v.literal("COMPLETED"),
+  v.literal("ALL"),
+);
+const demandFilterValidator = v.union(
+  v.literal("ORDERABLE"),
+  v.literal("BLOCKED"),
+  v.literal("ALL"),
+);
+const demandOrderabilityValidator = v.union(
+  v.literal("ORDERABLE"),
+  v.literal("NO_ACTIVE_SUPPLIER"),
+  v.literal("DESTINATION_CLOSED"),
+);
+
+/** Active currencies that have at least one active supplier in the organization. */
+async function activeSupplierCurrencies(
+  ctx: TenantFunctionContext,
+): Promise<ReadonlySet<string>> {
+  const currencies = Object.keys(PROCUREMENT_CURRENCIES);
+  const found = await Promise.all(
+    currencies.map(async (currency) => {
+      const rows = await ctx.tenantDb
+        .byIndex<Doc<"procurementSuppliers">>(
+          "procurementSuppliers",
+          "by_orgId_status_currency_normalizedName",
+          [
+            { field: "status", value: "ACTIVE" },
+            { field: "currency", value: currency },
+          ],
+        )
+        .take(1);
+      return rows.length > 0 ? currency : null;
+    }),
+  );
+  return new Set(found.filter((c): c is string => c !== null));
+}
+
+async function listOrdersPage(
+  ctx: TenantFunctionContext,
+  filter: "ACTIONABLE" | "COMPLETED" | "ALL",
+  cursor: string | undefined,
+  limit: number,
+) {
+  const active = { field: "status", value: "ACTIVE" };
+  const sent = { field: "dispatchStatus", value: "ISSUED" };
+  const status = (value: string | undefined) =>
+    value === undefined
+      ? { field: "receivingStatus", missing: true as const, value }
+      : { field: "receivingStatus", value };
+  const branches =
+    filter === "ALL"
+      ? [[active], [{ field: "status", value: "CANCELED" }]]
+      : filter === "COMPLETED"
+        ? [[active, sent, status("CLOSED")]]
+        : [
+            [active, { field: "dispatchStatus", value: "NOT_SENT" }],
+            ...["AWAITING", "PARTIAL", undefined].map((value) => [
+              active,
+              sent,
+              status(value),
+            ]),
+          ];
+  return scopedQueuePage(
+    ctx,
+    "procurementOrders",
+    "updatedAt",
+    "desc",
+    branches,
+    cursor,
+    limit,
+    (row) => row.updatedAt,
+  );
+}
+
+async function listDemandPage(
+  ctx: TenantFunctionContext,
+  filter: "ORDERABLE" | "BLOCKED" | "ALL",
+  cursor: string | undefined,
+  limit: number,
+  currencies: ReadonlySet<string>,
+) {
+  const destinations = new Map<string, Promise<Doc<"warehouses"> | null>>();
+  const orderability = async (row: Demand) => {
+    let warehouse = destinations.get(row.destinationWarehouseId);
+    if (!warehouse) {
+      warehouse = ctx.tenantDb.get<Doc<"warehouses">>(
+        "warehouses",
+        row.destinationWarehouseId,
+      );
+      destinations.set(row.destinationWarehouseId, warehouse);
+    }
+    if ((await warehouse)?.status !== "ACTIVE")
+      return "DESTINATION_CLOSED" as const;
+    return currencies.has(row.currency)
+      ? ("ORDERABLE" as const)
+      : ("NO_ACTIVE_SUPPLIER" as const);
+  };
+  const open = { field: "state", value: "OPEN" };
+  const branches =
+    filter === "ORDERABLE"
+      ? [...currencies].map((currency) => [
+          open,
+          { field: "currency", value: currency },
+        ])
+      : [[open]];
+  const page = await scopedQueuePage(
+    ctx,
+    "procurementDemandLines",
+    "approvedAt",
+    "asc",
+    branches,
+    cursor,
+    limit,
+    (row) => row.approvedAt,
+    filter === "ALL"
+      ? undefined
+      : async (row) =>
+          ((await orderability(row)) === "ORDERABLE") ===
+          (filter === "ORDERABLE"),
+  );
+  return {
+    ...page,
+    rows: await Promise.all(
+      page.rows.map(async (row) => ({
+        row,
+        orderability: await orderability(row),
+      })),
+    ),
+  };
+}
+
+/**
+ * Active suppliers eligible for a specific currency, alphabetically ordered
+ * with optional name-prefix search and cursor continuation.
+ */
+export const listEligibleSuppliers = queryWithOrg({
+  ...BUYER,
+  target: { table: "procurementSuppliers" },
+  args: {
+    currency: v.string(),
+    namePrefix: v.optional(v.string()),
+    selectedId: v.optional(v.string()),
+    cursor: v.optional(v.string()),
+    limit: v.optional(v.number()),
+  },
+  returns: v.object({
+    items: v.array(
+      v.object({
+        supplierId: v.string(),
+        name: v.string(),
+        currency: v.string(),
+      }),
+    ),
+    selected: v.optional(
+      v.object({
+        supplierId: v.string(),
+        name: v.string(),
+        currency: v.string(),
+      }),
+    ),
+    isDone: v.boolean(),
+    continueCursor: v.optional(v.string()),
+  }),
+  handler: async (ctx, { currency, namePrefix, cursor, limit, selectedId }) => {
+    const prefix = routingKey(namePrefix ?? "");
+    if (prefix.length > 200) return { items: [], isDone: true };
+    const pageSize = Math.max(
+      1,
+      Math.min(Math.floor(limit ?? SUPPLIER_PAGE_DEFAULT), 50),
+    );
+    const result = await ctx.tenantDb
+      .byIndex<Doc<"procurementSuppliers">>(
+        "procurementSuppliers",
+        "by_orgId_status_currency_normalizedName",
+        [
+          { field: "status", value: "ACTIVE" },
+          { field: "currency", value: currency },
+        ],
+        prefix
+          ? {
+              field: "normalizedName",
+              lower: { value: prefix, inclusive: true },
+              upper: { value: prefix + "\uffff", inclusive: true },
+            }
+          : undefined,
+      )
+      .page({ limit: pageSize, cursor });
+    const { page, isDone, continueCursor } = result;
+    const selected = selectedId
+      ? await ctx.tenantDb.get<Doc<"procurementSuppliers">>(
+          "procurementSuppliers",
+          selectedId,
+        )
+      : null;
+    return {
+      ...(selected?.status === "ACTIVE" && selected.currency === currency
+        ? {
+            selected: {
+              supplierId: selected._id,
+              name: selected.name,
+              currency,
+            },
+          }
+        : {}),
+      items: page.map((row) => ({
+        supplierId: row._id,
+        name: row.name,
+        currency: row.currency,
+      })),
+      isDone,
+      ...(isDone ? {} : { continueCursor }),
+    };
+  },
+});
+
 export const listQueue = queryWithOrg({
   ...BUYER,
   target: { table: "procurementOrders" },
-  args: {},
+  args: {
+    ordersFilter: v.optional(ordersFilterValidator),
+    ordersCursor: v.optional(v.string()),
+    ordersLimit: v.optional(v.number()),
+    demandFilter: v.optional(demandFilterValidator),
+    demandCursor: v.optional(v.string()),
+    demandLimit: v.optional(v.number()),
+  },
   returns: v.object({
     demand: v.array(
       v.object({
@@ -675,11 +911,13 @@ export const listQueue = queryWithOrg({
         quantityScale: v.number(),
         approvedUnits: v.number(),
         openUnits: v.number(),
+        canceledUnits: v.optional(v.number()),
         unitPriceMinor: v.number(),
         currency: v.string(),
         department: v.string(),
         destinationWarehouseId: v.string(),
         destination: v.string(),
+        orderability: v.optional(demandOrderabilityValidator),
       }),
     ),
     orders: v.array(orderSummary),
@@ -691,67 +929,49 @@ export const listQueue = queryWithOrg({
       }),
     ),
     isDone: v.boolean(),
+    ordersIsDone: v.optional(v.boolean()),
+    ordersContinueCursor: v.optional(v.string()),
+    demandIsDone: v.optional(v.boolean()),
+    demandContinueCursor: v.optional(v.string()),
+    suppliersIsDone: v.optional(v.boolean()),
   }),
-  handler: async (ctx) => {
-    const [settings, openDemand, activeOrders, suppliers] = await Promise.all([
+  handler: async (
+    ctx,
+    {
+      ordersFilter = "ACTIONABLE",
+      ordersCursor,
+      ordersLimit = QUEUE_LIMIT,
+      demandFilter = "ORDERABLE",
+      demandCursor,
+      demandLimit = DEMAND_LIMIT,
+    },
+  ) => {
+    const [settings, activeCurrencies, suppliersRaw] = await Promise.all([
       loadSettings(ctx.tenantDb),
-      scopedRows(ctx, (destination) =>
-        destination === undefined
-          ? ctx.tenantDb
-              .byIndex<Demand>(
-                "procurementDemandLines",
-                "by_orgId_state_approvedAt",
-                [{ field: "state", value: "OPEN" }],
-              )
-              .take(DEMAND_LIMIT + 1)
-          : ctx.tenantDb
-              .byIndex<Demand>(
-                "procurementDemandLines",
-                "by_orgId_destinationWarehouseId_state_approvedAt",
-                [
-                  { field: "destinationWarehouseId", value: destination },
-                  { field: "state", value: "OPEN" },
-                ],
-              )
-              .take(DEMAND_LIMIT + 1),
-      ),
-      scopedRows(ctx, (destination) =>
-        destination === undefined
-          ? ctx.tenantDb
-              .byIndex<Order>(
-                "procurementOrders",
-                "by_orgId_status_updatedAt",
-                [{ field: "status", value: "ACTIVE" }],
-              )
-              .take(QUEUE_LIMIT + 1, "desc")
-          : ctx.tenantDb
-              .byIndex<Order>(
-                "procurementOrders",
-                "by_orgId_destinationWarehouseId_status_updatedAt",
-                [
-                  { field: "destinationWarehouseId", value: destination },
-                  { field: "status", value: "ACTIVE" },
-                ],
-              )
-              .take(QUEUE_LIMIT + 1, "desc"),
-      ),
+      activeSupplierCurrencies(ctx),
       ctx.tenantDb
         .byIndex<Doc<"procurementSuppliers">>(
           "procurementSuppliers",
           "by_orgId_status_normalizedName",
           [{ field: "status", value: "ACTIVE" }],
         )
-        .take(SUPPLIER_LIMIT),
+        .take(SUPPLIER_LIMIT + 1),
     ]);
-    const demand = [...openDemand.rows].sort(
-      (a, b) => a.approvedAt - b.approvedAt,
-    );
-    const orders = [...activeOrders.rows].sort(
-      (a, b) => b.updatedAt - a.updatedAt,
-    );
+    const [demandPage, ordersPage] = await Promise.all([
+      listDemandPage(
+        ctx,
+        demandFilter,
+        demandCursor,
+        demandLimit,
+        activeCurrencies,
+      ),
+      listOrdersPage(ctx, ordersFilter, ordersCursor, ordersLimit),
+    ]);
+    const suppliersIsDone = suppliersRaw.length <= SUPPLIER_LIMIT;
+    const suppliers = suppliersRaw.slice(0, SUPPLIER_LIMIT);
     const names = nameReader(ctx);
     return {
-      demand: demand.slice(0, DEMAND_LIMIT).map((row) => ({
+      demand: demandPage.rows.map(({ row, orderability }) => ({
         demandId: row._id,
         purchaseRequestId: row.requestId,
         requestNumber: row.requestNumber,
@@ -761,34 +981,39 @@ export const listQueue = queryWithOrg({
         quantityScale: row.quantityScale,
         approvedUnits: row.approvedUnits,
         openUnits: row.openUnits,
+        canceledUnits: row.canceledUnits,
         unitPriceMinor: row.unitPriceMinor,
         currency: row.currency,
         department: row.department,
         destinationWarehouseId: row.destinationWarehouseId,
         destination: row.destination,
+        orderability,
       })),
       orders: await Promise.all(
-        orders
-          .slice(0, QUEUE_LIMIT)
-          .map(async (row) =>
-            summarizeOrder(
-              names,
-              row,
-              settings?.policyOwnerUserId,
-              await currentDispatch(ctx, row),
-            ),
+        ordersPage.rows.map(async (row) =>
+          summarizeOrder(
+            names,
+            row,
+            settings?.policyOwnerUserId,
+            await currentDispatch(ctx, row),
           ),
+        ),
       ),
       suppliers: suppliers.map((row) => ({
         supplierId: row._id,
         name: row.name,
         currency: row.currency,
       })),
-      isDone:
-        openDemand.complete &&
-        activeOrders.complete &&
-        demand.length <= DEMAND_LIMIT &&
-        orders.length <= QUEUE_LIMIT,
+      isDone: demandPage.isDone && ordersPage.isDone && suppliersIsDone,
+      ordersIsDone: ordersPage.isDone,
+      ...(ordersPage.continueCursor === undefined
+        ? {}
+        : { ordersContinueCursor: ordersPage.continueCursor }),
+      demandIsDone: demandPage.isDone,
+      ...(demandPage.continueCursor === undefined
+        ? {}
+        : { demandContinueCursor: demandPage.continueCursor }),
+      suppliersIsDone,
     };
   },
 });
@@ -965,14 +1190,25 @@ export const requestSourcing = queryWithOrg({
       request: requestDetail,
       lines: v.array(
         v.object({
+          demandId: v.optional(v.string()),
           lineKey: v.string(),
           approvedUnits: v.number(),
           openUnits: v.number(),
           orderedUnits: v.number(),
-          /** Withdrawn from the request after its order was canceled. */
+          /** Withdrawn from the request before order issue or after cancellation. */
           canceledUnits: v.number(),
           quantityScale: v.number(),
           unit: v.string(),
+          withdrawals: v.optional(
+            v.array(
+              v.object({
+                units: v.number(),
+                reason: v.string(),
+                withdrawnByName: v.string(),
+                withdrawnAt: v.number(),
+              }),
+            ),
+          ),
           orders: v.array(
             v.object({
               orderId: v.string(),
@@ -1001,10 +1237,12 @@ export const requestSourcing = queryWithOrg({
       if (!orders.has(id)) orders.set(id, loadOrder(ctx, id));
       return orders.get(id)!;
     };
+    const names = nameReader(ctx);
     return {
       request: await describeRequest(ctx, row),
       lines: await Promise.all(
         demand.map(async (line) => ({
+          demandId: line._id,
           lineKey: line.lineKey,
           approvedUnits: line.approvedUnits,
           openUnits: line.openUnits,
@@ -1012,6 +1250,18 @@ export const requestSourcing = queryWithOrg({
           canceledUnits: line.canceledUnits,
           quantityScale: line.quantityScale,
           unit: line.unit,
+          ...(line.withdrawals === undefined
+            ? {}
+            : {
+                withdrawals: await Promise.all(
+                  line.withdrawals.map(async (entry) => ({
+                    units: entry.units,
+                    reason: entry.reason,
+                    withdrawnByName: await names(entry.withdrawnByUserId),
+                    withdrawnAt: entry.withdrawnAt,
+                  })),
+                ),
+              }),
           orders: await Promise.all(
             allocations
               .filter((allocation) => allocation.demandId === line._id)
@@ -1964,6 +2214,89 @@ export const cancelDraft = mutationWithOrg({
         await refreshReceiving(ctx, order._id);
         await audit(order._id, ["status", "revision", "allocations"]);
         return ok(order._id);
+      },
+    ),
+});
+
+/**
+ * Audited cancellation/withdrawal of unallocated approved demand before order
+ * issue. Preserves existing draft/issued allocations intact and records why
+ * open units were withdrawn so unorderable demand never permanently clogs
+ * buyer queues.
+ */
+export const withdrawDemand = mutationWithOrg({
+  ...BUYER,
+  target: {
+    table: "procurementDemandLines",
+    id: ({ demandId }: { demandId: string }) => demandId,
+  },
+  args: {
+    requestId: v.string(),
+    demandId: v.string(),
+    quantityUnits: v.optional(v.number()),
+    expectedOpenUnits: v.number(),
+    reason: v.string(),
+  },
+  returns: commandOutcome,
+  handler: (ctx, { requestId, ...input }) =>
+    runCommand(
+      ctx,
+      {
+        operation: "procurement.demand.withdrawn",
+        requestId,
+        table: "procurementDemandLines",
+        fingerprint: input,
+      },
+      async (audit) => {
+        const reasonText = input.reason.trim();
+        if (reasonText.length === 0) return refuse("REASON_REQUIRED", "reason");
+        if (reasonText.length > ORDER_LIMITS.evidenceNote)
+          return refuse("FIELD_INVALID", "reason");
+        const row = await reachable(
+          ctx,
+          await ctx.tenantDb.get<Demand>(
+            "procurementDemandLines",
+            input.demandId,
+          ),
+        );
+        if (row === null) return refuse("NOT_FOUND");
+        if (row.openUnits <= 0 || row.openUnits !== input.expectedOpenUnits)
+          return refuse("INSUFFICIENT_QUANTITY", "quantityUnits");
+        const units = input.quantityUnits ?? row.openUnits;
+        if (!quantity(units)) return refuse("FIELD_INVALID", "quantityUnits");
+        if (units > row.openUnits)
+          return refuse("INSUFFICIENT_QUANTITY", "quantityUnits");
+        const now = Date.now();
+        const nextCanceled = row.canceledUnits + units;
+        const nextOpen = openUnits({ ...row, canceledUnits: nextCanceled });
+        const nextState =
+          nextOpen > 0
+            ? ("OPEN" as const)
+            : row.heldUnits === 0 && row.orderedUnits === 0
+              ? ("WITHDRAWN" as const)
+              : ("FILLED" as const);
+        await ctx.tenantDb.patch("procurementDemandLines", row._id, {
+          canceledUnits: nextCanceled,
+          openUnits: nextOpen,
+          state: nextState,
+          withdrawals: [
+            ...(row.withdrawals ?? []),
+            {
+              units,
+              reason: reasonText,
+              withdrawnByUserId: ctx.tenant.actor._id,
+              withdrawnAt: now,
+            },
+          ],
+          updatedAt: now,
+        });
+        await audit(row._id, [
+          "canceledUnits",
+          "openUnits",
+          "state",
+          "withdrawals",
+        ]);
+        return ok(row._id);
       },
     ),
 });

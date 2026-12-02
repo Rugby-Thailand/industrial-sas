@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -24,6 +24,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
 import { purchaseOrderPath, purchaseRequestPath } from "@/lib/navigation";
+import { QueuePagination, useQueuePage } from "./QueuePagination";
 import { OrderStatusBadges, useOrderNext } from "./OrderStatusBadges";
 import { useMemberScope } from "./PurchasingGate";
 import { moneyText, readCommand } from "./purchaseDraft";
@@ -47,7 +48,17 @@ export function quantityUnitsAt(
 }
 
 /** The buyer's queue: approved demand still open, and live purchase orders. */
-export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
+export function OrdersQueue({
+  queue,
+  orderPage,
+  demandPage,
+}: {
+  readonly queue: OrdersQueueValue;
+  orderPage: ReturnType<
+    typeof useQueuePage<"ACTIONABLE" | "COMPLETED" | "ALL">
+  >;
+  demandPage: ReturnType<typeof useQueuePage<"ORDERABLE" | "BLOCKED" | "ALL">>;
+}) {
   const t = useTranslations("Purchasing");
   const next = useOrderNext();
   const locale = useLocale();
@@ -63,9 +74,31 @@ export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
           <CreateOrderDraft
             lines={chosen}
             suppliers={queue.suppliers}
+            directoryIncomplete={queue.suppliersIsDone === false}
             onCreated={() => setSelected(new Set())}
           />
         </div>
+        <FormSelect
+          label={t("queuePage.demandFilter")}
+          value={demandPage.filter}
+          placeholder={t("queuePage.demandFilter")}
+          emptyLabel={t("orders.toOrderEmpty")}
+          options={(["ORDERABLE", "BLOCKED", "ALL"] as const).map((value) => ({
+            value,
+            label: t(`queuePage.${value}`),
+          }))}
+          onValueChange={(value) => {
+            if (
+              value === "ORDERABLE" ||
+              value === "BLOCKED" ||
+              value === "ALL"
+            ) {
+              demandPage.setFilter(value);
+              setSelected(new Set());
+            }
+          }}
+        />
+        <p className="text-xs text-muted">{t("queuePage.oldest")}</p>
         {queue.demand.length === 0 ? (
           <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
             {t("orders.toOrderEmpty")}
@@ -79,6 +112,10 @@ export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
                     item: row.description,
                     number: row.requestNumber,
                   })}
+                  disabled={
+                    row.orderability !== undefined &&
+                    row.orderability !== "ORDERABLE"
+                  }
                   checked={selected.has(row.demandId)}
                   onChange={(event) => {
                     const next = new Set(selected);
@@ -91,6 +128,11 @@ export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
                   <span className="block text-sm font-medium wrap-anywhere text-text">
                     {row.description}
                   </span>
+                  {row.orderability && row.orderability !== "ORDERABLE" ? (
+                    <span className="text-xs text-muted">
+                      {t(`queuePage.${row.orderability}`)}
+                    </span>
+                  ) : null}
                   <span className="mt-1 block text-xs text-muted">
                     <Link
                       href={purchaseRequestPath(row.purchaseRequestId)}
@@ -114,11 +156,33 @@ export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
             ))}
           </ul>
         )}
+        <QueuePagination
+          page={demandPage}
+          complete={queue.demandIsDone ?? queue.isDone}
+          nextCursor={queue.demandContinueCursor}
+        />
       </section>
       <section className="space-y-3" aria-labelledby="orders-list">
         <h2 id="orders-list" className="text-sm font-semibold text-text">
           {t("orders.list")}
         </h2>
+        <FormSelect
+          label={t("queuePage.orderFilter")}
+          value={orderPage.filter}
+          placeholder={t("queuePage.orderFilter")}
+          emptyLabel={t("orders.listEmpty")}
+          options={(["ACTIONABLE", "COMPLETED", "ALL"] as const).map(
+            (value) => ({ value, label: t(`queuePage.${value}`) }),
+          )}
+          onValueChange={(value) => {
+            if (
+              value === "ACTIONABLE" ||
+              value === "COMPLETED" ||
+              value === "ALL"
+            )
+              orderPage.setFilter(value);
+          }}
+        />
         {queue.orders.length === 0 ? (
           <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
             {t("orders.listEmpty")}
@@ -157,10 +221,12 @@ export function OrdersQueue({ queue }: { readonly queue: OrdersQueueValue }) {
             ))}
           </ul>
         )}
+        <QueuePagination
+          page={orderPage}
+          complete={queue.ordersIsDone ?? queue.isDone}
+          nextCursor={queue.ordersContinueCursor}
+        />
       </section>
-      {queue.isDone ? null : (
-        <p className="text-xs text-muted">{t("recentOnly")}</p>
-      )}
     </div>
   );
 }
@@ -175,10 +241,12 @@ interface CreateForm {
 function CreateOrderDraft({
   lines,
   suppliers,
+  directoryIncomplete,
   onCreated,
 }: {
   readonly lines: readonly DemandRow[];
   readonly suppliers: OrdersQueueValue["suppliers"];
+  readonly directoryIncomplete: boolean;
   readonly onCreated: () => void;
 }) {
   const t = useTranslations("Purchasing");
@@ -203,7 +271,28 @@ function CreateOrderDraft({
       options: suppliers.filter((row) => row.currency === only),
     };
   };
-  const { currency, options } = supplierOptions(form?.lines ?? []);
+  const { currency, options: localOptions } = supplierOptions(
+    form?.lines ?? [],
+  );
+  const supplierPage = useQueuePage<string>("");
+  const paged = useQuery(
+    api.procurement.orders.listEligibleSuppliers,
+    directoryIncomplete && currency
+      ? {
+          currency,
+          namePrefix: supplierPage.filter,
+          ...(supplierPage.cursor ? { cursor: supplierPage.cursor } : {}),
+          ...(form?.supplierId ? { selectedId: form.supplierId } : {}),
+        }
+      : "skip",
+  );
+  const items = paged?.ok ? paged.value.items : [];
+  const pinned = paged?.ok ? paged.value.selected : undefined;
+  const options = directoryIncomplete
+    ? pinned && !items.some((row) => row.supplierId === pinned.supplierId)
+      ? [pinned, ...items]
+      : items
+    : localOptions;
   // The order delivers to its requests' one destination.
   const destinations = new Map(
     (form?.lines ?? []).map((row) => [
@@ -300,7 +389,10 @@ function CreateOrderDraft({
         disabled={lines.length === 0}
         onClick={() => {
           setFailure(undefined);
-          const choices = supplierOptions(lines).options;
+          supplierPage.setFilter("");
+          const choices = directoryIncomplete
+            ? []
+            : supplierOptions(lines).options;
           setForm({
             lines,
             supplierId: choices.length === 1 ? choices[0]!.supplierId : "",
@@ -356,10 +448,41 @@ function CreateOrderDraft({
           <Notice tone="warning" title={t("orders.mixedCurrency")} />
         ) : destination === undefined ? (
           <Notice tone="warning" title={t("orders.mixedDestination")} />
-        ) : options.length === 0 ? (
+        ) : !directoryIncomplete && options.length === 0 ? (
           <Notice tone="warning" title={t("orders.noSupplier", { currency })} />
         ) : (
           <fieldset disabled={operation.busy} className="space-y-3">
+            {directoryIncomplete ? (
+              <>
+                <FormField
+                  id={id + "-supplier-search"}
+                  label={t("queuePage.findSupplier")}
+                >
+                  {(props) => (
+                    <Input
+                      {...props}
+                      type="search"
+                      value={supplierPage.filter}
+                      onChange={(e) => supplierPage.setFilter(e.target.value)}
+                    />
+                  )}
+                </FormField>
+                <QueuePagination
+                  page={supplierPage}
+                  complete={paged?.ok ? paged.value.isDone : true}
+                  nextCursor={
+                    paged?.ok ? paged.value.continueCursor : undefined
+                  }
+                />
+                <p role="status">
+                  {paged === undefined
+                    ? t("loading")
+                    : items.length === 0
+                      ? t("queuePage.noMatches")
+                      : ""}
+                </p>
+              </>
+            ) : null}
             <FormSelect
               label={t("orders.supplier")}
               required
