@@ -16,7 +16,10 @@ import {
 } from "../lib/tenantFunctions";
 import { writeContextOf } from "../lib/writeEnvelope";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
-import { validateCustomerFields } from "../model/customers/customers";
+import {
+  customerStemFields,
+  validateCustomerFields,
+} from "../model/customers/customers";
 import type { Result } from "../model/result";
 import { bumpCustomerCatalogueGeneration } from "./catalogueGeneration";
 import { customerCodeSequenceKey, nextCustomerCode } from "./customerCodes";
@@ -140,6 +143,7 @@ export const createCustomer = mutationWithOrg({
         ],
         document: {
           ...editable.value,
+          ...customerStemFields(editable.value),
           code,
           codeSequenceKey: customerCodeSequenceKey(code),
           status: "ACTIVE",
@@ -218,9 +222,17 @@ export const updateCustomer = mutationWithOrg({
   args: { ...changeArgs, ...editableCustomerFields },
   target: targetCustomer,
   handler: (ctx, args) =>
-    changeCustomer(ctx, args, "customer.update", () =>
-      validateCustomerFields(args),
-    ),
+    changeCustomer(ctx, args, "customer.update", () => {
+      const validated = validateCustomerFields(args);
+      if (!validated.ok) return validated;
+      return {
+        ok: true as const,
+        value: {
+          ...validated.value,
+          ...customerStemFields(validated.value),
+        },
+      };
+    }),
 });
 
 export const archiveCustomer = mutationWithOrg({

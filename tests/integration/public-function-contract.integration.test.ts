@@ -86,6 +86,15 @@ describe("registered Convex function contract", () => {
     });
   });
 
+  it("keeps the tenant customer matching backfill internal", () => {
+    expect(
+      current["customers/backfill:backfillCustomerMatchStems"],
+    ).toMatchObject({
+      visibility: "internal",
+      kind: "mutation",
+    });
+  });
+
   it("keeps every public function compatible with clients built from the snapshot", () => {
     expect(breakingChanges(readSnapshot(), current)).toEqual([]);
   });

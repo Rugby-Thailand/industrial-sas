@@ -27,6 +27,9 @@ const readCustomers = {
 function customerDetail({
   codeSequenceKey: _codeSequenceKey,
   aliasSearchText: _aliasSearchText,
+  nameStem: _nameStem,
+  legalNameThStem: _legalNameThStem,
+  legalNameEnStem: _legalNameEnStem,
   ...row
 }: Doc<"customers">) {
   return { ...row, customerId: row._id };

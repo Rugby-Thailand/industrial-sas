@@ -47,6 +47,7 @@ import {
 import {
   ContactStateBadge,
   GroupStateBadge,
+  LinePager,
   ProviderDepartureBadge,
   QuestionStateBadge,
   useLineViewer,
@@ -541,8 +542,16 @@ function CustomerLineGroupContent({
       ) : connection?.state === "setup" ? (
         <Notice
           tone="warning"
-          title={t("oaSetupTitle")}
-          body={t("oaSetupBody")}
+          title={t(
+            connection.intakeActiveDuringSetup
+              ? "oaSetupRotationTitle"
+              : "oaSetupTitle",
+          )}
+          body={t(
+            connection.intakeActiveDuringSetup
+              ? "oaSetupRotationBody"
+              : "oaSetupBody",
+          )}
           action={
             viewer.canManageConnection ? (
               <Button asChild size="sm" variant="outline">
@@ -912,7 +921,6 @@ function GroupQuestionsSection({
   const canCompose =
     group.state === "active" && oaReady && canSend && activeQuestion !== null;
   const hasPrevious = cursors.length > 0;
-  const hasNext = Boolean(page?.continueCursor);
 
   return (
     <Panel as="section" className="space-y-4">
@@ -1008,34 +1016,17 @@ function GroupQuestionsSection({
         </ul>
       )}
 
-      {hasPrevious || hasNext ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {hasPrevious ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loading}
-              onClick={() => setCursors((current) => current.slice(0, -1))}
-            >
-              {t("previousPage")}
-            </Button>
-          ) : null}
-          {hasNext && page?.continueCursor ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loading}
-              onClick={() =>
-                setCursors((current) => [...current, page.continueCursor!])
-              }
-            >
-              {t("nextPage")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <LinePager
+        pageNumber={cursors.length + 1}
+        loading={loading}
+        hasPrevious={hasPrevious}
+        continueCursor={page?.continueCursor}
+        onPrevious={() => setCursors((current) => current.slice(0, -1))}
+        onNext={(nextCursor) =>
+          setCursors((current) => [...current, nextCursor])
+        }
+        testIdPrefix="line-questions"
+      />
 
       <p role="status" className="text-xs text-muted">
         {replyStatus}
@@ -1153,7 +1144,6 @@ function GroupContactsSection({
   const page = contactsOutcome?.ok ? contactsOutcome.value : null;
   const contacts = page?.page ?? [];
   const hasPrevious = cursors.length > 0;
-  const hasNext = Boolean(page?.continueCursor);
 
   function openContactDialog(contact: LineContact, nextVerified: boolean) {
     setContactError(null);
@@ -1260,34 +1250,17 @@ function GroupContactsSection({
         </ul>
       )}
 
-      {hasPrevious || hasNext ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {hasPrevious ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loading}
-              onClick={() => setCursors((current) => current.slice(0, -1))}
-            >
-              {t("previousPage")}
-            </Button>
-          ) : null}
-          {hasNext && page?.continueCursor ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loading}
-              onClick={() =>
-                setCursors((current) => [...current, page.continueCursor!])
-              }
-            >
-              {t("nextPage")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <LinePager
+        pageNumber={cursors.length + 1}
+        loading={loading}
+        hasPrevious={hasPrevious}
+        continueCursor={page?.continueCursor}
+        onPrevious={() => setCursors((current) => current.slice(0, -1))}
+        onNext={(nextCursor) =>
+          setCursors((current) => [...current, nextCursor])
+        }
+        testIdPrefix="line-contacts"
+      />
 
       <ConfirmDialog
         open={dialogOpen}

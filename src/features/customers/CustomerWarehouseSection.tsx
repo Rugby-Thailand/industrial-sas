@@ -622,7 +622,7 @@ function StockRows({ products }: { readonly products: readonly Product[] }) {
               {product.pallets.map((pallet) => (
                 <li key={pallet.palletId}>
                   <Link
-                    href={palletPath(pallet.palletId)}
+                    href={palletPath(pallet.palletId, product.warehouseId)}
                     prefetch={false}
                     className={ROW}
                   >
@@ -654,6 +654,44 @@ function StockRows({ products }: { readonly products: readonly Product[] }) {
           ) : (
             <p className="mt-2 text-sm text-muted">{t("noPallets")}</p>
           )}
+          {product.movingPallets && product.movingPallets.length > 0 ? (
+            <div className="mt-3">
+              <p className="text-xs font-medium text-muted">
+                {t("movingPalletsHeading")}
+              </p>
+              <ul className="mt-1 divide-y divide-border">
+                {product.movingPallets.map((pallet) => (
+                  <li key={pallet.palletId}>
+                    <Link
+                      href={palletPath(pallet.palletId, product.warehouseId)}
+                      prefetch={false}
+                      className={ROW}
+                    >
+                      <Package
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted"
+                      />
+                      <span className="min-w-0 flex-1 wrap-anywhere">
+                        <strong className="block font-mono font-medium text-link">
+                          {pallet.code}
+                        </strong>
+                        <small className="mt-0.5 inline-block">
+                          <StatusBadge tone="warning" label={t("inTransit")} />
+                        </small>
+                      </span>
+                      <span className="text-end">
+                        {format.number(pallet.quantity)} {product.unit}
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {product.hasMorePallets ? (
             <Button asChild variant="link" className="px-0">
               <Link href={productPath(product.productId, product.warehouseId)}>

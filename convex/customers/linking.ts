@@ -1146,6 +1146,7 @@ export const listUnresolvedNames = queryWithOrg({
           v.literal("SIMILAR"),
           v.literal("NONE"),
         ),
+        suggestionsIncomplete: v.optional(v.boolean()),
         candidates: v.array(
           v.object({
             customerId: v.id("customers"),
@@ -1216,9 +1217,8 @@ export const listUnresolvedNames = queryWithOrg({
     const candidatesForName = createReviewCandidateReader(ctx.tenantDb);
     const groups = await Promise.all(
       [...grouped.entries()].map(async ([normalizedName, bucket]) => {
-        const { matchKind, candidates } = await candidatesForName(
-          bucket.displayName,
-        );
+        const { matchKind, candidates, suggestionsIncomplete } =
+          await candidatesForName(bucket.displayName);
         return {
           normalizedName,
           displayName: bucket.displayName,
@@ -1241,6 +1241,7 @@ export const listUnresolvedNames = queryWithOrg({
             version: scan.version ?? 1,
           })),
           matchKind,
+          ...(suggestionsIncomplete ? { suggestionsIncomplete: true } : {}),
           candidates: candidates.map(toSummary),
         };
       }),

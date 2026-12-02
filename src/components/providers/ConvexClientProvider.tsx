@@ -12,6 +12,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -52,9 +53,13 @@ function useOwnedClient(url: string) {
 function RecoveryEvents({ retry }: { retry: (() => void) | undefined }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const budget = useRef({ attempts: 0, last: -Infinity });
-  useEffect(() => {
-    if (isAuthenticated) budget.current = { attempts: 0, last: -Infinity };
-    if (!retry || isAuthenticated || isLoading) return;
+  const returnedWhileLoading = useRef(false);
+  useLayoutEffect(() => {
+    if (isAuthenticated || !retry) {
+      budget.current = { attempts: 0, last: -Infinity };
+      returnedWhileLoading.current = false;
+      return;
+    }
     const returned = () => {
       const now = Date.now();
       if (
@@ -64,9 +69,17 @@ function RecoveryEvents({ retry }: { retry: (() => void) | undefined }) {
         now - budget.current.last < 5000
       )
         return;
+      if (isLoading) {
+        returnedWhileLoading.current = true;
+        return;
+      }
       budget.current = { attempts: budget.current.attempts + 1, last: now };
       retry();
     };
+    if (!isLoading && returnedWhileLoading.current) {
+      returnedWhileLoading.current = false;
+      returned();
+    }
     window.addEventListener("online", returned);
     document.addEventListener("visibilitychange", returned);
     return () => {

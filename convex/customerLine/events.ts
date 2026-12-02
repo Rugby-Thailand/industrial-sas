@@ -178,8 +178,12 @@ export const saveConnection = internalMutation({
       if (existing === null || existing.orgId !== orgId)
         return refuse("ROUTE_BROKEN");
       if (existing.primary && !primary) return refuse("PRIMARY_ACCOUNT");
+      const preserveIntake =
+        existing.state === "active" ||
+        existing.intakeActiveDuringSetup === true;
       await ctx.db.patch("customerLineConnections", existing._id, {
         ...fields,
+        intakeActiveDuringSetup: preserveIntake ? true : undefined,
         webhookVerifiedAt: undefined,
         testSentAt: undefined,
         revision: existing.revision + 1,
@@ -217,6 +221,7 @@ export const saveConnection = internalMutation({
               revision: other.revision + 1,
               sealedVerifier: undefined,
               sealedSender: undefined,
+              intakeActiveDuringSetup: undefined,
             }),
         updatedAt: now,
         updatedByUserId: actorId,
@@ -413,8 +418,20 @@ async function onMessage(
 ) {
   // Only an explicit mention of this bot, in an active approved group, is
   // intake. Ordinary conversation text is never stored.
-  if (connection.state !== "active" || e.mentionsSelf !== true)
-    return "ignored";
+  if (e.mentionsSelf !== true) return "ignored";
+  if (connection.state !== "active") {
+    if (
+      connection.state === "setup" &&
+      connection.intakeActiveDuringSetup === true
+    ) {
+      // Verified same-bot credential rotation preserves approved-group intake
+      // while outgoing replies remain gated until the fresh test send passes.
+    } else if (connection.state === "setup") {
+      return "setup_paused";
+    } else {
+      return "ignored";
+    }
+  }
   const text = e.text?.trim();
   if (!text || !isLineId(e.messageId) || !isLineId(e.senderId))
     return "ignored";
@@ -607,15 +624,6 @@ export const acceptEvents = internalMutation({
         skipped += 1;
         continue;
       }
-      await ctx.db.insert("customerLineEvents", {
-        orgId: connection.orgId,
-        connectionId: connection._id,
-        eventId: e.eventId,
-        receivedAt: now,
-        ...(e.type === "unsend" && isLineId(e.messageId)
-          ? { unsentMessageId: e.messageId }
-          : {}),
-      });
       const outcome =
         e.type === "join"
           ? await onJoin(ctx, connection, e)
@@ -626,6 +634,20 @@ export const acceptEvents = internalMutation({
               : e.type === "unsend"
                 ? await onUnsend(ctx, connection, e)
                 : await onMembers(ctx, connection, e);
+      // Do not poison event deduplication when intake is paused during setup
+      // (for example after a deliberate disconnect and reconnect), so a valid
+      // redelivery after activation can still be accepted.
+      if (outcome !== "setup_paused") {
+        await ctx.db.insert("customerLineEvents", {
+          orgId: connection.orgId,
+          connectionId: connection._id,
+          eventId: e.eventId,
+          receivedAt: now,
+          ...(e.type === "unsend" && isLineId(e.messageId)
+            ? { unsentMessageId: e.messageId }
+            : {}),
+        });
+      }
       if (outcome === "applied") applied += 1;
       else skipped += 1;
     }
@@ -728,6 +750,7 @@ export const finishConnectionTest = internalMutation({
     await ctx.db.patch("customerLineConnections", target.connection._id, {
       testSentAt: Date.now(),
       state: "active",
+      intakeActiveDuringSetup: undefined,
     });
     return true;
   },

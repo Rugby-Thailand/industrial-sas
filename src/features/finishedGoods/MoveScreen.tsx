@@ -41,6 +41,7 @@ import { identifiesPallet } from "../../../convex/model/finishedGoods/palletIden
 import { MoveHistory } from "./MoveHistory";
 import { Summary } from "./PalletSummary";
 import { recommendationReasons } from "./recommendationReason";
+import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import {
   ErrorNotice,
   Field,
@@ -56,20 +57,51 @@ import {
   written,
 } from "./shared";
 
-export function MoveScreen({ palletId }: { palletId: string }) {
+export function MoveScreen({
+  palletId,
+  requestedWarehouseId,
+}: {
+  palletId: string;
+  requestedWarehouseId?: string;
+}) {
   const actorScope = useDraftKey("fg-move");
   if (!actorScope) return <Loading />;
   return (
     <QueryGate scope="WAREHOUSE">
-      {(warehouseId) => (
-        <MoveLoader
-          key={`${actorScope}:${warehouseId}:${palletId}`}
-          warehouseId={warehouseId}
+      {(activeWarehouseId) => (
+        <MoveWarehouseView
+          activeWarehouseId={activeWarehouseId}
           palletId={palletId}
           actorScope={actorScope}
+          {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
         />
       )}
     </QueryGate>
+  );
+}
+
+function MoveWarehouseView({
+  activeWarehouseId,
+  palletId,
+  actorScope,
+  requestedWarehouseId,
+}: {
+  activeWarehouseId: string;
+  palletId: string;
+  actorScope: string;
+  requestedWarehouseId?: string;
+}) {
+  const { warehouseId } = useEffectiveWarehouse(
+    activeWarehouseId,
+    requestedWarehouseId,
+  );
+  return (
+    <MoveLoader
+      key={`${actorScope}:${warehouseId}:${palletId}`}
+      warehouseId={warehouseId}
+      palletId={palletId}
+      actorScope={actorScope}
+    />
   );
 }
 

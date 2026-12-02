@@ -1845,6 +1845,12 @@
                     },
                     "optional": false
                   },
+                  "intakeActiveDuringSetup": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
                   "identityVerifiedAt": {
                     "fieldType": {
                       "type": "number"
@@ -2405,6 +2411,12 @@
                         },
                         "optional": false
                       },
+                      "intakeActiveDuringSetup": {
+                        "fieldType": {
+                          "type": "boolean"
+                        },
+                        "optional": true
+                      },
                       "identityVerifiedAt": {
                         "fieldType": {
                           "type": "number"
@@ -2554,6 +2566,12 @@
                           ]
                         },
                         "optional": false
+                      },
+                      "intakeActiveDuringSetup": {
+                        "fieldType": {
+                          "type": "boolean"
+                        },
+                        "optional": true
                       }
                     }
                   }
@@ -4101,6 +4119,12 @@
                     },
                     "optional": false
                   },
+                  "intakeActiveDuringSetup": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
                   "identityVerifiedAt": {
                     "fieldType": {
                       "type": "number"
@@ -4267,6 +4291,12 @@
                       "type": "string"
                     },
                     "optional": false
+                  },
+                  "intakeActiveDuringSetup": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
                   },
                   "identityVerifiedAt": {
                     "fieldType": {
@@ -4565,6 +4595,63 @@
     },
     "returns": {
       "type": "null"
+    }
+  },
+  "customers/backfill:backfillCustomerMatchStems": {
+    "kind": "mutation",
+    "visibility": "internal",
+    "args": {
+      "type": "object",
+      "value": {
+        "orgId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "organizations"
+          },
+          "optional": false
+        },
+        "cursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "batchSize": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
+        }
+      }
+    },
+    "returns": {
+      "type": "object",
+      "value": {
+        "scanned": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "updated": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "isDone": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": false
+        },
+        "continueCursor": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        }
+      }
     }
   },
   "customers/backfill:backfillJobScanCustomers": {
@@ -7114,6 +7201,12 @@
                             },
                             "optional": false
                           },
+                          "suggestionsIncomplete": {
+                            "fieldType": {
+                              "type": "boolean"
+                            },
+                            "optional": true
+                          },
                           "candidates": {
                             "fieldType": {
                               "type": "array",
@@ -9362,6 +9455,36 @@
                                   }
                                 },
                                 "optional": false
+                              },
+                              "movingPallets": {
+                                "fieldType": {
+                                  "type": "array",
+                                  "value": {
+                                    "type": "object",
+                                    "value": {
+                                      "palletId": {
+                                        "fieldType": {
+                                          "type": "id",
+                                          "tableName": "finishedGoodsPallets"
+                                        },
+                                        "optional": false
+                                      },
+                                      "code": {
+                                        "fieldType": {
+                                          "type": "string"
+                                        },
+                                        "optional": false
+                                      },
+                                      "quantity": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  }
+                                },
+                                "optional": true
                               },
                               "hasMorePallets": {
                                 "fieldType": {

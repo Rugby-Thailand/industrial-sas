@@ -136,6 +136,23 @@ it.each(["online", "visibilitychange", "Retry"])(
     expect(state.getToken).toHaveBeenCalledTimes(2);
   },
 );
+it("recovers when the browser returns online before the pending token request fails", async () => {
+  let rejectToken!: (error: Error) => void;
+  state.getToken.mockImplementationOnce(
+    () =>
+      new Promise((_resolve, reject) => {
+        rejectToken = reject;
+      }),
+  );
+  render(tree());
+  await waitFor(() => expect(state.getToken).toHaveBeenCalledOnce());
+  act(() => window.dispatchEvent(new Event("online")));
+  expect(state.getToken).toHaveBeenCalledOnce();
+  await act(async () => rejectToken(new Error("offline request failed")));
+  await screen.findByText("ready");
+  expect(state.getToken).toHaveBeenCalledTimes(2);
+});
+
 it("keeps a failed identity within the automatic return-event budget", async () => {
   let now = Date.now();
   vi.spyOn(Date, "now").mockImplementation(() => now);

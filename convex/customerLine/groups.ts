@@ -282,7 +282,12 @@ export const getPrimaryConnectionSummary = queryWithOrg({
   args: {},
   returns: v.union(
     v.null(),
-    v.object({ name: v.string(), basicId: v.string(), state: connectionState }),
+    v.object({
+      name: v.string(),
+      basicId: v.string(),
+      state: connectionState,
+      intakeActiveDuringSetup: v.optional(v.boolean()),
+    }),
   ),
   handler: async (ctx) => {
     if (!(await holds(ctx, CAPABILITY_GRANTS.read))) return null;
@@ -293,6 +298,9 @@ export const getPrimaryConnectionSummary = queryWithOrg({
           name: connection.name,
           basicId: connection.basicId,
           state: connection.state,
+          ...(connection.intakeActiveDuringSetup
+            ? { intakeActiveDuringSetup: true }
+            : {}),
         };
   },
 });
@@ -599,6 +607,7 @@ export const disconnectConnection = mutationWithOrg({
       revision: connection.revision + 1,
       sealedVerifier: undefined,
       sealedSender: undefined,
+      intakeActiveDuringSetup: undefined,
       webhookVerifiedAt: undefined,
       testSentAt: undefined,
       updatedAt: Date.now(),

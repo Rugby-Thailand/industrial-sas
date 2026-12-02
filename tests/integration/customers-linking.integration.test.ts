@@ -2111,4 +2111,125 @@ describe("customer v2 linking model and backend", () => {
     expect(summary20.stats.rangeDocs.finishedGoodsProducts ?? 0).toBe(0);
     expect(summary20.stats.rangeDocs.finishedGoodsJobScans ?? 0).toBe(0);
   });
+
+  it("resumes legacy customer match stems per tenant and safely repeats completed batches", async () => {
+    const { t, orgA, actorA, actorB, createCustomer } = await setup();
+    const ids = await Promise.all([
+      createCustomer(actorA, "Alpha Ltd.", "legacy-a"),
+      createCustomer(actorA, "Beta Ltd.", "legacy-b"),
+      createCustomer(actorB, "Gamma Ltd.", "other-tenant"),
+    ]);
+    await t.run(async (ctx) => {
+      for (const id of ids) await ctx.db.patch(id, { nameStem: undefined });
+    });
+    const run = internal.customers.backfill.backfillCustomerMatchStems;
+    const first = await t.mutation(run, { orgId: orgA, batchSize: 1 });
+    expect(first).toMatchObject({ scanned: 1, updated: 1, isDone: false });
+    const rest = await t.mutation(run, {
+      orgId: orgA,
+      cursor: first.continueCursor,
+    });
+    expect(rest).toMatchObject({ updated: 1, isDone: true });
+    expect(await t.mutation(run, { orgId: orgA })).toMatchObject({
+      updated: 0,
+      isDone: true,
+    });
+    expect(
+      await t.run(async (ctx) =>
+        Promise.all(
+          ids.map(async (id) => (await ctx.db.get(id))?.nameStem ?? null),
+        ),
+      ),
+    ).toEqual(["alpha", "beta", null]);
+  });
+
+  it("finds similar Thai and English customer suggestions past 100 earlier alphabetical entries (CUST-03)", async () => {
+    const { actorA, warehouses, createCustomer, saveScan } = await setup();
+    const alpha = warehouses.alphaA;
+
+    // Seed 105 alphabetically earlier Latin customers to exceed the old 100-row sample cap.
+    for (let i = 0; i < 105; i++) {
+      const code = String(i).padStart(3, "0");
+      await createCustomer(
+        actorA,
+        `AA-Earlier Latin ${code} Co., Ltd.`,
+        `cust03-latin-${code}`,
+      );
+    }
+
+    // Target customers sorted alphabetically AFTER the 105 Latin customers.
+    const thaiCustomerId = await createCustomer(
+      actorA,
+      "บริษัท ไทยรุ่งเรืองบรรจุภัณฑ์ จำกัด",
+      "cust03-thai-target",
+    );
+    const englishCustomerId = await createCustomer(
+      actorA,
+      "Zebra Packaging Solutions Limited",
+      "cust03-en-target",
+    );
+
+    // Non-exact variations that share normalized/prefix stems.
+    await saveScan(
+      actorA,
+      alpha,
+      "cust03-scan-th-exact-stem",
+      "FO-C03-TH1",
+      "บจก.ไทยรุ่งเรือง บรรจุภัณฑ์",
+    );
+    await saveScan(
+      actorA,
+      alpha,
+      "cust03-scan-th-prefix",
+      "FO-C03-TH2",
+      "ไทยรุ่งเรือง",
+    );
+    await saveScan(
+      actorA,
+      alpha,
+      "cust03-scan-en-stem",
+      "FO-C03-EN1",
+      "Zebra Packaging Solutions Co., Ltd.",
+    );
+    // Unmatched name whose substring check exceeds the bounded fallback sample.
+    await saveScan(
+      actorA,
+      alpha,
+      "cust03-scan-unmatched",
+      "FO-C03-NONE",
+      "Completely Unrelated Name",
+    );
+
+    const queue = allowed(await actorA.query(linking.listUnresolvedNames, {}));
+    const thaiExact = queue.groups.find(
+      (g) => g.displayName === "บจก.ไทยรุ่งเรือง บรรจุภัณฑ์",
+    );
+    const thaiPrefix = queue.groups.find(
+      (g) => g.displayName === "ไทยรุ่งเรือง",
+    );
+    const englishStem = queue.groups.find(
+      (g) => g.displayName === "Zebra Packaging Solutions Co., Ltd.",
+    );
+    const unmatched = queue.groups.find(
+      (g) => g.displayName === "Completely Unrelated Name",
+    );
+
+    expect(thaiExact).toMatchObject({
+      matchKind: "SIMILAR",
+      candidates: [{ customerId: thaiCustomerId }],
+    });
+    expect(thaiPrefix).toMatchObject({
+      matchKind: "SIMILAR",
+      candidates: [{ customerId: thaiCustomerId }],
+    });
+    expect(englishStem).toMatchObject({
+      matchKind: "SIMILAR",
+      candidates: [{ customerId: englishCustomerId }],
+    });
+    expect(unmatched).toMatchObject({
+      matchKind: "NONE",
+      candidates: [],
+      suggestionsIncomplete: true,
+    });
+  });
 });
