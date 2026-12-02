@@ -9,6 +9,7 @@ import { createStorageZone } from "../../convex/storageLayouts/zones";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
+  seedSecondActorForOrgA,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 interface RuntimeFunction {
@@ -23,8 +24,9 @@ async function call(
   fn: unknown,
   args: unknown,
   auth = true,
+  actorIdentity = identity,
 ): Promise<Record<string, unknown>> {
-  const harness = auth ? world.t.withIdentity(identity) : world.t;
+  const harness = auth ? world.t.withIdentity(actorIdentity) : world.t;
   return (await harness.run((ctx) =>
     (fn as RuntimeFunction)._handler(
       ctx as GenericMutationCtx<DataModel>,
@@ -672,6 +674,10 @@ describe("finished goods job scans", () => {
       warehouseId: world.warehouseId,
       requestId: "delete-selection",
       ids: [unmapped!.id, mapped!.id, mapped!.id],
+      expectedVersions: [unmapped!, mapped!].map(({ id }) => ({
+        id,
+        version: 1,
+      })),
     };
     expect(id(await call(world, jobScans.deleteJobScans, args))).toBe(
       unmapped!.id,
@@ -689,13 +695,83 @@ describe("finished goods job scans", () => {
         (event) => event.action === "finishedGoods.jobScan.delete",
       ),
     );
-    expect(audit).toHaveLength(1);
+    expect(audit.map((event) => event.entityId).sort()).toEqual(
+      [unmapped!.id, mapped!.id].sort(),
+    );
     expect(audit[0]).toMatchObject({
       outcome: "ALLOWED",
-      entityId: unmapped!.id,
       warehouseId: world.warehouseId,
       actorUserId: world.userA,
     });
+  });
+
+  it("preserves the whole selection after one ticket is corrected", async () => {
+    const world = await setup();
+    const { warehouseId } = world;
+    id(
+      await call(world, jobScans.saveJobScans, {
+        warehouseId,
+        requestId: "save-before-review",
+        locationText: "Dock",
+        items: [ticket, ticket],
+      }),
+    );
+    const editor = await seedSecondActorForOrgA(world, "ORG_ADMIN");
+    const rows = await list(world, "ALL");
+    const ids = rows.map((row) => row.id);
+    id(
+      await call(
+        world,
+        jobScans.updateJobScan,
+        {
+          warehouseId,
+          requestId: "correction",
+          jobScanId: ids[1],
+          expectedVersion: 1,
+          fields: {
+            factoryOrder: ticket.factoryOrder,
+            productBarcodeText: ticket.productBarcodeText,
+            quantity: 27,
+          },
+        },
+        true,
+        { subject: editor.clerkUserId, org_id: identity.org_id },
+      ),
+    );
+    for (const reviewed of [
+      { expectedVersions: ids.map((id) => ({ id, version: 1 })) },
+      {},
+    ]) {
+      error(
+        await call(world, jobScans.deleteJobScans, {
+          warehouseId,
+          requestId: "stale-delete",
+          ids,
+          ...reviewed,
+        }),
+        "STALE_REVISION",
+      );
+      expect(await list(world, "ALL")).toHaveLength(2);
+    }
+    id(
+      await call(world, jobScans.deleteJobScans, {
+        warehouseId,
+        requestId: "delete-fresh",
+        ids,
+        expectedVersions: [
+          { id: ids[0], version: 1 },
+          { id: ids[1], version: 2 },
+        ],
+      }),
+    );
+    const audits = await world.t.run(async (ctx) =>
+      (await ctx.db.query("auditEvents").collect()).filter(
+        (event) => event.requestId === "delete-fresh",
+      ),
+    );
+    expect(
+      audits.find((row) => row.entityId === ids[1])?.changes,
+    ).toContainEqual({ field: "quantity", from: "27" });
   });
 
   it("rejects a mixed selection from another warehouse or tenant before deleting anything", async () => {
@@ -756,6 +832,7 @@ describe("finished goods job scans", () => {
       await call(world, jobScans.deleteJobScans, {
         warehouseId: world.warehouseId,
         requestId: "delete-once",
+        expectedVersions: [{ id: scanId, version: 1 }],
         ids: [scanId],
       }),
     );
