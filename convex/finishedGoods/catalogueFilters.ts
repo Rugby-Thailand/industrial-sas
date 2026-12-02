@@ -45,6 +45,30 @@ const inRange = (value: number | undefined, range: Range) =>
     (!range.min || value >= Number(range.min)) &&
     (!range.max || value <= Number(range.max)));
 const exactOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+export function matchesLot(lot: string | undefined, query: string) {
+  return includes(lot ?? "", query);
+}
+export function isUnsortedLotOnlyFilter(filters: Filters, search: string) {
+  return (
+    !filters.sort &&
+    !search.trim() &&
+    Boolean(filters.lot.trim()) &&
+    !filters.record.trim() &&
+    !filters.unit &&
+    !filters.quantity.min &&
+    !filters.quantity.max &&
+    filters.formats.length === 0 &&
+    filters.progress.length === 0 &&
+    filters.statuses.length === 0 &&
+    !filters.measurement &&
+    !filters.length.min &&
+    !filters.length.max &&
+    !filters.width.min &&
+    !filters.width.max &&
+    !filters.height.min &&
+    !filters.height.max
+  );
+}
 export function matchesRow(row: FilterRow, f: Filters, search: string) {
   return (
     includes(row.search, search) &&
@@ -56,7 +80,7 @@ export function matchesRow(row: FilterRow, f: Filters, search: string) {
     (!f.progress.length ||
       f.progress.some((value) => row.progress.includes(value))) &&
     (!f.statuses.length || f.statuses.includes(row.status)) &&
-    includes(row.lot, f.lot) &&
+    matchesLot(row.lot, f.lot) &&
     (!f.measurement || row.measured === (f.measurement === "measured")) &&
     inRange(row.length, f.length) &&
     inRange(row.width, f.width) &&
