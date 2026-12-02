@@ -747,14 +747,34 @@ export const saveEmployee = mutationWithOrg({
           if (before.version !== args.expectedVersion)
             return fail("EMPLOYEE_STALE");
           if (before.warehouseId !== args.warehouseId) {
-            const recorded = await ctx.tenantDb
-              .byIndex<Doc<"hrAttendanceDays">>(
-                "hrAttendanceDays",
-                "by_orgId_employeeId_businessDate",
-                [{ field: "employeeId", value: before._id }],
-              )
-              .first();
-            if (recorded !== null)
+            const [recorded, activeLeave, frozenPeriod] = await Promise.all([
+              ctx.tenantDb
+                .byIndex<Doc<"hrAttendanceDays">>(
+                  "hrAttendanceDays",
+                  "by_orgId_employeeId_businessDate",
+                  [{ field: "employeeId", value: before._id }],
+                )
+                .first(),
+              ctx.tenantDb
+                .byIndex<Doc<"hrLeaveDayClaims">>(
+                  "hrLeaveDayClaims",
+                  "by_orgId_employeeId_businessDate",
+                  [{ field: "employeeId", value: before._id }],
+                )
+                .first(),
+              ctx.tenantDb
+                .byIndex<Doc<"hrPeriodRows">>(
+                  "hrPeriodRows",
+                  "by_orgId_employeeId_businessDate",
+                  [{ field: "employeeId", value: before._id }],
+                )
+                .first(),
+            ]);
+            if (
+              recorded !== null ||
+              activeLeave !== null ||
+              frozenPeriod !== null
+            )
               return fail("EMPLOYEE_SITE_LOCKED", "warehouseId");
           }
         }
@@ -954,6 +974,21 @@ export const saveEmployee = mutationWithOrg({
           status: args.status,
           schedule,
         };
+        let transferLeaveAccounts: Doc<"hrLeaveAccounts">[] = [];
+        if (before !== null && before.warehouseId !== site._id) {
+          const accounts = await ctx.tenantDb
+            .byIndex<Doc<"hrLeaveAccounts">>(
+              "hrLeaveAccounts",
+              "by_orgId_employeeId",
+              [{ field: "employeeId", value: before._id }],
+            )
+            .all(1001);
+          if (accounts.length > 1000)
+            return fail("LIMIT_EXCEEDED", "warehouseId");
+          transferLeaveAccounts = accounts.filter(
+            (account) => account.warehouseId !== site._id,
+          );
+        }
         const now = Date.now();
         const actor = ctx.tenant.actor._id;
         let id: Id<"hrEmployees">;
@@ -974,6 +1009,11 @@ export const saveEmployee = mutationWithOrg({
             updatedAt: now,
             updatedByUserId: actor,
           });
+          for (const account of transferLeaveAccounts) {
+            await ctx.tenantDb.patch("hrLeaveAccounts", account._id, {
+              warehouseId: site._id,
+            });
+          }
         }
         return {
           documentId: id,
@@ -1150,11 +1190,14 @@ export const deleteHoliday = mutationWithOrg({
           "hrHolidays",
           args.holidayId,
         );
+        const scope = await siteScope(ctx);
         if (
           holiday === null ||
-          !(await siteAllowed(ctx, await siteScope(ctx), holiday.warehouseId))
+          !(await siteAllowed(ctx, scope, holiday.warehouseId))
         )
           return fail("NOT_FOUND", "holidayId");
+        if ((await siteOf(ctx, scope, holiday.warehouseId)) === null)
+          return fail("SITE_UNAVAILABLE", "holidayId");
         if (
           (await closingPeriodCovering(
             ctx,
