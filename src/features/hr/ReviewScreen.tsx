@@ -37,6 +37,7 @@ import {
 } from "./HrPagedList";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrInitials, HrToolbar } from "./HrUi";
+import { CorrectionAlerts } from "./CorrectionAlerts";
 import { ReviewDetail } from "./ReviewDetail";
 
 export function HrReviewScreen() {
@@ -46,6 +47,7 @@ export function HrReviewScreen() {
     <>
       <PageHeader title={t("title")} summary={t("summary")} {...back} />
       <HrGate code={HR_CODES.review}>
+        <CorrectionAlerts />
         <ReviewContent />
       </HrGate>
     </>

@@ -2172,8 +2172,8 @@
       "savedOut": "Clocked out at {time}",
       "viewHistory": "View time history",
       "openDay": "{date}: clocked in at {time} with no clock-out",
-      "openDayHint": "Request a correction for that day before clocking in again.",
-      "openDayPendingHint": "Your correction for that day is waiting for review; clocking resumes once it is decided.",
+      "openDayHint": "Request a correction for the missing departure. A later arrival is recorded on its own day.",
+      "openDayPendingHint": "Your earlier correction is waiting for review. The original arrival is preserved.",
       "requestCorrection": "Request a correction",
       "outsideEmployment": "Today is outside your employment dates, so you cannot clock in.",
       "nonworkingHint": "No shift today. Clocking in sends the day for review as unplanned work.",
@@ -2667,6 +2667,8 @@
       "HR_EMPLOYEE_INACTIVE": "This employee record is inactive",
       "HR_ALREADY_CLOCKED_IN": "You are already clocked in",
       "HR_ALREADY_CLOCKED_OUT": "Today already has a clock-in and clock-out",
+      "HR_LINK_OPEN_PUNCH": "Resolve the open punch before changing this account link or recording attendance on another employee record.",
+      "HR_WORK_INTERVAL_OVERLAP": "These worked times overlap another attendance record. Verify the start and end times.",
       "HR_OPEN_DAY_UNRESOLVED": "An earlier day is still missing its clock-out",
       "HR_OPEN_DAY_EXPIRED": "That clock-in is too old to clock out. Request a correction",
       "HR_OUTSIDE_EMPLOYMENT": "This date is outside your employment",
@@ -3306,6 +3308,7 @@
       "cancelSchedule": "Cancel schedule and return to draft"
     },
     "notifications": {
+      "reviewCorrections": "Attendance corrections awaiting your review",
       "title": "Notifications",
       "summary": "Saved updates for your employee account. Reading a notification does not formally acknowledge an announcement.",
       "filters": "Notification filters",

@@ -302,6 +302,8 @@ const schema = defineSchema({
       plan: hrPlan,
       clockInAt: v.optional(v.number()),
       clockOutAt: v.optional(v.number()),
+      /** Person who supplied this record, retained internally across account links. */
+      attendanceUserId: v.optional(v.id("users")),
       /** Clocked in, not clocked out and not yet resolved by a decision. */
       open: v.boolean(),
       revision: v.number(),
@@ -351,6 +353,23 @@ const schema = defineSchema({
     .index(
       "by_orgId_warehouseId_open_businessDate",
       byOrg("warehouseId", "open", "businessDate"),
+    )
+    .index(
+      "by_orgId_employeeId_open_businessDate",
+      byOrg("employeeId", "open", "businessDate"),
+    )
+    .index("by_orgId_attendanceUserId_open", byOrg("attendanceUserId", "open"))
+    .index(
+      "by_orgId_attendanceUserId_businessDate",
+      byOrg("attendanceUserId", "businessDate"),
+    )
+    .index(
+      "by_orgId_attendanceUserId_clockInAt",
+      byOrg("attendanceUserId", "clockInAt"),
+    )
+    .index(
+      "by_orgId_attendanceUserId_certifiedStart",
+      byOrg("attendanceUserId", "certification.startAt"),
     )
     .index("by_orgId_employeeId_open", byOrg("employeeId", "open")),
   /** Original clock events; never edited or deleted. */
@@ -409,6 +428,7 @@ const schema = defineSchema({
       "by_orgId_warehouseId_status_businessDate",
       byOrg("warehouseId", "status", "businessDate"),
     )
+    .index("by_orgId_status_submittedAt", byOrg("status", "submittedAt"))
     .index("by_orgId_dayId_submittedAt", byOrg("dayId", "submittedAt"))
     .index(
       "by_orgId_employeeId_businessDate",

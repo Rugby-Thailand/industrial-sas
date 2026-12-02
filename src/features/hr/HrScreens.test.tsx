@@ -131,6 +131,33 @@ describe("write outcome classification", () => {
 });
 
 describe("Today clock action (HR-020 – HR-023, A14)", () => {
+  it("shows the unresolved departure alongside the actual current-day clock-in action", async () => {
+    today({
+      state: "UNRESOLVED_OPEN",
+      openDay: {
+        businessDate: "2026-10-08",
+        clockInAt: at("2026-10-08", "08:29"),
+        pendingCorrection: true,
+      },
+    });
+    mutation(hrRefs.clockIn).mockResolvedValue({
+      ok: true,
+      value: {
+        written: true,
+        businessDate: "2026-10-09",
+        kind: "CLOCK_IN",
+        occurredAt: at("2026-10-09", "08:20"),
+      },
+    });
+    renderWithIntl(<HrTodayScreen />, { locale: "en" });
+    expect(screen.getByTestId("hr-open-day")).toHaveTextContent("08:29");
+    fireEvent.click(screen.getByRole("button", { name: "Clock in" }));
+    await waitFor(() =>
+      expect(mutation(hrRefs.clockIn)).toHaveBeenCalledWith(
+        expect.objectContaining({ expectedBusinessDate: "2026-10-09" }),
+      ),
+    );
+  });
   it("shows success only after the server confirms the saved time", async () => {
     today();
     let resolve: (value: unknown) => void = () => undefined;
