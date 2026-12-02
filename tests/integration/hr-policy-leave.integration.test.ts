@@ -1831,3 +1831,55 @@ describe("leave period reads within one command", () => {
     expect(meter.ranges.hrPeriods ?? 0).toBe(0);
   });
 });
+
+it("excludes former employees from the leave policy workforce limit", async () => {
+  const { world, employeeId } = await fixture();
+  await activate(world, employeeId);
+  await world.t.run(async ({ db }) => {
+    for (let index = 0; index < 500; index += 1) {
+      await db.insert("hrEmployees", {
+        orgId: world.orgA,
+        warehouseId: world.warehouses.alphaA,
+        code: `SEPARATED-${String(index).padStart(3, "0")}`,
+        displayName: `Former worker ${index}`,
+        employmentStartDate: "2020-01-01",
+        employmentEndDate: "2025-10-10",
+        status: "INACTIVE",
+        version: 1,
+        createdAt: 1,
+        updatedAt: 1,
+        createdByUserId: world.userA,
+        updatedByUserId: world.userA,
+      });
+    }
+  });
+  written(
+    await call(world, policies.saveDraft, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 1,
+      effectiveDate: "2026-10-14",
+      config: { ...thailandDefaults(), annualDays: 10 },
+    }),
+  );
+  const readiness = async () =>
+    result(await call(world, policies.current, { capability: "LEAVE" }));
+  const publish = async () =>
+    call(world, policies.activate, {
+      requestId: rid(),
+      capability: "LEAVE",
+      expectedVersion: 2,
+      coverageConfirmed: true,
+      existingBenefitsReviewed: true,
+    });
+  expect(await readiness()).toMatchObject({
+    blockers: [],
+    employees: [{ id: employeeId, code: "EMP1" }],
+  });
+  written(await publish());
+  vi.setSystemTime(new Date("2026-10-14T03:00:00Z"));
+  expect((await readiness()).active).toMatchObject({
+    version: 2,
+    config: { annualDays: 10 },
+  });
+});

@@ -3454,6 +3454,7 @@
       "searchHint": "Workplace code or name",
       "noMatches": "No workplaces found. Try a different code or name.",
       "pagination": "Workplace choices",
+      "unavailableSelection": "Unavailable workplace ({id})",
       "chosenElsewhere": "Chosen workplaces not on this page"
     },
     "org": {
