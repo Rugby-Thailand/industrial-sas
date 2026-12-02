@@ -1,3 +1,8 @@
+import { api } from "../../convex/_generated/api";
+import {
+  fingerprintArguments,
+  resultIdentityDigest,
+} from "../../convex/lib/idempotency";
 import { describe, expect, it } from "vitest";
 import type { GenericMutationCtx } from "convex/server";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -705,6 +710,73 @@ describe("finished goods job scans", () => {
     });
   });
 
+  it("refuses an unreviewed legacy delete but replays a pre-rollout receipt", async () => {
+    const world = await createConvexTenantWorld({
+      "../convex/finishedGoods/jobScans.ts": () =>
+        import("../../convex/finishedGoods/jobScans"),
+    });
+    await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+    const warehouseId = world.warehouses.alphaA;
+    const actor = world.t.withIdentity(identity);
+    const refs = api.finishedGoods.jobScans;
+    await actor.mutation(refs.saveJobScans, {
+      warehouseId,
+      requestId: "save-mixed-client",
+      locationText: "Dock",
+      items: [ticket, ticket],
+    });
+    const [historical, live] = await world.t.run((ctx) =>
+      ctx.db.query("finishedGoodsJobScans").collect(),
+    );
+    const args = {
+      warehouseId,
+      requestId: "previous-client",
+      ids: [historical!._id],
+    };
+    const hash = await fingerprintArguments(args);
+    if (!hash.ok) throw Error("Invalid fixture arguments");
+    const resultHash = await resultIdentityDigest(
+      "finishedGoodsJobScans",
+      historical!._id,
+    );
+    await world.t.run(async (ctx) => {
+      await ctx.db.delete(historical!._id);
+      await ctx.db.insert("idempotencyRecords", {
+        orgId: world.orgA,
+        operation: "finishedGoods.jobScan.delete",
+        requestId: args.requestId,
+        status: "SUCCEEDED",
+        requestHash: hash.value,
+        resultRef: historical!._id,
+        resultHash,
+        actorUserId: world.userA,
+        firstSeenAt: 1,
+        completedAt: 1,
+        expiresAt: Date.now() + 100000,
+      });
+    });
+    expect(await actor.mutation(refs.deleteJobScans, args)).toMatchObject({
+      value: { written: true, replayed: true, documentId: historical!._id },
+    });
+    const fresh = {
+      warehouseId,
+      requestId: "before-refresh",
+      ids: [live!._id],
+    };
+    expect(await actor.mutation(refs.deleteJobScans, fresh)).toMatchObject({
+      value: { written: false, error: { code: "STALE_REVISION" } },
+    });
+    expect(await world.t.run((ctx) => ctx.db.get(live!._id))).toMatchObject({
+      quantity: ticket.quantity,
+    });
+    expect(
+      await actor.mutation(refs.deleteJobScans, {
+        ...fresh,
+        requestId: "after-refresh",
+        expectedVersions: [{ id: live!._id, version: live!.version ?? 1 }],
+      }),
+    ).toMatchObject({ value: { written: true, replayed: false } });
+  });
   it("preserves the whole selection after one ticket is corrected", async () => {
     const world = await setup();
     const { warehouseId } = world;
