@@ -32,12 +32,25 @@ import type { Doc } from "../_generated/dataModel";
 /** A build whose chain stopped (error, deploy) is restarted after this. */
 const STALLED_BUILD_MS = 60 * 60 * 1000;
 
+function buildNeeded(readiness: Doc<"finishedGoodsSummaryReadiness">) {
+  if (
+    readiness.totalsVersion === WAREHOUSE_TOTALS_VERSION &&
+    readiness.totalsGeneration === (readiness.generation ?? 0)
+  )
+    return false;
+  const build = readiness.totalsBuild;
+  return (
+    !build || build.poisoned || Date.now() - build.startedAt >= STALLED_BUILD_MS
+  );
+}
+
 export const run = internalMutation({
   args: {
     warehouseId: v.id("warehouses"),
     /** Continue this build; omitted: start a new one. */
     runId: v.optional(v.string()),
     batchSize: v.optional(v.number()),
+    ifNeeded: v.optional(v.boolean()),
     /** Schedule the next page (default true). */
     chain: v.optional(v.boolean()),
   },
@@ -67,6 +80,11 @@ export const run = internalMutation({
     const readiness = await summaryReadiness(db, args.warehouseId);
     if (!readiness?.ready)
       return { built: false, reason: "PRODUCT_SUMMARIES_NOT_READY" };
+    if (args.ifNeeded && !buildNeeded(readiness))
+      return {
+        built: !readiness.totalsBuild,
+        reason: readiness.totalsBuild ? "IN_PROGRESS" : "CURRENT",
+      };
     let build: TotalsBuild;
     // A poisoned build (invalidated, or a write it could not place) and one
     // that saw writes by code that does not maintain totals (legacy
@@ -235,21 +253,13 @@ export const sweep = internalMutation({
           q.eq("orgId", warehouse.orgId).eq("warehouseId", warehouse._id),
         )
         .unique();
-      if (
-        !readiness?.ready ||
-        (readiness.totalsVersion === WAREHOUSE_TOTALS_VERSION &&
-          readiness.totalsGeneration === (readiness.generation ?? 0)) ||
-        // A build is paging; restart it only if its chain stopped.
-        (readiness.totalsBuild !== undefined &&
-          !readiness.totalsBuild.poisoned &&
-          Date.now() - readiness.totalsBuild.startedAt < STALLED_BUILD_MS)
-      )
-        continue;
+      if (!readiness?.ready || !buildNeeded(readiness)) continue;
       await ctx.scheduler.runAfter(
         0,
         internal.finishedGoods.totalsBackfill.run,
         {
           warehouseId: warehouse._id,
+          ifNeeded: true,
         },
       );
       started++;
