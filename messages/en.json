@@ -1722,6 +1722,7 @@
     "startCamera": "Start camera",
     "stopCamera": "Stop camera",
     "startingCamera": "Starting camera…",
+    "repeatTicketLabel": "Scan another ticket with the same label",
     "pointCamera": "Point the camera at a barcode or QR code.",
     "cameraError": "Camera unavailable. Allow camera access or type instead.",
     "useUnmapped": "Save now, set location later: “{text}”",

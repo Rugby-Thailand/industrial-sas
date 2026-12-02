@@ -58,7 +58,7 @@ import { LocationPicker } from "./LocationPicker";
 import { usePhotoSelection } from "./usePhotoSelection";
 import { PhotoCapture } from "./PhotoCapture";
 import { ScanProgress } from "./ScanProgress";
-import { TicketCard } from "./TicketCard";
+import { TicketCard, type TicketCardHandle } from "./TicketCard";
 import { TicketFieldScanner } from "./TicketFieldScanner";
 import { toDataUrl } from "./imageDataUrl";
 import { useJobScanAcquisition } from "./useJobScanAcquisition";
@@ -172,6 +172,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const { startUpload } = useUploadThing("jobTicketImage");
   const [location, setLocation] = useState<PickedLocation>();
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);
+  const cards = useRef(new Map<string, TicketCardHandle>());
   const ticketsRef = useRef<TicketDraft[]>([]);
   function setTickets(
     change: TicketDraft[] | ((current: TicketDraft[]) => TicketDraft[]),
@@ -570,7 +571,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   /** What stops saving, naming the tickets to fix and where to go. */
   function saveBlocker(): {
     text: string;
-    jump?: () => void;
+    jump?: {
+      selector: string;
+      block: ScrollLogicalPosition;
+      invalidTicketKey?: string;
+    };
     jumpLabel?: string;
   } | null {
     if (photos.photos.length) return { text: t("sendPhotosFirst") };
@@ -585,7 +590,13 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         text: t(message, { count: rows.length, numbers: ticketNumbers(rows) }),
         // A ticket can be taller than the space above the save bar, so
         // align its top (number and required fields) rather than its centre.
-        jump: () => jumpTo(`[data-ticket-key="${rows[0]!.key}"]`, "start"),
+        jump: {
+          selector: `[data-ticket-key="${rows[0]!.key}"]`,
+          block: "start" as const,
+          ...(message === "invalidFieldTickets"
+            ? { invalidTicketKey: rows[0]!.key }
+            : {}),
+        },
         jumpLabel: t("goToTicket", { number: first + 1 }),
       };
     };
@@ -606,7 +617,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
             tickets.filter((ticket) => duplicateKeys.includes(ticket.key)),
           ),
         }),
-        jump: () => jumpTo("[data-duplicate-review]", "center"),
+        jump: { selector: "[data-duplicate-review]", block: "center" },
         jumpLabel: t("goToDuplicateReview"),
       };
     return null;
@@ -617,8 +628,14 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
       ? `${numbers.slice(0, 5).join(", ")} +${numbers.length - 5}`
       : numbers.join(", ");
   }
-  function jumpTo(selector: string, block: ScrollLogicalPosition) {
-    const target = document.querySelector<HTMLElement>(selector);
+  function jumpTo(
+    selector: string | HTMLElement,
+    block: ScrollLogicalPosition,
+  ) {
+    const target =
+      typeof selector === "string"
+        ? document.querySelector<HTMLElement>(selector)
+        : selector;
     target?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
@@ -817,6 +834,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
               <BarcodeCameraBox
                 mode="PACKAGES"
                 imageTarget="TICKET"
+                onHeldTicketLabel={(code) => {
+                  if (undoneCodes.current.has(code))
+                    setFeedback(t("scanUndoneIgnored"));
+                }}
+                onRepeatTicket={() => undoneCodes.current.clear()}
                 onImageCodes={onImageCodes}
                 onCode={onBarcode}
                 closeControl={false}
@@ -862,6 +884,10 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
           <ol className="space-y-3">
             {tickets.map((ticket, index) => (
               <TicketCard
+                ref={(handle) => {
+                  if (handle) cards.current.set(ticket.key, handle);
+                  else cards.current.delete(ticket.key);
+                }}
                 key={ticket.key}
                 ticket={ticket}
                 customerNameMismatch={
@@ -960,7 +986,19 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
                 {blocker?.text ?? t("locationNotStock")}
               </p>
               {blocker?.jump && (
-                <Button variant="link" className="px-0" onClick={blocker.jump}>
+                <Button
+                  variant="link"
+                  className="px-0"
+                  onClick={() => {
+                    const jump = blocker.jump!;
+                    const field = jump.invalidTicketKey
+                      ? cards.current
+                          .get(jump.invalidTicketKey)
+                          ?.revealInvalidField()
+                      : undefined;
+                    jumpTo(field ?? jump.selector, jump.block);
+                  }}
+                >
                   {blocker.jumpLabel}
                 </Button>
               )}
