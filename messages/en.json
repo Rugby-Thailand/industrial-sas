@@ -2101,6 +2101,7 @@
       },
       "issue": {
         "MISSING_RECORD": "No attendance",
+        "OUTSIDE_EMPLOYMENT": "Recorded attendance outside employment dates",
         "MISSING_END": "Missing clock-out",
         "IMPLAUSIBLE": "Implausible interval",
         "UNPLANNED_WORK": "Unplanned work",

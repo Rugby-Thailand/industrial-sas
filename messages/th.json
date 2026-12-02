@@ -2101,6 +2101,7 @@
       },
       "issue": {
         "MISSING_RECORD": "ไม่มีการลงเวลา",
+        "OUTSIDE_EMPLOYMENT": "พบรายการลงเวลานอกช่วงวันที่จ้างงาน",
         "MISSING_END": "ไม่มีเวลาออก",
         "IMPLAUSIBLE": "ช่วงเวลาไม่สมเหตุผล",
         "UNPLANNED_WORK": "ทำงานนอกตาราง",
