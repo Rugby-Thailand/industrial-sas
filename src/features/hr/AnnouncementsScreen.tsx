@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { ArrowLeft, ArrowRight, Megaphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
@@ -69,13 +70,19 @@ export function AnnouncementPager({
   readonly nextCursor: string | null;
 }) {
   const t = useTranslations("Hr.announcements");
+  const [focused, setFocused] = useState<"previous" | "next" | null>(null);
+  const previousUnavailable = !nav.canPrevious || loading;
+  const nextUnavailable = !nextCursor || loading;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap gap-2">
         <HrStackFirst nav={nav} />
         <Button
           variant="outline"
-          aria-disabled={!nav.canPrevious || loading}
+          disabled={previousUnavailable && focused !== "previous"}
+          aria-disabled={previousUnavailable}
+          onFocus={() => setFocused("previous")}
+          onBlur={() => setFocused(null)}
           onClick={() => {
             if (nav.canPrevious && !loading) nav.previous();
           }}
@@ -89,7 +96,10 @@ export function AnnouncementPager({
       </p>
       <Button
         variant="outline"
-        aria-disabled={!nextCursor || loading}
+        disabled={nextUnavailable && focused !== "next"}
+        aria-disabled={nextUnavailable}
+        onFocus={() => setFocused("next")}
+        onBlur={() => setFocused(null)}
         onClick={() => {
           if (nextCursor && !loading) nav.next(nextCursor);
         }}

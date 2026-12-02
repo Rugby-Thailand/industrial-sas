@@ -654,7 +654,7 @@ it.each([HrAnnouncementsScreen, HrNotificationsScreen])(
       preserveProviders: true,
     });
     const next = screen.getByRole("button", { name: "Next" });
-    next.focus();
+    act(() => next.focus());
     fireEvent.click(next);
     expect(next).toHaveFocus();
     expect(next).toHaveAttribute("aria-disabled", "true");
@@ -662,5 +662,9 @@ it.each([HrAnnouncementsScreen, HrNotificationsScreen])(
     view.rerender(<Screen />);
     expect(next).toHaveFocus();
     expect(screen.getByText("Page 2")).toHaveAttribute("role", "status");
+    fireEvent.click(next);
+    expect(screen.getByText("Page 2")).toBeInTheDocument();
+    act(() => screen.getByRole("button", { name: "Previous" }).focus());
+    expect(next).toBeDisabled();
   },
 );
