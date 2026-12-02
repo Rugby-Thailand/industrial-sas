@@ -450,11 +450,17 @@ export async function scopedQueuePage<T extends Table>(
   );
   const pages = await Promise.all(
     ranges.map(async (prefix) => {
-      const index = [
+      const fieldIndex = [
         "by_orgId",
         ...prefix.map((term) => term.field),
         field,
       ].join("_");
+      // The full field-based name for this range exceeds Convex’s 64-character limit.
+      const index =
+        fieldIndex ===
+        "by_orgId_destinationWarehouseId_status_dispatchStatus_receivingStatus_updatedAt"
+          ? "by_orgId_warehouse_status_dispatch_receiving_updatedAt"
+          : fieldIndex;
       const take = (
         terms: TenantIndexEquality,
         n: number,

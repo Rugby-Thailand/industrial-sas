@@ -596,7 +596,7 @@ export const procurementTables = {
       byOrg("destinationWarehouseId", "status", "dispatchStatus", "updatedAt"),
     )
     .index(
-      "by_orgId_destinationWarehouseId_status_dispatchStatus_receivingStatus_updatedAt",
+      "by_orgId_warehouse_status_dispatch_receiving_updatedAt",
       byOrg(
         "destinationWarehouseId",
         "status",
