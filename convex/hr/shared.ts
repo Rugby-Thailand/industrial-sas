@@ -673,12 +673,16 @@ export async function openDays(
   employeeId: string,
 ): Promise<readonly AttendanceDay[]> {
   const days = await ctx.tenantDb
-    .byIndex<AttendanceDay>("hrAttendanceDays", "by_orgId_employeeId_open", [
-      { field: "employeeId", value: employeeId },
-      { field: "open", value: true },
-    ])
-    .take(10);
-  return [...days].sort((a, b) => compareDates(b.businessDate, a.businessDate));
+    .byIndex<AttendanceDay>(
+      "hrAttendanceDays",
+      "by_orgId_employeeId_open_businessDate",
+      [
+        { field: "employeeId", value: employeeId },
+        { field: "open", value: true },
+      ],
+    )
+    .take(2, "desc");
+  return days;
 }
 
 const storedRoster = (roster: RosterProvenance | undefined) =>

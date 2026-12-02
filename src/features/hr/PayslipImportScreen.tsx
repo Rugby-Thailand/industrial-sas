@@ -568,9 +568,11 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
   const t = useTranslations("Hr.payslips");
   const locale = useLocale();
   const publish = useMutation(hrRefs.publishPayslips);
+  const discard = useMutation(hrRefs.discardPayslipImport);
+  const discarding = useHrWrite(`payslip-discard:${batch.id}`);
   const write = useHrWrite(`payslip-publish:${batch.id}`);
   const [confirmed, setConfirmed] = useState(false);
-  usePendingGuard(write.pending);
+  usePendingGuard(write.pending || discarding.pending);
   return (
     <article className="space-y-4 rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -614,7 +616,7 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
             {t("replacementConfirmed")}
           </label>
           <Button
-            disabled={write.locked || !confirmed}
+            disabled={write.locked || discarding.locked || !confirmed}
             onClick={() =>
               void write.submit((requestId) =>
                 publish({
@@ -629,6 +631,23 @@ function ImportBatch({ batch }: { readonly batch: Batch }) {
           </Button>
         </div>
       ) : null}
+      {batch.status === "STAGED" || batch.status === "STALE" ? (
+        <Button
+          variant="outline"
+          disabled={write.locked || discarding.locked}
+          onClick={() =>
+            void discarding.submit((requestId) =>
+              discard({ requestId, importId: batch.id }),
+            )
+          }
+        >
+          {t("discardDraft")}
+        </Button>
+      ) : null}
+      <WriteFeedback
+        state={discarding.state}
+        onRetry={() => void discarding.retry()}
+      />
       <WriteFeedback state={write.state} onRetry={() => void write.retry()} />
     </article>
   );

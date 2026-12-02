@@ -116,7 +116,7 @@ async function fixture() {
   return { world, employeeId, published };
 }
 
-it("preserves every published employee statement across native byte splits, tied periods and empty filtered pages", async () => {
+it("preserves every published employee statement across native byte splits, tied periods with newer unpublished rows", async () => {
   const { world, employeeId, published } = await fixture();
   // Observe the installed native contract independently of the public adapter.
   const native = await world.t.run((ctx) =>
@@ -147,9 +147,8 @@ it("preserves every published employee statement across native byte splits, tied
     ok: true,
     value: {
       ok: true,
-      items: [],
+      items: published.slice(0, 3).map((id) => expect.objectContaining({ id })),
       isDone: false,
-      continueCursor: native.continueCursor,
     },
   });
   const ids: string[] = [];

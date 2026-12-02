@@ -7721,6 +7721,11 @@
       "render": [
         {
           "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["OpeningBalances"],
           "falsy": []
         },
@@ -7766,15 +7771,40 @@
           "shape": "conditional",
           "truthy": ["p"],
           "falsy": [
+            "CarryoverConfirmation",
             "OpeningEditor",
             "div",
+            "li",
             "src/components/ui/FormField#FormField",
-            "src/components/ui/SelectControl#SelectControl"
+            "src/components/ui/SelectControl#SelectControl",
+            "ul"
           ]
         },
         {
           "shape": "conditional",
           "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/hr/HrShared#HrInlineError",
+            "src/features/hr/HrShared#HrQueryState"
+          ],
+          "falsy": [
+            "CarryoverConfirmation",
+            "OpeningEditor",
+            "div",
+            "li",
+            "p",
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/SelectControl#SelectControl",
+            "ul"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/hr/HrShared#HrInlineError"],
           "falsy": []
         }
       ]
@@ -7837,14 +7867,82 @@
       ]
     },
     {
-      "id": "src/features/hr/HrPolicySettings.tsx#OpeningBalances:employeeId",
+      "id": "src/features/hr/HrPolicySettings.tsx#OpeningBalances:asOf",
+      "policy": "presentation",
+      "expectation": "The reconciliation date selects eligible employees and an account period inside the retained policy settings. Loading and validation feedback appear inline. Changing the date uses the existing draft guard.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["OpeningEditor"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["li", "ul"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "CarryoverConfirmation",
+            "OpeningEditor",
+            "div",
+            "li",
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/SelectControl#SelectControl",
+            "ul"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/hr/HrShared#HrInlineError",
+            "src/features/hr/HrShared#HrQueryState"
+          ],
+          "falsy": [
+            "CarryoverConfirmation",
+            "OpeningEditor",
+            "div",
+            "li",
+            "p",
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/SelectControl#SelectControl",
+            "ul"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/hr/HrShared#HrInlineError"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrPolicySettings.tsx#OpeningBalances:requestedEmployee",
       "policy": "presentation",
       "expectation": "Employee choice reveals that employee opening balance fields inside the same settings section, with draft guards on context changes.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
           "truthy": ["OpeningEditor"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["li", "ul"],
           "falsy": []
         }
       ]
@@ -7855,6 +7953,16 @@
       "expectation": "Leave type is an inline opening-balance form choice controlling its fields.",
       "uses": ["branch"],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["CarryoverConfirmation"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["li", "ul"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": [
@@ -8021,9 +8129,14 @@
     {
       "id": "src/features/hr/LeaveScreen.tsx#LeaveForm:previewError",
       "policy": "presentation",
-      "expectation": "Preview refusal changes inline error feedback in the retained leave form.",
+      "expectation": "Preview refusal shows inline feedback and an entitlement preparation action for the requested date.",
       "uses": ["branch"],
       "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["RenewEntitlements"],
+          "falsy": []
+        },
         {
           "shape": "conditional",
           "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
@@ -13602,6 +13715,19 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "saving a revision is protected while pending and consumes the editor step"
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/EmployeeForm.tsx#EmployeeForm:baseline",
+      "policy": "presentation",
+      "expectation": "A refused date edit can reveal the inline action to preserve an established leave anniversary. The employee form and its existing draft guard remain active.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/button#Button"],
+          "falsy": []
         }
       ]
     }

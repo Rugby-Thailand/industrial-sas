@@ -224,6 +224,185 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("realistic attendance period close", () => {
+  it("discards an empty revision while preserving the published nonworking day and its export", async () => {
+    const { world, client, periodId, employeeIds } = await fixture(1, {
+      employee: 0,
+      startDay: 3,
+      endDay: 3,
+    });
+    const versionId = await publish(world, periodId);
+    const exportClosed = async () =>
+      written(
+        await client.mutation(api.hr.periods.exportCsv, {
+          versionId,
+          requestId: rid(),
+        }),
+      ).content;
+    const original = await exportClosed();
+    const revisionKey = rid();
+    written(
+      await client.mutation(api.hr.periods.startRevision, {
+        periodId,
+        requestId: revisionKey,
+        reason: "Review employment dates",
+      }),
+    );
+    written(
+      await client.mutation(api.hr.setup.saveEmployee, {
+        requestId: rid(),
+        employeeId: employeeIds[0]!,
+        expectedVersion: 1,
+        warehouseId: world.warehouses.alphaA,
+        code: "E0000",
+        displayName: PROFILES[0]!.name,
+        status: "INACTIVE",
+        employmentStartDate: "2026-11-01",
+        employmentEndDate: "2026-11-01",
+        schedule: {
+          workDays: [1, 2, 3, 4, 5],
+          startTime: "08:30",
+          endTime: "17:30",
+          endsNextDay: false,
+          breakMinutes: 60,
+        },
+      }),
+    );
+    const read = async () =>
+      answer(
+        await client.query(api.hr.periods.preview, {
+          periodId,
+          clockFree: true,
+        }),
+      );
+    expect((await read()).view.blocker).toBe("PERIOD_EMPTY");
+    // A leave approval cancelled before this day retains a history row but
+    // no longer captures attendance. Preview and discard must agree.
+    await world.t.run(({ db }) =>
+      db.insert("hrAttendanceDays", {
+        orgId: world.orgA,
+        warehouseId: world.warehouses.alphaA,
+        employeeId: employeeIds[0]!,
+        businessDate: "2026-10-03",
+        plan: { kind: "NONWORKING", reason: "UNSCHEDULED", breakMinutes: 0 },
+        open: false,
+        revision: 2,
+        createdAt: 1,
+        updatedAt: 2,
+        certificationHistory: [
+          {
+            disposition: "LEAVE",
+            reason: "Approved before withdrawal",
+            decidedByUserId: world.userA,
+            decidedAt: 1,
+          },
+        ],
+      }),
+    );
+    expect((await read()).view.blocker).toBe("PERIOD_EMPTY");
+
+    const command = { periodId, revisionKey, requestId: rid() };
+    written(await client.mutation(api.hr.periods.discardRevision, command));
+    expect(
+      written(await client.mutation(api.hr.periods.discardRevision, command))
+        .replayed,
+    ).toBe(true);
+    expect((await read()).view).toMatchObject({ kind: "CLOSED", version: 1 });
+    expect(await exportClosed()).toBe(original);
+  });
+  it.each(["historical close", "later employment edit"])(
+    "keeps a revision open when %s leaves recorded attendance outside employment",
+    async (scenario) => {
+      const { world, client, periodId, employeeIds } = await fixture(1);
+      const versionId = await publish(world, periodId);
+      const revisionKey = rid();
+      written(
+        await client.mutation(api.hr.periods.startRevision, {
+          periodId,
+          requestId: revisionKey,
+          reason: "Review historical attendance",
+        }),
+      );
+      // Historical data can predate the employment edit guard. The attendance
+      // itself has not changed since publication in either case.
+      await world.t.run(async ({ db }) => {
+        if (scenario === "historical close") {
+          await db.patch(versionId, { employmentCoverageAsOf: undefined });
+        }
+        await db.patch(employeeIds[0]!, {
+          employmentStartDate: "2026-11-01",
+          updatedAt: scenario === "historical close" ? 1 : Date.now(),
+        });
+      });
+      const read = async () =>
+        answer(await client.query(api.hr.periods.preview, { periodId }));
+      expect((await read()).view.blocker).toBe(
+        "EMPLOYMENT_EXCLUDES_ATTENDANCE",
+      );
+      expect(
+        answer(
+          await client.mutation(api.hr.periods.discardRevision, {
+            periodId,
+            revisionKey,
+            requestId: rid(),
+          }),
+        ),
+      ).toMatchObject({
+        written: false,
+        error: { code: "EMPLOYMENT_EXCLUDES_ATTENDANCE" },
+      });
+      expect((await read()).period.status).toBe("DRAFT");
+      expect((await world.t.run(({ db }) => db.get(versionId)))?.version).toBe(
+        1,
+      );
+    },
+  );
+  it("checks sparse legacy attendance even when the historical site roster exceeds the discard scan", async () => {
+    const { world, client, periodId, employeeIds } = await fixture(1);
+    const versionId = await publish(world, periodId);
+    const revisionKey = rid();
+    written(
+      await client.mutation(api.hr.periods.startRevision, {
+        requestId: revisionKey,
+        periodId,
+        reason: "Verify the original roster",
+      }),
+    );
+    await world.t.run(async ({ db }) => {
+      await db.patch(versionId, { employmentCoverageAsOf: undefined });
+      const first = (await db.get(employeeIds[0]!))!;
+      for (let i = 0; i < 500; i++) {
+        await db.insert("hrEmployees", {
+          orgId: world.orgA,
+          warehouseId: first.warehouseId,
+          code: `FORMER-${i}`,
+          displayName: "Former employee",
+          employmentStartDate: "2018-01-01",
+          employmentEndDate: "2019-01-01",
+          status: "INACTIVE",
+          version: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          createdByUserId: world.userA,
+          updatedByUserId: world.userA,
+        });
+      }
+      await db.patch(first._id, { employmentStartDate: "2026-11-01" });
+    });
+    const discard = () =>
+      client.mutation(api.hr.periods.discardRevision, {
+        requestId: rid(),
+        revisionKey,
+        periodId,
+      });
+    expect(answer(await discard())).toMatchObject({
+      written: false,
+      error: { code: "EMPLOYMENT_EXCLUDES_ATTENDANCE" },
+    });
+    await world.t.run(({ db }) =>
+      db.patch(employeeIds[0]!, { employmentStartDate: "2020-01-01" }),
+    );
+    written(await discard());
+  });
   it("freezes 120 scheduled employees for 31 days with exact totals, employee history and every CSV byte", async () => {
     const { world, client, periodId } = await fixture(120);
     const versionId = await publish(world, periodId);

@@ -15,6 +15,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { foreignOpenBlocker } from "./intervalIntegrity";
 import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH, validateEmployeeDraft } from "../model/hr/employee";
 import { employeeOrgFields } from "./schema/org";
@@ -27,6 +28,7 @@ import {
 } from "../model/hr/lifecycle";
 import { validateEmployeeOrgReferences } from "./org";
 import { employmentDateBounds, excludedAttendanceField } from "./shared";
+import { annualPeriod } from "../model/hr/policy";
 import { validateSchedule } from "../model/hr/schedule";
 import {
   HR_MAX_CHUNK,
@@ -191,6 +193,7 @@ async function employeeItem(
     supervisorName: await memberName(ctx, employee.supervisorUserId, names),
     ...(supervisorReviewAccess === undefined ? {} : { supervisorReviewAccess }),
     employmentStartDate: employee.employmentStartDate,
+    leaveServiceStartDate: employee.leaveServiceStartDate,
     employmentEndDate: employee.employmentEndDate,
     branchId: employee.branchId,
     branchName: branch?.name,
@@ -693,6 +696,7 @@ export const saveEmployee = mutationWithOrg({
     userId: v.optional(v.id("users")),
     supervisorUserId: v.optional(v.id("users")),
     employmentStartDate: v.string(),
+    preserveLeaveAnniversary: v.optional(v.literal(true)),
     employmentEndDate: v.optional(v.string()),
     status: v.union(v.literal("ACTIVE"), v.literal("INACTIVE")),
     schedule: v.optional(scheduleValidator),
@@ -827,6 +831,15 @@ export const saveEmployee = mutationWithOrg({
         );
         if (invalidOrg) return invalidOrg;
 
+        if (before?.userId !== args.userId && before?.userId) {
+          const open = await ctx.tenantDb
+            .byIndex("hrAttendanceDays", "by_orgId_employeeId_open", [
+              { field: "employeeId", value: before._id },
+              { field: "open", value: true },
+            ])
+            .first();
+          if (open) return fail("HR_LINK_OPEN_PUNCH", "userId");
+        }
         if (args.userId !== undefined) {
           const member = await ctx.members.get(args.userId);
           if (member === null || !member.active)
@@ -838,6 +851,14 @@ export const saveEmployee = mutationWithOrg({
             .unique();
           if (linked !== null && linked._id !== before?._id)
             return fail("MEMBER_ALREADY_LINKED", "userId");
+          if (before?.userId !== args.userId) {
+            const conflict = await foreignOpenBlocker(
+              ctx,
+              before?._id,
+              args.userId,
+            );
+            if (conflict) return fail(conflict, "userId");
+          }
         }
         if (args.supervisorUserId !== undefined) {
           const supervisor = await ctx.members.get(args.supervisorUserId);
@@ -861,6 +882,55 @@ export const saveEmployee = mutationWithOrg({
         }
         if (args.userId !== undefined) identities.add(args.userId);
 
+        let leaveServiceStartDate = before?.leaveServiceStartDate;
+        if (
+          before &&
+          !leaveServiceStartDate &&
+          args.employmentStartDate !== before.employmentStartDate
+        ) {
+          const annualAccounts = await ctx.tenantDb
+            .byIndex<Doc<"hrLeaveAccounts">>(
+              "hrLeaveAccounts",
+              "by_orgId_employeeId_type_periodStart",
+              [
+                { field: "employeeId", value: before._id },
+                { field: "type", value: "ANNUAL" },
+              ],
+            )
+            .all(1000);
+          const affected = annualAccounts.some((account) => {
+            const proposed = annualPeriod(
+              args.employmentStartDate,
+              account.asOf,
+            );
+            return (
+              proposed.start !== account.periodStart ||
+              proposed.end !== account.periodEnd ||
+              proposed.eligible !==
+                annualPeriod(before.employmentStartDate, account.asOf).eligible
+            );
+          });
+          if (affected) {
+            const establishedYearMatches = annualAccounts.every((account) => {
+              const established = annualPeriod(
+                before.employmentStartDate,
+                account.asOf,
+              );
+              return (
+                established.start === account.periodStart &&
+                established.end === account.periodEnd
+              );
+            });
+            if (!establishedYearMatches)
+              return fail("LEAVE_PERIOD_OVERLAP", "employmentStartDate");
+            if (!args.preserveLeaveAnniversary)
+              return fail(
+                "LEAVE_ANNIVERSARY_CONFIRMATION_REQUIRED",
+                "employmentStartDate",
+              );
+            leaveServiceStartDate = before.employmentStartDate;
+          }
+        }
         const fields = {
           warehouseId: site._id,
           code: draft.value.code,
@@ -869,6 +939,7 @@ export const saveEmployee = mutationWithOrg({
           reviewExcludedUserIds: [...identities],
           supervisorUserId: args.supervisorUserId,
           employmentStartDate: args.employmentStartDate,
+          ...(leaveServiceStartDate ? { leaveServiceStartDate } : {}),
           employmentEndDate: args.employmentEndDate,
           ...(before?.employmentIntervals === undefined
             ? {}

@@ -14,13 +14,15 @@ import { Panel } from "@/components/ui/Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { HR_CODES } from "@/lib/navigation";
+import { CorrectionAlerts } from "./CorrectionAlerts";
 import { AnnouncementPager, AnnouncementTime } from "./AnnouncementsScreen";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
 import { useHrListCriteria } from "./HrListCriteria";
-import { useHrCursorStack, type HrCursorNav } from "./HrPagedList";
+import { useHrCursorStack } from "./HrPagedList";
 
 interface NotificationRow {
   readonly _id: string;
@@ -44,13 +46,19 @@ export function notificationHref(row: NotificationRow): string | undefined {
 }
 export function HrNotificationsScreen() {
   const t = useTranslations("Hr.notifications");
+  const access = useHrAccess();
+  const review =
+    access.status === "READY" && access.permissions.includes(HR_CODES.review);
   const back = useHrBack();
   return (
     <>
       <PageHeader title={t("title")} summary={t("summary")} {...back} />
-      <HrGate code={HR_CODES.self}>
-        <NotificationsContent />
-      </HrGate>
+      {review ? <CorrectionAlerts /> : null}
+      {!review || access.permissions.includes(HR_CODES.self) ? (
+        <HrGate code={HR_CODES.self}>
+          <NotificationsContent />
+        </HrGate>
+      ) : null}
     </>
   );
 }
@@ -87,18 +95,26 @@ function NotificationsContent() {
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
-            <NotificationsPage result={value} nav={nav} />
+            <NotificationsPage result={value} />
           ) : (
             <HrInlineError code={value.code} />
           )
         }
       </OutcomeGate>
+      {outcome === undefined || (outcome.ok && outcome.value.ok) ? (
+        <AnnouncementPager
+          nav={nav}
+          loading={outcome === undefined}
+          nextCursor={
+            outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null
+          }
+        />
+      ) : null}
     </div>
   );
 }
 function NotificationsPage({
   result,
-  nav,
 }: {
   readonly result: {
     readonly items: readonly NotificationRow[];
@@ -106,7 +122,6 @@ function NotificationsPage({
     readonly unreadCount: number;
     readonly unreadCountComplete: boolean;
   };
-  readonly nav: HrCursorNav;
 }) {
   const t = useTranslations("Hr.notifications");
   const all = useMutation(hrRefs.markAllNotifications);
@@ -155,7 +170,6 @@ function NotificationsPage({
       ) : (
         <EmptyState icon={<Bell />} title={t("empty")} body={t("emptyHint")} />
       )}
-      <AnnouncementPager nav={nav} nextCursor={result.nextCursor} />
     </>
   );
 }

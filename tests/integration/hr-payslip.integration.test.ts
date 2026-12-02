@@ -165,7 +165,7 @@ async function fixture(requireFileHash = true) {
     });
     return { employeeId, policyId };
   });
-  return { world, ...ids };
+  return { world, membershipId: auth.identities.membershipA, ...ids };
 }
 async function source(code = "E1", net = "29000.00") {
   const text = payslipPdf(`Private payroll original ${code} net ${net}`);
@@ -357,6 +357,22 @@ describe("private immutable payroll imports", () => {
       ),
       "NOT_FOUND",
     );
+    refused(
+      await call(world, payslips.discard, {
+        requestId: rid(),
+        importId: staged.documentId,
+      }),
+      "PAYSLIP_ALREADY_PUBLISHED",
+    );
+    refused(
+      await call(
+        world,
+        payslips.discard,
+        { requestId: rid(), importId: staged.documentId },
+        TENANT_B,
+      ),
+      "NOT_FOUND",
+    );
     await world.t.run(async (ctx) => {
       const membership = await ctx.db
         .query("memberships")
@@ -370,6 +386,13 @@ describe("private immutable payroll imports", () => {
     });
     refused(
       await call(world, payslips.stage, await source()),
+      "POLICY_ORG_SCOPE_REQUIRED",
+    );
+    refused(
+      await call(world, payslips.discard, {
+        requestId: rid(),
+        importId: staged.documentId,
+      }),
       "POLICY_ORG_SCOPE_REQUIRED",
     );
     expect(result(await call(world, payslips.imports, {}))).toMatchObject({
@@ -783,6 +806,60 @@ it("refuses publication when the recorded excluded-row reason changes after stag
   expect(result(await call(world, payslips.list, {})).items).toHaveLength(0);
 });
 
+it("revalidates a replacement source after discarding its draft", async () => {
+  const { world, membershipId } = await fixture();
+  const { row } = await published(world);
+  const original = await source();
+  const draft = written(await call(world, payslips.stage, original));
+  const discard = { requestId: rid(), importId: draft.documentId };
+  expect(await call(world, payslips.discard, discard, OTHER)).toMatchObject({
+    ok: false,
+  });
+  written(await call(world, payslips.discard, discard));
+  expect(written(await call(world, payslips.discard, discard)).replayed).toBe(
+    true,
+  );
+  const invalid = "%PDF-1.7\n1 0 obj\n";
+  refused(
+    await call(world, payslips.stage, {
+      ...original,
+      requestId: rid(),
+      documents: [
+        {
+          employeeCode: "E1",
+          base64: btoa(invalid),
+          expectedHash: await pdfHash(new TextEncoder().encode(invalid)),
+        },
+      ],
+    }),
+    "PAYSLIP_PDF_INVALID",
+  );
+  expect(await world.t.run(({ db }) => db.get(row._id))).toEqual(row);
+  const replacement = written(
+    await call(world, payslips.stage, { ...original, requestId: rid() }),
+  );
+  const publish = {
+    importId: replacement.documentId,
+    replacementConfirmed: true,
+    requestId: rid(),
+  };
+  written(await call(world, payslips.publish, publish));
+  expect(written(await call(world, payslips.publish, publish)).replayed).toBe(
+    true,
+  );
+  expect(result(await call(world, payslips.list, {})).items).toMatchObject([
+    { version: 2 },
+    { version: 1 },
+  ]);
+  await world.t.run(({ db }) =>
+    db.patch(membershipId, { scopeMode: "WAREHOUSE_SCOPED" }),
+  );
+  refused(
+    await call(world, payslips.discard, discard),
+    "POLICY_ORG_SCOPE_REQUIRED",
+  );
+});
+
 it("refuses a truncated replacement before staging and keeps the published document available", async () => {
   const { world } = await fixture();
   const { row, args } = await published(world);
@@ -859,5 +936,110 @@ it("keeps the original incremental PDF bytes and refuses password-protected repl
     readFileSync(
       new URL("../fixtures/incremental-payslip.pdf", import.meta.url),
     ).toString("base64"),
+  );
+});
+
+describe("staged payslip recovery", () => {
+  it("keeps former drafts out of the version budget and discards stale imports with originals retained", async () => {
+    const { world, employeeId } = await fixture();
+    await published(world);
+    const oldestDraft = written(
+      await call(world, payslips.stage, await source()),
+    );
+    let latestDraft = oldestDraft;
+    for (let index = 0; index < 98; index += 1) {
+      latestDraft = written(await call(world, payslips.stage, await source()));
+    }
+    written(
+      await call(world, payslips.publish, {
+        requestId: rid(),
+        importId: oldestDraft.documentId,
+        replacementConfirmed: true,
+      }),
+    );
+    refused(
+      await call(world, payslips.publish, {
+        requestId: rid(),
+        importId: latestDraft.documentId,
+        replacementConfirmed: true,
+      }),
+      "PAYSLIP_PUBLICATION_STALE",
+    );
+    const rows = await world.t.run((ctx) =>
+      ctx.db
+        .query("hrPayslipRows")
+        .withIndex("by_orgId_employeeId_from", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("employeeId", employeeId)
+            .eq("from", "2026-10-01"),
+        )
+        .collect(),
+    );
+    expect(rows).toHaveLength(100);
+    expect(rows.filter((row) => row.publishedAt !== undefined)).toHaveLength(2);
+    expect(rows.filter((row) => row.version === 0)).toHaveLength(98);
+    expect(result(await call(world, payslips.list, {}))).toMatchObject({
+      items: expect.arrayContaining([
+        expect.objectContaining({ version: 2 }),
+        expect.objectContaining({ version: 1 }),
+      ]),
+      isDone: true,
+    });
+    expect(result(await call(world, payslips.imports, {}))).toMatchObject({
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          id: latestDraft.documentId,
+          status: "STALE",
+        }),
+      ]),
+    });
+    const discard = { requestId: rid(), importId: latestDraft.documentId };
+    written(await call(world, payslips.discard, discard));
+    expect(written(await call(world, payslips.discard, discard)).replayed).toBe(
+      true,
+    );
+    refused(
+      await call(world, payslips.publish, {
+        requestId: rid(),
+        importId: latestDraft.documentId,
+        replacementConfirmed: true,
+      }),
+      "PAYSLIP_DISCARDED",
+    );
+    const next = written(await call(world, payslips.stage, await source()));
+    written(
+      await call(world, payslips.publish, {
+        requestId: rid(),
+        importId: next.documentId,
+        replacementConfirmed: true,
+      }),
+    );
+    expect(result(await call(world, payslips.list, {}))).toMatchObject({
+      items: [{ version: 3 }, { version: 2 }, { version: 1 }],
+    });
+    expect(
+      await world.t.run((ctx) => ctx.db.query("hrPayslipPayloads").collect()),
+    ).toHaveLength(101);
+    written(await call(world, payslips.stage, await source("E2")));
+  });
+});
+
+it("keeps the one-hundred published version limit with drafts excluded", async () => {
+  const { world } = await fixture();
+  await published(world);
+  for (let version = 2; version <= 100; version++) {
+    const batch = written(await call(world, payslips.stage, await source()));
+    written(
+      await call(world, payslips.publish, {
+        requestId: rid(),
+        importId: batch.documentId,
+        replacementConfirmed: true,
+      }),
+    );
+  }
+  refused(
+    await call(world, payslips.stage, await source()),
+    "PAYSLIP_VERSION_LIMIT",
   );
 });

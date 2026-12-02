@@ -227,6 +227,11 @@ export const hrPolicyTables = {
       periodEnd: v.string(),
       granted: v.number(),
       baseGrant: v.optional(v.number()),
+      // Scheduled benefit levels preserve what an earlier leave date may use.
+      benefitSchedule: v.optional(
+        v.array(v.object({ from: v.string(), base: v.number() })),
+      ),
+      rolloverPending: v.optional(v.boolean()),
       used: v.number(),
       reserved: v.number(),
       paidUsed: v.number(),
@@ -269,6 +274,10 @@ export const hrPolicyTables = {
     }),
   ).index("by_orgId_accountId_kind", byOrg("accountId", "kind")),
   hrLeaveRequests: defineTable(tenantFields(requestFields))
+    .index(
+      "by_orgId_warehouseId_status_from",
+      byOrg("warehouseId", "status", "from"),
+    )
     .index(
       "by_orgId_employeeId_submittedAt",
       byOrg("employeeId", "submittedAt"),

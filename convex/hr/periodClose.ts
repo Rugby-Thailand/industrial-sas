@@ -459,6 +459,8 @@ export const beginCloseCommand = (
         ...(period.revisionReason === undefined
           ? {}
           : { revisionReason: period.revisionReason }),
+        // Mark the build at its start: an older partially built version stays unmarked.
+        employmentCoverageAsOf: clock.now,
         fingerprint: await fingerprintSeed(period),
         totals: {
           employees: 0,

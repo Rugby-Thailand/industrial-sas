@@ -18,11 +18,18 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { timezoneOffsetMinutes, type IsoDate } from "../model/hr/calendar";
+import {
+  addDays,
+  datesInRange,
+  timezoneOffsetMinutes,
+  type IsoDate,
+} from "../model/hr/calendar";
 import {
   attendanceCsvFileName,
   renderAttendanceCsvPart,
 } from "../model/hr/csv";
+import { evaluateDay } from "../model/hr/attendance";
+import { isEmployedOn } from "../model/hr/schedule";
 import { normalizeReason } from "../model/hr/employee";
 import {
   MAX_PREVIEW_EMPLOYEES,
@@ -52,8 +59,10 @@ import {
 } from "./pagination";
 import {
   employedInRange,
+  employmentOf,
   employeeDaysInRange,
   fail,
+  hasCapturedPlan,
   holidaysInRange,
   hrCommand,
   orgClock,
@@ -68,6 +77,7 @@ import {
   siteResolver,
   siteScope,
   scopedSitesAnyStatus,
+  type AttendanceDay,
   type Employee,
 } from "./shared";
 
@@ -394,6 +404,10 @@ export const preview = queryWithOrg({
       draftVersion: period.draftVersion,
       latestClosedVersion: period.latestClosedVersion,
       revisionReason: period.revisionReason,
+      revisionKey:
+        period.status === "DRAFT" && period.latestClosedVersion > 0
+          ? revisionKey(period)
+          : undefined,
       timezone: ctx.tenant.organization.settings.timezone,
       timezoneSupported,
       ...(legacyClock === null ? {} : { today: legacyClock.today }),
@@ -745,6 +759,7 @@ export const startRevision = mutationWithOrg({
           status: "DRAFT",
           draftVersion: period.latestClosedVersion + 1,
           revisionReason: reason,
+          revisionKey: args.requestId,
           updatedAt: Date.now(),
           updatedByUserId: ctx.tenant.actor._id,
         });
@@ -758,6 +773,271 @@ export const startRevision = mutationWithOrg({
               to: String(period.latestClosedVersion + 1),
             },
             { field: "reason", to: reason },
+          ],
+        };
+      },
+    }),
+});
+
+// Existing revision drafts predate explicit keys. New openings always receive
+// a fresh command ID, even when the same numbered version is opened again.
+const revisionKey = (period: Period) =>
+  period.revisionKey ?? String(period.updatedAt);
+
+// A large historical workforce can still have very few punches in this period.
+async function checkRecordedEmployment(
+  ctx: TenantFunctionContext,
+  period: Period,
+  offset: number,
+) {
+  const days = await ctx.tenantDb
+    .byIndex<Doc<"hrAttendanceDays">>(
+      "hrAttendanceDays",
+      "by_orgId_warehouseId_businessDate",
+      [{ field: "warehouseId", value: period.warehouseId }],
+      {
+        field: "businessDate",
+        lower: { value: period.startDate, inclusive: true },
+        upper: { value: period.endDate, inclusive: true },
+      },
+    )
+    .all(201);
+  if (days.length > 200) return "LIMIT_EXCEEDED";
+  const employees = new Map<string, Employee>();
+  for (const day of days) {
+    if (!hasCapturedPlan(day, offset)) continue;
+    const employee =
+      employees.get(day.employeeId) ??
+      (await ctx.tenantDb.get<Employee>("hrEmployees", day.employeeId));
+    if (!employee || !isEmployedOn(employmentOf(employee), day.businessDate))
+      return "EMPLOYMENT_EXCLUDES_ATTENDANCE";
+    employees.set(day.employeeId, employee);
+  }
+  return null;
+}
+
+// Attendance timestamps do not change when HR edits an employee. Older closes
+// have no proof of employment coverage, so verify their whole site roster.
+async function discardEmploymentBlocker(
+  ctx: TenantFunctionContext,
+  period: Period,
+  version: Version,
+  offset: number,
+) {
+  const limit = 500;
+  const employees = await ctx.tenantDb
+    .byIndex<Employee>(
+      "hrEmployees",
+      "by_orgId_warehouseId_updatedAt",
+      [{ field: "warehouseId", value: period.warehouseId }],
+      version.employmentCoverageAsOf !== undefined
+        ? {
+            field: "updatedAt",
+            lower: { value: version.employmentCoverageAsOf, inclusive: true },
+          }
+        : undefined,
+    )
+    .all(limit + 1);
+  if (employees.length > limit)
+    return await checkRecordedEmployment(ctx, period, offset);
+
+  const dates = datesInRange(period.startDate, period.endDate);
+  let probes = 0;
+  let remainingDays = 200;
+  for (const employee of employees) {
+    const employment = employmentOf(employee);
+    for (let i = 0; i < dates.length; i++) {
+      const from = dates[i]!;
+      if (isEmployedOn(employment, from)) continue;
+      // One existence check for a consecutive gap, including a wholly
+      // ineligible employee. Empty dates are safe to restore from the close.
+      while (i + 1 < dates.length && !isEmployedOn(employment, dates[i + 1]!))
+        i++;
+      if (++probes > limit)
+        return await checkRecordedEmployment(ctx, period, offset);
+      const recorded = await ctx.tenantDb
+        .byIndex<AttendanceDay>(
+          "hrAttendanceDays",
+          "by_orgId_employeeId_businessDate",
+          [{ field: "employeeId", value: employee._id }],
+          {
+            field: "businessDate",
+            lower: { value: from, inclusive: true },
+            upper: { value: dates[i]!, inclusive: true },
+          },
+        )
+        .all(Math.min(dates.length + 1, remainingDays + 1));
+      if (recorded.some((day) => hasCapturedPlan(day, offset)))
+        return "EMPLOYMENT_EXCLUDES_ATTENDANCE";
+      if (recorded.length > remainingDays) return "LIMIT_EXCEEDED";
+      remainingDays -= recorded.length;
+    }
+  }
+  return null;
+}
+
+async function discardBlocker(
+  ctx: TenantFunctionContext,
+  period: Period,
+  version: Version,
+) {
+  const offset = timezoneOffsetMinutes(version.timezone);
+  if (!offset.ok) return "TIMEZONE_UNSUPPORTED";
+  const site = { field: "warehouseId", value: period.warehouseId };
+  const range = {
+    field: "businessDate",
+    lower: { value: period.startDate, inclusive: true },
+    upper: { value: period.endDate, inclusive: true },
+  };
+  const open = await ctx.tenantDb
+    .byIndex(
+      "hrAttendanceDays",
+      "by_orgId_warehouseId_open_businessDate",
+      [site, { field: "open", value: true }],
+      range,
+    )
+    .first();
+  const correction = await ctx.tenantDb
+    .byIndex(
+      "hrCorrectionRequests",
+      "by_orgId_warehouseId_status_businessDate",
+      [site, { field: "status", value: "PENDING" }],
+      range,
+    )
+    .first();
+  if (open || correction) return "PERIOD_REVISION_PENDING";
+
+  // Requests can span a maximum of 366 days. Only their charged dates lock payroll.
+  for (const status of ["PENDING", "CANCELLATION_REQUESTED"]) {
+    const requests = await ctx.tenantDb
+      .byIndex<Doc<"hrLeaveRequests">>(
+        "hrLeaveRequests",
+        "by_orgId_warehouseId_status_from",
+        [site, { field: "status", value: status }],
+        {
+          field: "from",
+          lower: { value: addDays(period.startDate, -365), inclusive: true },
+          upper: { value: period.endDate, inclusive: true },
+        },
+      )
+      .all(101);
+    if (
+      requests.some((r) =>
+        r.dates.some(
+          (date) => date >= period.startDate && date <= period.endDate,
+        ),
+      )
+    )
+      return "PERIOD_REVISION_PENDING";
+    if (requests.length > 100) return "LIMIT_EXCEEDED";
+  }
+
+  // Inspect changed source days even when a later employment correction removed
+  // their employee from the roster. Equality includes writes in the close millisecond.
+  let remaining = 200;
+  for (const date of datesInRange(period.startDate, period.endDate)) {
+    const changed = await ctx.tenantDb
+      .byIndex<Doc<"hrAttendanceDays">>(
+        "hrAttendanceDays",
+        "by_orgId_warehouseId_businessDate_updatedAt",
+        [site, { field: "businessDate", value: date }],
+        {
+          field: "updatedAt",
+          lower: { value: version.closedAt, inclusive: true },
+        },
+      )
+      .all(remaining + 1);
+    if (changed.length > remaining) return "LIMIT_EXCEEDED";
+    remaining -= changed.length;
+    for (const day of changed) {
+      const frozen = await ctx.tenantDb
+        .byIndex<FrozenRow>(
+          "hrPeriodRows",
+          "by_orgId_versionId_employeeId_businessDate",
+          [
+            { field: "versionId", value: version._id },
+            { field: "employeeId", value: day.employeeId },
+            { field: "businessDate", value: date },
+          ],
+        )
+        .first();
+      const source = recordedDay(day, offset.value);
+      if (!source || !frozen) return "PERIOD_REVISION_CHANGED";
+      const actual = evaluateDay({
+        ...source,
+        now: Date.now(),
+        pendingCorrection: day.pendingCorrectionId !== undefined,
+      });
+      if (
+        actual.status !== "READY" ||
+        actual.disposition !== frozen.disposition ||
+        actual.effectiveStartAt !== frozen.actualStartAt ||
+        actual.effectiveEndAt !== frozen.actualEndAt ||
+        actual.workedMinutes !== frozen.workedMinutes ||
+        actual.outsideShiftMinutes !== frozen.outsideShiftMinutes ||
+        day.clockInAt !== frozen.originalStartAt ||
+        day.clockOutAt !== frozen.originalEndAt ||
+        (actual.certified ? day.certification?.reason : undefined) !==
+          frozen.correctionReason
+      )
+        return "PERIOD_REVISION_CHANGED";
+    }
+  }
+  return await discardEmploymentBlocker(ctx, period, version, offset.value);
+}
+
+export const discardRevision = mutationWithOrg({
+  args: {
+    requestId: v.string(),
+    periodId: v.id("hrPeriods"),
+    revisionKey: v.string(),
+  },
+  returns: v.any(),
+  permissionCode: CLOSE,
+  target: { table: "hrPeriods", id: (args) => args.periodId },
+  handler: async (ctx, args) =>
+    hrCommand(ctx, {
+      operation: "hr.period.discardRevision",
+      requestId: args.requestId,
+      payload: args,
+      table: "hrPeriods",
+      replay: async (id) => {
+        const period = await scopedPeriod(ctx, id);
+        return period ? {} : null;
+      },
+      run: async () => {
+        const period = await scopedPeriod(ctx, args.periodId);
+        if (!period) return fail("NOT_FOUND", "periodId");
+        if (
+          period.status !== "DRAFT" ||
+          !period.latestClosedVersion ||
+          args.revisionKey !== revisionKey(period)
+        )
+          return fail("PERIOD_REVISION_STALE");
+        const version = await versionNumbered(
+          ctx,
+          period._id,
+          period.latestClosedVersion,
+        );
+        if (!published(version)) return fail("VERSION_NOT_FOUND");
+        const blocker = await discardBlocker(ctx, period, version);
+        if (blocker) return fail(blocker);
+        await ctx.tenantDb.patch("hrPeriods", period._id, {
+          status: "CLOSED",
+          draftVersion: version.version,
+          revisionReason: undefined,
+          revisionKey: undefined,
+          closeFailure: undefined,
+          updatedAt: Date.now(),
+          updatedByUserId: ctx.tenant.actor._id,
+        });
+        return {
+          documentId: period._id,
+          warehouseId: period.warehouseId,
+          changes: [
+            { field: "status", from: "DRAFT", to: "CLOSED" },
+            { field: "restoredVersion", to: String(version.version) },
+            { field: "discardedReason", from: period.revisionReason },
           ],
         };
       },

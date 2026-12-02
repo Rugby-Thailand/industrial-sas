@@ -241,6 +241,8 @@ const schema = defineSchema({
       reviewerUserIds: v.optional(v.array(v.id("users"))),
       supervisorUserId: v.optional(v.id("users")),
       employmentStartDate: v.string(),
+      /** Explicitly retained for a reconciled leave ledger after a hire-date correction. */
+      leaveServiceStartDate: v.optional(v.string()),
       employmentEndDate: v.optional(v.string()),
       status: v.union(v.literal("ACTIVE"), v.literal("INACTIVE")),
       schedule: v.optional(hrSchedule),
@@ -260,6 +262,7 @@ const schema = defineSchema({
       "by_orgId_warehouseId_status_employmentStartDate_code",
       byOrg("warehouseId", "status", "employmentStartDate", "code"),
     )
+    .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
     .index("by_orgId_userId", byOrg("userId"))
     .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
     .index("by_orgId_supervisorUserId", byOrg("supervisorUserId")),
@@ -299,6 +302,8 @@ const schema = defineSchema({
       plan: hrPlan,
       clockInAt: v.optional(v.number()),
       clockOutAt: v.optional(v.number()),
+      /** Person who supplied this record, retained internally across account links. */
+      attendanceUserId: v.optional(v.id("users")),
       /** Clocked in, not clocked out and not yet resolved by a decision. */
       open: v.boolean(),
       revision: v.number(),
@@ -340,6 +345,31 @@ const schema = defineSchema({
     .index(
       "by_orgId_warehouseId_businessDate",
       byOrg("warehouseId", "businessDate"),
+    )
+    .index(
+      "by_orgId_warehouseId_businessDate_updatedAt",
+      byOrg("warehouseId", "businessDate", "updatedAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_open_businessDate",
+      byOrg("warehouseId", "open", "businessDate"),
+    )
+    .index(
+      "by_orgId_employeeId_open_businessDate",
+      byOrg("employeeId", "open", "businessDate"),
+    )
+    .index("by_orgId_attendanceUserId_open", byOrg("attendanceUserId", "open"))
+    .index(
+      "by_orgId_attendanceUserId_businessDate",
+      byOrg("attendanceUserId", "businessDate"),
+    )
+    .index(
+      "by_orgId_attendanceUserId_clockInAt",
+      byOrg("attendanceUserId", "clockInAt"),
+    )
+    .index(
+      "by_orgId_attendanceUserId_certifiedStart",
+      byOrg("attendanceUserId", "certification.startAt"),
     )
     .index("by_orgId_employeeId_open", byOrg("employeeId", "open")),
   /** Original clock events; never edited or deleted. */
@@ -394,6 +424,11 @@ const schema = defineSchema({
     }),
   )
     .index("by_orgId_dayId", byOrg("dayId"))
+    .index(
+      "by_orgId_warehouseId_status_businessDate",
+      byOrg("warehouseId", "status", "businessDate"),
+    )
+    .index("by_orgId_status_submittedAt", byOrg("status", "submittedAt"))
     .index("by_orgId_dayId_submittedAt", byOrg("dayId", "submittedAt"))
     .index(
       "by_orgId_employeeId_businessDate",
@@ -422,6 +457,7 @@ const schema = defineSchema({
       /** The version number the current draft will close as. */
       draftVersion: v.number(),
       latestClosedVersion: v.number(),
+      revisionKey: v.optional(v.string()),
       revisionReason: v.optional(v.string()),
       /** The unpublished version a CLOSING period is building. */
       closingVersionId: v.optional(v.id("hrPeriodVersions")),
@@ -471,6 +507,8 @@ const schema = defineSchema({
       siteCode: v.string(),
       siteName: v.string(),
       revisionReason: v.optional(v.string()),
+      /** Snapshot time for closes that verified every recorded day against employment. */
+      employmentCoverageAsOf: v.optional(v.number()),
       fingerprint: v.string(),
       totals: v.object({
         employees: v.number(),

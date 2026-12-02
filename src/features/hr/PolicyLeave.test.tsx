@@ -483,6 +483,28 @@ it("requires a new preview after the server refuses stale calculated charges", a
   expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
   expect(screen.queryByTestId("hr-leave-preview")).not.toBeInTheDocument();
 });
+it("prepares the allowance for the selected leave date and keeps the draft for another preview", async () => {
+  openLeave();
+  state.preview.mockResolvedValueOnce(
+    envelope({ ok: false, code: "OPENING_BALANCE_REQUIRED" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Preview leave charges" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Prepare allowance for 2026-10-20",
+    }),
+  );
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/leave:renewEntitlements",
+      expect.objectContaining({ asOf: "2026-10-20" }),
+    ),
+  );
+  expect(screen.getByLabelText(/Start date/)).toHaveValue("2026-10-20");
+  expect(screen.getByRole("button", { name: "Submit request" })).toBeDisabled();
+});
 it("shows the split-period refusal without sending a mutation", async () => {
   openLeave();
   state.preview.mockResolvedValueOnce(
@@ -822,3 +844,153 @@ it.each(["native", "explicit"] as const)(
     }
   },
 );
+
+it("loads the selected opening date before choosing a later hire and never carries the earlier account version", async () => {
+  const asOf = "2028-01-02";
+  state.query.mockImplementation((_name, args) =>
+    envelope({
+      ...policy(),
+      employees:
+        args?.readinessAsOf === asOf
+          ? [
+              {
+                id: "later",
+                code: "NEW",
+                displayName: "Later hire",
+                accounts: [],
+              },
+            ]
+          : [
+              {
+                id: "original",
+                code: "EMP",
+                displayName: "Original hire",
+                accounts: [
+                  {
+                    type: "ANNUAL",
+                    asOf: "2026-10-12",
+                    granted: 9,
+                    baseGrant: 6,
+                    used: 1,
+                    reserved: 0,
+                    paidUsed: 1,
+                    paidReserved: 0,
+                    sourceReference: "Earlier signed account",
+                    version: 7,
+                  },
+                ],
+              },
+            ],
+    }),
+  );
+  state.mutation.mockResolvedValue(envelope({ written: true, version: 1 }));
+  renderWithIntl(<HrPolicySettings />, { locale: "en" });
+  fireEvent.click(screen.getByText("Reconcile opening leave balances"));
+  expect(screen.getByLabelText(/Granted days/)).toHaveValue(9);
+  fireEvent.change(screen.getByLabelText(/Reconciled through/), {
+    target: { value: asOf },
+  });
+  expect(screen.getByText(/NEW · Later hire/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Granted days/)).toHaveValue(null);
+  for (const [label, value] of [
+    [/Granted days/, "6"],
+    [/Used days/, "0"],
+    [/Pending reserved days/, "0"],
+    [/Paid days already used/, "0"],
+    [/Paid days reserved/, "0"],
+    [/Annual days granted for this service year/, "6"],
+    [/Source \/ HR record reference/, "Signed new period"],
+  ] as const)
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save reconciled balance" }),
+  );
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/policies:reconcileOpening",
+      expect.objectContaining({
+        employeeId: "later",
+        expectedVersion: 0,
+        asOf,
+      }),
+    ),
+  );
+  expect(state.query).toHaveBeenCalledWith("hr/policies:current", {
+    capability: "LEAVE",
+    readinessAsOf: asOf,
+  });
+});
+
+it("shows both annual periods and requires HR to choose how the signed opening treats carryover", async () => {
+  state.query.mockImplementation((name: string, args) =>
+    name === "hr/policies:carryoverReview"
+      ? envelope({
+          ok: true,
+          review: {
+            accountId: "annual27",
+            previousId: "annual26",
+            version: 2,
+            previousVersion: 3,
+            currentStart: "2027-01-01",
+            previousStart: "2026-01-01",
+            currentGranted: 12,
+            unused: 6,
+            source: "Signed register",
+            canConfirmIncluded: true,
+          },
+        })
+      : envelope({
+          ...policy(),
+          employees: [
+            {
+              id: "employee-1",
+              code: "E1",
+              displayName: "Employee",
+              accounts: [
+                {
+                  _id: args?.readinessAsOf ? "annual27" : "annual26",
+                  type: "ANNUAL",
+                  granted: 12,
+                  baseGrant: 6,
+                  used: 0,
+                  reserved: 0,
+                  paidUsed: 0,
+                  paidReserved: 0,
+                  version: 2,
+                  sourceReference: "Signed register",
+                },
+              ],
+            },
+          ],
+        }),
+  );
+  renderWithIntl(<HrPolicySettings />, { locale: "en" });
+  fireEvent.click(
+    screen.getByText("Reconcile opening leave balances", {
+      selector: "summary",
+    }),
+  );
+  expect(screen.queryByText(/The year starting 2026-01-01/)).toBeNull();
+  fireEvent.change(screen.getByLabelText(/Reconciled through/), {
+    target: { value: "2027-01-01" },
+  });
+  expect(screen.getByText(/The year starting 2026-01-01/)).toHaveTextContent(
+    "2027-01-01",
+  );
+  expect(state.mutation).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Confirm the opening already includes 6 days",
+    }),
+  );
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/policies:confirmCarryover",
+      expect.objectContaining({
+        included: true,
+        expectedVersion: 2,
+        expectedPreviousVersion: 3,
+      }),
+    ),
+  );
+});

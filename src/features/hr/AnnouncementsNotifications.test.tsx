@@ -659,3 +659,75 @@ it("removes a closed workplace from a site-only announcement draft", async () =>
     ),
   );
 });
+
+it.each([HrAnnouncementsScreen, HrNotificationsScreen])(
+  "keeps paging focus through a delayed People page",
+  (Screen) => {
+    const page = {
+      ok: true,
+      items: [],
+      unreadCount: 0,
+      unreadCountComplete: true,
+      nextCursor: "page-two",
+      gate: null,
+    };
+    let loaded = false;
+    state.query.mockImplementation((_name, args) =>
+      args.cursor && !loaded
+        ? undefined
+        : envelope({
+            ...page,
+            nextCursor: args.cursor ? null : page.nextCursor,
+          }),
+    );
+    const view = renderWithIntl(<Screen />, {
+      locale: "en",
+      preserveProviders: true,
+    });
+    const next = screen.getByRole("button", { name: "Next" });
+    act(() => next.focus());
+    fireEvent.click(next);
+    expect(next).toHaveFocus();
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    loaded = true;
+    view.rerender(<Screen />);
+    expect(next).toHaveFocus();
+    expect(screen.getByText("Page 2")).toHaveAttribute("role", "status");
+    fireEvent.click(next);
+    expect(screen.getByText("Page 2")).toBeInTheDocument();
+    act(() => screen.getByRole("button", { name: "Previous" }).focus());
+    expect(next).toBeDisabled();
+  },
+);
+
+it("notifies a reviewer with no linked employee and opens the authorized correction day", async () => {
+  state.access.permissions = ["hr.team.review"];
+  state.query.mockImplementation((name: string) =>
+    name === "hr/review:correctionAlertsPage"
+      ? envelope({
+          ok: true,
+          status: "ready",
+          page: [
+            {
+              id: "c1",
+              employeeId: "e1",
+              employeeName: "Worker One",
+              businessDate: "2026-10-08",
+            },
+          ],
+          scanned: 1,
+          isDone: true,
+          continueCursor: "",
+        })
+      : undefined,
+  );
+  renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
+  const link = await screen.findByRole("link", {
+    name: "Worker One · 2026-10-08",
+  });
+  expect(link).toHaveAttribute(
+    "href",
+    "/hr/review?employee=e1&date=2026-10-08",
+  );
+  expect(state.mutation).not.toHaveBeenCalled();
+});
