@@ -29,6 +29,8 @@ export {
   unitCorrectionPath,
   batchPath,
   palletPath,
+  palletMovePath,
+  palletStackPath,
   measurePath,
   storagePath,
 } from "@/lib/navigation";
@@ -122,15 +124,26 @@ export function usePalletTrail(
     | null
     | undefined,
   withPallet = true,
+  crossWarehouseId?: string,
 ): Crumb[] {
   const root = useFGCrumb();
   return [
     root,
     ...(detail?.product
-      ? [{ label: detail.product.name, href: productPath(detail.product._id) }]
+      ? [
+          {
+            label: detail.product.name,
+            href: productPath(detail.product._id, crossWarehouseId),
+          },
+        ]
       : []),
     ...(detail?.pallet && withPallet
-      ? [{ label: detail.pallet.code, href: palletPath(detail.pallet._id) }]
+      ? [
+          {
+            label: detail.pallet.code,
+            href: palletPath(detail.pallet._id, crossWarehouseId),
+          },
+        ]
       : []),
   ];
 }

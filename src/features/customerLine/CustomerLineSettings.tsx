@@ -354,6 +354,22 @@ function CustomerLineSettingsContent() {
               title={t("readinessTitle")}
               description={t("readinessDescription")}
             />
+            {connection.state === "setup" ? (
+              <Notice
+                tone="warning"
+                title={t(
+                  connection.intakeActiveDuringSetup
+                    ? "oaSetupRotationTitle"
+                    : "oaSetupTitle",
+                )}
+                body={t(
+                  connection.intakeActiveDuringSetup
+                    ? "oaSetupRotationBody"
+                    : "oaSetupPausedBody",
+                )}
+                testId="line-settings-setup-notice"
+              />
+            ) : null}
             <ul
               aria-label={t("readinessTitle")}
               data-testid="line-readiness-checks"

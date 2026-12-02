@@ -195,10 +195,28 @@ export async function resolveExplicitCustomerLink(
 }
 
 type MatchKind = "AMBIGUOUS" | "ARCHIVED" | "SIMILAR" | "NONE";
-const ACTIVE_SAMPLE_SIZE = 100;
+/** Bounded fallback sample (99 + 1 sentinel = 100, fits single .take() without extra .paginate()). */
+const ACTIVE_SAMPLE_SIZE = 99;
+const STEM_INDEX_LIMIT = 10;
+const STEM_SHORT_PREFIX_LEN = 4;
 const DISPLAY_LIMIT = 5;
 
-/** One bounded active sample and one doc cache per query, shared across names. */
+const STEM_INDEXES = [
+  { index: "by_orgId_status_nameStem", field: "nameStem" },
+  { index: "by_orgId_status_legalNameThStem", field: "legalNameThStem" },
+  { index: "by_orgId_status_legalNameEnStem", field: "legalNameEnStem" },
+] as const;
+
+function customerStems(customer: Doc<"customers">): string[] {
+  return [customer.name, customer.legalNameTh, customer.legalNameEn]
+    .map((value) => compactCustomerStem(value ?? ""))
+    .filter((stem) => stem.length >= 2);
+}
+
+/**
+ * Indexed stem lookup plus a bounded fallback sample for infix/legacy matches,
+ * with one doc cache per query shared across unresolved names.
+ */
 export function createReviewCandidateReader(db: TenantDocumentAccess) {
   const customers = new Map<
     Id<"customers">,
@@ -220,20 +238,75 @@ export function createReviewCandidateReader(db: TenantDocumentAccess) {
         "by_orgId_status_normalizedName",
         [{ field: "status", value: "ACTIVE" }],
       )
-      .take(ACTIVE_SAMPLE_SIZE);
-    return active.map((customer) => {
-      customers.set(customer._id, Promise.resolve(customer));
-      const stems = [customer.name, customer.legalNameTh, customer.legalNameEn]
-        .map((value) => compactCustomerStem(value ?? ""))
-        .filter((stem) => stem.length >= 2);
-      return { customer, stems };
-    });
+      .take(ACTIVE_SAMPLE_SIZE + 1);
+    const truncated = active.length > ACTIVE_SAMPLE_SIZE;
+    const rows = truncated ? active.slice(0, ACTIVE_SAMPLE_SIZE) : active;
+    return {
+      truncated,
+      entries: rows.map((customer) => {
+        customers.set(customer._id, Promise.resolve(customer));
+        return { customer, stems: customerStems(customer) };
+      }),
+    };
   }
   let sample: ReturnType<typeof loadSample> | undefined;
 
-  return async function candidatesForName(
-    name: string,
-  ): Promise<{ matchKind: MatchKind; candidates: Doc<"customers">[] }> {
+  async function queryStemRange(
+    prefix: string,
+    limit: number,
+  ): Promise<{ rows: Doc<"customers">[]; truncated: boolean }> {
+    const pages = await Promise.all(
+      STEM_INDEXES.map(({ index, field }) =>
+        db
+          .byIndex<Doc<"customers">>(
+            "customers",
+            index,
+            [{ field: "status", value: "ACTIVE" }],
+            {
+              field,
+              lower: { value: prefix, inclusive: true },
+              upper: { value: `${prefix}\uffff`, inclusive: false },
+            },
+          )
+          .take(limit + 1),
+      ),
+    );
+    let truncated = false;
+    const rows: Doc<"customers">[] = [];
+    for (const page of pages) {
+      if (page.length > limit) truncated = true;
+      rows.push(...page.slice(0, limit));
+    }
+    return { rows, truncated };
+  }
+
+  async function queryExactStem(
+    stem: string,
+  ): Promise<{ rows: Doc<"customers">[]; truncated: boolean }> {
+    const pages = await Promise.all(
+      STEM_INDEXES.map(({ index, field }) =>
+        db
+          .byIndex<Doc<"customers">>("customers", index, [
+            { field: "status", value: "ACTIVE" },
+            { field, value: stem },
+          ])
+          .take(DISPLAY_LIMIT + 1),
+      ),
+    );
+    let truncated = false;
+    const rows: Doc<"customers">[] = [];
+    for (const page of pages) {
+      if (page.length > DISPLAY_LIMIT) truncated = true;
+      rows.push(...page.slice(0, DISPLAY_LIMIT));
+    }
+    return { rows, truncated };
+  }
+
+  return async function candidatesForName(name: string): Promise<{
+    matchKind: MatchKind;
+    candidates: Doc<"customers">[];
+    suggestionsIncomplete?: true;
+  }> {
     const exact = await resolveExactCustomerMatch(db, name);
     if (exact.kind === "AMBIGUOUS") {
       const docs = await Promise.all(exact.customerIds.map(readCustomer));
@@ -253,26 +326,74 @@ export function createReviewCandidateReader(db: TenantDocumentAccess) {
     }
     const stem = compactCustomerStem(name);
     if (stem.length < 2) return { matchKind: "NONE", candidates: [] };
-    const entries = await (sample ??= loadSample());
-    const direct = entries.filter((entry) => entry.stems.includes(stem));
-    const similar = direct
-      .slice(0, DISPLAY_LIMIT)
-      .map((entry) => entry.customer);
+
+    const seen = new Set<Id<"customers">>();
+    const similar: Doc<"customers">[] = [];
+    let incomplete = false;
+
+    const addUnique = (customer: Doc<"customers">, cap: number) => {
+      if (seen.has(customer._id) || similar.length >= cap) return;
+      seen.add(customer._id);
+      customers.set(customer._id, Promise.resolve(customer));
+      similar.push(customer);
+    };
+
+    // 1. Exact stem matches via indexed fields (independent of directory size).
+    const exactHits = await queryExactStem(stem);
+    if (exactHits.truncated) incomplete = true;
+    for (const customer of exactHits.rows) addUnique(customer, DISPLAY_LIMIT);
+
+    // 2. Prefix stem matches (e.g. shorter captured name -> longer stored name)
+    //    and shared-prefix matches (e.g. captured branch suffix -> shorter stored stem).
     if (similar.length < 3) {
-      for (const { customer, stems } of entries) {
-        if (
-          !stems.includes(stem) &&
-          stems.some((other) => other.includes(stem) || stem.includes(other))
-        ) {
-          similar.push(customer);
-          if (similar.length === 3) break;
-        }
+      const prefixHits = await queryStemRange(stem, STEM_INDEX_LIMIT);
+      if (prefixHits.truncated) incomplete = true;
+      for (const customer of prefixHits.rows) {
+        if (similar.length >= 3) break;
+        const stems = customerStems(customer);
+        if (stems.some((other) => other.includes(stem) || stem.includes(other)))
+          addUnique(customer, 3);
       }
     }
+    if (similar.length < 3 && stem.length > STEM_SHORT_PREFIX_LEN) {
+      const shortHits = await queryStemRange(
+        stem.slice(0, STEM_SHORT_PREFIX_LEN),
+        STEM_INDEX_LIMIT,
+      );
+      if (shortHits.truncated) incomplete = true;
+      for (const customer of shortHits.rows) {
+        if (similar.length >= 3) break;
+        const stems = customerStems(customer);
+        if (stems.some((other) => other.includes(stem) || stem.includes(other)))
+          addUnique(customer, 3);
+      }
+    }
+
+    // 3. Bounded active sample fallback for infix matches and unbackfilled rows.
+    if (similar.length < 3) {
+      const loaded = await (sample ??= loadSample());
+      for (const { customer, stems } of loaded.entries) {
+        if (stems.includes(stem)) addUnique(customer, DISPLAY_LIMIT);
+      }
+      if (similar.length < 3) {
+        for (const { customer, stems } of loaded.entries) {
+          if (
+            !seen.has(customer._id) &&
+            stems.some((other) => other.includes(stem) || stem.includes(other))
+          ) {
+            addUnique(customer, 3);
+            if (similar.length === 3) break;
+          }
+        }
+      }
+      if (loaded.truncated && similar.length < 3) incomplete = true;
+    }
+
     return {
       matchKind:
         similar.length > 1 ? "AMBIGUOUS" : similar.length ? "SIMILAR" : "NONE",
       candidates: similar,
+      ...(incomplete ? { suggestionsIncomplete: true as const } : {}),
     };
   };
 }

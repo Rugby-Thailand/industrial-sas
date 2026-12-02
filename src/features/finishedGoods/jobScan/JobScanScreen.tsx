@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import {
   Camera,
@@ -18,6 +18,11 @@ import {
 } from "@/lib/navigation";
 import { useQueryParams } from "@/lib/deepLink";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
+import { updateBrowserQuery } from "@/lib/browser/history";
+import { warehouseLabel } from "@/lib/workspace/workspace";
+import { Notice } from "@/components/ui/Notice";
+import { SelectControl } from "@/components/ui/SelectControl";
 import { api } from "../../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../../convex/model/authorization/navigationPermissions";
 import { normalizeCustomerName } from "../../../../convex/model/customers/customers";
@@ -93,18 +98,107 @@ type FieldScanTarget = {
 export const JOB_SCAN_PATH = "/finished-goods/scan";
 export const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
 
-export function JobScanScreen() {
+export function JobScanScreen({
+  requestedWarehouseId,
+}: {
+  requestedWarehouseId?: string;
+} = {}) {
+  const queryWarehouseId = useQueryParams().get("warehouseId") ?? undefined;
+  const effectiveRequestedWarehouseId =
+    requestedWarehouseId ?? queryWarehouseId;
   const scope = useDraftKey("fg-job-scan");
   if (!scope) return <Loading />;
   return (
     <QueryGate scope="WAREHOUSE">
-      {(warehouseId) => (
-        <JobScanWorkflow
-          key={`${scope}:${warehouseId}`}
-          warehouseId={warehouseId}
+      {(activeWarehouseId) => (
+        <JobScanWarehouseView
+          scope={scope}
+          activeWarehouseId={activeWarehouseId}
+          {...(effectiveRequestedWarehouseId
+            ? { requestedWarehouseId: effectiveRequestedWarehouseId }
+            : {})}
         />
       )}
     </QueryGate>
+  );
+}
+
+function JobScanWarehouseView({
+  scope,
+  activeWarehouseId,
+  requestedWarehouseId,
+}: {
+  scope: string;
+  activeWarehouseId: string;
+  requestedWarehouseId?: string;
+}) {
+  const t = useTranslations("JobScan");
+  const { warehouses, selectWarehouse } = useWorkspace();
+  const fieldId = useId();
+  const [explicitWarehouseId, setExplicitWarehouseId] = useState<
+    string | undefined
+  >(undefined);
+  const targetRequestedId = explicitWarehouseId ?? requestedWarehouseId;
+  const isRequestedAuthorized =
+    !targetRequestedId ||
+    warehouses.some((warehouse) => warehouse.id === targetRequestedId);
+
+  const { warehouseId, crossWarehouseId } = useEffectiveWarehouse(
+    activeWarehouseId,
+    isRequestedAuthorized ? targetRequestedId : undefined,
+  );
+
+  if (targetRequestedId && !isRequestedAuthorized) {
+    return (
+      <PageContainer size="form">
+        <Heading title={t("title")} backFallbackHref={FG_PATH} />
+        <Notice
+          tone="warning"
+          role="alert"
+          title={t("requestedWarehouseUnavailableTitle")}
+          body={t("requestedWarehouseUnavailableBody")}
+          testId="job-scan-requested-warehouse-unavailable"
+          action={
+            warehouses.length > 0 ? (
+              <div className="flex w-full min-w-0 flex-col gap-1.5 sm:max-w-sm">
+                <label
+                  htmlFor={fieldId}
+                  className="text-sm font-medium text-text"
+                >
+                  {t("requestedWarehouseChoose")}
+                </label>
+                <SelectControl
+                  id={fieldId}
+                  value=""
+                  onValueChange={(nextWarehouseId) => {
+                    setExplicitWarehouseId(nextWarehouseId);
+                    selectWarehouse(nextWarehouseId);
+                    updateBrowserQuery((query) =>
+                      query.set("warehouseId", nextWarehouseId),
+                    );
+                  }}
+                  placeholder={t("requestedWarehouseChoose")}
+                  emptyLabel={t("requestedWarehouseUnavailableTitle")}
+                  testId="job-scan-destination-warehouse-select"
+                  options={warehouses.map((warehouse) => ({
+                    value: warehouse.id,
+                    label: warehouseLabel(warehouse),
+                  }))}
+                />
+              </div>
+            ) : undefined
+          }
+        />
+      </PageContainer>
+    );
+  }
+
+  return (
+    <JobScanWorkflow
+      key={`${scope}:${warehouseId}`}
+      warehouseId={warehouseId}
+      {...(crossWarehouseId ? { crossWarehouseId } : {})}
+    />
   );
 }
 
@@ -159,7 +253,13 @@ function useScanCustomer() {
   };
 }
 
-function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
+function JobScanWorkflow({
+  warehouseId,
+  crossWarehouseId,
+}: {
+  warehouseId: string;
+  crossWarehouseId?: string;
+}) {
   const t = useTranslations("JobScan");
   const router = useRouter();
   const canManage = useCanManage();
@@ -471,7 +571,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         operation.complete(() => {
           if (scanCustomer)
             completeTask(
-              customerJobScanPath(scanCustomer.customerId),
+              customerJobScanPath(scanCustomer.customerId, crossWarehouseId),
               router.replace,
             );
           else completeTask(JOB_SCAN_PATH, router.replace);

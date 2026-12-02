@@ -2259,7 +2259,7 @@
       "id": "src/components/shell/search/SearchDialog.tsx#SearchBody:query",
       "policy": "presentation",
       "uses": ["branch", "return"],
-      "expectation": "Search text filters results inside the same active search surface; an empty box lists permitted recent places, places to go and AI examples (the examples group carries the AI scope as its description) as options there. Typed text shows an inline clear IconButton and, when AI is available, one inline “Ask AI where to go for …” option carrying the AI scope after the typed results, first when nothing matches; no Ask AI Button is rendered at any width. The clear button and the Escape key empty the text in place (focus stays in the box), and Escape on an empty box dismisses through the shared Dialog. Clearing is not a foreground step and creates no history entry. An AI request replaces that option with one inline progress row with Cancel after the listbox. When nothing matches, the no-match status carries what can be searched, then the AI option, then the places-to-go group. Back dismisses the containing dialog regardless of the text. Group headings may include a shared record-action span beside their label/count; the AI scope remains a separate presentation description. These inline text targets do not own focus, history, or a foreground step.",
+      "expectation": "Search text filters results inside the same active search surface; an empty box lists permitted recent places, places to go and AI examples (the examples group carries the AI scope as its description) as options there. Typed text shows an inline clear IconButton and, when AI is available, one inline \u201cAsk AI where to go for \u2026\u201d option carrying the AI scope after the typed results, first when nothing matches; no Ask AI Button is rendered at any width. The clear button and the Escape key empty the text in place (focus stays in the box), and Escape on an empty box dismisses through the shared Dialog. Clearing is not a foreground step and creates no history entry. An AI request replaces that option with one inline progress row with Cancel after the listbox. When nothing matches, the no-match status carries what can be searched, then the AI option, then the places-to-go group. Back dismisses the containing dialog regardless of the text. Group headings may include a shared record-action span beside their label/count; the AI scope remains a separate presentation description. These inline text targets do not own focus, history, or a foreground step.",
       "render": [
         {
           "shape": "conditional",
@@ -3688,6 +3688,33 @@
       ]
     },
     {
+      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWarehouseView:explicitWarehouseId",
+      "policy": "presentation",
+      "expectation": "Blocks direct-link scanning when the requested warehouseId query parameter is unauthorized, showing a warehouse access notice and explicit destination selector in place before mounting JobScanWorkflow.",
+      "uses": ["return"],
+      "render": [
+        {
+          "shape": "early-return",
+          "truthy": [
+            "div",
+            "label",
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/PageContainer#PageContainer",
+            "src/components/ui/SelectControl#SelectControl",
+            "src/features/finishedGoods/shared#Heading"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "resolves authorized warehouseId from URL on direct load/new tab and blocks save when requested warehouse is unauthorized (CUST-13)"
+        }
+      ]
+    },
+    {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:feedback",
       "policy": "workflow",
       "integration": "useWorkflowStep",
@@ -3867,7 +3894,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
       "policy": "presentation",
-      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. A permitted active customer adds a Link to the customer workspace jobs section in the receipt’s action row.",
+      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. A permitted active customer adds a Link to the customer workspace jobs section in the receipt\u2019s action row.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
@@ -12301,16 +12328,31 @@
       ]
     },
     {
-      "id": "src/features/customerLine/CustomerLineInbox.tsx#CustomerLineInboxContent:cursors",
+      "id": "src/features/customerLine/lineShared.tsx#LinePager:pagerState",
       "policy": "presentation",
-      "expectation": "Previous and Next page the group list in place. Loading, empty and denial feedback stay in the same inbox and preserve its customer filter.",
+      "expectation": "Keeps the active Previous/Next paging button mounted while a deferred page loads so keyboard focus never drops to document.body, and announces the loaded page in place without creating browser history.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["div", "src/components/ui/button#Button"],
+          "truthy": ["src/components/ui/button#Button"],
           "falsy": []
-        },
+        }
+      ],
+      "tests": ["src/features/customerLine/CustomerLineScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/customerLine/CustomerLineScreens.test.tsx",
+          "name": "keeps LINE inbox, group questions, and group contacts pagers mounted and preserves keyboard focus across deferred page loads (A11Y-03)"
+        }
+      ]
+    },
+    {
+      "id": "src/features/customerLine/CustomerLineInbox.tsx#CustomerLineInboxContent:cursors",
+      "policy": "presentation",
+      "expectation": "Previous and Next page the group list in place via the mounted keyboard-safe LinePager. Loading, empty and denial feedback stay in the same inbox and preserve its customer filter.",
+      "uses": ["branch"],
+      "render": [
         {
           "shape": "conditional",
           "truthy": [
@@ -12333,18 +12375,20 @@
           "shape": "conditional",
           "truthy": ["src/components/ui/EmptyState#EmptyState"],
           "falsy": ["GroupRows"]
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/button#Button"],
-          "falsy": []
         }
       ],
-      "tests": ["src/features/customers/CustomerLineRoutes.test.tsx"],
+      "tests": [
+        "src/features/customers/CustomerLineRoutes.test.tsx",
+        "src/features/customerLine/CustomerLineScreens.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/features/customers/CustomerLineRoutes.test.tsx",
           "name": "paginates the actual customer LINE inbox without changing its filter or browser entry"
+        },
+        {
+          "file": "src/features/customerLine/CustomerLineScreens.test.tsx",
+          "name": "keeps LINE inbox, group questions, and group contacts pagers mounted and preserves keyboard focus across deferred page loads (A11Y-03)"
         }
       ]
     },
@@ -12386,11 +12430,6 @@
             "src/components/ui/button#Button",
             "textarea"
           ],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["div", "src/components/ui/button#Button"],
           "falsy": []
         },
         {
@@ -12443,18 +12482,20 @@
             "src/features/customerLine/lineShared#QuestionStateBadge",
             "ul"
           ]
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/button#Button"],
-          "falsy": []
         }
       ],
-      "tests": ["src/features/customers/CustomerLineRoutes.test.tsx"],
+      "tests": [
+        "src/features/customers/CustomerLineRoutes.test.tsx",
+        "src/features/customerLine/CustomerLineScreens.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/features/customers/CustomerLineRoutes.test.tsx",
           "name": "pages LINE questions and contacts inline without pushing a browser entry"
+        },
+        {
+          "file": "src/features/customerLine/CustomerLineScreens.test.tsx",
+          "name": "keeps LINE inbox, group questions, and group contacts pagers mounted and preserves keyboard focus across deferred page loads (A11Y-03)"
         }
       ]
     },
@@ -12503,11 +12544,6 @@
       "render": [
         {
           "shape": "conditional",
-          "truthy": ["div", "src/components/ui/button#Button"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
           "truthy": [
             "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
           ],
@@ -12554,18 +12590,20 @@
             "src/features/customerLine/lineShared#ContactStateBadge",
             "ul"
           ]
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/button#Button"],
-          "falsy": []
         }
       ],
-      "tests": ["src/features/customers/CustomerLineRoutes.test.tsx"],
+      "tests": [
+        "src/features/customers/CustomerLineRoutes.test.tsx",
+        "src/features/customerLine/CustomerLineScreens.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/features/customers/CustomerLineRoutes.test.tsx",
           "name": "pages LINE questions and contacts inline without pushing a browser entry"
+        },
+        {
+          "file": "src/features/customerLine/CustomerLineScreens.test.tsx",
+          "name": "keeps LINE inbox, group questions, and group contacts pagers mounted and preserves keyboard focus across deferred page loads (A11Y-03)"
         }
       ]
     },
@@ -12672,18 +12710,13 @@
     {
       "id": "src/features/customerLine/CustomerLineInbox.tsx#PendingJoins:cursors",
       "policy": "presentation",
-      "expectation": "Pending-join pagination swaps rows and their review links within the current customer's inbox. It preserves the customer selection and creates no history entry.",
+      "expectation": "Pending-join pagination swaps rows and their review links within the current customer's inbox via the mounted keyboard-safe LinePager. It preserves the customer selection and creates no history entry.",
       "uses": ["branch"],
       "render": [
         {
           "shape": "conditional",
           "truthy": ["GroupRows", "p"],
           "falsy": ["p"]
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["div", "src/components/ui/button#Button"],
-          "falsy": []
         },
         {
           "shape": "conditional",
@@ -12702,11 +12735,6 @@
             "src/components/system/LedgerPanelStatus#LedgerPanelStatus"
           ],
           "falsy": ["GroupRows", "p"]
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["src/components/ui/button#Button"],
-          "falsy": []
         }
       ],
       "tests": ["src/features/customerLine/CustomerLineScreens.test.tsx"],
@@ -14060,7 +14088,7 @@
     {
       "id": "src/features/hr/ShortcutCustomizeScreen.tsx#ShortcutEditor:$task:returnFromTask:$dynamic",
       "intent": "return",
-      "expectation": "Back to Today abandons customization through guarded returnFromTask, consumes its owned entry and preserves the actual originating locale/query/hash; direct entry replaces with Today’s safe shortcut anchor. Dirty drafts require consent and pending writes cannot depart.",
+      "expectation": "Back to Today abandons customization through guarded returnFromTask, consumes its owned entry and preserves the actual originating locale/query/hash; direct entry replaces with Today\u2019s safe shortcut anchor. Dirty drafts require consent and pending writes cannot depart.",
       "tests": ["src/features/hr/ShortcutNavigation.test.tsx"],
       "cases": [
         {

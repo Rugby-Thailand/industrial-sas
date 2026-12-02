@@ -103,6 +103,28 @@ export function compactCustomerStem(raw: string): string {
     .replace(/[\s.,()ฯ/\\-]+/gu, "");
 }
 
+/** Derived indexed matching stems for review candidate suggestions. */
+export function customerStemFields(input: {
+  readonly name: string;
+  readonly legalNameTh?: string | undefined;
+  readonly legalNameEn?: string | undefined;
+}): {
+  readonly nameStem: string | undefined;
+  readonly legalNameThStem: string | undefined;
+  readonly legalNameEnStem: string | undefined;
+} {
+  const stem = (value: string | undefined) => {
+    if (!value) return undefined;
+    const compact = compactCustomerStem(value);
+    return compact.length >= 2 ? compact : undefined;
+  };
+  return {
+    nameStem: stem(input.name),
+    legalNameThStem: stem(input.legalNameTh),
+    legalNameEnStem: stem(input.legalNameEn),
+  };
+}
+
 export type ExactCustomerMatch =
   | { readonly kind: "UNMATCHED" }
   | { readonly kind: "MATCHED"; readonly customerId: string }

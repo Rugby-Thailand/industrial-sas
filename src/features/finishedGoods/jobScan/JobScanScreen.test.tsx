@@ -28,6 +28,11 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   customerQuery: vi.fn(),
   canReadCustomers: false,
+  selectWarehouse: vi.fn(),
+  warehouses: [
+    { id: "warehouse-a", code: "WH-A", name: "Warehouse A" },
+    { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+  ] as { id: string; code: string; name: string }[],
   resize: vi.fn(),
   prepareUpload: vi.fn(),
   upload: vi.fn(),
@@ -88,6 +93,8 @@ vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
     navigationPermissions: mocks.canReadCustomers
       ? ["masterData.customer.read"]
       : [],
+    warehouses: mocks.warehouses,
+    selectWarehouse: mocks.selectWarehouse,
   }),
 }));
 vi.mock("@/components/system/QueryGate", () => ({
@@ -1591,4 +1598,68 @@ it("shows translated quota refusal while retaining the independently uploaded ph
     imageAssetId: "asset-owned",
   });
   expect(mocks.save.mock.calls[0]![0].items[0]).not.toHaveProperty("imageUrl");
+});
+
+it("resolves authorized warehouseId from URL on direct load/new tab and blocks save when requested warehouse is unauthorized (CUST-13)", async () => {
+  mocks.warehouseId = "warehouse-a";
+  mocks.warehouses = [
+    { id: "warehouse-a", code: "WH-A", name: "Warehouse A" },
+    { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+  ];
+  mocks.selectWarehouse.mockClear();
+  mocks.canReadCustomers = true;
+  mocks.customerQuery.mockReturnValue(
+    querySuccess({
+      customerId: "customer-b",
+      name: "Customer B",
+      code: "C-0002",
+      status: "ACTIVE",
+    }),
+  );
+
+  // 1. Direct/new-tab URL with authorized warehouse-b while active selection is warehouse-a.
+  window.history.replaceState(
+    {},
+    "",
+    "/en/finished-goods/scan?customer=customer-b&warehouseId=warehouse-b",
+  );
+  const view = renderWithIntl(<JobScanScreen />, { locale: "en" });
+  expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b");
+  fireEvent.click(screen.getByRole("button", { name: "Choose demo location" }));
+  fireEvent.click(screen.getByRole("button", { name: "Manual" }));
+  fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
+    target: { value: "FO-CUST13-B" },
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: /Product barcode/ }), {
+    target: { value: "BOX-B" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0]).toMatchObject({
+    warehouseId: "warehouse-b",
+  });
+  view.unmount();
+
+  // 2. Grant-revocation / unauthorized warehouse-b in URL MUST NOT silently save to warehouse-a.
+  mocks.save.mockClear();
+  mocks.warehouses = [{ id: "warehouse-a", code: "WH-A", name: "Warehouse A" }];
+  window.history.replaceState(
+    {},
+    "",
+    "/en/finished-goods/scan?customer=customer-b&warehouseId=warehouse-b",
+  );
+  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  expect(
+    screen.getByTestId("job-scan-requested-warehouse-unavailable"),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Choose demo location" }),
+  ).not.toBeInTheDocument();
+  expect(mocks.save).not.toHaveBeenCalled();
+
+  // Restore mock defaults.
+  mocks.warehouses = [
+    { id: "warehouse-a", code: "WH-A", name: "Warehouse A" },
+    { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
+  ];
 });

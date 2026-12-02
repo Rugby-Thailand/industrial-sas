@@ -5,7 +5,10 @@ import { internalMutation, internalQuery } from "../_generated/server";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
-import { normalizeCustomerName } from "../model/customers/customers";
+import {
+  customerStemFields,
+  normalizeCustomerName,
+} from "../model/customers/customers";
 import { recordCustomerJobLink } from "./activitySummary";
 import {
   autoLinkPaused,
@@ -265,6 +268,55 @@ export const listCustomerBackfillWarehouses = internalQuery({
     );
     return {
       warehouses,
+      isDone: page.isDone,
+      continueCursor: page.continueCursor,
+    };
+  },
+});
+
+/** Bounded, resumable backfill for indexed customer matching stems. */
+export const backfillCustomerMatchStems = internalMutation({
+  args: {
+    orgId: v.id("organizations"),
+    cursor: v.optional(v.string()),
+    batchSize: v.optional(v.number()),
+  },
+  returns: v.object({
+    scanned: v.number(),
+    updated: v.number(),
+    isDone: v.boolean(),
+    continueCursor: v.string(),
+  }),
+  handler: async (ctx, args) => {
+    const batchSize = args.batchSize ?? DEFAULT_BATCH_SIZE;
+    if (
+      !Number.isInteger(batchSize) ||
+      batchSize < 1 ||
+      batchSize > MAX_BATCH_SIZE
+    ) {
+      throw new Error(
+        `batchSize must be an integer from 1 to ${MAX_BATCH_SIZE}`,
+      );
+    }
+    const page = await ctx.db
+      .query("customers")
+      .withIndex("by_orgId_normalizedName", (q) => q.eq("orgId", args.orgId))
+      .paginate({ cursor: args.cursor ?? null, numItems: batchSize });
+    let updated = 0;
+    for (const customer of page.page) {
+      const next = customerStemFields(customer);
+      if (
+        customer.nameStem !== next.nameStem ||
+        customer.legalNameThStem !== next.legalNameThStem ||
+        customer.legalNameEnStem !== next.legalNameEnStem
+      ) {
+        await ctx.db.patch("customers", customer._id, next);
+        updated += 1;
+      }
+    }
+    return {
+      scanned: page.page.length,
+      updated,
       isDone: page.isDone,
       continueCursor: page.continueCursor,
     };

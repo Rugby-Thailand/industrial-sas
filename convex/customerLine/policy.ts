@@ -236,6 +236,9 @@ export function projectConnection(connection: Connection) {
     basicId: connection.basicId,
     state: connection.state,
     webhookPath: `${WEBHOOK_PATH_PREFIX}${connection.webhookKey}`,
+    ...(connection.intakeActiveDuringSetup
+      ? { intakeActiveDuringSetup: true }
+      : {}),
     identityVerifiedAt: connection.identityVerifiedAt,
     ...(connection.webhookVerifiedAt === undefined
       ? {}

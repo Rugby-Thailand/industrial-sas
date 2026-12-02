@@ -3,10 +3,18 @@ import { PalletScreen } from "@/features/finishedGoods/PalletScreens";
 
 export default async function Page({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ locale: string; palletId: string }>;
+  readonly searchParams: Promise<{ warehouseId?: string }>;
 }) {
   const { locale, palletId } = await params;
   setRequestLocale(locale);
-  return <PalletScreen palletId={palletId} />;
+  const { warehouseId } = await searchParams;
+  return (
+    <PalletScreen
+      palletId={palletId}
+      {...(warehouseId ? { requestedWarehouseId: warehouseId } : {})}
+    />
+  );
 }

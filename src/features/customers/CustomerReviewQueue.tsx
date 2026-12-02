@@ -61,6 +61,7 @@ interface ReviewGroup {
     readonly version: number;
   }[];
   readonly matchKind: "AMBIGUOUS" | "ARCHIVED" | "SIMILAR" | "NONE";
+  readonly suggestionsIncomplete?: boolean;
   readonly candidates: readonly ReviewCandidate[];
 }
 
@@ -545,6 +546,11 @@ function ReviewGroupCard({
 
       <div className="space-y-3 border-t border-border pt-3">
         <p className="text-sm text-muted">{reasonLabel}</p>
+        {group.suggestionsIncomplete ? (
+          <p className="text-xs text-muted">
+            {t("reviewSuggestionsIncomplete")}
+          </p>
+        ) : null}
 
         {visibleCandidates.length > 0 ? (
           <div

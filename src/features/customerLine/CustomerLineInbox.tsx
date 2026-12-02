@@ -28,6 +28,7 @@ import {
   ConnectionStateBadge,
   GroupStateBadge,
   InviteInstructions,
+  LinePager,
   ProviderDepartureBadge,
   useLineViewer,
 } from "./lineShared";
@@ -166,11 +167,12 @@ function PrimaryConnectionBanner({
   }
 
   if (connection.state === "setup") {
+    const rotating = connection.intakeActiveDuringSetup === true;
     return (
       <Notice
         tone="warning"
-        title={t("oaSetupTitle")}
-        body={t("oaSetupBody")}
+        title={t(rotating ? "oaSetupRotationTitle" : "oaSetupTitle")}
+        body={t(rotating ? "oaSetupRotationBody" : "oaSetupBody")}
         testId="line-oa-setup-notice"
         {...(settingsAction ? { action: settingsAction } : {})}
       />
@@ -238,7 +240,6 @@ function CustomerLineInboxContent({
   const groupsPage = groupsOutcome?.ok ? groupsOutcome.value : null;
   const groups = groupsPage?.page ?? [];
   const hasPrevious = cursors.length > 0;
-  const hasNext = Boolean(groupsPage?.continueCursor);
 
   const title = customerId ? t("inboxFilteredTitle") : t("inboxTitle");
   const summary = customerId ? t("inboxFilteredSummary") : t("inboxSummary");
@@ -352,39 +353,17 @@ function CustomerLineInboxContent({
         <GroupRows groups={groups} />
       )}
 
-      {hasPrevious || hasNext ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {hasPrevious ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loadingGroups}
-              onClick={() => setCursors((current) => current.slice(0, -1))}
-              data-testid="line-groups-previous"
-            >
-              {t("previousPage")}
-            </Button>
-          ) : null}
-          {hasNext && groupsPage?.continueCursor ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loadingGroups}
-              onClick={() =>
-                setCursors((current) => [
-                  ...current,
-                  groupsPage.continueCursor!,
-                ])
-              }
-              data-testid="line-groups-next"
-            >
-              {t("nextPage")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <LinePager
+        pageNumber={cursors.length + 1}
+        loading={loadingGroups}
+        hasPrevious={hasPrevious}
+        continueCursor={groupsPage?.continueCursor}
+        onPrevious={() => setCursors((current) => current.slice(0, -1))}
+        onNext={(nextCursor) =>
+          setCursors((current) => [...current, nextCursor])
+        }
+        testIdPrefix="line-groups"
+      />
     </div>
   );
 }
@@ -423,31 +402,17 @@ function PendingJoins({ customerId }: { readonly customerId: string }) {
       ) : (
         <p className="text-sm text-muted">{t("pendingJoinsEmpty")}</p>
       )}
-      {cursors.length > 0 || next ? (
-        <div className="flex flex-wrap gap-2">
-          {cursors.length > 0 ? (
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              disabled={!outcome}
-              onClick={() => setCursors((current) => current.slice(0, -1))}
-            >
-              {t("previousPage")}
-            </Button>
-          ) : null}
-          {next ? (
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              onClick={() => setCursors((current) => [...current, next])}
-            >
-              {t("nextPage")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <LinePager
+        pageNumber={cursors.length + 1}
+        loading={outcome === undefined}
+        hasPrevious={cursors.length > 0}
+        continueCursor={next}
+        onPrevious={() => setCursors((current) => current.slice(0, -1))}
+        onNext={(nextCursor) =>
+          setCursors((current) => [...current, nextCursor])
+        }
+        testIdPrefix="line-pending-joins"
+      />
     </section>
   );
 }
