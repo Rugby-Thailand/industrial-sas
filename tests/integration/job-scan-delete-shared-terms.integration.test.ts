@@ -87,6 +87,7 @@ it("300 deletes with retained shared terms stay within read calls and preserve s
   const result = await measured<{ written: boolean }>(world, deleteJobScans, {
     warehouseId: world.warehouses.alphaA,
     requestId: "shared-delete",
+    expectedVersions: ids.map((id) => ({ id, version: 1 })),
     ids,
   });
   expect(result.value.written).toBe(true);

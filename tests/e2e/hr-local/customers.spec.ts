@@ -386,7 +386,12 @@ test("pausing and resuming automatic linking keeps a deleted ticket out of custo
     expect(await latest()).toBe(before);
     const deleted = await api.mutation(
       "finishedGoods/jobScans:deleteJobScans",
-      { warehouseId, requestId: randomUUID(), ids: [before] },
+      {
+        warehouseId,
+        requestId: randomUUID(),
+        ids: [before],
+        expectedVersions: [{ id: before, version: 1 }],
+      },
     );
     expect(deleted.value.written).toBe(true);
     expect(await latest()).toBeUndefined();
