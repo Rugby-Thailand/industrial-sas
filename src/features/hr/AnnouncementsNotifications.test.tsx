@@ -628,3 +628,34 @@ it("nested receipt Back retains the announcement draft, while editor Back still 
     stop();
   }
 });
+
+it("removes a closed workplace from a site-only announcement draft", async () => {
+  state.query.mockReturnValue(
+    envelope(
+      manage([
+        {
+          ...announcement(),
+          status: "DRAFT",
+          audience: {
+            mode: "SITES",
+            warehouseIds: ["warehouse-1", "closed-id"],
+          },
+        },
+      ]),
+    ),
+  );
+  renderWithIntl(<HrAnnouncementManageScreen />, { locale: "en" });
+  fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: /Unavailable workplace/ }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        audience: { mode: "SITES", warehouseIds: ["warehouse-1"] },
+      }),
+    ),
+  );
+});
