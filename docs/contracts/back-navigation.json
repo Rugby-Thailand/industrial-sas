@@ -7749,6 +7749,25 @@
           "shape": "conditional",
           "truthy": ["p"],
           "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/hr/HrShared#HrInlineError",
+            "src/features/hr/HrShared#HrQueryState"
+          ],
+          "falsy": [
+            "OpeningEditor",
+            "div",
+            "p",
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/SelectControl#SelectControl"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/hr/HrShared#HrInlineError"],
+          "falsy": []
         }
       ]
     },
@@ -7810,7 +7829,49 @@
       ]
     },
     {
-      "id": "src/features/hr/HrPolicySettings.tsx#OpeningBalances:employeeId",
+      "id": "src/features/hr/HrPolicySettings.tsx#OpeningBalances:asOf",
+      "policy": "presentation",
+      "expectation": "The reconciliation date selects eligible employees and an account period inside the retained policy settings. Loading and validation feedback appear inline. Changing the date uses the existing draft guard.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["OpeningEditor"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["p"],
+          "falsy": [
+            "OpeningEditor",
+            "div",
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/SelectControl#SelectControl"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/hr/HrShared#HrInlineError",
+            "src/features/hr/HrShared#HrQueryState"
+          ],
+          "falsy": [
+            "OpeningEditor",
+            "div",
+            "p",
+            "src/components/ui/FormField#FormField",
+            "src/components/ui/SelectControl#SelectControl"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/hr/HrShared#HrInlineError"],
+          "falsy": []
+        }
+      ]
+    },
+    {
+      "id": "src/features/hr/HrPolicySettings.tsx#OpeningBalances:requestedEmployee",
       "policy": "presentation",
       "expectation": "Employee choice reveals that employee opening balance fields inside the same settings section, with draft guards on context changes.",
       "uses": ["branch"],
