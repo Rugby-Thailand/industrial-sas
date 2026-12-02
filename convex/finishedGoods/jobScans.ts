@@ -70,7 +70,7 @@ import {
   normalizeJobScanSearch,
   searchJobScans,
 } from "../lib/jobScanSearch";
-import { diffFields } from "../lib/masterDataStore";
+import { diffFields, removedFields } from "../lib/masterDataStore";
 import { normalizeCustomerName } from "../model/customers/customers";
 import {
   customerReviewState,
@@ -459,22 +459,40 @@ async function runJobScanStructuredAi<T, Fallback extends string>(
   return { ok: false as const, error: { code: "AI_UNREADABLE" as const } };
 }
 
-/** Validate the entire selection before either bulk operation writes anything. */
-async function validateJobScanSelection(
+const reviewedVersions = v.array(
+  v.object({ id: v.id("finishedGoodsJobScans"), version: v.number() }),
+);
+
+/** Resolve every row and compare the whole review before any destructive write. */
+async function readJobScanSelection(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   ids: readonly Id<"finishedGoodsJobScans">[],
+  expectedVersions?: Infer<typeof reviewedVersions>,
 ) {
   if (!ids.length || ids.length > LIST_LIMIT)
     return failure("SCAN_GROUP_SIZE_INVALID");
+  const records: Doc<"finishedGoodsJobScans">[] = [];
   for (const id of new Set(ids)) {
     const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
       TABLE,
       id,
     );
     if (!scan || scan.warehouseId !== warehouseId) return failure("NOT_FOUND");
+    records.push(scan);
   }
-  return null;
+  if (expectedVersions) {
+    const versions = new Map(
+      expectedVersions.map(({ id, version }) => [id, version]),
+    );
+    if (
+      versions.size !== records.length ||
+      versions.size !== expectedVersions.length ||
+      records.some((scan) => versions.get(scan._id) !== (scan.version ?? 1))
+    )
+      return failure("STALE_REVISION");
+  }
+  return { records };
 }
 
 /** Resolve and derive all parents on the server; client snapshots are never trusted. */
@@ -1229,11 +1247,7 @@ export const assignJobScanLocation = mutationWithOrg({
     ids: v.array(v.id("finishedGoodsJobScans")),
     // Optional only for clients predating the review step. New clients send
     // the complete reviewed selection, checked atomically before any write.
-    expectedVersions: v.optional(
-      v.array(
-        v.object({ id: v.id("finishedGoodsJobScans"), version: v.number() }),
-      ),
-    ),
+    expectedVersions: v.optional(reviewedVersions),
     location: mappedLocation,
   },
   returns: v.any(),
@@ -1242,45 +1256,18 @@ export const assignJobScanLocation = mutationWithOrg({
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) =>
     command(ctx, args, "finishedGoods.jobScan.assign", TABLE, async () => {
-      const invalidSelection = await validateJobScanSelection(
+      const selection = await readJobScanSelection(
         ctx,
         args.warehouseId,
         args.ids,
+        args.expectedVersions,
       );
-      if (invalidSelection) return invalidSelection;
-      if (args.expectedVersions) {
-        const versions = new Map(
-          args.expectedVersions.map((item) => [item.id, item.version]),
-        );
-        const selected = new Set(args.ids);
-        if (
-          versions.size !== selected.size ||
-          versions.size !== args.expectedVersions.length
-        )
-          return failure("STALE_REVISION");
-        for (const id of selected) {
-          const expected = versions.get(id);
-          const record = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-            TABLE,
-            id,
-          );
-          if (
-            !record ||
-            !Number.isSafeInteger(expected) ||
-            expected !== (record.version ?? 1)
-          )
-            return failure("STALE_REVISION");
-        }
-      }
+      if ("written" in selection) return selection;
       const mapped = await mapLocation(ctx, args.warehouseId, args.location);
       if (!mapped) return failure("LOCATION_UNAVAILABLE");
-      for (const id of new Set(args.ids)) {
-        const before = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-          TABLE,
-          id,
-        );
-        if (!before) return failure("NOT_FOUND");
-        await ctx.tenantDb.patch(TABLE, id, {
+      const auditEntries = [];
+      for (const before of selection.records) {
+        const fields = {
           mapped: true,
           zoneId: undefined,
           supportPositionId: undefined,
@@ -1289,9 +1276,14 @@ export const assignJobScanLocation = mutationWithOrg({
           ...stamp(ctx),
           version: (before.version ?? 1) + 1,
           updatedAt: Math.max(Date.now(), before.updatedAt + 1),
+        };
+        await ctx.tenantDb.patch(TABLE, before._id, fields);
+        auditEntries.push({
+          documentId: before._id,
+          changes: diffFields(before, fields),
         });
       }
-      return { documentId: args.ids[0]! };
+      return { documentId: args.ids[0]!, auditEntries };
     }),
 });
 
@@ -1301,6 +1293,8 @@ export const deleteJobScans = mutationWithOrg({
     warehouseId: v.id("warehouses"),
     requestId: v.string(),
     ids: v.array(v.id("finishedGoodsJobScans")),
+    // Older clients can replay completed commands. A new delete needs a review.
+    expectedVersions: v.optional(reviewedVersions),
   },
   returns: v.any(),
   permissionCode: MANAGE,
@@ -1308,21 +1302,37 @@ export const deleteJobScans = mutationWithOrg({
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) =>
     command(ctx, args, "finishedGoods.jobScan.delete", TABLE, async () => {
-      const invalidSelection = await validateJobScanSelection(
+      const selection = await readJobScanSelection(
         ctx,
         args.warehouseId,
         args.ids,
+        args.expectedVersions ?? [],
       );
-      if (invalidSelection) return invalidSelection;
-      const ids = [...new Set(args.ids)];
+      if ("written" in selection) return selection;
+      const auditEntries = [];
       const affectedCustomers = new Set<Id<"customers">>();
-      for (const id of ids) {
-        const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-          TABLE,
-          id,
-        );
-        if (scan?.customerId) affectedCustomers.add(scan.customerId);
-        if (scan?.imageAssetId) {
+      for (const scan of selection.records) {
+        const id = scan._id;
+        auditEntries.push({
+          documentId: id,
+          changes: removedFields({
+            factoryOrder: scan.factoryOrder,
+            productBarcodeText: scan.productBarcodeText,
+            partName: scan.partName,
+            quantity: scan.quantity,
+            factoryQuantity: scan.factoryQuantity,
+            customerQuantity: scan.customerQuantity,
+            customer: scan.customer,
+            customerId: scan.customerId,
+            version: scan.version ?? 1,
+            locationText: scan.locationText,
+            locationId: scan.locationId,
+            locationCode: scan.locationCode,
+            imageAssetId: scan.imageAssetId,
+          }),
+        });
+        if (scan.customerId) affectedCustomers.add(scan.customerId);
+        if (scan.imageAssetId) {
           const asset = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
             "jobTicketAssets",
             scan.imageAssetId,
@@ -1343,7 +1353,7 @@ export const deleteJobScans = mutationWithOrg({
           customerId,
         );
       }
-      return { documentId: ids[0]! };
+      return { documentId: args.ids[0]!, auditEntries };
     }),
 });
 

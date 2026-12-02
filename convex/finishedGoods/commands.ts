@@ -35,6 +35,11 @@ export const compact = <T extends Record<string, unknown>>(fields: T) =>
     Object.entries(fields).filter(([, value]) => value !== undefined),
   );
 
+interface CommandEntity {
+  documentId: string;
+  changes?: readonly AuditChange[];
+}
+
 /** A mutation reads the complete occupancy range before inserting a hold. Convex retries conflicting transactions. */
 export async function command(
   ctx: TenantFunctionContext,
@@ -43,7 +48,7 @@ export async function command(
   table: TenantTableName,
   run: () => Promise<
     | ReturnType<typeof refusal>
-    | { documentId: string; changes?: readonly AuditChange[] }
+    | (CommandEntity & { auditEntries?: readonly CommandEntity[] })
   >,
 ) {
   if (!args.requestId.trim() || args.requestId.length > 200)
@@ -86,21 +91,24 @@ export async function command(
     return result;
   }
   const now = Date.now();
-  await ctx.tenantDb.insert("auditEvents", {
-    occurredAt: now,
-    actorKind: "USER",
-    actorUserId: ctx.tenant.actor._id,
-    action: operation,
-    permissionCode: ctx.permission.code,
-    entityTable: table,
-    entityId: result.documentId,
-    warehouseId: args.warehouseId,
-    outcome: "ALLOWED",
-    requestId: args.requestId,
-    ...(result.changes
-      ? { changes: result.changes.map((change) => ({ ...change })) }
-      : {}),
-  });
+  const { auditEntries = [result], ...receipt } = result;
+  for (const entry of auditEntries) {
+    await ctx.tenantDb.insert("auditEvents", {
+      occurredAt: now,
+      actorKind: "USER",
+      actorUserId: ctx.tenant.actor._id,
+      action: operation,
+      permissionCode: ctx.permission.code,
+      entityTable: table,
+      entityId: entry.documentId,
+      warehouseId: args.warehouseId,
+      outcome: "ALLOWED",
+      requestId: args.requestId,
+      ...(entry.changes
+        ? { changes: entry.changes.map((change) => ({ ...change })) }
+        : {}),
+    });
+  }
   await writeIdempotencyRecord({
     tenantDb: ctx.tenantDb,
     operation,
@@ -111,5 +119,5 @@ export async function command(
     actorUserId: ctx.tenant.actor._id,
     now,
   });
-  return written({ ...result, replayed: false });
+  return written({ ...receipt, replayed: false });
 }
