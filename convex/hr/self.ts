@@ -4,6 +4,7 @@
  * authenticated member; no client-supplied employee or user ID is accepted.
  */
 import { v } from "convex/values";
+import { foreignOpenBlocker, workedIntervalBlocker } from "./intervalIntegrity";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { HR_PERMISSION } from "../lib/permissions";
@@ -71,11 +72,13 @@ export const MAX_REQUEST_PAGE_SIZE = 50;
 type SelfState =
   | {
       readonly kind: "CLOCKED_IN";
+      readonly openDay?: AttendanceDay | undefined;
       readonly day: AttendanceDay;
       readonly plan: DayPlan;
     }
   | {
       readonly kind: "UNRESOLVED_OPEN";
+      readonly currentArrivalAllowed: boolean;
       readonly openDay: AttendanceDay;
       readonly date: IsoDate;
       readonly plan: DayPlan;
@@ -94,6 +97,7 @@ type SelfState =
     }
   | {
       readonly kind: "CLOCKED_OUT" | "NONWORKING" | "NOT_CLOCKED_IN";
+      readonly openDay?: AttendanceDay | undefined;
       readonly date: IsoDate;
       readonly plan: DayPlan;
       readonly day: AttendanceDay | null;
@@ -115,7 +119,14 @@ async function selfState(
       // Employment is checked against the OPEN day's business date, not
       // today's: a final-day overnight shift still clocks out after midnight.
       return isEmployedOn(employmentOf(employee), day.businessDate)
-        ? { kind: "CLOCKED_IN", day, plan }
+        ? {
+            kind: "CLOCKED_IN",
+            day,
+            plan,
+            openDay: opens.find(
+              (older) => older.businessDate < day.businessDate,
+            ),
+          }
         : {
             kind: "OUTSIDE_EMPLOYMENT",
             date: day.businessDate,
@@ -124,8 +135,7 @@ async function selfState(
             openClockIn: true,
           };
   }
-  // An expired open day blocks clocking until a decision resolves it, even
-  // while its correction is pending: no fabricated end, no second open pair.
+  // Keep the most recent expired day actionable independently of a later arrival.
   const unresolved = opens[0];
 
   const today = clock.today;
@@ -150,7 +160,6 @@ async function selfState(
   const tomorrow = addDays(today, 1);
   let upcoming: DayPlan | undefined;
   if (
-    !unresolved &&
     toLocal(clock.now, clock.offset).minute >= 1440 - EARLY_ARRIVAL_MINUTES &&
     isEmployedOn(employmentOf(employee), tomorrow) &&
     (current.plan.kind === "NONWORKING" ||
@@ -170,8 +179,27 @@ async function selfState(
       known.get(candidate)?.day?.clockInAt !== undefined,
   });
   const { day, plan } = known.get(date)!;
+  if (
+    unresolved &&
+    date > unresolved.businessDate &&
+    day?.clockOutAt !== undefined
+  )
+    return { kind: "CLOCKED_OUT", date, plan, day, openDay: unresolved };
   if (unresolved !== undefined)
-    return { kind: "UNRESOLVED_OPEN", openDay: unresolved, date, plan, day };
+    return {
+      kind: "UNRESOLVED_OPEN",
+      openDay: unresolved,
+      date,
+      plan,
+      day,
+      currentArrivalAllowed:
+        date > unresolved.businessDate &&
+        isEmployedOn(employmentOf(employee), date) &&
+        day?.clockInAt === undefined &&
+        !day?.pendingCorrectionId &&
+        !day?.certification &&
+        !day?.approvedLeaveRequestId,
+    };
   if (!isEmployedOn(employmentOf(employee), date))
     return { kind: "OUTSIDE_EMPLOYMENT", date, plan, day, openClockIn: false };
   if (day?.clockInAt !== undefined)
@@ -276,11 +304,13 @@ export const today = queryWithOrg({
       nextAction:
         state.kind === "CLOCKED_IN"
           ? ("CLOCK_OUT" as const)
-          : state.kind === "NOT_CLOCKED_IN" || state.kind === "NONWORKING"
+          : (state.kind === "UNRESOLVED_OPEN" && state.currentArrivalAllowed) ||
+              state.kind === "NOT_CLOCKED_IN" ||
+              state.kind === "NONWORKING"
             ? ("CLOCK_IN" as const)
             : ("NONE" as const),
       openDay:
-        state.kind === "UNRESOLVED_OPEN"
+        "openDay" in state && state.openDay
           ? {
               businessDate: state.openDay.businessDate,
               clockInAt: state.openDay.clockInAt,
@@ -547,6 +577,7 @@ async function recordClock(
   now: number,
 ) {
   await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
+    ...(kind === "CLOCK_IN" ? { attendanceUserId: ctx.tenant.actor._id } : {}),
     ...(kind === "CLOCK_IN"
       ? { clockInAt: now, open: true, plan: day.plan }
       : { clockOutAt: now, open: false }),
@@ -616,6 +647,11 @@ export const clockIn = mutationWithOrg({
           case "CLOCKED_IN":
             return fail("HR_ALREADY_CLOCKED_IN");
           case "UNRESOLVED_OPEN":
+            if (
+              state.currentArrivalAllowed &&
+              args.expectedBusinessDate === state.date
+            )
+              break;
             return fail(
               "HR_OPEN_DAY_UNRESOLVED",
               "businessDate",
@@ -635,6 +671,22 @@ export const clockIn = mutationWithOrg({
           state.date,
         );
         if (periodLock !== null) return fail(periodLock);
+        const otherOpen = await foreignOpenBlocker(
+          ctx,
+          employee._id,
+          ctx.tenant.actor._id,
+        );
+        if (otherOpen) return fail(otherOpen);
+        const conflict = await workedIntervalBlocker(
+          ctx,
+          employee,
+          state.date,
+          state.day,
+          clock.now,
+          clock.now + 1,
+          clock.now,
+        );
+        if (conflict) return fail(conflict);
         const day = await ensureDay(ctx, employee, state.date, clock.offset);
         if (day.approvedLeaveRequestId !== undefined)
           return fail("HR_DAY_ON_APPROVED_LEAVE");
@@ -693,6 +745,16 @@ export const clockOut = mutationWithOrg({
           state.day.businessDate,
         );
         if (periodLock !== null) return fail(periodLock);
+        const conflict = await workedIntervalBlocker(
+          ctx,
+          employee,
+          state.day.businessDate,
+          state.day,
+          state.day.clockInAt!,
+          clock.now,
+          clock.now,
+        );
+        if (conflict) return fail(conflict);
         return await recordClock(
           ctx,
           employee,

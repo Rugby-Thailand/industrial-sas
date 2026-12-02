@@ -883,7 +883,7 @@ describe("corrections and review (HR-030 – HR-034)", () => {
     setNow("2026-10-09", "07:00");
     expect(value(await call(context.world, self.today, {}))).toMatchObject({
       state: "UNRESOLVED_OPEN",
-      nextAction: "NONE",
+      nextAction: "CLOCK_IN",
       openDay: { businessDate: "2026-10-08" },
     });
     refused(
@@ -1903,5 +1903,162 @@ it("puts a short original punch into review and allows a same-shift correction u
     status: "READY",
     workedMinutes: 60,
     originalEndAt: at(date, "08:30") + 40000,
+  });
+});
+
+it("records the actual next-day arrival and routes the still-open correction only to authorized reviewers", async () => {
+  const { world, employeeId } = await hrWorld();
+  setNow("2026-10-08", "08:30");
+  written(await call(world, self.clockIn, { requestId: rid("prior") }));
+  setNow("2026-10-09", "08:45");
+  const request = written(
+    await call(world, self.submitCorrection, {
+      requestId: rid("request"),
+      businessDate: "2026-10-08",
+      end: { minute: 1050, nextDay: false },
+      reason: "Forgot departure",
+    }),
+  );
+  const alerts = (actor: string) =>
+    call(world, review.correctionAlertsPage, { pageSize: 20 }, actor);
+  expect(value(await alerts(SUPERVISOR)).page).toMatchObject([
+    { employeeId, businessDate: "2026-10-08" },
+  ]);
+  expect(value(await alerts(OTHER_SUPERVISOR)).page).toEqual([]);
+  const arrival = {
+    requestId: rid("today"),
+    expectedBusinessDate: "2026-10-09",
+  };
+  const competing = { ...arrival, requestId: rid("competing") };
+  const arrivals = await Promise.all(
+    [arrival, competing].map((command) => call(world, self.clockIn, command)),
+  );
+  expect(arrivals.filter((outcome) => value(outcome).written)).toHaveLength(1);
+  const savedArrival = value(arrivals[0]!).written ? arrival : competing;
+  written(await call(world, self.clockIn, savedArrival));
+
+  expect(
+    (await rows(world, "hrAttendanceDays")).find(
+      (x) => x.businessDate === "2026-10-08",
+    ),
+  ).toMatchObject({ open: true, pendingCorrectionId: request.documentId });
+  expect(
+    (await rows(world, "hrAttendanceEvents")).map((x) => x.occurredAt),
+  ).toEqual([at("2026-10-08", "08:30"), at("2026-10-09", "08:45")]);
+  setNow("2026-10-09", "17:30");
+  written(await call(world, self.clockOut, { requestId: rid("out") }));
+  written(
+    await call(
+      world,
+      review.decideCorrection,
+      {
+        requestId: rid("cert"),
+        correctionId: request.documentId,
+        expectedVersion: 1,
+        decision: "CERTIFY",
+      },
+      SUPERVISOR,
+    ),
+  );
+  expect(value(await alerts(SUPERVISOR)).page).toEqual([]);
+  expect(await rows(world, "hrAttendanceEvents")).toHaveLength(3);
+});
+
+it("protects a linked open punch and rejects overlapping certifications after a historical relink without disclosing the other workplace", async () => {
+  const { world, employeeId, unlinkedId } = await hrWorld();
+  setNow("2026-10-08", "08:30");
+  written(await call(world, self.clockIn, { requestId: rid("original") }));
+  const unlink = {
+    requestId: rid("unlink"),
+    employeeId,
+    expectedVersion: 1,
+    warehouseId: world.warehouses.alphaA,
+    code: "EMP-001",
+    displayName: "Employee",
+    employmentStartDate: "2026-01-01",
+    status: "ACTIVE",
+    schedule: DAY_SHIFT,
+  };
+  refused(
+    await call(world, setup.saveEmployee, unlink, HR_ADMIN),
+    "HR_LINK_OPEN_PUNCH",
+  );
+  // Previously permitted unlink/relink already left the first original open at its original workplace.
+  await world.t.run(async (ctx) => {
+    await ctx.db.patch(employeeId, { userId: undefined });
+    await ctx.db.patch(unlinkedId, {
+      userId: world.userA,
+      warehouseId: world.warehouses.bravoA,
+    });
+  });
+  setNow("2026-10-08", "10:00");
+  refused(
+    await call(world, self.clockIn, { requestId: rid("parallel") }),
+    "HR_LINK_OPEN_PUNCH",
+  );
+  // An already-recorded second-site interval from before the guard.
+  const first = (await rows(world, "hrAttendanceDays"))[0]!;
+  await world.t.run((ctx) =>
+    ctx.db.insert("hrAttendanceDays", {
+      orgId: world.orgA,
+      warehouseId: world.warehouses.bravoA,
+      employeeId: unlinkedId,
+      businessDate: first.businessDate,
+      plan: first.plan,
+      clockInAt: at(first.businessDate, "10:00"),
+      clockOutAt: at(first.businessDate, "17:30"),
+      open: false,
+      revision: 2,
+      createdAt: 1,
+      updatedAt: 1,
+    }),
+  );
+  setNow("2026-10-09", "08:00");
+  const disposition = (hour: number) =>
+    call(
+      world,
+      review.disposeDay,
+      {
+        requestId: rid("settle"),
+        employeeId,
+        businessDate: first.businessDate,
+        expectedRevision: first.revision,
+        disposition: "WORKED",
+        end: { minute: hour * 60, nextDay: false },
+        reason: "Signed departure sheet",
+      },
+      HR_ADMIN,
+    );
+  refused(await disposition(12), "HR_WORK_INTERVAL_OVERLAP");
+  written(await disposition(10));
+  const request = written(
+    await call(world, self.submitCorrection, {
+      requestId: rid("new-site"),
+      businessDate: first.businessDate,
+      start: { minute: 540, nextDay: false },
+      reason: "Review earlier arrival",
+    }),
+  );
+  refused(
+    await call(
+      world,
+      review.decideCorrection,
+      {
+        requestId: rid("cross-site-cert"),
+        correctionId: request.documentId,
+        expectedVersion: 1,
+        decision: "CERTIFY",
+      },
+      HR_ADMIN,
+    ),
+    "HR_WORK_INTERVAL_OVERLAP",
+  );
+
+  expect(await rows(world, "hrAttendanceEvents")).toHaveLength(1);
+  expect(
+    (await rows(world, "hrAttendanceDays")).find((x) => x._id === first._id),
+  ).toMatchObject({
+    open: false,
+    certification: { endAt: at(first.businessDate, "10:00") },
   });
 });
