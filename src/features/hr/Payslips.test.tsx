@@ -763,3 +763,40 @@ it("keeps employee pagination usable through an empty unpublished page and resto
   expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
 });
+
+it("discards a stale payroll import from the reviewed batch without offering publication", async () => {
+  state.query.mockReturnValue(
+    envelope({
+      ok: true,
+      hashRequired: true,
+      isDone: true,
+      continueCursor: "",
+      items: [
+        {
+          id: "stale-batch",
+          from: row.from,
+          to: row.to,
+          sourceName: "Corrected payroll",
+          sourceHash: "hash",
+          status: "STALE",
+          rowCount: 1,
+          rows: [],
+        },
+      ],
+    }),
+  );
+  state.mutation.mockResolvedValue(
+    envelope({ written: true, documentId: "stale-batch" }),
+  );
+  render(<HrPayslipImportScreen />);
+  expect(
+    screen.queryByRole("button", { name: "Publish reviewed batch" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Discard import draft" }));
+  await waitFor(() =>
+    expect(state.mutation).toHaveBeenCalledWith(
+      "hr/payslips:discard",
+      expect.objectContaining({ importId: "stale-batch" }),
+    ),
+  );
+});

@@ -55,6 +55,7 @@ export const hrRefs = Object.freeze({
   payslips: clientRef(api.hr.payslips.list),
   payslipImports: clientRef(api.hr.payslips.imports),
   stagePayslips: clientRef(api.hr.payslips.stage),
+  discardPayslipImport: clientRef(api.hr.payslips.discard),
   publishPayslips: clientRef(api.hr.payslips.publish),
   payslipMetadata: clientRef(api.hr.payslips.metadata),
   payslipDetail: clientRef(api.hr.payslips.detail),
