@@ -1098,3 +1098,61 @@ it("callers that omit slice-03 fields never erase them; only an explicit empty v
     (await call(world, profile.employeePayment, { employeeId: id })).payment,
   ).not.toHaveProperty("bankBranchCode");
 });
+
+it("keeps recorded shifts inside the employment dates used by payroll", async () => {
+  const world = await fixture();
+  const employeeId = await hire(world);
+  await world.t.run(async ({ db }) => {
+    for (const businessDate of ["2026-10-05", "2026-10-06", "2026-10-07"]) {
+      const start = Date.parse(businessDate + "T08:00:00+07:00");
+      await db.insert("hrAttendanceDays", {
+        orgId: world.orgA,
+        employeeId,
+        warehouseId: world.warehouses.alphaA,
+        businessDate,
+        open: false,
+        revision: 2,
+        clockInAt: start,
+        clockOutAt: start + 8 * 3_600_000,
+        plan: {
+          kind: "SCHEDULED",
+          startAt: start,
+          endAt: start + 8 * 3_600_000,
+          startTime: "08:00",
+          endTime: "16:00",
+          endsNextDay: false,
+          breakMinutes: 0,
+        },
+        createdAt: start,
+        updatedAt: start + 8 * 3_600_000,
+      });
+    }
+  });
+  const edit = (dates: object) =>
+    call(world, setup.saveEmployee, {
+      ...employeeArgs(world),
+      ...dates,
+      employeeId,
+      expectedVersion: 1,
+      requestId: requestId(),
+    });
+  const offboard = (effectiveDate: string) =>
+    lifecycle(world, employeeId, {
+      kind: "OFFBOARD",
+      separationType: "RESIGNATION",
+      reason: "Last recorded shift",
+      effectiveDate,
+    });
+  for (const [field, result] of [
+    ["employmentStartDate", await edit({ employmentStartDate: "2026-10-06" })],
+    ["employmentEndDate", await edit({ employmentEndDate: "2026-10-06" })],
+    ["effectiveDate", await offboard("2026-10-06")],
+  ] as const) {
+    expect(result).toMatchObject({
+      written: false,
+      error: { code: "EMPLOYMENT_EXCLUDES_ATTENDANCE", field },
+    });
+  }
+  expect(await events(world)).toHaveLength(0);
+  expect(await offboard("2026-10-07")).toMatchObject({ written: true });
+});

@@ -713,3 +713,62 @@ describe("complete-preview close (up to 50 employees)", () => {
     expect(await counts(world)).toMatchObject({ versions: [], rows: 0 });
   });
 });
+
+it.each([2, 52])(
+  "reports recorded work hidden by a legacy hire date in a %i-person period",
+  async (size) => {
+    const { world, employeeIds, periodId } = await fixture(size);
+    const employeeId = employeeIds.at(-1)!;
+    await world.t.run(async ({ db }) => {
+      await db.patch(employeeId, { employmentStartDate: "2026-10-20" });
+      await db.insert("hrAttendanceDays", {
+        orgId: world.orgA,
+        employeeId,
+        warehouseId: world.warehouses.alphaA,
+        businessDate: START,
+        plan: { kind: "NONWORKING", reason: "UNSCHEDULED", breakMinutes: 0 },
+        clockInAt: fromLocal(START, 480, 420),
+        clockOutAt: fromLocal(START, 960, 420),
+        open: false,
+        revision: 2,
+        createdAt: 1,
+        updatedAt: 1,
+      });
+    });
+    const draft = await preview(world, periodId);
+    const items = await pages(world, periods.draftEmployeesPage, { periodId });
+    expect(
+      items.find((row) => row.employeeId === employeeId)?.rows[0],
+    ).toMatchObject({
+      businessDate: START,
+      status: "EXCEPTION",
+      issue: "OUTSIDE_EMPLOYMENT",
+    });
+    expect(await counts(world)).toMatchObject({ versions: [], rows: 0 });
+    if (draft.view.kind === "DRAFT") {
+      expect(draft.view.blocker).toBe("EMPLOYMENT_EXCLUDES_ATTENDANCE");
+      refused(
+        await call(world, periodClose.begin, {
+          periodId,
+          requestId: rid("reviewed"),
+          expectedFingerprint: draft.view.fingerprint,
+        }),
+        "EMPLOYMENT_EXCLUDES_ATTENDANCE",
+      );
+    } else {
+      written(
+        await call(world, periodClose.begin, {
+          periodId,
+          requestId: rid("stage"),
+        }),
+      );
+      const view = await drive(world, periodId);
+      expect(view.closeFailure).toMatchObject({
+        code: "EMPLOYMENT_EXCLUDES_ATTENDANCE",
+        employeeId,
+        businessDate: START,
+      });
+    }
+    expect(await counts(world)).toMatchObject({ versions: [], rows: 0 });
+  },
+);
