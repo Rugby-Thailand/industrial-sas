@@ -123,6 +123,9 @@ export function validateDateRange(
  * sum of exactly the cards shown.
  */
 export interface UsageTotal {
+  readonly reportedCostUsdNano: number;
+  readonly estimatedCostUsdNano: number;
+  readonly unclassifiedCostUsdNano: number;
   readonly attemptCount: number;
   readonly knownCostUsdNano: number;
   readonly unknownAttemptCount: number;
@@ -135,16 +138,29 @@ export function filteredTotal(
 ): UsageTotal {
   let attemptCount = 0,
     knownCostUsdNano = 0,
+    reportedCostUsdNano = 0,
+    estimatedCostUsdNano = 0,
     unknownAttemptCount = 0,
     pendingCount = 0;
   for (const feature of features) {
     const m = byFeature[feature];
     attemptCount += m.attemptCount;
     knownCostUsdNano += m.knownCostUsdNano;
+    reportedCostUsdNano += m.reportedCostUsdNano ?? 0;
+    estimatedCostUsdNano += m.estimatedCostUsdNano ?? 0;
     unknownAttemptCount += m.unknownAttemptCount;
     pendingCount += m.pendingCount;
   }
-  return { attemptCount, knownCostUsdNano, unknownAttemptCount, pendingCount };
+  return {
+    attemptCount,
+    knownCostUsdNano,
+    reportedCostUsdNano,
+    estimatedCostUsdNano,
+    unclassifiedCostUsdNano:
+      knownCostUsdNano - reportedCostUsdNano - estimatedCostUsdNano,
+    unknownAttemptCount,
+    pendingCount,
+  };
 }
 
 /**

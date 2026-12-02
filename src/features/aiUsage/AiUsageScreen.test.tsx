@@ -300,6 +300,8 @@ describe("AiUsageScreen statement and feature strip", () => {
           operationCount: 2,
           attemptCount: 3,
           knownCostUsdNano: 1_000_000_000,
+          reportedCostUsdNano: 750_000_000,
+          estimatedCostUsdNano: 250_000_000,
           completeOperationCount: 1,
           completeCostUsdNano: 400_000_000,
         }),
@@ -318,6 +320,9 @@ describe("AiUsageScreen statement and feature strip", () => {
     });
     const total = within(statement());
     expect(total.getByText("US$1.50")).toBeInTheDocument();
+    expect(total.getByText("Provider-reported US$0.75")).toBeVisible();
+    expect(total.getByText("Estimated US$0.25")).toBeVisible();
+    expect(total.getByText("Unclassified US$0.50")).toBeVisible();
     expect(total.getByText("All features, users and warehouses")).toBeVisible();
     // 1.5 USD × 40 = ฿60 inference; a 5% funding fee estimate adds ฿3.
     expect(await total.findByText("≈ ฿63.0000")).toBeInTheDocument();

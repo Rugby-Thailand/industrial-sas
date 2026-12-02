@@ -198,6 +198,27 @@ export function UsageStatement({
             format.usd(total.knownCostUsdNano)
           )}
         </p>
+        {total.reportedCostUsdNano > 0 && (
+          <p className={SUB}>
+            {t("providerReportedCost", {
+              amount: format.usd(total.reportedCostUsdNano),
+            })}
+          </p>
+        )}
+        {total.estimatedCostUsdNano > 0 && (
+          <p className={SUB}>
+            {t("estimatedUsdCost", {
+              amount: format.usd(total.estimatedCostUsdNano),
+            })}
+          </p>
+        )}
+        {total.unclassifiedCostUsdNano > 0 && (
+          <p className={SUB}>
+            {t("unclassifiedUsdCost", {
+              amount: format.usd(total.unclassifiedCostUsdNano),
+            })}
+          </p>
+        )}
         {thb ? <p className={SUB}>≈ {format.baht(thb.inference)}</p> : null}
         <p
           className={
