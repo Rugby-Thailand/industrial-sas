@@ -29,9 +29,11 @@ import {
   resolveClockInDate,
   type DayPlan,
 } from "../model/hr/schedule";
+import { closedEmployeeRows } from "./periodData";
 import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
 import {
   periodLockCode,
+  sitePeriodsEndingFrom,
   dayOf,
   employeeDaysInRange,
   employeeRosterInRange,
@@ -723,7 +725,7 @@ export const history = queryWithOrg({
       if (latest)
         corrections.set(date, { id: latest._id, status: latest.status });
     }
-    const rows =
+    const liveRows =
       compareDates(args.from, to) > 0
         ? []
         : buildPeriodRows({
@@ -749,16 +751,53 @@ export const history = queryWithOrg({
             pending: (_id, date) =>
               recorded.get(date)?.pendingCorrectionId !== undefined,
           });
+    const periods =
+      args.from <= to
+        ? (
+            await sitePeriodsEndingFrom(ctx, employee.warehouseId, args.from)
+          ).filter(
+            (period) => period.status === "CLOSED" && period.startDate <= to,
+          )
+        : [];
+    const frozen = (
+      await Promise.all(
+        periods.map((period) =>
+          closedEmployeeRows(ctx, period, employee._id, args.from, to),
+        ),
+      )
+    ).flat();
+    const rows = [
+      ...liveRows.filter(
+        (row) =>
+          !periods.some(
+            (period) =>
+              row.businessDate >= period.startDate &&
+              row.businessDate <= period.endDate,
+          ),
+      ),
+      ...frozen.map((row) => ({
+        ...row,
+        plan: planFromStored(row.plan),
+        status: "READY" as const,
+        issue: undefined,
+        originalStartAt: row.originalCaptured
+          ? row.originalStartAt
+          : recorded.get(row.businessDate)?.clockInAt,
+        originalEndAt: row.originalCaptured
+          ? row.originalEndAt
+          : recorded.get(row.businessDate)?.clockOutAt,
+      })),
+    ].sort((a, b) => b.businessDate.localeCompare(a.businessDate));
     return {
       ok: true as const,
       today: clock.today,
       timezone: clock.timezone,
       summary: periodTotals(rows),
-      rows: [...rows].reverse().map((row) => ({
+      rows: rows.map((row) => ({
         businessDate: row.businessDate,
         plan: planView(row.plan),
-        originalStartAt: recorded.get(row.businessDate)?.clockInAt,
-        originalEndAt: recorded.get(row.businessDate)?.clockOutAt,
+        originalStartAt: row.originalStartAt,
+        originalEndAt: row.originalEndAt,
         effectiveStartAt: row.actualStartAt,
         effectiveEndAt: row.actualEndAt,
         workedMinutes: row.workedMinutes,

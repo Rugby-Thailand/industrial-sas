@@ -49,6 +49,7 @@ import {
   siteEmployeesInRange,
   retainReviewer,
   periodLockCode,
+  periodLockReader,
   dayOf,
   employeeDaysInRange,
   employeeRosterInRange,
@@ -207,7 +208,10 @@ export const queue = queryWithOrg({
         pending: (id, date) =>
           days.get(`${id}:${date}`)?.pendingCorrectionId !== undefined,
       });
+      const locked = periodLockReader(ctx, warehouseId, dates);
       for (const row of rows) {
+        if (row.status === "EXCEPTION" && (await locked(row.businessDate)))
+          continue;
         const day = days.get(`${row.employeeId}:${row.businessDate}`);
         const certified =
           day !== undefined &&
@@ -329,7 +333,11 @@ export const queuePage = queryWithOrg({
 
     const sites = new Map<
       string,
-      Promise<{ code: string; holidays: ReadonlyMap<string, string> }>
+      Promise<{
+        code: string;
+        holidays: ReadonlyMap<string, string>;
+        locked: ReturnType<typeof periodLockReader>;
+      }>
     >();
     const siteInfo = (warehouseId: string) => {
       let entry = sites.get(warehouseId);
@@ -344,7 +352,11 @@ export const queuePage = queryWithOrg({
             dates.length === 0
               ? new Map()
               : await holidaysInRange(ctx, warehouseId, args.from, to);
-          return { code: site?.code ?? "", holidays };
+          return {
+            code: site?.code ?? "",
+            holidays,
+            locked: periodLockReader(ctx, warehouseId, dates),
+          };
         })();
         sites.set(warehouseId, entry);
       }
@@ -433,14 +445,17 @@ async function evaluateEmployee(
     readonly dates: readonly string[];
     readonly tab: "OPEN" | "CERTIFIED";
     readonly clock: NonNullable<ReturnType<typeof orgClock>>;
-    readonly site: Promise<{ holidays: ReadonlyMap<string, string> }>;
+    readonly site: Promise<{
+      holidays: ReadonlyMap<string, string>;
+      locked: ReturnType<typeof periodLockReader>;
+    }>;
   },
 ): Promise<QueueDay[]> {
   const employment = employmentOf(employee);
   const employed = input.dates.filter((date) => isEmployedOn(employment, date));
   if (employed.length === 0) return [];
   // One date-range read of the employee's days instead of one per date.
-  const [{ holidays }, recorded, roster] = await Promise.all([
+  const [{ holidays, locked }, recorded, roster] = await Promise.all([
     input.site,
     employeeDaysInRange(ctx, employee._id, input.from, input.to),
     employeeRosterInRange(ctx, employee, input.from, input.to),
@@ -479,6 +494,7 @@ async function evaluateEmployee(
       row.status === "READY";
     if (input.tab === "OPEN" ? row.status !== "EXCEPTION" : !certified)
       continue;
+    if (input.tab === "OPEN" && (await locked(row.businessDate))) continue;
     items.push({
       businessDate: row.businessDate,
       status: row.status,
