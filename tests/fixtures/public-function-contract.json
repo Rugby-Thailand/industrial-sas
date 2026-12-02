@@ -38697,7 +38697,14 @@
     "visibility": "public",
     "args": {
       "type": "object",
-      "value": {}
+      "value": {
+        "number": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        }
+      }
     },
     "returns": {
       "type": "union",

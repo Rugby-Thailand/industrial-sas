@@ -76,7 +76,11 @@ export async function currentAssignments(
         { field: "revision", value: row.revision },
       ],
     )
-    .all(MAX_RULE_APPROVERS);
+    .all(
+      MAX_RULE_APPROVERS +
+        (row.reassignments?.filter((entry) => entry.revision === row.revision)
+          .length ?? 0),
+    );
 }
 
 /**

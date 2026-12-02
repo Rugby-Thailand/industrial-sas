@@ -335,29 +335,47 @@ const orphanedSummary = v.object({
 export const listOrphaned = queryWithOrg({
   ...POLICY_ADMIN,
   target: { table: "procurementRequests" },
-  args: {},
+  args: { number: v.optional(v.string()) },
   returns: v.object({ items: v.array(orphanedSummary), isDone: v.boolean() }),
-  handler: async (ctx) => {
-    const { rows, complete } = await scopedRows(ctx, (warehouseId) =>
-      warehouseId === undefined
-        ? ctx.tenantDb
-            .byIndex<Doc<"procurementRequests">>(
-              "procurementRequests",
-              "by_orgId_status_updatedAt",
-              [{ field: "status", value: "SUBMITTED" }],
-            )
-            .take(ORPHAN_SCAN_LIMIT, "desc")
-        : ctx.tenantDb
-            .byIndex<Doc<"procurementRequests">>(
-              "procurementRequests",
-              "by_orgId_destinationWarehouseId_status_updatedAt",
-              [
-                { field: "destinationWarehouseId", value: warehouseId },
-                { field: "status", value: "SUBMITTED" },
-              ],
-            )
-            .take(ORPHAN_SCAN_LIMIT, "desc"),
-    );
+  handler: async (ctx, { number }) => {
+    const byNumber = async (value: string) => {
+      const match = /^PR-(\d+)$/i.exec(value.trim());
+      const sequence = Number(match?.[1]);
+      if (!Number.isSafeInteger(sequence)) return [];
+      const row = await reachable(
+        ctx,
+        await ctx.tenantDb
+          .byIndex<Doc<"procurementRequests">>(
+            "procurementRequests",
+            "by_orgId_sequence",
+            [{ field: "sequence", value: sequence }],
+          )
+          .unique(),
+      );
+      return row?.status === "SUBMITTED" ? [row] : [];
+    };
+    const { rows, complete } = number
+      ? { rows: await byNumber(number), complete: true }
+      : await scopedRows(ctx, (warehouseId) =>
+          warehouseId === undefined
+            ? ctx.tenantDb
+                .byIndex<Doc<"procurementRequests">>(
+                  "procurementRequests",
+                  "by_orgId_status_updatedAt",
+                  [{ field: "status", value: "SUBMITTED" }],
+                )
+                .take(ORPHAN_SCAN_LIMIT, "desc")
+            : ctx.tenantDb
+                .byIndex<Doc<"procurementRequests">>(
+                  "procurementRequests",
+                  "by_orgId_destinationWarehouseId_status_updatedAt",
+                  [
+                    { field: "destinationWarehouseId", value: warehouseId },
+                    { field: "status", value: "SUBMITTED" },
+                  ],
+                )
+                .take(ORPHAN_SCAN_LIMIT, "desc"),
+        );
     const ordered = [...rows].sort((a, b) => b.updatedAt - a.updatedAt);
     const names = nameReader(ctx);
     const items: {
@@ -385,7 +403,10 @@ export const listOrphaned = queryWithOrg({
         revision: row.revision,
         version: row.version,
         unavailableApprovers: await Promise.all(
-          openIds.map(async (userId) => ({ userId, name: await names(userId) })),
+          openIds.map(async (userId) => ({
+            userId,
+            name: await names(userId),
+          })),
         ),
       });
       if (items.length > QUEUE_LIMIT) break;
@@ -419,17 +440,15 @@ export const getOrphaned = queryWithOrg({
       ctx,
       await loadRequest(ctx.tenantDb, purchaseRequestId),
     );
-    if (row === null || row.status === "DRAFT") return null;
+    if (row?.status !== "SUBMITTED") return null;
     const assignments = await currentAssignments(ctx, row);
-    const eligible =
-      row.status === "SUBMITTED"
-        ? await liveEligibleOpenApprovers(ctx, row, assignments)
-        : [];
+    const eligible = await liveEligibleOpenApprovers(ctx, row, assignments);
+    if (eligible.length > 0) return null;
     const names = nameReader(ctx);
     const openIds = [...openApprovers(assignments)];
     return {
       request: await describeRequest(ctx, row),
-      orphanedApproval: row.status === "SUBMITTED" && eligible.length === 0,
+      orphanedApproval: true,
       unavailableApprovers: await Promise.all(
         openIds.map(async (userId) => ({ userId, name: await names(userId) })),
       ),
@@ -488,9 +507,7 @@ export const reassignOrphaned = mutationWithOrg({
         );
         if (liveEligible.length > 0) return refuse("APPROVER_STILL_ELIGIBLE");
 
-        if (
-          !(await isEligibleApprover(ctx, args.replacementApproverUserId))
-        )
+        if (!(await isEligibleApprover(ctx, args.replacementApproverUserId)))
           return refuse("APPROVER_INELIGIBLE");
         if (conflictedUsers(row).has(args.replacementApproverUserId))
           return refuse("SELF_APPROVAL");

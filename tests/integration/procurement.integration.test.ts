@@ -4287,8 +4287,14 @@ describe("round 5 audit regressions", () => {
   });
 
   it("recovers submitted requests orphaned by revoked approval grant or departure via audited reassignment while preserving original route and blocking conflicts (PUR-04)", async () => {
-    const { world, requester: admin, approver, approverId, draft, mine } =
-      await setup();
+    const {
+      world,
+      requester: admin,
+      approver,
+      approverId,
+      draft,
+      mine,
+    } = await setup();
     const requester = admin;
     const replacementId = await addMember(
       world,
@@ -4361,6 +4367,19 @@ describe("round 5 audit regressions", () => {
       revision: 1,
       version: 2,
     });
+
+    expect(
+      allowed(
+        await admin.query(approvals.listOrphaned, {
+          number: orphaned.items[0]!.number,
+        }),
+      ).items,
+    ).toEqual(orphaned.items);
+    expect(
+      allowed(
+        await admin.query(approvals.listOrphaned, { number: "PR-999999" }),
+      ).items,
+    ).toEqual([]);
 
     // Rejects blank reason and conflicted requester as replacement.
     expect(
@@ -4485,8 +4504,13 @@ describe("round 5 audit regressions", () => {
   });
 
   it("keeps rounding-inflating merged lines separate so policy-owner-raised requests authorize without false reapproval or self-approval deadlock (PUR-05)", async () => {
-    const { requester: admin, buyer, approve, demandOf, createOrder } =
-      await sourcingSetup();
+    const {
+      requester: admin,
+      buyer,
+      approve,
+      demandOf,
+      createOrder,
+    } = await sourcingSetup();
     const solventLine = {
       description: "Industrial Solvent",
       quantityUnits: 1100,
@@ -4525,8 +4549,14 @@ describe("round 5 audit regressions", () => {
   });
 
   it("denies over-budget sign-off and manual issue when the policy owner loses their approval grant, and allows once an eligible replacement signs (PUR-07)", async () => {
-    const { world, requester: admin, buyer, approve, demandOf, createOrder } =
-      await sourcingSetup();
+    const {
+      world,
+      requester: admin,
+      buyer,
+      approve,
+      demandOf,
+      createOrder,
+    } = await sourcingSetup();
     const buyerOwnerId = await addMember(
       world,
       "user_buyer_owner",
