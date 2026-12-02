@@ -1,5 +1,8 @@
 import type { GenericMutationCtx } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as roster from "../../convex/hr/roster";
+import * as periods from "../../convex/hr/periods";
+import * as setup from "../../convex/hr/setup";
 import * as policies from "../../convex/hr/policies";
 import * as leave from "../../convex/hr/leave";
 import { meteredCall } from "../fixtures/hr-read-meter";
@@ -1954,3 +1957,103 @@ describe("multi-year annual leave restoration", () => {
     },
   );
 });
+it.each([false, true])(
+  "lets the live calendar plan an empty leave day after withdrawal or cancellation (approved %s)",
+  async (approved) => {
+    const { world, employeeId } = await fixture();
+    await activate(world, employeeId);
+    const date = "2026-10-16";
+    const request = written(await submit(world, "ANNUAL", date, date));
+    const decision = (
+      decision: "APPROVE" | "CONFIRM_CANCEL",
+      expectedVersion: number,
+    ) =>
+      call(world, leave.decide, {
+        requestId: rid(),
+        leaveRequestId: request.documentId,
+        decision,
+        expectedVersion,
+      });
+    if (approved) written(await decision("APPROVE", 1));
+    const withdrawn = written(
+      await call(
+        world,
+        leave.cancel,
+        {
+          requestId: rid(),
+          leaveRequestId: request.documentId,
+          expectedVersion: approved ? 2 : 1,
+          reason: "Plans changed before leave starts.",
+        },
+        EMPLOYEE,
+      ),
+    );
+    expect(withdrawn.status).toBe(
+      approved ? "CANCELLATION_REQUESTED" : "WITHDRAWN",
+    );
+    if (approved)
+      expect(written(await decision("CONFIRM_CANCEL", 3)).status).toBe(
+        "CANCELLED",
+      );
+    expect(await account(world)).toMatchObject({ used: 0, reserved: 0 });
+    const stored = await world.t.run(async ({ db }) => ({
+      days: await db.query("hrAttendanceDays").collect(),
+      claims: await db.query("hrLeaveDayClaims").collect(),
+    }));
+    expect(stored.claims).toEqual([]);
+    if (approved) {
+      expect(stored.days).toHaveLength(1);
+      expect(stored.days[0]).toMatchObject({
+        businessDate: date,
+        plan: { kind: "SCHEDULED" },
+      });
+      expect(stored.days[0]?.certification).toBeUndefined();
+      expect(stored.days[0]?.clockInAt).toBeUndefined();
+    } else expect(stored.days).toEqual([]);
+    const action = await call(world, roster.assignRoster, {
+      requestId: rid(),
+      warehouseId: world.warehouses.alphaA,
+      action: { kind: "OFF" },
+      cells: [{ employeeId, date, expectedRevision: 0 }],
+    });
+    written(action);
+    written(
+      await call(world, setup.saveHoliday, {
+        requestId: rid(),
+        warehouseId: world.warehouses.alphaA,
+        date,
+        name: "New company holiday",
+      }),
+    );
+    vi.setSystemTime(new Date("2026-10-17T03:00:00Z"));
+    const history = result(
+      await call(world, self.history, { from: date, to: date }, EMPLOYEE),
+    );
+    expect(history.rows).toMatchObject([
+      {
+        businessDate: date,
+        plan: { kind: "NONWORKING", holidayName: "New company holiday" },
+        status: "READY",
+        disposition: "NONWORKING",
+      },
+    ]);
+    if (approved)
+      expect(stored.days[0]?.certificationHistory).toMatchObject([
+        { disposition: "LEAVE" },
+      ]);
+    const period = written(
+      await call(world, periods.create, {
+        requestId: rid(),
+        warehouseId: world.warehouses.alphaA,
+        startDate: date,
+        endDate: date,
+      }),
+    );
+    const preview = result(
+      await call(world, periods.preview, { periodId: period.documentId }),
+    );
+    expect(preview).toMatchObject({
+      view: { blocker: null, totals: { nonworkingDays: 1, exceptions: 0 } },
+    });
+  },
+);

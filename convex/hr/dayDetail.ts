@@ -6,6 +6,7 @@ import type { IsoDate } from "../model/hr/calendar";
 import { closedEmployeeRows } from "./periodData";
 import { isEmployedOn } from "../model/hr/schedule";
 import {
+  hasCapturedPlan,
   closedPeriodCovering,
   dayOf,
   employmentOf,
@@ -149,7 +150,7 @@ export async function buildDayDetail(
     return null;
   const plan = frozen
     ? planFromStored(frozen.plan)
-    : day
+    : day && hasCapturedPlan(day, clock.offset)
       ? planFromStored(day.plan)
       : await livePlan(ctx, employee, date, clock.offset);
   const evaluation = evaluateDay({

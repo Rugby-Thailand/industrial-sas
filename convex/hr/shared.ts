@@ -973,7 +973,32 @@ export async function livePlan(
   });
 }
 
-export function recordedDay(day: AttendanceDay): RecordedDay {
+/** A leave certification withdrawn before the business date keeps its history,
+ * but the otherwise empty row no longer captures the schedule. This also
+ * recognizes cancellations created before the calendar was released on read.
+ */
+export function hasCapturedPlan(
+  day: AttendanceDay,
+  offset: number | undefined,
+): boolean {
+  return (
+    day.open ||
+    day.clockInAt !== undefined ||
+    day.clockOutAt !== undefined ||
+    day.certification !== undefined ||
+    day.approvedLeaveRequestId !== undefined ||
+    day.pendingCorrectionId !== undefined ||
+    day.certificationHistory?.at(-1)?.disposition !== "LEAVE" ||
+    offset === undefined ||
+    toLocal(day.updatedAt, offset).date >= day.businessDate
+  );
+}
+
+export function recordedDay(
+  day: AttendanceDay,
+  offset: number,
+): RecordedDay | undefined {
+  if (!hasCapturedPlan(day, offset)) return undefined;
   return {
     plan: planFromStored(day.plan),
     revision: day.revision,

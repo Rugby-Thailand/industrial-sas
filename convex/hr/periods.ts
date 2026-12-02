@@ -591,7 +591,7 @@ export const draftEmployeesPage = queryWithOrg({
           holidayName: (date) => known.get(date),
           recorded: (_id, date) => {
             const day = days.get(date);
-            return day ? recordedDay(day) : undefined;
+            return day ? recordedDay(day, clock.offset) : undefined;
           },
           pending: (_id, date) => pending(date, days.get(date)),
         });

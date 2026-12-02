@@ -42,6 +42,8 @@ import {
   type HrLaneSource,
 } from "./pagination";
 import {
+  hasCapturedPlan,
+  storedPlan,
   MAX_SITE_EMPLOYEES,
   MAX_HR_EMPLOYEE_SCAN,
   employeesInRange,
@@ -203,7 +205,7 @@ export const queue = queryWithOrg({
         holidayName: (date) => holidays.get(date),
         recorded: (id, date) => {
           const day = days.get(`${id}:${date}`);
-          return day ? recordedDay(day) : undefined;
+          return day ? recordedDay(day, clock.offset) : undefined;
         },
         pending: (id, date) =>
           days.get(`${id}:${date}`)?.pendingCorrectionId !== undefined,
@@ -481,7 +483,7 @@ async function evaluateEmployee(
     assignment: (_id, date) => roster.get(date),
     recorded: (_id, date) => {
       const day = days.get(date);
-      return day ? recordedDay(day) : undefined;
+      return day ? recordedDay(day, input.clock.offset) : undefined;
     },
     pending: (_id, date) => days.get(date)?.pendingCorrectionId !== undefined,
   });
@@ -898,9 +900,10 @@ export const disposeDay = mutationWithOrg({
           return fail("DECISION_STALE");
         if (existing?.pendingCorrectionId !== undefined)
           return fail("DAY_HAS_PENDING_CORRECTION");
-        const plan = existing
-          ? planFromStored(existing.plan)
-          : await livePlan(ctx, employee, date, clock.offset);
+        const plan =
+          existing && hasCapturedPlan(existing, clock.offset)
+            ? planFromStored(existing.plan)
+            : await livePlan(ctx, employee, date, clock.offset);
         const evaluation = evaluateDay({
           plan,
           now: clock.now,
@@ -963,6 +966,7 @@ export const disposeDay = mutationWithOrg({
         if (historyFull(day)) return fail("CERTIFICATION_HISTORY_LIMIT");
         const revision = day.revision + 1;
         await ctx.tenantDb.patch("hrAttendanceDays", day._id, {
+          plan: storedPlan(plan),
           ...retainedCertification(day),
           certification: {
             disposition,

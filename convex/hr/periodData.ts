@@ -234,7 +234,7 @@ export async function liveRows(
     holidayName: (date) => holidays.get(date),
     recorded: (id, date) => {
       const day = days.get(`${id}:${date}`);
-      return day ? recordedDay(day) : undefined;
+      return day ? recordedDay(day, clock.offset) : undefined;
     },
     pending: (id, date) => pending.get(id)!(date, days.get(`${id}:${date}`)),
   });

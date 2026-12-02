@@ -32,6 +32,7 @@ import {
   employeeDaysInRange,
   employeeRosterInRange,
   holidaysInRange,
+  hasCapturedPlan,
   periodLockReader,
   dayOf,
   employmentOf,
@@ -501,9 +502,10 @@ async function planLeaveRequest(
     const periodLock = await lockForDate(date);
     if (periodLock !== null) return fail(periodLock);
     const day = await dayOf(ctx, employee._id, date);
-    const plan = day
-      ? day.plan
-      : await livePlan(ctx, employee, date, clock.offset);
+    const plan =
+      day && hasCapturedPlan(day, clock.offset)
+        ? day.plan
+        : storedPlan(await livePlan(ctx, employee, date, clock.offset));
     if (plan.kind === "NONWORKING" && plan.reason === "NO_SCHEDULE")
       return fail("SCHEDULE_REQUIRED");
     if (plan.kind === "SCHEDULED" || args.type === "MATERNITY")
@@ -513,9 +515,7 @@ async function planLeaveRequest(
       ...(day ? { dayId: day._id } : {}),
       revision: day?.revision ?? 0,
       scheduled: plan.kind === "SCHEDULED",
-      plan: day
-        ? day.plan
-        : storedPlan(await livePlan(ctx, employee, date, clock.offset)),
+      plan,
       ...("holidayName" in plan && plan.holidayName
         ? { holidayName: plan.holidayName }
         : {}),
@@ -979,16 +979,17 @@ async function pendingConflict(
     )
       return "LEAVE_ATTENDANCE_CONFLICT";
     const current =
-      day?.plan ??
-      storedPlan(
-        rosterPlanFor({
-          date,
-          schedule: employee.schedule,
-          assignment: roster.get(date),
-          offsetMinutes: offset,
-          holidayName: holidays.get(date),
-        }),
-      );
+      day && hasCapturedPlan(day, offset)
+        ? day.plan
+        : storedPlan(
+            rosterPlanFor({
+              date,
+              schedule: employee.schedule,
+              assignment: roster.get(date),
+              offsetMinutes: offset,
+              holidayName: holidays.get(date),
+            }),
+          );
     if (
       snapshot.plan.kind !== current.kind ||
       scheduledMinutes(snapshot.plan) !== scheduledMinutes(current)
