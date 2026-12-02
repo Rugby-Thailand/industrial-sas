@@ -674,6 +674,42 @@ describe("stored pallet movement", () => {
     );
     expect(complete).toBeEnabled();
   });
+  it.each(["RESERVED", "IN_TRANSIT"] as const)(
+    "requires a reason and physical check to recover a %s move",
+    async (status) => {
+      currentDetail = active(status);
+      currentDetail = {
+        ...currentDetail,
+        activeMove: {
+          ...currentDetail.activeMove!,
+          isOwner: false,
+          canRecover: true,
+        },
+      };
+      renderMove();
+      const action = screen.getByRole("button", {
+        name:
+          status === "RESERVED"
+            ? "Release unused reservation"
+            : "Take over move",
+      });
+      expect(action).toBeDisabled();
+      fireEvent.change(
+        screen.getByRole("textbox", { name: /Reason for recovery/ }),
+        { target: { value: "Shift ended" } },
+      );
+      expect(action).toBeDisabled();
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(action);
+      await waitFor(() => expect(callsFor("recoverMove")).toHaveLength(1));
+      expect(callsFor("recoverMove")[0]?.[1]).toMatchObject({
+        expectedOwnerUserId: "user-a",
+        expectedStatus: status,
+        reason: "Shift ended",
+        physicalConfirmed: true,
+      });
+    },
+  );
   it("blocks another operator from mutating a move", () => {
     currentDetail = active("IN_TRANSIT");
     currentDetail = {
