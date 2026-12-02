@@ -1,8 +1,9 @@
 import type { StillPhotoEncodeRequest } from "./stillPhotoEncoder";
 
-self.onmessage = async ({
-  data: { bitmap, options },
-}: MessageEvent<StillPhotoEncodeRequest>) => {
+self.onmessage = async (event: MessageEvent<StillPhotoEncodeRequest>) => {
+  // Dedicated worker port messages can carry an empty origin.
+  if (event.origin !== "" && event.origin !== self.location.origin) return;
+  const { bitmap, options } = event.data;
   let canvas: OffscreenCanvas | undefined;
   try {
     canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
