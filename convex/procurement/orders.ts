@@ -32,6 +32,7 @@ import {
   commandOutcome,
   conflictedUsers,
   describeRequest,
+  isEligibleApprover,
   loadRequest,
   loadSettings,
   nameReader,
@@ -328,6 +329,21 @@ function requiresEnvelopeApproval(
     revision.envelopeApproval?.userId ??
     (revision.beyondEnvelope ? revision.authorizedByUserId : undefined);
   return exceeded && (approval === undefined || approval !== policyOwnerUserId);
+}
+
+/**
+ * Only a currently active member holding the live `procurement.approval.decide`
+ * grant can satisfy over-budget policy-owner authorization or keep an earlier
+ * over-budget sign-off valid before send.
+ */
+async function eligiblePolicyOwner(
+  ctx: Store,
+  policyOwnerUserId: string | undefined,
+): Promise<string | undefined> {
+  if (policyOwnerUserId === undefined) return undefined;
+  return (await isEligibleApprover(ctx, policyOwnerUserId))
+    ? policyOwnerUserId
+    : undefined;
 }
 
 /**
@@ -880,7 +896,10 @@ const orderDetailQuery = {
             .filter((row) => (row.canceledUnits ?? 0) > 0)
             .map((row) => [row._id, row.canceledUnits!] as const),
     );
-    const policyOwner = settings?.policyOwnerUserId;
+    const policyOwner = await eligiblePolicyOwner(
+      ctx,
+      settings?.policyOwnerUserId,
+    );
     const reviewRequired =
       order.status === "ACTIVE" &&
       order.dispatchStatus === "NOT_SENT" &&
@@ -1362,11 +1381,11 @@ export async function sendBlocker(
     loadSettings(ctx.tenantDb),
     revisionEnvelopes(ctx, order._id, revision.lines),
   ]);
-  return requiresEnvelopeApproval(
-    revision,
-    settings?.policyOwnerUserId,
-    exposure.some((row) => row.exceeded),
-  )
+  const exceeded = exposure.some((row) => row.exceeded);
+  const policyOwner = exceeded
+    ? await eligiblePolicyOwner(ctx, settings?.policyOwnerUserId)
+    : settings?.policyOwnerUserId;
+  return requiresEnvelopeApproval(revision, policyOwner, exceeded)
     ? { code: "REAPPROVAL_REQUIRED" }
     : null;
 }
@@ -1686,8 +1705,10 @@ export const authorize = mutationWithOrg({
           revisionEnvelopes(ctx, order._id, revision.lines),
         ]);
         const actor = ctx.tenant.actor._id;
-        const policyOwner = settings?.policyOwnerUserId;
         const exceeded = exposure.some((row) => row.exceeded);
+        const policyOwner = exceeded
+          ? await eligiblePolicyOwner(ctx, settings?.policyOwnerUserId)
+          : settings?.policyOwnerUserId;
         const needsOwner = requiresEnvelopeApproval(
           revision,
           policyOwner,

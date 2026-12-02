@@ -1466,4 +1466,112 @@ describe("supplier dispatch within a warehouse scope", () => {
       expect.objectContaining({ dispatchId: released.id }),
     ]);
   }, 30_000);
+
+  it("refuses queued dispatch of an over-budget order when the policy owner loses their approval grant before worker claim (PUR-07)", async () => {
+    const {
+      world,
+      buyer,
+      authorizedOrder,
+      read,
+      release,
+      delivery,
+      drain,
+    } = await setup();
+    const admin = world.t.withIdentity({
+      subject: "user_fixture_a",
+      org_id: "org_fixture_a",
+    });
+    const ownerId = await addMember(
+      world,
+      "user_dispatch_owner",
+      "PROCUREMENT_BUYER",
+    );
+    const assignId = await world.t.run(async (ctx) => {
+      const role = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "PROCUREMENT_APPROVER"),
+        )
+        .unique();
+      const mem = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", ownerId),
+        )
+        .unique();
+      return ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: mem!._id,
+        roleId: role!._id,
+        grantedAt: 0,
+      });
+    });
+    const ownerActor = world.t.withIdentity({
+      subject: "user_dispatch_owner",
+      org_id: "org_fixture_a",
+    });
+
+    const currentPolicy = allowed(await admin.query(policy.overview, {}));
+    expect(
+      allowed(
+        await admin.mutation(policy.setPolicyOwner, {
+          requestId: "pur07-dsp-owner",
+          policyOwnerUserId: ownerId,
+          expectedPolicyVersion: currentPolicy.policyVersion,
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    const { orderId } = await authorizedOrder();
+    const rev1 = (await read(orderId)).revisions[0]!;
+    // Raise price over approved envelope (1000 -> 1700).
+    expect(
+      allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: "pur07-dsp-rev2",
+          orderId,
+          expectedRevision: 1,
+          terms: {},
+          lines: [
+            {
+              lineKey: rev1.lines[0]!.lineKey,
+              unitPriceMinor: 1700,
+              discountBasisPoints: 0,
+              taxRateBasisPoints: 0,
+              sources: [
+                {
+                  allocationId: rev1.lines[0]!.sources[0]!.allocationId,
+                  quantityUnits: rev1.lines[0]!.sources[0]!.quantityUnits,
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject(OK);
+    // Eligible owner signs and buyer queues send.
+    expect(
+      allowed(
+        await ownerActor.mutation(orders.authorize, {
+          requestId: "pur07-dsp-auth2",
+          orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(allowed(await release("pur07-dsp-rel2", orderId, 2))).toMatchObject(
+      OK,
+    );
+
+    // Revoke policy owner's approval grant BEFORE the dispatch worker runs!
+    await world.t.run((ctx) => ctx.db.delete(assignId));
+    await drain();
+
+    expect(fake.attempts).toHaveLength(0);
+    expect(fake.delivered.size).toBe(0);
+    expect(await delivery(orderId)).toMatchObject({
+      state: "FAILED",
+      failureCode: "REAPPROVAL_REQUIRED",
+    });
+  }, 30_000);
 });

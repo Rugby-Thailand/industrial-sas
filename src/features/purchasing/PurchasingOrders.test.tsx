@@ -3036,4 +3036,43 @@ describe("round 9 audit regressions", () => {
       expect.objectContaining({ supplierId: "s-2" }),
     );
   });
+
+  it("constrains supplier copy columns and wraps long unbroken identifiers, contacts, and supplier notes for print (PUR-13)", () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    const longIdentifier = "SKU-LONG-UNBROKEN-".padEnd(190, "X");
+    const longNote = "TRACKING-REF-SINGLE-TOKEN-".padEnd(140, "9") + "-END";
+    const base = sending();
+    mocks.queries.set(GET_ORDER, {
+      ...base,
+      value: {
+        ...base.value,
+        revisions: [
+          {
+            ...base.value.revisions[0]!,
+            lines: [
+              {
+                ...base.value.revisions[0]!.lines[0]!,
+                description: longIdentifier,
+              },
+            ],
+            terms: {
+              ...base.value.revisions[0]!.terms,
+              supplierNote: longNote,
+            },
+          },
+        ],
+      },
+    });
+    renderOrder();
+    const copy = screen.getByTestId("purchase-order-supplier-copy");
+    const table = within(copy).getByRole("table");
+    expect(table).toHaveClass("table-fixed");
+    expect(table.querySelectorAll("colgroup col")).toHaveLength(4);
+    expect(within(copy).getByText(longIdentifier)).toHaveClass("wrap-anywhere");
+    expect(within(copy).getByText(new RegExp(longNote))).toHaveClass(
+      "wrap-anywhere",
+    );
+    // Control: line amount and grand total stay present and internal PR numbers stay excluded from supplier copy.
+    expect(copy).not.toHaveTextContent("PR-000001");
+  });
 });

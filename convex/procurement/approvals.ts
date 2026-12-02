@@ -14,11 +14,13 @@ import {
 import { ok } from "../model/result";
 import {
   APPROVER,
+  POLICY_ADMIN,
   activeDelegators,
   commandOutcome,
   conflictedUsers,
   currentAssignments,
   describeRequest,
+  isEligibleApprover,
   loadRequest,
   nameReader,
   openDemand,
@@ -29,6 +31,7 @@ import {
   runCommand,
   summarize,
 } from "./shared";
+import { reachable, scopedRows } from "./destinations";
 
 /*
  * The approver's side: the queue of requests routed to the actor (directly
@@ -280,6 +283,269 @@ export const decide = mutationWithOrg({
         if (next.value.status === "APPROVED")
           await openDemand(ctx.tenantDb, row, now);
         await audit(row._id, ["status", "decision"]);
+        return ok(row._id);
+      },
+    ),
+});
+
+const MAX_REASSIGN_REASON = 500;
+const ORPHAN_SCAN_LIMIT = 100;
+
+/**
+ * Open approvers of `row`'s current revision who can still legally decide it:
+ * active member, live approval grant, and not conflicted on this request.
+ */
+async function liveEligibleOpenApprovers(
+  ctx: TenantFunctionContext,
+  row: Doc<"procurementRequests">,
+  assignments: readonly Assignment[],
+): Promise<readonly string[]> {
+  const conflicts = conflictedUsers(row);
+  const openIds = [...openApprovers(assignments)];
+  const checks = await Promise.all(
+    openIds.map(
+      async (userId) =>
+        !conflicts.has(userId) && (await isEligibleApprover(ctx, userId)),
+    ),
+  );
+  return openIds.filter((_, index) => checks[index]);
+}
+
+const orphanedSummary = v.object({
+  purchaseRequestId: v.string(),
+  number: v.string(),
+  title: v.string(),
+  status: v.literal("SUBMITTED"),
+  revision: v.number(),
+  version: v.number(),
+  department: v.string(),
+  currency: v.string(),
+  totalMinor: v.number(),
+  requesterName: v.string(),
+  unavailableApprovers: v.array(
+    v.object({ userId: v.string(), name: v.string() }),
+  ),
+  updatedAt: v.number(),
+});
+
+/**
+ * Submitted requests in the policy admin's warehouse scope whose open
+ * assignments have no currently eligible nonconflicted approver.
+ */
+export const listOrphaned = queryWithOrg({
+  ...POLICY_ADMIN,
+  target: { table: "procurementRequests" },
+  args: {},
+  returns: v.object({ items: v.array(orphanedSummary), isDone: v.boolean() }),
+  handler: async (ctx) => {
+    const { rows, complete } = await scopedRows(ctx, (warehouseId) =>
+      warehouseId === undefined
+        ? ctx.tenantDb
+            .byIndex<Doc<"procurementRequests">>(
+              "procurementRequests",
+              "by_orgId_status_updatedAt",
+              [{ field: "status", value: "SUBMITTED" }],
+            )
+            .take(ORPHAN_SCAN_LIMIT, "desc")
+        : ctx.tenantDb
+            .byIndex<Doc<"procurementRequests">>(
+              "procurementRequests",
+              "by_orgId_destinationWarehouseId_status_updatedAt",
+              [
+                { field: "destinationWarehouseId", value: warehouseId },
+                { field: "status", value: "SUBMITTED" },
+              ],
+            )
+            .take(ORPHAN_SCAN_LIMIT, "desc"),
+    );
+    const ordered = [...rows].sort((a, b) => b.updatedAt - a.updatedAt);
+    const names = nameReader(ctx);
+    const items: {
+      purchaseRequestId: string;
+      number: string;
+      title: string;
+      status: "SUBMITTED";
+      revision: number;
+      version: number;
+      department: string;
+      currency: string;
+      totalMinor: number;
+      requesterName: string;
+      unavailableApprovers: { userId: string; name: string }[];
+      updatedAt: number;
+    }[] = [];
+    for (const row of ordered) {
+      const assignments = await currentAssignments(ctx, row);
+      const eligible = await liveEligibleOpenApprovers(ctx, row, assignments);
+      if (eligible.length > 0) continue;
+      const openIds = [...openApprovers(assignments)];
+      items.push({
+        ...(await summarize(names, row)),
+        status: "SUBMITTED",
+        revision: row.revision,
+        version: row.version,
+        unavailableApprovers: await Promise.all(
+          openIds.map(async (userId) => ({ userId, name: await names(userId) })),
+        ),
+      });
+      if (items.length > QUEUE_LIMIT) break;
+    }
+    return {
+      items: items.slice(0, QUEUE_LIMIT),
+      isDone:
+        complete &&
+        items.length <= QUEUE_LIMIT &&
+        rows.length < ORPHAN_SCAN_LIMIT,
+    };
+  },
+});
+
+export const getOrphaned = queryWithOrg({
+  ...POLICY_ADMIN,
+  target,
+  args: { purchaseRequestId: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      request: requestDetail,
+      orphanedApproval: v.boolean(),
+      unavailableApprovers: v.array(
+        v.object({ userId: v.string(), name: v.string() }),
+      ),
+    }),
+  ),
+  handler: async (ctx, { purchaseRequestId }) => {
+    const row = await reachable(
+      ctx,
+      await loadRequest(ctx.tenantDb, purchaseRequestId),
+    );
+    if (row === null || row.status === "DRAFT") return null;
+    const assignments = await currentAssignments(ctx, row);
+    const eligible =
+      row.status === "SUBMITTED"
+        ? await liveEligibleOpenApprovers(ctx, row, assignments)
+        : [];
+    const names = nameReader(ctx);
+    const openIds = [...openApprovers(assignments)];
+    return {
+      request: await describeRequest(ctx, row),
+      orphanedApproval: row.status === "SUBMITTED" && eligible.length === 0,
+      unavailableApprovers: await Promise.all(
+        openIds.map(async (userId) => ({ userId, name: await names(userId) })),
+      ),
+    };
+  },
+});
+
+/**
+ * Audited recovery of a submitted request whose open approvers are all
+ * ineligible (departed or grant revoked). Retains the original route snapshot
+ * and assigns the current revision to a current eligible, nonconflicted approver.
+ */
+export const reassignOrphaned = mutationWithOrg({
+  ...POLICY_ADMIN,
+  target,
+  args: {
+    requestId: v.string(),
+    purchaseRequestId: v.string(),
+    expectedRevision: v.number(),
+    expectedVersion: v.number(),
+    replacementApproverUserId: v.id("users"),
+    reason: v.string(),
+  },
+  returns: commandOutcome,
+  handler: (ctx, { requestId, ...args }) =>
+    runCommand(
+      ctx,
+      {
+        operation: "procurement.approval.reassignOrphaned",
+        requestId,
+        table: "procurementRequests",
+        fingerprint: args,
+      },
+      async (audit) => {
+        const row = await reachable(
+          ctx,
+          await loadRequest(ctx.tenantDb, args.purchaseRequestId),
+        );
+        if (row === null) return refuse("NOT_FOUND");
+        if (row.status !== "SUBMITTED" || row.route === undefined)
+          return refuse("NOT_SUBMITTED");
+        if (
+          row.revision !== args.expectedRevision ||
+          row.version !== args.expectedVersion
+        )
+          return refuse("STALE_REVISION");
+        const reason = args.reason.trim();
+        if (reason.length === 0 || reason.length > MAX_REASSIGN_REASON)
+          return refuse("REASON_REQUIRED", "reason");
+
+        const assignments = await currentAssignments(ctx, row);
+        const liveEligible = await liveEligibleOpenApprovers(
+          ctx,
+          row,
+          assignments,
+        );
+        if (liveEligible.length > 0) return refuse("APPROVER_STILL_ELIGIBLE");
+
+        if (
+          !(await isEligibleApprover(ctx, args.replacementApproverUserId))
+        )
+          return refuse("APPROVER_INELIGIBLE");
+        if (conflictedUsers(row).has(args.replacementApproverUserId))
+          return refuse("SELF_APPROVAL");
+
+        const now = Date.now();
+        const actor = ctx.tenant.actor._id;
+        const fromApproverUserIds = [
+          ...new Set(
+            assignments
+              .filter((assignment) => assignment.state === "OPEN")
+              .map((assignment) => assignment.approverUserId),
+          ),
+        ];
+        for (const assignment of assignments) {
+          if (assignment.state === "OPEN") {
+            await ctx.tenantDb.patch(
+              "procurementApprovalAssignments",
+              assignment._id,
+              { state: "CLOSED" as const },
+            );
+          }
+        }
+        await ctx.tenantDb.insert("procurementApprovalAssignments", {
+          requestId: row._id,
+          revision: row.revision,
+          approverUserId: args.replacementApproverUserId,
+          state: "OPEN" as const,
+          assignedAt: now,
+        });
+        const originalApproverUserIds =
+          row.route.originalApproverUserIds ?? row.route.approverUserIds;
+        const nextRoute = {
+          ...row.route,
+          originalApproverUserIds,
+          approverUserIds: [args.replacementApproverUserId],
+        };
+        const nextReassignments = [
+          ...(row.reassignments ?? []),
+          {
+            revision: row.revision,
+            fromApproverUserIds,
+            toApproverUserId: args.replacementApproverUserId,
+            reason,
+            reassignedByUserId: actor,
+            reassignedAt: now,
+          },
+        ];
+        await ctx.tenantDb.patch("procurementRequests", row._id, {
+          route: nextRoute,
+          reassignments: nextReassignments,
+          version: row.version + 1,
+          updatedAt: now,
+          updatedByUserId: actor,
+        });
+        await audit(row._id, ["route", "reassignments", "version"]);
         return ok(row._id);
       },
     ),

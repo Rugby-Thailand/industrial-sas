@@ -615,22 +615,32 @@ function SupplierCopy({
       <h2 className="text-base font-semibold text-text">
         {t("copyHeading", { number, revision: revision.revision })}
       </h2>
-      <p className="text-text">
+      <p className="wrap-anywhere text-text">
         {t("copyTo", { supplier: supplier.name })}
         {[supplier.contactName, supplier.contactEmail, supplier.contactPhone]
           .filter(Boolean)
           .map((value) => ` · ${value}`)}
       </p>
-      <p className="text-text">
+      <p className="wrap-anywhere text-text">
         {t("deliverTo", { destination: revision.destination })}
       </p>
-      <table className="w-full text-left tabular-nums">
+      <table className="w-full table-fixed text-left tabular-nums">
+        <colgroup>
+          <col className="w-[12%]" />
+          <col className="w-[42%]" />
+          <col className="w-[28%]" />
+          <col className="w-[18%]" />
+        </colgroup>
         <tbody>
           {revision.lines.map((line) => (
             <tr key={line.lineKey} className="border-b border-border">
-              <td className="py-1 pr-2">{line.lineKey}</td>
-              <td className="py-1 pr-2">{line.description}</td>
-              <td className="py-1 pr-2">
+              <td className="py-1 pr-2 align-top wrap-anywhere">
+                {line.lineKey}
+              </td>
+              <td className="py-1 pr-2 align-top wrap-anywhere">
+                {line.description}
+              </td>
+              <td className="py-1 pr-2 align-top wrap-anywhere">
                 {t("priceTerms", {
                   quantity: `${qty(line)} ${line.unit}`,
                   price: money(line.unitPriceMinor),
@@ -638,7 +648,9 @@ function SupplierCopy({
                   tax: percent(line.taxRateBasisPoints),
                 })}
               </td>
-              <td className="py-1 text-right">{money(line.amountMinor)}</td>
+              <td className="py-1 text-right align-top whitespace-nowrap">
+                {money(line.amountMinor)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -646,7 +658,7 @@ function SupplierCopy({
       <Totals revision={revision} money={money} />
       {(["paymentTerms", "deliveryDate", "supplierNote"] as const).map((key) =>
         terms[key] ? (
-          <p key={key} className="whitespace-pre-line text-text">
+          <p key={key} className="whitespace-pre-line wrap-anywhere text-text">
             {t(key)}: {terms[key]}
           </p>
         ) : null,
