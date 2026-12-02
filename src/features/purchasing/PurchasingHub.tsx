@@ -25,6 +25,7 @@ import {
   ROUTES,
   type PurchasingView,
 } from "@/lib/navigation";
+import { QueuePagination, useQueuePage } from "./QueuePagination";
 import { OrdersQueue } from "./OrdersQueue";
 import { PurchasingGate, usePurchasingAccess } from "./PurchasingGate";
 import {
@@ -76,7 +77,18 @@ function HubContent() {
   const id = useId();
   const mine = useQuery(api.procurement.requests.listMine, {});
   const assigned = useQuery(api.procurement.approvals.listAssigned, {});
-  const orders = useQuery(api.procurement.orders.listQueue, {});
+  const orderPage = useQueuePage<"ACTIONABLE" | "COMPLETED" | "ALL">(
+    "ACTIONABLE",
+  );
+  const demandPage = useQueuePage<"ORDERABLE" | "BLOCKED" | "ALL">("ORDERABLE");
+  const receivingPage = useQueuePage("receiving");
+  const financePage = useQueuePage("finance");
+  const orders = useQuery(api.procurement.orders.listQueue, {
+    ordersFilter: orderPage.filter,
+    ...(orderPage.cursor ? { ordersCursor: orderPage.cursor } : {}),
+    demandFilter: demandPage.filter,
+    ...(demandPage.cursor ? { demandCursor: demandPage.cursor } : {}),
+  });
   // Receipt and Finance queues are read only with their grant.
   const access = usePurchasingAccess(true);
   const granted = (code: string) =>
@@ -85,7 +97,11 @@ function HubContent() {
       : ("skip" as const);
   const receiving = useQuery(
     api.procurement.receipts.listReceiving,
-    granted(PROCUREMENT_PERMISSION.receiptRecord),
+    granted(PROCUREMENT_PERMISSION.receiptRecord) === "skip"
+      ? "skip"
+      : receivingPage.cursor
+        ? { cursor: receivingPage.cursor }
+        : {},
   );
   const exceptions = useQuery(
     api.procurement.receipts.listExceptions,
@@ -97,7 +113,11 @@ function HubContent() {
   );
   const book = useQuery(
     api.procurement.finance.list,
-    granted(PROCUREMENT_PERMISSION.financeRead),
+    granted(PROCUREMENT_PERMISSION.financeRead) === "skip"
+      ? "skip"
+      : financePage.cursor
+        ? { cursor: financePage.cursor }
+        : {},
   );
   const params = useQueryParams();
   const openUrl = useGuardedUrl();
@@ -168,16 +188,34 @@ function HubContent() {
   const panelId = `${id}-panel`;
   const queue =
     view === "orders" && orders.ok ? (
-      <OrdersQueue queue={orders.value} />
+      <OrdersQueue
+        queue={orders.value}
+        orderPage={orderPage}
+        demandPage={demandPage}
+      />
     ) : view === "exceptions" && (exceptions?.ok || sends?.ok) ? (
       <ExceptionsQueue
         {...(exceptions?.ok ? { queue: exceptions.value } : {})}
         {...(sends?.ok ? { sends: sends.value } : {})}
       />
     ) : view === "receiving" && receiving?.ok ? (
-      <ReceivingQueue queue={receiving.value} />
+      <>
+        <ReceivingQueue queue={receiving.value} />
+        <QueuePagination
+          page={receivingPage}
+          complete={receiving.value.isDone}
+          nextCursor={receiving.value.continueCursor}
+        />
+      </>
     ) : view === "finance" && book?.ok ? (
-      <FinanceBook book={book.value} />
+      <>
+        <FinanceBook book={book.value} />
+        <QueuePagination
+          page={financePage}
+          complete={book.value.isDone}
+          nextCursor={book.value.continueCursor}
+        />
+      </>
     ) : view === "mine" && mine.ok ? (
       <QueueList view={view} queue={mine.value} />
     ) : view === "approvals" && assigned.ok ? (

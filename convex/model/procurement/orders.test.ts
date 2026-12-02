@@ -377,4 +377,85 @@ describe("order pricing and the approval envelope", () => {
     expect(nextOrderAction({ ...base, status: "CANCELED" })).toBe("NONE");
     expect(orderNumber(42)).toBe("PO-000042");
   });
+
+  it("keeps lines separate when automatic merging would inflate any source's rounded approval comparison (PUR-05)", () => {
+    // 1.1 kg @ 33.33 THB/kg => 36.663 -> 36.66 each; combined 2.2 kg => 73.326 -> 73.33
+    // which would attribute 36.67 (> 36.66) to the first source if merged.
+    const twoEleven = groupSources([
+      {
+        demandId: "d1",
+        description: "Solvent",
+        unit: "kg",
+        quantityScale: 3,
+        unitPriceMinor: 3333,
+        quantityUnits: 1100,
+      },
+      {
+        demandId: "d2",
+        description: "Solvent",
+        unit: "kg",
+        quantityScale: 3,
+        unitPriceMinor: 3333,
+        quantityUnits: 1100,
+      },
+    ]);
+    expect(twoEleven).toHaveLength(2);
+    expect(twoEleven[0]!.sources.map((s) => s.demandId)).toEqual(["d1"]);
+    expect(twoEleven[1]!.sources.map((s) => s.demandId)).toEqual(["d2"]);
+
+    // Control: two 1.2 kg @ 33.33 THB/kg => 39.996 -> 40.00 each; combined 2.4 kg => 79.992 -> 79.99
+    // (shares 40.00 and 39.99, both <= 40.00) still merge into one line.
+    const preserving = groupSources([
+      {
+        demandId: "p1",
+        description: "Solvent",
+        unit: "kg",
+        quantityScale: 3,
+        unitPriceMinor: 3333,
+        quantityUnits: 1200,
+      },
+      {
+        demandId: "p2",
+        description: "Solvent",
+        unit: "kg",
+        quantityScale: 3,
+        unitPriceMinor: 3333,
+        quantityUnits: 1200,
+      },
+    ]);
+    expect(preserving).toHaveLength(1);
+    expect(preserving[0]!.sources.map((s) => s.demandId)).toEqual(["p1", "p2"]);
+
+    // Mixed / partial quantities: 1.1 kg + 1.0 kg @ 33.33 => 2.1 kg => 69.993 -> 69.99
+    // shares 36.66 (<= 36.66) and 33.33 (<= 33.33) can merge cleanly while a second 1.1 kg stays separate.
+    const mixed = groupSources([
+      {
+        demandId: "m1",
+        description: "Solvent",
+        unit: "kg",
+        quantityScale: 3,
+        unitPriceMinor: 3333,
+        quantityUnits: 1100,
+      },
+      {
+        demandId: "m2",
+        description: "Solvent",
+        unit: "kg",
+        quantityScale: 3,
+        unitPriceMinor: 3333,
+        quantityUnits: 1100,
+      },
+      {
+        demandId: "m3",
+        description: "Solvent",
+        unit: "kg",
+        quantityScale: 3,
+        unitPriceMinor: 3333,
+        quantityUnits: 1000,
+      },
+    ]);
+    expect(mixed).toHaveLength(2);
+    expect(mixed[0]!.sources.map((s) => s.demandId)).toEqual(["m1", "m3"]);
+    expect(mixed[1]!.sources.map((s) => s.demandId)).toEqual(["m2"]);
+  });
 });

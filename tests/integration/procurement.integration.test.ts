@@ -930,11 +930,14 @@ async function sourcingSetup() {
     lines = [hundred],
     author = requester,
     destinationWarehouseId = draft.destinationWarehouseId,
+    currency = draft.currency,
+    decider = approver,
   ) => {
     const created = allowed(
       await author.mutation(requests.createDraft, {
         requestId: `pr-${key}`,
         ...draft,
+        currency,
         destinationWarehouseId,
         lines,
       }),
@@ -948,7 +951,7 @@ async function sourcingSetup() {
       }),
     );
     allowed(
-      await approver.mutation(approvals.decide, {
+      await decider.mutation(approvals.decide, {
         requestId: `approve-${key}`,
         purchaseRequestId: created.id,
         expectedRevision: 1,
@@ -4284,5 +4287,1228 @@ describe("round 5 audit regressions", () => {
       ctx.db.query("procurementRequests").collect(),
     );
     expect(drafts).toHaveLength(1);
+  });
+
+  it("recovers submitted requests orphaned by revoked approval grant or departure via audited reassignment while preserving original route and blocking conflicts (PUR-04)", async () => {
+    const {
+      world,
+      requester: admin,
+      approver,
+      approverId,
+      draft,
+      mine,
+    } = await setup();
+    const requester = admin;
+    const replacementId = await addMember(
+      world,
+      "user_replacement_approver",
+      "PROCUREMENT_APPROVER",
+    );
+    const delegateId = await addMember(
+      world,
+      "user_replacement_delegate",
+      "PROCUREMENT_APPROVER",
+    );
+    const delegate = world.t.withIdentity({
+      subject: "user_replacement_delegate",
+      org_id: "org_fixture_a",
+    });
+
+    // Submit a request routed to sole rule approver.
+    const created = allowed(
+      await requester.mutation(requests.createDraft, {
+        requestId: "pur04-create",
+        ...draft,
+      }),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const purchaseRequestId = created.id;
+    expect(
+      allowed(
+        await requester.mutation(requests.submit, {
+          requestId: "pur04-submit",
+          purchaseRequestId,
+          expectedVersion: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // Control: while the sole approver is still eligible, the request is NOT orphaned and reassignment is refused.
+    expect(
+      allowed(await admin.query(approvals.listOrphaned, {})).items,
+    ).toEqual([]);
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-premature",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: replacementId,
+          reason: "Approver is still active",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "APPROVER_STILL_ELIGIBLE" });
+
+    // Remove the sole approver's membership (departure).
+    await world.t.run(async (ctx) => {
+      const memberships = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", approverId),
+        )
+        .collect();
+      for (const m of memberships)
+        await ctx.db.patch(m._id, { status: "REVOKED" });
+    });
+
+    // Now the request appears in orphaned approvals for policy admin!
+    const orphaned = allowed(await admin.query(approvals.listOrphaned, {}));
+    expect(orphaned.items).toHaveLength(1);
+    expect(orphaned.items[0]).toMatchObject({
+      purchaseRequestId,
+      revision: 1,
+      version: 2,
+    });
+
+    expect(
+      allowed(
+        await admin.query(approvals.listOrphaned, {
+          number: orphaned.items[0]!.number,
+        }),
+      ).items,
+    ).toEqual(orphaned.items);
+    expect(
+      allowed(
+        await admin.query(approvals.listOrphaned, { number: "PR-999999" }),
+      ).items,
+    ).toEqual([]);
+
+    // Rejects blank reason and conflicted requester as replacement.
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-blank-reason",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: replacementId,
+          reason: "   ",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REASON_REQUIRED", field: "reason" });
+
+    const reqRow = await world.t.run((ctx) =>
+      ctx.db.get(purchaseRequestId as GenericId<"procurementRequests">),
+    );
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-conflict",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: reqRow!.requesterUserId,
+          reason: "Try conflicted requester",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "SELF_APPROVAL" });
+
+    // Also rejects a member without the approval grant.
+    const ineligibleId = await addMember(
+      world,
+      "user_pur04_no_grant",
+      "PROCUREMENT_REQUESTER",
+    );
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-ineligible",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: ineligibleId,
+          reason: "Try member without approval grant",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "APPROVER_INELIGIBLE" });
+
+    // Audited reassignment succeeds, retains original route snapshot, and allows replacement (or active delegate) to decide.
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-reassign-ok",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 2,
+          replacementApproverUserId: replacementId,
+          reason: "Original approver departed; routed to replacement.",
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // No longer orphaned after reassignment.
+    expect(
+      allowed(await admin.query(approvals.listOrphaned, {})).items,
+    ).toEqual([]);
+
+    // Original route history + reassignment record are visible on the request.
+    const detail = (await mine(purchaseRequestId)).request;
+    expect(detail.route?.originalApprovers?.map((a) => a.userId)).toEqual([
+      approverId,
+    ]);
+    expect(detail.route?.approvers.map((a) => a.userId)).toEqual([
+      replacementId,
+    ]);
+    expect(detail.reassignments).toHaveLength(1);
+    expect(detail.reassignments![0]).toMatchObject({
+      revision: 1,
+      reason: "Original approver departed; routed to replacement.",
+    });
+
+    // Replacement's active delegate can also decide it cleanly!
+    expect(
+      allowed(
+        await admin.mutation(policy.createDelegation, {
+          requestId: "pur04-delegate",
+          delegatorUserId: replacementId,
+          delegateUserId: delegateId,
+          startsAt: Date.now() - 1000,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await delegate.mutation(approvals.decide, {
+          requestId: "pur04-decide-delegate",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 3,
+          outcome: "APPROVED",
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // Concurrent/stale reassignment after decision is refused cleanly.
+    expect(
+      allowed(
+        await admin.mutation(approvals.reassignOrphaned, {
+          requestId: "pur04-after-decide",
+          purchaseRequestId,
+          expectedRevision: 1,
+          expectedVersion: 3,
+          replacementApproverUserId: replacementId,
+          reason: "Late reassignment attempt",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "NOT_SUBMITTED" });
+    // Avoid unused warning on approver handle
+    expect(approver).toBeDefined();
+  });
+
+  it("keeps rounding-inflating merged lines separate so policy-owner-raised requests authorize without false reapproval or self-approval deadlock (PUR-05)", async () => {
+    const {
+      requester: admin,
+      buyer,
+      approve,
+      demandOf,
+      createOrder,
+    } = await sourcingSetup();
+    const solventLine = {
+      description: "Industrial Solvent",
+      quantityUnits: 1100,
+      quantityScale: 3,
+      unit: "kg",
+      unitPriceMinor: 3333,
+    };
+    // Policy owner (admin) raises both requests (so owner would hit SELF_APPROVAL if reapproval triggered!).
+    const pr1 = await approve("pur05-1", [solventLine], admin);
+    const pr2 = await approve("pur05-2", [solventLine], admin);
+    const [d1] = await demandOf(pr1);
+    const [d2] = await demandOf(pr2);
+    const created = allowed(
+      await createOrder("pur05-po", [
+        { demandId: d1!.demandId, quantityUnits: 1100 },
+        { demandId: d2!.demandId, quantityUnits: 1100 },
+      ]),
+    );
+    if (!created.ok) throw new Error(created.code);
+
+    const detail = allowed(
+      await buyer.query(orders.get, { orderId: created.id }),
+    )!;
+    // Lines stay separate at 36.66 each (total 73.32) rather than merging to 73.33 (36.67 + 36.66).
+    expect(detail.revisions[0]!.lines).toHaveLength(2);
+    expect(detail.order.revisionStatus).toBe("DRAFT");
+    expect(
+      allowed(
+        await buyer.mutation(orders.authorize, {
+          requestId: "pur05-authorize",
+          orderId: created.id,
+          expectedRevision: 1,
+        }),
+      ),
+    ).toMatchObject(OK);
+  });
+
+  it("denies over-budget sign-off and manual issue when the policy owner loses their approval grant, and allows once an eligible replacement signs (PUR-07)", async () => {
+    const {
+      world,
+      requester: admin,
+      buyer,
+      approve,
+      demandOf,
+      createOrder,
+    } = await sourcingSetup();
+    const buyerOwnerId = await addMember(
+      world,
+      "user_buyer_owner",
+      "PROCUREMENT_BUYER",
+    );
+    const replacementOwnerId = await addMember(
+      world,
+      "user_new_owner",
+      "PROCUREMENT_APPROVER",
+    );
+    // Grant buyerOwner both approvalDecide and buyer+release permissions, and set them as policy owner.
+    const approverRole = await world.t.run(async (ctx) => {
+      const roles = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "PROCUREMENT_APPROVER"),
+        )
+        .unique();
+      const buyerMembership = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", buyerOwnerId),
+        )
+        .unique();
+      const buyerRole = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "PROCUREMENT_BUYER"),
+        )
+        .unique();
+      const replacementMembership = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", replacementOwnerId),
+        )
+        .unique();
+      const approverAssignId = await ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: buyerMembership!._id,
+        roleId: roles!._id,
+        grantedAt: 0,
+      });
+      await ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: replacementMembership!._id,
+        roleId: buyerRole!._id,
+        grantedAt: 0,
+      });
+      return { approverAssignId };
+    });
+    const buyerOwner = world.t.withIdentity({
+      subject: "user_buyer_owner",
+      org_id: "org_fixture_a",
+    });
+    const replacementOwner = world.t.withIdentity({
+      subject: "user_new_owner",
+      org_id: "org_fixture_a",
+    });
+
+    const settings = allowed(await admin.query(policy.overview, {}));
+    expect(
+      allowed(
+        await admin.mutation(policy.setPolicyOwner, {
+          requestId: "pur07-set-owner",
+          policyOwnerUserId: buyerOwnerId,
+          expectedPolicyVersion: settings.policyVersion,
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // Approve request at 1000/unit for 60 units (60,000 minor).
+    const pr = await approve("pur07-pr", [{ ...hundred, quantityUnits: 60 }]);
+    const [demandLine] = await demandOf(pr);
+    const created = allowed(
+      await createOrder("pur07-po", [
+        { demandId: demandLine!.demandId, quantityUnits: 60 },
+      ]),
+    );
+    if (!created.ok) throw new Error(created.code);
+    const orderId = created.id;
+    const rev1 = allowed(await buyer.query(orders.get, { orderId }))!
+      .revisions[0]!;
+    // Raise unit price from 1,000 -> 1,700 minor units (102,000 total -> over budget!).
+    expect(
+      allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: "pur07-rev2",
+          orderId,
+          expectedRevision: 1,
+          terms: {},
+          lines: [
+            {
+              lineKey: rev1.lines[0]!.lineKey,
+              unitPriceMinor: 1700,
+              discountBasisPoints: 0,
+              taxRateBasisPoints: 0,
+              sources: [
+                {
+                  allocationId: rev1.lines[0]!.sources[0]!.allocationId,
+                  quantityUnits: 60,
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject(OK);
+
+    // 1. Revoke buyerOwner's approval grant while they keep buyer permission -> over-budget sign-off MUST be DENIED!
+    await world.t.run((ctx) => ctx.db.delete(approverRole.approverAssignId));
+    expect(
+      allowed(
+        await buyerOwner.mutation(orders.authorize, {
+          requestId: "pur07-denied-signoff",
+          orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REAPPROVAL_REQUIRED" });
+
+    // 2. Restore grant, sign while eligible (ALLOWED), then revoke grant BEFORE manual issue -> manual issue MUST be DENIED!
+    const restoredAssignId = await world.t.run(async (ctx) => {
+      const role = await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) =>
+          q.eq("orgId", world.orgA).eq("key", "PROCUREMENT_APPROVER"),
+        )
+        .unique();
+      const mem = await ctx.db
+        .query("memberships")
+        .withIndex("by_orgId_userId", (q) =>
+          q.eq("orgId", world.orgA).eq("userId", buyerOwnerId),
+        )
+        .unique();
+      return ctx.db.insert("membershipRoles", {
+        orgId: world.orgA,
+        membershipId: mem!._id,
+        roleId: role!._id,
+        grantedAt: 0,
+      });
+    });
+    expect(
+      allowed(
+        await buyerOwner.mutation(orders.authorize, {
+          requestId: "pur07-allowed-signoff",
+          orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toMatchObject(OK);
+    // Revoke grant BEFORE manual issue!
+    await world.t.run((ctx) => ctx.db.delete(restoredAssignId));
+    expect(
+      allowed(
+        await buyerOwner.mutation(orders.recordManualSend, {
+          requestId: "pur07-denied-manual-issue",
+          orderId,
+          expectedRevision: 2,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Should be denied because signer lost approval grant",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REAPPROVAL_REQUIRED" });
+
+    // 3. Control: replacing with an eligible policy owner lets them re-sign and issue!
+    const latestPolicy = allowed(await admin.query(policy.overview, {}));
+    expect(
+      allowed(
+        await admin.mutation(policy.setPolicyOwner, {
+          requestId: "pur07-replace-owner",
+          policyOwnerUserId: replacementOwnerId,
+          expectedPolicyVersion: latestPolicy.policyVersion,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await replacementOwner.mutation(orders.authorize, {
+          requestId: "pur07-replacement-signoff",
+          orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(
+        await buyer.mutation(orders.recordManualSend, {
+          requestId: "pur07-replacement-issue",
+          orderId,
+          expectedRevision: 2,
+          channel: "EMAIL",
+          recipient: "sales@siam.example",
+          sentAt: Date.now(),
+          evidenceNote: "Issued after eligible replacement signed",
+        }),
+      ),
+    ).toMatchObject(OK);
+  });
+});
+
+describe("round 6 audit regressions (PUR-01, PUR-02, PUR-03, PUR-09)", () => {
+  it("lists eligible active suppliers by currency with prefix search and continuation behind 100 earlier other-currency suppliers (PUR-01)", async () => {
+    const base = await sourcingSetup();
+    const { world, buyer, approve, demandOf } = base;
+    const [demand] = await demandOf(await approve("pur01-thb-req"));
+
+    // Seed 100 alphabetically earlier active USD suppliers plus 3 active and 1 inactive THB suppliers.
+    const thbIds = await world.t.run(async (ctx) => {
+      const now = Date.now();
+      for (let i = 1; i <= 100; i += 1) {
+        const name = `AAA-${String(i).padStart(3, "0")} USD Supply`;
+        await ctx.db.insert("procurementSuppliers", {
+          orgId: world.orgA,
+          name,
+          normalizedName: name.toLowerCase(),
+          status: "ACTIVE",
+          currency: "USD",
+          version: 1,
+          createdAt: now,
+          createdByUserId: world.userA,
+          updatedAt: now,
+          updatedByUserId: world.userA,
+        });
+      }
+      const makeThb = (name: string, status: "ACTIVE" | "INACTIVE") =>
+        ctx.db.insert("procurementSuppliers", {
+          orgId: world.orgA,
+          name,
+          normalizedName: name.toLowerCase(),
+          status,
+          currency: "THB",
+          version: 1,
+          createdAt: now,
+          createdByUserId: world.userA,
+          updatedAt: now,
+          updatedByUserId: world.userA,
+        });
+      const zetaAlpha = await makeThb("Zeta Alpha THB", "ACTIVE");
+      const zetaBeta = await makeThb("Zeta Beta THB", "ACTIVE");
+      const zetaGamma = await makeThb("Zeta Gamma THB", "ACTIVE");
+      await makeThb("Zeta Inactive THB", "INACTIVE");
+      return { zetaAlpha, zetaBeta, zetaGamma };
+    });
+
+    // Queue listQueue does not claim isDone: true when the supplier directory is capped.
+    const queue = allowed(await buyer.query(orders.listQueue, {}));
+    expect(queue.isDone).toBe(false);
+
+    // Currency-filtered supplier picker paginates active THB suppliers directly.
+    const page1 = allowed(
+      await buyer.query(orders.listEligibleSuppliers, {
+        currency: "THB",
+        limit: 2,
+      }),
+    );
+    expect(page1.items.every((s) => s.currency === "THB")).toBe(true);
+    expect(page1.items).toHaveLength(2);
+    expect(page1.isDone).toBe(false);
+    expect(page1.continueCursor).toBeTruthy();
+
+    const page2 = allowed(
+      await buyer.query(orders.listEligibleSuppliers, {
+        currency: "THB",
+        limit: 2,
+        cursor: page1.continueCursor!,
+      }),
+    );
+    expect(page2.items.every((s) => s.currency === "THB")).toBe(true);
+    const allThbNames = [
+      ...page1.items.map((s) => s.name),
+      ...page2.items.map((s) => s.name),
+    ];
+    expect(allThbNames).toContain("Zeta Alpha THB");
+    expect(allThbNames).toContain("Zeta Beta THB");
+    expect(allThbNames).toContain("Zeta Gamma THB");
+    expect(allThbNames).not.toContain("Zeta Inactive THB");
+
+    // Prefix search locates a supplier directly even past the first page.
+    const searched = allowed(
+      await buyer.query(orders.listEligibleSuppliers, {
+        currency: "THB",
+        namePrefix: "zeta gamma",
+      }),
+    );
+    expect(searched.items).toEqual([
+      {
+        supplierId: thbIds.zetaGamma,
+        name: "Zeta Gamma THB",
+        currency: "THB",
+      },
+    ]);
+    expect(searched.isDone).toBe(true);
+
+    // Empty currency control returns empty + isDone: true.
+    expect(
+      allowed(
+        await buyer.query(orders.listEligibleSuppliers, { currency: "EUR" }),
+      ),
+    ).toMatchObject({ items: [], isDone: true });
+
+    // Buyer can create a PO with the discovered THB supplier.
+    expect(
+      allowed(
+        await buyer.mutation(orders.createDraft, {
+          requestId: "pur01-create-po",
+          supplierId: thbIds.zetaGamma,
+          sources: [{ demandId: demand!.demandId, quantityUnits: 10 }],
+        }),
+      ),
+    ).toMatchObject(OK);
+  });
+
+  it("keeps local legacy issued orders visible to warehouse-scoped Receiving and Finance behind 51+ outside-warehouse legacy rows with continuation and backfill (PUR-02)", async () => {
+    const base = await receivingSetup();
+    const { world, issue } = base;
+    const alpha = world.warehouses.alphaA;
+    const bravo = world.warehouses.bravoA;
+
+    const scoped = async (clerkUserId: string, roleKey: string) => {
+      const userId = await addMember(world, clerkUserId, roleKey);
+      await scopeMember(world, userId, [alpha]);
+      return world.t.withIdentity({
+        subject: clerkUserId,
+        org_id: "org_fixture_a",
+      });
+    };
+    const alphaReceiver = await scoped("pur02_recv", "PROCUREMENT_RECEIVER");
+    const alphaFinance = await scoped("pur02_fin", "PROCUREMENT_FINANCE");
+
+    // Local legacy issued order at ALPHA (no receivingStatus).
+    const localIssued = await issue("pur02-local-legacy", undefined, alpha);
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(
+        localIssued.orderId as GenericId<"procurementOrders">,
+        {
+          receivingStatus: undefined,
+          updatedAt: 1_000,
+        },
+      );
+    });
+
+    // Control: both scoped roles see the local legacy order before outside rows exist.
+    expect(
+      allowed(await alphaReceiver.query(receipts.listReceiving, {})).items.map(
+        (i) => i.orderId,
+      ),
+    ).toEqual([localIssued.orderId]);
+    expect(
+      allowed(await alphaFinance.query(finance.list, {})).items.map(
+        (i) => i.orderId,
+      ),
+    ).toEqual([localIssued.orderId]);
+
+    // Add 51 newer legacy issued orders at BRAVO (outside ALPHA scope).
+    const bravoIssued = await issue("pur02-bravo-seed", undefined, bravo);
+    await world.t.run(async (ctx) => {
+      const template = await ctx.db.get(
+        bravoIssued.orderId as GenericId<"procurementOrders">,
+      );
+      await ctx.db.patch(
+        bravoIssued.orderId as GenericId<"procurementOrders">,
+        {
+          receivingStatus: undefined,
+          updatedAt: 2_000,
+        },
+      );
+      for (let i = 1; i <= 51; i += 1) {
+        const orderId = await ctx.db.insert("procurementOrders", {
+          orgId: world.orgA,
+          number: `PO-99${String(i).padStart(4, "0")}`,
+          sequence: 99_000 + i,
+          status: "ACTIVE",
+          supplierId: template!.supplierId,
+          supplierName: template!.supplierName,
+          currency: template!.currency,
+          destinationWarehouseId: bravo,
+          destination: template!.destination,
+          revision: 1,
+          issuedRevision: 1,
+          revisionStatus: "AUTHORIZED",
+          dispatchStatus: "ISSUED",
+          totalMinor: template!.totalMinor,
+          nextLineNumber: 2,
+          buyerUserId: template!.buyerUserId,
+          createdAt: 2_000 + i,
+          createdByUserId: template!.createdByUserId,
+          updatedAt: 2_000 + i,
+          updatedByUserId: template!.updatedByUserId,
+        });
+        const srcRev = await ctx.db
+          .query("procurementOrderRevisions")
+          .withIndex("by_orgId_orderId_revision", (q) =>
+            q
+              .eq("orgId", world.orgA)
+              .eq(
+                "orderId",
+                bravoIssued.orderId as GenericId<"procurementOrders">,
+              )
+              .eq("revision", 1),
+          )
+          .unique();
+        const {
+          _id: _srcRevId,
+          _creationTime: _srcRevCt,
+          ...srcRevRest
+        } = srcRev!;
+        await ctx.db.insert("procurementOrderRevisions", {
+          ...srcRevRest,
+          orderId,
+        });
+      }
+    });
+
+    // Both scoped roles MUST still see ALPHA's legacy order despite 52 newer BRAVO legacy rows.
+    const recvAfter = allowed(
+      await alphaReceiver.query(receipts.listReceiving, {}),
+    );
+    expect(recvAfter.items.map((i) => i.orderId)).toEqual([
+      localIssued.orderId,
+    ]);
+    expect(recvAfter.isDone).toBe(true);
+
+    const finAfter = allowed(await alphaFinance.query(finance.list, {}));
+    expect(finAfter.items.map((i) => i.orderId)).toEqual([localIssued.orderId]);
+    expect(finAfter.isDone).toBe(true);
+
+    // Continuation across > 25 local issued orders at ALPHA for both scoped roles.
+    await world.t.run(async (ctx) => {
+      const localDoc = await ctx.db.get(
+        localIssued.orderId as GenericId<"procurementOrders">,
+      );
+      const localRev = await ctx.db
+        .query("procurementOrderRevisions")
+        .withIndex("by_orgId_orderId_revision", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq(
+              "orderId",
+              localIssued.orderId as GenericId<"procurementOrders">,
+            )
+            .eq("revision", 1),
+        )
+        .unique();
+      for (let i = 1; i <= 26; i += 1) {
+        const orderId = await ctx.db.insert("procurementOrders", {
+          orgId: world.orgA,
+          number: `PO-88${String(i).padStart(4, "0")}`,
+          sequence: 88_000 + i,
+          status: "ACTIVE",
+          supplierId: localDoc!.supplierId,
+          supplierName: localDoc!.supplierName,
+          currency: localDoc!.currency,
+          destinationWarehouseId: alpha,
+          destination: localDoc!.destination,
+          revision: 1,
+          issuedRevision: 1,
+          revisionStatus: "AUTHORIZED",
+          dispatchStatus: "ISSUED",
+          receivingStatus: "AWAITING",
+          totalMinor: localDoc!.totalMinor,
+          nextLineNumber: 2,
+          buyerUserId: localDoc!.buyerUserId,
+          createdAt: 5_000 + i,
+          createdByUserId: localDoc!.createdByUserId,
+          updatedAt: 5_000 + i,
+          updatedByUserId: localDoc!.updatedByUserId,
+        });
+        const {
+          _id: _locRevId,
+          _creationTime: _locRevCt,
+          ...localRevRest
+        } = localRev!;
+        await ctx.db.insert("procurementOrderRevisions", {
+          ...localRevRest,
+          orderId,
+        });
+      }
+    });
+
+    const finPage1 = allowed(await alphaFinance.query(finance.list, {}));
+    expect(finPage1.items).toHaveLength(25);
+    expect(finPage1.isDone).toBe(false);
+    expect(finPage1.continueCursor).toBeTruthy();
+
+    const finPage2 = allowed(
+      await alphaFinance.query(finance.list, {
+        cursor: finPage1.continueCursor!,
+      }),
+    );
+    expect(finPage2.isDone).toBe(true);
+    expect(
+      [...finPage1.items, ...finPage2.items].map((i) => i.orderId),
+    ).toContain(localIssued.orderId);
+
+    const recvPage1 = allowed(
+      await alphaReceiver.query(receipts.listReceiving, { limit: 25 }),
+    );
+    expect(recvPage1.items).toHaveLength(25);
+    expect(recvPage1.isDone).toBe(false);
+    expect(recvPage1.continueCursor).toBeTruthy();
+    const recvPage2 = allowed(
+      await alphaReceiver.query(receipts.listReceiving, {
+        limit: 25,
+        cursor: recvPage1.continueCursor!,
+      }),
+    );
+    expect(recvPage2.isDone).toBe(true);
+    expect(
+      [...recvPage1.items, ...recvPage2.items].map((i) => i.orderId),
+    ).toContain(localIssued.orderId);
+
+    // Backfill populates receivingStatus: "AWAITING" for legacy issued orders.
+    const backfilled = await world.t.mutation(
+      internal.procurement.receipts.backfillLegacyReceivingStatus,
+      { orgId: world.orgA },
+    );
+    expect(backfilled.updated).toBeGreaterThanOrEqual(1);
+    const patchedLocal = await world.t.run((ctx) =>
+      ctx.db.get(localIssued.orderId as GenericId<"procurementOrders">),
+    );
+    expect(patchedLocal?.receivingStatus).toBe("AWAITING");
+  });
+
+  it("keeps pending drafts, amending issued orders, and receipt-reopened orders discoverable behind 50+ completed orders (PUR-03)", async () => {
+    const base = await receivingSetup();
+    const { world, buyer, approve, demandOf, createOrder, issue, receive } =
+      base;
+    const [draftDemand] = await demandOf(await approve("pur03-draft-req"));
+    const draftRes = allowed(
+      await createOrder("pur03-draft-po", [
+        { demandId: draftDemand!.demandId, quantityUnits: 20 },
+      ]),
+    );
+    if (!draftRes.ok) throw new Error(draftRes.code);
+    const draftOrderId = draftRes.id;
+
+    // Issue and fully receive a real order so it reaches receivingStatus: "CLOSED".
+    const realClosed = await issue("pur03-real-closed");
+    expect(
+      allowed(
+        await receive("pur03-receive-all", realClosed.orderId, [
+          { lineKey: "L1", acceptedUnits: 60 },
+        ]),
+      ),
+    ).toMatchObject(OK);
+
+    // Rebuilding an older row must retain the closed balance and its event order.
+    await world.t.run((ctx) =>
+      ctx.db.patch(realClosed.orderId as GenericId<"procurementOrders">, {
+        receivingStatus: undefined,
+      }),
+    );
+    const refill = internal.procurement.receipts.backfillLegacyReceivingStatus;
+    expect(await world.t.mutation(refill, { orgId: world.orgA })).toMatchObject(
+      { updated: 1, isDone: true },
+    );
+    expect(await world.t.mutation(refill, { orgId: world.orgA })).toMatchObject(
+      { updated: 0, isDone: true },
+    );
+
+    // Add 50 newer completed orders (ACTIVE + ISSUED + CLOSED).
+    await world.t.run(async (ctx) => {
+      const template = await ctx.db.get(
+        realClosed.orderId as GenericId<"procurementOrders">,
+      );
+      await ctx.db.patch(draftOrderId as GenericId<"procurementOrders">, {
+        updatedAt: 1_000,
+      });
+      for (let i = 1; i <= 50; i += 1) {
+        await ctx.db.insert("procurementOrders", {
+          orgId: world.orgA,
+          number: `PO-77${String(i).padStart(4, "0")}`,
+          sequence: 77_000 + i,
+          status: "ACTIVE",
+          supplierId: template!.supplierId,
+          supplierName: template!.supplierName,
+          currency: template!.currency,
+          destinationWarehouseId: template!.destinationWarehouseId,
+          destination: template!.destination,
+          revision: 1,
+          issuedRevision: 1,
+          revisionStatus: "AUTHORIZED",
+          dispatchStatus: "ISSUED",
+          receivingStatus: "CLOSED",
+          totalMinor: template!.totalMinor,
+          nextLineNumber: 2,
+          buyerUserId: template!.buyerUserId,
+          createdAt: 5_000 + i,
+          createdByUserId: template!.createdByUserId,
+          updatedAt: 5_000 + i,
+          updatedByUserId: template!.updatedByUserId,
+        });
+      }
+    });
+
+    // Default actionable buyer queue surfaces the older draft and excludes the 51 closed orders.
+    const actionable = allowed(await buyer.query(orders.listQueue, {}));
+    expect(actionable.orders.map((o) => o.orderId)).toContain(draftOrderId);
+    expect(actionable.orders.map((o) => o.orderId)).not.toContain(
+      realClosed.orderId,
+    );
+
+    // Completed history filter paginates across all 51 completed orders.
+    const completed1 = allowed(
+      await buyer.query(orders.listQueue, { ordersFilter: "COMPLETED" }),
+    );
+    expect(completed1.orders).toHaveLength(50);
+    expect(completed1.ordersIsDone).toBe(false);
+    expect(completed1.ordersContinueCursor).toBeTruthy();
+
+    const completed2 = allowed(
+      await buyer.query(orders.listQueue, {
+        ordersFilter: "COMPLETED",
+        ordersCursor: completed1.ordersContinueCursor!,
+      }),
+    );
+    expect(completed2.ordersIsDone).toBe(true);
+    expect(
+      [...completed1.orders, ...completed2.orders].map((o) => o.orderId),
+    ).toContain(realClosed.orderId);
+
+    // Pending revision of a closed issued order appears in actionable queue.
+    const rev1 = await buyer.query(orders.get, { orderId: realClosed.orderId });
+    if (!rev1.ok || rev1.value === null) throw new Error("Missing order");
+    const firstLine = rev1.value.revisions[0]!.lines[0]!;
+    expect(
+      allowed(
+        await buyer.mutation(orders.saveRevision, {
+          requestId: "pur03-amend-closed",
+          orderId: realClosed.orderId,
+          expectedRevision: 1,
+          terms: { supplierNote: "Amendment note" },
+          lines: [
+            {
+              lineKey: firstLine.lineKey,
+              unitPriceMinor: firstLine.unitPriceMinor,
+              discountBasisPoints: firstLine.discountBasisPoints,
+              taxRateBasisPoints: firstLine.taxRateBasisPoints,
+              sources: firstLine.sources.map((s) => ({
+                allocationId: s.allocationId,
+                quantityUnits: s.quantityUnits,
+              })),
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await buyer.query(orders.listQueue, {})).orders.map(
+        (o) => o.orderId,
+      ),
+    ).toContain(realClosed.orderId);
+
+    // Discard pending amendment so it returns to CLOSED, then reopen via receipt correction.
+    expect(
+      allowed(
+        await buyer.mutation(orders.cancelDraft, {
+          requestId: "pur03-discard-amend",
+          orderId: realClosed.orderId,
+          expectedRevision: 2,
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await buyer.query(orders.listQueue, {})).orders.map(
+        (o) => o.orderId,
+      ),
+    ).not.toContain(realClosed.orderId);
+
+    const recDetail = allowed(
+      await base.receiver.query(receipts.get, { orderId: realClosed.orderId }),
+    );
+    const receiptEventId = recDetail!.events[0]!.eventId;
+    expect(
+      allowed(
+        await base.receiver.mutation(receipts.correct, {
+          requestId: "pur03-reopen-correction",
+          orderId: realClosed.orderId,
+          expectedIssuedRevision: 1,
+          expectedVersion: recDetail!.version,
+          eventId: receiptEventId,
+          note: "Reopen 5 units after recount",
+          lines: [{ lineKey: "L1", deltaUnits: -5 }],
+        }),
+      ),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await buyer.query(orders.listQueue, {})).orders.map(
+        (o) => o.orderId,
+      ),
+    ).toContain(realClosed.orderId);
+  });
+
+  it("separates orderable and unorderable demand, paginates demand, and supports audited withdrawal preserving allocations (PUR-09)", async () => {
+    const base = await receivingSetup();
+    const { world, buyer, approve, createOrder } = base;
+    const alpha = world.warehouses.alphaA;
+    const bravo = world.warehouses.bravoA;
+
+    // Case A: 50 old USD demand lines (no active USD supplier) + 1 newer THB demand line.
+    const usdLines = Array.from({ length: 50 }, (_, i) => ({
+      ...hundred,
+      description: `USD Item ${String(i + 1).padStart(2, "0")}`,
+    }));
+    const usdReq = await approve(
+      "pur09-usd-50",
+      usdLines,
+      base.raiser,
+      alpha,
+      "USD",
+      base.requester,
+    );
+    const thbReq = await approve(
+      "pur09-thb-new",
+      [{ ...hundred, description: "Orderable THB Bolt" }],
+      base.raiser,
+      alpha,
+      "THB",
+    );
+    const { thbDemandId, usdDemandIds } = await world.t.run(async (ctx) => {
+      const usdRows = await ctx.db
+        .query("procurementDemandLines")
+        .withIndex("by_orgId_requestId_lineKey", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("requestId", usdReq as GenericId<"procurementRequests">),
+        )
+        .collect();
+      const thbRows = await ctx.db
+        .query("procurementDemandLines")
+        .withIndex("by_orgId_requestId_lineKey", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("requestId", thbReq as GenericId<"procurementRequests">),
+        )
+        .collect();
+      for (const d of usdRows) {
+        await ctx.db.patch(d._id, { approvedAt: 1_000 });
+      }
+      await ctx.db.patch(thbRows[0]!._id, { approvedAt: 9_000 });
+      return {
+        thbDemandId: thbRows[0]!._id as string,
+        usdDemandIds: usdRows.map((r) => r._id as string),
+      };
+    });
+    expect(usdDemandIds).toHaveLength(50);
+
+    // Default actionable demand queue returns the newer orderable THB line, NOT blocked by 50 old USD lines.
+    const orderable = allowed(await buyer.query(orders.listQueue, {}));
+    expect(orderable.demand.map((d) => d.demandId)).toContain(thbDemandId);
+    expect(
+      orderable.demand.find((d) => d.demandId === thbDemandId)?.orderability,
+    ).toBe("ORDERABLE");
+
+    // Blocked filter surfaces the 50 unorderable USD lines with NO_ACTIVE_SUPPLIER.
+    const blocked = allowed(
+      await buyer.query(orders.listQueue, { demandFilter: "BLOCKED" }),
+    );
+    expect(blocked.demand).toHaveLength(50);
+    expect(
+      blocked.demand.every((d) => d.orderability === "NO_ACTIVE_SUPPLIER"),
+    ).toBe(true);
+
+    // ALL filter paginates oldest-first with demandContinueCursor to reach the 51st THB line.
+    const all1 = allowed(
+      await buyer.query(orders.listQueue, {
+        demandFilter: "ALL",
+        demandLimit: 25,
+      }),
+    );
+    expect(all1.demand).toHaveLength(25);
+    expect(all1.demandIsDone).toBe(false);
+    expect(all1.demandContinueCursor).toBeTruthy();
+    const all2 = allowed(
+      await buyer.query(orders.listQueue, {
+        demandFilter: "ALL",
+        demandLimit: 25,
+        demandCursor: all1.demandContinueCursor!,
+      }),
+    );
+    const all3 = allowed(
+      await buyer.query(orders.listQueue, {
+        demandFilter: "ALL",
+        demandLimit: 25,
+        demandCursor: all2.demandContinueCursor!,
+      }),
+    );
+    expect(all3.demandIsDone).toBe(true);
+    expect(
+      [...all1.demand, ...all2.demand, ...all3.demand].map((d) => d.demandId),
+    ).toContain(thbDemandId);
+
+    const visited = new Set<string>();
+    let cursor: string | undefined;
+    for (let i = 0; i < 35; i++) {
+      const page = allowed(
+        await buyer.query(orders.listQueue, {
+          demandFilter: "ALL",
+          demandLimit: 1,
+          ...(cursor ? { demandCursor: cursor } : {}),
+        }),
+      );
+      expect(page.demand).toHaveLength(1);
+      visited.add(page.demand[0]!.demandId);
+      cursor = page.demandContinueCursor;
+      expect(cursor).toBeTruthy();
+    }
+    expect(visited.size).toBe(35);
+
+    // Case B: Closed destination — 50 old THB lines at BRAVO (inactive) do not hide ALPHA's THB line.
+    const bravoLines = Array.from({ length: 50 }, (_, i) => ({
+      ...hundred,
+      description: `Bravo Closed Item ${String(i + 1).padStart(2, "0")}`,
+    }));
+    const bravoReq = await approve(
+      "pur09-bravo-50",
+      bravoLines,
+      base.raiser,
+      bravo,
+      "THB",
+    );
+    const bravoDemandIds = await world.t.run(async (ctx) => {
+      const rows = await ctx.db
+        .query("procurementDemandLines")
+        .withIndex("by_orgId_requestId_lineKey", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("requestId", bravoReq as GenericId<"procurementRequests">),
+        )
+        .collect();
+      for (const [i, d] of rows.entries()) {
+        await ctx.db.patch(d._id, { approvedAt: 500 + i });
+      }
+      await ctx.db.patch(bravo, { status: "INACTIVE" });
+      return rows.map((r) => r._id as string);
+    });
+    const orderableWithClosed = allowed(
+      await buyer.query(orders.listQueue, {}),
+    );
+    expect(orderableWithClosed.demand.map((d) => d.demandId)).toContain(
+      thbDemandId,
+    );
+    expect(
+      orderableWithClosed.demand.some(
+        (d) => d.destinationWarehouseId === bravo,
+      ),
+    ).toBe(false);
+
+    const blockedClosed = allowed(
+      await buyer.query(orders.listQueue, { demandFilter: "BLOCKED" }),
+    );
+    expect(
+      blockedClosed.demand.some(
+        (d) =>
+          d.destinationWarehouseId === bravo &&
+          d.orderability === "DESTINATION_CLOSED",
+      ),
+    ).toBe(true);
+
+    // Case C: Audited withdrawal of open approved demand preserves existing allocations.
+    const partialDraft = allowed(
+      await createOrder("pur09-partial-draft", [
+        { demandId: thbDemandId, quantityUnits: 40 },
+      ]),
+    );
+    if (!partialDraft.ok) throw new Error(partialDraft.code);
+
+    // Refuses blank reason and over-withdrawal beyond openUnits (60).
+    expect(
+      allowed(
+        await buyer.mutation(orders.withdrawDemand, {
+          requestId: "pur09-blank-reason",
+          expectedOpenUnits: 60,
+          demandId: thbDemandId,
+          reason: "   ",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "REASON_REQUIRED", field: "reason" });
+    expect(
+      allowed(
+        await buyer.mutation(orders.withdrawDemand, {
+          requestId: "pur09-too-many",
+          expectedOpenUnits: 60,
+          demandId: thbDemandId,
+          quantityUnits: 61,
+          reason: "Too much",
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      code: "INSUFFICIENT_QUANTITY",
+      field: "quantityUnits",
+    });
+
+    // Withdraw remaining 60 open units with reason; idempotent replay succeeds.
+    const withdrawArgs = {
+      requestId: "pur09-withdraw-60",
+      expectedOpenUnits: 60,
+      demandId: thbDemandId,
+      reason: "Remaining 60 units no longer needed",
+    };
+    expect(
+      allowed(await buyer.mutation(orders.withdrawDemand, withdrawArgs)),
+    ).toMatchObject(OK);
+    expect(
+      allowed(await buyer.mutation(orders.withdrawDemand, withdrawArgs)),
+    ).toMatchObject({ ok: true, replayed: true });
+
+    // Existing 40-unit allocation is preserved intact; 60 units are recorded as canceledUnits.
+    const sourcing = allowed(
+      await buyer.query(orders.requestSourcing, { purchaseRequestId: thbReq }),
+    );
+    expect(sourcing!.lines[0]).toMatchObject({
+      approvedUnits: 100,
+      openUnits: 0,
+      canceledUnits: 60,
+    });
+    expect(sourcing!.lines[0]!.orders).toEqual([
+      expect.objectContaining({
+        orderId: partialDraft.id,
+        holdingUnits: 40,
+      }),
+    ]);
+
+    // Closed-destination unallocated demand can also be withdrawn by authorized buyer.
+    expect(
+      allowed(
+        await buyer.mutation(orders.withdrawDemand, {
+          requestId: "pur09-withdraw-bravo",
+          expectedOpenUnits: 100,
+          demandId: bravoDemandIds[0]!,
+          reason: "Destination warehouse closed",
+        }),
+      ),
+    ).toMatchObject(OK);
+    const bravoRow = await world.t.run((ctx) =>
+      ctx.db.get(bravoDemandIds[0]! as GenericId<"procurementDemandLines">),
+    );
+    expect(bravoRow).toMatchObject({
+      openUnits: 0,
+      canceledUnits: 100,
+      state: "WITHDRAWN",
+    });
+
+    const audits = await storedAuditEvents(world, world.orgA);
+    expect(
+      audits.some((e) => e.action === "procurement.demand.withdrawn"),
+    ).toBe(true);
   });
 });

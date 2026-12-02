@@ -13571,10 +13571,21 @@
     {
       "id": "src/features/purchasing/PurchasingSettings.tsx#SettingsCommand:opened",
       "policy": "overlay",
-      "expectation": "One shared confirmation per settings write: add or edit a supplier (one per supplier, scoped by its id), publish the next organization or supplier rule version, and pause or resume sending for the organization or one supplier. Native Back or Cancel closes it before leaving settings. A dirty supplier, rule or pause form asks before being discarded, keeping the edits on Keep editing. A pending write cannot be dismissed, and a recorded write consumes the entry once it settles; Forward does not reopen a completed one. A refusal such as a version conflict or a missing dry-run result keeps the dialog open. A live supplier or pause update keeps the open dialog and the version on which the command started.",
+      "expectation": "One shared confirmation per settings write: add or edit a supplier (one per supplier, scoped by its id), publish the next organization or supplier rule version, and pause or resume sending for the organization or one supplier. Native Back or Cancel closes it before leaving settings. A dirty supplier, rule or pause form asks before being discarded, keeping the edits on Keep editing. A pending write cannot be dismissed, and a recorded write consumes the entry once it settles; Forward does not reopen a completed one. A refusal such as a version conflict or a missing dry-run result keeps the dialog open. A live supplier or pause update keeps the open dialog and the version on which the command started. The same confirmation protects a reviewed approval reassignment and a withdrawal on a purchase request.",
       "integration": "confirmation",
-      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "tests": [
+        "src/features/purchasing/PurchasingSettings.test.tsx",
+        "src/features/purchasing/PurchasingOrders.test.tsx"
+      ],
       "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "opens orphaned approval recovery, cancels with Back and submits a reviewed reassignment"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "a buyer opens an approved request with its orders on each line"
+        },
         {
           "file": "src/features/purchasing/PurchasingSettings.test.tsx",
           "name": "native Back closes the supplier dialog before leaving settings, and Cancel then the next Back leaves for the actual origin"
@@ -13608,10 +13619,21 @@
     {
       "id": "src/features/purchasing/PurchasingSettings.tsx#SettingsCommand:$overlay:ConfirmDialog:opened",
       "policy": "overlay",
-      "expectation": "One shared confirmation per settings write: add or edit a supplier (one per supplier, scoped by its id), publish the next organization or supplier rule version, and pause or resume sending for the organization or one supplier. Native Back or Cancel closes it before leaving settings. A dirty supplier, rule or pause form asks before being discarded, keeping the edits on Keep editing. A pending write cannot be dismissed, and a recorded write consumes the entry once it settles; Forward does not reopen a completed one. A refusal such as a version conflict or a missing dry-run result keeps the dialog open. A live supplier or pause update keeps the open dialog and the version on which the command started.",
+      "expectation": "One shared confirmation per settings write: add or edit a supplier (one per supplier, scoped by its id), publish the next organization or supplier rule version, and pause or resume sending for the organization or one supplier. Native Back or Cancel closes it before leaving settings. A dirty supplier, rule or pause form asks before being discarded, keeping the edits on Keep editing. A pending write cannot be dismissed, and a recorded write consumes the entry once it settles; Forward does not reopen a completed one. A refusal such as a version conflict or a missing dry-run result keeps the dialog open. A live supplier or pause update keeps the open dialog and the version on which the command started. The same confirmation protects a reviewed approval reassignment and a withdrawal on a purchase request.",
       "integration": "confirmation",
-      "tests": ["src/features/purchasing/PurchasingSettings.test.tsx"],
+      "tests": [
+        "src/features/purchasing/PurchasingSettings.test.tsx",
+        "src/features/purchasing/PurchasingOrders.test.tsx"
+      ],
       "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingSettings.test.tsx",
+          "name": "opens orphaned approval recovery, cancels with Back and submits a reviewed reassignment"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "a buyer opens an approved request with its orders on each line"
+        },
         {
           "file": "src/features/purchasing/PurchasingSettings.test.tsx",
           "name": "native Back closes the supplier dialog before leaving settings, and Cancel then the next Back leaves for the actual origin"

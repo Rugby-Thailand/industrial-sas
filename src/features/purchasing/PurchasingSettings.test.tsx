@@ -576,6 +576,58 @@ describe("Purchasing settings", () => {
     );
   });
 
+  it("opens orphaned approval recovery, cancels with Back and submits a reviewed reassignment", async () => {
+    openFrom(ORIGIN, SETTINGS_URL);
+    grant(POLICY);
+    withApprovalRules();
+    mocks.queries.set(getFunctionName(api.procurement.approvals.listOrphaned), {
+      ok: true,
+      value: {
+        items: [
+          {
+            purchaseRequestId: "r-1",
+            number: "PR-1001",
+            title: "Repair",
+            version: 7,
+            revision: 2,
+          },
+        ],
+        isDone: true,
+      },
+    });
+    const reassign = vi.fn().mockResolvedValue(accepted("r-1"));
+    registerTestMutation(api.procurement.approvals.reassignOrphaned, reassign);
+    render(<PurchasingSettings />);
+    const trigger = screen.getByRole("button", { name: "Reassign approval" });
+    fireEvent.click(trigger);
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog");
+    chooseOption("Submitted request", "PR-1001 · Repair");
+    chooseOption("Replacement approver", "Manee");
+    fireEvent.change(within(dialog).getByLabelText("Reason"), {
+      target: { value: "Coverage change" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Save reassignment" }),
+    );
+    await waitFor(() =>
+      expect(reassign).toHaveBeenCalledExactlyOnceWith({
+        requestId: expect.any(String),
+        purchaseRequestId: "r-1",
+        expectedVersion: 7,
+        expectedRevision: 2,
+        replacementApproverUserId: "u-3",
+        reason: "Coverage change",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(ORIGIN));
+  });
+
   it("native Back closes the policy owner dialog before leaving settings, and a saved owner consumes its entry", async () => {
     openFrom(ORIGIN, SETTINGS_URL);
     grant(POLICY);

@@ -1,6 +1,9 @@
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
+import { createTenantDocumentAccess } from "../lib/tenantDb";
+import { createMutationTenantStorage } from "../lib/tenantStorage";
+import { internalMutation } from "../_generated/server";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -39,6 +42,7 @@ import {
   orderExceptions,
   receiptOf,
   receivingDetail,
+  receivingProgress,
   receivingVersionOf,
   refreshReceiving,
   type IssuedLine,
@@ -202,7 +206,10 @@ function note(value: string | undefined, required: boolean) {
 export const listReceiving = queryWithOrg({
   ...RECEIVER,
   target: { table: "procurementOrders" },
-  args: {},
+  args: {
+    cursor: v.optional(v.string()),
+    limit: v.optional(v.number()),
+  },
   returns: v.object({
     items: v.array(
       v.object({
@@ -217,12 +224,14 @@ export const listReceiving = queryWithOrg({
       }),
     ),
     isDone: v.boolean(),
+    continueCursor: v.optional(v.string()),
   }),
-  handler: async (ctx) => {
-    const { rows, isDone } = await issuedOrders(
+  handler: async (ctx, { cursor, limit }) => {
+    const { rows, isDone, continueCursor } = await issuedOrders(
       ctx,
       ["AWAITING", "PARTIAL"],
-      LIST_LIMIT,
+      limit ?? LIST_LIMIT,
+      cursor,
     );
     return {
       items: rows.map((row) => ({
@@ -236,6 +245,7 @@ export const listReceiving = queryWithOrg({
         updatedAt: row.updatedAt,
       })),
       isDone,
+      ...(continueCursor === undefined ? {} : { continueCursor }),
     };
   },
 });
@@ -991,4 +1001,56 @@ export const resolveException = mutationWithOrg({
         return ok(exception._id);
       },
     ),
+});
+
+/**
+ * Populate `receivingStatus` for legacy issued orders that were issued before
+ * receiving tracking existed so scoped receiving and Finance queries use the
+ * `updatedAt`-ordered indexes directly.
+ */
+export const backfillLegacyReceivingStatus = internalMutation({
+  args: {
+    orgId: v.id("organizations"),
+    batchSize: v.optional(v.number()),
+  },
+  returns: v.object({
+    scanned: v.number(),
+    updated: v.number(),
+    isDone: v.boolean(),
+  }),
+  handler: async (raw, { orgId, batchSize }) => {
+    const limit = Math.max(1, Math.min(Math.floor(batchSize ?? 10), 20));
+    const requestId = "backfill-legacy-receiving-status";
+    const store = {
+      tenantDb: createTenantDocumentAccess(
+        { orgId, requestId },
+        createMutationTenantStorage(raw, requestId),
+      ),
+    };
+    const rows = await raw.db
+      .query("procurementOrders")
+      .withIndex("by_orgId_receivingStatus_issuedRevision", (q) =>
+        q
+          .eq("orgId", orgId)
+          .eq("receivingStatus", undefined)
+          .gte("issuedRevision", 1),
+      )
+      .take(limit + 1);
+    const page = rows.slice(0, limit);
+    let updated = 0;
+    for (const row of page) {
+      if (row.issuedRevision === undefined || row.receivingStatus !== undefined)
+        continue;
+      await raw.db.patch(row._id, {
+        receivingStatus: await receivingProgress(store, row),
+        receivingVersion: row.receivingVersion ?? 0,
+      });
+      updated += 1;
+    }
+    return {
+      scanned: page.length,
+      updated,
+      isDone: rows.length <= limit,
+    };
+  },
 });

@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
+import { createMemberDirectory } from "../lib/memberDirectory";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 import {
   DEFAULT_RELEASE_TIME_ZONE,
@@ -240,6 +241,7 @@ export const evaluate = internalMutation({
         { orgId: found.orgId, requestId },
         createMutationTenantStorage(raw, requestId),
       ),
+      members: createMemberDirectory(raw.db, found.orgId),
     };
     if (!(await procurementEnabled(store))) return null;
     // Only the revision just authorized, while nothing has sent it yet.

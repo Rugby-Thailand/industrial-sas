@@ -498,10 +498,26 @@ body {
     border: 0;
     color: black;
     background: white;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   [data-print-root] * {
     color: inherit !important;
+  }
+
+  [data-print-root] table {
+    table-layout: fixed;
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  [data-print-root] td,
+  [data-print-root] th {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    vertical-align: top;
   }
 
   [data-print-root] tr {
