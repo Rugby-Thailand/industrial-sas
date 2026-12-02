@@ -627,9 +627,9 @@ function SupplierCopy({
       <table className="w-full table-fixed text-left tabular-nums">
         <colgroup>
           <col className="w-[12%]" />
-          <col className="w-[42%]" />
+          <col className="w-[32%]" />
           <col className="w-[28%]" />
-          <col className="w-[18%]" />
+          <col className="w-[28%]" />
         </colgroup>
         <tbody>
           {revision.lines.map((line) => (
@@ -648,7 +648,7 @@ function SupplierCopy({
                   tax: percent(line.taxRateBasisPoints),
                 })}
               </td>
-              <td className="py-1 text-right align-top whitespace-nowrap">
+              <td className="py-1 text-right align-top wrap-anywhere">
                 {money(line.amountMinor)}
               </td>
             </tr>
