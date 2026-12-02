@@ -34,6 +34,27 @@ describe("search text", () => {
 describe("explicit references", () => {
   const refs = (text: string) => readReferences(text, TODAY);
 
+  it.each(["EMP-TODAY-10", "YESTERDAY25", "EMP_YESTERDAY_10", "EMP.MONDAY.1"])(
+    "keeps relative date words inside employee code %s",
+    (code) => {
+      expect(refs(code)).toMatchObject({
+        codes: [code],
+        dates: { kind: "NONE" },
+      });
+      expect(refs(`${code} yesterday`)).toMatchObject({
+        codes: [code],
+        dates: { kind: "ONE", mention: { date: "2026-10-08" } },
+      });
+    },
+  );
+
+  it("keeps an employee code before a written month-first date", () => {
+    expect(refs("EMP-12 October 5, 2025")).toMatchObject({
+      codes: ["EMP-12"],
+      dates: { kind: "ONE", mention: { date: "2025-10-05" } },
+    });
+  });
+
   it("finds code tokens of every valid length, but not dates, times or versions", () => {
     expect(
       refs("แก้ตารางงาน EMP-DEMO-003 วันที่ 2026-10-08 8.10.2569 08:30").codes,
