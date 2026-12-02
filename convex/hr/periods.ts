@@ -853,7 +853,8 @@ async function discardEmploymentBlocker(
       // ineligible employee. Empty dates are safe to restore from the close.
       while (i + 1 < dates.length && !isEmployedOn(employment, dates[i + 1]!))
         i++;
-      if (++probes > limit) return await checkRecordedEmployment(ctx, period, offset);
+      if (++probes > limit)
+        return await checkRecordedEmployment(ctx, period, offset);
       const recorded = await ctx.tenantDb
         .byIndex<AttendanceDay>(
           "hrAttendanceDays",

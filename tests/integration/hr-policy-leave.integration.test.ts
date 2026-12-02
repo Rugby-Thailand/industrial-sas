@@ -2211,6 +2211,53 @@ it("keeps the reconciled service year and its charges when HR confirms a hire-da
       }),
     ]),
   });
+
+  vi.setSystemTime(new Date("2026-12-01T03:00:00Z"));
+  const january = { requestId: rid(), asOf: "2027-01-04" };
+  written(await call(world, leave.renewEntitlements, january, EMPLOYEE));
+  written(await submit(world, "ANNUAL", january.asOf));
+  expect(await account(world)).toMatchObject({
+    periodStart: "2026-01-01",
+    granted: 6,
+    used: 1,
+    reserved: 0,
+  });
+  vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+  const renew = { requestId: rid() };
+  written(await call(world, leave.renewEntitlements, renew, EMPLOYEE));
+  expect(
+    written(await call(world, leave.renewEntitlements, renew, EMPLOYEE))
+      .replayed,
+  ).toBe(true);
+  const balances = await world.t.run(async ({ db }) => ({
+    annual: (await db.query("hrLeaveAccounts").collect())
+      .filter((a) => a.type === "ANNUAL")
+      .sort((a, b) => a.periodStart.localeCompare(b.periodStart)),
+    transfers: (await db.query("hrLeaveLedger").collect()).filter(
+      (e) => e.kind === "CARRYOVER",
+    ),
+  }));
+  expect(balances.annual).toMatchObject([
+    {
+      periodStart: "2026-01-01",
+      periodEnd: "2026-12-31",
+      granted: 1,
+      used: 1,
+      reserved: 0,
+    },
+    {
+      periodStart: "2027-01-01",
+      periodEnd: "2027-12-31",
+      granted: 11,
+      used: 0,
+      reserved: 1,
+      rolloverPending: false,
+    },
+  ]);
+  expect(balances.transfers.map((e) => [e.accountId, e.grantedDelta])).toEqual([
+    [balances.annual[0]!._id, -5],
+    [balances.annual[1]!._id, 5],
+  ]);
 });
 
 it("refuses an overlapping ANNUAL opening left by a historical hire-date change", async () => {
@@ -2232,6 +2279,15 @@ it("refuses an overlapping ANNUAL opening left by a historical hire-date change"
   });
   refused(
     await opening(world, employeeId, "ANNUAL", 6),
+    "LEAVE_PERIOD_OVERLAP",
+  );
+  refused(
+    await call(
+      world,
+      leave.renewEntitlements,
+      { requestId: rid(), asOf: "2027-01-04" },
+      EMPLOYEE,
+    ),
     "LEAVE_PERIOD_OVERLAP",
   );
 });

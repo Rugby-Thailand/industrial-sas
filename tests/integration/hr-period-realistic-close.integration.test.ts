@@ -275,6 +275,31 @@ describe("realistic attendance period close", () => {
         }),
       );
     expect((await read()).view.blocker).toBe("PERIOD_EMPTY");
+    // A leave approval cancelled before this day retains a history row but
+    // no longer captures attendance. Preview and discard must agree.
+    await world.t.run(({ db }) =>
+      db.insert("hrAttendanceDays", {
+        orgId: world.orgA,
+        warehouseId: world.warehouses.alphaA,
+        employeeId: employeeIds[0]!,
+        businessDate: "2026-10-03",
+        plan: { kind: "NONWORKING", reason: "UNSCHEDULED", breakMinutes: 0 },
+        open: false,
+        revision: 2,
+        createdAt: 1,
+        updatedAt: 2,
+        certificationHistory: [
+          {
+            disposition: "LEAVE",
+            reason: "Approved before withdrawal",
+            decidedByUserId: world.userA,
+            decidedAt: 1,
+          },
+        ],
+      }),
+    );
+    expect((await read()).view.blocker).toBe("PERIOD_EMPTY");
+
     const command = { periodId, revisionKey, requestId: rid() };
     written(await client.mutation(api.hr.periods.discardRevision, command));
     expect(
