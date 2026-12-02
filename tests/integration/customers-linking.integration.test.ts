@@ -2112,6 +2112,37 @@ describe("customer v2 linking model and backend", () => {
     expect(summary20.stats.rangeDocs.finishedGoodsJobScans ?? 0).toBe(0);
   });
 
+  it("resumes legacy customer match stems per tenant and safely repeats completed batches", async () => {
+    const { t, orgA, actorA, actorB, createCustomer } = await setup();
+    const ids = await Promise.all([
+      createCustomer(actorA, "Alpha Ltd.", "legacy-a"),
+      createCustomer(actorA, "Beta Ltd.", "legacy-b"),
+      createCustomer(actorB, "Gamma Ltd.", "other-tenant"),
+    ]);
+    await t.run(async (ctx) => {
+      for (const id of ids) await ctx.db.patch(id, { nameStem: undefined });
+    });
+    const run = internal.customers.backfill.backfillCustomerMatchStems;
+    const first = await t.mutation(run, { orgId: orgA, batchSize: 1 });
+    expect(first).toMatchObject({ scanned: 1, updated: 1, isDone: false });
+    const rest = await t.mutation(run, {
+      orgId: orgA,
+      cursor: first.continueCursor,
+    });
+    expect(rest).toMatchObject({ updated: 1, isDone: true });
+    expect(await t.mutation(run, { orgId: orgA })).toMatchObject({
+      updated: 0,
+      isDone: true,
+    });
+    expect(
+      await t.run(async (ctx) =>
+        Promise.all(
+          ids.map(async (id) => (await ctx.db.get(id))?.nameStem ?? null),
+        ),
+      ),
+    ).toEqual(["alpha", "beta", null]);
+  });
+
   it("finds similar Thai and English customer suggestions past 100 earlier alphabetical entries (CUST-03)", async () => {
     const { actorA, warehouses, createCustomer, saveScan } = await setup();
     const alpha = warehouses.alphaA;

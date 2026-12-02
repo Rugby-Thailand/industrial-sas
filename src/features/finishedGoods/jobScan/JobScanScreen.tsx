@@ -105,13 +105,14 @@ export function JobScanScreen({
 } = {}) {
   const queryWarehouseId = useQueryParams().get("warehouseId") ?? undefined;
   const effectiveRequestedWarehouseId =
-    requestedWarehouseId ?? queryWarehouseId;
+    queryWarehouseId ?? requestedWarehouseId;
   const scope = useDraftKey("fg-job-scan");
   if (!scope) return <Loading />;
   return (
     <QueryGate scope="WAREHOUSE">
       {(activeWarehouseId) => (
         <JobScanWarehouseView
+          key={effectiveRequestedWarehouseId ?? ""}
           scope={scope}
           activeWarehouseId={activeWarehouseId}
           {...(effectiveRequestedWarehouseId

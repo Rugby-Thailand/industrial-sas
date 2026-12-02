@@ -118,3 +118,13 @@ Browser storage and URLs:
 - Customer list search stays in the page URL and browser history so Back can restore it (an exact tax-ID search is therefore visible in that URL).
 - Opening “Create new customer” from review stores the captured name in this tab’s session storage and passes an opaque prefill token to the form. The URL contains only the token.
 - While editing an unsaved finished-goods product, the product form stores `customerId` (an opaque Convex document ID, not customer PII) alongside the other draft fields in local browser draft storage until saved or discarded.
+
+### Matching suggestions for existing customers
+
+After deploying the customer stem indexes, run the internal mutation
+`customers/backfill:backfillCustomerMatchStems` once per organization with
+`{ "orgId": "<organization id>" }`. Record the returned `scanned` and
+`updated` counts and pass `continueCursor` as `cursor` until `isDone` is
+true. A second pass reports zero updates for unchanged customers. New and
+edited customers populate their stems immediately. During migration the
+review queue uses a bounded fallback and can report incomplete suggestions.

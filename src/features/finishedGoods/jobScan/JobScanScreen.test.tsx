@@ -1663,3 +1663,30 @@ it("resolves authorized warehouseId from URL on direct load/new tab and blocks s
     { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
   ];
 });
+
+it("rechecks the current warehouse link when the scan page stays mounted", () => {
+  window.history.replaceState(
+    {},
+    "",
+    "/en/finished-goods/scan?warehouseId=warehouse-a",
+  );
+  const view = renderWithIntl(
+    <JobScanScreen requestedWarehouseId="warehouse-a" />,
+    { locale: "en", preserveProviders: true },
+  );
+  expect(
+    screen.getByRole("button", { name: "Choose demo location" }),
+  ).toBeVisible();
+  window.history.replaceState(
+    {},
+    "",
+    "/en/finished-goods/scan?warehouseId=unavailable",
+  );
+  view.rerender(<JobScanScreen requestedWarehouseId="warehouse-a" />);
+  expect(
+    screen.getByTestId("job-scan-requested-warehouse-unavailable"),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Choose demo location" }),
+  ).toBeNull();
+});
