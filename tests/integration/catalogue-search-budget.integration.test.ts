@@ -65,7 +65,10 @@ async function seed(
   products: ProductSpec[],
   options?: { roleA?: "ORG_ADMIN" | "WAREHOUSE_MANAGER" },
 ) {
-  const world = await createConvexTenantWorld();
+  const world = await createConvexTenantWorld({
+    "../convex/finishedGoods/totalsBackfill.ts": () =>
+      import("../../convex/finishedGoods/totalsBackfill"),
+  });
   await seedConvexAuthorization(world, {
     roleA: options?.roleA ?? "ORG_ADMIN",
   });
@@ -1046,3 +1049,47 @@ describe("product search batches bounded unit probes", () => {
     ).toBeUndefined();
   });
 });
+
+it("returns 19 early lot matches in at most six requests without joining rejected units", async () => {
+  const expectedCodes = Array.from(
+    { length: 19 },
+    (_, rank) => "AUDIT-" + rank,
+  );
+  const { world } = await seed(
+    Array.from({ length: 10 }, (_, product) => ({
+      name: "Pallet audit " + product,
+      units: Array.from({ length: 50 }, (_, unit) => {
+        const rank = product * 50 + unit;
+        return {
+          code: "AUDIT-" + rank,
+          lot: rank < 19 ? "Lot-Match" : "Other",
+          updatedAt: 500 - rank,
+        };
+      }),
+    })),
+  );
+  const log: RequestReads[] = [];
+  const result = await settle(
+    world,
+    {
+      tab: "pallets",
+      filters: { ...newFilters(), lot: " lot-match " },
+      search: "",
+      pageSize: 20,
+    },
+    log,
+  );
+  expect(result.status).toBe("ready");
+  expect(result.isDone).toBe(true);
+  expect(
+    result.page.map((row) => (row as { _id: string; code: string }).code),
+  ).toEqual(expectedCodes);
+  const moveReads = log
+    .flatMap((r) => r.takes)
+    .filter((entry) => entry.table === "finishedGoodsMoves").length;
+  expect(log.every((r) => r.paginate <= 1)).toBe(true);
+  expect.soft(log.length, "sequential handler calls").toBeLessThanOrEqual(6);
+  expect
+    .soft(moveReads, "move lookups for 19 displayed units without active moves")
+    .toBeLessThanOrEqual(38);
+}, 30_000);

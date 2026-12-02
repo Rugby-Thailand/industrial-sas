@@ -257,6 +257,7 @@ export function checkedTenantIndexRange(
 }
 
 export const TENANT_INDEX_MAX_PAGE_SIZE = 100;
+export const TENANT_INDEX_MAX_ROWS_READ = TENANT_INDEX_MAX_PAGE_SIZE + 1;
 /** Complete transactional reads must fail, never truncate occupancy. */
 export const TENANT_INDEX_MAX_BATCH_SIZE = 10_000;
 

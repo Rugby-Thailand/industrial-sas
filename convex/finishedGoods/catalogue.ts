@@ -15,10 +15,13 @@ import {
   type NativeRangeState,
   catalogueScope,
   decodeCatalogueCursor,
+  paginatedOrderedScan,
   paginatedScan,
   remainingScanCapacity,
 } from "../lib/cataloguePagination";
 import {
+  isUnsortedLotOnlyFilter,
+  matchesLot,
   matchesRow,
   createRowComparator,
   type FilterRow,
@@ -30,6 +33,7 @@ import {
 } from "../customers/warehouseScope";
 import {
   TENANT_INDEX_ID_SUFFIX,
+  TENANT_INDEX_MAX_PAGE_SIZE,
   TENANT_INDEX_TIEBREAKER,
   type TenantIndexPage,
   type TenantIndexEquality,
@@ -564,6 +568,51 @@ export const page = queryWithOrg({
           );
       return { ...result, page: projected, products: projected, pallets: [] };
     }
+    const readPallet = async (id: string) => {
+      const p = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
+        "finishedGoodsPallets",
+        id,
+      );
+      return p?.warehouseId === warehouseId ? p : null;
+    };
+    if (isUnsortedLotOnlyFilter(filters, search)) {
+      const ordered = await paginatedOrderedScan(ctx, {
+        scope: ["pallet-lot-v1", scope],
+        pageSize,
+        confirmNextMatch: false,
+        bindContinuation: false,
+        cursor,
+        scanCursor,
+        generation,
+        read: ({ raw, end }) =>
+          ctx.tenantDb
+            .byIndex<Doc<"finishedGoodsPallets">>(
+              "finishedGoodsPallets",
+              "by_orgId_warehouseId_updatedAt",
+              [{ field: "warehouseId", value: warehouseId }],
+            )
+            .page({
+              limit: TENANT_INDEX_MAX_PAGE_SIZE,
+              ...(raw ? { cursor: raw } : {}),
+              ...(end ? { endCursor: end } : {}),
+              order: "desc",
+            }),
+        get: readPallet,
+        matches: (p) =>
+          p.retiredAt === undefined && matchesLot(p.lot, filters.lot),
+      });
+      const readUnit = createUnitReader(ctx);
+      const hydrated =
+        ordered.status === "ready"
+          ? await Promise.all(ordered.page.map(readUnit))
+          : [];
+      return {
+        ...ordered,
+        page: hydrated,
+        products: [],
+        pallets: hydrated,
+      };
+    }
     const result = await paginatedScan(ctx, {
       scope,
       pageSize,
@@ -579,13 +628,7 @@ export const page = queryWithOrg({
             [{ field: "warehouseId", value: warehouseId }],
           )
           .page({ limit, cursor: raw, endCursor, order: "desc" }),
-      get: async (id) => {
-        const p = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
-          "finishedGoodsPallets",
-          id,
-        );
-        return p?.warehouseId === warehouseId ? p : null;
-      },
+      get: readPallet,
       hydrate: createUnitReader(ctx),
       matches: (p) =>
         p.retiredAt === undefined && matchesRow(unitFilter(p), filters, search),
