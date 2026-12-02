@@ -7,8 +7,10 @@ export function TableScroller({
   label,
   testId,
   children,
+  focusable = true,
 }: {
   readonly label: string;
+  readonly focusable?: boolean;
   readonly testId?: string;
   readonly children: ReactNode;
 }) {
@@ -22,7 +24,7 @@ export function TableScroller({
       <div
         role="region"
         aria-label={label}
-        tabIndex={0}
+        tabIndex={focusable ? 0 : -1}
         className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
       >
         {children}

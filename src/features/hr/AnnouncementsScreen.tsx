@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { ArrowLeft, ArrowRight, Megaphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
@@ -62,30 +63,45 @@ interface AnnouncementItem {
 export function AnnouncementPager({
   nav,
   nextCursor,
+  loading = false,
 }: {
   readonly nav: HrCursorNav;
+  readonly loading?: boolean;
   readonly nextCursor: string | null;
 }) {
   const t = useTranslations("Hr.announcements");
+  const [focused, setFocused] = useState<"previous" | "next" | null>(null);
+  const previousUnavailable = !nav.canPrevious || loading;
+  const nextUnavailable = !nextCursor || loading;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap gap-2">
         <HrStackFirst nav={nav} />
         <Button
           variant="outline"
-          disabled={!nav.canPrevious}
-          onClick={nav.previous}
+          disabled={previousUnavailable && focused !== "previous"}
+          aria-disabled={previousUnavailable}
+          onFocus={() => setFocused("previous")}
+          onBlur={() => setFocused(null)}
+          onClick={() => {
+            if (nav.canPrevious && !loading) nav.previous();
+          }}
         >
           <ArrowLeft aria-hidden="true" />
           {t("previous")}
         </Button>
       </div>
-      <p className="text-sm text-muted">{t("page", { page: nav.page })}</p>
+      <p role="status" className="text-sm text-muted">
+        {t(loading ? "loadingPage" : "page", { page: nav.page })}
+      </p>
       <Button
         variant="outline"
-        disabled={!nextCursor}
+        disabled={nextUnavailable && focused !== "next"}
+        aria-disabled={nextUnavailable}
+        onFocus={() => setFocused("next")}
+        onBlur={() => setFocused(null)}
         onClick={() => {
-          if (nextCursor) nav.next(nextCursor);
+          if (nextCursor && !loading) nav.next(nextCursor);
         }}
       >
         {t("next")}
@@ -164,25 +180,32 @@ function AnnouncementsFeed() {
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
-            <AnnouncementFeedPage result={value} nav={nav} />
+            <AnnouncementFeedPage result={value} />
           ) : (
             <HrInlineError code={value.code} />
           )
         }
       </OutcomeGate>
+      {outcome === undefined || (outcome.ok && outcome.value.ok) ? (
+        <AnnouncementPager
+          nav={nav}
+          loading={outcome === undefined}
+          nextCursor={
+            outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null
+          }
+        />
+      ) : null}
     </div>
   );
 }
 function AnnouncementFeedPage({
   result,
-  nav,
 }: {
   readonly result: {
     readonly items: readonly AnnouncementItem[];
     readonly nextCursor: string | null;
     readonly gate: string | null;
   };
-  readonly nav: HrCursorNav;
 }) {
   const t = useTranslations("Hr.announcements");
   return (
@@ -231,7 +254,6 @@ function AnnouncementFeedPage({
           body={t("emptyHint")}
         />
       )}
-      <AnnouncementPager nav={nav} nextCursor={result.nextCursor} />
     </>
   );
 }

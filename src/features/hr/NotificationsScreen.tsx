@@ -20,7 +20,7 @@ import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
 import { useHrListCriteria } from "./HrListCriteria";
-import { useHrCursorStack, type HrCursorNav } from "./HrPagedList";
+import { useHrCursorStack } from "./HrPagedList";
 
 interface NotificationRow {
   readonly _id: string;
@@ -87,18 +87,26 @@ function NotificationsContent() {
       <OutcomeGate outcome={outcome}>
         {({ value }) =>
           value.ok ? (
-            <NotificationsPage result={value} nav={nav} />
+            <NotificationsPage result={value} />
           ) : (
             <HrInlineError code={value.code} />
           )
         }
       </OutcomeGate>
+      {outcome === undefined || (outcome.ok && outcome.value.ok) ? (
+        <AnnouncementPager
+          nav={nav}
+          loading={outcome === undefined}
+          nextCursor={
+            outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null
+          }
+        />
+      ) : null}
     </div>
   );
 }
 function NotificationsPage({
   result,
-  nav,
 }: {
   readonly result: {
     readonly items: readonly NotificationRow[];
@@ -106,7 +114,6 @@ function NotificationsPage({
     readonly unreadCount: number;
     readonly unreadCountComplete: boolean;
   };
-  readonly nav: HrCursorNav;
 }) {
   const t = useTranslations("Hr.notifications");
   const all = useMutation(hrRefs.markAllNotifications);
@@ -155,7 +162,6 @@ function NotificationsPage({
       ) : (
         <EmptyState icon={<Bell />} title={t("empty")} body={t("emptyHint")} />
       )}
-      <AnnouncementPager nav={nav} nextCursor={result.nextCursor} />
     </>
   );
 }

@@ -604,7 +604,12 @@ describe("bounded cursor stack floor", () => {
       cursor: "c7",
     });
     expect(screen.getByText("Page 8")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    const previous = screen.getByRole("button", { name: "Previous" });
+    expect(previous).toBeDisabled();
+    const readsBeforeClick = callsOf(LIST).length;
+    fireEvent.click(previous);
+    expect(callsOf(LIST)).toHaveLength(readsBeforeClick);
+    expect(screen.getByText("Page 8")).toHaveAttribute("role", "status");
     fireEvent.click(screen.getByTestId("hr-stack-first"));
     expect(callsOf(LIST).at(-1)).toEqual({ limit: 20, unreadOnly: false });
     expect(screen.queryByTestId("hr-stack-first")).toBeNull();

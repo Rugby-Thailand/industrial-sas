@@ -950,6 +950,17 @@ function RosterAssignment({
   };
   return (
     <div className="space-y-4">
+      {value.page.length === 0 ? (
+        <EmptyState title={t("noEmployees")} body={t("noEmployeesHint")} />
+      ) : (
+        <RosterGrid
+          value={value}
+          saveId={`${id}-save`}
+          assigning={assigning && !write.locked}
+          selected={selected}
+          onToggle={toggle}
+        />
+      )}
       {assigning ? (
         <form
           onSubmit={onSubmit}
@@ -1002,6 +1013,7 @@ function RosterAssignment({
               {form("cancel")}
             </Button>
             <Button
+              id={`${id}-save`}
               type="submit"
               disabled={write.locked || selected.size === 0 || action === ""}
             >
@@ -1016,27 +1028,19 @@ function RosterAssignment({
           </div>
         </form>
       ) : null}
-      {value.page.length === 0 ? (
-        <EmptyState title={t("noEmployees")} body={t("noEmployeesHint")} />
-      ) : (
-        <RosterGrid
-          value={value}
-          assigning={assigning && !write.locked}
-          selected={selected}
-          onToggle={toggle}
-        />
-      )}
     </div>
   );
 }
 
 function RosterGrid({
   value,
+  saveId,
   assigning,
   selected,
   onToggle,
 }: {
   readonly value: RosterValue;
+  readonly saveId: string;
   readonly assigning: boolean;
   readonly selected: Selection;
   readonly onToggle: (employeeId: string, cell: RosterCell) => void;
@@ -1044,6 +1048,56 @@ function RosterGrid({
   const t = useTranslations("Hr.shifts");
   const plan = useTranslations("Hr.plan");
   const locale = useLocale();
+  const [focusedKey, setFocusedKey] = useState("");
+  const editable = value.page.flatMap((employee) =>
+    employee.cells
+      .filter(
+        (cell) =>
+          cell.lock === null || selected.has(`${employee.id}:${cell.date}`),
+      )
+      .map((cell) => `${employee.id}:${cell.date}`),
+  );
+  const activeKey = editable.includes(focusedKey) ? focusedKey : editable[0];
+  const move = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const target = event.currentTarget;
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      document.getElementById(saveId)?.focus();
+      return;
+    }
+    const direction: Record<string, [number, number]> = {
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+    };
+    const delta = direction[event.key];
+    if (!delta) return;
+    const table = target.closest("table");
+    const cell = target.closest("td");
+    const row = target.closest("tr");
+    if (!table || !cell || !row) return;
+    event.preventDefault();
+    let r = row.rowIndex + delta[0],
+      c = cell.cellIndex + delta[1];
+    while (
+      r > 0 &&
+      r < table.rows.length &&
+      c > 0 &&
+      c < table.rows[r]!.cells.length
+    ) {
+      const next =
+        table.rows[r]!.cells[c]!.querySelector<HTMLButtonElement>(
+          "button:enabled",
+        );
+      if (next) {
+        next.focus();
+        return;
+      }
+      r += delta[0];
+      c += delta[1];
+    }
+  };
   const weekday = new Intl.DateTimeFormat(locale, {
     weekday: "short",
     timeZone: "UTC",
@@ -1059,9 +1113,15 @@ function RosterGrid({
             ? `${cell.plan.startTime}–${cell.plan.endTime}`
             : "—";
   return (
-    <TableScroller label={t("rosterTable")}>
+    <TableScroller
+      label={t("rosterTable")}
+      focusable={!assigning || !editable.length}
+    >
       <table className="min-w-max border-separate border-spacing-0 text-xs">
-        <caption className="sr-only">{t("rosterTable")}</caption>
+        <caption className="sr-only">
+          {t("rosterTable")}
+          {assigning ? ` ${t("rosterKeyboard")}` : ""}
+        </caption>
         <thead>
           <tr>
             <th
@@ -1140,6 +1200,9 @@ function RosterGrid({
                     {assigning ? (
                       <button
                         type="button"
+                        tabIndex={key === activeKey ? 0 : -1}
+                        onFocus={() => setFocusedKey(key)}
+                        onKeyDown={move}
                         aria-pressed={isSelected}
                         aria-label={
                           cell.lock === null
