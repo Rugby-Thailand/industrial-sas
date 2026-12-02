@@ -80,12 +80,20 @@ function scripted(operations: Reply[], attempts: Reply[]) {
     operations: vi.fn((args: unknown) => {
       calls.push({ kind: "operations", args });
       const next = operations.shift();
-      return next ? next() : Promise.reject(new Error("unexpected"));
+      return next
+        ? next().then((result) =>
+            typeof result === "function" ? result : () => result,
+          )
+        : Promise.reject(new Error("unexpected"));
     }),
     attempts: vi.fn((args: unknown) => {
       calls.push({ kind: "attempts", args });
       const next = attempts.shift();
-      return next ? next() : Promise.reject(new Error("unexpected"));
+      return next
+        ? next().then((result) =>
+            typeof result === "function" ? result : () => result,
+          )
+        : Promise.reject(new Error("unexpected"));
     }),
   };
   return { source: source as unknown as UsageExportSource, calls };
@@ -115,6 +123,56 @@ describe("usage CSV export", () => {
     expect(result.csv.split("\r\n")).toHaveLength(3001);
     expect(calls).toHaveLength(30);
   });
+
+  it.each(["cursor", "timezone", "limit", "denial"] as const)(
+    "refuses a file after a live %s change invalidates its pages",
+    async (change) => {
+      let updated = false;
+      const operation = { ...op("a1", "A"), attempts: [attemptOf(1)] };
+      const { source } = scripted(
+        [
+          async () => () => {
+            if (updated && change === "denial") return { ok: false };
+            const overflow = updated && change === "limit";
+            const page = pageOf(
+              overflow ? Array(3001).fill(operation) : [operation],
+              updated && change === "cursor" ? "new-cursor" : "cursor-1",
+            );
+            return {
+              ...page,
+              value: {
+                ...page.value,
+                timezone:
+                  updated && change === "timezone"
+                    ? "Asia/Tokyo"
+                    : "Asia/Bangkok",
+              },
+            };
+          },
+          async () => {
+            updated = true;
+            return pageOf([]);
+          },
+        ],
+        [],
+      );
+      expect(
+        await exportUsage(
+          source,
+          usageExportScope(reportOf("A", [20362]), {}, null),
+          () => true,
+        ),
+      ).toEqual({
+        kind: "FAILED",
+        reason:
+          change === "denial"
+            ? "DENIED"
+            : change === "limit"
+              ? "LIMIT"
+              : "CHANGED",
+      });
+    },
+  );
 
   it("builds one single-scope CSV across pages and days with the frozen settings", async () => {
     const report = reportOf("A", [20362, 20363]);

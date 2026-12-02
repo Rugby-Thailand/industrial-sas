@@ -33,9 +33,8 @@ import { UsageBreakdown } from "./UsageBreakdown";
 import { FeatureStrip, UsageStatement } from "./UsageOverview";
 import { UsageToolbar } from "./UsageToolbar";
 import {
-  attemptsRef,
   exportUsage,
-  operationsRef,
+  usageExportSource,
   usageExportScope,
 } from "./usageExport";
 
@@ -133,14 +132,17 @@ function UsageReport({
   // timezone-aware presets stay stable while the next answer loads.
   const [options, setOptions] = useState<Report | null>(null);
   const [exporting, setExporting] = useState(false),
-    [exportError, setExportError] = useState(false);
-  const exportLife = useRef({ generation: 0 });
-  useEffect(() => {
-    const life = exportLife.current;
-    return () => {
-      life.generation++;
-    };
-  }, []);
+    [exportError, setExportError] = useState<
+      "exportError" | "exportChanged" | null
+    >(null);
+  const exportLife = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      exportLife.current?.abort();
+      exportLife.current = null;
+    },
+    [],
+  );
   const { feature, actorUserId, warehouseId, requestedModel, environment } =
     filters;
   const filter = {
@@ -209,31 +211,30 @@ function UsageReport({
     if (!data || !estimate) return;
     // One lifecycle per export: a newer export or the report's unmount (an
     // organization switch or sign-out unmounts it) invalidates this one.
-    const life = exportLife.current,
-      generation = ++life.generation,
-      isCurrent = () => life.generation === generation;
+    exportLife.current?.abort();
+    const life = new AbortController();
+    exportLife.current = life;
     const scope = usageExportScope(data, filter, estimate);
     setExporting(true);
-    setExportError(false);
+    setExportError(null);
     const result = await exportUsage(
-      {
-        operations: (query) => convex.query(operationsRef, query),
-        attempts: (query) => convex.query(attemptsRef, query),
-      },
+      usageExportSource(convex, life.signal),
       scope,
-      isCurrent,
-    );
-    // Checked synchronously before any state change, Blob or download.
-    if (!isCurrent()) return;
+      () => !life.signal.aborted,
+    ).finally(() => life.abort());
+    if (result.kind === "CANCELLED" || exportLife.current !== life) return;
+    exportLife.current = null;
     setExporting(false);
-    if (result.kind !== "READY") {
-      setExportError(result.kind === "FAILED");
+    if (result.kind === "FAILED") {
+      setExportError(
+        result.reason === "CHANGED" ? "exportChanged" : "exportError",
+      );
       return;
     }
     try {
       downloadCsv(result.fileName, result.csv);
     } catch {
-      setExportError(true);
+      setExportError("exportError");
     }
   }
   return (
@@ -278,7 +279,7 @@ function UsageReport({
             </p>
           ) : null}
           {exportError ? (
-            <Notice tone="danger" role="alert" title={t("exportError")} />
+            <Notice tone="danger" role="alert" title={t(exportError)} />
           ) : null}
           {!data.complete ? (
             <Notice tone="warning" title={t("partial")} />

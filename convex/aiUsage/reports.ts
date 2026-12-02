@@ -431,6 +431,7 @@ export const operations = queryWithOrg({
     );
     return {
       ...page,
+      timezone: range.timezone,
       page: await Promise.all(
         selected.map(async (row) => ({
           ...row,
