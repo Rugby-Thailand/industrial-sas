@@ -30286,6 +30286,12 @@
             ]
           },
           "optional": false
+        },
+        "readinessAsOf": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
         }
       }
     },
