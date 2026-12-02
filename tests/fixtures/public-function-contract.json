@@ -19109,6 +19109,172 @@
       ]
     }
   },
+  "finishedGoods/workflow:recoverMove": {
+    "kind": "mutation",
+    "visibility": "public",
+    "args": {
+      "type": "object",
+      "value": {
+        "warehouseId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "warehouses"
+          },
+          "optional": false
+        },
+        "palletId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "finishedGoodsPallets"
+          },
+          "optional": false
+        },
+        "requestId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "moveId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "finishedGoodsMoves"
+          },
+          "optional": false
+        },
+        "expectedOwnerUserId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "users"
+          },
+          "optional": false
+        },
+        "expectedStatus": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "RESERVED"
+              },
+              {
+                "type": "literal",
+                "value": "IN_TRANSIT"
+              }
+            ]
+          },
+          "optional": false
+        },
+        "expectedTargetPlacementId": {
+          "fieldType": {
+            "type": "id",
+            "tableName": "finishedGoodsPlacements"
+          },
+          "optional": false
+        },
+        "expectedTargetUpdatedAt": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": false
+        },
+        "reason": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": false
+        },
+        "physicalConfirmed": {
+          "fieldType": {
+            "type": "boolean"
+          },
+          "optional": false
+        }
+      }
+    },
+    "returns": {
+      "type": "union",
+      "value": [
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "value": {
+              "fieldType": {
+                "type": "any"
+              },
+              "optional": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "value": {
+            "ok": {
+              "fieldType": {
+                "type": "literal",
+                "value": false
+              },
+              "optional": false
+            },
+            "requestId": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "denial": {
+              "fieldType": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "code": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "AUTHORIZATION_DENIED"
+                    },
+                    "optional": false
+                  },
+                  "requestId": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "message": {
+                    "fieldType": {
+                      "type": "literal",
+                      "value": "This request was denied. Quote the request ID when asking for help."
+                    },
+                    "optional": false
+                  }
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      ]
+    }
+  },
   "finishedGoods/workflow:reportMoveIssue": {
     "kind": "mutation",
     "visibility": "public",
