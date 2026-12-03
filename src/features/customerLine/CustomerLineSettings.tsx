@@ -135,6 +135,7 @@ function CustomerLineSettingsContent() {
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
 
   const [selectedTestGroupId, setSelectedTestGroupId] = useState("");
+  const [testFeedbackGroupId, setTestFeedbackGroupId] = useState("");
   const [testError, setTestError] = useState<string | null>(null);
   const [testStatus, setTestStatus] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
@@ -148,6 +149,7 @@ function CustomerLineSettingsContent() {
     )
   ) {
     setSelectedTestGroupId("");
+    setTestFeedbackGroupId("");
   }
 
   if (connectionOutcome === undefined) {
@@ -235,6 +237,7 @@ function CustomerLineSettingsContent() {
       !effectiveTestGroupId
     )
       return;
+    setTestFeedbackGroupId(effectiveTestGroupId);
     setTestError(null);
     setTestStatus("");
     await testOperation.run(
@@ -273,7 +276,12 @@ function CustomerLineSettingsContent() {
     );
   }
 
-  const displayedTestError = testError ?? (testOperation.error || null);
+  const showTestFeedback =
+    effectiveTestGroupId !== "" &&
+    testFeedbackGroupId === effectiveTestGroupId;
+  const displayedTestError = showTestFeedback
+    ? testError ?? (testOperation.error || null)
+    : null;
   const displayedDisconnectError =
     disconnectError ?? (disconnectOperation.error || null);
 
@@ -434,8 +442,7 @@ function CustomerLineSettingsContent() {
                         value={effectiveTestGroupId}
                         onValueChange={(next) => {
                           setSelectedTestGroupId(next);
-                          if (testError) setTestError(null);
-                          if (testStatus) setTestStatus("");
+                          setTestFeedbackGroupId("");
                         }}
                         placeholder={t("testGroupPlaceholder")}
                         emptyLabel={t("testGroupEmpty")}
@@ -472,7 +479,7 @@ function CustomerLineSettingsContent() {
               )}
               <ErrorNotice message={displayedTestError} />
               <p role="status" className="text-xs text-muted">
-                {testStatus}
+                {showTestFeedback ? testStatus : ""}
               </p>
             </div>
           ) : null}

@@ -1531,6 +1531,53 @@ describe("CustomerLineSettings", () => {
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
   });
 
+  it("suppresses a late test ping result when the selected pending group disappears", async () => {
+    const secondPending: LineGroup = {
+      ...PENDING_GROUP,
+      _id: "grp-other",
+      name: "Northern Freight · Test",
+    };
+    setQuery(customerLineRefs.listGroups, {
+      ok: true,
+      value: { page: [PENDING_GROUP, secondPending], continueCursor: null },
+    });
+    const result = Promise.withResolvers<{ ok: true; value: null }>();
+    const testSpy = setAction(
+      customerLineRefs.testConnection,
+      vi.fn().mockReturnValueOnce(result.promise).mockResolvedValue({
+        ok: true,
+        value: null,
+      }),
+    );
+    const view = renderScreen(<CustomerLineSettings />);
+    chooseOption("Pending test group", PENDING_GROUP.name);
+    fireEvent.click(screen.getByTestId("line-send-test-ping"));
+
+    setQuery(customerLineRefs.listGroups, {
+      ok: true,
+      value: { page: [secondPending], continueCursor: null },
+    });
+    view.rerender(
+      <DraftGuardProvider>
+        <CustomerLineSettings />
+      </DraftGuardProvider>,
+    );
+    expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
+
+    await act(async () => result.resolve({ ok: true, value: null }));
+    expect(screen.queryByText("Neutral test ping accepted by LINE.")).toBeNull();
+
+    chooseOption("Pending test group", secondPending.name);
+    fireEvent.click(screen.getByTestId("line-send-test-ping"));
+    expect(testSpy).toHaveBeenLastCalledWith({
+      connectionId: ACTIVE_OA._id,
+      groupId: secondPending._id,
+    });
+    expect(
+      await screen.findByText("Neutral test ping accepted by LINE."),
+    ).toBeVisible();
+  });
+
   it("maps rejected ConvexError codes from connectPrimary and testConnection and uses webhook copy fallback copy", async () => {
     Object.defineProperty(navigator, "clipboard", {
       value: undefined,
