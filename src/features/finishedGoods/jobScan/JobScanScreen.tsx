@@ -10,7 +10,11 @@ import {
   MapPin,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { customerWorkspacePath, FG_PATH } from "@/lib/navigation";
+import {
+  customerWorkspacePath,
+  FG_PATH,
+  jobScanRecordsPath,
+} from "@/lib/navigation";
 import { useQueryParams } from "@/lib/deepLink";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
@@ -91,8 +95,6 @@ type FieldScanTarget = {
   index: number;
 };
 
-export const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
-
 const photoNeedsDecision = (ticket: TicketDraft) =>
   ticket.uploadState === "failed" ||
   ticket.uploadState === "unavailable" ||
@@ -144,7 +146,7 @@ function JobScanWarehouseView({
     !targetRequestedId ||
     warehouses.some((warehouse) => warehouse.id === targetRequestedId);
 
-  const { warehouseId, crossWarehouseId } = useEffectiveWarehouse(
+  const { warehouseId } = useEffectiveWarehouse(
     activeWarehouseId,
     isRequestedAuthorized ? targetRequestedId : undefined,
   );
@@ -198,7 +200,6 @@ function JobScanWarehouseView({
     <JobScanWorkflow
       key={`${scope}:${warehouseId}`}
       warehouseId={warehouseId}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
     />
   );
 }
@@ -254,13 +255,7 @@ function useScanCustomer() {
   };
 }
 
-function JobScanWorkflow({
-  warehouseId,
-  crossWarehouseId,
-}: {
-  warehouseId: string;
-  crossWarehouseId?: string;
-}) {
+function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const t = useTranslations("JobScan");
   const canManage = useCanManage();
   const { customer: scanCustomer, pending: loadingScanCustomer } =
@@ -826,11 +821,13 @@ function JobScanWorkflow({
             {savedCount > 0 && (
               <Button asChild variant="link" className="px-0">
                 <Link
-                  href={
-                    crossWarehouseId
-                      ? `${JOB_SCAN_RECORDS_PATH}?warehouseId=${encodeURIComponent(crossWarehouseId)}`
-                      : JOB_SCAN_RECORDS_PATH
-                  }
+                  href={jobScanRecordsPath({
+                    warehouseId,
+                    search: location.code ?? "",
+                    ...(location.locationId
+                      ? { locationId: location.locationId }
+                      : {}),
+                  })}
                 >
                   {t("viewRecords")}
                 </Link>

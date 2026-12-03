@@ -7,7 +7,8 @@ import { trackAppHistory } from "@/lib/browser/appHistory";
 const router = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
-  getTranslations: async () => () => "Storage layouts",
+  getTranslations: async () => (key: string) =>
+    key === "storageLocations" ? "Locations" : "Storage layouts",
 }));
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
@@ -21,6 +22,10 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/features/storageLayouts/StorageLayoutScreens", () => ({
   StorageBuildingCatalogue: () => <p role="status">Loading buildings</p>,
 }));
+vi.mock("@/features/storageLayouts/StorageLocationCatalogue", () => ({
+  StorageLocationsCatalogue: () => <p role="status">Loading locations</p>,
+}));
+import StorageLocationsPage from "@/app/[locale]/(desktop)/master-data/storage-layouts/locations/page";
 import StorageLayoutsPage from "@/app/[locale]/(desktop)/master-data/storage-layouts/page";
 
 beforeEach(() => {
@@ -75,4 +80,22 @@ it("the actual storage catalogue header restores its real caller locale query an
   } finally {
     stop();
   }
+});
+
+it("the Locations entry is a direct hub with no synthetic Back destination", async () => {
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/master-data/storage-layouts/locations?keep=1#list",
+  );
+  renderWithIntl(
+    await StorageLocationsPage({ params: Promise.resolve({ locale: "en" }) }),
+    { locale: "en", workspace: false },
+  );
+  expect(
+    screen.getByRole("heading", { name: "Locations", level: 1 }),
+  ).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("Loading locations");
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  expect(router.replace).not.toHaveBeenCalled();
 });

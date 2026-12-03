@@ -13100,6 +13100,18 @@
           },
           "optional": false
         },
+        "locationId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "supportPositionId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
         "filters": {
           "fieldType": {
             "type": "object",
@@ -58525,6 +58537,12 @@
             "tableName": "storageZones"
           },
           "optional": false
+        },
+        "supportPositionId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
         }
       }
     },
@@ -58750,6 +58768,38 @@
         "floorNumber": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "zoneId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "supportPositionId": {
+          "fieldType": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "occupancy": {
+          "fieldType": {
+            "type": "union",
+            "value": [
+              {
+                "type": "literal",
+                "value": "OCCUPIED"
+              },
+              {
+                "type": "literal",
+                "value": "RESERVED"
+              },
+              {
+                "type": "literal",
+                "value": "EMPTY"
+              }
+            ]
           },
           "optional": true
         },

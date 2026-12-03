@@ -11,6 +11,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { axe } from "jest-axe";
 const mock = vi.hoisted(() => ({
   manage: true,
+  scannedTickets: vi.fn(),
   rows: [] as unknown[],
   ok: true,
   userId: "user",
@@ -29,6 +30,8 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 vi.mock("convex/react", () => ({
   useMutation: () => vi.fn(),
+  useConvex: () => ({ query: vi.fn() }),
+  useAction: () => vi.fn(),
   useQuery: (
     ref: Parameters<typeof getFunctionName>[0],
     args: Record<string, unknown> | "skip",
@@ -36,6 +39,28 @@ vi.mock("convex/react", () => ({
     if (args === "skip") return undefined;
     const name = getFunctionName(ref);
     const rows = mock.rows as (typeof row)[];
+    if (name.endsWith(":searchPage"))
+      return {
+        ok: true,
+        value: {
+          status: "ready",
+          isDone: true,
+          continueCursor: "",
+          items: [
+            {
+              locationId: "locationa",
+              zoneId: "zone-a",
+              code: "A-F04-Z01",
+              name: "FG-1",
+              buildingId: "building-a",
+              floorNumber: 4,
+            },
+          ],
+        },
+      };
+    if (name.endsWith(":buildingOptions"))
+      return { ok: true, value: { status: "ready", isDone: true, page: [] } };
+    if (name.endsWith(":listJobScans")) return mock.scannedTickets(args);
     if (name.endsWith(":detail"))
       return {
         ok: mock.ok,
@@ -55,6 +80,13 @@ vi.mock("convex/react", () => ({
       };
     const page = rows.filter(
       (row) =>
+        (!args.occupancy ||
+          args.occupancy ===
+            (row.storedUnits > 0
+              ? "OCCUPIED"
+              : row.reservedUnits > 0
+                ? "RESERVED"
+                : "EMPTY")) &&
         (!args.status || row.status === args.status) &&
         (!args.buildingId || row.buildingId === args.buildingId) &&
         (args.floorNumber === undefined ||
@@ -83,11 +115,15 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { trackAppHistory } from "@/lib/browser/appHistory";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { StorageLocationCatalogue } from "./StorageLocationCatalogue";
 const row = {
   warehouseId: "warehouse-a",
   zoneId: "zone-a",
+  locationId: "locationa",
+  storedUnits: 1,
+  reservedUnits: 0,
   label: "FG-1",
   code: "A-F04-Z01",
   qrValue: "QR:zone-a",
@@ -134,6 +170,7 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/en/master-data/storage-layouts");
   mock.manage = true;
   mock.ok = true;
+  mock.scannedTickets.mockReset();
   mock.userId = "user";
   mock.orgId = "org";
   mock.options = null;
@@ -250,6 +287,42 @@ it("switches to all locations, opens coordinates and QR, and exposes exact plann
     within(screen.getByRole("dialog")).getByText("A-F04-Z01"),
   ).toBeVisible();
 });
+it("expands and closes scanned tickets inside one location row", async () => {
+  mock.scannedTickets.mockReturnValue({
+    ok: true,
+    value: {
+      status: "ready",
+      isDone: true,
+      items: [
+        {
+          id: "ticket",
+          factoryOrder: "FO-001",
+          partName: "Finished tray",
+          quantity: 80,
+        },
+      ],
+    },
+  });
+  renderPage();
+  fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  const entry = within(screen.getByRole("row", { name: /FG-1/ }));
+  const disclosure = entry.getByText(/Sublocations \/ occupancy/);
+  const before = window.location.href;
+  expect(mock.scannedTickets).not.toHaveBeenCalled();
+  fireEvent.click(disclosure);
+  expect(await entry.findByText("Finished tray")).toBeVisible();
+  expect(mock.scannedTickets).toHaveBeenCalledWith({
+    warehouseId: "warehouse-a",
+    locationId: "locationa",
+    filter: "MAPPED",
+    pageSize: 3,
+    progressive: true,
+  });
+  fireEvent.click(disclosure);
+  await waitFor(() => expect(entry.queryByText("Finished tray")).toBeNull());
+  expect(window.location.href).toBe(before);
+});
+
 it.each([
   ["en", "All locations", "QR FG-1", "Location QR", "QR Raw materials"],
   ["th", "จุดจัดเก็บทั้งหมด", "QR FG-1", "QR จุดจัดเก็บ", "QR Raw materials"],
@@ -457,6 +530,10 @@ it("searches accumulated building and floor choices while preserving the selecte
   ];
   renderPage();
   fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  const buildingFilter = screen.getByLabelText("Building", {
+    selector: "summary",
+  });
+  fireEvent.click(buildingFilter);
   const lookup = screen.getByRole("textbox", { name: "Search Building" });
   fireEvent.change(lookup, { target: { value: "not-found" } });
   expect(
@@ -471,8 +548,144 @@ it("searches accumulated building and floor choices while preserving the selecte
   expect(screen.getByRole("radio", { name: "ZZ · Annex" })).toBeChecked();
   expect(screen.getByRole("radio", { name: "A4 · Warehouse 4" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Clear Building" }));
+  fireEvent.click(screen.getByLabelText("Floor", { selector: "summary" }));
   const floorSearch = screen.getByRole("textbox", { name: "Search Floor" });
   fireEvent.change(floorSearch, { target: { value: "14" } });
   expect(screen.getByRole("radio", { name: "14" })).toBeVisible();
   expect(screen.queryByRole("radio", { name: "13" })).toBeNull();
+});
+
+it("opens Locations directly with occupancy counts and no required catalogue toggle", async () => {
+  window.history.replaceState(
+    {},
+    "",
+    "/en/master-data/storage-layouts/locations?retained=1#catalogue",
+  );
+  mock.rows = [
+    row,
+    {
+      ...row,
+      zoneId: "zone-b",
+      label: "Reserved bay",
+      storedUnits: 0,
+      reservedUnits: 2,
+    },
+  ];
+  renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  expect(
+    screen.getByRole("table", { name: "All storage locations" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "All locations" })).toBeNull();
+  expect(screen.getByText("1 stored unit · 0 reserved units")).toBeVisible();
+  expect(screen.getByText("0 stored units · 2 reserved units")).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: "Reserved only" }));
+  expect(screen.queryByRole("link", { name: "FG-1" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Reserved bay" })).toBeVisible();
+  expect(new URLSearchParams(window.location.search).get("retained")).toBe("1");
+  expect(window.location.hash).toBe("#catalogue");
+});
+
+it("consumes the shared location lookup and restores its filters on native Back", async () => {
+  const origin =
+    "/en/master-data/storage-layouts/locations?retained=1#catalogue";
+  window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
+  const stop = trackAppHistory();
+  try {
+    mock.scannedTickets.mockReturnValue({
+      ok: true,
+      value: {
+        status: "ready",
+        isDone: true,
+        items: [
+          {
+            id: "ticket",
+            factoryOrder: "FO-001",
+            partName: "Finished tray",
+            quantity: 80,
+          },
+        ],
+      },
+    });
+    renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const trigger = screen.getByRole("button", { name: "Find location" });
+    fireEvent.click(trigger);
+    let dialog = await screen.findByRole("dialog", { name: "Find location" });
+    expect(
+      within(dialog).getByRole("button", { name: "Scan code" }),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole("button", { name: "Photo AI" }),
+    ).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Find location" }),
+      ).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(
+        window.location.pathname +
+          window.location.search +
+          window.location.hash,
+      ).toBe(origin),
+    );
+
+    fireEvent.click(trigger);
+    dialog = await screen.findByRole("dialog", { name: "Find location" });
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: /A-F04-Z01/ }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Find location" }),
+      ).toBeNull(),
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Search locations" }),
+    ).toHaveValue("A-F04-Z01");
+    const region = screen.getByRole("region", {
+      name: "Scanned finished goods",
+    });
+    expect(within(region).getByText("Finished tray")).toBeVisible();
+    expect(
+      within(region).getByText("FO-001 · Ticket quantity 80"),
+    ).toBeVisible();
+    const link = screen.getByRole<HTMLAnchorElement>("link", {
+      name: "View storage units",
+    });
+    expect(
+      JSON.parse(new URL(link.href).searchParams.get("fg")!),
+    ).toMatchObject({
+      tab: "pallets",
+      location: { locationId: "locationa", code: "A-F04-Z01" },
+    });
+
+    await act(async () => {
+      const pop = new Promise<void>((resolve) =>
+        window.addEventListener("popstate", () => resolve(), { once: true }),
+      );
+      window.history.back();
+      await pop;
+    });
+    expect(screen.queryByRole("dialog", { name: "Find location" })).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: "Search locations" }),
+    ).toHaveValue("");
+    expect(
+      screen.queryByRole("region", { name: "Scanned finished goods" }),
+    ).toBeNull();
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe(origin);
+  } finally {
+    stop();
+  }
 });

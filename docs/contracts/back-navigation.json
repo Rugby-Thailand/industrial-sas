@@ -117,6 +117,10 @@
       "reason": "A direct HR list is a module hub; selected query editors use the exact audited conditional parent while actual-origin/foreground Back remains available."
     },
     {
+      "id": "src/app/[locale]/(desktop)/master-data/storage-layouts/locations/page.tsx#StorageLocationsPage",
+      "reason": "Locations is an independent warehouse hub. Direct entry has no synthetic parent and Back uses the actual origin or current foreground."
+    },
+    {
       "id": "src/app/[locale]/(desktop)/master-data/storage-layouts/page.tsx#StorageLayoutsPage",
       "reason": "Direct storage-layout catalogue entry is a hub; actual-origin and foreground Back remain available."
     },
@@ -987,6 +991,22 @@
         {
           "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
           "name": "Back returns to the real catalogue origin with its query and hash, consuming the task entry"
+        }
+      ]
+    },
+    {
+      "file": "src/app/[locale]/(desktop)/master-data/storage-layouts/locations/page.tsx",
+      "policy": "hub",
+      "targets": [
+        "src/components/ui/PageHeader#PageHeader",
+        "src/features/storageLayouts/StorageLocationCatalogue#StorageLocationsCatalogue"
+      ],
+      "expectation": "Locations opens directly as a warehouse hub and retains the actual origin or foreground for Back.",
+      "tests": ["src/lib/StorageLayoutsBackPolicy.test.tsx"],
+      "cases": [
+        {
+          "file": "src/lib/StorageLayoutsBackPolicy.test.tsx",
+          "name": "the Locations entry is a direct hub with no synthetic Back destination"
         }
       ]
     },
@@ -6635,11 +6655,18 @@
       "id": "src/features/storageLayouts/StorageLocationCatalogue.tsx#LocationDetails:open",
       "policy": "presentation",
       "uses": ["branch"],
-      "expectation": "This named inline disclosure/popover expands supporting content; it does not replace the active page or foreground workflow.",
+      "expectation": "This row's inline disclosure loads its occupancy detail and scanned-ticket preview without creating a history entry. The preview's Scanned records link opens an exact-location search as regular page navigation.",
       "render": [
         {
           "shape": "and",
           "truthy": ["p"],
+          "falsy": []
+        },
+        {
+          "shape": "and",
+          "truthy": [
+            "src/features/storageLayouts/LocationScannedTickets#LocationScannedTickets"
+          ],
           "falsy": []
         },
         {
@@ -6661,6 +6688,30 @@
           "shape": "conditional",
           "truthy": [],
           "falsy": ["p"]
+        }
+      ],
+      "tests": [
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+          "name": "expands and closes scanned tickets inside one location row"
+        }
+      ]
+    },
+    {
+      "id": "src/features/finishedGoods/jobScan/WarehouseLocationLookup.tsx#WarehouseLocationLookup:$overlay:Dialog:controlled",
+      "policy": "overlay",
+      "integration": "dialog",
+      "expectation": "The shared lookup Dialog owns its history entry. Nested camera overlays close first; picking a verified location consumes the lookup before writing the calling catalogue's filter entry.",
+      "tests": [
+        "src/features/storageLayouts/StorageLocationCatalogue.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLocationCatalogue.test.tsx",
+          "name": "consumes the shared location lookup and restores its filters on native Back"
         }
       ]
     },

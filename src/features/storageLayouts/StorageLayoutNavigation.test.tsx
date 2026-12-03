@@ -1660,6 +1660,65 @@ describe("compact workspace spot completion", () => {
     },
   );
 
+  it("shows scanned finished goods on a spot with zero stored units and opens the exact records", async () => {
+    mocks.queries.set("finishedGoods/jobScans:listJobScans", {
+      ok: true,
+      value: {
+        status: "ready",
+        isDone: true,
+        items: [
+          {
+            id: "ticket-a",
+            factoryOrder: "FO-001",
+            partName: "Finished tray",
+            quantity: 80,
+          },
+          {
+            id: "ticket-b",
+            factoryOrder: "FO-002",
+            productBarcodeText: "FINISHED-BOX",
+            quantity: 200,
+          },
+        ],
+      },
+    });
+    guarded(
+      workspace([floor({ storageZones: [zone({ locationId: "locationa" })] })]),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select location Rack A" }),
+    );
+    const inspector = within(
+      await screen.findByRole("complementary", { name: "Selected location" }),
+    );
+    expect(inspector.getByText("No stored units")).toBeVisible();
+    const tickets = within(
+      inspector.getByRole("region", { name: "Scanned finished goods" }),
+    );
+    expect(tickets.getByRole("status")).toHaveTextContent("2 tickets");
+    expect(tickets.getByText("Finished tray")).toBeVisible();
+    expect(tickets.getByText("FO-001 · Ticket quantity 80")).toBeVisible();
+    expect(tickets.getByText("FINISHED-BOX")).toBeVisible();
+    expect(tickets.getByText("FO-002 · Ticket quantity 200")).toBeVisible();
+
+    const link = tickets.getByRole<HTMLAnchorElement>("link", {
+      name: "View scanned records at this spot",
+    });
+    const target = new URL(link.href);
+    expect(target.pathname).toBe("/finished-goods/scan/records");
+    expect(target.searchParams.get("warehouseId")).toBe("warehouse-a");
+    expect(JSON.parse(target.searchParams.get("scans")!)).toEqual({
+      filter: "ALL",
+      search: "PD-F01-Z01",
+      locationId: "locationa",
+    });
+    const spotOrigin = href();
+    window.history.pushState({}, "", `/en${target.pathname}${target.search}`);
+    await nativeBack();
+    expect(href()).toBe(spotOrigin);
+    expect(inspector.getByText("Finished tray")).toBeVisible();
+  });
+
   it("a compact inspector archive keeps its receipt after the archived spot leaves the live floor", async () => {
     const archive = mutationFor("storageLayouts/zones:archiveStorageZone");
     const view = guarded(workspace([floor({ storageZones: [zone()] })]));

@@ -1,0 +1,72 @@
+"use client";
+
+import { useRef } from "react";
+import { ScanIcon } from "@/components/ui/ScanIcon";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  type DialogCompletionHandle,
+} from "@/components/ui/dialog";
+import { useCanManage } from "@/hooks/useCanManage";
+import { LocationPicker } from "./LocationPicker";
+import type { PickedLocation } from "./ticketDraft";
+
+export type WarehouseLocationSelection = PickedLocation & {
+  locationId: string;
+  code: string;
+};
+
+export function WarehouseLocationLookup({
+  warehouseId,
+  label,
+  onPick,
+}: {
+  readonly warehouseId: string;
+  readonly label: string;
+  readonly onPick: (location: WarehouseLocationSelection) => void;
+}) {
+  const t = useTranslations("StorageLayouts");
+  const canReadImage = useCanManage();
+  const completion = useRef<DialogCompletionHandle>(null);
+
+  return (
+    <Dialog completionRef={completion}>
+      <DialogTrigger asChild>
+        <Button variant="outline" type="button" className="shrink-0">
+          <ScanIcon aria-hidden="true" className="size-4" />
+          {label}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{label}</DialogTitle>
+          <DialogDescription>
+            {t("locationLookupDescription")}
+          </DialogDescription>
+        </DialogHeader>
+        <LocationPicker
+          warehouseId={warehouseId}
+          allowUnmapped={false}
+          allowRegistration={false}
+          canReadImage={canReadImage}
+          presentation="compact"
+          onPick={(location) => {
+            if (!location.locationId || !location.code) return;
+            const selected = {
+              ...location,
+              locationId: location.locationId,
+              code: location.code,
+            };
+            completion.current?.completeOwned?.(() => onPick(selected));
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}

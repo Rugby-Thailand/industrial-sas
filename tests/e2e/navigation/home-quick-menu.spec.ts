@@ -221,7 +221,7 @@ test("Home Customize protects a pending save and consumes its entry before the n
   await customize(page);
   const editorUrl = page.url();
   await editor(page)
-    .getByRole("button", { name: "Unpin Buildings & spots", exact: true })
+    .getByRole("button", { name: "Unpin Buildings", exact: true })
     .click();
 
   let releaseSave: () => void = () => {};

@@ -252,7 +252,11 @@ export function StorageBuildingCatalogue() {
   return (
     <QueryGate scope="WAREHOUSE" loadingLabel={t("loadingBuildings")}>
       {(warehouseId) => (
-        <StorageLocationCatalogue key={warehouseId} warehouseId={warehouseId}>
+        <StorageLocationCatalogue
+          key={warehouseId}
+          warehouseId={warehouseId}
+          buildingsEntry
+        >
           {(filters) => (
             <CatalogueContent warehouseId={warehouseId} {...filters} />
           )}

@@ -557,11 +557,23 @@ describe("BuildingModelWorkspace", () => {
   );
 
   it.each([
-    ["en", "Selected location", "Storage units", "Stored products", "1 unit"],
-    ["th", "จุดจัดเก็บที่เลือก", "หน่วยจัดเก็บ", "สินค้าที่จัดเก็บ", "1 หน่วย"],
+    [
+      "en",
+      "Selected location",
+      "Stored units",
+      "Reserved units",
+      "Stored products",
+    ],
+    [
+      "th",
+      "จุดจัดเก็บที่เลือก",
+      "หน่วยที่จัดเก็บ",
+      "หน่วยที่จอง",
+      "สินค้าที่จัดเก็บ",
+    ],
   ] as const)(
-    "states the stored unit count once beside the products in the %s inspector",
-    (locale, region, metric, products, count) => {
+    "shows separate stored and reserved counts beside the products in the %s inspector",
+    (locale, region, stored, reserved, products) => {
       const zone = occupiedTestZone();
       renderWithIntl(
         <BuildingModelWorkspace
@@ -575,6 +587,7 @@ describe("BuildingModelWorkspace", () => {
                       ...zone,
                       placements: zone.placements.map((placement) => ({
                         ...placement,
+                        status: "STORED",
                         productName: "Widget A",
                       })),
                     },
@@ -592,8 +605,11 @@ describe("BuildingModelWorkspace", () => {
       );
       const details = screen.getByRole("complementary", { name: region });
       expect(
-        within(details).getByText(metric).nextElementSibling,
-      ).toHaveTextContent(count);
+        within(details).getByText(stored).nextElementSibling,
+      ).toHaveTextContent(/^1$/);
+      expect(
+        within(details).getByText(reserved).nextElementSibling,
+      ).toHaveTextContent(/^0$/);
       // The product summary names the products without repeating the count.
       expect(
         within(details).getByText(products).nextElementSibling,
@@ -2132,6 +2148,7 @@ describe("searchable storage spots", () => {
           position,
           {
             ...position,
+            positionId: "upper-slot",
             locationId: "rack-slot",
             code: "RACK-02",
             label: "Rack upper",
@@ -2152,6 +2169,20 @@ describe("searchable storage spots", () => {
     expect(screen.getAllByRole("img")).toHaveLength(2);
     expect(details).toHaveAttribute("open");
     expect(screen.getByText("Rack upper")).toBeVisible();
+    const scanLink = screen.getByRole<HTMLAnchorElement>("link", {
+      name: "Scans at RACK-02",
+    });
+    expect(
+      JSON.parse(new URL(scanLink.href).searchParams.get("scans")!),
+    ).toMatchObject({ locationId: "rack-slot", search: "RACK-02" });
+    const stockLink = screen.getByRole<HTMLAnchorElement>("link", {
+      name: "Storage units at RACK-02",
+    });
+    expect(
+      JSON.parse(new URL(stockLink.href).searchParams.get("fg")!),
+    ).toMatchObject({
+      location: { locationId: "rack-slot", supportPositionId: "upper-slot" },
+    });
   });
   it("does not let Enter in search submit the surrounding floor form", () => {
     show([occupiedTestZone()]);

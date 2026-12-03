@@ -201,6 +201,18 @@ export default tseslint.config(
     files: ["src/features/finishedGoods/jobScan/**/*.{ts,tsx}"],
     rules: { "@typescript-eslint/no-restricted-imports": ["error", dropdowns] },
   },
+  {
+    // Both catalogues use the same read-only entry into the job-scan picker.
+    files: [
+      "src/features/storageLayouts/StorageLocationCatalogue.tsx",
+      "src/features/finishedGoods/FinishedGoodsCatalogue.tsx",
+    ],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": frontendImports(
+        "WarehouseLocationLookup",
+      ),
+    },
+  },
   ...["JobScanScreen", "JobScanRecords"].map((entry, index) => ({
     // Literal brackets in the app directory are escaped in minimatch patterns.
     files: [

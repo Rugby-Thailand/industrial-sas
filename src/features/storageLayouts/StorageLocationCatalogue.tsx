@@ -1,9 +1,15 @@
 "use client";
-import { useLocationCatalogueState } from "./useLocationCatalogueState";
+import {
+  type LocationCatalogueState,
+  OCCUPANCY_FILTERS,
+  useLocationCatalogueState,
+} from "./useLocationCatalogueState";
 
 import { NamedLocationCatalogue } from "./NamedLocationCatalogue";
 import { useId, useSyncExternalStore, useState, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
+import { FilterRadios } from "@/components/system/FilterRadios";
+import { QueryGate } from "@/components/system/QueryGate";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
 import {
@@ -43,6 +49,8 @@ import {
 } from "./StorageCatalogueFilterControls";
 import type { StorageLayoutStatus } from "@/lib/convex/storageLayoutApi";
 import { QrDialog } from "@/features/storageKit/QrDialog";
+import { WarehouseLocationLookup } from "@/features/finishedGoods/jobScan/WarehouseLocationLookup";
+import { LocationScannedTickets } from "./LocationScannedTickets";
 
 const locationDetailRef = clientRef(
   api.storageLayouts.locationCatalogue.detail,
@@ -81,12 +89,23 @@ export function NewBuildingAction() {
   );
 }
 
+export function StorageLocationsCatalogue() {
+  const t = useTranslations("StorageLayouts");
+  return (
+    <QueryGate scope="WAREHOUSE" loadingLabel={t("storageLocations")}>
+      {(warehouseId) => <StorageLocationCatalogue warehouseId={warehouseId} />}
+    </QueryGate>
+  );
+}
+
 export function StorageLocationCatalogue({
   warehouseId,
   children,
+  buildingsEntry = false,
 }: {
   warehouseId: string;
-  children: (filters: CatalogueFilters) => ReactNode;
+  buildingsEntry?: boolean;
+  children?: ((filters: CatalogueFilters) => ReactNode) | undefined;
 }) {
   const { userId, orgId } = useAuth();
   const ready = useSyncExternalStore(
@@ -99,6 +118,7 @@ export function StorageLocationCatalogue({
     <LocationCatalogueContent
       key={`${warehouseId}:${actorKey}`}
       warehouseId={warehouseId}
+      buildingsEntry={buildingsEntry}
     >
       {children}
     </LocationCatalogueContent>
@@ -107,9 +127,11 @@ export function StorageLocationCatalogue({
 function LocationCatalogueContent({
   warehouseId,
   children,
+  buildingsEntry,
 }: {
   warehouseId: string;
-  children: (filters: CatalogueFilters) => ReactNode;
+  buildingsEntry: boolean;
+  children?: ((filters: CatalogueFilters) => ReactNode) | undefined;
 }) {
   const th = useLocale() === "th";
   const tr = (en: string, thai: string) => (th ? thai : en);
@@ -122,12 +144,17 @@ function LocationCatalogueContent({
   const persistenceOrganization = orgId ?? "null";
   const persistenceUser = userId ?? "anonymous";
   const key = scopeKey({
-    feature: "storage-location-view",
+    feature: children ? "storage-location-view" : "storage-location-list",
     organizationId: persistenceOrganization,
     userId: persistenceUser,
     warehouseId,
   });
-  const { state: prefs, update: change } = useLocationCatalogueState(key);
+  const { state: prefs, update: change } = useLocationCatalogueState(
+    key,
+    !children ? "locations" : buildingsEntry ? "buildings" : "legacy",
+  );
+  const showLocations = !children || prefs.view === "table";
+  const occupancy = prefs.occupancy ?? "ALL";
   const [qr, setQr] = useState<Row | null>(null);
   const settled = useDebouncedSearch(prefs.search);
   const criteria = {
@@ -136,6 +163,9 @@ function LocationCatalogueContent({
     status: prefs.status,
     building: prefs.building,
     floor: prefs.floor,
+    occupancy,
+    zoneId: prefs.selection?.zoneId,
+    supportPositionId: prefs.selection?.supportPositionId,
   };
   const paging = useCursorPagination({
     scope: scopeKey({
@@ -151,7 +181,7 @@ function LocationCatalogueContent({
   );
   const outcome = useQuery(
     locationPageRef,
-    prefs.view === "table" && prefs.search === settled
+    showLocations && prefs.search === settled
       ? {
           warehouseId,
           search: settled,
@@ -159,6 +189,13 @@ function LocationCatalogueContent({
           ...(prefs.building !== "ALL" ? { buildingId: prefs.building } : {}),
           ...(prefs.floor !== "ALL"
             ? { floorNumber: Number(prefs.floor) }
+            : {}),
+          ...(occupancy !== "ALL" ? { occupancy } : {}),
+          ...(prefs.selection?.zoneId
+            ? { zoneId: prefs.selection.zoneId }
+            : {}),
+          ...(prefs.selection?.supportPositionId
+            ? { supportPositionId: prefs.selection.supportPositionId }
             : {}),
           pageSize: paging.pageSize,
           ...(paging.cursor ? { cursor: paging.cursor } : {}),
@@ -172,7 +209,7 @@ function LocationCatalogueContent({
   >([]);
   const choices = useQuery(
     locationOptionsRef,
-    prefs.view === "table"
+    showLocations
       ? { warehouseId, ...(optionCursor ? { cursor: optionCursor } : {}) }
       : "skip",
   );
@@ -214,38 +251,76 @@ function LocationCatalogueContent({
         ? tr("Draft", "ฉบับร่าง")
         : tr("Archived", "เก็บถาวร");
   const statusId = useId();
+  const occupancyId = useId();
+  const occupancyLabels = [
+    t("allOccupancy"),
+    t("occupiedLocations"),
+    t("reservedLocations"),
+    t("emptyLocations"),
+  ];
   const filterCount =
     Number(prefs.status !== "ALL") +
     Number(prefs.building !== "ALL") +
-    Number(prefs.floor !== "ALL");
+    Number(prefs.floor !== "ALL") +
+    Number(occupancy !== "ALL");
+  const lookup = (
+    <WarehouseLocationLookup
+      warehouseId={warehouseId}
+      label={t("locationLookup")}
+      onPick={({
+        locationId,
+        code,
+        zoneId,
+        supportPositionId,
+        buildingId,
+        floorNumber,
+      }) =>
+        change({
+          search: code,
+          building: buildingId ?? "ALL",
+          floor: floorNumber === undefined ? "ALL" : String(floorNumber),
+          occupancy: "ALL",
+          status: "ALL",
+          selection: {
+            locationId,
+            code,
+            ...(zoneId ? { zoneId } : {}),
+            ...(supportPositionId ? { supportPositionId } : {}),
+          },
+        })
+      }
+    />
+  );
   return (
     <div className="space-y-4">
-      <div
-        className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-border bg-surface p-1"
-        role="group"
-        aria-label={tr("Catalogue view", "มุมมองรายการ")}
-      >
-        {(["cards", "table"] as const).map((view) => {
-          const label =
-            view === "cards"
-              ? tr("Buildings", "อาคาร")
-              : tr("All locations", "จุดจัดเก็บทั้งหมด");
-          const Icon = view === "cards" ? LayoutGrid : Table2;
-          return (
-            <Button
-              key={view}
-              variant={prefs.view === view ? "active" : "ghost"}
-              size="sm"
-              aria-pressed={prefs.view === view}
-              onClick={() => change({ view })}
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-            </Button>
-          );
-        })}
-      </div>
-      {prefs.view === "cards" ? (
+      {children && (
+        <div
+          className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-border bg-surface p-1"
+          role="group"
+          aria-label={tr("Catalogue view", "มุมมองรายการ")}
+        >
+          {(["cards", "table"] as const).map((view) => {
+            const label =
+              view === "cards"
+                ? tr("Buildings", "อาคาร")
+                : tr("All locations", "จุดจัดเก็บทั้งหมด");
+            const Icon = view === "cards" ? LayoutGrid : Table2;
+            return (
+              <Button
+                key={view}
+                variant={prefs.view === view ? "active" : "ghost"}
+                size="sm"
+                aria-pressed={prefs.view === view}
+                onClick={() => change({ view })}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+              </Button>
+            );
+          })}
+        </div>
+      )}
+      {!showLocations && children ? (
         children({
           search: prefs.search,
           status: prefs.status,
@@ -262,9 +337,64 @@ function LocationCatalogueContent({
                 "ค้นหาชื่อจุด รหัส หรืออาคาร…",
               )}
               value={prefs.search}
-              onChange={(search) => change({ search })}
-              action={<NewBuildingAction />}
+              onChange={(search) =>
+                change({
+                  search,
+                  ...(prefs.selection ? { selection: undefined } : {}),
+                })
+              }
+              action={children ? <NewBuildingAction /> : lookup}
             />
+            {children && lookup}
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-muted">
+                {t("occupancyFilter")}
+              </p>
+              <FilterRadios
+                id={occupancyId}
+                label={t("occupancyFilter")}
+                value={occupancy}
+                options={OCCUPANCY_FILTERS.map((value, index) => ({
+                  value,
+                  label: occupancyLabels[index]!,
+                }))}
+                onChange={(next) => {
+                  const value = OCCUPANCY_FILTERS.find(
+                    (candidate) => candidate === next,
+                  );
+                  if (value) change({ occupancy: value });
+                }}
+                wrap
+              />
+            </div>
+            {prefs.selection && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm">
+                  <span className="wrap-anywhere">
+                    {t("selectedLocation", { code: prefs.selection.code })}
+                  </span>
+                  <ClearFilterButton
+                    label={t("clearLocation")}
+                    onClick={() =>
+                      change({
+                        search: "",
+                        building: "ALL",
+                        floor: "ALL",
+                        selection: undefined,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+            {prefs.selection && (
+              <LocationScannedTickets
+                warehouseId={warehouseId}
+                locationId={prefs.selection.locationId}
+                code={prefs.selection.code}
+                supportPositionId={prefs.selection.supportPositionId}
+              />
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <StorageCatalogueStatuses
                 id={statusId}
@@ -275,15 +405,38 @@ function LocationCatalogueContent({
                 <ClearFilterButton
                   label={tr("Clear filters", "ล้างตัวกรอง")}
                   onClick={() => {
-                    change({ status: "ALL", building: "ALL", floor: "ALL" });
+                    change({
+                      status: "ALL",
+                      building: "ALL",
+                      floor: "ALL",
+                      occupancy: "ALL",
+                      selection: undefined,
+                    });
                     document.getElementById(statusId)?.focus();
                   }}
                 />
               ) : null}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <StorageCatalogueDimension
                 label={tr("Building", "อาคาร")}
+                more={
+                  choices?.ok &&
+                  !choices.value.isDone && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setPreviousOptions(allOptions);
+                        setOptionCursor(choices.value.continueCursor);
+                      }}
+                    >
+                      {tr(
+                        "Load more building choices",
+                        "โหลดตัวเลือกอาคารเพิ่มเติม",
+                      )}
+                    </Button>
+                  )
+                }
                 value={prefs.building}
                 onChange={(building) => change({ building, floor: "ALL" })}
                 onClear={() => change({ building: "ALL" })}
@@ -307,17 +460,6 @@ function LocationCatalogueContent({
               />
             </div>
           </div>
-          {choices?.ok && !choices.value.isDone && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setPreviousOptions(allOptions);
-                setOptionCursor(choices.value.continueCursor);
-              }}
-            >
-              {tr("Load more building choices", "โหลดตัวเลือกอาคารเพิ่มเติม")}
-            </Button>
-          )}
           {!outcome || (outcome.ok && outcome.value.status === "scanning") ? (
             <p role="status">
               {tr("Loading locations…", "กำลังโหลดจุดจัดเก็บ…")}
@@ -341,7 +483,8 @@ function LocationCatalogueContent({
                     {prefs.search ||
                     prefs.status !== "ALL" ||
                     prefs.building !== "ALL" ||
-                    prefs.floor !== "ALL"
+                    prefs.floor !== "ALL" ||
+                    occupancy !== "ALL"
                       ? tr("No matching locations", "ไม่พบจุดจัดเก็บที่ตรงกัน")
                       : tr(
                           "No locations yet. Add a storage spot from a building’s floor planner.",
@@ -419,7 +562,35 @@ function LocationCatalogueContent({
                                   {row.code}
                                 </p>
                               )}
-                              <LocationDetails source={row} />
+                              {typeof row.storedUnits === "number" && (
+                                <p className="mt-1 text-xs font-medium text-text tabular-nums">
+                                  {t(
+                                    row.storedUnitsLimited
+                                      ? "storedUnitsLowerBound"
+                                      : "storedUnitCount",
+                                    {
+                                      count: row.storedUnits,
+                                    },
+                                  )}{" "}
+                                  ·{" "}
+                                  {t(
+                                    row.reservedUnitsLimited
+                                      ? "reservedUnitsLowerBound"
+                                      : "reservedUnitCount",
+                                    {
+                                      count: row.reservedUnits,
+                                    },
+                                  )}
+                                </p>
+                              )}
+                              <LocationDetails
+                                source={row}
+                                selection={
+                                  prefs.selection?.zoneId === row.zoneId
+                                    ? prefs.selection
+                                    : undefined
+                                }
+                              />
                             </td>
                             <td
                               role="cell"
@@ -560,15 +731,17 @@ function LocationCatalogueContent({
           />
         </>
       )}
-      {!(outcome && !outcome.ok) && (
-        <NamedLocationCatalogue
-          warehouseId={warehouseId}
-          search={settled}
-          status={prefs.status}
-          building={prefs.view === "table" ? prefs.building : "ALL"}
-          floor={prefs.view === "table" ? prefs.floor : "ALL"}
-        />
-      )}
+      {occupancy !== "OCCUPIED" &&
+        occupancy !== "RESERVED" &&
+        !(outcome && !outcome.ok) && (
+          <NamedLocationCatalogue
+            warehouseId={warehouseId}
+            search={settled}
+            status={prefs.status}
+            building={showLocations ? prefs.building : "ALL"}
+            floor={showLocations ? prefs.floor : "ALL"}
+          />
+        )}
       {qr && (
         <QrDialog
           open
@@ -607,13 +780,27 @@ function LocationFieldLabel({ children }: { children: ReactNode }) {
   );
 }
 
-function LocationDetails({ source }: { source: Row }) {
+function LocationDetails({
+  source,
+  selection,
+}: {
+  source: Row;
+  selection?: LocationCatalogueState["selection"];
+}) {
   const th = useLocale() === "th";
   const tr = (en: string, thai: string) => (th ? thai : en);
   const [open, setOpen] = useState(false);
   const outcome = useQuery(
     locationDetailRef,
-    open ? { warehouseId: source.warehouseId, zoneId: source.zoneId } : "skip",
+    open
+      ? {
+          warehouseId: source.warehouseId,
+          zoneId: source.zoneId,
+          ...(selection?.supportPositionId
+            ? { supportPositionId: selection.supportPositionId }
+            : {}),
+        }
+      : "skip",
   );
   const detail = outcome?.ok ? outcome.value : null;
   const row = detail ?? {
@@ -634,8 +821,8 @@ function LocationDetails({ source }: { source: Row }) {
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="min-h-touch cursor-pointer rounded-sm py-3 text-sm focus-ring @3xl:min-h-0 @3xl:py-0 @3xl:text-xs">
-        {tr("Sublocations / occupancy", "ตำแหน่งย่อย / การจัดเก็บ")} (
-        {detail ? row.positions.length : "—"} / {row.palletCount ?? "—"})
+        {tr("Sublocations / occupancy", "ตำแหน่งย่อย / การจัดเก็บ")}
+        {detail && ` (${row.positions.length} / ${row.palletCount})`}
       </summary>
       <div className="mt-2 space-y-2 text-xs">
         {open ? (
@@ -726,6 +913,13 @@ function LocationDetails({ source }: { source: Row }) {
             }
           </DataGate>
         ) : null}
+        {!selection && detail?.locationId && (
+          <LocationScannedTickets
+            warehouseId={source.warehouseId}
+            locationId={detail.locationId}
+            code={source.code}
+          />
+        )}
       </div>
     </details>
   );

@@ -380,10 +380,16 @@ it("Back and Forward after saving preserve the customer scan location and restor
   addTicket();
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
   await screen.findByText("Saved 1 ticket at DEMO-L01");
-  expect(screen.getByRole("link", { name: "View records" })).toHaveAttribute(
-    "href",
-    "/finished-goods/scan/records?warehouseId=warehouse-b",
-  );
+  const recordsLink = screen.getByRole<HTMLAnchorElement>("link", {
+    name: "View records",
+  });
+  const recordsUrl = new URL(recordsLink.href);
+  expect(recordsUrl.pathname).toBe("/finished-goods/scan/records");
+  expect(recordsUrl.searchParams.get("warehouseId")).toBe("warehouse-b");
+  expect(JSON.parse(recordsUrl.searchParams.get("scans")!)).toEqual({
+    filter: "ALL",
+    search: "",
+  });
   expect(screen.getByText("Scanning for Acme Foods · C-001")).toBeVisible();
   expect(currentUrl()).toBe(locationEntry);
   expect(mocks.replace).not.toHaveBeenCalled();
@@ -994,6 +1000,16 @@ it("keeps drafts when the location changes and saves them at the new location", 
   expect(mocks.save.mock.calls[0]![0]).toMatchObject({
     locationText: "F1-L1-1",
     location: { locationId: "location-f1" },
+  });
+  const link = await screen.findByRole<HTMLAnchorElement>("link", {
+    name: "View records",
+  });
+  const target = new URL(link.href);
+  expect(target.searchParams.get("warehouseId")).toBe("warehouse-a");
+  expect(JSON.parse(target.searchParams.get("scans")!)).toEqual({
+    filter: "ALL",
+    search: "F1-L1-1",
+    locationId: "location-f1",
   });
 });
 

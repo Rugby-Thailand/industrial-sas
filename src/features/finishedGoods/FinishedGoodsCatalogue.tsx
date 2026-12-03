@@ -1,8 +1,10 @@
 "use client";
-import { packageScanPath } from "@/lib/navigation";
+import { jobScanRecordsPath, packageScanPath } from "@/lib/navigation";
 
 import { useQuery } from "convex/react";
-import { Box, LayoutGrid, List, Plus } from "lucide-react";
+import { Box, ClipboardList, LayoutGrid, List, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useCan } from "@/hooks/useCan";
 import { SummaryPreparation } from "./SummaryPreparation";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
@@ -11,6 +13,8 @@ import {
   useDebouncedSearch,
   useScanContinuation,
 } from "@/hooks/useScanContinuation";
+import { ClearFilterButton } from "@/components/system/FilterActions";
+import { WarehouseLocationLookup } from "@/features/finishedGoods/jobScan/WarehouseLocationLookup";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { StatusReason } from "@/components/ui/StatusReason";
@@ -55,6 +59,8 @@ const sameStatuses = (a: readonly string[], b: readonly string[]) =>
 /** The header stays in place while the session and warehouse load. */
 export function FinishedGoodsCatalogue() {
   const { t } = useFGText();
+  const jobScan = useTranslations("JobScan");
+  const canReadScans = useCan("masterData.storageLayout.read");
   const canManage = useCanManage();
   const viewScope = useDraftKey("fg-catalogue");
   const loadingLabel = t("copy.loading-finished-goods");
@@ -67,6 +73,14 @@ export function FinishedGoodsCatalogue() {
           "copy.prepare-goods-scan-packages-and-confirm-their-storage-location",
         )}
       >
+        {canReadScans && (
+          <Button asChild variant="outline">
+            <Link href={jobScanRecordsPath()}>
+              <ClipboardList className="size-4" aria-hidden="true" />
+              {jobScan("scannedFinishedGoods")}
+            </Link>
+          </Button>
+        )}
         {canManage && (
           <IconButton
             asChild
@@ -115,21 +129,34 @@ function Catalogue({
   loadingLabel: string;
 }) {
   const { t, tr, locale } = useFGText();
+  const storage = useTranslations("StorageLayouts");
+  const jobScan = useTranslations("JobScan");
   const canManage = useCanManage();
   const { state, update: updateState } = useCatalogueState(viewKey);
   const { tab, search, layout } = state;
+  const location = tab === "pallets" ? state.location : undefined;
+  const differentWarehouse = location && location.warehouseId !== warehouseId;
   const mobile = useIsMobile();
   const filters = state[tab];
   // Clearing filters keeps the search, sort, layout and the other tab.
   const settledSearch = useDebouncedSearch(search);
   const paging = useCursorPagination({
     scope: `${viewKey}:${tab}`,
-    criteria: { tab, search, filters, locale },
+    criteria: {
+      tab,
+      search,
+      filters,
+      locale,
+      locationId: location?.locationId,
+      supportPositionId: location?.supportPositionId,
+    },
   });
   const requestKey = JSON.stringify({
     viewKey,
     tab,
     search: settledSearch,
+    locationId: location?.locationId,
+    supportPositionId: location?.supportPositionId,
     filters,
     locale,
     cursor: paging.cursor,
@@ -138,11 +165,15 @@ function Catalogue({
   const scan = useScanContinuation(requestKey);
   const outcome = useQuery(
     fgRefs.cataloguePage,
-    search === settledSearch
+    !differentWarehouse && search === settledSearch
       ? {
           warehouseId,
           tab,
           search: settledSearch,
+          ...(location ? { locationId: location.locationId } : {}),
+          ...(location?.supportPositionId
+            ? { supportPositionId: location.supportPositionId }
+            : {}),
           filters,
           locale,
           pageSize: paging.pageSize,
@@ -152,11 +183,16 @@ function Catalogue({
       : "skip",
   );
   const summaryScan = useScanContinuation(viewKey);
-  const summaryOutcome = useQuery(fgRefs.catalogueSummary, {
-    allowSampled: true,
-    warehouseId,
-    ...(summaryScan.cursor ? { scanCursor: summaryScan.cursor } : {}),
-  });
+  const summaryOutcome = useQuery(
+    fgRefs.catalogueSummary,
+    differentWarehouse
+      ? "skip"
+      : {
+          allowSampled: true,
+          warehouseId,
+          ...(summaryScan.cursor ? { scanCursor: summaryScan.cursor } : {}),
+        },
+  );
   const listRecovery = useCatalogueSync({
     outcome,
     continuation: scan,
@@ -165,6 +201,8 @@ function Catalogue({
       viewKey,
       tab,
       search: settledSearch,
+      locationId: location?.locationId,
+      supportPositionId: location?.supportPositionId,
       filters,
       locale,
       pageSize: paging.pageSize,
@@ -196,7 +234,23 @@ function Catalogue({
   };
   const searched = Boolean(search.trim());
   const conditioned = hasFilters(filters, tab);
-  const filtered = searched || conditioned;
+  const filtered = searched || conditioned || Boolean(location);
+  if (differentWarehouse)
+    return (
+      <div className="space-y-3">
+        <ErrorNotice
+          message={storage("locationInAnotherWarehouse", {
+            code: location.code,
+          })}
+        />
+        <Button
+          variant="outline"
+          onClick={() => updateState({ location: undefined })}
+        >
+          {storage("clearLocation")}
+        </Button>
+      </div>
+    );
   return (
     <>
       {summaryOutcome?.ok &&
@@ -256,6 +310,7 @@ function Catalogue({
                   // Pressed only while the list shows exactly what the total counts.
                   aria-pressed={
                     tab === "pallets" &&
+                    !location &&
                     !search.trim() &&
                     sameStatuses(state.pallets.statuses, statuses) &&
                     !hasFilters({ ...state.pallets, statuses: [] }, "pallets")
@@ -264,6 +319,7 @@ function Catalogue({
                     updateState({
                       tab: "pallets",
                       search: "",
+                      location: undefined,
                       pallets: {
                         ...clearConditions(state.pallets),
                         statuses: [...statuses],
@@ -320,6 +376,35 @@ function Catalogue({
           </Button>
         ))}
       </div>
+      {tab === "pallets" && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <WarehouseLocationLookup
+            warehouseId={warehouseId}
+            label={storage("filterByLocation")}
+            onPick={({ locationId, code, supportPositionId }) =>
+              updateState({
+                location: {
+                  warehouseId,
+                  locationId,
+                  code,
+                  ...(supportPositionId ? { supportPositionId } : {}),
+                },
+              })
+            }
+          />
+          {location && (
+            <div className="flex min-w-0 items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm">
+              <span className="wrap-anywhere">
+                {storage("selectedLocation", { code: location.code })}
+              </span>
+              <ClearFilterButton
+                label={storage("clearLocation")}
+                onClick={() => updateState({ location: undefined })}
+              />
+            </div>
+          )}
+        </div>
+      )}
       <CatalogueFilterBar
         {...filterControls}
         search={search}
@@ -397,13 +482,15 @@ function Catalogue({
         <div className={`${panel} py-6 text-center`}>
           <Box className="mx-auto mb-4 size-10 text-muted" aria-hidden="true" />
           <h2 className="text-lg leading-7 font-semibold">
-            {filtered
-              ? t("copy.no-matching-records")
-              : tab === "products"
-                ? canManage
-                  ? t("copy.your-first-finished-good-starts-here")
-                  : t("copy.no-products-yet")
-                : t("copy.no-storage-units-yet")}
+            {location
+              ? storage("noUnitsAtLocation")
+              : filtered
+                ? t("copy.no-matching-records")
+                : tab === "products"
+                  ? canManage
+                    ? t("copy.your-first-finished-good-starts-here")
+                    : t("copy.no-products-yet")
+                  : t("copy.no-storage-units-yet")}
           </h2>
           <p className="mx-auto mt-2 max-w-lg text-sm text-muted">
             {filtered
@@ -413,13 +500,34 @@ function Catalogue({
                     t("copy.remove-a-condition-to-broaden-the-results"),
                 ]
                   .filter(Boolean)
-                  .join(" ")
+                  .join(" ") || (location ? jobScan("locationNotStock") : "")
               : canManage
                 ? t(
                     "copy.create-a-product-then-prepare-a-batch-to-pack-scan-and-store",
                   )
                 : t("copy.no-records-are-available-in-this-warehouse-yet")}
           </p>
+          {location && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button asChild variant="outline">
+                <Link
+                  href={jobScanRecordsPath({
+                    warehouseId,
+                    search: location.code,
+                    locationId: location.locationId,
+                  })}
+                >
+                  {jobScan("viewSpotTickets")}
+                </Link>
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => updateState({ location: undefined })}
+              >
+                {storage("showWarehouseUnits")}
+              </Button>
+            </div>
+          )}
           {!filtered && canManage && (
             <Button asChild className="mt-5">
               <Link href={`${FG_PATH}/new`}>

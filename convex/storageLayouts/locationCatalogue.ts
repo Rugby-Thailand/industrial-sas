@@ -1,5 +1,8 @@
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
-import { storageCatalogueGeneration } from "../lib/finishedGoodsSummary";
+import {
+  finishedGoodsGeneration,
+  storageCatalogueGeneration,
+} from "../lib/finishedGoodsSummary";
 import { isGeometricPlacement } from "../model/finishedGoods/scanning";
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
@@ -7,6 +10,8 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { zoneOccupancyEntries, zoneOccupancyReady } from "../lib/zoneOccupancy";
+import type { TenantIndexReader } from "../lib/tenantDb";
 import { occupiedFootprintAreaSqMm } from "../model/storageLayout/occupancy";
 import { paginatedScan } from "../lib/cataloguePagination";
 import {
@@ -26,19 +31,24 @@ function createLocationReader(
     "storageBuildings",
   );
   const readFloor = createQueryDocumentReader(ctx.tenantDb, "storageFloors");
-  return async (zone: Doc<"storageZones">) => {
+  return async (
+    zone: Doc<"storageZones">,
+    selected?: Doc<"storagePositions">,
+  ) => {
     const [building, floor, positions] = await Promise.all([
       readBuilding(zone.buildingId),
       readFloor(zone.floorId),
-      includePositions
-        ? ctx.tenantDb
-            .byIndex<Doc<"storagePositions">>(
-              "storagePositions",
-              "by_orgId_zoneId_status_code",
-              [{ field: "zoneId", value: zone._id }],
-            )
-            .all(10_000)
-        : Promise.resolve([] as Doc<"storagePositions">[]),
+      selected
+        ? [selected]
+        : includePositions
+          ? ctx.tenantDb
+              .byIndex<Doc<"storagePositions">>(
+                "storagePositions",
+                "by_orgId_zoneId_status_code",
+                [{ field: "zoneId", value: zone._id }],
+              )
+              .all(10_000)
+          : Promise.resolve([] as Doc<"storagePositions">[]),
     ]);
     if (
       !building ||
@@ -78,26 +88,88 @@ function createLocationReader(
   };
 }
 type LocationReader = ReturnType<typeof createLocationReader>;
+const CATALOGUE_HOLD_SAMPLE = 50;
+async function readHeldPlacements(
+  ctx: TenantFunctionContext,
+  zone: Doc<"storageZones">,
+  position?: Doc<"storagePositions">,
+  limit?: number,
+) {
+  const read = (index: TenantIndexReader<Doc<"finishedGoodsPlacements">>) =>
+    limit === undefined ? index.all(10_000) : index.take(limit);
+  const zoneTerm = { field: "zoneId", value: zone._id };
+  return (
+    await Promise.all(
+      (["RESERVED", "STORED"] as const).flatMap((status) => {
+        const statusTerm = { field: "status", value: status };
+        if (!position)
+          return read(
+            ctx.tenantDb.byIndex<Doc<"finishedGoodsPlacements">>(
+              "finishedGoodsPlacements",
+              "by_orgId_zoneId_status",
+              [zoneTerm, statusTerm],
+            ),
+          );
+        const exact = (
+          support: { value: string } | { value: undefined; missing: true },
+          locationId?: string,
+        ) =>
+          read(
+            ctx.tenantDb.byIndex<Doc<"finishedGoodsPlacements">>(
+              "finishedGoodsPlacements",
+              "by_orgId_zoneId_supportPositionId_status_locationId",
+              [
+                zoneTerm,
+                { field: "supportPositionId", ...support },
+                statusTerm,
+                ...(locationId
+                  ? [{ field: "locationId", value: locationId }]
+                  : []),
+              ],
+            ),
+          );
+        const placements = [exact({ value: position._id })];
+        if (position.locationId !== zone.locationId)
+          placements.push(
+            exact({ value: undefined, missing: true }, position.locationId),
+          );
+        return placements;
+      }),
+    )
+  ).flat();
+}
+type PlacementCounts = {
+  storedUnits: number;
+  reservedUnits: number;
+  storedUnitsLimited?: boolean;
+  reservedUnitsLimited?: boolean;
+};
+
+function placementCounts(
+  placements: readonly Pick<
+    Doc<"finishedGoodsPlacements">,
+    "status" | "palletId" | "warehouseId"
+  >[],
+  warehouseId: string,
+): PlacementCounts {
+  const stored = new Set<string>();
+  const reserved = new Set<string>();
+  for (const placement of placements) {
+    if (placement.warehouseId !== warehouseId) continue;
+    if (placement.status === "STORED") stored.add(placement.palletId);
+    if (placement.status === "RESERVED") reserved.add(placement.palletId);
+  }
+  return { storedUnits: stored.size, reservedUnits: reserved.size };
+}
 async function withOccupancy(
   ctx: TenantFunctionContext,
   row: Awaited<ReturnType<LocationReader>>,
+  zone: Doc<"storageZones">,
+  position?: Doc<"storagePositions">,
 ) {
-  const placements = (
-    await Promise.all(
-      (["RESERVED", "STORED"] as const).map((status) =>
-        ctx.tenantDb
-          .byIndex<Doc<"finishedGoodsPlacements">>(
-            "finishedGoodsPlacements",
-            "by_orgId_zoneId_status",
-            [
-              { field: "zoneId", value: row.zoneId },
-              { field: "status", value: status },
-            ],
-          )
-          .all(10_000),
-      ),
-    )
-  ).flat();
+  const placements = (await readHeldPlacements(ctx, zone, position)).filter(
+    (placement) => placement.warehouseId === row.warehouseId,
+  );
   const moveByPallet = new Map(
     await Promise.all(
       [...new Set(placements.map((p) => p.palletId))].map(async (palletId) => {
@@ -121,6 +193,7 @@ async function withOccupancy(
   );
   return {
     ...row,
+    ...placementCounts(placements, row.warehouseId),
     palletCount: new Set(placements.map((p) => p.palletId)).size,
     unmeasuredPalletCount: placements.filter((p) => !isGeometricPlacement(p))
       .length,
@@ -263,6 +336,26 @@ async function descendantsMatch(
   }
 }
 
+async function readPosition(
+  ctx: TenantFunctionContext,
+  zone: Doc<"storageZones">,
+  id: string,
+) {
+  const position = await ctx.tenantDb.get<Doc<"storagePositions">>(
+    "storagePositions",
+    id,
+  );
+  if (
+    position?.zoneId !== zone._id ||
+    position.warehouseId !== zone.warehouseId
+  )
+    return null;
+  // A simple spot's default support shares its label and ledger identity.
+  return position.isDefault && position.locationId === zone.locationId
+    ? undefined
+    : position;
+}
+
 export const page = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
@@ -270,6 +363,11 @@ export const page = queryWithOrg({
     status: v.optional(v.string()),
     buildingId: v.optional(v.id("storageBuildings")),
     floorNumber: v.optional(v.number()),
+    zoneId: v.optional(v.string()),
+    supportPositionId: v.optional(v.string()),
+    occupancy: v.optional(
+      v.union(v.literal("OCCUPIED"), v.literal("RESERVED"), v.literal("EMPTY")),
+    ),
     pageSize: v.number(),
     cursor: v.optional(v.string()),
     scanCursor: v.optional(v.string()),
@@ -285,9 +383,55 @@ export const page = queryWithOrg({
       .trim()
       .toLocaleLowerCase();
     const readLocation = createLocationReader(ctx, false);
+    let trusted: Promise<boolean> | undefined;
+    const counts = async (
+      zone: Doc<"storageZones">,
+      work?: KeysetWork,
+      position?: Doc<"storagePositions">,
+    ) => {
+      if (!position) {
+        trusted ??= zoneOccupancyReady(ctx.tenantDb, args.warehouseId);
+        const derived = (await trusted)
+          ? await zoneOccupancyEntries(ctx.tenantDb, zone._id)
+          : null;
+        if (derived) {
+          if (work) work.reads += Math.max(1, derived.placements.length);
+          return placementCounts(derived.placements, args.warehouseId);
+        }
+      }
+      // The catalogue has up to 100 areas on a page. Bound legacy/overflow
+      // reads independently of the size of any individual spot.
+      const placements = await readHeldPlacements(
+        ctx,
+        zone,
+        position,
+        CATALOGUE_HOLD_SAMPLE + 1,
+      );
+      if (work) work.reads += placements.length + 2;
+      return {
+        ...placementCounts(placements, args.warehouseId),
+        storedUnitsLimited:
+          placements.filter((p) => p.status === "STORED").length >
+          CATALOGUE_HOLD_SAMPLE,
+        reservedUnitsLimited:
+          placements.filter((p) => p.status === "RESERVED").length >
+          CATALOGUE_HOLD_SAMPLE,
+      };
+    };
+    const matchesOccupancy = ({
+      storedUnits,
+      reservedUnits,
+    }: PlacementCounts) =>
+      !args.occupancy ||
+      args.occupancy ===
+        (storedUnits > 0
+          ? "OCCUPIED"
+          : reservedUnits > 0
+            ? "RESERVED"
+            : "EMPTY");
     const empty = {
       status: "ready" as const,
-      page: [] as Awaited<ReturnType<LocationReader>>[],
+      page: [] as Array<Awaited<ReturnType<LocationReader>> & PlacementCounts>,
       isDone: true,
       continueCursor: "",
       scanned: 0,
@@ -322,6 +466,29 @@ export const page = queryWithOrg({
         floorId = floor._id;
       }
     }
+    if (args.zoneId) {
+      const zone = await ctx.tenantDb.get<Doc<"storageZones">>(
+        "storageZones",
+        args.zoneId,
+      );
+      if (zone?.warehouseId !== args.warehouseId) return empty;
+      const row = await readLocation(zone);
+      if (
+        (args.buildingId && args.buildingId !== row.buildingId) ||
+        (args.floorNumber !== undefined &&
+          args.floorNumber !== row.floorNumber) ||
+        (args.status && args.status !== row.status)
+      )
+        return empty;
+      const position = args.supportPositionId
+        ? await readPosition(ctx, zone, args.supportPositionId)
+        : undefined;
+      if (position === null) return empty;
+      const occupancy = await counts(zone, undefined, position);
+      return matchesOccupancy(occupancy)
+        ? { ...empty, page: [{ ...row, ...occupancy }] }
+        : empty;
+    }
     const segment: KeysetSegment = args.buildingId
       ? {
           table: "storageZones",
@@ -336,10 +503,11 @@ export const page = queryWithOrg({
           keyField: "code",
         };
     const result = await keysetScan(ctx, {
-      generation: await storageCatalogueGeneration(
-        ctx.tenantDb,
-        args.warehouseId,
-      ),
+      generation:
+        (await storageCatalogueGeneration(ctx.tenantDb, args.warehouseId)) +
+        (args.occupancy
+          ? await finishedGoodsGeneration(ctx.tenantDb, args.warehouseId)
+          : 0),
       scope: { entity: "locations-v2", ...criteria },
       pageSize,
       cursor,
@@ -347,7 +515,11 @@ export const page = queryWithOrg({
       segments: [
         {
           ...segment,
-          dense: !needle && !args.status && args.floorNumber === undefined,
+          dense:
+            !needle &&
+            !args.status &&
+            !args.occupancy &&
+            args.floorNumber === undefined,
         },
       ],
       maxWork: 1_200,
@@ -375,22 +547,26 @@ export const page = queryWithOrg({
         )
           return null;
         // A retained match already passed the text search on this page.
-        if (!needle || retained) return row;
-        const heading =
-          `${row.label} ${row.code} ${row.buildingName} ${row.buildingCode} `
-            .normalize("NFC")
-            .toLocaleLowerCase();
-        if (resume === undefined && heading.includes(needle)) return row;
-        const found = await descendantsMatch(
-          ctx,
-          zone,
-          needle,
-          heading,
-          work,
-          resume,
-        );
-        if (found instanceof KeysetSuspend) return found;
-        return found ? row : null;
+        if (needle && !retained) {
+          const heading =
+            `${row.label} ${row.code} ${row.buildingName} ${row.buildingCode} `
+              .normalize("NFC")
+              .toLocaleLowerCase();
+          if (resume !== undefined || !heading.includes(needle)) {
+            const found = await descendantsMatch(
+              ctx,
+              zone,
+              needle,
+              heading,
+              work,
+              resume,
+            );
+            if (found instanceof KeysetSuspend) return found;
+            if (!found) return null;
+          }
+        }
+        const occupancy = await counts(zone, work);
+        return matchesOccupancy(occupancy) ? { ...row, ...occupancy } : null;
       },
     });
     return { ...result, page: result.page };
@@ -398,7 +574,11 @@ export const page = queryWithOrg({
 });
 
 export const detail = queryWithOrg({
-  args: { warehouseId: v.id("warehouses"), zoneId: v.id("storageZones") },
+  args: {
+    warehouseId: v.id("warehouses"),
+    zoneId: v.id("storageZones"),
+    supportPositionId: v.optional(v.string()),
+  },
   returns: v.any(),
   permissionCode: "masterData.storageLayout.read",
   target: { table: "storageZones" },
@@ -408,9 +588,16 @@ export const detail = queryWithOrg({
       "storageZones",
       args.zoneId,
     );
-    return zone?.warehouseId === args.warehouseId
-      ? withOccupancy(ctx, await createLocationReader(ctx)(zone))
-      : null;
+    if (zone?.warehouseId !== args.warehouseId) return null;
+    const position = args.supportPositionId
+      ? await readPosition(ctx, zone, args.supportPositionId)
+      : undefined;
+    if (position === null) return null;
+    const row = await createLocationReader(ctx)(zone, position);
+    return {
+      ...(await withOccupancy(ctx, row, zone, position)),
+      locationId: position?.locationId ?? zone.locationId,
+    };
   },
 });
 

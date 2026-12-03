@@ -40,6 +40,7 @@ export const ROUTE_NAMESPACES = {
     "Workspace",
     "FinishedGoods",
     "JobScan",
+    "StorageLayouts",
     "Pagination",
     "Panel",
     "Table",
