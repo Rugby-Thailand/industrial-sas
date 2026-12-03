@@ -2330,13 +2330,13 @@
           "name": "moves with arrows, ignores keys while an IME composes, clears on Escape and returns focus on the next Escape"
         },
         {
-          "file": "src/components/shell/DesktopShell.navigation.test.tsx",
+          "file": "src/components/shell/DesktopShell.searchChunk.test.tsx",
           "name": "keeps search typing, Back and focus live while the results chunk is pending"
         }
       ],
       "tests": [
         "src/components/shell/search/GlobalSearch.test.tsx",
-        "src/components/shell/DesktopShell.navigation.test.tsx"
+        "src/components/shell/DesktopShell.searchChunk.test.tsx"
       ]
     },
     {
@@ -2352,12 +2352,12 @@
         }
       ],
       "tests": [
-        "src/components/shell/DesktopShell.navigation.test.tsx",
+        "src/components/shell/DesktopShell.searchChunk.test.tsx",
         "src/components/shell/DesktopShell.loading.test.tsx"
       ],
       "cases": [
         {
-          "file": "src/components/shell/DesktopShell.navigation.test.tsx",
+          "file": "src/components/shell/DesktopShell.searchChunk.test.tsx",
           "name": "keeps search typing, Back and focus live while the results chunk is pending"
         },
         {

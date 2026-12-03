@@ -130,7 +130,7 @@ function renderShell(mode: "SEARCH" | "AI" = "SEARCH") {
   const open = async () => {
     opener.focus();
     fireEvent.click(opener);
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
   };
   return { opener, open };
 }
@@ -240,7 +240,7 @@ describe("focus after the search dialog closes", () => {
     const opener = screen.getByRole("button", { name: "Open" });
     opener.focus();
     fireEvent.click(opener);
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await typeHolidays();
     fireEvent.keyDown(input(), { key: "Enter" });
     expect(onNavigate).toHaveBeenCalledTimes(1);
