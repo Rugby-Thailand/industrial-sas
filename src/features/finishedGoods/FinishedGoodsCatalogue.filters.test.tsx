@@ -235,6 +235,43 @@ it("clearing a fresh typed search starts at page one", async () => {
   expect(screen.getByText("Paged product 0")).toBeVisible();
 });
 
+it("bounds a pasted unit search before writing it alongside the lot filter", async () => {
+  const params = new URLSearchParams(location.search);
+  params.set(
+    "fg",
+    JSON.stringify({
+      tab: "pallets",
+      pallets: { lot: "LOT-42" },
+    }),
+  );
+  history.replaceState(history.state, "", `?${params}${location.hash}`);
+  renderWithIntl(<FinishedGoodsCatalogue />, {
+    locale: "en",
+    workspace: false,
+  });
+  const search = screen.getByRole("textbox", { name: "Search finished goods" });
+  const text = "A".repeat(200);
+  query.mockClear();
+  fireEvent.change(search, { target: { value: text + "B".repeat(12000) } });
+
+  await waitFor(() =>
+    expect(query).toHaveBeenCalledWith(
+      "finishedGoods/catalogue:page",
+      expect.objectContaining({
+        tab: "pallets",
+        search: text,
+        filters: expect.objectContaining({ lot: "LOT-42" }),
+      }),
+    ),
+  );
+  expect(search).toHaveValue(text);
+  expect(JSON.parse(new URLSearchParams(location.search).get("fg")!)).toEqual({
+    tab: "pallets",
+    search: text,
+    pallets: { lot: "LOT-42" },
+  });
+});
+
 async function traverse(direction: "back" | "forward") {
   await act(async () => {
     const moved = new Promise<void>((resolve) =>

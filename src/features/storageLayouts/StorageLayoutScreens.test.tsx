@@ -657,6 +657,46 @@ describe("BuildingModelWorkspace", () => {
     ).toBeVisible();
     expect(mutation).not.toHaveBeenCalled();
   });
+  it("keeps the opened floor and selected location when live inventory changes the default floor", () => {
+    const zone = occupiedTestZone();
+    const savedFloors = floors.map((floor) =>
+      floor.floorNumber === 2 ? { ...floor, storageZones: [zone] } : floor,
+    );
+    const { rerender } = render(
+      <BuildingModelWorkspace building={building} floors={savedFloors} />,
+      {
+        wrapper: ({ children }) => (
+          <NextIntlClientProvider
+            locale="en"
+            messages={messagesFor("en")}
+            timeZone="Asia/Bangkok"
+          >
+            {children}
+          </NextIntlClientProvider>
+        ),
+      },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Table view" }));
+    fireEvent.click(
+      within(screen.getByRole("table")).getByRole("button", {
+        name: `Select location ${zone.code} · ${zone.label}`,
+      }),
+    );
+    rerender(
+      <BuildingModelWorkspace
+        building={building}
+        floors={savedFloors.map((floor) =>
+          floor.floorNumber === 1
+            ? { ...floor, storageZones: [{ ...zone, zoneId: "new-zone" }] }
+            : floor,
+        )}
+      />,
+    );
+    expect(floorButton(2)).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("article", { name: `${zone.label} · ${zone.code}` }),
+    ).toBeVisible();
+  });
   it("shares table selection with the map and renders only selected management details", () => {
     const zone = occupiedTestZone();
     renderWithIntl(

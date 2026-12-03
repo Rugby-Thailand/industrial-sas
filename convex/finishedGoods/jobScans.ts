@@ -811,9 +811,9 @@ export const saveJobScans = mutationWithOrg({
       }
       // Validate the whole group before any insert or attachment transition.
       const assets = new Map<string, Doc<"jobTicketAssets">>();
-      for (const item of args.items) {
+      for (const [index, item] of args.items.entries()) {
         if (item.imageUrl && !item.imageAssetId)
-          return failure("ATTACHMENT_INVALID");
+          return failure("ATTACHMENT_INVALID", `items.${index}.imageAssetId`);
         if (!item.imageAssetId) continue;
         const asset = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
           "jobTicketAssets",
@@ -829,7 +829,7 @@ export const saveJobScans = mutationWithOrg({
           assets.has(asset._id) ||
           (item.imageUrl && item.imageUrl !== asset.url)
         )
-          return failure("ATTACHMENT_INVALID");
+          return failure("ATTACHMENT_INVALID", `items.${index}.imageAssetId`);
         assets.set(asset._id, asset);
       }
       const linked = new Set<string>();

@@ -178,9 +178,12 @@ export function serializeCatalogueState(state: CatalogueState): string {
   const defaults = newCatalogueState();
   const compact: Record<string, unknown> = {};
   if (state.location) compact.location = state.location;
-  for (const key of ["tab", "layout", "search"] as const) {
+  for (const key of ["tab", "layout"] as const) {
     if (state[key] !== defaults[key]) compact[key] = state[key];
   }
+  // Bound pasted text before it can invalidate the entire URL payload.
+  const search = text(state.search);
+  if (search) compact.search = search;
   for (const tab of ["products", "pallets"] as const) {
     const active = Object.fromEntries(
       Object.entries(state[tab]).filter(

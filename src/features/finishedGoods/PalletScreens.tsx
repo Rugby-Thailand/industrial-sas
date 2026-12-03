@@ -270,6 +270,15 @@ type MeasurementDraft = {
   unit: "m" | "cm";
   dimensionsChecked?: boolean;
 };
+function scaleMeasurement(value: string, places: number): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || value.trim() === "") return parsed;
+  // Shift the decimal before parsing so binary multiplication cannot move a
+  // measurement across a half-millimetre rounding boundary.
+  const [coefficient, exponent = "0"] = value.trim().toLowerCase().split("e");
+  return Number(`${coefficient}e${Number(exponent) + places}`);
+}
+
 function Measurement({
   draftScope,
   warehouseId,
@@ -351,11 +360,11 @@ function Measurement({
     },
     op.busy,
   );
-  const factor = form.unit === "m" ? 1000 : 10;
+  const millimetrePlaces = form.unit === "m" ? 3 : 1;
   const dimensions = {
-    widthMm: Math.round(Number(form.width) * factor),
-    depthMm: Math.round(Number(form.length) * factor),
-    heightMm: Math.round(Number(form.height) * factor),
+    widthMm: Math.round(scaleMeasurement(form.width, millimetrePlaces)),
+    depthMm: Math.round(scaleMeasurement(form.length, millimetrePlaces)),
+    heightMm: Math.round(scaleMeasurement(form.height, millimetrePlaces)),
   };
   const valid = [form.length, form.width, form.height, form.quantity].every(
     (v) => v.trim() !== "" && Number.isFinite(Number(v)) && Number(v) > 0,
@@ -363,6 +372,7 @@ function Measurement({
   const discreteQuantity = quantityPrecision(detail.product?.unit ?? "") === 0;
   function update(next: MeasurementDraft) {
     if (
+      next.unit === form.unit &&
       ["quantity", "length", "width", "height"].some(
         (field) =>
           next[field as keyof MeasurementDraft] !==
@@ -379,7 +389,7 @@ function Measurement({
     const convert = (v: string) =>
       v.trim() === ""
         ? ""
-        : String(Number((Number(v) * (next === "cm" ? 100 : 0.01)).toFixed(6)));
+        : String(scaleMeasurement(v, next === "cm" ? 2 : -2));
     update({
       ...form,
       unit: next,

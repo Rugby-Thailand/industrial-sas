@@ -285,6 +285,7 @@ export function PlacementEditor({
       s.supportPalletId === initialCandidate.supportPalletId &&
       s.supportPositionId === initialCandidate.supportPositionId,
   );
+  const missingSupport = !!initialCandidate.previewSupports && !selectedSurface;
   const base = surfaces.find(
     (s) =>
       !s.supportPalletId &&
@@ -328,9 +329,12 @@ export function PlacementEditor({
     detail.placement?.yMm === placement.yMm &&
     detail.placement?.zMm === placement.zMm &&
     detail.placement?.rotation === placement.rotation;
+  const supportIssue = missingSupport
+    ? "LOCATION_UNAVAILABLE"
+    : resolved.blockedReason;
   const issue =
     (coordinateInvalid ? "boundary" : undefined) ??
-    resolved.blockedReason ??
+    supportIssue ??
     palletPlacementIssue(
       props.dimensions,
       props.area,
@@ -434,8 +438,8 @@ export function PlacementEditor({
             baseSupport={base}
             {...(coordinateInvalid
               ? { issueMessage: coordinateMessage }
-              : resolved.blockedReason
-                ? { issueMessage: writeError(resolved.blockedReason) }
+              : supportIssue
+                ? { issueMessage: writeError(supportIssue) }
                 : {})}
             editable
             locale={locale}

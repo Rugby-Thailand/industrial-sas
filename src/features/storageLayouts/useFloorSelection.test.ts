@@ -36,3 +36,19 @@ it("follows valid edit links and hash changes without selecting unknown zones", 
   act(() => view.result.current.setSelectedZoneId(undefined));
   expect(view.result.current.selectedZoneId).toBeUndefined();
 });
+
+it("keeps a manual selection across layout refreshes after following a location link", () => {
+  window.history.replaceState({}, "", `/#storage-zone-${zones[0]!.zoneId}`);
+  const view = renderHook(
+    (locations) => useFloorSelection("floor1", locations),
+    {
+      initialProps: zones,
+    },
+  );
+  expect(view.result.current.selectedZoneId).toBe(zones[0]!.zoneId);
+  act(() => view.result.current.setSelectedZoneId(zones[1]!.zoneId));
+  view.rerender(
+    zones.map((zone) => ({ ...zone, label: `Updated ${zone.label}` })),
+  );
+  expect(view.result.current.selectedZoneId).toBe(zones[1]!.zoneId);
+});

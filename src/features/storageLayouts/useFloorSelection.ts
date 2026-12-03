@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
 import { useWorkspaceQuery } from "./useWorkspaceQuery";
 
@@ -29,14 +29,29 @@ export function useFloorSelection(
     (id: string | undefined) => setSelection({ scope, id }),
     [scope],
   );
+  const followedLink = useRef<{ scope: string; intent: string } | undefined>(
+    undefined,
+  );
   useEffect(() => {
     const followSelection = () => {
-      const params = new URLSearchParams(query);
+      const editZone = new URLSearchParams(query).get("editZone");
+      const hash = window.location.hash;
       const requested =
-        params.get("editZone") ??
-        window.location.hash.replace(/^#storage-zone-/, "");
-      if (zones.some((zone) => zone.zoneId === requested))
+        editZone ??
+        (hash.startsWith("#storage-zone-")
+          ? hash.slice("#storage-zone-".length)
+          : undefined);
+      const intent = editZone === null ? hash : `editZone=${editZone}`;
+      if (
+        followedLink.current?.scope === scope &&
+        followedLink.current.intent === intent
+      )
+        return;
+      followedLink.current = undefined;
+      if (requested && zones.some((zone) => zone.zoneId === requested)) {
+        followedLink.current = { scope, intent };
         setSelection({ scope, id: requested });
+      }
     };
     followSelection();
     window.addEventListener("hashchange", followSelection);
