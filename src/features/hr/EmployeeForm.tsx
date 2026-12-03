@@ -1207,8 +1207,13 @@ function EmployeeHistory({ employeeId }: { readonly employeeId: string }) {
           ) : (
             <ol className="space-y-3 text-sm">
               {items.map((item) => {
-                const created = item.changes.every(
-                  (change) => change.from === undefined,
+                // A create sets the required code for the first time.
+                // Updates can also add fields with no previous value.
+                const created = item.changes.some(
+                  (change) =>
+                    change.field === "code" &&
+                    change.from === undefined &&
+                    change.to !== undefined,
                 );
                 const changes = item.changes.filter((change) =>
                   LABELLED_FIELDS.has(change.field),

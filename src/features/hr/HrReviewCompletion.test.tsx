@@ -433,6 +433,26 @@ describe("employee change history labels (HR-052)", () => {
               { field: "status", from: '"ACTIVE"', to: '"INACTIVE"' },
             ],
           },
+          {
+            id: "audit-2",
+            at: at("2026-09-30", "09:00"),
+            action: "hr.employee.save",
+            actorName: "HR admin",
+            changes: [{ field: "supervisorUserId", to: '"user_internal_3"' }],
+          },
+          {
+            id: "audit-3",
+            at: at("2026-09-29", "09:00"),
+            action: "hr.employee.save",
+            actorName: "HR admin",
+            changes: [
+              { field: "warehouseId", to: '"w1"' },
+              { field: "code", to: '"EMP-001"' },
+              { field: "displayName", to: '"Somchai"' },
+              { field: "employmentStartDate", to: '"2026-01-01"' },
+              { field: "status", to: '"ACTIVE"' },
+            ],
+          },
         ],
       },
     });
@@ -455,8 +475,15 @@ describe("employee change history labels (HR-052)", () => {
     );
     const history = screen.getByTestId("hr-employee-history");
     expect(history).toHaveTextContent("Display name: Somchai → Somchai J.");
-    expect(history).toHaveTextContent("Supervisor changed");
     expect(history).toHaveTextContent("Status: Active → Inactive");
+    expect(
+      within(history).getAllByText(/Created the employee record/),
+    ).toHaveLength(1);
+    expect(
+      within(history)
+        .getAllByRole("listitem")
+        .filter((item) => item.textContent === "Supervisor changed"),
+    ).toHaveLength(2);
     expect(history).not.toHaveTextContent("supervisorUserId");
     expect(history).not.toHaveTextContent("user_internal");
     // Older changes stay reachable through the history pager.
