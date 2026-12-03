@@ -1541,7 +1541,7 @@ describe("CustomerLineSettings", () => {
       ok: true,
       value: { page: [PENDING_GROUP, secondPending], continueCursor: null },
     });
-    const result = Promise.withResolvers<{ ok: true; value: null }>();
+    const result = deferred<{ ok: true; value: null }>();
     const testSpy = setAction(
       customerLineRefs.testConnection,
       vi.fn().mockReturnValueOnce(result.promise).mockResolvedValue({
