@@ -45,7 +45,7 @@ import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanIcon } from "@/components/ui/ScanIcon";
 import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
-import { requireWritten } from "@/lib/convex/mutationOutcome";
+import { writeFailure } from "@/lib/convex/mutationOutcome";
 import { UploadLimitError } from "./acquisition";
 import { useUploadThing } from "@/lib/uploadthing";
 import {
@@ -592,18 +592,37 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     acquisitionBlocked.current = true;
     closeFieldScan();
     const result = await operation.run(
-      async () =>
-        requireWritten(
-          await save({
-            ...payload,
-            // Convex keeps sent mutations pending across reconnects. A payload-keyed
-            // ID replays an identical retry and lets an edited batch mint anew.
-            requestId: operation.request(
-              `save:${JSON.stringify(payload)}`,
-              "ephemeral",
-            ),
-          }),
-        ),
+      async () => {
+        const outcome = await save({
+          ...payload,
+          // Convex keeps sent mutations pending across reconnects. A payload-keyed
+          // ID replays an identical retry and lets an edited batch mint anew.
+          requestId: operation.request(
+            `save:${JSON.stringify(payload)}`,
+            "ephemeral",
+          ),
+        });
+        const failure = writeFailure(outcome);
+        if (!failure) return outcome;
+        if (
+          failure.kind === "refusal" &&
+          failure.code === "ATTACHMENT_INVALID"
+        ) {
+          const index = failure.field?.match(
+            /^items\.(\d+)\.imageAssetId$/,
+          )?.[1];
+          const ticket =
+            index === undefined ? undefined : currentTickets[Number(index)];
+          if (ticket?.imageAssetId)
+            update(ticket.key, (row) => {
+              const draft: TicketDraft = { ...row, uploadState: "unavailable" };
+              delete draft.imageAssetId;
+              delete draft.imageUrl;
+              return draft;
+            });
+        }
+        throw failure;
+      },
       () => {
         // Current completion only: a stale or unmounted save changes nothing.
         operation.clearRequests();

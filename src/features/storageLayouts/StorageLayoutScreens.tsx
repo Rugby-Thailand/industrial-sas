@@ -1657,7 +1657,23 @@ export function BuildingModelWorkspace({
   const canManage = useCanManage();
   const query = useWorkspaceQuery();
   const params = new URLSearchParams(query);
-  const defaultFloor =
+  const floorParam = params.get("floor");
+  const floorScope = JSON.stringify([
+    building.warehouseId,
+    building.buildingId,
+    floorParam,
+  ]);
+  const [lastFloor, setLastFloor] = useState<{
+    scope: string;
+    id: string | undefined;
+  }>({ scope: floorScope, id: undefined });
+  const selectedFloor =
+    floors.find((floor) => floor.floorNumber === Number(floorParam)) ??
+    // Inventory decides the initial floor. Keep that floor while it exists.
+    floors.find(
+      (floor) =>
+        lastFloor.scope === floorScope && floor.floorId === lastFloor.id,
+    ) ??
     floors.find((floor) =>
       floor.storageZones.some(
         (zone) =>
@@ -1666,9 +1682,8 @@ export function BuildingModelWorkspace({
     ) ??
     floors.find((floor) => floor.storageZones.length > 0) ??
     floors[0];
-  const selectedFloor =
-    floors.find((floor) => floor.floorNumber === Number(params.get("floor"))) ??
-    defaultFloor;
+  if (lastFloor.scope !== floorScope || lastFloor.id !== selectedFloor?.floorId)
+    setLastFloor({ scope: floorScope, id: selectedFloor?.floorId });
   const selectedFloorNumber = selectedFloor?.floorNumber ?? 1;
   const view = params.get("view") === "building" ? "building" : "storage";
   const { permissionsReady } = useWorkspace();
