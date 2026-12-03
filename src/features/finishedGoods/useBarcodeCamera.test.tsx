@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useBarcodeCamera } from "./useBarcodeCamera";
 import { BarcodeCameraBox } from "./BarcodeCameraBox";
+import * as barcodeDecoder from "./barcodeDecoder";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 type Controls = { stop(): void; switchTorch?: (on: boolean) => Promise<void> };
@@ -134,6 +135,57 @@ it("releases tracks and ignores old decoder callbacks after mode changes", async
   expect(onCode.mock.calls).toEqual([["ZONE-A"]]);
   expect(mocks.trackStop).toHaveBeenCalled();
 });
+it.each([
+  {
+    portable: [],
+    native: ["F1-L20-1", " F1-L20-1 "],
+    expected: [["F1-L20-1"]],
+  },
+  { portable: [], native: ["F1-L20-1", "F1-L2-4"], expected: [] },
+  { portable: ["F1-L20-1", "F1-L2-4"], native: ["F1-L20-1"], expected: [] },
+])(
+  "delivers one location and preserves portable ambiguity ($portable, $native)",
+  async ({ portable, native, expected }) => {
+    const detect = vi
+      .fn()
+      .mockResolvedValue(native.map((rawValue) => ({ rawValue })));
+    vi.stubGlobal(
+      "BarcodeDetector",
+      class {
+        detect = detect;
+      },
+    );
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue({
+        drawImage: vi.fn(),
+      } as unknown as CanvasRenderingContext2D);
+    const decodeFrame = vi
+      .spyOn(barcodeDecoder, "decodeBarcodeCanvas")
+      .mockResolvedValue(portable);
+    const onCode = vi.fn();
+    const view = render(<Camera mode="LOCATION" onCode={onCode} />);
+    try {
+      const video = view.container.querySelector("video")!;
+      Object.defineProperties(video, {
+        videoWidth: { value: 1920 },
+        videoHeight: { value: 1080 },
+      });
+      await ready();
+      await act(async () =>
+        mocks.decode.mock.calls[0]![2](undefined, undefined, {
+          stop: mocks.stop,
+        }),
+      );
+      expect(decodeFrame).toHaveBeenCalledOnce();
+      expect(detect).toHaveBeenCalledTimes(portable.length ? 0 : 1);
+      expect(onCode.mock.calls).toEqual(expected);
+    } finally {
+      getContext.mockRestore();
+      decodeFrame.mockRestore();
+    }
+  },
+);
 it("releases a media stream granted after unmount", async () => {
   let finish!: (stream: unknown) => void;
   mocks.media.mockReturnValue(

@@ -62,3 +62,23 @@ it("uses the established geometry reader to correct a noisy singleton Code128 re
     (await decodeBarcodeBitmap(image, "LOCATION", "/reader.wasm")).codes,
   ).toEqual(["ZONE-A"]);
 });
+
+it("recovers location options when both portable photo readers return no result", async () => {
+  decoder.read.mockResolvedValue([]);
+  decoder.classic.mockResolvedValue([]);
+  vi.stubGlobal(
+    "BarcodeDetector",
+    class {
+      async detect() {
+        return [
+          { rawValue: "F1-L20-1" },
+          { rawValue: "F1-L2-4" },
+          { rawValue: " F1-L20-1 " },
+        ];
+      }
+    },
+  );
+  expect(
+    (await decodeBarcodeBitmap(image, "LOCATION", "/reader.wasm")).codes,
+  ).toEqual(["F1-L20-1", "F1-L2-4"]);
+});

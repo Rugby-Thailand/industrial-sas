@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { IScannerControls } from "@zxing/browser";
 import { decodeBarcodeCanvas } from "./barcodeDecoder";
+import { createNativeLocationBarcodeReader } from "./nativeLocationBarcodeReader";
 
 export type BarcodeCameraState =
   "OFF" | "STARTING" | "ACTIVE" | "UNAVAILABLE" | "ERROR";
@@ -96,6 +97,10 @@ export function useBarcodeCamera({
           release();
           return;
         }
+        const readNative =
+          mode === "LOCATION"
+            ? createNativeLocationBarcodeReader(fallbackAbort.signal)
+            : undefined;
         const seen = new Map<string, number>();
         let fallbackPending = false;
         let fallbackAt = 0;
@@ -134,8 +139,11 @@ export function useBarcodeCamera({
               signal: fallbackAbort.signal,
               budgetMs: 1200,
             });
+            if (!current()) return;
+            const candidates =
+              !codes.length && readNative ? await readNative(frame) : codes;
             // A location or field scan must never guess between distinct codes.
-            if (codes.length === 1) accept(codes[0]!);
+            if (candidates.length === 1) accept(candidates[0]!);
           } catch {
             // The ordinary stream decoder remains active; image selection is available.
           } finally {
