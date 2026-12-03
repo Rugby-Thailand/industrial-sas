@@ -1018,6 +1018,7 @@
     "detailTitle": "Customer details",
     "newCustomer": "New customer",
     "search": "Search name, code, alias or tax ID",
+    "searchWithoutTaxId": "Search name, code or alias",
     "clearSearch": "Clear search",
     "statusFilter": "Status",
     "statusActive": "Active",
