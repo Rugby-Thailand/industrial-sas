@@ -47,7 +47,9 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/hr/leave",
-  Link: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  Link: ({ children, href }: { children: ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 import { HrPolicySettings } from "./HrPolicySettings";
 import { HrLeaveScreen } from "./LeaveScreen";
@@ -324,6 +326,100 @@ it("activates only a saved draft after HR confirms coverage and benefits", async
     }),
   );
 });
+function reviewDetail(item: ReturnType<typeof request>) {
+  return envelope({
+    ok: true,
+    request: item,
+    employeeName: item.employeeName,
+    employeeCode: item.employeeCode,
+    canAdjust: false,
+  });
+}
+
+it("opens the selected record through the review route without a self-service link", () => {
+  const item = request();
+  state.query.mockReturnValue(envelope(queuePage([item])));
+  const queue = renderWithIntl(<HrLeaveReviewScreen />, { locale: "en" });
+  expect(
+    screen.getByRole("link", { name: "Open complete record" }),
+  ).toHaveAttribute("href", "/hr/leave/review/request-1");
+  expect(
+    screen.queryByRole("link", { name: "View request and history" }),
+  ).not.toBeInTheDocument();
+  queue.unmount();
+
+  state.query.mockReturnValue(reviewDetail(item));
+  renderWithIntl(<HrLeaveReviewDetailScreen requestId={item._id} />, {
+    locale: "en",
+  });
+  expect(
+    screen.queryByRole("link", { name: "View request and history" }),
+  ).not.toBeInTheDocument();
+});
+
+it("keeps decision feedback after approval and requires a fresh reason for keeping the leave", async () => {
+  const item = request();
+  state.query.mockReturnValue(reviewDetail(item));
+  const view = renderWithIntl(
+    <HrLeaveReviewDetailScreen requestId={item._id} />,
+    {
+      locale: "en",
+      preserveProviders: true,
+    },
+  );
+  fireEvent.change(screen.getByLabelText(/Decision reason/), {
+    target: { value: "Approved by supervisor" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+  expect(await screen.findByText("Saved")).toBeInTheDocument();
+
+  state.query.mockReturnValue(
+    reviewDetail({ ...item, status: "APPROVED", version: 2 }),
+  );
+  view.rerender(<HrLeaveReviewDetailScreen requestId={item._id} />);
+  expect(screen.getByText("Approved", { exact: true })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Approve" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("Saved")).toBeInTheDocument();
+
+  state.query.mockReturnValue(
+    reviewDetail({ ...item, status: "CANCELLATION_REQUESTED", version: 3 }),
+  );
+  view.rerender(<HrLeaveReviewDetailScreen requestId={item._id} />);
+  expect(screen.getByLabelText(/Decision reason/)).toHaveValue("");
+  expect(
+    screen.getByRole("button", { name: "Keep approved leave" }),
+  ).toBeDisabled();
+});
+
+it("does not carry a decision draft to a different selected leave request", async () => {
+  const first = request();
+  const second = { ...request(), _id: "request-2", version: 7 };
+  state.query.mockReturnValue(reviewDetail(first));
+  const view = renderWithIntl(
+    <HrLeaveReviewDetailScreen requestId={first._id} />,
+    {
+      locale: "en",
+      preserveProviders: true,
+    },
+  );
+  fireEvent.change(screen.getByLabelText(/Decision reason/), {
+    target: { value: "Draft for the first employee" },
+  });
+  state.query.mockReturnValue(reviewDetail(second));
+  view.rerender(<HrLeaveReviewDetailScreen requestId={second._id} />);
+  expect(screen.getByLabelText(/Decision reason/)).toHaveValue("");
+  fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+  expect(await screen.findByText("Saved")).toBeInTheDocument();
+  expect(state.mutation).toHaveBeenCalledWith("hr/leave:decide", {
+    requestId: expect.any(String),
+    leaveRequestId: second._id,
+    expectedVersion: 7,
+    decision: "APPROVE",
+  });
+});
+
 it("restores only explicitly selected approved dates through the audited HR API", async () => {
   state.query.mockReturnValue(
     envelope({

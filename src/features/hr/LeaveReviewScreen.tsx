@@ -31,7 +31,7 @@ import {
   type HrPageRow,
 } from "./HrPagedList";
 import { LeaveRequestCard, type LeaveRequest } from "./LeaveScreen";
-import { useHrWrite } from "./useHrWrite";
+import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
 type QueueItem = HrPageRow<typeof hrRefs.leaveQueuePage>;
 export function HrLeaveReviewScreen() {
@@ -104,21 +104,28 @@ function ReviewItem({
   const [reason, setReason] = useState("");
   const decide = useMutation(hrRefs.decideLeave);
   const write = useHrWrite(`leave-review:${item._id}`);
+  const canDecide =
+    item.status === "PENDING" || item.status === "CANCELLATION_REQUESTED";
   useDraftGuard(
-    reason !== "" && write.state.kind !== "SAVED",
+    canDecide && reason !== "" && write.state.kind !== "SAVED",
     () => setReason(""),
     write.pending,
   );
+  const clearSavedReason = (result: HrWriteState<unknown>) => {
+    if (result.kind === "SAVED") setReason("");
+  };
   const decision = (value: "APPROVE" | "RETURN" | "CONFIRM_CANCEL" | "KEEP") =>
-    void write.submit((requestId) =>
-      decide({
-        requestId,
-        leaveRequestId: item._id,
-        expectedVersion: item.version,
-        decision: value,
-        ...(reason.trim() ? { reason: reason.trim() } : {}),
-      }),
-    );
+    void write
+      .submit((requestId) =>
+        decide({
+          requestId,
+          leaveRequestId: item._id,
+          expectedVersion: item.version,
+          decision: value,
+          ...(reason.trim() ? { reason: reason.trim() } : {}),
+        }),
+      )
+      .then(clearSavedReason);
   return (
     <div className="space-y-2">
       <p className="font-semibold text-text">
@@ -126,9 +133,9 @@ function ReviewItem({
       </p>
       <LeaveRequestCard
         request={item}
+        hideDetailLink
         actions={
-          item.status === "PENDING" ||
-          item.status === "CANCELLATION_REQUESTED" ? (
+          canDecide ? (
             <div className="space-y-3">
               {conflict ? <HrInlineError code={conflict} /> : null}
               <FormField id={id} label={t("decisionReason")}>
@@ -138,7 +145,10 @@ function ReviewItem({
                     value={reason}
                     disabled={write.locked}
                     maxLength={1000}
-                    onChange={(event) => setReason(event.target.value)}
+                    onChange={(event) => {
+                      if (write.state.kind === "SAVED") write.reset();
+                      setReason(event.target.value);
+                    }}
                   />
                 )}
               </FormField>
@@ -187,13 +197,13 @@ function ReviewItem({
                   </>
                 ) : null}
               </div>
-              <WriteFeedback
-                state={write.state}
-                onRetry={() => void write.retry()}
-              />
             </div>
           ) : null
         }
+      />
+      <WriteFeedback
+        state={write.state}
+        onRetry={() => void write.retry().then(clearSavedReason)}
       />
     </div>
   );
@@ -227,6 +237,7 @@ function ReviewDetailContent({ requestId }: { readonly requestId: string }) {
           outcome.value.ok ? (
             <div className="space-y-4">
               <ReviewItem
+                key={outcome.value.request._id}
                 conflict={outcome.value.conflict}
                 item={{
                   ...outcome.value.request,

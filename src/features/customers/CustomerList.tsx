@@ -178,7 +178,7 @@ function CatalogueContent() {
         value={filters.search}
         // A search-only patch: typing coalesces into one history entry.
         onValueChange={(search) => update({ search })}
-        searchLabel={t("search")}
+        searchLabel={t(canManage ? "search" : "searchWithoutTaxId")}
         clearLabel={t("clearSearch")}
         actions={
           // Full width on phones wraps status and Add below a full-width

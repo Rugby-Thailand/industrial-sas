@@ -403,6 +403,7 @@ describe("customer catalogue", () => {
     const { customerId } = await create({
       requestId: "customer-only",
       name: "Customer only",
+      taxId: "0105553012341",
     });
     for (const [actor, canManage] of [
       [actorA, true],
@@ -421,6 +422,22 @@ describe("customer catalogue", () => {
       expect(allowed(await actor.query(catalogue.viewer, {}))).toEqual({
         canManage,
       });
+      const exactTaxMatches = allowed(
+        await actor.query(catalogue.listCustomersPage, {
+          search: "0-1055-53012-34-1",
+          pageSize: 20,
+        }),
+      ).page;
+      expect(exactTaxMatches.map((row) => row.customerId)).toEqual(
+        canManage ? [customerId] : [],
+      );
+      const nameMatches = allowed(
+        await actor.query(catalogue.listCustomersPage, {
+          search: "customer only",
+          pageSize: 20,
+        }),
+      ).page;
+      expect(nameMatches.map((row) => row.customerId)).toEqual([customerId]);
     }
     expect(
       await reader.mutation(writes.createCustomer, {
