@@ -21,6 +21,7 @@ import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider"
 
 const mocks = vi.hoisted(() => ({
   queries: new Map<string, unknown>(),
+  active: new Set<string>(),
   replace: vi.fn(),
   push: vi.fn(),
 }));
@@ -33,8 +34,12 @@ vi.mock("convex/react", () => ({
     query: Parameters<typeof getFunctionName>[0];
     args: unknown;
   }) => {
-    const data =
-      args === "skip" ? undefined : mocks.queries.get(getFunctionName(query));
+    if (args === "skip") return { status: "pending" };
+    const name = getFunctionName(query);
+    mocks.active.add(name);
+    const result = mocks.queries.get(name);
+    const data = typeof result === "function" ? result(args) : result;
+    if (data instanceof Error) return { status: "error", error: data };
     return data === undefined
       ? { status: "pending" }
       : { status: "success", data };
@@ -251,6 +256,7 @@ beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
   mocks.queries.clear();
+  mocks.active.clear();
   mocks.queries.set(ACCESS, {
     ok: true,
     value: {
@@ -315,6 +321,16 @@ const renderOrder = () => render(<PurchaseOrderDetail orderId="po-1" />);
 describe("Purchasing Orders queue", () => {
   it("shows the buyer's Orders queue with owner and next action and replaces the hub entry when switching to it", async () => {
     openDirectly("/en/purchasing");
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: {
+        permissions: [
+          "procurement.request.own",
+          "procurement.sourcing.manage",
+          "procurement.order.release",
+        ],
+      },
+    });
     mocks.queries.set(LIST_MINE, {
       ok: true,
       value: { items: [], isDone: true },
@@ -3070,7 +3086,8 @@ describe("supplier delivery from the order", () => {
         isDone: true,
       },
     });
-    render(<PurchasingHub />);
+    const hub = render(<PurchasingHub />);
+    expect([...mocks.active]).toEqual([ACCESS, LIST_SENDS]);
     expect(
       screen.getByRole("heading", { name: "Items to review" }),
     ).toBeVisible();
@@ -3086,6 +3103,40 @@ describe("supplier delivery from the order", () => {
       "The send stopped before the provider answered.",
     );
     expect(row).toHaveTextContent("Next: check the delivery status");
+
+    // A buyer-releaser can read both sections. A denied or failed receipt read
+    // must leave the authorized send visible.
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: {
+        permissions: [
+          "procurement.sourcing.manage",
+          "procurement.order.release",
+        ],
+      },
+    });
+    mocks.active.clear();
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    expect([...mocks.active]).toEqual([ACCESS, LIST_EXCEPTIONS, LIST_SENDS]);
+    const panel = screen.getByRole("tabpanel", { name: "Items to review" });
+    expect(within(panel).getByTestId("panel-DENIED")).toBeVisible();
+    expect(
+      within(panel).getByRole("link", { name: "PO-000001 revision 2 send" }),
+    ).toBeVisible();
+    mocks.queries.set(LIST_EXCEPTIONS, new Error("receipts failed"));
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    expect(within(panel).getByTestId("panel-ERROR")).toBeVisible();
+    expect(
+      within(panel).getByRole("link", { name: "PO-000001 revision 2 send" }),
+    ).toBeVisible();
   });
 });
 

@@ -1,7 +1,11 @@
 "use client";
 
-import { useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
+import { useQuery_experimental, type UseQueryResult } from "convex/react";
+import type {
+  FunctionArgs,
+  FunctionReference,
+  FunctionReturnType,
+} from "convex/server";
 import { ChevronRight, Plus, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, type KeyboardEvent } from "react";
@@ -18,6 +22,7 @@ import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Notice } from "@/components/ui/Notice";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { Link } from "@/i18n/navigation";
+import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { useGuardedUrl, useQueryParams } from "@/lib/deepLink";
 import {
   purchaseRequestPath,
@@ -71,90 +76,109 @@ export function PurchasingHub() {
   );
 }
 
+function useQueueQuery<Query extends FunctionReference<"query">>(
+  query: Query,
+  args: FunctionArgs<Query> | "skip",
+) {
+  const result = useQuery_experimental({ query, args });
+  return args === "skip" ? undefined : result;
+}
+
+function queueNotice(
+  result: UseQueryResult<{ ok: boolean; requestId: string }> | undefined,
+  label: string,
+) {
+  if (result?.status === "pending")
+    return <LedgerPanelStatus state={{ kind: "LOADING" }} label={label} />;
+  if (result?.status === "error")
+    return (
+      <LedgerPanelStatus
+        state={{ kind: "ERROR", code: failureCodeOf(result.error) }}
+      />
+    );
+  if (result?.status === "success" && !result.data.ok)
+    return (
+      <LedgerPanelStatus
+        state={{ kind: "DENIED", requestId: result.data.requestId }}
+      />
+    );
+  return null;
+}
+
+function queueOutcome<T>(result: UseQueryResult<T> | undefined) {
+  return result?.status === "success" ? result.data : undefined;
+}
+
 function HubContent() {
   const t = useTranslations("Purchasing");
   const navigation = useTranslations("Navigation");
   const id = useId();
-  const mine = useQuery(api.procurement.requests.listMine, {});
-  const assigned = useQuery(api.procurement.approvals.listAssigned, {});
+  const access = usePurchasingAccess(true);
+  const params = useQueryParams();
+  const openUrl = useGuardedUrl();
+  const grants = access?.ok ? access.value.permissions : [];
+  const hasGrant = (code: string) => grants.includes(code);
+  const views = PURCHASING_VIEWS.filter((candidate) =>
+    PURCHASING_QUEUES[candidate].permissions.some(hasGrant),
+  );
+  const view = selectedPurchasingView(views, params.get("view"));
+  const configures = PURCHASING_SETTINGS_PERMISSIONS.some(hasGrant);
+
+  // Keep paging state in the hub so leaving a queue only stops its subscription.
   const orderPage = useQueuePage<"ACTIONABLE" | "COMPLETED" | "ALL">(
     "ACTIONABLE",
   );
   const demandPage = useQueuePage<"ORDERABLE" | "BLOCKED" | "ALL">("ORDERABLE");
   const receivingPage = useQueuePage("receiving");
   const financePage = useQueuePage("finance");
-  const orders = useQuery(api.procurement.orders.listQueue, {
-    ordersFilter: orderPage.filter,
-    ...(orderPage.cursor ? { ordersCursor: orderPage.cursor } : {}),
-    demandFilter: demandPage.filter,
-    ...(demandPage.cursor ? { demandCursor: demandPage.cursor } : {}),
-  });
-  // Receipt and Finance queues are read only with their grant.
-  const access = usePurchasingAccess(true);
-  const granted = (code: string) =>
-    access?.ok === true && access.value.permissions.includes(code)
-      ? {}
-      : ("skip" as const);
-  const receiving = useQuery(
+  const mineRead = useQueueQuery(
+    api.procurement.requests.listMine,
+    view === "mine" ? {} : "skip",
+  );
+  const assignedRead = useQueueQuery(
+    api.procurement.approvals.listAssigned,
+    view === "approvals" ? {} : "skip",
+  );
+  const ordersRead = useQueueQuery(
+    api.procurement.orders.listQueue,
+    view === "orders"
+      ? {
+          ordersFilter: orderPage.filter,
+          ...(orderPage.cursor ? { ordersCursor: orderPage.cursor } : {}),
+          demandFilter: demandPage.filter,
+          ...(demandPage.cursor ? { demandCursor: demandPage.cursor } : {}),
+        }
+      : "skip",
+  );
+  const receivingRead = useQueueQuery(
     api.procurement.receipts.listReceiving,
-    granted(PROCUREMENT_PERMISSION.receiptRecord) === "skip"
-      ? "skip"
-      : receivingPage.cursor
+    view === "receiving"
+      ? receivingPage.cursor
         ? { cursor: receivingPage.cursor }
-        : {},
+        : {}
+      : "skip",
   );
-  const exceptions = useQuery(
+  const exceptionsRead = useQueueQuery(
     api.procurement.receipts.listExceptions,
-    granted(PROCUREMENT_PERMISSION.sourcingManage),
+    view === "exceptions" && hasGrant(PROCUREMENT_PERMISSION.sourcingManage)
+      ? {}
+      : "skip",
   );
-  const sends = useQuery(
+  const sendsRead = useQueueQuery(
     api.procurement.dispatch.listExceptions,
-    granted(PROCUREMENT_PERMISSION.orderRelease),
+    view === "exceptions" && hasGrant(PROCUREMENT_PERMISSION.orderRelease)
+      ? {}
+      : "skip",
   );
-  const book = useQuery(
+  const bookRead = useQueueQuery(
     api.procurement.finance.list,
-    granted(PROCUREMENT_PERMISSION.financeRead) === "skip"
-      ? "skip"
-      : financePage.cursor
+    view === "finance"
+      ? financePage.cursor
         ? { cursor: financePage.cursor }
-        : {},
+        : {}
+      : "skip",
   );
-  const params = useQueryParams();
-  const openUrl = useGuardedUrl();
-  const optional = [
-    [PROCUREMENT_PERMISSION.receiptRecord, receiving],
-    [PROCUREMENT_PERMISSION.sourcingManage, exceptions],
-    [PROCUREMENT_PERMISSION.orderRelease, sends],
-    [PROCUREMENT_PERMISSION.financeRead, book],
-  ] as const;
-  if (
-    mine === undefined ||
-    assigned === undefined ||
-    orders === undefined ||
-    access === undefined ||
-    optional.some(
-      ([code, result]) => granted(code) !== "skip" && result === undefined,
-    )
-  )
-    return (
-      <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
-    );
-  // Each queue is shown only when the server authorizes it.
-  const allowed = {
-    mine: mine.ok,
-    approvals: assigned.ok,
-    orders: orders.ok,
-    exceptions: exceptions?.ok === true || sends?.ok === true,
-    receiving: receiving?.ok === true,
-    finance: book?.ok === true,
-  };
-  const views = PURCHASING_VIEWS.filter((view) => allowed[view]);
-  // Policy and release administrators reach their settings from here.
-  const configures =
-    access?.ok === true &&
-    PURCHASING_SETTINGS_PERMISSIONS.some((code) =>
-      access.value.permissions.includes(code),
-    );
+
   const settingsLink = configures ? (
     <Link
       href={ROUTES.purchasingSettings}
@@ -165,7 +189,6 @@ function HubContent() {
       {t("settingsLink")}
     </Link>
   ) : null;
-  const view = selectedPurchasingView(views, params.get("view"));
   if (view === undefined)
     return configures ? (
       <div className="max-w-4xl space-y-3">
@@ -186,18 +209,39 @@ function HubContent() {
   const tabbed = views.length > 1;
   const tabId = (candidate: PurchasingView) => `${id}-tab-${candidate}`;
   const panelId = `${id}-panel`;
+  const mine = queueOutcome(mineRead);
+  const assigned = queueOutcome(assignedRead);
+  const orders = queueOutcome(ordersRead);
+  const receiving = queueOutcome(receivingRead);
+  const book = queueOutcome(bookRead);
+  const exceptions = queueOutcome(exceptionsRead);
+  const sends = queueOutcome(sendsRead);
+  const loadingLabel = t("loading");
+  const reads = {
+    mine: mineRead,
+    approvals: assignedRead,
+    orders: ordersRead,
+    receiving: receivingRead,
+    finance: bookRead,
+  };
   const queue =
-    view === "orders" && orders.ok ? (
+    view === "orders" && orders?.ok ? (
       <OrdersQueue
         queue={orders.value}
         orderPage={orderPage}
         demandPage={demandPage}
       />
-    ) : view === "exceptions" && (exceptions?.ok || sends?.ok) ? (
-      <ExceptionsQueue
-        {...(exceptions?.ok ? { queue: exceptions.value } : {})}
-        {...(sends?.ok ? { sends: sends.value } : {})}
-      />
+    ) : view === "exceptions" ? (
+      <div className="space-y-3">
+        {queueNotice(exceptionsRead, loadingLabel)}
+        {queueNotice(sendsRead, loadingLabel)}
+        {exceptions?.ok || sends?.ok ? (
+          <ExceptionsQueue
+            {...(exceptions?.ok ? { queue: exceptions.value } : {})}
+            {...(sends?.ok ? { sends: sends.value } : {})}
+          />
+        ) : null}
+      </div>
     ) : view === "receiving" && receiving?.ok ? (
       <>
         <ReceivingQueue queue={receiving.value} />
@@ -216,11 +260,13 @@ function HubContent() {
           nextCursor={book.value.continueCursor}
         />
       </>
-    ) : view === "mine" && mine.ok ? (
+    ) : view === "mine" && mine?.ok ? (
       <QueueList view={view} queue={mine.value} />
-    ) : view === "approvals" && assigned.ok ? (
+    ) : view === "approvals" && assigned?.ok ? (
       <QueueList view={view} queue={assigned.value} />
-    ) : null;
+    ) : (
+      queueNotice(reads[view], loadingLabel)
+    );
   return (
     <div className="max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -257,7 +303,7 @@ function HubContent() {
         )}
         <div className="flex flex-wrap gap-2">
           {settingsLink}
-          {mine.ok ? (
+          {hasGrant(PROCUREMENT_PERMISSION.requestOwn) ? (
             <Link
               href={ROUTES.purchasingNewRequest}
               className={buttonVariants()}
