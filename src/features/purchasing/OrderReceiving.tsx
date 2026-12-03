@@ -288,7 +288,7 @@ interface ReceiptLineForm {
   readonly accepted: string;
   readonly held: string;
   readonly reason: Reason | "";
-  readonly service: boolean;
+  readonly serviceUnits: number | null;
 }
 
 function RecordReceiptAction({
@@ -314,7 +314,7 @@ function RecordReceiptAction({
     lines: Object.fromEntries(
       receiving.lines.map((line) => [
         line.lineKey,
-        { accepted: "", held: "", reason: "", service: false },
+        { accepted: "", held: "", reason: "", serviceUnits: null },
       ]),
     ) as Readonly<Record<string, ReceiptLineForm>>,
   });
@@ -358,9 +358,8 @@ function RecordReceiptAction({
         const lines = [];
         for (const line of receiving.lines) {
           const row = form.lines[line.lineKey]!;
-          const acceptedUnits = row.service
-            ? line.outstandingUnits
-            : unitsOrZero(row.accepted, line.quantityScale);
+          const acceptedUnits =
+            row.serviceUnits ?? unitsOrZero(row.accepted, line.quantityScale);
           const exceptionUnits = unitsOrZero(row.held, line.quantityScale);
           if (acceptedUnits === null || exceptionUnits === null)
             return { code: "FIELD_INVALID", field: `line:${line.lineKey}` };
@@ -370,7 +369,7 @@ function RecordReceiptAction({
           lines.push({
             lineKey: line.lineKey,
             acceptedUnits,
-            ...(row.service ? { service: true } : {}),
+            ...(row.serviceUnits === null ? {} : { service: true }),
             ...(row.reason === ""
               ? {}
               : { exceptionUnits, exceptionReason: row.reason }),
@@ -488,13 +487,10 @@ function RecordReceiptAction({
                     <Input
                       {...props}
                       inputMode="decimal"
-                      disabled={row.service}
+                      disabled={row.serviceUnits !== null}
                       value={
-                        row.service
-                          ? formatDecimal(
-                              line.outstandingUnits,
-                              line.quantityScale,
-                            )
+                        row.serviceUnits !== null
+                          ? formatDecimal(row.serviceUnits, line.quantityScale)
                           : row.accepted
                       }
                       onChange={(event) =>
@@ -534,11 +530,18 @@ function RecordReceiptAction({
                 <CheckboxField
                   className="sm:col-span-3"
                   label={t("service", { lineKey: line.lineKey })}
-                  checked={row.service}
+                  checked={row.serviceUnits !== null}
                   // A checked flag stays clearable once the balance is gone.
-                  disabled={line.outstandingUnits === 0 && !row.service}
+                  disabled={
+                    line.outstandingUnits === 0 && row.serviceUnits === null
+                  }
                   onChange={(event) =>
-                    setLine(line.lineKey, { service: event.target.checked })
+                    // Preserve the quantity the receiver selected across live updates.
+                    setLine(line.lineKey, {
+                      serviceUnits: event.target.checked
+                        ? line.outstandingUnits
+                        : null,
+                    })
                   }
                 />
               </fieldset>
