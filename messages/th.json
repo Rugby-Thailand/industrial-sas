@@ -3905,6 +3905,8 @@
     "ordinaryHeading": "ผลจากคำที่พิมพ์",
     "ordinaryResults": "{count, plural, other {ผลจากคำที่พิมพ์ # รายการ}}",
     "ordinaryNone": "ไม่มีผลจากคำที่พิมพ์",
+    "implementationLoading": "กำลังโหลดการค้นหา…",
+    "implementationUnavailable": "โหลดการค้นหาไม่ได้ กรุณาปิดแล้วเปิดการค้นหาใหม่เพื่อลองอีกครั้ง",
     "recordsLoading": "กำลังค้นหารายการ…",
     "recordsUnavailable": "ค้นหารายการไม่ได้ในขณะนี้ แต่ยังค้นหาหน้าได้ตามปกติ",
     "recordsIncomplete": "อาจมีรายการที่ไม่แสดง พิมพ์รหัสพนักงานให้ครบหรือระบุคำค้นให้ชัดขึ้น",

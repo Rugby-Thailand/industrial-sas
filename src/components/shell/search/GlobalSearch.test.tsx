@@ -165,8 +165,9 @@ describe("global search dialog", () => {
     expect(input()).toHaveFocus();
     // Nothing is queried before text is typed.
     expect(state.queryCalls).toEqual([]);
+    await screen.findByRole("listbox");
     await type("วันหยุด");
-    const option = screen.getByRole("option", { name: /Holidays/ });
+    const option = await screen.findByRole("option", { name: /Holidays/ });
     // Its name first, then where it sits: the trail does not repeat the
     // title, and it describes the row rather than starting its name.
     expect(option).toHaveTextContent(/^HolidaysPeople › HR settings/);
@@ -188,7 +189,7 @@ describe("global search dialog", () => {
   it("drops the generic Open page line but keeps specific actions", async () => {
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("employee");
     const pages = screen.getAllByRole("option");
     expect(pages.length).toBeGreaterThan(1);
@@ -228,7 +229,7 @@ describe("global search dialog", () => {
     const opener = screen.getByRole("button", { name: "Open SEARCH" });
     opener.focus();
     fireEvent.click(opener);
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("review");
     const options = screen
       .getAllByRole("option")
@@ -277,7 +278,7 @@ describe("global search dialog", () => {
   it("clears the text with its own button, keeping focus in the box", async () => {
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     // Nothing typed, nothing to clear; the placeholder keeps the full width.
     expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
     expect(input()).toHaveClass("pr-3");
@@ -326,7 +327,7 @@ describe("global search dialog", () => {
     }));
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("ตรวจ EMP-DEMO-002 เมื่อวาน");
     expect(
       state.queryCalls.find(
@@ -354,7 +355,7 @@ describe("global search dialog", () => {
       .mockImplementation(() => {});
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("พนักงาน สมหญิง");
     expect(
       await screen.findByTestId("global-search-records-failed"),
@@ -377,7 +378,7 @@ describe("global search dialog", () => {
     try {
       renderSearch();
       fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-      await screen.findByRole("dialog");
+      await screen.findByRole("listbox");
       await type("holidays");
       fireEvent.keyDown(input(), { key: "Enter" });
       expect(state.push).not.toHaveBeenCalled();
@@ -419,7 +420,7 @@ describe("global search dialog", () => {
           preserveProviders: true,
         });
         fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-        await screen.findByRole("dialog");
+        await screen.findByRole("listbox");
         await type("customers");
         fireEvent.click(screen.getByRole("option", { name: /Customers/ }));
         await waitFor(() => expect(held).toBeDefined());
@@ -442,7 +443,7 @@ describe("global search dialog", () => {
     };
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     expect(
       screen.queryByTestId("global-search-ai-disclosure"),
     ).not.toBeInTheDocument();
@@ -463,7 +464,7 @@ describe("AI Search", () => {
   it("offers AI through its examples on an empty box and as one row once text is typed, sending nothing before it is chosen", async () => {
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     // D16 restores a short disclosure at the AI entry, not a separate panel.
     expect(screen.queryByTestId("global-search-ai-disclosure")).toBeNull();
     expect(screen.queryByText(/No records are sent/)).toBeNull();
@@ -502,7 +503,7 @@ describe("AI Search", () => {
   it("offers places to go and AI examples before anything is typed", async () => {
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     const goTo = screen.getByRole("group", { name: "Go to" });
     const places = within(goTo).getAllByRole("option");
     // The member's own module first, without the page already open.
@@ -540,7 +541,7 @@ describe("AI Search", () => {
     };
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     const places = within(
       screen.getByRole("group", { name: "Go to" }),
     ).getAllByRole("option");
@@ -570,7 +571,7 @@ describe("AI Search", () => {
     });
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.click(screen.getByRole("option", { name: "Set up holidays" }));
     expect(input()).toHaveValue("Set up holidays");
     expect(input()).toHaveFocus();
@@ -611,7 +612,7 @@ describe("AI Search", () => {
     });
     renderSearch(<Opener />, "th");
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.click(screen.getByRole("option", { name: "ตั้งวันหยุด" }));
     await waitFor(() => expect(state.action).toHaveBeenCalledTimes(1));
     expect(state.action.mock.calls[0]![0].query).toBe("ตั้งวันหยุด");
@@ -625,7 +626,7 @@ describe("AI Search", () => {
       </>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     expect(
       within(screen.getByRole("group", { name: "Ask AI where to go" }))
         .getAllByRole("option")
@@ -648,7 +649,7 @@ describe("AI Search", () => {
     });
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "fix this one" } });
     fireEvent.click(aiRow());
     const group = await screen.findByRole("group", { name: "AI suggestions" });
@@ -675,7 +676,7 @@ describe("AI Search", () => {
       </>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     expect(screen.getByTestId("global-search-context")).toHaveTextContent(
       "Using: People › Review › EMP-DEMO-003 › 8 Oct 2026",
     );
@@ -735,7 +736,7 @@ describe("AI Search", () => {
     });
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), {
       target: { value: "ตรวจคำขอ EMP-DEMO-002 วันที่ 8 ต.ค. 2569" },
     });
@@ -791,7 +792,7 @@ describe("AI Search", () => {
     });
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "แก้เวลาสมชาย เมื่อวาน" } });
     fireEvent.click(aiRow());
     expect(
@@ -825,7 +826,7 @@ describe("AI Search", () => {
     state.action.mockReturnValue(new Promise((done) => (resolve = done)));
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "ตั้งวันหยุด" } });
     fireEvent.click(aiRow());
     expect(
@@ -855,7 +856,7 @@ describe("AI Search", () => {
     });
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "ลืมลงเวลา" } });
     fireEvent.keyDown(input(), { key: "Enter" });
     expect(
@@ -901,7 +902,7 @@ describe("record results lifecycle", () => {
     );
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("EMP");
     const employees = within(
       screen.getByRole("group", { name: "Employees" }),
@@ -926,7 +927,7 @@ describe("record results lifecycle", () => {
     state.queries.set(ref(hrRefs.searchAdminEmployees), () => found());
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("ตรวจ EMP-DEMO-002 เมื่อวาน");
     expect(screen.getByRole("option", { name: /Anan Wong/ })).toBeVisible();
     const calls = state.queryCalls.length;
@@ -953,7 +954,7 @@ describe("record results lifecycle", () => {
       preserveProviders: true,
     });
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("EMP-DEMO-002 yesterday");
     expect(screen.getByRole("option", { name: /Anan Wong/ })).toBeVisible();
 
@@ -983,7 +984,7 @@ describe("record results lifecycle", () => {
     state.queries.set(ref(hrRefs.searchAdminEmployees), () => found());
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("EMP-DEMO-002 yesterday");
     const old = screen.getByRole("option", { name: /Anan Wong/ });
 
@@ -1036,7 +1037,7 @@ describe("record results lifecycle", () => {
       state.queries.set(ref(hrRefs.searchAdminEmployees), outcome);
       renderSearch();
       fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-      await screen.findByRole("dialog");
+      await screen.findByRole("listbox");
       await type("ซซซซซ");
       const status = screen
         .getAllByRole("status")
@@ -1054,7 +1055,7 @@ describe("record results lifecycle", () => {
     state.queries.set(ref(hrRefs.searchAdminEmployees), () => found());
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("ซซซซซ");
     expect(
       screen.getByText("No matching pages or records."),
@@ -1070,7 +1071,7 @@ describe("normal search tasks and periods", () => {
     state.queries.set(ref(hrRefs.searchAdminEmployees), () => found());
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("ลืมลงเวลาเมื่อวาน");
     const own = screen.getByRole("option", { name: /Correct my time/ });
     expect(own).toHaveTextContent("Your own attendance");
@@ -1097,7 +1098,7 @@ describe("normal search tasks and periods", () => {
     }));
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("ส่งออกงวด 2026-09-19 to 2026-09-25 ฉบับ 9");
     const missing = screen.getByRole("option", { name: /19 Sept|19 Sep/ });
     expect(screen.getByRole("group", { name: "Periods" })).toContainElement(
@@ -1173,7 +1174,7 @@ describe("normal search tasks and periods", () => {
     });
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("ส่งออกงวดนั้น ฉบับ 1");
     fireEvent.click(aiRow());
     const choice = await screen.findByRole("option", {
@@ -1225,7 +1226,7 @@ describe("AI Search lifecycle", () => {
   };
   const startAi = async () => {
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "ตั้งวันหยุด" } });
     fireEvent.click(aiRow());
     expect(
@@ -1237,7 +1238,7 @@ describe("AI Search lifecycle", () => {
     state.action.mockResolvedValue(settingsAnswer);
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "ตั้งวันหยุด" } });
     fireEvent.click(aiRow());
     await waitFor(() => expect(state.action).toHaveBeenCalledTimes(1));
@@ -1256,7 +1257,7 @@ describe("AI Search lifecycle", () => {
     state.getToken.mockResolvedValue(null);
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "ตั้งวันหยุด" } });
     fireEvent.click(aiRow());
     expect(await screen.findByTestId("global-search-ai-error")).toBeVisible();
@@ -1309,7 +1310,7 @@ describe("AI Search lifecycle", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "ตั้งวันหยุด" } });
     await resolve(settingsAnswer);
     expect(state.push).not.toHaveBeenCalled();
@@ -1369,7 +1370,7 @@ describe("AI Search lifecycle", () => {
     );
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "แก้ข้อมูล EMP-DEMO-002" } });
     fireEvent.click(aiRow());
     await waitFor(() => expect(state.oneShot).toHaveBeenCalled());
@@ -1384,7 +1385,7 @@ describe("AI Search lifecycle", () => {
     state.action.mockResolvedValue(settingsAnswer);
     renderSearch(<Opener mode="AI" />);
     fireEvent.click(screen.getByRole("button", { name: "Open AI" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     fireEvent.change(input(), { target: { value: "ตั้งวันหยุด" } });
     fireEvent.compositionStart(input());
     const row = aiRow();
@@ -1412,7 +1413,7 @@ describe("search guidance", () => {
     });
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("ซซซซซ");
     // The miss is said first, as body text, with what can be searched as its
     // second line, read out with it; then the offer to ask about it.
@@ -1467,7 +1468,7 @@ describe("search guidance", () => {
     });
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     const options = () => screen.getAllByRole("option");
     const keys = () => screen.getByTestId("global-search-keys");
 
@@ -1518,7 +1519,7 @@ describe("search guidance", () => {
     };
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     expect(input()).toHaveAttribute("placeholder", "Search pages and sections");
     await type("zzzzz");
     // The miss is said first with what can be searched under it, on the same
@@ -1556,7 +1557,7 @@ describe("search guidance", () => {
     );
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("สมชาย");
     const employees = screen.getByRole("group", { name: "Employees" });
     const person = within(employees).getByRole("option", {
@@ -1581,7 +1582,7 @@ describe("search guidance", () => {
     state.pathname = "/hr/holidays";
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("holidays");
     const here = screen.getByRole("option", { name: "Company holidays" });
     // The tag takes the trail's place and describes the row.
@@ -1607,7 +1608,7 @@ describe("search guidance", () => {
     );
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     expect(input()).toHaveAttribute("placeholder", "Search pages or employees");
     await type("สมชาย");
     const option = screen.getByRole("option", { name: /สมชาย ใจดี/ });
@@ -1630,7 +1631,7 @@ describe("search guidance", () => {
     state.action.mockReturnValue(new Promise((done) => (resolve = done)));
     renderSearch();
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
     await type("holidays");
     expect(screen.getByTestId("global-search-keys")).toHaveTextContent(
       "↑ ↓ to choose · Enter to open · Esc to clear",
@@ -1709,7 +1710,7 @@ describe("search guidance", () => {
 describe("recent destinations", () => {
   const open = async () => {
     fireEvent.click(screen.getByRole("button", { name: "Open SEARCH" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("listbox");
   };
   const choose = async (name: RegExp) => {
     fireEvent.click(screen.getByRole("option", { name }));

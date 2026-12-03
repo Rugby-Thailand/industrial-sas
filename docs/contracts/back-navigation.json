@@ -2240,9 +2240,9 @@
       ]
     },
     {
-      "id": "src/components/shell/search/SearchDialog.tsx#SearchBody:clearedContext",
+      "id": "src/components/shell/search/SearchResults.tsx#SearchResults:clearedContext",
       "policy": "presentation",
-      "expectation": "Clearing optional search context changes inline suggestions, the inline AI progress row, its answer and guidance in the retained search dialog; the search loader owns foreground Back. Group headings may include a shared record-action span beside their label/count; the AI scope remains a separate presentation description. These inline text targets do not own focus, history, or a foreground step.",
+      "expectation": "Clearing optional search context changes inline suggestions, the inline AI progress row, its answer and guidance in the retained search dialog; the containing Dialog owns foreground Back. Group headings may include a shared record-action span beside their label/count; the AI scope remains a separate presentation description. These inline text targets do not own focus, history, or a foreground step.",
       "uses": ["branch", "return"],
       "render": [
         {
@@ -2309,104 +2309,15 @@
       "tests": ["src/components/shell/search/GlobalSearch.test.tsx"]
     },
     {
-      "id": "src/components/shell/search/SearchDialog.tsx#SearchBody:composing",
-      "policy": "presentation",
-      "uses": ["branch"],
-      "expectation": "IME composition keeps premature results, their group headings, the inline AI option and the no-match hint under the status as they were inside search, none of them choosable; it does not open a new workflow. Group headings may include a shared record-action span beside their label/count; the AI scope remains a separate presentation description. These inline text targets do not own focus, history, or a foreground step.",
-      "render": [
-        {
-          "shape": "conditional",
-          "truthy": ["GroupCount", "div[role=presentation]", "span"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["GroupCount", "div[role=presentation]"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["p"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["span"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": [],
-          "falsy": ["div[role=presentation]"]
-        },
-        {
-          "shape": "conditional",
-          "truthy": [],
-          "falsy": ["span"]
-        }
-      ],
-      "cases": [
-        {
-          "file": "src/components/shell/search/GlobalSearch.test.tsx",
-          "name": "preserves match rank and code order after merging overlapping review and admin hits"
-        },
-        {
-          "file": "src/components/shell/search/GlobalSearch.test.tsx",
-          "name": "moves with arrows, ignores keys while an IME composes, clears on Escape and returns focus on the next Escape"
-        }
-      ],
-      "tests": ["src/components/shell/search/GlobalSearch.test.tsx"]
-    },
-    {
       "id": "src/components/shell/search/SearchDialog.tsx#SearchBody:query",
       "policy": "presentation",
-      "uses": ["branch", "return"],
-      "expectation": "Search text filters results inside the same active search surface; an empty box lists permitted recent places, places to go and AI examples (the examples group carries the AI scope as its description) as options there. Typed text shows an inline clear IconButton and, when AI is available, one inline \u201cAsk AI where to go for \u2026\u201d option carrying the AI scope after the typed results, first when nothing matches; no Ask AI Button is rendered at any width. The clear button and the Escape key empty the text in place (focus stays in the box), and Escape on an empty box dismisses through the shared Dialog. Clearing is not a foreground step and creates no history entry. An AI request replaces that option with one inline progress row with Cancel after the listbox. When nothing matches, the no-match status carries what can be searched, then the AI option, then the places-to-go group. Back dismisses the containing dialog regardless of the text. Group headings may include a shared record-action span beside their label/count; the AI scope remains a separate presentation description. These inline text targets do not own focus, history, or a foreground step.",
+      "uses": ["branch"],
+      "expectation": "Typed search text reveals the inline clear button, which empties the input alongside Escape. The text and IME state are passed into the retained dialog’s results for filtering and to suppress selection during composition. The shared Dialog owns Back regardless of the text or results availability.",
       "render": [
-        {
-          "shape": "conditional",
-          "truthy": ["AiRunning"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["GroupCount", "div[role=presentation]", "span"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["GroupCount", "div[role=presentation]"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["p"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": ["span"],
-          "falsy": []
-        },
-        {
-          "shape": "conditional",
-          "truthy": [],
-          "falsy": ["div[role=presentation]"]
-        },
         {
           "shape": "conditional",
           "truthy": [],
           "falsy": ["lucide-react#X", "src/components/ui/IconButton#IconButton"]
-        },
-        {
-          "shape": "conditional",
-          "truthy": [],
-          "falsy": ["span"]
-        },
-        {
-          "shape": "early-return",
-          "truthy": ["p[role=alert]"],
-          "falsy": []
         }
       ],
       "cases": [
@@ -2417,12 +2328,66 @@
         {
           "file": "src/components/shell/search/GlobalSearch.test.tsx",
           "name": "moves with arrows, ignores keys while an IME composes, clears on Escape and returns focus on the next Escape"
+        },
+        {
+          "file": "src/components/shell/DesktopShell.searchChunk.test.tsx",
+          "name": "keeps search typing, Back and focus live while the results chunk is pending"
         }
       ],
-      "tests": ["src/components/shell/search/GlobalSearch.test.tsx"]
+      "tests": [
+        "src/components/shell/search/GlobalSearch.test.tsx",
+        "src/components/shell/DesktopShell.searchChunk.test.tsx"
+      ]
     },
     {
-      "id": "src/components/shell/search/SearchDialog.tsx#SearchBody:unmatched",
+      "id": "src/components/shell/search/SearchDialog.tsx#SearchBody:Results",
+      "policy": "presentation",
+      "expectation": "The result list replaces an inline loading status or import error inside the retained search Dialog. Its input, close button and Back owner remain mounted during the import.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]", "p[role=status]"],
+          "falsy": ["Results"]
+        }
+      ],
+      "tests": [
+        "src/components/shell/DesktopShell.searchChunk.test.tsx",
+        "src/components/shell/DesktopShell.loading.test.tsx"
+      ],
+      "cases": [
+        {
+          "file": "src/components/shell/DesktopShell.searchChunk.test.tsx",
+          "name": "keeps search typing, Back and focus live while the results chunk is pending"
+        },
+        {
+          "file": "src/components/shell/DesktopShell.loading.test.tsx",
+          "name": "keeps the search dialog usable when its results chunk fails"
+        }
+      ]
+    },
+    {
+      "id": "src/components/shell/search/SearchDialog.tsx#SearchBody:loadFailed",
+      "policy": "presentation",
+      "expectation": "An import rejection displays an inline alert in place of the loading status. The current search retains its input, focus and shared Dialog ownership.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["p[role=alert]"],
+          "falsy": ["p[role=status]"]
+        }
+      ],
+      "tests": ["src/components/shell/DesktopShell.loading.test.tsx"],
+      "cases": [
+        {
+          "file": "src/components/shell/DesktopShell.loading.test.tsx",
+          "name": "keeps the search dialog usable when its results chunk fails"
+        }
+      ]
+    },
+    {
+      "id": "src/components/shell/search/SearchResults.tsx#SearchResults:unmatched",
       "policy": "presentation",
       "uses": ["branch"],
       "expectation": "Remembers whether the latest settled search text matched nothing, so the what-can-be-searched hint under the status and the places-to-go group after the inline AI option stay while the next text is typed and searched. All live inside the same search dialog; none is a foreground step or history entry, and Back dismisses the dialog. Group headings may include a shared record-action span beside their label/count; the AI scope remains a separate presentation description. These inline text targets do not own focus, history, or a foreground step.",
@@ -2474,7 +2439,7 @@
       "tests": ["src/components/shell/search/GlobalSearch.test.tsx"]
     },
     {
-      "id": "src/components/shell/search/SearchDialog.tsx#useSettledText:settled",
+      "id": "src/components/shell/search/SearchResults.tsx#useSettledText:settled",
       "policy": "presentation",
       "uses": ["branch"],
       "expectation": "Debounced search text changes results, the group and typed-text headings with their counts, the no-match hint and where the inline AI option sits in the same dialog; it never creates a foreground predecessor. Group headings may include a shared record-action span beside their label/count; the AI scope remains a separate presentation description. These inline text targets do not own focus, history, or a foreground step.",
