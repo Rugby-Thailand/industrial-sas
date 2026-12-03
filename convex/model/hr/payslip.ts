@@ -26,7 +26,12 @@ export const supportedPayslipDate = (date: unknown): date is string =>
 
 /** Deliberately narrow canonical CSV contract: quoted names are not columns. */
 export function parsePayslipCsv(csv: string) {
-  return parsePayslipLines(csv.replace(/^\uFEFF/, "").trim().split(/\r?\n/));
+  return parsePayslipLines(
+    csv
+      .replace(/^\uFEFF/, "")
+      .trim()
+      .split(/\r?\n/),
+  );
 }
 
 function parsePayslipLines(lines: readonly string[]): {
