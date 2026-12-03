@@ -31,7 +31,7 @@ import type { PageSearchContext } from "@/lib/search/resolveIntent";
 
 import { PageContextSetter } from "./pageContext";
 import { recentStorageKey, rememberRecent } from "./recent";
-import { searchesPeople } from "./results";
+import { searchesPeople } from "./searchScope";
 import { SearchDialog } from "./SearchDialog";
 
 export type SearchMode = "SEARCH" | "AI";

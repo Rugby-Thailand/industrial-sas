@@ -83,11 +83,9 @@ function Destination() {
 const destination = () => document.getElementById("destination")!;
 
 const input = () => screen.getByRole("combobox", { name: "Search" });
-const type = async (text: string) => {
-  fireEvent.change(input(), { target: { value: text } });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-  });
+const typeHolidays = async () => {
+  fireEvent.change(input(), { target: { value: "holidays" } });
+  await screen.findByRole("option", { name: "Holidays" });
 };
 /** Lets the closing dialog run its deferred focus hand-back, if any. */
 const afterClose = async () => {
@@ -141,7 +139,7 @@ describe("focus after the search dialog closes", () => {
   it("leaves focus on the destination after a chosen result, and still returns it on a later Escape", async () => {
     const { opener, open } = renderShell();
     await open();
-    await type("holidays");
+    await typeHolidays();
     fireEvent.keyDown(input(), { key: "Enter" });
     await waitFor(() =>
       expect(state.push).toHaveBeenCalledWith("/hr/settings?section=holidays"),
@@ -243,7 +241,7 @@ describe("focus after the search dialog closes", () => {
     opener.focus();
     fireEvent.click(opener);
     await screen.findByRole("dialog");
-    await type("holidays");
+    await typeHolidays();
     fireEvent.keyDown(input(), { key: "Enter" });
     expect(onNavigate).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("dialog")).toBeInTheDocument();

@@ -166,7 +166,7 @@ describe("global search dialog", () => {
     // Nothing is queried before text is typed.
     expect(state.queryCalls).toEqual([]);
     await type("วันหยุด");
-    const option = screen.getByRole("option", { name: /Holidays/ });
+    const option = await screen.findByRole("option", { name: /Holidays/ });
     // Its name first, then where it sits: the trail does not repeat the
     // title, and it describes the row rather than starting its name.
     expect(option).toHaveTextContent(/^HolidaysPeople › HR settings/);

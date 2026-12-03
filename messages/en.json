@@ -3905,6 +3905,8 @@
     "ordinaryHeading": "Matches for your text",
     "ordinaryResults": "{count, plural, one {# match for your text} other {# matches for your text}}",
     "ordinaryNone": "No matches for your text.",
+    "implementationLoading": "Loading search…",
+    "implementationUnavailable": "Search could not load. Close and reopen search to try again.",
     "recordsLoading": "Searching records…",
     "recordsUnavailable": "Records could not be searched right now. Page results still work.",
     "recordsIncomplete": "Some records may not be shown. Type a full employee code or narrow the search.",

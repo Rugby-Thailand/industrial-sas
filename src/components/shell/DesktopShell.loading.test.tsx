@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,6 +27,10 @@ const state = vi.hoisted(() => ({
   pinnedOrg: "org-a",
   navigationPermissions: [] as string[],
 }));
+
+vi.mock("./search/SearchResults", () => {
+  throw new Error("Search chunk unavailable");
+});
 
 vi.mock("convex/react", () => ({
   useQuery: () => undefined,
@@ -166,6 +176,26 @@ function renderShell() {
     sidebar: screen.getByRole("complementary", { name: "Primary navigation" }),
   };
 }
+
+it("keeps the search dialog usable when its results chunk fails", async () => {
+  const { sidebar } = renderShell();
+  const trigger = within(sidebar).getByTestId("sidebar-search");
+  trigger.focus();
+  fireEvent.click(trigger);
+  const input = screen.getByRole("combobox", { name: "Search" });
+  fireEvent.change(input, { target: { value: "Today" } });
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Search could not load",
+  );
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue("Today");
+  expect(input).not.toHaveAttribute("aria-controls");
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(input).toHaveValue("");
+  fireEvent.keyDown(input, { key: "Escape" });
+  await waitFor(() => expect(input).not.toBeInTheDocument());
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
 
 describe("shell while the organization loads", () => {
   it("holds the organization's place with placeholders instead of repeating the product name", () => {
