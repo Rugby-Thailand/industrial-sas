@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const sound = vi.hoisted(() => ({
+  prepare: vi.fn(),
   prime: vi.fn(),
   play: vi.fn(),
   dispose: vi.fn(),

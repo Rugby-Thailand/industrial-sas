@@ -880,8 +880,11 @@ it("the fullscreen photo camera Close retains photos and rejects late capture be
     { target: { files: [file] } },
   );
   fireEvent.click(shutter);
+  expect(screen.getByText("Capturing photo…")).toBeVisible();
+  expect(shutter).toHaveAttribute("aria-disabled", "true");
   fireEvent.click(screen.getByRole("button", { name: "Close camera" }));
   await waitFor(() => expect(photo).toHaveFocus());
+  expect(screen.queryByText("Capturing photo…")).not.toBeInTheDocument();
   expect(photo).toHaveAttribute("aria-pressed", "false");
   expect(stop).toHaveBeenCalledOnce();
   await waitFor(() => expect(window.location.search).not.toContain("overlay"));

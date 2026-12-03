@@ -154,3 +154,16 @@ pnpm exec vitest run --project integration tests/integration/performance-measure
 They cover timer invalidation, retained hidden content, percentile inclusion
 and evidence option bounds; real authenticated application QA remains a
 separate gate.
+
+### Finished Goods unit lot filtering
+
+In a fresh checkout with Chromium installed and the local test Clerk environment, run `node scripts/performance/lot-pagination.mjs`. It starts a disposable Convex backend and a local Next development server, seeds 500 synthetic units, authenticates the test user, and exercises the Units table’s Lot filter in desktop Chromium. It closes the browser and servers and revokes the test session. Use `PERFORMANCE_ENV_FILE` to select the local test environment. The existing `PERFORMANCE_SAMPLES` and `PERFORMANCE_WARMUPS` settings control repeat counts.
+
+Each trial times the Apply click through the first animation frame with the expected filter and all expected visible unit codes in order. The 19- and 20-match cases alternate in a warm browser context. Equivalent filter strings have distinct query arguments, so each trial establishes a fresh subscription. The runner reports elapsed p50/p95, catalogue subscription additions and resets.
+
+| Early matches in 500 units | Baseline p50 / p95 | Fixed p50 / p95 | Subscriptions before / after |
+| -------------------------- | ------------------ | --------------- | ---------------------------- |
+| 19                         | 10,339 / 11,259 ms | 140 / 152 ms    | 482 / 6                      |
+| 20                         | 59 / 61 ms         | 45 / 65 ms      | 1 / 1                        |
+
+Measured on 2 December 2026 with the same frontend from `bffeeabc2` and the backend change from `8416b5ac9`. Each condition completed 20 samples after two warm-ups, with zero errors, cancellations or resets. These timings describe the warm development build on loopback.

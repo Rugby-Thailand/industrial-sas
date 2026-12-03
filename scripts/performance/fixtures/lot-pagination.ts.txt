@@ -1,0 +1,55 @@
+import { v } from "convex/values";
+import { internalMutation } from "./_generated/server";
+import { PRODUCT_SUMMARY_VERSION } from "./lib/finishedGoodsSummary";
+
+/** Loaded only into the disposable loopback backend by the performance runner. */
+export const seed = internalMutation({
+  args: {
+    orgId: v.id("organizations"),
+    userId: v.id("users"),
+    warehouseId: v.id("warehouses"),
+  },
+  handler: async (ctx, { orgId, userId, warehouseId }) => {
+    const stamps = { createdByUserId: userId, updatedByUserId: userId };
+    const productId = await ctx.db.insert("finishedGoodsProducts", {
+      orgId,
+      warehouseId,
+      ...stamps,
+      sku: "LOT-PERF",
+      name: "Lot test product",
+      unit: "PCS",
+      storageFormat: "PALLET",
+      storageCondition: "ANY",
+      status: "ACTIVE",
+      createdAt: 0,
+      updatedAt: 0,
+    });
+    for (let index = 0; index < 500; index++) {
+      await ctx.db.insert("finishedGoodsPallets", {
+        orgId,
+        warehouseId,
+        productId,
+        ...stamps,
+        code: "PERF-" + index,
+        lot: index < 19 ? "sparse dense" : index === 19 ? "dense" : "other",
+        quantity: 1,
+        status: "AWAITING_MEASUREMENT",
+        createdAt: 500 - index,
+        updatedAt: 500 - index,
+      });
+    }
+    const readiness = await ctx.db
+      .query("finishedGoodsSummaryReadiness")
+      .withIndex("by_orgId_warehouseId", (q) =>
+        q.eq("orgId", orgId).eq("warehouseId", warehouseId),
+      )
+      .unique();
+    if (!readiness)
+      await ctx.db.insert("finishedGoodsSummaryReadiness", {
+        orgId,
+        warehouseId,
+        version: PRODUCT_SUMMARY_VERSION,
+        ready: true,
+      });
+  },
+});

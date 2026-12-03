@@ -3188,6 +3188,35 @@ describe("round 9 audit regressions", () => {
     );
   });
 
+  it("allows wide issued line amounts to wrap in the supplier copy", () => {
+    openFrom(HUB_ORIGIN, ORDER_URL);
+    const amount = Number.MAX_SAFE_INTEGER - 14_600;
+    const issued = revision(1, {
+      lines: [line(1, amount), { ...line(2, 7_300), lineKey: "L2" }],
+      subtotalMinor: Number.MAX_SAFE_INTEGER,
+      totalMinor: Number.MAX_SAFE_INTEGER,
+    });
+    mocks.queries.set(
+      GET_ORDER,
+      detail(
+        {
+          issuedRevision: 1,
+          dispatchStatus: "ISSUED",
+          revisionStatus: "AUTHORIZED",
+        },
+        [issued],
+      ),
+    );
+    renderOrder();
+    const copy = within(screen.getByTestId("purchase-order-supplier-copy"));
+    const cells = copy.getAllByRole("cell");
+    expect(cells[3]).toHaveTextContent("90,071,992,547,263.91");
+    expect(cells[3]).toHaveClass("wrap-anywhere");
+    expect(cells[3]).not.toHaveClass("whitespace-nowrap");
+    expect(cells[7]).toHaveTextContent("146.00");
+    expect(copy.getAllByText(/90,071,992,547,409\.91/)).toHaveLength(2);
+  });
+
   it("constrains supplier copy columns and wraps long unbroken identifiers, contacts, and supplier notes for print (PUR-13)", () => {
     openFrom(HUB_ORIGIN, ORDER_URL);
     const longIdentifier = "SKU-LONG-UNBROKEN-".padEnd(190, "X");

@@ -8,8 +8,16 @@ export function QueryGate({
 }) {
   return children("demo-warehouse");
 }
+const previewWarehouses = [
+  { id: "demo-warehouse", code: "WH-1", name: "Demo Warehouse" },
+];
+const selectPreviewWarehouse = () => {};
 export function useWorkspace() {
-  return { navigationPermissions: [] };
+  return {
+    navigationPermissions: [],
+    warehouses: previewWarehouses,
+    selectWarehouse: selectPreviewWarehouse,
+  };
 }
 export function useDraftKey() {
   return "preview-actor";
@@ -40,6 +48,55 @@ export default function Image({
   return createElement("img", props);
 }
 export const previewCalls: { kind: string; args: unknown }[] = [];
+export type PreviewTicketPhotoRead = {
+  ok: true;
+  candidates: {
+    factoryOrder?: string | null;
+    productBarcodeText?: string | null;
+  };
+};
+export const previewConfig: {
+  ticketPhotoReads: PreviewTicketPhotoRead[];
+  holdTicketPhotoRead: boolean;
+  releaseTicketPhotoRead: (() => void) | null;
+} = {
+  ticketPhotoReads: [],
+  holdTicketPhotoRead: false,
+  releaseTicketPhotoRead: null,
+};
+const previewRecords = [
+  {
+    id: "scan-a",
+    factoryOrder: "FO001",
+    productBarcodeText: "PRODUCT-A",
+    locationText: "Dock",
+    mapped: false,
+    source: "MANUAL",
+    createdAt: 1000,
+    version: 1,
+  },
+  {
+    id: "scan-b",
+    factoryOrder: "FO002",
+    productBarcodeText: "PRODUCT-B",
+    locationCode: "F1-L1",
+    locationText: "F1-L1",
+    mapped: true,
+    source: "BARCODE",
+    createdAt: 2000,
+    version: 1,
+  },
+  {
+    id: "scan-c",
+    factoryOrder: "FO003",
+    productBarcodeText: "PRODUCT-C",
+    locationText: "Dock",
+    mapped: false,
+    source: "AI",
+    createdAt: 3000,
+    version: 1,
+  },
+] as const;
 export function useAction() {
   return async () => {
     throw new Error("AI disabled in barcode preview");
@@ -57,10 +114,55 @@ export function useMutation() {
 }
 export function useQuery(
   reference: Parameters<typeof getFunctionName>[0],
-  args: { text?: string; code?: string } | "skip",
+  args:
+    | {
+        text?: string;
+        code?: string;
+        filter?: string;
+        search?: string;
+        searchField?: string;
+        exactCode?: boolean;
+      }
+    | "skip",
 ) {
   if (args === "skip") return undefined;
-  if (getFunctionName(reference).includes("resolveJobScanLocation"))
+  const name = getFunctionName(reference);
+  if (name.endsWith(":listJobScans")) {
+    previewCalls.push({ kind: name, args });
+    const term = args.search?.trim().toLowerCase() ?? "";
+    const items = previewRecords.filter((record) => {
+      if (
+        args.filter &&
+        args.filter !== "ALL" &&
+        record.mapped !== (args.filter === "MAPPED")
+      )
+        return false;
+      if (!term) return true;
+      const fields =
+        args.searchField === "factoryOrder"
+          ? [record.factoryOrder]
+          : args.searchField === "productBarcodeText"
+            ? [record.productBarcodeText]
+            : [record.factoryOrder, record.productBarcodeText];
+      return fields.some((value) => {
+        const normalized = value.toLowerCase();
+        return args.exactCode ? normalized === term : normalized.includes(term);
+      });
+    });
+    return {
+      ok: true,
+      value: {
+        status: "ready",
+        scanned: items.length,
+        items,
+        isDone: true,
+        continueCursor: "",
+      },
+    };
+  }
+  if (name.endsWith(":jobScanBuildingOptions"))
+    return { ok: true, value: { buildings: [] } };
+  if (name.includes("resolveJobScanLocation"))
     return {
       ok: true,
       value: { ok: false, error: { code: "LOCATION_NOT_FOUND" } },
@@ -86,11 +188,32 @@ export function useQuery(
 }
 export function useConvex() {
   return {
-    action: async (reference: Parameters<typeof getFunctionName>[0]) => {
-      if (
-        getFunctionName(reference) !==
-        "finishedGoods/locationImage:extractLocationLabel"
-      )
+    action: async (
+      reference: Parameters<typeof getFunctionName>[0],
+      args: unknown,
+    ) => {
+      const name = getFunctionName(reference);
+      if (name === "finishedGoods/jobScans:readJobTicketForSearch") {
+        previewCalls.push({ kind: name, args });
+        if (previewConfig.holdTicketPhotoRead) {
+          await new Promise<void>((resolve) => {
+            previewConfig.releaseTicketPhotoRead = () => {
+              previewConfig.holdTicketPhotoRead = false;
+              previewConfig.releaseTicketPhotoRead = null;
+              resolve();
+            };
+          });
+        }
+        const value = previewConfig.ticketPhotoReads.shift() ?? {
+          ok: true,
+          candidates: {
+            factoryOrder: "FO001",
+            productBarcodeText: "PRODUCT-A",
+          },
+        };
+        return { ok: true, value };
+      }
+      if (name !== "finishedGoods/locationImage:extractLocationLabel")
         throw new Error("Unexpected preview action");
       return {
         ok: true,

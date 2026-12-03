@@ -2,10 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createShutterSound, type ShutterSound } from "./playShutterSound";
+import {
+  isJpegBlob,
+  openStillPhotoEncoder,
+  STILL_PHOTO_JPEG_TYPE,
+} from "./stillPhotoEncoder";
 
 export type StillCameraState = "starting" | "on" | "error" | "permission";
 
 const MAX_PIXELS = 40_000_000;
+const JPEG_OPTIONS = { type: STILL_PHOTO_JPEG_TYPE, quality: 0.9 };
 
 /**
  * One rear-camera stream for still photos. Every accepted capture plays one
@@ -15,20 +21,24 @@ const MAX_PIXELS = 40_000_000;
 export function useStillPhotoCamera({
   onPhoto,
   fileName,
+  onCapturingChange,
   canCapture,
   stopAfterCapture = false,
 }: {
   onPhoto: (file: File) => void;
   fileName: () => string;
+  onCapturingChange: (capturing: boolean) => void;
   /** Read at the press and again at delivery, so a filled limit drops a late photo. */
   canCapture?: () => boolean;
   /** Release the stream before handing over a single photo. */
   stopAfterCapture?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const snapshotRef = useRef<HTMLCanvasElement>(null);
   const media = useRef<MediaStream | null>(null);
+  const encoder = useRef<ReturnType<typeof openStillPhotoEncoder>>(null);
   const generation = useRef(0);
-  const pending = useRef(false);
+  const pending = useRef<HTMLCanvasElement | null>(null);
   const sound = useRef<ShutterSound | null>(null);
   const latest = useRef({ onPhoto, fileName, canCapture, stopAfterCapture });
   const [attempt, setAttempt] = useState(0);
@@ -38,13 +48,23 @@ export function useStillPhotoCamera({
     latest.current = { onPhoto, fileName, canCapture, stopAfterCapture };
   });
 
+  const finishCapture = useCallback(() => {
+    const snapshot = pending.current;
+    if (!snapshot) return;
+    pending.current = null;
+    snapshot.width = snapshot.height = 0;
+    onCapturingChange(false);
+  }, [onCapturingChange]);
+
   const stop = useCallback(() => {
     generation.current++;
-    pending.current = false;
+    finishCapture();
+    encoder.current?.close();
+    encoder.current = null;
     media.current?.getTracks().forEach((track) => track.stop());
     media.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
-  }, []);
+  }, [finishCapture]);
 
   useEffect(
     () => () => {
@@ -75,7 +95,11 @@ export function useStillPhotoCamera({
         }
         media.current = acquired;
         element.srcObject = acquired;
-        await element.play();
+        encoder.current = openStillPhotoEncoder();
+        const playing = element.play();
+        sound.current ??= createShutterSound();
+        sound.current.prepare();
+        await playing;
         if (token === generation.current) setState("on");
       } catch (error) {
         if (token !== generation.current) return;
@@ -101,24 +125,20 @@ export function useStillPhotoCamera({
 
   function capture() {
     const element = videoRef.current;
+    const canvas = snapshotRef.current;
     const allowed = latest.current.canCapture ?? (() => true);
     if (
       state !== "on" ||
+      !media.current ||
       pending.current ||
+      !canvas ||
       !element?.videoWidth ||
       !element.videoHeight ||
       !allowed()
     )
       return;
-    // The press is the only moment browsers reliably allow audio to start.
-    sound.current ??= createShutterSound();
-    sound.current.prime();
-    pending.current = true;
+    pending.current = canvas;
     const token = generation.current;
-    const canvas = document.createElement("canvas");
-    const release = () => {
-      canvas.width = canvas.height = 0;
-    };
     try {
       if (element.videoWidth * element.videoHeight > MAX_PIXELS)
         throw new Error("SIZE");
@@ -127,29 +147,41 @@ export function useStillPhotoCamera({
       const context = canvas.getContext("2d");
       if (!context) throw new Error("CANVAS");
       context.drawImage(element, 0, 0);
-      canvas.toBlob(
-        (blob) => {
-          release();
-          // stop() advances the generation: closed or replaced sessions stay silent.
-          if (token !== generation.current) return;
-          pending.current = false;
-          if (!blob) {
-            fail();
-            return;
-          }
-          const current = latest.current;
-          if (current.canCapture && !current.canCapture()) return;
-          if (current.stopAfterCapture) stop();
-          sound.current?.play();
-          current.onPhoto(
-            new File([blob], current.fileName(), { type: "image/jpeg" }),
-          );
-        },
-        "image/jpeg",
-        0.9,
-      );
+      onCapturingChange(true);
+      // The press is the only moment browsers reliably allow audio to start.
+      sound.current?.prime();
+      const deliver = (blob: Blob | null) => {
+        // A late encode must leave any newer capture alone.
+        if (token !== generation.current) return;
+        finishCapture();
+        if (!isJpegBlob(blob)) {
+          fail();
+          return;
+        }
+        const current = latest.current;
+        if (current.canCapture && !current.canCapture()) return;
+        if (current.stopAfterCapture) stop();
+        sound.current?.play();
+        current.onPhoto(
+          new File([blob], current.fileName(), { type: JPEG_OPTIONS.type }),
+        );
+      };
+      const encodeOnCanvas = () => {
+        if (token !== generation.current) return;
+        try {
+          canvas.toBlob(deliver, JPEG_OPTIONS.type, JPEG_OPTIONS.quality);
+        } catch {
+          fail();
+        }
+      };
+      const photoEncoder = encoder.current;
+      if (photoEncoder) {
+        void photoEncoder.encode(canvas, JPEG_OPTIONS).then((blob) => {
+          if (blob) deliver(blob);
+          else encodeOnCanvas();
+        });
+      } else encodeOnCanvas();
     } catch {
-      release();
       fail();
     }
   }
@@ -160,5 +192,5 @@ export function useStillPhotoCamera({
     setAttempt((value) => value + 1);
   }
 
-  return { videoRef, state, capture, stop, retry };
+  return { videoRef, snapshotRef, state, capture, stop, retry };
 }

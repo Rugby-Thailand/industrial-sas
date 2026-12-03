@@ -43,6 +43,10 @@ export function useQuery_experimental({
 const client = Object.freeze({
   connectionState: () => ({ isWebSocketConnected: true, inflightMutations: 0 }),
   subscribeToConnectionState: () => () => undefined,
+  watchQuery: (reference: unknown, args: unknown) => {
+    const result = answer(name(reference), args);
+    return { localQueryResult: () => result, onUpdate: () => () => undefined };
+  },
   query: async (reference: unknown, args: unknown) => {
     // A short delay keeps loading states real without stalling captures.
     await new Promise((resolve) => setTimeout(resolve, 60));

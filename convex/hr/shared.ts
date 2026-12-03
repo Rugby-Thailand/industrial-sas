@@ -1170,7 +1170,7 @@ export async function loadSiteDays(
   return { days, holidays };
 }
 
-/** Atomic policy/audience limit applies to active employees on the effective date.
+/** Atomic policy/audience limit applies to active employees on active sites on the effective date.
  * Page through equal hire dates by employee code, which is unique per tenant. */
 export async function eligibleEmployees(
   ctx: TenantFunctionContext,
@@ -1178,6 +1178,16 @@ export async function eligibleEmployees(
   limit: number,
   warehouseId?: string,
 ) {
+  const activeSites = new Map<string, boolean>();
+  const siteActive = async (id: string) => {
+    const cached = activeSites.get(id);
+    if (cached !== undefined) return cached;
+    const site = await ctx.tenantDb.get<Doc<"warehouses">>("warehouses", id);
+    const active = site?.status === "ACTIVE";
+    activeSites.set(id, active);
+    return active;
+  };
+  if (warehouseId !== undefined && !(await siteActive(warehouseId))) return [];
   const scope = warehouseId
     ? [{ field: "warehouseId", value: warehouseId }]
     : [];
@@ -1186,9 +1196,13 @@ export async function eligibleEmployees(
     ? "by_orgId_warehouseId_status_employmentStartDate_code"
     : "by_orgId_status_employmentStartDate_code";
   const result: Employee[] = [];
-  const include = (rows: readonly Employee[]) => {
+  const include = async (rows: readonly Employee[]) => {
     for (const employee of rows) {
-      if (isEmployedOn(employmentOf(employee), date)) result.push(employee);
+      if (
+        isEmployedOn(employmentOf(employee), date) &&
+        (warehouseId !== undefined || (await siteActive(employee.warehouseId)))
+      )
+        result.push(employee);
       if (result.length > limit) return false;
     }
     return true;
@@ -1201,7 +1215,7 @@ export async function eligibleEmployees(
         upper,
       })
       .take(100, "desc");
-    if (!include(rows)) return null;
+    if (!(await include(rows))) return null;
     if (rows.length < 100) break;
     const last = rows[rows.length - 1]!;
     let code = last.code;
@@ -1217,7 +1231,7 @@ export async function eligibleEmployees(
           { field: "code", upper: { value: code, inclusive: false } },
         )
         .take(100, "desc");
-      if (!include(sameDate)) return null;
+      if (!(await include(sameDate))) return null;
       if (sameDate.length < 100) break;
       code = sameDate[sameDate.length - 1]!.code;
     }

@@ -636,6 +636,11 @@ export const clockIn = mutationWithOrg({
         if (clock === null) return fail("TIMEZONE_UNSUPPORTED");
         const employee = await activeLinkedEmployee(ctx);
         if ("written" in employee) return employee;
+        const site = await ctx.tenantDb.get<Doc<"warehouses">>(
+          "warehouses",
+          employee.warehouseId,
+        );
+        if (site?.status !== "ACTIVE") return fail("SITE_UNAVAILABLE");
         const state = await selfState(ctx, employee, clock);
         if (
           args.expectedBusinessDate !== undefined &&

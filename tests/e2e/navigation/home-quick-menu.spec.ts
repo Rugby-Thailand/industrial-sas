@@ -120,11 +120,16 @@ test("shows localized Home setup when the backend is unavailable", async ({
   page,
 }) => {
   await page.goto("/th/dashboard?env=backend-unavailable");
+  const main = page.getByRole("main");
+  await expect(main.getByTestId("navigation-ready")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
   await expect(
     page.getByRole("heading", { name: thai.Home.title, level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByText(thai.Home.setupRequired, { exact: true }),
+    main.getByText(thai.Home.setupRequired, { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: thai.Home.customize, exact: true }),

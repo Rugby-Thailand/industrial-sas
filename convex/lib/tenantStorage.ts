@@ -9,6 +9,7 @@ import {
   TENANT_INDEX_MAX_BATCH_SIZE,
   TENANT_INDEX_MAX_CURSOR_LENGTH,
   TENANT_INDEX_MAX_PAGE_SIZE,
+  TENANT_INDEX_MAX_ROWS_READ,
   TENANT_INDEX_TIEBREAKER,
   TenantDbError,
   assertTenantTableName,
@@ -330,7 +331,7 @@ function createReads(
       numItems: limit,
       cursor,
       ...(page.endCursor ? { endCursor: checkedCursor(page.endCursor) } : {}),
-      maximumRowsRead: 101,
+      maximumRowsRead: TENANT_INDEX_MAX_ROWS_READ,
       maximumBytesRead: 524_288,
     });
 

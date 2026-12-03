@@ -1,6 +1,6 @@
 import type { GenericId } from "convex/values";
 import type { TenantFunctionContext } from "./tenantFunctions";
-import { TENANT_INDEX_MAX_PAGE_SIZE, type TenantIndexPage } from "./tenantDb";
+import { TENANT_INDEX_MAX_ROWS_READ, type TenantIndexPage } from "./tenantDb";
 
 export type CataloguePage<Row> = {
   status: "ready" | "scanning" | "reset";
@@ -375,7 +375,7 @@ export function validNativeRange(value: unknown): value is NativeRangeState {
 
 type OrderedScanState = {
   scope: string;
-  generation: number;
+  generation?: number | undefined;
   range: Range;
   ids: string[];
   exhausted: boolean;
@@ -394,6 +394,8 @@ export async function paginatedOrderedScan<T extends TenantIdentity>(
     scope: unknown;
     pageSize: number;
     confirmNextMatch: boolean;
+    /** Reset page continuations when the generation token moves (default true). */
+    bindContinuation?: boolean;
     cursor?: string | undefined;
     scanCursor?: string | undefined;
     generation: () => Promise<number>;
@@ -403,28 +405,42 @@ export async function paginatedOrderedScan<T extends TenantIdentity>(
   },
 ): Promise<CataloguePage<T>> {
   const { pageSize, cursor, scanCursor, confirmNextMatch } = options;
+  const bindContinuation = options.bindContinuation ?? true;
   if (![20, 50, 100].includes(pageSize)) return resetCataloguePage();
   const scope = catalogueScope(ctx, [options.scope, pageSize]);
+  const scanTarget = pageSize + (confirmNextMatch ? 1 : 0);
   let currentGeneration: Promise<number> | undefined;
   const generation = () => (currentGeneration ??= options.generation());
 
   const decode = async (value: string, kind: OrderedScanState["kind"]) => {
     const state = decodeCatalogueCursor<OrderedScanState>(value, scope);
+    const maxIds =
+      kind === "scan" ? scanTarget - 1 : TENANT_INDEX_MAX_ROWS_READ;
+    const needsGeneration = kind === "scan" || bindContinuation;
     if (
       !state ||
       state.kind !== kind ||
       !state.range ||
       !validNativeRange(state.range) ||
+      (state.range as NativeRangeState).pending !== undefined ||
       !Array.isArray(state.ids) ||
-      state.ids.length > TENANT_INDEX_MAX_PAGE_SIZE ||
-      !state.ids.every((id) => typeof id === "string") ||
+      state.ids.length > maxIds ||
+      !state.ids.every(
+        (id) => typeof id === "string" && id.length > 0 && id.length <= 64,
+      ) ||
       new Set(state.ids).size !== state.ids.length ||
       typeof state.exhausted !== "boolean" ||
+      (kind === "scan" && state.exhausted) ||
+      (kind === "page" && state.exhausted && state.ids.length === 0) ||
       !Number.isSafeInteger(state.scanned) ||
       state.scanned < 0 ||
       !Number.isSafeInteger(state.offset) ||
       state.offset < 0 ||
-      state.generation !== (await generation())
+      (needsGeneration
+        ? typeof state.generation !== "number" ||
+          !Number.isSafeInteger(state.generation) ||
+          state.generation !== (await generation())
+        : state.generation !== undefined)
     )
       return null;
     return state;
@@ -441,9 +457,8 @@ export async function paginatedOrderedScan<T extends TenantIdentity>(
   let exhausted = state?.exhausted ?? false;
   let scanned = state?.scanned ?? 0;
   const retained = state?.ids ?? [];
-  // Filtered pages need a surplus match or index exhaustion before they are
-  // ready. Continue lookahead one bounded native page per execution.
-  const scanTarget = pageSize + (confirmNextMatch ? 1 : 0);
+  // Filtered pages may need a surplus match or index exhaustion before they
+  // are ready. Continue lookahead one bounded native page per execution.
   if (!exhausted && retained.length < scanTarget) {
     try {
       const chunk = await options.read(range);
@@ -506,7 +521,7 @@ export async function paginatedOrderedScan<T extends TenantIdentity>(
     ? null
     : {
         scope,
-        generation: await generation(),
+        ...(bindContinuation ? { generation: await generation() } : {}),
         range,
         ids: surplus,
         exhausted,
