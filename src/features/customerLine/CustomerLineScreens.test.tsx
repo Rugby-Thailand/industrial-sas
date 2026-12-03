@@ -1565,7 +1565,9 @@ describe("CustomerLineSettings", () => {
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
 
     await act(async () => result.resolve({ ok: true, value: null }));
-    expect(screen.queryByText("Neutral test ping accepted by LINE.")).toBeNull();
+    expect(
+      screen.queryByText("Neutral test ping accepted by LINE."),
+    ).toBeNull();
 
     chooseOption("Pending test group", secondPending.name);
     fireEvent.click(screen.getByTestId("line-send-test-ping"));

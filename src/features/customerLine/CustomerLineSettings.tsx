@@ -277,10 +277,9 @@ function CustomerLineSettingsContent() {
   }
 
   const showTestFeedback =
-    effectiveTestGroupId !== "" &&
-    testFeedbackGroupId === effectiveTestGroupId;
+    effectiveTestGroupId !== "" && testFeedbackGroupId === effectiveTestGroupId;
   const displayedTestError = showTestFeedback
-    ? testError ?? (testOperation.error || null)
+    ? (testError ?? (testOperation.error || null))
     : null;
   const displayedDisconnectError =
     disconnectError ?? (disconnectOperation.error || null);
