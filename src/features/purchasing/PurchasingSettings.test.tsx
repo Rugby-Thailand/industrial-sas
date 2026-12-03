@@ -58,6 +58,9 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
     warehouses: [],
   }),
 }));
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ userId: "user-a", orgId: "org-a", sessionId: "session-a" }),
+}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
   usePathname: () => window.location.pathname,

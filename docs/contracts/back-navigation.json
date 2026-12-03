@@ -13274,9 +13274,111 @@
       ]
     },
     {
+      "id": "src/features/purchasing/PurchasingHub.tsx#HubContent:selection",
+      "policy": "presentation",
+      "expectation": "The verified queue selection keeps the same permitted default for a URL without a view and the explicit URL view takes precedence. During revalidation it retains the Orders dialog owner without exposing stale queue content. It adds no history entry; the dialog owns its own foreground Back.",
+      "uses": ["branch", "return"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["QueueList"],
+          "falsy": ["QueueList"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["QueueList"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "div",
+            "src/features/purchasing/ReceivingQueues#ExceptionsQueue"
+          ],
+          "falsy": [
+            "QueueList",
+            "src/features/purchasing/QueuePagination#QueuePagination",
+            "src/features/purchasing/ReceivingQueues#FinanceBook",
+            "src/features/purchasing/ReceivingQueues#ReceivingQueue"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/purchasing/OrdersQueue#OrdersQueue"],
+          "falsy": [
+            "QueueList",
+            "div",
+            "src/features/purchasing/QueuePagination#QueuePagination",
+            "src/features/purchasing/ReceivingQueues#ExceptionsQueue",
+            "src/features/purchasing/ReceivingQueues#FinanceBook",
+            "src/features/purchasing/ReceivingQueues#ReceivingQueue"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/purchasing/QueuePagination#QueuePagination",
+            "src/features/purchasing/ReceivingQueues#FinanceBook"
+          ],
+          "falsy": ["QueueList"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/features/purchasing/QueuePagination#QueuePagination",
+            "src/features/purchasing/ReceivingQueues#ReceivingQueue"
+          ],
+          "falsy": [
+            "QueueList",
+            "src/features/purchasing/QueuePagination#QueuePagination",
+            "src/features/purchasing/ReceivingQueues#FinanceBook"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": ["src/features/purchasing/ReceivingQueues#ExceptionsQueue"],
+          "falsy": []
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": [
+            "button[role=tab]",
+            "div",
+            "div[role=tablist]",
+            "h2",
+            "lucide-react#Plus",
+            "src/i18n/navigation#Link"
+          ]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [],
+          "falsy": ["p"]
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["div", "p", "src/components/ui/Notice#Notice"],
+          "falsy": []
+        },
+        {
+          "shape": "early-return",
+          "truthy": ["p"],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a dirty draft guarded through queue revalidation and grants added to the default Orders view"
+        }
+      ]
+    },
+    {
       "id": "src/features/purchasing/OrdersQueue.tsx#CreateOrderDraft:form",
       "policy": "overlay",
-      "expectation": "The actual shared confirmation owns its foreground entry. It keeps the approved lines it was opened with; native Back or Cancel closes it before leaving the hub and asks first when the destination or quantities were changed. A pending create cannot be dismissed, a created draft consumes the entry and clears the selection, and a refusal keeps it open with the reason.",
+      "expectation": "The actual shared confirmation owns its foreground entry. It keeps the approved lines it was opened with; native Back or Cancel closes it before leaving the hub and asks first when the destination or quantities were changed. A pending create cannot be dismissed, a created draft consumes the entry and clears the selection, and a refusal keeps it open with the reason. Temporary same-identity read failures keep the guard and completion owner active while withholding queue and draft details. Definitive denial or identity loss closes the draft and consumes its foreground entry.",
       "integration": "confirmation",
       "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
       "cases": [
@@ -13287,13 +13389,25 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "guards a dirty order draft on native Back and Cancel, then the next Back leaves the hub"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a dirty draft guarded through queue revalidation and grants added to the default Orders view"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "blocks native Back and consumes the draft entry when a write completes during %s"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "clears the dirty draft and consumes its entry when %s"
         }
       ]
     },
     {
       "id": "src/features/purchasing/OrdersQueue.tsx#CreateOrderDraft:$overlay:ConfirmDialog:form",
       "policy": "overlay",
-      "expectation": "The actual shared confirmation owns its foreground entry. It keeps the approved lines it was opened with; native Back or Cancel closes it before leaving the hub and asks first when the destination or quantities were changed. A pending create cannot be dismissed, a created draft consumes the entry and clears the selection, and a refusal keeps it open with the reason.",
+      "expectation": "The actual shared confirmation owns its foreground entry. It keeps the approved lines it was opened with; native Back or Cancel closes it before leaving the hub and asks first when the destination or quantities were changed. A pending create cannot be dismissed, a created draft consumes the entry and clears the selection, and a refusal keeps it open with the reason. Temporary same-identity read failures keep the guard and completion owner active while withholding queue and draft details. Definitive denial or identity loss closes the draft and consumes its foreground entry.",
       "integration": "confirmation",
       "tests": ["src/features/purchasing/PurchasingOrders.test.tsx"],
       "cases": [
@@ -13304,6 +13418,18 @@
         {
           "file": "src/features/purchasing/PurchasingOrders.test.tsx",
           "name": "guards a dirty order draft on native Back and Cancel, then the next Back leaves the hub"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "keeps a dirty draft guarded through queue revalidation and grants added to the default Orders view"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "blocks native Back and consumes the draft entry when a write completes during %s"
+        },
+        {
+          "file": "src/features/purchasing/PurchasingOrders.test.tsx",
+          "name": "clears the dirty draft and consumes its entry when %s"
         }
       ]
     },

@@ -21,6 +21,14 @@ import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider"
 
 const mocks = vi.hoisted(() => ({
   queries: new Map<string, unknown>(),
+  active: new Set<string>(),
+  workspaceAuthenticated: true,
+  identity: {
+    isLoaded: true,
+    userId: "user-a" as string | undefined,
+    orgId: "org-a" as string | null | undefined,
+    sessionId: "session-a" as string | undefined,
+  },
   replace: vi.fn(),
   push: vi.fn(),
 }));
@@ -33,8 +41,12 @@ vi.mock("convex/react", () => ({
     query: Parameters<typeof getFunctionName>[0];
     args: unknown;
   }) => {
-    const data =
-      args === "skip" ? undefined : mocks.queries.get(getFunctionName(query));
+    if (args === "skip") return { status: "pending" };
+    const name = getFunctionName(query);
+    mocks.active.add(name);
+    const result = mocks.queries.get(name);
+    const data = typeof result === "function" ? result(args) : result;
+    if (data instanceof Error) return { status: "error", error: data };
     return data === undefined
       ? { status: "pending" }
       : { status: "success", data };
@@ -52,8 +64,11 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
   // Purchasing needs sign-in only: no warehouse is selected or readable.
   useWorkspace: () => ({
-    readiness: { kind: "DENIED", requestId: "r" },
-    authenticated: true,
+    readiness: mocks.workspaceAuthenticated
+      ? { kind: "DENIED", requestId: "r" }
+      : { kind: "LOADING" },
+    authenticated: mocks.workspaceAuthenticated,
+    loading: !mocks.workspaceAuthenticated,
     denied: true,
     failed: false,
     permissionsReady: false,
@@ -71,7 +86,7 @@ function subscribeToTestUrl(listener: () => void) {
 }
 // Unanswered command IDs are kept per organization and member.
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+  useAuth: () => mocks.identity,
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
@@ -103,6 +118,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { WorkspaceAccessBoundary } from "@/components/providers/WorkspaceAccessBoundary";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { PurchaseOrderDetail } from "./PurchaseOrderDetail";
 import { PurchaseRequestDetail } from "./PurchaseRequestDetail";
@@ -250,7 +266,15 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/");
   window.sessionStorage.clear();
   window.localStorage.clear();
+  mocks.workspaceAuthenticated = true;
+  mocks.identity = {
+    isLoaded: true,
+    userId: "user-a",
+    orgId: "org-a",
+    sessionId: "session-a",
+  };
   mocks.queries.clear();
+  mocks.active.clear();
   mocks.queries.set(ACCESS, {
     ok: true,
     value: {
@@ -313,8 +337,49 @@ async function nativeForward() {
 const renderOrder = () => render(<PurchaseOrderDetail orderId="po-1" />);
 
 describe("Purchasing Orders queue", () => {
+  it("shows loading until the initial identity resolves without opening a queue", () => {
+    openDirectly(HUB_ORIGIN);
+    mocks.workspaceAuthenticated = false;
+    mocks.identity = {
+      isLoaded: false,
+      userId: undefined,
+      orgId: undefined,
+      sessionId: undefined,
+    };
+    const hub = render(<PurchasingHub />);
+    expect(screen.getByTestId("panel-LOADING")).toBeVisible();
+    expect([...mocks.active]).toEqual([]);
+
+    mocks.workspaceAuthenticated = true;
+    mocks.identity = {
+      isLoaded: true,
+      userId: "user-a",
+      orgId: "org-a",
+      sessionId: "session-a",
+    };
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    expect(
+      screen.getByRole("checkbox", { name: /Order Nitrile/ }),
+    ).toBeVisible();
+    expect([...mocks.active]).toEqual([ACCESS, LIST_ORDERS]);
+  });
+
   it("shows the buyer's Orders queue with owner and next action and replaces the hub entry when switching to it", async () => {
     openDirectly("/en/purchasing");
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: {
+        permissions: [
+          "procurement.request.own",
+          "procurement.sourcing.manage",
+          "procurement.order.release",
+        ],
+      },
+    });
     mocks.queries.set(LIST_MINE, {
       ok: true,
       value: { items: [], isDone: true },
@@ -395,6 +460,193 @@ describe("Purchasing Orders queue", () => {
     await nativeBack();
     await waitFor(() => expect(href()).toBe(ORIGIN));
   });
+
+  it("keeps a dirty draft guarded through queue revalidation and grants added to the default Orders view", async () => {
+    const hubUrl = "/en/purchasing#queue";
+    openFrom(ORIGIN, hubUrl);
+    const hub = render(<PurchasingHub />);
+    const refresh = () =>
+      hub.rerender(
+        <DraftGuardProvider>
+          <PurchasingHub />
+        </DraftGuardProvider>,
+      );
+    fireEvent.click(screen.getByRole("checkbox", { name: /Order Nitrile/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Create order draft" }));
+    fireEvent.change(
+      await screen.findByRole("textbox", { name: /Quantity of Nitrile/ }),
+      {
+        target: { value: "42" },
+      },
+    );
+
+    mocks.queries.delete(LIST_ORDERS);
+    refresh();
+    expect(screen.queryByText(/Warehouse ALPHA/)).toBeNull();
+    await nativeBack();
+    const guard = await screen.findByRole("dialog", {
+      name: "Discard changes?",
+    });
+    fireEvent.click(
+      within(guard).getByRole("button", { name: "Keep editing" }),
+    );
+
+    mocks.queries.set(LIST_ORDERS, new Error("offline"));
+    refresh();
+    expect(screen.queryByDisplayValue("42")).toBeNull();
+    mocks.active.clear();
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: {
+        permissions: ["procurement.sourcing.manage", "procurement.request.own"],
+      },
+    });
+    mocks.queries.set(LIST_ORDERS, { ok: true, value: queue });
+    refresh();
+    expect(screen.getByDisplayValue("42")).toBeVisible();
+    expect(mocks.active).not.toContain(LIST_MINE);
+    expect(mocks.replace).not.toHaveBeenCalled();
+
+    await nativeBack();
+    fireEvent.click(
+      within(
+        await screen.findByRole("dialog", { name: "Discard changes?" }),
+      ).getByRole("button", { name: "Discard changes" }),
+    );
+    await waitFor(() => expect(href()).toBe(hubUrl));
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(ORIGIN));
+  });
+
+  it.each(["an access error", "a session token refresh"])(
+    "blocks native Back and consumes the draft entry when a write completes during %s",
+    async (outage) => {
+      openFrom(ORIGIN, HUB_ORIGIN);
+      let finish: (() => void) | undefined;
+      const create = vi.fn(
+        () =>
+          new Promise<ReturnType<typeof accepted>>((resolve) => {
+            finish = () => resolve(accepted("po-2"));
+          }),
+      );
+      registerTestMutation(CREATE_ORDER, create);
+      const screenWithBoundary = () => (
+        <WorkspaceAccessBoundary>
+          <PurchasingHub />
+        </WorkspaceAccessBoundary>
+      );
+      const hub = render(screenWithBoundary());
+      const refresh = () =>
+        hub.rerender(
+          <DraftGuardProvider>{screenWithBoundary()}</DraftGuardProvider>,
+        );
+      fireEvent.click(screen.getByRole("checkbox", { name: /Order Nitrile/ }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Create order draft" }),
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Create draft" }),
+      );
+      const overlayHref = href();
+
+      mocks.active.clear();
+      mocks.queries.delete(ACCESS);
+      refresh();
+      expect(mocks.active).not.toContain(LIST_ORDERS);
+      expect(screen.queryByText(/Warehouse ALPHA/)).toBeNull();
+      await nativeBack();
+      expect(href()).toBe(overlayHref);
+      mocks.workspaceAuthenticated = false;
+      mocks.active.clear();
+      refresh();
+      expect(mocks.active).not.toContain(ACCESS);
+      await nativeBack();
+      expect(href()).toBe(overlayHref);
+      if (outage === "an access error") {
+        mocks.workspaceAuthenticated = true;
+        mocks.queries.set(ACCESS, new Error("offline"));
+        refresh();
+      }
+      await act(async () => finish?.());
+      await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(create).toHaveBeenCalledTimes(1);
+
+      mocks.workspaceAuthenticated = true;
+      mocks.queries.set(ACCESS, {
+        ok: true,
+        value: { permissions: ["procurement.sourcing.manage"] },
+      });
+      refresh();
+      expect(
+        screen.getByRole("checkbox", { name: /Order Nitrile/ }),
+      ).not.toBeChecked();
+      await nativeBack();
+      await waitFor(() => expect(href()).toBe(ORIGIN));
+    },
+  );
+
+  it.each([
+    [
+      "an Orders grant is removed",
+      () =>
+        mocks.queries.set(ACCESS, {
+          ok: true,
+          value: { permissions: ["procurement.request.own"] },
+        }),
+    ],
+    ["the queue denies access", () => mocks.queries.set(LIST_ORDERS, denied)],
+    [
+      "access rejects the session",
+      () =>
+        mocks.queries.set(
+          ACCESS,
+          Object.assign(new Error("Denied"), { data: { code: "ANONYMOUS" } }),
+        ),
+    ],
+    [
+      "the organization is lost",
+      () => {
+        mocks.identity.orgId = null;
+      },
+    ],
+    [
+      "the session changes",
+      () => {
+        mocks.identity.sessionId = "session-b";
+      },
+    ],
+  ] as const)(
+    "clears the dirty draft and consumes its entry when %s",
+    async (_, revoke) => {
+      openFrom(ORIGIN, HUB_ORIGIN);
+      const hub = render(<PurchasingHub />);
+      const refresh = () =>
+        hub.rerender(
+          <DraftGuardProvider>
+            <PurchasingHub />
+          </DraftGuardProvider>,
+        );
+      fireEvent.click(screen.getByRole("checkbox", { name: /Order Nitrile/ }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Create order draft" }),
+      );
+      fireEvent.change(
+        await screen.findByRole("textbox", { name: /Quantity of Nitrile/ }),
+        {
+          target: { value: "42" },
+        },
+      );
+
+      revoke();
+      refresh();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByDisplayValue("42")).toBeNull();
+      await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+      await nativeBack();
+      await waitFor(() => expect(href()).toBe(ORIGIN));
+    },
+  );
 
   it("keeps the selected currency-matched supplier across pages and a name search", async () => {
     openFrom(ORIGIN, HUB_ORIGIN);
@@ -1366,6 +1618,8 @@ describe("purchase order receiving", () => {
       "/purchasing/orders/po-1?view=receiving",
     );
     expect(within(awaiting).getByText("Partly received")).toBeVisible();
+    expect([...mocks.active]).toEqual([ACCESS, LIST_RECEIVING]);
+    mocks.active.clear();
     fireEvent.click(screen.getByRole("tab", { name: "Items to review" }));
     expect(mocks.replace).toHaveBeenLastCalledWith(
       "/purchasing?view=exceptions",
@@ -1377,8 +1631,11 @@ describe("purchase order receiving", () => {
     expect(exception).toHaveTextContent("2 box · Damaged");
     expect(exception).toHaveTextContent("Owner: Buyer");
     expect(exception).toHaveTextContent("Next: accept or return");
+    expect([...mocks.active]).toEqual([ACCESS, LIST_EXCEPTIONS]);
+    mocks.active.clear();
     fireEvent.click(screen.getByRole("tab", { name: "Purchase summary" }));
     const book = await screen.findByTestId("purchasing-finance");
+    expect([...mocks.active]).toEqual([ACCESS, FINANCE]);
     expect(book).toHaveTextContent("Issued revision 1");
     expect(
       within(book).getByRole("link", { name: /PO-000001/ }),
@@ -3043,6 +3300,54 @@ describe("supplier delivery from the order", () => {
     await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
   });
 
+  it("announces loading once when both Exceptions feeds are pending", () => {
+    openDirectly("/en/purchasing?view=exceptions");
+    mocks.queries.delete(LIST_EXCEPTIONS);
+    mocks.queries.delete(LIST_SENDS);
+    render(<PurchasingHub />);
+    const panel = screen.getByRole("tabpanel", { name: "Items to review" });
+    expect(within(panel).getAllByTestId("panel-LOADING")).toHaveLength(1);
+  });
+
+  describe.each([
+    { unavailable: LIST_EXCEPTIONS, emptyMessage: "No sends need attention." },
+    {
+      unavailable: LIST_SENDS,
+      emptyMessage: "No receipt exceptions need attention.",
+    },
+  ])("with $unavailable unavailable", ({ unavailable, emptyMessage }) => {
+    it.each([
+      [undefined, "panel-LOADING"],
+      [denied, "panel-DENIED"],
+      [new Error("feed unavailable"), "panel-ERROR"],
+    ] as const)(
+      "describes only the confirmed empty feed beside %s",
+      (result, status) => {
+        openDirectly("/en/purchasing?view=exceptions");
+        mocks.queries.set(unavailable, result);
+        const hub = render(<PurchasingHub />);
+        const panel = screen.getByRole("tabpanel", { name: "Items to review" });
+        expect(within(panel).getByTestId(status)).toBeVisible();
+        expect(within(panel).getByText(emptyMessage)).toBeVisible();
+        expect(
+          within(panel).queryByText("No sends or receipts need attention."),
+        ).toBeNull();
+        mocks.queries.set(unavailable, {
+          ok: true,
+          value: { items: [], isDone: true },
+        });
+        hub.rerender(
+          <DraftGuardProvider>
+            <PurchasingHub />
+          </DraftGuardProvider>,
+        );
+        expect(
+          within(panel).getByText("No sends or receipts need attention."),
+        ).toBeVisible();
+      },
+    );
+  });
+
   it("lists sends needing a decision beside receipt exceptions in the Exceptions queue", () => {
     openDirectly("/en/purchasing?view=exceptions");
     mocks.queries.set(ACCESS, {
@@ -3070,7 +3375,8 @@ describe("supplier delivery from the order", () => {
         isDone: true,
       },
     });
-    render(<PurchasingHub />);
+    const hub = render(<PurchasingHub />);
+    expect([...mocks.active]).toEqual([ACCESS, LIST_SENDS]);
     expect(
       screen.getByRole("heading", { name: "Items to review" }),
     ).toBeVisible();
@@ -3086,6 +3392,40 @@ describe("supplier delivery from the order", () => {
       "The send stopped before the provider answered.",
     );
     expect(row).toHaveTextContent("Next: check the delivery status");
+
+    // A buyer-releaser can read both sections. A denied or failed receipt read
+    // must leave the authorized send visible.
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: {
+        permissions: [
+          "procurement.sourcing.manage",
+          "procurement.order.release",
+        ],
+      },
+    });
+    mocks.active.clear();
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    expect([...mocks.active]).toEqual([ACCESS, LIST_EXCEPTIONS, LIST_SENDS]);
+    const panel = screen.getByRole("tabpanel", { name: "Items to review" });
+    expect(within(panel).getByTestId("panel-DENIED")).toBeVisible();
+    expect(
+      within(panel).getByRole("link", { name: "PO-000001 revision 2 send" }),
+    ).toBeVisible();
+    mocks.queries.set(LIST_EXCEPTIONS, new Error("receipts failed"));
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    expect(within(panel).getByTestId("panel-ERROR")).toBeVisible();
+    expect(
+      within(panel).getByRole("link", { name: "PO-000001 revision 2 send" }),
+    ).toBeVisible();
   });
 });
 

@@ -21,6 +21,7 @@ import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider"
 
 const mocks = vi.hoisted(() => ({
   queries: new Map<string, unknown>(),
+  active: new Set<string>(),
   replace: vi.fn(),
   push: vi.fn(),
 }));
@@ -33,14 +34,21 @@ vi.mock("convex/react", () => ({
     query: Parameters<typeof getFunctionName>[0];
     args: unknown;
   }) => {
-    const data =
-      args === "skip" ? undefined : mocks.queries.get(getFunctionName(query));
+    if (args === "skip") return { status: "pending" };
+    const name = getFunctionName(query);
+    mocks.active.add(name);
+    const data = mocks.queries.get(name);
+    if (data instanceof Error) return { status: "error", error: data };
     return data === undefined
       ? { status: "pending" }
       : { status: "success", data };
   },
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    args === "skip" ? undefined : mocks.queries.get(getFunctionName(ref)),
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    if (args === "skip") return undefined;
+    const name = getFunctionName(ref);
+    mocks.active.add(name);
+    return mocks.queries.get(name);
+  },
 }));
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
@@ -65,7 +73,11 @@ function subscribeToTestUrl(listener: () => void) {
 }
 // Unanswered command IDs are kept per organization and member.
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+  useAuth: () => ({ userId: "user-a", orgId: "org-a", sessionId: "session-a" }),
+}));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getTranslations: async () => (key: string) => key,
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
@@ -96,6 +108,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
+import PurchasingPage from "@/app/[locale]/(desktop)/purchasing/page";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { PurchaseRequestDetail } from "./PurchaseRequestDetail";
@@ -184,6 +197,7 @@ beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
   mocks.queries.clear();
+  mocks.active.clear();
   // These members are not buyers.
   mocks.queries.set(LIST_ORDERS, denied);
   mocks.queries.set(REQUEST_SOURCING, denied);
@@ -261,8 +275,74 @@ const sentDraft = {
 };
 
 describe("Purchasing hub", () => {
+  it.each([
+    [
+      "/en/purchasing",
+      LIST_MINE,
+      "My requests (PR)",
+      LIST_ASSIGNED,
+      "Awaiting my approval",
+    ],
+    [
+      "/en/purchasing?view=approvals",
+      LIST_ASSIGNED,
+      "Awaiting my approval",
+      LIST_MINE,
+      "My requests (PR)",
+    ],
+  ])(
+    "subscribes only to the selected queue at %s and after switching",
+    async (url, selected, label, next, nextLabel) => {
+      openDirectly(url);
+      mocks.queries.set(selected, {
+        ok: true,
+        value: { items: [summary], isDone: true },
+      });
+      mocks.queries.delete(LIST_ORDERS);
+      mocks.replace.mockImplementation((destination: string) => {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `/en${destination}`,
+        );
+        window.dispatchEvent(new Event("test-url-navigation"));
+      });
+      render(
+        await PurchasingPage({ params: Promise.resolve({ locale: "en" }) }),
+      );
+      expect([...mocks.active].filter((name) => name !== ACCESS)).toEqual([
+        selected,
+      ]);
+      expect(screen.getByRole("tabpanel", { name: label })).toHaveTextContent(
+        "Safety stock",
+      );
+      const nextTab = screen.getByRole("tab", { name: nextLabel });
+      nextTab.focus();
+      mocks.active.clear();
+      fireEvent.click(nextTab);
+      await waitFor(() =>
+        expect(nextTab).toHaveAttribute("aria-selected", "true"),
+      );
+      expect([...mocks.active].filter((name) => name !== ACCESS)).toEqual([
+        next,
+      ]);
+      expect(nextTab).toHaveFocus();
+      const panel = screen.getByRole("tabpanel", { name: nextLabel });
+      expect(within(panel).getByTestId("panel-LOADING")).toBeVisible();
+      expect(panel).not.toHaveTextContent("Safety stock");
+      fireEvent.click(screen.getByRole("tab", { name: label }));
+      await waitFor(() =>
+        expect(screen.getByRole("tabpanel", { name: label })).toHaveTextContent(
+          "Safety stock",
+        ),
+      );
+      expect(window.history.state.appNavigationIndex).toBe(0);
+    },
+  );
+
   it("shows only authorized queues and replaces the hub entry when switching to Approvals", async () => {
-    openDirectly("/en/purchasing");
+    const origin = "/th/home?from=warehouse#quick-menus";
+    openFrom(origin, "/en/purchasing");
     mocks.queries.set(LIST_MINE, {
       ok: true,
       value: { items: [{ ...summary, status: "DRAFT" }], isDone: true },
@@ -301,7 +381,9 @@ describe("Purchasing hub", () => {
     const item = screen.getByRole("link", { name: /Safety stock/ });
     expect(item).toHaveAttribute("href", "/purchasing/requests/pr-1");
     expect(within(item).getByText(/Somchai/)).toBeVisible();
-    expect(window.history.state.appNavigationIndex).toBe(0);
+    expect(window.history.state.appNavigationIndex).toBe(1);
+    await nativeBack();
+    expect(href()).toBe(origin);
   });
 
   it("supports standard arrow keys and exposes a panel for its Purchasing queue tabs", async () => {
@@ -358,9 +440,80 @@ describe("Purchasing hub", () => {
     expect(window.history.state.appNavigationIndex).toBe(0);
   });
 
-  it("explains missing access when neither queue is authorized", () => {
-    mocks.queries.set(LIST_MINE, denied);
+  it("reselects the first permitted queue on grant changes without rewriting the deep link", () => {
+    openDirectly("/en/purchasing?view=approvals#queue");
+    mocks.queries.set(LIST_MINE, {
+      ok: true,
+      value: { items: [], isDone: true },
+    });
+    mocks.queries.set(LIST_ASSIGNED, {
+      ok: true,
+      value: { items: [summary], isDone: true },
+    });
+    const hub = render(<PurchasingHub />);
+    const mine = screen.getByRole("tab", { name: "My requests (PR)" });
+    expect(
+      screen.getByRole("tabpanel", { name: "Awaiting my approval" }),
+    ).toHaveTextContent("Safety stock");
+
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: {
+        permissions: ["procurement.request.own", "procurement.sourcing.manage"],
+      },
+    });
+    mocks.active.clear();
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    expect(screen.getByRole("tab", { name: "My requests (PR)" })).toBe(mine);
+    expect(
+      screen.getByRole("tabpanel", { name: "My requests (PR)" }),
+    ).toHaveTextContent("You have no purchase requests yet.");
+    expect(screen.queryByText("Safety stock")).toBeNull();
+    expect([...mocks.active].filter((name) => name !== ACCESS)).toEqual([
+      LIST_MINE,
+    ]);
+    expect(href()).toBe("/en/purchasing?view=approvals#queue");
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("keeps tabs available after a selected queue denial or error", () => {
+    openDirectly("/en/purchasing?view=approvals");
     mocks.queries.set(LIST_ASSIGNED, denied);
+    const hub = render(<PurchasingHub />);
+    const tab = screen.getByRole("tab", { name: "Awaiting my approval" });
+    const panel = screen.getByRole("tabpanel", {
+      name: "Awaiting my approval",
+    });
+    expect(within(panel).getByTestId("panel-DENIED")).toBeVisible();
+    mocks.queries.set(LIST_ASSIGNED, new Error("queue failed"));
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    expect(within(panel).getByTestId("panel-ERROR")).toBeVisible();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("shows settings-only access without subscribing to a queue", () => {
+    openDirectly("/en/purchasing?view=orders");
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: { permissions: ["procurement.policy.manage"] },
+    });
+    render(<PurchasingHub />);
+    expect(screen.getByTestId("purchasing-settings-link")).toBeVisible();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect([...mocks.active]).toEqual([ACCESS]);
+  });
+
+  it("explains missing access when neither queue is authorized", () => {
+    mocks.queries.set(ACCESS, denied);
     render(<PurchasingHub />);
     expect(screen.getByTestId("purchasing-no-access")).toHaveTextContent(
       "Purchasing is not available to you",
