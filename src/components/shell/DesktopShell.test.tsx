@@ -825,7 +825,7 @@ describe("phone drawer search", () => {
     ).toHaveFocus();
     // An empty box offers AI through its examples (D10), not a button.
     expect(
-      within(dialog).getByTestId("global-search-group-ask"),
+      await within(dialog).findByTestId("global-search-group-ask"),
     ).toBeInTheDocument();
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(searchDialog()).toBeNull());
