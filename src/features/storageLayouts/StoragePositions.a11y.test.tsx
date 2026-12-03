@@ -16,7 +16,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
 
-import { StorageZonesPanel } from "./StorageLayoutScreens";
+import { StorageZonesPanel } from "./StorageZonesPanel";
 
 it("keeps the Thai area, exact-position, and operator controls accessible", async () => {
   const zone: StorageZoneRow = {

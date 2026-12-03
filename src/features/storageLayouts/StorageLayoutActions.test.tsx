@@ -66,12 +66,10 @@ import type {
   StorageZoneRow,
 } from "@/lib/convex/storageLayoutApi";
 import { NewBuildingAction } from "./StorageLocationCatalogue";
-import {
-  BuildingSettingsDialog,
-  NewStorageBuildingForm,
-  StorageBuildingReview,
-  StorageZonesPanel,
-} from "./StorageLayoutScreens";
+import { BuildingSettingsDialog } from "./StorageBuildingEditor";
+import { NewStorageBuildingForm } from "./NewStorageBuildingForm";
+import { StorageBuildingReview } from "./StorageBuildingReview";
+import { StorageZonesPanel } from "./StorageZonesPanel";
 import { StoragePositionsDialog } from "./StoragePositionsDialog";
 import { CompleteNamedLayoutDialog } from "./CompleteNamedLayoutDialog";
 
@@ -899,7 +897,7 @@ describe("floor draft save failure", () => {
     });
     const save = mutationFor("storageLayouts/writes:saveStorageFloor");
     save.mockRejectedValueOnce(new Error("Failed to fetch"));
-    const { StorageFloorEditor } = await import("./StorageLayoutScreens");
+    const { StorageFloorEditor } = await import("./StorageFloorEditor");
     renderWithIntl(<StorageFloorEditor buildingId="pd" floorNumber={1} />, {
       locale: "en",
       workspace: false,

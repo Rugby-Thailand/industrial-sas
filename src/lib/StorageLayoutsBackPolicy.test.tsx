@@ -19,7 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => router,
 }));
 // The route header must be available even while the catalogue is loading.
-vi.mock("@/features/storageLayouts/StorageLayoutScreens", () => ({
+vi.mock("@/features/storageLayouts/StorageBuildingCatalogue", () => ({
   StorageBuildingCatalogue: () => <p role="status">Loading buildings</p>,
 }));
 vi.mock("@/features/storageLayouts/StorageLocationCatalogue", () => ({

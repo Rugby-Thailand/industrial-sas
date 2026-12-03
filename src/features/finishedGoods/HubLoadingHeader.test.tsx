@@ -7,7 +7,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { finishedGoodsWorkspace } from "@tests/fixtures/finished-goods-ui";
 import { FinishedGoodsCatalogue } from "./FinishedGoodsCatalogue";
 import { JobScanRecordsScreen } from "./jobScan/JobScanRecords";
-import { StorageBuildingCatalogue } from "@/features/storageLayouts/StorageLayoutScreens";
+import { StorageBuildingCatalogue } from "@/features/storageLayouts/StorageBuildingCatalogue";
 
 const mocks = vi.hoisted(() => ({
   authLoaded: true,

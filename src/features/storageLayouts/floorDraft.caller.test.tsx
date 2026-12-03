@@ -42,7 +42,7 @@ import type {
   StorageBuildingRow,
   StorageFloorRow,
 } from "@/lib/convex/storageLayoutApi";
-import { BuildingModelWorkspace } from "./StorageLayoutScreens";
+import { BuildingModelWorkspace } from "./StorageFloorEditor";
 
 const origin = "/en/master-data/storage-layouts?search=pd#catalogue";
 const buildingUrl = "/en/master-data/storage-layouts/pd?floor=1&kept=yes#map";

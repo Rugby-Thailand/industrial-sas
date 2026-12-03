@@ -1,9 +1,7 @@
 "use client";
 import { floorMapDemo } from "@tests/fixtures/storage-floor-demo-data";
-import {
-  BuildingModelWorkspace,
-  StorageBuildingCatalogue,
-} from "@/features/storageLayouts/StorageLayoutScreens";
+import { BuildingModelWorkspace } from "@/features/storageLayouts/StorageFloorEditor";
+import { StorageBuildingCatalogue } from "@/features/storageLayouts/StorageBuildingCatalogue";
 import type { StorageFloorRow } from "@/lib/convex/storageLayoutApi";
 import { fixtureBuilding } from "./storageFixtureData";
 import { CatalogueWorkspaceContext } from "./storageWorkspaceStub";

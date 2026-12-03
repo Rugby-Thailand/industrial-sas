@@ -23,7 +23,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ replace: state.replace, push: vi.fn(), back: vi.fn() }),
 }));
 
-import { NewStorageBuildingForm } from "@/features/storageLayouts/StorageLayoutScreens";
+import { NewStorageBuildingForm } from "@/features/storageLayouts/NewStorageBuildingForm";
 
 afterEach(() => {
   vi.clearAllMocks();

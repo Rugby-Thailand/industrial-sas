@@ -75,11 +75,11 @@ import type {
 } from "@/lib/convex/storageLayoutApi";
 import {
   BuildingModelWorkspace,
-  BuildingSettingsDialog,
-  NewStorageBuildingForm,
   StorageFloorEditor,
-  StorageZonesPanel,
-} from "./StorageLayoutScreens";
+} from "./StorageFloorEditor";
+import { BuildingSettingsDialog } from "./StorageBuildingEditor";
+import { NewStorageBuildingForm } from "./NewStorageBuildingForm";
+import { StorageZonesPanel } from "./StorageZonesPanel";
 import { StoragePositionsDialog } from "./StoragePositionsDialog";
 import { NamedLocationCatalogue } from "./NamedLocationCatalogue";
 

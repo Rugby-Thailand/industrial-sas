@@ -961,7 +961,7 @@
       "policy": "parent",
       "parent": "/master-data/storage-layouts",
       "targets": [
-        "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingEditor"
+        "src/features/storageLayouts/StorageBuildingEditor#StorageBuildingEditor"
       ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": [
@@ -992,7 +992,7 @@
       "policy": "parent",
       "parent": "/master-data/storage-layouts/[buildingId]",
       "targets": [
-        "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingReview"
+        "src/features/storageLayouts/StorageBuildingReview#StorageBuildingReview"
       ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": [
@@ -1020,7 +1020,7 @@
       "parent": "/master-data/storage-layouts",
       "targets": [
         "src/components/ui/PageHeader#PageHeader",
-        "src/features/storageLayouts/StorageLayoutScreens#NewStorageBuildingForm"
+        "src/features/storageLayouts/NewStorageBuildingForm#NewStorageBuildingForm"
       ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/storageLayouts/StorageLayoutActions.test.tsx"],
@@ -1052,7 +1052,7 @@
       "policy": "hub",
       "targets": [
         "src/components/ui/PageHeader#PageHeader",
-        "src/features/storageLayouts/StorageLayoutScreens#StorageBuildingCatalogue"
+        "src/features/storageLayouts/StorageBuildingCatalogue#StorageBuildingCatalogue"
       ],
       "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
       "tests": ["src/lib/StorageLayoutsBackPolicy.test.tsx"],
@@ -6433,7 +6433,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingSettingsDialog:$overlay:Dialog:controlled",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingSettingsDialog:$overlay:Dialog:controlled",
       "policy": "overlay",
       "expectation": "Building settings is an actual shared Dialog: native Back dismisses it first, while pending removal confirmation preserves settings until the write settles.",
       "integration": "dialog",
@@ -6450,7 +6450,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:draft",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#FloorForm:draft",
       "policy": "presentation",
       "expectation": "The version-bound floor command draft retains baseline, received version, geometry context, dimension overrides, unavailable-area metadata and placement atomically. It controls the existing inline aside/section status, conflict Notice and reload Button, plus ReservedBlocks empty paragraph; it adds no foreground. The actual FloorForm impactStep, offsetStep and shared unavailable-area Dialog continue to own review, placement editing and area editing, with pending protection and retained drafts. Explicit reload discards only this command; clean authoritative refresh and successful save reconcile it without remounting the caller.",
       "uses": ["branch"],
@@ -6527,7 +6527,7 @@
     {
       "policy": "workflow",
       "expectation": "Named floor impact review returns to retained dirty dimensions on native Back; explicit Cancel consumes review before consuming its floor editor.",
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:impactStep",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#FloorForm:impactStep",
       "integration": "useWorkflowStep",
       "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"],
       "cases": [
@@ -6542,7 +6542,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:message",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#FloorForm:message",
       "policy": "presentation",
       "uses": ["branch"],
       "expectation": "Inline geometry/status feedback is not a separate foreground or route predecessor.",
@@ -6555,7 +6555,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:pending",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#FloorForm:pending",
       "policy": "presentation",
       "expectation": "Reserved-zone writes disable the shared block dialog while pending; this guard flag is not another predecessor. The controlled Dialog and write operation own dismissal and settlement.",
       "uses": ["open"],
@@ -6568,7 +6568,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorOffsetPlan:view",
+      "id": "src/features/storageLayouts/FloorPlan.tsx#FloorOffsetPlan:view",
       "policy": "presentation",
       "uses": ["branch"],
       "expectation": "Map/projection display toggles presentation of the same floor; it does not open a new workflow.",
@@ -6581,7 +6581,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#ReservedBlocks:$overlay:Dialog:dialogOpen+pending",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#ReservedBlocks:$overlay:Dialog:dialogOpen+pending",
       "policy": "overlay",
       "integration": "dialog",
       "expectation": "Unavailable-area editing owns a separate dirty foreground scope. Applying settles only its own draft and consumes only its Dialog entry; the floor draft underneath stays guarded and canceled departure preserves its dimensions.",
@@ -6602,7 +6602,7 @@
       "tests": ["src/features/storageLayouts/StorageLayoutNavigation.test.tsx"]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#ReservedBlocks:dialogOpen",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#ReservedBlocks:dialogOpen",
       "policy": "overlay",
       "integration": "dialog",
       "expectation": "Unavailable-area editing owns a separate dirty foreground scope. Applying settles only its own draft and consumes only its Dialog entry; the floor draft underneath stays guarded and canceled departure preserves its dimensions.",
@@ -6623,7 +6623,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#ReservedBlocks:editingBlockId",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#ReservedBlocks:editingBlockId",
       "policy": "presentation",
       "uses": ["branch"],
       "expectation": "The chosen reserved block is form data in the existing shared block-editing dialog.",
@@ -8783,7 +8783,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingDimensionsForm:baseline",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingDimensionsForm:baseline",
       "policy": "presentation",
       "expectation": "Authoritative building dimensions are a retained form baseline used for a same-form saved status.",
       "uses": ["branch"],
@@ -8796,7 +8796,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingDimensionsForm:draft",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingDimensionsForm:draft",
       "policy": "presentation",
       "expectation": "Dimension fields stay inside the existing settings Dialog and only control its inline saved status; the registered draft protects departure.",
       "uses": ["branch"],
@@ -8809,7 +8809,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingDimensionsForm:blocked",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingDimensionsForm:blocked",
       "policy": "presentation",
       "expectation": "A server/stock refusal shows inline BlockedImpact explanation and suppresses the prohibited write; the retained settings form stays mounted.",
       "uses": ["branch"],
@@ -8827,7 +8827,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingDimensionsForm:saved",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingDimensionsForm:saved",
       "policy": "presentation",
       "expectation": "A successful dimensions receipt displays inline status without creating an editable predecessor.",
       "uses": ["branch"],
@@ -8840,7 +8840,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingFloorCountForm:base",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingFloorCountForm:base",
       "policy": "presentation",
       "expectation": "Saved floor-count baseline controls inline success status within the same add-floors form.",
       "uses": ["branch"],
@@ -8853,7 +8853,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingFloorCountForm:total",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingFloorCountForm:total",
       "policy": "presentation",
       "expectation": "Proposed total floor count changes validation and inline preview/receipt in the retained settings form; it is an input value.",
       "uses": ["branch"],
@@ -8866,7 +8866,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingFloorCountForm:added",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingFloorCountForm:added",
       "policy": "presentation",
       "expectation": "Added floor count produces a terminal inline receipt in the existing settings form.",
       "uses": ["branch"],
@@ -8879,7 +8879,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#RemoveTopFloor:removed",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#RemoveTopFloor:removed",
       "policy": "presentation",
       "expectation": "The removed top-floor number produces a terminal inline status after confirmed persistence; the confirmation owns departure.",
       "uses": ["branch"],
@@ -9042,7 +9042,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#RemoveTopFloor:open",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#RemoveTopFloor:open",
       "policy": "overlay",
       "expectation": "The actual shared confirmation protects its pending command and consumes successful completion while retaining building settings; the next native Back closes settings before restoring the real catalogue origin.",
       "integration": "confirmation",
@@ -9062,7 +9062,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#RemoveTopFloor:$overlay:ConfirmDialog:open",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#RemoveTopFloor:$overlay:ConfirmDialog:open",
       "policy": "overlay",
       "expectation": "The actual shared confirmation protects its pending command and consumes successful completion while retaining building settings; the next native Back closes settings before restoring the real catalogue origin.",
       "integration": "confirmation",
@@ -9082,7 +9082,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingArchiveSection:open",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingArchiveSection:open",
       "policy": "overlay",
       "expectation": "The actual shared confirmation protects its pending command and consumes successful completion while retaining building settings; the next native Back closes settings before restoring the real catalogue origin.",
       "integration": "confirmation",
@@ -9099,7 +9099,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingArchiveSection:$overlay:ConfirmDialog:open",
+      "id": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingArchiveSection:$overlay:ConfirmDialog:open",
       "policy": "overlay",
       "expectation": "The actual shared confirmation protects its pending command and consumes successful completion while retaining building settings; the next native Back closes settings before restoring the real catalogue origin.",
       "integration": "confirmation",
@@ -10746,7 +10746,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:lastFloor",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#BuildingModelWorkspace:lastFloor",
       "policy": "presentation",
       "expectation": "Retains the displayed floor through live layout and inventory updates. The building and floor query scope the fallback, and a valid floor query takes precedence. It controls the inline floor map and selector, the no-floors notice, and the floor form's inline conflict notice and reload button. The existing floor editor step owns Back.",
       "uses": ["branch"],
@@ -10777,7 +10777,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:editStep",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#BuildingModelWorkspace:editStep",
       "policy": "workflow",
       "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded.",
       "integration": "useWorkflowStep",
@@ -10806,7 +10806,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#FloorForm:offsetStep",
+      "id": "src/features/storageLayouts/StorageFloorEditor.tsx#FloorForm:offsetStep",
       "policy": "workflow",
       "expectation": "Named offset editing returns to the same floor/map draft on native/header Back before leaving the floor editor.",
       "integration": "useWorkflowStep",
@@ -14049,8 +14049,8 @@
       "owner": "src/features/finishedGoods/jobScan/JobScanPhotoPreview.tsx#JobScanPhotoPreview:$overlay:Dialog:controlled"
     },
     {
-      "component": "src/features/storageLayouts/StorageLayoutScreens#BuildingSettingsDialog",
-      "owner": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingSettingsDialog:$overlay:Dialog:controlled"
+      "component": "src/features/storageLayouts/StorageBuildingEditor#BuildingSettingsDialog",
+      "owner": "src/features/storageLayouts/StorageBuildingEditor.tsx#BuildingSettingsDialog:$overlay:Dialog:controlled"
     },
     {
       "component": "src/features/storageLayouts/CompleteNamedLayoutDialog#CompleteNamedLayoutDialog",
@@ -14415,9 +14415,21 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#submit:$task:completeTask:storageBuildingPath",
+      "id": "src/features/storageLayouts/NewStorageBuildingForm.tsx#submit:$task:completeTask:storageBuildingPath",
       "intent": "completion",
-      "expectation": "Only a live successful operation completes the new-building or activation task after pending settles, consuming owned entries before replacement.",
+      "expectation": "Only a live successful operation completes the new-building task after pending settles, consuming owned entries before replacement.",
+      "tests": ["src/features/storageLayouts/StorageLayoutActions.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutActions.test.tsx",
+          "name": "completes by replacing the form entry with the new building"
+        }
+      ]
+    },
+    {
+      "id": "src/features/storageLayouts/StorageBuildingReview.tsx#submit:$task:completeTask:storageBuildingPath",
+      "intent": "completion",
+      "expectation": "Only a live successful operation completes the activation task after pending settles, consuming owned entries before replacement.",
       "tests": ["src/features/storageLayouts/StorageLayoutActions.test.tsx"],
       "cases": [
         {
@@ -14463,7 +14475,7 @@
       ]
     },
     {
-      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#NewBuildingContent:$task:returnFromTask:ROUTES.storageLayouts",
+      "id": "src/features/storageLayouts/NewStorageBuildingForm.tsx#NewBuildingContent:$task:returnFromTask:ROUTES.storageLayouts",
       "intent": "return",
       "expectation": "Explicit new-building Back/Cancel consumes its task and restores the actual catalogue origin locale/query/hash; direct entry uses the safe catalogue parent. Warehouse changes remount the owned form; an old create response cannot navigate or clear the replacement warehouse draft.",
       "tests": [
