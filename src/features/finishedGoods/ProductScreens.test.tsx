@@ -2081,7 +2081,7 @@ it("retries a committed product edit with its original request after a lost resp
   fireEvent.click(screen.getByRole("button", { name: "Save product details" }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
   await screen.findByRole("alert");
-  const firstRequest = mocks.save.mock.calls[0]![0].requestId;
+  const firstCommand = mocks.save.mock.calls[0]![0];
   mocks.query.mockImplementation((name) =>
     name.endsWith(":getProduct")
       ? querySuccess({
@@ -2100,7 +2100,85 @@ it("retries a committed product edit with its original request after a lost resp
   );
   fireEvent.click(screen.getByRole("button", { name: "Save product details" }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
-  expect(mocks.save.mock.calls[1]![0].requestId).toBe(firstRequest);
+  expect(mocks.save.mock.calls[1]![0]).toEqual(firstCommand);
+  expect(firstCommand.expectedUpdatedAt).toBe(finishedGoodProduct.updatedAt);
+});
+
+it("does not carry an unanswered product command into another record", async () => {
+  mocks.save.mockRejectedValue(new Error("Connection lost"));
+  const view = renderProduct("product-a");
+  fireEvent.click(screen.getByRole("button", { name: "Save product details" }));
+  await screen.findByRole("alert");
+
+  mocks.query.mockImplementation((name) =>
+    name.endsWith(":getProduct")
+      ? querySuccess({ ...finishedGoodProduct, _id: "product-b" })
+      : name.endsWith(":listProductBatches")
+        ? querySuccess({ batches: [], legacyUnits: [] })
+        : querySuccess(finishedGoodsList),
+  );
+  view.rerender(
+    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+      <ProductScreen productId="product-b" />
+    </NextIntlClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Save product details" }));
+  await screen.findByRole("alert");
+
+  const [first, second] = mocks.save.mock.calls.map(([command]) => command);
+  expect(first).toMatchObject({ productId: "product-a" });
+  expect(second).toMatchObject({ productId: "product-b" });
+  expect(second!.requestId).not.toBe(first!.requestId);
+});
+
+it("rebuilds a product command for changed input and after a definitive refusal", async () => {
+  mocks.save
+    .mockRejectedValueOnce(new Error("Connection lost"))
+    .mockResolvedValueOnce(writeFailure("FIELD_INVALID", "name"));
+  const view = renderProduct("product-a");
+  const save = async (count: number) => {
+    const button = screen.getByRole("button", { name: "Save product details" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(count));
+    await waitFor(() => expect(button).toBeEnabled());
+  };
+
+  await save(1);
+  fireEvent.change(screen.getByRole("textbox", { name: "Product name" }), {
+    target: { value: "Changed submission" },
+  });
+  await save(2);
+
+  mocks.query.mockImplementation((name) =>
+    name.endsWith(":getProduct")
+      ? querySuccess({ ...finishedGoodProduct, status: "DRAFT" })
+      : name.endsWith(":listProductBatches")
+        ? querySuccess({ batches: [], legacyUnits: [] })
+        : querySuccess(finishedGoodsList),
+  );
+  view.rerender(
+    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+      <ProductScreen productId="product-a" />
+    </NextIntlClientProvider>,
+  );
+  await save(3);
+  await save(4);
+
+  const commands = mocks.save.mock.calls.map(([command]) => command);
+  expect(commands[1]).toMatchObject({
+    name: "Changed submission",
+    draft: false,
+  });
+  expect(commands[2]).toMatchObject({
+    name: "Changed submission",
+    draft: true,
+  });
+  expect(commands[3]).toMatchObject({
+    name: "Changed submission",
+    draft: true,
+  });
+  expect(new Set(commands.map(({ requestId }) => requestId)).size).toBe(4);
 });
 
 it.each(["summary", "page"] as const)(

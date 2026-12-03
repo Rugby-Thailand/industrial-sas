@@ -1,5 +1,6 @@
 "use client";
 import { useForm, useStore } from "@tanstack/react-form";
+import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { drafts } from "@/lib/browser/storage";
@@ -348,10 +349,7 @@ function ProductForm({
       ? duplicateCatalogue.value
       : undefined;
   const productId = useRef(product?._id ?? form.savedProductId);
-  const pendingCommand = useRef<{
-    readonly formKey: string;
-    readonly command: Parameters<typeof saveProduct>[0];
-  } | null>(null);
+  const send = useUnansweredCommand<Parameters<typeof saveProduct>[0]>();
   const navigationDraft = useNavigationDraft({
     dirty: dirty && storageWarning,
     pending: busy,
@@ -416,19 +414,17 @@ function ProductForm({
           next,
           packing,
         });
-        const frozen =
-          pendingCommand.current?.formKey === formKey
-            ? pendingCommand.current.command
-            : {
-                ...payload,
-                requestId: op.request(
-                  `product:${JSON.stringify(payload)}`,
-                  "durable",
-                ),
-              };
-        pendingCommand.current = { formKey, command: frozen };
-        const result = await saveProduct(frozen);
-        pendingCommand.current = null;
+        const result = await send(
+          formKey,
+          () => ({
+            ...payload,
+            requestId: op.request(
+              `product:${JSON.stringify(payload)}`,
+              "durable",
+            ),
+          }),
+          saveProduct,
+        );
         return written(result);
       },
       (id) => {
