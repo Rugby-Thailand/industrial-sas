@@ -234,7 +234,9 @@ function HubContent() {
     ) : view === "exceptions" ? (
       <div className="space-y-3">
         {queueNotice(exceptionsRead, loadingLabel)}
-        {queueNotice(sendsRead, loadingLabel)}
+        {sendsRead?.status === "pending" && exceptionsRead?.status === "pending"
+          ? null
+          : queueNotice(sendsRead, loadingLabel)}
         {exceptions?.ok || sends?.ok ? (
           <ExceptionsQueue
             {...(exceptions?.ok ? { queue: exceptions.value } : {})}

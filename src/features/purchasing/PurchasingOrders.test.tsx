@@ -3059,6 +3059,24 @@ describe("supplier delivery from the order", () => {
     await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
   });
 
+  it("announces loading once when both Exceptions feeds are pending", () => {
+    openDirectly("/en/purchasing?view=exceptions");
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: {
+        permissions: [
+          "procurement.sourcing.manage",
+          "procurement.order.release",
+        ],
+      },
+    });
+    mocks.queries.delete(LIST_EXCEPTIONS);
+    mocks.queries.delete(LIST_SENDS);
+    render(<PurchasingHub />);
+    const panel = screen.getByRole("tabpanel", { name: "Items to review" });
+    expect(within(panel).getAllByTestId("panel-LOADING")).toHaveLength(1);
+  });
+
   it.each([
     [undefined, "panel-LOADING"],
     [denied, "panel-DENIED"],
