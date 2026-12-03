@@ -11,6 +11,7 @@ import {
   createConvexTenantWorld,
   FIXTURE_REQUEST_ID,
 } from "../fixtures/convex-tenant-world";
+import { QUICK_MENU_PERMISSION_CODES } from "../../convex/model/home/quickMenu";
 import { trackDocumentReads } from "../fixtures/document-reads";
 import { seedFixtureAuthorization } from "../fixtures/policy-fixture-permissions";
 
@@ -95,6 +96,90 @@ it.each([true, false])(
       expect(
         queries.filter((table) => table === "rolePermissions"),
       ).toHaveLength(memoize ? 7 : 8);
+    });
+  },
+);
+
+it.each([
+  ["first", 0, false, 1],
+  ["last", 2, false, 3],
+  ["missing", -1, false, 3],
+  ["last with duplicate", 2, true, 3],
+] as const)(
+  "measures Home permission reads for %s",
+  async (_label, grantingRole, duplicate, rolesReadPerCode) => {
+    const codeCount = QUICK_MENU_PERMISSION_CODES.length;
+    const world = await createConvexTenantWorld();
+    const { identities } = await seedFixtureAuthorization(world);
+    await world.t.run(async (ctx) => {
+      const membershipId = identities.membershipA;
+      const listRoles = () =>
+        ctx.db
+          .query("membershipRoles")
+          .withIndex("by_orgId_membershipId_roleId", (q) =>
+            q.eq("orgId", world.orgA).eq("membershipId", membershipId),
+          )
+          .collect();
+      for (const grant of await listRoles()) {
+        await ctx.db.delete("membershipRoles", grant._id);
+      }
+      for (let index = 0; index < 3; index++) {
+        const roleId = await ctx.db.insert("roles", {
+          orgId: world.orgA,
+          key: `HOME_READ_COUNT_${index}`,
+          name: `Home read count ${index}`,
+          status: "ACTIVE",
+          seeded: false,
+        });
+        await ctx.db.insert("membershipRoles", {
+          orgId: world.orgA,
+          membershipId,
+          grantedAt: 0,
+          roleId,
+        });
+      }
+      const role = (await listRoles())[grantingRole];
+      if (role) {
+        for (const permissionCode of QUICK_MENU_PERMISSION_CODES) {
+          await ctx.db.insert("rolePermissions", {
+            orgId: world.orgA,
+            roleId: role.roleId,
+            permissionCode,
+          });
+        }
+      }
+      const tenant = {
+        requestId: FIXTURE_REQUEST_ID,
+        actor: (await ctx.db.get("users", world.userA))!,
+        organization: (await ctx.db.get("organizations", world.orgA))!,
+        membership: (await ctx.db.get("memberships", membershipId))!,
+      };
+      const { db, queries, reads, peaks } = trackDocumentReads(ctx.db);
+      const codes = duplicate
+        ? [
+            ...QUICK_MENU_PERMISSION_CODES.slice(0, 5),
+            QUICK_MENU_PERMISSION_CODES[0]!,
+            ...QUICK_MENU_PERMISSION_CODES.slice(5),
+          ]
+        : QUICK_MENU_PERMISSION_CODES;
+      const result = await createPermissionGrants(
+        tenant,
+        createConvexAuthorizationLookups(
+          { db },
+          FIXTURE_REQUEST_ID,
+          undefined,
+          true,
+        ),
+      )(codes);
+      expect(result).toEqual(role ? codes : []);
+      expect(
+        queries.filter((table) => table === "rolePermissions"),
+      ).toHaveLength(codeCount * rolesReadPerCode);
+      expect(
+        queries.filter((table) => table === "membershipRoles"),
+      ).toHaveLength(1);
+      expect(reads.filter(({ table }) => table === "roles")).toHaveLength(3);
+      expect(peaks.get("rolePermissions")).toBe(codeCount);
     });
   },
 );
