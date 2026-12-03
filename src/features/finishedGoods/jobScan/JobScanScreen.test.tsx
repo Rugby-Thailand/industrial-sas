@@ -17,6 +17,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { StrictMode, type ComponentProps, type ReactNode } from "react";
+import {
+  createConvexTenantWorld,
+  seedConvexAuthorization,
+} from "@tests/fixtures/convex-tenant-world";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { querySuccess, writeSuccess } from "@tests/fixtures/finished-goods-ui";
 import { JobScanScreen } from "./JobScanScreen";
@@ -1088,6 +1092,77 @@ it("leaves barcode and AI customer values untouched by scan context", async () =
   });
   expect(barcodeCustomer).toHaveValue("");
   expect(extractedCustomer).toHaveValue("Printed name");
+});
+
+it("keeps the next batch editable when an uploaded photo expires before save", async () => {
+  const world = await createConvexTenantWorld({
+    "../convex/finishedGoods/jobScans.ts": () =>
+      import("../../../../convex/finishedGoods/jobScans"),
+  });
+  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  mocks.warehouseId = world.warehouses.alphaA;
+  const client = world.t.withIdentity({
+    subject: "user_fixture_a",
+    org_id: "org_fixture_a",
+  });
+  mocks.save.mockImplementation((args) =>
+    client.mutation(api.finishedGoods.jobScans.saveJobScans, args),
+  );
+  const rows = () =>
+    world.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect());
+  const assetId = await world.t.run((ctx) =>
+    ctx.db.insert("jobTicketAssets", {
+      orgId: world.orgA,
+      warehouseId: world.warehouses.alphaA,
+      createdByUserId: world.userA,
+      state: "READY",
+      expiresAt: Date.now() + 60_000,
+      url: storedPhotoUrl,
+    }),
+  );
+  mocks.beginUpload.mockResolvedValue(
+    querySuccess({ status: "pending", assetId }),
+  );
+  mocks.upload.mockResolvedValue([
+    { serverData: { url: storedPhotoUrl, assetId } },
+  ]);
+  mocks.resize.mockResolvedValue(
+    new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),
+  );
+  mocks.extract.mockResolvedValue(successfulExtraction());
+
+  start();
+  addTicket();
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  await screen.findByText("Saved 1 ticket at DEMO-L01");
+
+  addTicket();
+  fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {
+    target: { value: "FO69070074" },
+  });
+  submitPhoto();
+  await screen.findByText("Photo stored");
+  const saveButton = screen.getByRole("button", { name: /Save 2/ });
+  await waitFor(() => expect(saveButton).toBeEnabled());
+  await world.t.run((ctx) =>
+    ctx.db.patch(assetId, { expiresAt: Date.now() - 1 }),
+  );
+
+  fireEvent.click(saveButton);
+  await screen.findByText(
+    "The photo is no longer available. Add it again before saving.",
+  );
+  expect(await rows()).toHaveLength(1);
+  expect(saveButton).toBeDisabled();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Continue without photo" }),
+  );
+  fireEvent.click(saveButton);
+  await screen.findByText("Saved 2 tickets at DEMO-L01");
+  expect(await rows()).toHaveLength(3);
+  expect(mocks.save.mock.calls[2]![0].items[1]).not.toHaveProperty(
+    "imageAssetId",
+  );
 });
 
 it("uploads one resized image, extracts independently, and saves its owned asset ID", async () => {
