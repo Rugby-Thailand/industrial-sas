@@ -341,7 +341,8 @@ describe("Purchasing hub", () => {
   );
 
   it("shows only authorized queues and replaces the hub entry when switching to Approvals", async () => {
-    openDirectly("/en/purchasing");
+    const origin = "/th/home?from=warehouse#quick-menus";
+    openFrom(origin, "/en/purchasing");
     mocks.queries.set(LIST_MINE, {
       ok: true,
       value: { items: [{ ...summary, status: "DRAFT" }], isDone: true },
@@ -380,7 +381,9 @@ describe("Purchasing hub", () => {
     const item = screen.getByRole("link", { name: /Safety stock/ });
     expect(item).toHaveAttribute("href", "/purchasing/requests/pr-1");
     expect(within(item).getByText(/Somchai/)).toBeVisible();
-    expect(window.history.state.appNavigationIndex).toBe(0);
+    expect(window.history.state.appNavigationIndex).toBe(1);
+    await nativeBack();
+    expect(href()).toBe(origin);
   });
 
   it("supports standard arrow keys and exposes a panel for its Purchasing queue tabs", async () => {
