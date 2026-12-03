@@ -10,6 +10,7 @@ import type { DataModel } from "../../convex/schema";
 import * as locations from "../../convex/finishedGoods/jobScanLocations";
 import * as scanning from "../../convex/finishedGoods/scanning";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
+import { detail as storageLocationDetail } from "../../convex/storageLayouts/locationCatalogue";
 import { createStorageZone } from "../../convex/storageLayouts/zones";
 import {
   createConvexTenantWorld,
@@ -657,6 +658,48 @@ describe("finished goods job scans", () => {
         items: [ticket],
       }),
       "LOCATION_REQUIRED",
+    );
+  });
+
+  it("finds the saved tickets at the identity exposed by an empty spot", async () => {
+    const world = await setup();
+    const { warehouseId, zoneId } = world;
+    id(
+      await call(world, jobScans.saveJobScans, {
+        warehouseId,
+        requestId: "save-spot-tickets",
+        location: { zoneId },
+        locationText: "",
+        items: [
+          { ...ticket, quantity: 80 },
+          { ...ticket, factoryOrder: "FO69070074", quantity: 200 },
+        ],
+      }),
+    );
+    const spot = value(
+      await call(world, storageLocationDetail, { warehouseId, zoneId }),
+    );
+    expect(spot).toMatchObject({
+      locationId: world.locationId,
+      palletCount: 0,
+      placements: [],
+    });
+    const preview = value(
+      await call(world, jobScans.listJobScans, {
+        warehouseId,
+        filter: "MAPPED",
+        locationId: spot.locationId,
+        pageSize: 3,
+        progressive: true,
+      }),
+    );
+    expect(preview).toMatchObject({ status: "ready", isDone: true });
+    expect(preview.items).toHaveLength(2);
+    expect(preview.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ factoryOrder: "FO69070073", quantity: 80 }),
+        expect.objectContaining({ factoryOrder: "FO69070074", quantity: 200 }),
+      ]),
     );
   });
 

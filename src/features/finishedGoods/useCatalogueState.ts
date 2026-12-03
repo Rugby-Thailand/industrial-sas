@@ -24,10 +24,11 @@ const codec = {
         statuses: [old.status],
       };
     }
+    delete old.location;
     return decode(JSON.stringify(old));
   },
   writePreference(state: CatalogueState) {
-    const encoded = serializeCatalogueState(state);
+    const encoded = serializeCatalogueState({ ...state, location: undefined });
     return encoded ? JSON.parse(encoded) : {};
   },
 };

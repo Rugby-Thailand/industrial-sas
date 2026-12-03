@@ -22,10 +22,16 @@ export type CatalogueFilters = {
   height: Range;
   sort: string;
 };
+export type CatalogueLocation = {
+  warehouseId: string;
+  locationId: string;
+  code: string;
+};
 export type CatalogueState = {
   tab: CatalogueTab;
   layout: "cards" | "table";
   search: string;
+  location?: CatalogueLocation | undefined;
   products: CatalogueFilters;
   pallets: CatalogueFilters;
 };
@@ -170,6 +176,7 @@ function readFilters(value: unknown, tab: CatalogueTab): CatalogueFilters {
 export function serializeCatalogueState(state: CatalogueState): string {
   const defaults = newCatalogueState();
   const compact: Record<string, unknown> = {};
+  if (state.location) compact.location = state.location;
   for (const key of ["tab", "layout", "search"] as const) {
     if (state[key] !== defaults[key]) compact[key] = state[key];
   }
@@ -185,6 +192,21 @@ export function serializeCatalogueState(state: CatalogueState): string {
   }
   return Object.keys(compact).length ? JSON.stringify(compact) : "";
 }
+function readLocation(value: unknown): CatalogueLocation | undefined {
+  if (!value || typeof value !== "object") return;
+  const { warehouseId, locationId, code } = value as Record<string, unknown>;
+  if (
+    typeof warehouseId !== "string" ||
+    !warehouseId ||
+    warehouseId.length > 100 ||
+    typeof locationId !== "string" ||
+    !/^[a-z0-9]{1,100}$/i.test(locationId) ||
+    typeof code !== "string" ||
+    !code.trim()
+  )
+    return;
+  return { warehouseId, locationId, code: text(code) };
+}
 export function readCatalogueState(search: string): CatalogueState {
   const fallback = newCatalogueState();
   try {
@@ -193,7 +215,9 @@ export function readCatalogueState(search: string): CatalogueState {
     const s: unknown = JSON.parse(raw);
     if (!s || typeof s !== "object") return fallback;
     const v = s as Record<string, unknown>;
+    const location = readLocation(v.location);
     return {
+      ...(location ? { location } : {}),
       tab: v.tab === "pallets" ? "pallets" : "products",
       layout: v.layout === "cards" ? "cards" : "table",
       search: text(v.search),

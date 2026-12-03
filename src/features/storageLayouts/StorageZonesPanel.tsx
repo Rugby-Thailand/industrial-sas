@@ -82,6 +82,7 @@ import { ListTree } from "lucide-react";
 import { measuredMillimetres } from "./measure";
 import { findFreePlacement, placementProblem } from "./zonePlacement";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { LocationScannedTickets } from "./LocationScannedTickets";
 import { StoragePositionsDialog } from "./StoragePositionsDialog";
 import type { StorageAreaMode } from "@/lib/convex/storageLayoutApi";
 import type { EditableBlock } from "./types";
@@ -1026,6 +1027,7 @@ export function StorageZonesPanel({
       }
     >
       {visibleZones.map((zone) => {
+        const inventory = locationInventory(zone);
         const distinctPositions = zone.positions.filter(
           (position) => position.qrValue !== zone.qrValue,
         );
@@ -1051,13 +1053,13 @@ export function StorageZonesPanel({
                 </p>
                 <span className={canvasStyles.status}>
                   <span aria-hidden="true">●</span>
-                  {locationInventory(zone).incomplete
+                  {inventory.incomplete
                     ? t("locationTable.unmeasured")
-                    : locationInventory(zone).stored > 0
+                    : inventory.stored > 0
                       ? t("locationTable.stored")
-                      : locationInventory(zone).reserved > 0
+                      : inventory.reserved > 0
                         ? t("placementReserved")
-                        : t("locationTable.vacant")}
+                        : t("canvasNoStoredUnits")}
                 </span>
                 <dl className={canvasStyles.metrics}>
                   <div>
@@ -1081,12 +1083,12 @@ export function StorageZonesPanel({
                     </dd>
                   </div>
                   <div>
-                    <dt>{t("canvasStorageUnits")}</dt>
-                    <dd>
-                      {t("mapUnitCount", {
-                        count: locationInventory(zone).units,
-                      })}
-                    </dd>
+                    <dt>{t("canvasStoredUnits")}</dt>
+                    <dd>{inventory.incomplete ? "—" : inventory.stored}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("canvasReservedUnits")}</dt>
+                    <dd>{inventory.incomplete ? "—" : inventory.reserved}</dd>
                   </div>
                 </dl>
                 <div className={canvasStyles.inventory}>
@@ -1104,13 +1106,18 @@ export function StorageZonesPanel({
                           .filter(Boolean),
                       ),
                     ].join(", ") ||
-                      (locationInventory(zone).units
+                      (inventory.units
                         ? t("palletsAtLocation", {
-                            count: locationInventory(zone).units,
+                            count: inventory.units,
                           })
                         : t("noPalletsAtSpot"))}
                   </p>
                 </div>
+                <LocationScannedTickets
+                  warehouseId={warehouseId}
+                  locationId={zone.locationId}
+                  code={zone.code}
+                />
               </>
             ) : (
               <>
@@ -1162,9 +1169,9 @@ export function StorageZonesPanel({
                         <div>
                           <dt>{t("locationStatus")}</dt>
                           <dd>
-                            {locationInventory(zone).incomplete
+                            {inventory.incomplete
                               ? t("locationTable.unmeasured")
-                              : locationInventory(zone).units > 0
+                              : inventory.units > 0
                                 ? t("locationTable.stored")
                                 : t("locationTable.vacant")}
                           </dd>
@@ -1336,13 +1343,11 @@ export function StorageZonesPanel({
               )}
             </details>
             {/* The compact inventory summary already states an empty location. */}
-            {!compact &&
-              locationInventory(zone).units === 0 &&
-              !locationInventory(zone).incomplete && (
-                <p className="mt-3 border-t border-border pt-3 text-xs text-muted">
-                  {t("noPalletsAtSpot")}
-                </p>
-              )}
+            {!compact && inventory.units === 0 && !inventory.incomplete && (
+              <p className="mt-3 border-t border-border pt-3 text-xs text-muted">
+                {t("noPalletsAtSpot")}
+              </p>
+            )}
             <LocationOnlyInventory zone={zone} />
             {zone.placements.length > 0 && (
               <details
@@ -1351,14 +1356,13 @@ export function StorageZonesPanel({
               >
                 <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-muted">
                   {t("palletsAtLocation", {
-                    count: locationInventory(zone).units,
+                    count: inventory.units,
                   })}
                 </summary>
                 <p className="mt-1 text-xs text-muted">
                   {t("heldFootprintArea", {
                     area: (
-                      locationInventory(zone).measuredFootprintAreaSqMm /
-                      1_000_000
+                      inventory.measuredFootprintAreaSqMm / 1_000_000
                     ).toLocaleString(undefined, { maximumFractionDigits: 3 }),
                   })}
                 </p>

@@ -943,6 +943,16 @@ it("keeps drafts when the location changes and saves them at the new location", 
     locationText: "F1-L1-1",
     location: { locationId: "location-f1" },
   });
+  const link = await screen.findByRole<HTMLAnchorElement>("link", {
+    name: "View records",
+  });
+  const target = new URL(link.href);
+  expect(target.searchParams.get("warehouseId")).toBe("warehouse-a");
+  expect(JSON.parse(target.searchParams.get("scans")!)).toEqual({
+    filter: "ALL",
+    search: "F1-L1-1",
+    locationId: "location-f1",
+  });
 });
 
 it("preserves the photo collection when adding a manual ticket", async () => {

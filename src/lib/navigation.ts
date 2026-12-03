@@ -54,6 +54,7 @@ export const ROUTES = Object.freeze({
   dashboard: "/dashboard",
   aiUsage: "/ai-usage",
   storageLayouts: "/master-data/storage-layouts",
+  storageLocations: "/master-data/storage-layouts/locations",
   customers: "/master-data/customers",
   customerReview: "/master-data/customers/review",
   customerLine: "/master-data/customers/line",
@@ -271,6 +272,16 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "layout",
       "warehouse map",
     ],
+    permissionCodes: STORAGE_READ,
+    menu: true,
+  },
+  {
+    key: "planner.storageLocations",
+    kind: "PAGE",
+    module: "planner",
+    href: ROUTES.storageLocations,
+    labelKey: "storageLocations",
+    aliases: ["จุดจัดเก็บ", "locations", "location list", "storage spots"],
     permissionCodes: STORAGE_READ,
     menu: true,
   },
@@ -1202,18 +1213,45 @@ export function customerWorkspacePath(
     : customerPath(customerId);
 }
 
+export function finishedGoodsAtLocationPath(
+  warehouseId: string,
+  location: { readonly locationId: string; readonly code: string },
+): string {
+  const query = new URLSearchParams({
+    fg: JSON.stringify({
+      tab: "pallets",
+      location: {
+        warehouseId,
+        locationId: location.locationId,
+        code: location.code,
+      },
+    }),
+  });
+  return `${ROUTES.finishedGoods}?${query}`;
+}
+
+/** An explicit All view bypasses the default Needs location filter. */
+export function jobScanRecordsPath(options?: {
+  readonly warehouseId: string;
+  readonly search: string;
+  readonly locationId?: string;
+}): string {
+  const query = new URLSearchParams({
+    scans: JSON.stringify({
+      filter: "ALL",
+      search: options?.search.slice(0, 200) ?? "",
+      ...(options?.locationId ? { locationId: options.locationId } : {}),
+    }),
+  });
+  if (options) query.set("warehouseId", options.warehouseId);
+  return `${ROUTES.jobScanRecords}?${query}`;
+}
+
 /** Saved job records searched by ticket number in the job's warehouse. */
 export const jobScanRecordSearchPath = (
   warehouseId: string,
   factoryOrder: string,
-): string =>
-  `${ROUTES.jobScanRecords}?${new URLSearchParams({
-    warehouseId,
-    scans: JSON.stringify({
-      filter: "ALL",
-      search: factoryOrder.slice(0, 200),
-    }),
-  })}`;
+): string => jobScanRecordsPath({ warehouseId, search: factoryOrder });
 
 /** The job scan page with a customer context (workspace-contract.md § Scan). */
 export const customerJobScanPath = (

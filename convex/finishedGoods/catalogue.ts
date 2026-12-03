@@ -1,3 +1,4 @@
+import { physicalLocationSource } from "../lib/locationSearch";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import {
   signCatalogueCursor,
@@ -476,11 +477,113 @@ async function readSearchedProducts(
     continueCursor: isDone ? "" : JSON.stringify(next),
   };
 }
+/** Read the zone index, then narrow to the selected position when it has its own identity. */
+async function locationUnitScope(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+  locationId: string,
+) {
+  const location = await ctx.tenantDb.get<Doc<"locations">>(
+    "locations",
+    locationId,
+  );
+  if (location?.warehouseId !== warehouseId) return null;
+  const source = await physicalLocationSource(ctx.tenantDb, location);
+  if (!source || source.warehouseId !== warehouseId) return null;
+  const zone =
+    "zoneId" in source
+      ? await ctx.tenantDb.get<Doc<"storageZones">>(
+          "storageZones",
+          source.zoneId,
+        )
+      : source;
+  if (zone?.warehouseId !== warehouseId) return null;
+  const wholeSpot = zone.locationId === location._id;
+  const heldHere = (placement: Doc<"finishedGoodsPlacements">) =>
+    placement.warehouseId === warehouseId &&
+    placement.zoneId === zone._id &&
+    placement.status !== "RELEASED" &&
+    (wholeSpot || placement.locationId === location._id);
+  const readUnit = createQueryDocumentReader(
+    ctx.tenantDb,
+    "finishedGoodsPallets",
+  );
+  const readPlacement = createQueryDocumentReader(
+    ctx.tenantDb,
+    "finishedGoodsPlacements",
+  );
+  const unitFor = async (placement: Doc<"finishedGoodsPlacements">) => {
+    if (!heldHere(placement)) return null;
+    const unit = await readUnit(placement.palletId);
+    if (
+      !unit ||
+      unit.warehouseId !== warehouseId ||
+      unit.retiredAt !== undefined
+    )
+      return null;
+    // When a move holds two positions at the same spot, the stored source
+    // represents the unit here and its reserved destination is counted separately.
+    if (
+      placement.status === "RESERVED" &&
+      unit.placementId &&
+      unit.placementId !== placement._id
+    ) {
+      const primary = await readPlacement(unit.placementId);
+      if (primary?.status === "STORED" && heldHere(primary)) return null;
+    }
+    return unit;
+  };
+  return {
+    read: async (limit: number, cursor?: string, endCursor?: string) => {
+      const chunk = await ctx.tenantDb
+        .byIndex<Doc<"finishedGoodsPlacements">>(
+          "finishedGoodsPlacements",
+          "by_orgId_zoneId_status",
+          [{ field: "zoneId", value: zone._id }],
+          { field: "status", lower: { value: "RELEASED", inclusive: false } },
+        )
+        .page({ limit, cursor, endCursor, order: "desc" });
+      return {
+        ...chunk,
+        page: (await Promise.all(chunk.page.map(unitFor))).filter(
+          (row) => row !== null,
+        ),
+      };
+    },
+    get: async (id: string) => {
+      const unit = await readUnit(id);
+      if (
+        !unit ||
+        unit.warehouseId !== warehouseId ||
+        unit.retiredAt !== undefined
+      )
+        return null;
+      if (unit.placementId) {
+        const primary = await readPlacement(unit.placementId);
+        if (primary && heldHere(primary)) return unit;
+      }
+      // A reserved move target may be here while the primary placement is elsewhere.
+      const reserved = await ctx.tenantDb
+        .byIndex<Doc<"finishedGoodsPlacements">>(
+          "finishedGoodsPlacements",
+          "by_orgId_palletId_status",
+          [
+            { field: "palletId", value: unit._id },
+            { field: "status", value: "RESERVED" },
+          ],
+        )
+        .first();
+      return reserved && heldHere(reserved) ? unit : null;
+    },
+  };
+}
+
 export const page = queryWithOrg({
   args: {
     ...pageArgs,
     tab: v.union(v.literal("products"), v.literal("pallets")),
     search: v.string(),
+    locationId: v.optional(v.string()),
     filters: filtersValidator,
     locale: v.union(v.literal("en"), v.literal("th")),
   },
@@ -514,7 +617,14 @@ export const page = queryWithOrg({
       throw new Error("CATALOGUE_CRITERIA_INVALID");
     const sorted = Boolean(filters.sort);
     const compare = createRowComparator(filters.sort, locale);
-    const scope = { warehouseId, tab, search, filters, locale };
+    const scope = {
+      warehouseId,
+      tab,
+      search,
+      filters,
+      locale,
+      ...(args.locationId ? { locationId: args.locationId } : {}),
+    };
     // Read only when a page resumes or continues, so first pages answered in
     // one request do not re-run on every finished-goods write.
     const generation = () =>
@@ -564,6 +674,19 @@ export const page = queryWithOrg({
           );
       return { ...result, page: projected, products: projected, pallets: [] };
     }
+    const location = args.locationId
+      ? await locationUnitScope(ctx, warehouseId, args.locationId)
+      : undefined;
+    if (location === null)
+      return {
+        status: "ready" as const,
+        page: [],
+        products: [],
+        pallets: [],
+        isDone: true,
+        continueCursor: "",
+        scanned: 0,
+      };
     const result = await paginatedScan(ctx, {
       scope,
       pageSize,
@@ -572,20 +695,24 @@ export const page = queryWithOrg({
       generation,
       bindContinuation: sorted,
       read: (raw, endCursor) =>
-        ctx.tenantDb
-          .byIndex<Doc<"finishedGoodsPallets">>(
+        location
+          ? location.read(limit, raw, endCursor)
+          : ctx.tenantDb
+              .byIndex<Doc<"finishedGoodsPallets">>(
+                "finishedGoodsPallets",
+                "by_orgId_warehouseId_updatedAt",
+                [{ field: "warehouseId", value: warehouseId }],
+              )
+              .page({ limit, cursor: raw, endCursor, order: "desc" }),
+      get:
+        location?.get ??
+        (async (id) => {
+          const p = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
             "finishedGoodsPallets",
-            "by_orgId_warehouseId_updatedAt",
-            [{ field: "warehouseId", value: warehouseId }],
-          )
-          .page({ limit, cursor: raw, endCursor, order: "desc" }),
-      get: async (id) => {
-        const p = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
-          "finishedGoodsPallets",
-          id,
-        );
-        return p?.warehouseId === warehouseId ? p : null;
-      },
+            id,
+          );
+          return p?.warehouseId === warehouseId ? p : null;
+        }),
       hydrate: createUnitReader(ctx),
       matches: (p) =>
         p.retiredAt === undefined && matchesRow(unitFilter(p), filters, search),

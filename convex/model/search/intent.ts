@@ -39,6 +39,7 @@ export const PAGE_KEYS = [
   "planner.jobScan",
   "planner.jobScanRecords",
   "planner.storageLayouts",
+  "planner.storageLocations",
   "planner.newBuilding",
   "planner.customers",
   "planner.newCustomer",

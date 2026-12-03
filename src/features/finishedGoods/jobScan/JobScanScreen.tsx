@@ -15,6 +15,7 @@ import {
   customerJobScanPath,
   customerWorkspacePath,
   FG_PATH,
+  jobScanRecordsPath,
 } from "@/lib/navigation";
 import { useQueryParams } from "@/lib/deepLink";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -663,7 +664,17 @@ function JobScanWorkflow({
               })}
             </Button>
             <Button asChild variant="outline" className="min-h-12">
-              <Link href={JOB_SCAN_RECORDS_PATH}>{t("viewRecords")}</Link>
+              <Link
+                href={jobScanRecordsPath({
+                  warehouseId,
+                  search: saved.location.code ?? "",
+                  ...(saved.location.locationId
+                    ? { locationId: saved.location.locationId }
+                    : {}),
+                })}
+              >
+                {t("viewRecords")}
+              </Link>
             </Button>
             {scanCustomer && (
               <Button asChild variant="outline" className="min-h-12">

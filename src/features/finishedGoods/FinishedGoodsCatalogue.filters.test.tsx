@@ -11,6 +11,7 @@ import type * as ClerkModule from "@clerk/nextjs";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
+import { finishedGoodsAtLocationPath } from "@/lib/navigation";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
 import { catalogueTestResponse } from "@tests/fixtures/paginationTestAdapter";
@@ -40,9 +41,11 @@ vi.mock("@/i18n/navigation", () => ({
   ),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
+const query = vi.hoisted(() => vi.fn());
 vi.mock("convex/react", () => ({
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    catalogueTestResponse(
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    query(getFunctionName(ref), args);
+    return catalogueTestResponse(
       getFunctionName(ref),
       args,
       querySuccess({
@@ -56,7 +59,8 @@ vi.mock("convex/react", () => ({
         })),
         pallets: [],
       }),
-    ),
+    );
+  },
 }));
 
 let stop: (() => void) | undefined;
@@ -75,6 +79,48 @@ afterEach(() => {
   cleanup();
   stop?.();
   clearCursorPositions();
+});
+
+it("opens the spot link as Storage units and restores its exact location after clearing on Back", async () => {
+  const href = finishedGoodsAtLocationPath("warehouse-a", {
+    locationId: "spotid",
+    code: "F1-L16-2",
+  });
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    `/en${href}#records`,
+  );
+  renderWithIntl(<FinishedGoodsCatalogue />, {
+    locale: "en",
+    workspace: false,
+  });
+  expect(screen.getByRole("button", { name: "Storage units" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(screen.getByText("Location F1-L16-2")).toBeVisible();
+  expect(query).toHaveBeenCalledWith(
+    "finishedGoods/catalogue:page",
+    expect.objectContaining({
+      warehouseId: "warehouse-a",
+      locationId: "spotid",
+      tab: "pallets",
+    }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Clear location filter" }),
+  );
+  expect(screen.queryByText("Location F1-L16-2")).toBeNull();
+  await act(async () => {
+    const pop = new Promise<void>((resolve) =>
+      window.addEventListener("popstate", () => resolve(), { once: true }),
+    );
+    window.history.back();
+    await pop;
+  });
+  expect(screen.getByText("Location F1-L16-2")).toBeVisible();
+  expect(window.location.hash).toBe("#records");
 });
 
 function openPageThree() {

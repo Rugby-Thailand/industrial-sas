@@ -50,6 +50,7 @@ interface LocationPickerProps {
   warehouseId: string;
   onPick: (location: PickedLocation) => void;
   allowUnmapped?: boolean;
+  allowRegistration?: boolean;
   canReadImage?: boolean;
   /**
    * @deprecated Every picker now lists the first page without a search. Kept
@@ -103,6 +104,7 @@ function LocationPickerSession({
   warehouseId,
   onPick,
   allowUnmapped = true,
+  allowRegistration = true,
   canReadImage = false,
   presentation = "default",
 }: LocationPickerProps) {
@@ -208,6 +210,7 @@ function LocationPickerSession({
     setBuilding(next);
   }
   function startAdding() {
+    if (!allowRegistration) return;
     cancelScan();
     setAdding(true);
     setNotice(undefined);
@@ -571,7 +574,10 @@ function LocationPickerSession({
         />
       )}
       {!adding && scannedMissing && (
-        <MissingLocation code={trimmed} onAdd={startAdding} />
+        <MissingLocation
+          code={trimmed}
+          onAdd={allowRegistration ? startAdding : undefined}
+        />
       )}
       {!adding && (
         <QueryErrorBoundary
@@ -603,7 +609,7 @@ function LocationPickerSession({
             acquiring={checking || camera}
             compact={presentation === "compact"}
             onChoose={choose}
-            onAdd={startAdding}
+            onAdd={allowRegistration ? startAdding : undefined}
           />
         </QueryErrorBoundary>
       )}
@@ -642,15 +648,23 @@ function useResetEscalation(
   return status === "reset" && (!hasCursor || stuck);
 }
 
-function MissingLocation({ code, onAdd }: { code: string; onAdd: () => void }) {
+function MissingLocation({
+  code,
+  onAdd,
+}: {
+  code: string;
+  onAdd: (() => void) | undefined;
+}) {
   const t = useTranslations("JobScan");
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted">{t("locationMissing", { code })}</p>
-      <Button type="button" onClick={onAdd}>
-        <Plus aria-hidden="true" className="size-4" />
-        {t("addLocation")}
-      </Button>
+      {onAdd && (
+        <Button type="button" onClick={onAdd}>
+          <Plus aria-hidden="true" className="size-4" />
+          {t("addLocation")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -681,7 +695,7 @@ function LocationChoices({
   acquiring: boolean;
   compact: boolean;
   onChoose: (location: PickedLocation) => void;
-  onAdd: () => void;
+  onAdd: (() => void) | undefined;
 }) {
   const t = useTranslations("JobScan");
   const locale = useLocale();

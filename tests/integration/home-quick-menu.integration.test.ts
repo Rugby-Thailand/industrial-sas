@@ -250,6 +250,7 @@ describe("workspace/quickMenus:current", () => {
       "planner.jobScan",
       "planner.jobScanRecords",
       "planner.storageLayouts",
+      "planner.storageLocations",
     ]);
     expect(current.pinnedKeys).toEqual(current.availableKeys);
   });

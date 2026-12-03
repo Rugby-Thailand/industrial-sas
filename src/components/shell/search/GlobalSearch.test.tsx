@@ -547,10 +547,10 @@ describe("AI Search", () => {
     expect(places.map((option) => option.textContent)).toEqual([
       "Finished goodsWarehouse",
       "Scanned recordsWarehouse",
-      "Buildings & spotsWarehouse",
+      "BuildingsWarehouse",
+      "LocationsWarehouse",
       "TodayPeople",
       "Attendance historyPeople",
-      "My requestsPeople",
     ]);
     fireEvent.change(input(), { target: { value: "s" } });
     expect(screen.queryByRole("group", { name: "Go to" })).toBeNull();
