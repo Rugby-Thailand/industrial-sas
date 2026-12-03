@@ -1943,7 +1943,7 @@
     "barcodeImageUse": "Use scanned code(s)",
     "barcodeImageTYPE": "Choose a JPEG, PNG or WebP image",
     "barcodeImageSIZE": "Choose a non-empty image up to 25 MB",
-    "barcodeImagePIXELS": "Choose an image up to 16 megapixels",
+    "barcodeImagePIXELS": "Choose an image with a lower resolution",
     "barcodeImageIMAGE": "Could not open this image",
     "barcodeImageDECODER": "Could not load the barcode reader. Try again.",
     "barcodeImageUNAVAILABLE": "Image scanning is unavailable in this browser. Use the camera or type the code.",

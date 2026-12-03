@@ -34,7 +34,10 @@ self.onmessage = async (
       self.postMessage({ error: "IMAGE" satisfies BarcodeImageError });
       return;
     }
-    if (image.width * image.height > 16_000_000) {
+    // Some 16 MP cameras save 4624 × 3472 photos for location-label scans.
+    const pixelLimit =
+      data.target === "LOCATION" ? 16 * 1024 * 1024 : 16_000_000;
+    if (image.width * image.height > pixelLimit) {
       self.postMessage({ error: "PIXELS" satisfies BarcodeImageError });
       return;
     }

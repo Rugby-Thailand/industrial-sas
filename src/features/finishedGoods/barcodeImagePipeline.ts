@@ -8,6 +8,7 @@ import { classifyTicketBarcode } from "../../../convex/model/finishedGoods/jobSc
 import { inspectJobTicketPhoto } from "./jobTicketPhotoEvidence";
 import { linearBarcodeRegions } from "./barcodeRegions";
 import { createBarcodeReader, decodeBarcodeCanvas } from "./barcodeDecoder";
+import { createNativeLocationBarcodeReader } from "./nativeLocationBarcodeReader";
 
 type Region = readonly [number, number, number, number];
 const isJob = (code: string) => classifyTicketBarcode(code) === "factoryOrder";
@@ -104,7 +105,9 @@ export async function decodeBarcodeBitmap(
           ]
         : valid.map((r) => r.text);
       return {
-        codes: [...new Set(codes)],
+        codes: codes.length
+          ? [...new Set(codes)]
+          : ((await createNativeLocationBarcodeReader()?.(canvas)) ?? []),
         reviewRequired: false,
         attempts: 1,
         elapsedMs: performance.now() - started,

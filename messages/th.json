@@ -1943,7 +1943,7 @@
     "barcodeImageUse": "ใช้รหัสที่อ่านได้",
     "barcodeImageTYPE": "เลือกภาพ JPEG, PNG หรือ WebP",
     "barcodeImageSIZE": "เลือกภาพที่มีข้อมูลและขนาดไม่เกิน 25 MB",
-    "barcodeImagePIXELS": "เลือกภาพความละเอียดไม่เกิน 16 ล้านพิกเซล",
+    "barcodeImagePIXELS": "เลือกภาพที่มีความละเอียดต่ำลง",
     "barcodeImageIMAGE": "เปิดภาพนี้ไม่ได้",
     "barcodeImageDECODER": "โหลดตัวอ่านบาร์โค้ดไม่ได้ ลองอีกครั้ง",
     "barcodeImageUNAVAILABLE": "เบราว์เซอร์นี้ไม่รองรับการอ่านภาพ ใช้กล้องหรือกรอกรหัสแทน",

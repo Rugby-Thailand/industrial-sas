@@ -53,3 +53,20 @@ it("accepts the dedicated worker channel and disposes decoded pixels", async () 
     (await mocks.bitmap.mock.results[0]!.value).close,
   ).toHaveBeenCalledOnce();
 });
+
+it("accepts a 4624 by 3472 location photo", async () => {
+  const close = vi.fn();
+  mocks.bitmap.mockResolvedValue({ width: 4624, height: 3472, close });
+  await scope.onmessage!(new MessageEvent("message", { data: data() }));
+  expect(mocks.decode).toHaveBeenCalled();
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it("still rejects photos above the location pixel limit", async () => {
+  const close = vi.fn();
+  mocks.bitmap.mockResolvedValue({ width: 5000, height: 4000, close });
+  await scope.onmessage!(new MessageEvent("message", { data: data() }));
+  expect(scope.postMessage).toHaveBeenCalledWith({ error: "PIXELS" });
+  expect(mocks.decode).not.toHaveBeenCalled();
+  expect(close).toHaveBeenCalledOnce();
+});
