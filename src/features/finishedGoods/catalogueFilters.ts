@@ -25,6 +25,7 @@ export type CatalogueFilters = {
 export type CatalogueLocation = {
   warehouseId: string;
   locationId: string;
+  supportPositionId?: string;
   code: string;
 };
 export type CatalogueState = {
@@ -194,7 +195,10 @@ export function serializeCatalogueState(state: CatalogueState): string {
 }
 function readLocation(value: unknown): CatalogueLocation | undefined {
   if (!value || typeof value !== "object") return;
-  const { warehouseId, locationId, code } = value as Record<string, unknown>;
+  const { warehouseId, locationId, code, supportPositionId } = value as Record<
+    string,
+    unknown
+  >;
   if (
     typeof warehouseId !== "string" ||
     !warehouseId ||
@@ -205,7 +209,15 @@ function readLocation(value: unknown): CatalogueLocation | undefined {
     !code.trim()
   )
     return;
-  return { warehouseId, locationId, code: text(code) };
+  return {
+    warehouseId,
+    locationId,
+    code: text(code),
+    ...(typeof supportPositionId === "string" &&
+    /^[a-z0-9]{1,100}$/i.test(supportPositionId)
+      ? { supportPositionId }
+      : {}),
+  };
 }
 export function readCatalogueState(search: string): CatalogueState {
   const fallback = newCatalogueState();

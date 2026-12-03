@@ -1215,7 +1215,11 @@ export function customerWorkspacePath(
 
 export function finishedGoodsAtLocationPath(
   warehouseId: string,
-  location: { readonly locationId: string; readonly code: string },
+  location: {
+    readonly locationId: string;
+    readonly code: string;
+    readonly supportPositionId?: string;
+  },
 ): string {
   const query = new URLSearchParams({
     fg: JSON.stringify({
@@ -1224,6 +1228,9 @@ export function finishedGoodsAtLocationPath(
         warehouseId,
         locationId: location.locationId,
         code: location.code,
+        ...(location.supportPositionId
+          ? { supportPositionId: location.supportPositionId }
+          : {}),
       },
     }),
   });

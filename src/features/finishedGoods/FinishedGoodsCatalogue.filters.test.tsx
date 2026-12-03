@@ -11,6 +11,9 @@ import type * as ClerkModule from "@clerk/nextjs";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
+import { NextIntlClientProvider } from "next-intl";
+import { pickMessages, ROUTE_NAMESPACES } from "@/i18n/clientMessages";
+import { messagesFor } from "@/i18n/messages";
 import { finishedGoodsAtLocationPath } from "@/lib/navigation";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
@@ -91,10 +94,18 @@ it("opens the spot link as Storage units and restores its exact location after c
     "",
     `/en${href}#records`,
   );
-  renderWithIntl(<FinishedGoodsCatalogue />, {
-    locale: "en",
-    workspace: false,
-  });
+  renderWithIntl(
+    <NextIntlClientProvider
+      locale="en"
+      messages={pickMessages(
+        messagesFor("en"),
+        ROUTE_NAMESPACES["(desktop)/finished-goods"],
+      )}
+    >
+      <FinishedGoodsCatalogue />
+    </NextIntlClientProvider>,
+    { locale: "en", workspace: false },
+  );
   expect(screen.getByRole("button", { name: "Storage units" })).toHaveAttribute(
     "aria-pressed",
     "true",

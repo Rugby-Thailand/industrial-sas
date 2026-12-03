@@ -166,6 +166,7 @@ function LocationCatalogueContent({
     floor: prefs.floor,
     occupancy,
     zoneId: prefs.selection?.zoneId,
+    supportPositionId: prefs.selection?.supportPositionId,
   };
   const paging = useCursorPagination({
     scope: scopeKey({
@@ -193,6 +194,9 @@ function LocationCatalogueContent({
           ...(occupancy !== "ALL" ? { occupancy } : {}),
           ...(prefs.selection?.zoneId
             ? { zoneId: prefs.selection.zoneId }
+            : {}),
+          ...(prefs.selection?.supportPositionId
+            ? { supportPositionId: prefs.selection.supportPositionId }
             : {}),
           pageSize: paging.pageSize,
           ...(paging.cursor ? { cursor: paging.cursor } : {}),
@@ -264,7 +268,14 @@ function LocationCatalogueContent({
     <WarehouseLocationLookup
       warehouseId={warehouseId}
       label={t("locationLookup")}
-      onPick={({ locationId, code, zoneId, buildingId, floorNumber }) =>
+      onPick={({
+        locationId,
+        code,
+        zoneId,
+        supportPositionId,
+        buildingId,
+        floorNumber,
+      }) =>
         change({
           search: code,
           building: buildingId ?? "ALL",
@@ -275,6 +286,7 @@ function LocationCatalogueContent({
             locationId,
             code,
             ...(zoneId ? { zoneId } : {}),
+            ...(supportPositionId ? { supportPositionId } : {}),
           },
         })
       }
@@ -335,27 +347,45 @@ function LocationCatalogueContent({
               action={children ? <NewBuildingAction /> : lookup}
             />
             {children && lookup}
-            <FilterRadios
-              id={occupancyId}
-              label={t("occupancyFilter")}
-              value={occupancy}
-              options={OCCUPANCY_FILTERS.map((value, index) => ({
-                value,
-                label: occupancyLabels[index]!,
-              }))}
-              onChange={(next) => {
-                const value = OCCUPANCY_FILTERS.find(
-                  (candidate) => candidate === next,
-                );
-                if (value) change({ occupancy: value });
-              }}
-              wrap
-            />
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-muted">
+                {t("occupancyFilter")}
+              </p>
+              <FilterRadios
+                id={occupancyId}
+                label={t("occupancyFilter")}
+                value={occupancy}
+                options={OCCUPANCY_FILTERS.map((value, index) => ({
+                  value,
+                  label: occupancyLabels[index]!,
+                }))}
+                onChange={(next) => {
+                  const value = OCCUPANCY_FILTERS.find(
+                    (candidate) => candidate === next,
+                  );
+                  if (value) change({ occupancy: value });
+                }}
+                wrap
+              />
+            </div>
             {prefs.selection?.zoneId && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm wrap-anywhere text-muted">
-                  {t("selectedLocation", { code: prefs.selection.code })}
-                </span>
+                <div className="flex min-w-0 items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm">
+                  <span className="wrap-anywhere">
+                    {t("selectedLocation", { code: prefs.selection.code })}
+                  </span>
+                  <ClearFilterButton
+                    label={t("clearLocation")}
+                    onClick={() =>
+                      change({
+                        search: "",
+                        building: "ALL",
+                        floor: "ALL",
+                        selection: undefined,
+                      })
+                    }
+                  />
+                </div>
                 <Button asChild variant="outline" size="sm">
                   <Link
                     href={finishedGoodsAtLocationPath(
@@ -367,6 +397,13 @@ function LocationCatalogueContent({
                   </Link>
                 </Button>
               </div>
+            )}
+            {prefs.selection && !prefs.selection.zoneId && (
+              <LocationScannedTickets
+                warehouseId={warehouseId}
+                locationId={prefs.selection.locationId}
+                code={prefs.selection.code}
+              />
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <StorageCatalogueStatuses
@@ -390,9 +427,26 @@ function LocationCatalogueContent({
                 />
               ) : null}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <StorageCatalogueDimension
                 label={tr("Building", "อาคาร")}
+                more={
+                  choices?.ok &&
+                  !choices.value.isDone && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setPreviousOptions(allOptions);
+                        setOptionCursor(choices.value.continueCursor);
+                      }}
+                    >
+                      {tr(
+                        "Load more building choices",
+                        "โหลดตัวเลือกอาคารเพิ่มเติม",
+                      )}
+                    </Button>
+                  )
+                }
                 value={prefs.building}
                 onChange={(building) => change({ building, floor: "ALL" })}
                 onClear={() => change({ building: "ALL" })}
@@ -416,17 +470,6 @@ function LocationCatalogueContent({
               />
             </div>
           </div>
-          {choices?.ok && !choices.value.isDone && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setPreviousOptions(allOptions);
-                setOptionCursor(choices.value.continueCursor);
-              }}
-            >
-              {tr("Load more building choices", "โหลดตัวเลือกอาคารเพิ่มเติม")}
-            </Button>
-          )}
           {!outcome || (outcome.ok && outcome.value.status === "scanning") ? (
             <p role="status">
               {tr("Loading locations…", "กำลังโหลดจุดจัดเก็บ…")}
@@ -530,14 +573,24 @@ function LocationCatalogueContent({
                                 </p>
                               )}
                               {typeof row.storedUnits === "number" && (
-                                <p className="mt-1 text-xs text-muted tabular-nums">
-                                  {t("storedUnitCount", {
-                                    count: row.storedUnits,
-                                  })}{" "}
+                                <p className="mt-1 text-xs font-medium text-text tabular-nums">
+                                  {t(
+                                    row.storedUnitsLimited
+                                      ? "storedUnitsLowerBound"
+                                      : "storedUnitCount",
+                                    {
+                                      count: row.storedUnits,
+                                    },
+                                  )}{" "}
                                   ·{" "}
-                                  {t("reservedUnitCount", {
-                                    count: row.reservedUnits,
-                                  })}
+                                  {t(
+                                    row.reservedUnitsLimited
+                                      ? "reservedUnitsLowerBound"
+                                      : "reservedUnitCount",
+                                    {
+                                      count: row.reservedUnits,
+                                    },
+                                  )}
                                 </p>
                               )}
                               <LocationDetails
@@ -749,7 +802,15 @@ function LocationDetails({
   const [open, setOpen] = useState(false);
   const outcome = useQuery(
     locationDetailRef,
-    open ? { warehouseId: source.warehouseId, zoneId: source.zoneId } : "skip",
+    open
+      ? {
+          warehouseId: source.warehouseId,
+          zoneId: source.zoneId,
+          ...(selection?.supportPositionId
+            ? { supportPositionId: selection.supportPositionId }
+            : {}),
+        }
+      : "skip",
   );
   const detail = outcome?.ok ? outcome.value : null;
   const row = detail ?? {
@@ -770,8 +831,8 @@ function LocationDetails({
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="min-h-touch cursor-pointer rounded-sm py-3 text-sm focus-ring @3xl:min-h-0 @3xl:py-0 @3xl:text-xs">
-        {tr("Sublocations / occupancy", "ตำแหน่งย่อย / การจัดเก็บ")} (
-        {detail ? row.positions.length : "—"} / {row.palletCount ?? "—"})
+        {tr("Sublocations / occupancy", "ตำแหน่งย่อย / การจัดเก็บ")}
+        {detail && ` (${row.positions.length} / ${row.palletCount})`}
       </summary>
       <div className="mt-2 space-y-2 text-xs">
         {open ? (
@@ -867,6 +928,7 @@ function LocationDetails({
             warehouseId={source.warehouseId}
             locationId={selection?.locationId ?? detail.locationId}
             code={selection?.code ?? source.code}
+            supportPositionId={selection?.supportPositionId}
           />
         )}
       </div>

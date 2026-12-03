@@ -1062,7 +1062,7 @@ export function StorageZonesPanel({
                         : t("canvasNoStoredUnits")}
                 </span>
                 <dl className={canvasStyles.metrics}>
-                  <div>
+                  <div className="col-span-2">
                     <dt>{t("canvasDimensions")}</dt>
                     <dd>
                       {metres(zone.widthMm)} × {metres(zone.depthMm)} m

@@ -15,7 +15,14 @@ export type LocationCatalogueState = {
   building: string;
   floor: string;
   occupancy?: (typeof OCCUPANCY_FILTERS)[number];
-  selection?: { locationId: string; code: string; zoneId?: string } | undefined;
+  selection?:
+    | {
+        locationId: string;
+        code: string;
+        zoneId?: string;
+        supportPositionId?: string;
+      }
+    | undefined;
 };
 const initial: LocationCatalogueState = {
   view: "cards",
@@ -27,7 +34,10 @@ const initial: LocationCatalogueState = {
 
 function readSelection(value: unknown): LocationCatalogueState["selection"] {
   if (typeof value !== "object" || value === null) return;
-  const { code, locationId, zoneId } = value as Record<string, unknown>;
+  const { code, locationId, zoneId, supportPositionId } = value as Record<
+    string,
+    unknown
+  >;
   if (
     typeof code !== "string" ||
     typeof locationId !== "string" ||
@@ -37,6 +47,10 @@ function readSelection(value: unknown): LocationCatalogueState["selection"] {
   return {
     code: code.slice(0, 200),
     locationId,
+    ...(typeof supportPositionId === "string" &&
+    /^[a-z0-9]{1,100}$/i.test(supportPositionId)
+      ? { supportPositionId }
+      : {}),
     ...(typeof zoneId === "string" && /^[a-z0-9]{1,100}$/i.test(zoneId)
       ? { zoneId }
       : {}),

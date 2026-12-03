@@ -78,3 +78,20 @@ export function isGeometricPlacement<
 ): placement is Extract<Placement, { mode?: "GEOMETRIC" }> {
   return placement.mode !== "LOCATION_ONLY";
 }
+
+/** Geometric rows can carry the zone ledger ID and the child's physical ID. */
+export function placementMatchesPosition(
+  placement: Pick<
+    Doc<"finishedGoodsPlacements">,
+    "locationId" | "supportPositionId"
+  >,
+  position: Pick<Doc<"storagePositions">, "_id" | "locationId">,
+  zoneLocationId: Id<"locations">,
+): boolean {
+  return (
+    placement.supportPositionId === position._id ||
+    (placement.supportPositionId === undefined &&
+      position.locationId !== zoneLocationId &&
+      placement.locationId === position.locationId)
+  );
+}

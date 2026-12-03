@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
@@ -36,7 +37,7 @@ export function StorageCatalogueSearch({
       clearLabel={clearLabel ?? t("clearSearch")}
       actions={action}
       searchType="text"
-      className="min-w-0 flex-nowrap [&>div]:min-w-0"
+      className="min-w-0 flex-wrap sm:flex-nowrap [&>div]:min-w-44 sm:[&>div]:min-w-0"
     />
   );
 }
@@ -91,12 +92,14 @@ export function StorageCatalogueDimension({
   options,
   onChange,
   onClear,
+  more,
 }: {
   label: string;
   value: string;
   options: readonly SelectControlOption[];
   onChange: (value: string) => void;
   onClear: () => void;
+  more?: ReactNode;
 }) {
   const t = useTranslations("StorageLayouts");
   const id = useId();
@@ -128,39 +131,58 @@ export function StorageCatalogueDimension({
         ) : null}
       </div>
       {options.length > 11 ? (
-        <>
-          <StorageCatalogueSearch
-            label={t("searchChoices", { field: label })}
-            placeholder={t("searchChoices", { field: label })}
-            value={search}
-            onChange={setSearch}
-            clearLabel={t("clearChoiceSearch", { field: label })}
-          />
-          <div className="max-h-44 overflow-y-auto rounded-md border border-border p-1">
-            <FilterRadios
-              id={id}
-              label={label}
-              value={value}
-              options={visible}
-              onChange={onChange}
+        <details className="group rounded-md border border-border bg-surface">
+          <summary
+            id={id}
+            aria-label={label}
+            className="flex min-h-control cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm focus-ring"
+          >
+            <span className="min-w-0 truncate">
+              {options.find((option) => option.value === value)?.label ?? label}
+            </span>
+            <ChevronDown
+              className="size-4 shrink-0 text-muted group-open:rotate-180"
+              aria-hidden="true"
             />
+          </summary>
+          <div className="space-y-2 border-t border-border p-2">
+            <StorageCatalogueSearch
+              label={t("searchChoices", { field: label })}
+              placeholder={t("searchChoices", { field: label })}
+              value={search}
+              onChange={setSearch}
+              clearLabel={t("clearChoiceSearch", { field: label })}
+            />
+            <div className="max-h-44 overflow-y-auto rounded-md border border-border p-1">
+              <FilterRadios
+                id={`${id}-choices`}
+                label={label}
+                value={value}
+                options={visible}
+                onChange={onChange}
+              />
+            </div>
+            {!hasMatches ? (
+              <p className="text-xs text-muted" role="status">
+                {t("noMatchingChoices")}
+              </p>
+            ) : null}
+            {more}
           </div>
-          {!hasMatches ? (
-            <p className="text-xs text-muted" role="status">
-              {t("noMatchingChoices")}
-            </p>
-          ) : null}
-        </>
+        </details>
       ) : (
-        <SelectControl
-          id={id}
-          value={value}
-          label={label}
-          onValueChange={onChange}
-          options={options}
-          placeholder={label}
-          emptyLabel={label}
-        />
+        <>
+          <SelectControl
+            id={id}
+            value={value}
+            label={label}
+            onValueChange={onChange}
+            options={options}
+            placeholder={label}
+            emptyLabel={label}
+          />
+          {more}
+        </>
       )}
     </div>
   );

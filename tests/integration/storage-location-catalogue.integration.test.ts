@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { page as finishedGoodsPage } from "../../convex/finishedGoods/catalogue";
 import { prepare } from "../../convex/finishedGoods/summaryMaintenance";
 import { newFilters } from "../../src/features/finishedGoods/catalogueFilters";
-import { page } from "../../convex/storageLayouts/locationCatalogue";
+import { detail, page } from "../../convex/storageLayouts/locationCatalogue";
 import { listStorageBuildingsPage } from "../../convex/storageLayouts/catalogue";
 import { createStorageBuilding } from "../../convex/storageLayouts/writes";
 import { createStorageZone } from "../../convex/storageLayouts/zones";
@@ -109,84 +109,91 @@ describe("warehouse location catalogue", () => {
     };
     expect(await readLocations("EMPTY")).toHaveLength(2);
 
-    const { wholeSpot, exactPosition } = await world.t.run(async ({ db }) => {
-      const [spot, otherSpot] = await db.query("storageZones").collect();
-      const audit = {
-        createdAt: 1,
-        updatedAt: 1,
-        createdByUserId: world.userA,
-        updatedByUserId: world.userA,
-      };
-      const ownership = { orgId: world.orgA, warehouseId };
-      const locationId = await db.insert("locations", {
-        ...ownership,
-        code: "EXACT-01",
-        locationType: "FLOOR_BLOCK",
-        status: "ACTIVE",
-      });
-      const positionId = await db.insert("storagePositions", {
-        ...ownership,
-        ...audit,
-        buildingId: spot!.buildingId,
-        floorId: spot!.floorId,
-        zoneId: spot!._id,
-        locationId,
-        code: "EXACT-01",
-        label: "Exact position",
-        qrValue: `ISAS:LOCATION:1:${locationId}`,
-        kind: "FLOOR",
-        status: "ACTIVE",
-        isDefault: false,
-      });
-      const productId = await db.insert("finishedGoodsProducts", {
-        ...ownership,
-        ...audit,
-        name: "Finished tray",
-        sku: "TRAY",
-        unit: "piece",
-        storageFormat: "PALLET",
-        storageCondition: "ANY",
-        status: "ACTIVE",
-      });
-      for (const [code, zone, status] of [
-        ["AREA-STORED", spot!, "STORED"],
-        ["POSITION-STORED", spot!, "STORED"],
-        ["OTHER-RESERVED", otherSpot!, "RESERVED"],
-      ] as const) {
-        const unit = await db.insert("finishedGoodsPallets", {
+    const { zoneId, wholeSpot, exactPosition, supportPositionId } =
+      await world.t.run(async ({ db }) => {
+        const [spot, otherSpot] = await db.query("storageZones").collect();
+        const audit = {
+          createdAt: 1,
+          updatedAt: 1,
+          createdByUserId: world.userA,
+          updatedByUserId: world.userA,
+        };
+        const ownership = { orgId: world.orgA, warehouseId };
+        const locationId = await db.insert("locations", {
+          ...ownership,
+          code: "EXACT-01",
+          locationType: "FLOOR_BLOCK",
+          status: "ACTIVE",
+        });
+        const positionId = await db.insert("storagePositions", {
           ...ownership,
           ...audit,
-          productId,
-          code,
-          quantity: 80,
-          status,
+          buildingId: spot!.buildingId,
+          floorId: spot!.floorId,
+          zoneId: spot!._id,
+          locationId,
+          code: "EXACT-01",
+          label: "Exact position",
+          qrValue: `ISAS:LOCATION:1:${locationId}`,
+          kind: "FLOOR",
+          status: "ACTIVE",
+          isDefault: false,
         });
-        const atPosition = code === "POSITION-STORED";
-        const heldLocation = atPosition ? locationId : zone.locationId;
-        const placement = await db.insert("finishedGoodsPlacements", {
+        const productId = await db.insert("finishedGoodsProducts", {
           ...ownership,
           ...audit,
-          palletId: unit,
-          buildingId: zone.buildingId,
-          floorId: zone.floorId,
-          zoneId: zone._id,
-          locationId: heldLocation,
-          positionCode: atPosition ? "EXACT-01" : zone.code,
-          qrValue: `ISAS:LOCATION:1:${heldLocation}`,
-          status,
-          ...(atPosition ? { supportPositionId: positionId } : {}),
-          xMm: 0,
-          yMm: 0,
-          zMm: 0,
-          widthMm: 1000,
-          depthMm: 1000,
-          heightMm: 1000,
-          rotation: 0,
+          name: "Finished tray",
+          sku: "TRAY",
+          unit: "piece",
+          storageFormat: "PALLET",
+          storageCondition: "ANY",
+          status: "ACTIVE",
         });
-        await db.patch(unit, { placementId: placement });
-      }
-      return { wholeSpot: spot!.locationId, exactPosition: locationId };
-    });
+        for (const [code, zone, status] of [
+          ["AREA-STORED", spot!, "STORED"],
+          ["POSITION-STORED", spot!, "STORED"],
+          ["OTHER-RESERVED", otherSpot!, "RESERVED"],
+        ] as const) {
+          const unit = await db.insert("finishedGoodsPallets", {
+            ...ownership,
+            ...audit,
+            productId,
+            code,
+            quantity: 80,
+            status,
+          });
+          const atPosition = code === "POSITION-STORED";
+          // The geometric writer stores the zone ledger ID even for a rack slot.
+          const heldLocation = zone.locationId;
+          const placement = await db.insert("finishedGoodsPlacements", {
+            ...ownership,
+            ...audit,
+            palletId: unit,
+            buildingId: zone.buildingId,
+            floorId: zone.floorId,
+            zoneId: zone._id,
+            locationId: heldLocation,
+            positionCode: atPosition ? "EXACT-01" : zone.code,
+            qrValue: `ISAS:LOCATION:1:${heldLocation}`,
+            status,
+            ...(atPosition ? { supportPositionId: positionId } : {}),
+            xMm: 0,
+            yMm: 0,
+            zMm: 0,
+            widthMm: 1000,
+            depthMm: 1000,
+            heightMm: 1000,
+            rotation: 0,
+          });
+          await db.patch(unit, { placementId: placement });
+        }
+        return {
+          zoneId: spot!._id,
+          wholeSpot: spot!.locationId,
+          exactPosition: locationId,
+          supportPositionId: positionId,
+        };
+      });
 
     expect(await readLocations("EMPTY")).toEqual([]);
     expect(await readLocations("OCCUPIED")).toMatchObject([
@@ -196,11 +203,29 @@ describe("warehouse location catalogue", () => {
       { label: "Spot 2", storedUnits: 0, reservedUnits: 1 },
     ]);
 
+    expect(
+      await call(world, page, { ...args, zoneId, supportPositionId }),
+    ).toMatchObject({
+      ok: true,
+      value: { page: [{ storedUnits: 1, reservedUnits: 0 }] },
+    });
+    expect(
+      await call(world, detail, { warehouseId, zoneId, supportPositionId }),
+    ).toMatchObject({
+      ok: true,
+      value: { palletCount: 1, placements: [{ code: "EXACT-01" }] },
+    });
     await call(world, prepare, { warehouseId });
-    const readUnits = async (locationId: string) => {
+    const readUnits = async (
+      locationId: string,
+      selectedPositionId?: string,
+    ) => {
       const response = (await call(world, finishedGoodsPage, {
         ...args,
         locationId,
+        ...(selectedPositionId
+          ? { supportPositionId: selectedPositionId }
+          : {}),
         tab: "pallets",
         filters: newFilters(),
         search: "",
@@ -218,6 +243,9 @@ describe("warehouse location catalogue", () => {
       "POSITION-STORED",
     ]);
     expect(await readUnits(exactPosition)).toEqual(["POSITION-STORED"]);
+    expect(await readUnits(exactPosition, supportPositionId)).toEqual([
+      "POSITION-STORED",
+    ]);
   });
 
   it("shares building and floor reads across a page, while later queries see edits", async () => {

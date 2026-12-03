@@ -530,6 +530,10 @@ it("searches accumulated building and floor choices while preserving the selecte
   ];
   renderPage();
   fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+  const buildingFilter = screen.getByLabelText("Building", {
+    selector: "summary",
+  });
+  fireEvent.click(buildingFilter);
   const lookup = screen.getByRole("textbox", { name: "Search Building" });
   fireEvent.change(lookup, { target: { value: "not-found" } });
   expect(
@@ -544,6 +548,7 @@ it("searches accumulated building and floor choices while preserving the selecte
   expect(screen.getByRole("radio", { name: "ZZ · Annex" })).toBeChecked();
   expect(screen.getByRole("radio", { name: "A4 · Warehouse 4" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Clear Building" }));
+  fireEvent.click(screen.getByLabelText("Floor", { selector: "summary" }));
   const floorSearch = screen.getByRole("textbox", { name: "Search Floor" });
   fireEvent.change(floorSearch, { target: { value: "14" } });
   expect(screen.getByRole("radio", { name: "14" })).toBeVisible();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { MapPin } from "lucide-react";
+import { ScanIcon } from "@/components/ui/ScanIcon";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +39,7 @@ export function WarehouseLocationLookup({
     <Dialog completionRef={completion}>
       <DialogTrigger asChild>
         <Button variant="outline" type="button" className="shrink-0">
-          <MapPin aria-hidden="true" className="size-4" />
+          <ScanIcon aria-hidden="true" className="size-4" />
           {label}
         </Button>
       </DialogTrigger>

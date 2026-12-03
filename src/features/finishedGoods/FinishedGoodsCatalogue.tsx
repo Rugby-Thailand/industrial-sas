@@ -130,6 +130,7 @@ function Catalogue({
 }) {
   const { t, tr, locale } = useFGText();
   const storage = useTranslations("StorageLayouts");
+  const jobScan = useTranslations("JobScan");
   const canManage = useCanManage();
   const { state, update: updateState } = useCatalogueState(viewKey);
   const { tab, search, layout } = state;
@@ -149,6 +150,7 @@ function Catalogue({
       filters,
       locale,
       locationId: location?.locationId,
+      supportPositionId: location?.supportPositionId,
     },
   });
   const requestKey = JSON.stringify({
@@ -156,6 +158,7 @@ function Catalogue({
     tab,
     search: settledSearch,
     locationId: location?.locationId,
+    supportPositionId: location?.supportPositionId,
     filters,
     locale,
     cursor: paging.cursor,
@@ -170,6 +173,9 @@ function Catalogue({
           tab,
           search: settledSearch,
           ...(location ? { locationId: location.locationId } : {}),
+          ...(location?.supportPositionId
+            ? { supportPositionId: location.supportPositionId }
+            : {}),
           filters,
           locale,
           pageSize: paging.pageSize,
@@ -193,6 +199,7 @@ function Catalogue({
       tab,
       search: settledSearch,
       locationId: location?.locationId,
+      supportPositionId: location?.supportPositionId,
       filters,
       locale,
       pageSize: paging.pageSize,
@@ -355,14 +362,19 @@ function Catalogue({
           <WarehouseLocationLookup
             warehouseId={warehouseId}
             label={storage("filterByLocation")}
-            onPick={({ locationId, code }) =>
+            onPick={({ locationId, code, supportPositionId }) =>
               updateState({
-                location: { warehouseId, locationId, code },
+                location: {
+                  warehouseId,
+                  locationId,
+                  code,
+                  ...(supportPositionId ? { supportPositionId } : {}),
+                },
               })
             }
           />
           {location && (
-            <div className="flex min-w-0 items-center gap-1 text-sm text-muted">
+            <div className="flex min-w-0 items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm">
               <span className="wrap-anywhere">
                 {storage("selectedLocation", { code: location.code })}
               </span>
@@ -469,13 +481,34 @@ function Catalogue({
                     t("copy.remove-a-condition-to-broaden-the-results"),
                 ]
                   .filter(Boolean)
-                  .join(" ")
+                  .join(" ") || (location ? jobScan("locationNotStock") : "")
               : canManage
                 ? t(
                     "copy.create-a-product-then-prepare-a-batch-to-pack-scan-and-store",
                   )
                 : t("copy.no-records-are-available-in-this-warehouse-yet")}
           </p>
+          {location && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button asChild variant="outline">
+                <Link
+                  href={jobScanRecordsPath({
+                    warehouseId,
+                    search: location.code,
+                    locationId: location.locationId,
+                  })}
+                >
+                  {jobScan("viewSpotTickets")}
+                </Link>
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => updateState({ location: undefined })}
+              >
+                {storage("showWarehouseUnits")}
+              </Button>
+            </div>
+          )}
           {!filtered && canManage && (
             <Button asChild className="mt-5">
               <Link href={`${FG_PATH}/new`}>

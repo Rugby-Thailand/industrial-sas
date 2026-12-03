@@ -1,3 +1,4 @@
+import { placementMatchesPosition } from "../model/finishedGoods/scanning";
 import { physicalLocationSource } from "../lib/locationSearch";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import {
@@ -486,14 +487,25 @@ async function locationUnitScope(
   ctx: TenantFunctionContext,
   warehouseId: string,
   locationId: string,
+  supportPositionId?: string,
 ) {
   const location = await ctx.tenantDb.get<Doc<"locations">>(
     "locations",
     locationId,
   );
   if (location?.warehouseId !== warehouseId) return null;
-  const source = await physicalLocationSource(ctx.tenantDb, location);
-  if (!source || source.warehouseId !== warehouseId) return null;
+  const source = supportPositionId
+    ? await ctx.tenantDb.get<Doc<"storagePositions">>(
+        "storagePositions",
+        supportPositionId,
+      )
+    : await physicalLocationSource(ctx.tenantDb, location);
+  if (
+    !source ||
+    source.warehouseId !== warehouseId ||
+    source.locationId !== location._id
+  )
+    return null;
   const zone =
     "zoneId" in source
       ? await ctx.tenantDb.get<Doc<"storageZones">>(
@@ -502,12 +514,18 @@ async function locationUnitScope(
         )
       : source;
   if (zone?.warehouseId !== warehouseId) return null;
-  const wholeSpot = zone.locationId === location._id;
+  const position =
+    "zoneId" in source &&
+    (source.locationId !== zone.locationId ||
+      (supportPositionId && !source.isDefault))
+      ? source
+      : null;
   const heldHere = (placement: Doc<"finishedGoodsPlacements">) =>
     placement.warehouseId === warehouseId &&
     placement.zoneId === zone._id &&
     placement.status !== "RELEASED" &&
-    (wholeSpot || placement.locationId === location._id);
+    (!position ||
+      placementMatchesPosition(placement, position, zone.locationId));
   const readUnit = createQueryDocumentReader(
     ctx.tenantDb,
     "finishedGoodsPallets",
@@ -588,6 +606,7 @@ export const page = queryWithOrg({
     tab: v.union(v.literal("products"), v.literal("pallets")),
     search: v.string(),
     locationId: v.optional(v.string()),
+    supportPositionId: v.optional(v.string()),
     filters: filtersValidator,
     locale: v.union(v.literal("en"), v.literal("th")),
   },
@@ -628,6 +647,9 @@ export const page = queryWithOrg({
       filters,
       locale,
       ...(args.locationId ? { locationId: args.locationId } : {}),
+      ...(args.supportPositionId
+        ? { supportPositionId: args.supportPositionId }
+        : {}),
     };
     // Read only when a page resumes or continues, so first pages answered in
     // one request do not re-run on every finished-goods write.
@@ -679,7 +701,12 @@ export const page = queryWithOrg({
       return { ...result, page: projected, products: projected, pallets: [] };
     }
     const location = args.locationId
-      ? await locationUnitScope(ctx, warehouseId, args.locationId)
+      ? await locationUnitScope(
+          ctx,
+          warehouseId,
+          args.locationId,
+          args.supportPositionId,
+        )
       : undefined;
     if (location === null)
       return {
