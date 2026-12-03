@@ -5,6 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import * as self from "../../convex/hr/self";
 import * as adminSetup from "../../convex/hr/setup";
 import { storedPlan } from "../../convex/hr/shared";
+import type * as TenantStorage from "../../convex/lib/tenantStorage";
 import { addDays, fromLocal } from "../../convex/model/hr/calendar";
 import { planFor } from "../../convex/model/hr/schedule";
 import type { DataModel } from "../../convex/schema";
@@ -13,6 +14,30 @@ import {
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
+
+const requestStoragePages = vi.hoisted(() => [] as string[][]);
+vi.mock("../../convex/lib/tenantStorage", async (importOriginal) => {
+  const actual = await importOriginal<typeof TenantStorage>();
+  return {
+    ...actual,
+    createQueryTenantStorage: (
+      ...args: Parameters<typeof actual.createQueryTenantStorage>
+    ) => {
+      const storage = actual.createQueryTenantStorage(...args);
+      const indexedPage: typeof storage.indexedPage = async (...pageArgs) => {
+        const answer = await storage.indexedPage(...pageArgs);
+        if (pageArgs[0] === "hrCorrectionRequests") {
+          const { page } = answer as { page: { businessDate: string }[] };
+          requestStoragePages.push(
+            page.map(({ businessDate }) => businessDate),
+          );
+        }
+        return answer;
+      };
+      return { ...storage, indexedPage };
+    },
+  };
+});
 
 interface RuntimeFunction {
   _handler: (
@@ -163,6 +188,7 @@ async function insertRequest(
 
 describe("linked employee calendars and complete request history", () => {
   beforeEach(() => {
+    requestStoragePages.length = 0;
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(fromLocal("2026-10-12", 11 * 60, 420));
   });
@@ -266,15 +292,88 @@ describe("linked employee calendars and complete request history", () => {
           (["PENDING", "CERTIFIED", "RETURNED"] as const)[offset % 3],
         ),
       );
-    const otherRequest = await insertRequest(world, otherId, "2026-10-10");
+    const otherRequest = await insertRequest(world, otherId, "2025-01-01");
     const tenantBRequest = await insertRequest(
       world,
       tenantBId,
-      "2026-10-11",
-      "CERTIFIED",
+      "2025-01-04",
+      "PENDING",
       world.orgB,
       world.warehouses.alphaB,
     );
+    const range = { from: "2025-01-01", to: "2025-01-04" };
+    const bounded = async (args: object) =>
+      result<RequestResult>(await call(world, self.requests, args));
+    for (const status of [undefined, "PENDING"] as const) {
+      const ids =
+        status === undefined
+          ? expected.slice(0, 4).reverse()
+          : [expected[3], expected[0]];
+      requestStoragePages.length = 0;
+      const first = await bounded({ ...range, status, limit: 17 });
+      expect(first.items.map(({ id }) => id)).toEqual(ids);
+      expect(first.isDone).toBe(true);
+      expect(requestStoragePages).toEqual([
+        status === undefined
+          ? ["2025-01-04", "2025-01-03", "2025-01-02", "2025-01-01"]
+          : ["2025-01-04", "2025-01-01"],
+      ]);
+      // Before date seeking, a dated page used the same native cursor as
+      // unfiltered history. Continue an open tab from that index position.
+      requestStoragePages.length = 0;
+      let oldPage = await bounded({ status, limit: 17 });
+      expect(oldPage.items.every((row) => row.businessDate > range.to)).toBe(
+        true,
+      );
+      const pagesToMatch = status === undefined ? 4 : 2;
+      for (let page = 2; page <= pagesToMatch; page++) {
+        expect(oldPage.isDone).toBe(false);
+        oldPage = await bounded({
+          ...range,
+          status,
+          limit: 17,
+          cursor: oldPage.continueCursor,
+        });
+        if (page < pagesToMatch) expect(oldPage.items).toEqual([]);
+      }
+      expect(oldPage.items).toEqual(first.items);
+      expect(oldPage.isDone).toBe(true);
+      expect(requestStoragePages).toHaveLength(pagesToMatch);
+      expect(requestStoragePages.flat()).toHaveLength(
+        status === undefined ? 61 : 21,
+      );
+    }
+
+    const upperOnly = await bounded({ to: range.to });
+    expect(upperOnly.items.map(({ id }) => id)).toEqual(
+      expected.slice(0, 4).reverse(),
+    );
+    const lowerOnly = await bounded({ from: "2025-03-01" });
+    expect(lowerOnly.items.map(({ id }) => id)).toEqual(
+      expected.slice(-2).reverse(),
+    );
+
+    const onlyOldText = await bounded({ text: "2025-01-01", limit: 50 });
+    expect(onlyOldText.items).toEqual([]);
+    expect(onlyOldText.isDone).toBe(false);
+    const textNext = await bounded({
+      text: "2025-01-01",
+      limit: 50,
+      cursor: onlyOldText.continueCursor,
+    });
+    expect(textNext.items.map(({ id }) => id)).toEqual([expected[0]]);
+    const empty = await bounded({ ...range, text: "2025-01-01", limit: 3 });
+    expect(empty.items).toEqual([]);
+    expect(empty.isDone).toBe(false);
+    const match = await bounded({
+      ...range,
+      text: "2025-01-01",
+      limit: 3,
+      cursor: empty.continueCursor,
+    });
+    expect(match.items.map(({ id }) => id)).toEqual([expected[0]]);
+    expect(match.isDone).toBe(true);
+
     const items: RequestResult["items"] = [];
     let cursor: string | undefined;
     let pages = 0;
@@ -312,6 +411,26 @@ describe("linked employee calendars and complete request history", () => {
       expect(new Set(filtered.map((item) => item.id)).size).toBe(
         filtered.length,
       );
+    }
+    // Both indexes must carry same-date ties across page boundaries.
+    const sameDate = "2025-01-01";
+    const original = items.at(-1)?.id;
+    const second = await insertRequest(world, employeeId, sameDate);
+    const third = await insertRequest(world, employeeId, sameDate);
+    for (const status of [undefined, "PENDING"] as const) {
+      let cursor: string | undefined;
+      for (const [index, id] of [third, second, original].entries()) {
+        const page = await bounded({
+          from: sameDate,
+          to: sameDate,
+          status,
+          cursor,
+          limit: 1,
+        });
+        expect(page.items.map((item) => item.id)).toEqual([id]);
+        expect(page.isDone).toBe(index === 2);
+        cursor = page.continueCursor;
+      }
     }
     for (const correctionId of [otherRequest, tenantBRequest])
       expect(

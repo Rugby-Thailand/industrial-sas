@@ -68,6 +68,7 @@ export const MAX_CORRECTION_HISTORY = 200;
 export const MIN_HOLIDAY_YEAR = 1900;
 export const MAX_HOLIDAY_YEAR = 2200;
 export const MAX_REQUEST_PAGE_SIZE = 50;
+const REQUEST_DATE_CURSOR_PREFIX = "date-range:";
 
 type SelfState =
   | {
@@ -464,6 +465,27 @@ export const requests = queryWithOrg({
       (args.from !== undefined && args.to !== undefined && args.from > args.to)
     )
       return { ok: false as const, code: "DATE_RANGE_INVALID" };
+    const { from, to } = args;
+    // Native cursors resume the index range that issued them. Keep an
+    // existing unprefixed cursor on the original employee/status range.
+    const seekByDate =
+      (from !== undefined || to !== undefined) &&
+      (args.cursor === undefined ||
+        args.cursor.startsWith(REQUEST_DATE_CURSOR_PREFIX));
+    const range = seekByDate
+      ? {
+          field: "businessDate",
+          ...(from === undefined
+            ? {}
+            : { lower: { value: from, inclusive: true } }),
+          ...(to === undefined
+            ? {}
+            : { upper: { value: to, inclusive: true } }),
+        }
+      : undefined;
+    const cursor = seekByDate
+      ? args.cursor?.slice(REQUEST_DATE_CURSOR_PREFIX.length)
+      : args.cursor;
     const index = ctx.tenantDb.byIndex<Doc<"hrCorrectionRequests">>(
       "hrCorrectionRequests",
       args.status === undefined
@@ -475,22 +497,19 @@ export const requests = queryWithOrg({
           ? []
           : [{ field: "status", value: args.status }]),
       ],
+      range,
     );
-    // Filters apply across retained history, with one indexed pagination call
-    // per query. Empty filtered pages keep continuation for further scanning.
-    const page = await index.page({
-      limit,
-      cursor: args.cursor,
-      order: "desc",
-    });
-    const matches = (request: Doc<"hrCorrectionRequests">) =>
-      (args.from === undefined || request.businessDate >= args.from) &&
-      (args.to === undefined || request.businessDate <= args.to) &&
-      (text === "" ||
-        `${request.businessDate} ${request.reason} ${request.decisionReason ?? ""}`
-          .toLocaleLowerCase()
-          .includes(text));
-    const items = page.page.filter(matches);
+    const page = await index.page({ limit, cursor, order: "desc" });
+    // The date predicate also covers pages continued from the old index range.
+    const items = page.page.filter(
+      (request) =>
+        (from === undefined || request.businessDate >= from) &&
+        (to === undefined || request.businessDate <= to) &&
+        (text === "" ||
+          `${request.businessDate} ${request.reason} ${request.decisionReason ?? ""}`
+            .toLocaleLowerCase()
+            .includes(text)),
+    );
     return {
       ok: true as const,
       today: clock.today,
@@ -510,7 +529,10 @@ export const requests = queryWithOrg({
         decisionReason: request.decisionReason,
       })),
       isDone: page.isDone,
-      continueCursor: page.continueCursor,
+      continueCursor:
+        seekByDate && page.continueCursor !== ""
+          ? REQUEST_DATE_CURSOR_PREFIX + page.continueCursor
+          : page.continueCursor,
     };
   },
 });
