@@ -466,6 +466,27 @@ describe("physical pallet measurement", () => {
     });
   });
 
+  it("preserves millimetre rounding and quantity confirmation when switching centimetres to metres", async () => {
+    renderPallet("measure");
+    fireEvent.click(screen.getByRole("button", { name: "Centimetres" }));
+    number("Length (cm)", "123.44999");
+    number("Actual quantity", "250");
+    const confirmation = screen.getByRole("checkbox", {
+      name: "I checked the outside dimensions again after changing the quantity.",
+    });
+    fireEvent.click(confirmation);
+    fireEvent.click(screen.getByRole("button", { name: "Metres" }));
+    expect(confirmation).toBeChecked();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save and find storage" }),
+    );
+    await waitFor(() => expect(callsFor("saveMeasurement")).toHaveLength(1));
+    expect(callsFor("saveMeasurement")[0]?.[1]).toMatchObject({
+      lengthMm: 1234,
+      dimensionsChecked: true,
+    });
+  });
+
   it("allows incomplete measurements to be saved for later without requesting storage", async () => {
     currentDetail = { ...measuredPalletDetail, pallet: finishedGoodPallet };
     renderPallet("measure");
