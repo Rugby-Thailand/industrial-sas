@@ -490,10 +490,7 @@ function RecordReceiptAction({
                       disabled={row.serviceUnits !== null}
                       value={
                         row.serviceUnits !== null
-                          ? formatDecimal(
-                              row.serviceUnits,
-                              line.quantityScale,
-                            )
+                          ? formatDecimal(row.serviceUnits, line.quantityScale)
                           : row.accepted
                       }
                       onChange={(event) =>
