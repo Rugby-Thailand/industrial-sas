@@ -73,7 +73,7 @@ const storedDetail: PalletDetail = {
 // Shift the destination so the editor is not "unchanged" from the source.
 const movedCandidate: Candidate = { ...finishedGoodDestination, xMm: 500 };
 
-function renderEditor(onReserved: () => void) {
+function renderEditor(onReserved: () => void, candidate = movedCandidate) {
   return render(
     <NextIntlClientProvider
       locale="en"
@@ -83,8 +83,8 @@ function renderEditor(onReserved: () => void) {
       <PlacementEditor
         warehouseId="warehouse-a"
         detail={storedDetail}
-        candidate={movedCandidate}
-        destinations={[movedCandidate]}
+        candidate={candidate}
+        destinations={[candidate]}
         moving
         onReserved={onReserved}
       />
@@ -143,4 +143,42 @@ it("ignores a move reservation that resolves after unmount", async () => {
   expect(mocks.replace).not.toHaveBeenCalled();
   expect(onReserved).not.toHaveBeenCalled();
   expect(localStorage.length).toBe(persisted);
+});
+
+it("blocks reservation when the selected support disappears from the zone preview", () => {
+  renderEditor(vi.fn(), {
+    ...movedCandidate,
+    supportPalletId: "removed-pallet",
+    zMm: 500,
+    support: { ...movedCandidate.support, zMm: 500 },
+    previewSupports: [{ surface: movedCandidate.support }],
+  });
+
+  const reserve = screen.getByRole("button", { name: "Reserve this position" });
+  expect(reserve).toBeDisabled();
+  fireEvent.click(reserve);
+  expect(callsFor("reserveMove")).toHaveLength(0);
+});
+
+it("retains exact coordinates and the request ID after an interrupted reservation", async () => {
+  mocks.write.mockRejectedValueOnce(new Error("Connection lost"));
+  const onReserved = vi.fn();
+  renderEditor(onReserved);
+  const x = screen.getByRole("spinbutton", { name: "X (m)" });
+  fireEvent.change(x, { target: { value: "0.537" } });
+  const reserve = screen.getByRole("button", { name: "Reserve this position" });
+  fireEvent.click(reserve);
+  await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
+  expect(x).toHaveValue(0.537);
+  expect(onReserved).not.toHaveBeenCalled();
+
+  fireEvent.click(reserve);
+  await waitFor(() => expect(onReserved).toHaveBeenCalledTimes(1));
+  const calls = callsFor("reserveMove");
+  expect(calls).toHaveLength(2);
+  expect(calls[0]?.[1]).toMatchObject({
+    xMm: 537,
+    requestId: expect.any(String),
+  });
+  expect(calls[1]?.[1]).toEqual(calls[0]?.[1]);
 });
