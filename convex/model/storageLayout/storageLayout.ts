@@ -1,6 +1,8 @@
 import { normalizeAreaColor } from "./areaColor";
 import { fail, ok, type Result } from "../result";
 
+export const BUILDING_OCCUPANCY_BATCH_SIZE = 20;
+
 export const STORAGE_LAYOUT_LIMITS = Object.freeze({
   minimumFloors: 1,
   maximumFloors: 50,
