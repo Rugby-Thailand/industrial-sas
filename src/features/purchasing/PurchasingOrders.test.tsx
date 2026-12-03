@@ -24,9 +24,10 @@ const mocks = vi.hoisted(() => ({
   active: new Set<string>(),
   workspaceAuthenticated: true,
   identity: {
-    userId: "user-a",
-    orgId: "org-a" as string | null,
-    sessionId: "session-a",
+    isLoaded: true,
+    userId: "user-a" as string | undefined,
+    orgId: "org-a" as string | null | undefined,
+    sessionId: "session-a" as string | undefined,
   },
   replace: vi.fn(),
   push: vi.fn(),
@@ -266,7 +267,12 @@ beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
   mocks.workspaceAuthenticated = true;
-  mocks.identity = { userId: "user-a", orgId: "org-a", sessionId: "session-a" };
+  mocks.identity = {
+    isLoaded: true,
+    userId: "user-a",
+    orgId: "org-a",
+    sessionId: "session-a",
+  };
   mocks.queries.clear();
   mocks.active.clear();
   mocks.queries.set(ACCESS, {
@@ -331,6 +337,37 @@ async function nativeForward() {
 const renderOrder = () => render(<PurchaseOrderDetail orderId="po-1" />);
 
 describe("Purchasing Orders queue", () => {
+  it("shows loading until the initial identity resolves without opening a queue", () => {
+    openDirectly(HUB_ORIGIN);
+    mocks.workspaceAuthenticated = false;
+    mocks.identity = {
+      isLoaded: false,
+      userId: undefined,
+      orgId: undefined,
+      sessionId: undefined,
+    };
+    const hub = render(<PurchasingHub />);
+    expect(screen.getByTestId("panel-LOADING")).toBeVisible();
+    expect([...mocks.active]).toEqual([]);
+
+    mocks.workspaceAuthenticated = true;
+    mocks.identity = {
+      isLoaded: true,
+      userId: "user-a",
+      orgId: "org-a",
+      sessionId: "session-a",
+    };
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+    expect(
+      screen.getByRole("checkbox", { name: /Order Nitrile/ }),
+    ).toBeVisible();
+    expect([...mocks.active]).toEqual([ACCESS, LIST_ORDERS]);
+  });
+
   it("shows the buyer's Orders queue with owner and next action and replaces the hub entry when switching to it", async () => {
     openDirectly("/en/purchasing");
     mocks.queries.set(ACCESS, {

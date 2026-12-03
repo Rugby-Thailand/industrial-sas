@@ -2,6 +2,7 @@ import type { DocumentByName } from "convex/server";
 import type { GenericId } from "convex/values";
 
 import type { DataModel } from "../schema";
+import { AUTHORIZATION_DENIAL_CODE } from "../model/authorization/denialCodes";
 import {
   PERMISSIONS_BY_CODE,
   evaluateAuthorization,
@@ -52,7 +53,7 @@ export const MAX_POLICY_REFERENCE_LENGTH = 128;
 export const AUTHORIZATION_DENIAL_MESSAGE =
   "This request was denied. Quote the request ID when asking for help.";
 
-export const AUTHORIZATION_DENIAL_CODE = "AUTHORIZATION_DENIED";
+export { AUTHORIZATION_DENIAL_CODE };
 
 export interface PublicAuthorizationDenial {
   readonly kind: "AUTHORIZATION_DENIED";

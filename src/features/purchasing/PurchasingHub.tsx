@@ -11,9 +11,11 @@ import { ChevronRight, Plus, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type KeyboardEvent } from "react";
 
-import { AUTHORIZATION_DENIAL_CODE } from "../../../convex/lib/authorization";
-import { TENANT_CONTEXT_DENIAL_CODES } from "../../../convex/lib/tenantContext";
 import { api } from "../../../convex/_generated/api";
+import {
+  AUTHORIZATION_DENIAL_CODE,
+  TENANT_CONTEXT_DENIAL_CODES,
+} from "../../../convex/model/authorization/denialCodes";
 import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import {
   PURCHASING_QUEUES,
@@ -93,9 +95,13 @@ function PurchasingIdentityScope({
 }: {
   authenticated: boolean;
 }) {
-  const { orgId, userId, sessionId } = useAuth();
+  const { isLoaded, orgId, userId, sessionId } = useAuth();
   if (!orgId || !userId || !sessionId)
-    return <LedgerPanelStatus state={{ kind: "SIGN_IN_REQUIRED" }} />;
+    return (
+      <LedgerPanelStatus
+        state={{ kind: isLoaded ? "SIGN_IN_REQUIRED" : "LOADING" }}
+      />
+    );
   return (
     <HubContent
       key={JSON.stringify([orgId, userId, sessionId])}

@@ -2,6 +2,7 @@ import type { DocumentByName, UserIdentity } from "convex/server";
 import type { GenericId } from "convex/values";
 
 import type { DataModel } from "../schema";
+import { TENANT_CONTEXT_DENIAL_CODES } from "../model/authorization/denialCodes";
 import type {
   MembershipStatus,
   OrganizationStatus,
@@ -34,21 +35,7 @@ export const MAX_REQUEST_ID_LENGTH = 64;
 export const TENANT_CONTEXT_DENIAL_MESSAGE =
   "This request was denied. Quote the request ID when asking for help.";
 
-export const TENANT_CONTEXT_DENIAL_CODES = [
-  "ANONYMOUS",
-  "IDENTITY_MALFORMED",
-  "ACTIVE_ORGANIZATION_MISSING",
-  "ACTIVE_ORGANIZATION_MALFORMED",
-  "USER_UNKNOWN",
-  "USER_INACTIVE",
-  "ORGANIZATION_UNKNOWN",
-  "ORGANIZATION_INACTIVE",
-  "MEMBERSHIP_MISSING",
-  "MEMBERSHIP_INACTIVE",
-  "WAREHOUSE_UNKNOWN",
-  "WAREHOUSE_INACTIVE",
-  "WAREHOUSE_OUT_OF_SCOPE",
-] as const;
+export { TENANT_CONTEXT_DENIAL_CODES };
 
 export type TenantContextDenialCode =
   (typeof TENANT_CONTEXT_DENIAL_CODES)[number];

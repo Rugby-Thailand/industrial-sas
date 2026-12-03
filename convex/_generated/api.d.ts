@@ -142,6 +142,7 @@ import type * as lib_zoneOccupancy from "../lib/zoneOccupancy.js";
 import type * as lib_zoneSurfaces from "../lib/zoneSurfaces.js";
 import type * as model_aiUsage_metrics from "../model/aiUsage/metrics.js";
 import type * as model_aiUsage_usage from "../model/aiUsage/usage.js";
+import type * as model_authorization_denialCodes from "../model/authorization/denialCodes.js";
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
 import type * as model_customers_customers from "../model/customers/customers.js";
 import type * as model_finishedGoods_jobScans from "../model/finishedGoods/jobScans.js";
@@ -372,6 +373,7 @@ declare const fullApi: ApiFromModules<{
   "lib/zoneSurfaces": typeof lib_zoneSurfaces;
   "model/aiUsage/metrics": typeof model_aiUsage_metrics;
   "model/aiUsage/usage": typeof model_aiUsage_usage;
+  "model/authorization/denialCodes": typeof model_authorization_denialCodes;
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
   "model/customers/customers": typeof model_customers_customers;
   "model/finishedGoods/jobScans": typeof model_finishedGoods_jobScans;
