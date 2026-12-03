@@ -76,6 +76,7 @@ import {
   scopedSites,
   siteOf,
   type Employee,
+  type MemberNameCache,
   type SiteOrder,
   type ReviewScope,
 } from "./shared";
@@ -602,7 +603,7 @@ export const dayCorrectionsPage = queryWithOrg({
         continueCursor: "",
         scanned: 0,
       };
-    const names = new Map<string, string | null>();
+    const names: MemberNameCache = new Map();
     const page = await hrScanPage(ctx, {
       surface: "day-corrections",
       criteria: { dayId: day._id },

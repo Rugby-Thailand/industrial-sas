@@ -705,6 +705,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
       members: createMemberDirectory(
         rawContext.db,
         resolved.context.organization._id,
+        !audit,
       ),
       permission: granted,
       ...("scheduler" in rawContext ? { scheduler: rawContext.scheduler } : {}),

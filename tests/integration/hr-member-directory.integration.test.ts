@@ -48,10 +48,29 @@ const directory = <T>(
   world: ConvexTenantWorld,
   read: (members: ReturnType<typeof createMemberDirectory>) => Promise<T>,
   orgId: Id<"organizations"> = world.orgA,
-) => world.t.run((ctx) => read(createMemberDirectory(ctx.db, orgId)));
+) => world.t.run((ctx) => read(createMemberDirectory(ctx.db, orgId, true)));
 
 describe("member directory", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it("sees membership and user changes on the next read within a mutation", async () => {
+    const world = await createConvexTenantWorld();
+    const person = await member(world, "Original", [{ status: "ACTIVE" }]);
+    await world.t.run(async ({ db }) => {
+      const members = createMemberDirectory(db, world.orgA);
+      expect(await members.get(person.userId)).toMatchObject({
+        active: true,
+        displayName: "Original",
+      });
+      await db.patch("memberships", person.ids[0]!, { status: "REVOKED" });
+      await db.patch("users", person.userId, { displayName: "Renamed" });
+      expect(await members.get(person.userId)).toMatchObject({
+        active: false,
+        displayName: "Renamed",
+      });
+      expect(await members.displayName(person.userId)).toBe("Renamed");
+    });
+  });
 
   it("resolves the current membership after a re-add instead of failing on the tombstone", async () => {
     const world = await createConvexTenantWorld();

@@ -1714,17 +1714,21 @@ export function planView(plan: DayPlan) {
       };
 }
 
+export type MemberNameCache = Map<string, Promise<string | null>>;
+
 export async function memberName(
   ctx: TenantFunctionContext,
   userId: string | undefined,
-  cache: Map<string, string | null> = new Map(),
+  cache?: MemberNameCache,
 ): Promise<string | null> {
   if (userId === undefined) return null;
-  if (cache.has(userId)) return cache.get(userId) ?? null;
-  // Name only: no membership-window evaluation, so labels never read the clock.
-  const name = await ctx.members.displayName(userId);
-  cache.set(userId, name);
-  return name;
+  let pending = cache?.get(userId);
+  if (!pending) {
+    // Name only: no membership-window evaluation, so labels never read the clock.
+    pending = ctx.members.displayName(userId);
+    cache?.set(userId, pending);
+  }
+  return await pending;
 }
 
 /** Find a recorded day that a narrower employment window would remove from payroll. */
