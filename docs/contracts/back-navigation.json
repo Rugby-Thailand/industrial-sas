@@ -3910,8 +3910,11 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:savedCount",
       "policy": "presentation",
-      "expectation": "A successful batch save shows its count and location in an inline status on the existing acquisition step. View records keeps the requested warehouse, and an authorized customer adds a link to their jobs. A new draft or a return to the location question clears the status. The notice owns no history entry.",
-      "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
+      "expectation": "The live save operation settles the pending navigation guard, then updates the mounted status with the saved count and location on the existing acquisition step. View records keeps the requested warehouse, and an authorized customer adds a link to their jobs. A new draft or a return to the location question clears the status and its links. The notice owns no history entry.",
+      "tests": [
+        "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+        "src/features/finishedGoods/jobScan/JobScanGuard.test.tsx"
+      ],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
@@ -3920,6 +3923,10 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "Back and Forward after saving preserve the customer scan location and restore the workspace origin"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanGuard.test.tsx",
+          "name": "blocks leaving while tickets are being saved, then clears the guard on success"
         }
       ],
       "uses": ["branch"],
@@ -3927,8 +3934,6 @@
         {
           "shape": "and",
           "truthy": [
-            "div",
-            "src/components/ui/Notice#Notice",
             "src/components/ui/button#Button",
             "src/i18n/navigation#Link"
           ],

@@ -461,13 +461,15 @@ it("starts an empty batch at the same location and gives identical tickets a fre
     throw new Error("Removal blocked");
   });
   start();
+  const status = within(screen.getByTestId("job-scan-save-notice")).getByRole(
+    "status",
+  );
+  expect(status).toHaveTextContent(/^$/);
   addTicket();
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
-  expect(
-    (await screen.findByText("Saved 1 ticket at DEMO-L01")).closest(
-      '[role="status"]',
-    ),
-  ).toBeVisible();
+  await waitFor(() =>
+    expect(status).toHaveTextContent("Saved 1 ticket at DEMO-L01"),
+  );
   expect(screen.getByRole("heading", { name: "Scan pallet" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Scan code" })).toHaveFocus();
   expect(
@@ -484,6 +486,31 @@ it("starts an empty batch at the same location and gives identical tickets a fre
   expect({ ...second, requestId: first.requestId }).toEqual(first);
   expect(second.requestId).not.toBe(first.requestId);
   expect(await screen.findByText("Saved 1 ticket at DEMO-L01")).toBeVisible();
+});
+
+it("clears the previous batch's photo selection warning after saving", async () => {
+  mocks.realPhotos = true;
+  start();
+  const warning = "Choose a JPEG, PNG, or WebP image.";
+  fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
+  fireEvent.change(
+    screen.getByLabelText("Choose photos", { selector: "input" }),
+    {
+      target: {
+        files: [new File(["text"], "test.txt", { type: "text/plain" })],
+      },
+    },
+  );
+  expect(screen.getByText(warning)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Close camera" }));
+  await waitFor(() => expect(window.location.search).not.toContain("overlay"));
+
+  addTicket();
+  fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  await screen.findByText("Saved 1 ticket at DEMO-L01");
+  fireEvent.click(screen.getByRole("button", { name: "Photo AI" }));
+  expect(screen.getByRole("dialog", { name: "Photo AI" })).toBeVisible();
+  expect(screen.queryByText(warning)).not.toBeInTheDocument();
 });
 
 it("blocks repeated identities until reviewed and invalidates review after an edit", () => {

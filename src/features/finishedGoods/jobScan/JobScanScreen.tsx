@@ -615,6 +615,7 @@ function JobScanWorkflow({
         currentTickets.forEach(releasePreview);
         draft.settle();
         setTickets([]);
+        photos.clear();
         setReviewedDuplicates("");
         changePanel(null);
         // Retire the saved batch's cameras, including callbacks still in flight.
@@ -622,9 +623,11 @@ function JobScanWorkflow({
         lastFieldScan.current = null;
         retireFieldScan((epoch) => epoch + 1);
         // The chosen location owns the workflow step. Saving a batch keeps
-        // that step active and gives the next batch a fresh draft.
-        acquisitionBlocked.current = false;
-        setSavedCount(currentTickets.length);
+        // that step active after the operation settles the pending guard.
+        operation.complete(() => {
+          acquisitionBlocked.current = false;
+          setSavedCount(currentTickets.length);
+        });
       },
     );
     if (result === null) acquisitionBlocked.current = false;
@@ -806,15 +809,21 @@ function JobScanWorkflow({
         </div>
       </Panel>
 
-      {savedCount > 0 && (
-        <Notice
-          tone="success"
-          title={t("savedAtLocation", {
-            count: savedCount,
-            location: locationCode,
-          })}
-          action={
-            <div className="flex flex-wrap gap-x-3">
+      <Notice
+        tone="success"
+        testId="job-scan-save-notice"
+        className={savedCount > 0 ? "" : "sr-only"}
+        title={
+          savedCount > 0
+            ? t("savedAtLocation", {
+                count: savedCount,
+                location: locationCode,
+              })
+            : ""
+        }
+        action={
+          <div className="flex flex-wrap gap-x-3">
+            {savedCount > 0 && (
               <Button asChild variant="link" className="px-0">
                 <Link
                   href={
@@ -826,21 +835,21 @@ function JobScanWorkflow({
                   {t("viewRecords")}
                 </Link>
               </Button>
-              {scanCustomer && (
-                <Button asChild variant="link" className="px-0">
-                  <Link
-                    href={customerWorkspacePath(scanCustomer.customerId, {
-                      section: "jobs",
-                    })}
-                  >
-                    {t("viewCustomerJobs")}
-                  </Link>
-                </Button>
-              )}
-            </div>
-          }
-        />
-      )}
+            )}
+            {savedCount > 0 && scanCustomer && (
+              <Button asChild variant="link" className="px-0">
+                <Link
+                  href={customerWorkspacePath(scanCustomer.customerId, {
+                    section: "jobs",
+                  })}
+                >
+                  {t("viewCustomerJobs")}
+                </Link>
+              </Button>
+            )}
+          </div>
+        }
+      />
 
       <fieldset
         disabled={saving}
