@@ -196,10 +196,14 @@ test("warehouse scope, ticket filtering and product navigation survive Back and 
   await page.getByRole("textbox", { name: /Product barcode/ }).fill(sku);
   await page.getByRole("button", { name: /^Save 1/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Saved 1 ticket" }),
+    page.getByText("Saved 1 ticket at Dock-" + suffix),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "View customer jobs" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Where are we?" }),
   ).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(scanOrigin);

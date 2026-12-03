@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useAction, useConvex, useMutation, useQuery } from "convex/react";
 import {
   Camera,
@@ -10,12 +10,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { completeTask } from "@/lib/taskNavigation";
-import {
-  customerJobScanPath,
-  customerWorkspacePath,
-  FG_PATH,
-} from "@/lib/navigation";
+import { customerWorkspacePath, FG_PATH } from "@/lib/navigation";
 import { useQueryParams } from "@/lib/deepLink";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
@@ -44,7 +39,7 @@ import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { ScanIcon } from "@/components/ui/ScanIcon";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
 import { UploadLimitError } from "./acquisition";
@@ -96,7 +91,6 @@ type FieldScanTarget = {
   index: number;
 };
 
-export const JOB_SCAN_PATH = "/finished-goods/scan";
 export const JOB_SCAN_RECORDS_PATH = "/finished-goods/scan/records";
 
 const photoNeedsDecision = (ticket: TicketDraft) =>
@@ -268,7 +262,6 @@ function JobScanWorkflow({
   crossWarehouseId?: string;
 }) {
   const t = useTranslations("JobScan");
-  const router = useRouter();
   const canManage = useCanManage();
   const { customer: scanCustomer, pending: loadingScanCustomer } =
     useScanCustomer();
@@ -281,6 +274,13 @@ function JobScanWorkflow({
   const { startUpload } = useUploadThing("jobTicketImage");
   const [location, setLocation] = useState<PickedLocation>();
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);
+  const [savedCount, setSavedCount] = useState(0);
+  const scanCodeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Restore focus when the Save button disappears, unless the user moved it.
+    if (savedCount > 0 && document.activeElement === document.body)
+      scanCodeButton.current?.focus();
+  }, [savedCount]);
   const cards = useRef(new Map<string, TicketCardHandle>());
   const ticketsRef = useRef<TicketDraft[]>([]);
   function setTickets(
@@ -289,10 +289,13 @@ function JobScanWorkflow({
     ticketsRef.current =
       typeof change === "function" ? change(ticketsRef.current) : change;
     setTicketState(ticketsRef.current);
+    if (ticketsRef.current.length > 0) setSavedCount(0);
   }
   const photos = usePhotoSelection(MAX_JOB_SCAN_ITEMS - tickets.length);
   const [panel, setPanel] = useState<"PHOTO" | "BARCODE" | null>(null);
   const panelRef = useRef<typeof panel>(null);
+  const [intakeEpoch, setIntakeEpoch] = useState(0);
+  const liveIntakeEpoch = useRef(0);
   const panelOpener = useRef<HTMLButtonElement>(null);
   const fieldScanOpener = useRef<HTMLButtonElement>(null);
   const lastPanel = useRef<"PHOTO" | "BARCODE">("PHOTO");
@@ -307,10 +310,6 @@ function JobScanWorkflow({
   // Codes just undone stay ignored until a different code is written, so the
   // still-visible label is not re-added by the continuous camera.
   const undoneCodes = useRef(new Set<string>());
-  const [saved, setSaved] = useState<{
-    count: number;
-    location: PickedLocation;
-  }>();
   const saving = operation.busy;
   // Stop late camera/file callbacks synchronously, before React commits busy UI.
   const acquisitionBlocked = useRef(false);
@@ -388,6 +387,7 @@ function JobScanWorkflow({
     Boolean(location),
     () => {
       changePanel(null);
+      setSavedCount(0);
       acquisitionBlocked.current = false;
     },
     { blocked: saving },
@@ -483,8 +483,16 @@ function JobScanWorkflow({
     return acquisition.acquire(file);
   }
 
+  function acceptsIntake(mode: "PHOTO" | "BARCODE") {
+    return (
+      !acquisitionBlocked.current &&
+      intakeEpoch === liveIntakeEpoch.current &&
+      panelRef.current === mode
+    );
+  }
+
   function onBarcode(code: string) {
-    if (acquisitionBlocked.current || panelRef.current !== "BARCODE") return;
+    if (!acceptsIntake("BARCODE")) return;
     const value = code.trim();
     const field = classifyTicketBarcode(value);
     const problem = ticketBarcodeError(field, value);
@@ -526,7 +534,7 @@ function JobScanWorkflow({
   }
 
   function onImageCodes(codes: string[]) {
-    if (acquisitionBlocked.current || panelRef.current !== "BARCODE") return;
+    if (!acceptsIntake("BARCODE")) return;
     const values = codes.map((code) => code.trim());
     for (const code of values) {
       const field = classifyTicketBarcode(code);
@@ -607,15 +615,18 @@ function JobScanWorkflow({
         currentTickets.forEach(releasePreview);
         draft.settle();
         setTickets([]);
-        setSaved({ count: currentTickets.length, location });
+        photos.clear();
+        setReviewedDuplicates("");
         changePanel(null);
+        // Retire the saved batch's cameras, including callbacks still in flight.
+        setIntakeEpoch(++liveIntakeEpoch.current);
+        lastFieldScan.current = null;
+        retireFieldScan((epoch) => epoch + 1);
+        // The chosen location owns the workflow step. Saving a batch keeps
+        // that step active after the operation settles the pending guard.
         operation.complete(() => {
-          if (scanCustomer)
-            completeTask(
-              customerJobScanPath(scanCustomer.customerId, crossWarehouseId),
-              router.replace,
-            );
-          else completeTask(JOB_SCAN_PATH, router.replace);
+          acquisitionBlocked.current = false;
+          setSavedCount(currentTickets.length);
         });
       },
     );
@@ -623,63 +634,6 @@ function JobScanWorkflow({
   }
 
   if (!canManage) return <ViewOnlyNotice />;
-
-  if (saved)
-    return (
-      <PageContainer size="form">
-        <Panel className="space-y-3 text-center">
-          <CheckCircle2
-            className="mx-auto size-12 text-success"
-            aria-hidden="true"
-          />
-          <h1 className="text-2xl font-semibold">
-            {t("saved", { count: saved.count })}
-          </h1>
-          <p className="text-muted">
-            {t("savedAt", {
-              location: saved.location.code ?? saved.location.text,
-            })}
-          </p>
-          {saved.location.buildingName && (
-            <p className="text-sm text-muted">
-              {saved.location.buildingName}
-              {saved.location.floorNumber === undefined
-                ? ""
-                : ` · ${t("floorNumber", { number: saved.location.floorNumber })}`}
-            </p>
-          )}
-          <p className="text-sm text-muted">{t("locationNotStock")}</p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Button
-              className="min-h-12 max-w-full break-words whitespace-normal"
-              onClick={() => {
-                acquisitionBlocked.current = false;
-                setSaved(undefined);
-                locationStep.enter();
-              }}
-            >
-              {t("scanMore", {
-                location: saved.location.code ?? saved.location.text,
-              })}
-            </Button>
-            <Button asChild variant="outline" className="min-h-12">
-              <Link href={JOB_SCAN_RECORDS_PATH}>{t("viewRecords")}</Link>
-            </Button>
-            {scanCustomer && (
-              <Button asChild variant="outline" className="min-h-12">
-                <Link
-                  href={customerWorkspacePath(scanCustomer.customerId, {
-                    section: "jobs",
-                  })}
-                >
-                  {t("viewCustomerJobs")}
-                </Link>
-              </Button>
-            )}
-          </div>
-        </Panel>
-      </PageContainer>
-    );
 
   if (!location || !locationStep.active)
     return (
@@ -855,6 +809,48 @@ function JobScanWorkflow({
         </div>
       </Panel>
 
+      <Notice
+        tone="success"
+        testId="job-scan-save-notice"
+        className={savedCount > 0 ? "" : "sr-only"}
+        title={
+          savedCount > 0
+            ? t("savedAtLocation", {
+                count: savedCount,
+                location: locationCode,
+              })
+            : ""
+        }
+        action={
+          <div className="flex flex-wrap gap-x-3">
+            {savedCount > 0 && (
+              <Button asChild variant="link" className="px-0">
+                <Link
+                  href={
+                    crossWarehouseId
+                      ? `${JOB_SCAN_RECORDS_PATH}?warehouseId=${encodeURIComponent(crossWarehouseId)}`
+                      : JOB_SCAN_RECORDS_PATH
+                  }
+                >
+                  {t("viewRecords")}
+                </Link>
+              </Button>
+            )}
+            {savedCount > 0 && scanCustomer && (
+              <Button asChild variant="link" className="px-0">
+                <Link
+                  href={customerWorkspacePath(scanCustomer.customerId, {
+                    section: "jobs",
+                  })}
+                >
+                  {t("viewCustomerJobs")}
+                </Link>
+              </Button>
+            )}
+          </div>
+        }
+      />
+
       <fieldset
         disabled={saving}
         aria-busy={saving}
@@ -884,6 +880,7 @@ function JobScanWorkflow({
             },
             {
               key: "BARCODE",
+              buttonRef: scanCodeButton,
               label: t("scanCode"),
               icon: ScanIcon,
               pressed: panel === "BARCODE",
@@ -922,6 +919,7 @@ function JobScanWorkflow({
         <Dialog
           open={panel !== null && !saving}
           backPending={saving}
+          backRevocationEpoch={intakeEpoch}
           onOpenChange={(open) => changePanel(open ? lastPanel.current : null)}
         >
           <DialogContent
@@ -957,11 +955,7 @@ function JobScanWorkflow({
                 }
                 selection={photos}
                 onSubmit={(files) => {
-                  if (
-                    acquisitionBlocked.current ||
-                    panelRef.current !== "PHOTO"
-                  )
-                    return false;
+                  if (!acceptsIntake("PHOTO")) return false;
                   if (
                     ticketsRef.current.length + files.length >
                     MAX_JOB_SCAN_ITEMS

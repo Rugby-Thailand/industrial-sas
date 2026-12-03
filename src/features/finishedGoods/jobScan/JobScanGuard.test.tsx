@@ -188,20 +188,24 @@ it("blocks leaving while tickets are being saved, then clears the guard on succe
   expect(
     screen.getByRole("button", { name: "Discard changes" }),
   ).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
   await act(async () => resolve(writeSuccess("scan-a")));
   bufferTraversal();
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Keep scanning at DEMO-L01" }),
-    ).toBeVisible(),
+    expect(screen.getByText("Saved 1 ticket at DEMO-L01")).toBeVisible(),
   );
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(leave).not.toHaveBeenCalled();
   // The save settled the draft: its buffer is removed once.
   expect(back).toHaveBeenCalledOnce();
   bufferTraversal();
   act(() => guardedNavigate(leave));
   expect(leave).toHaveBeenCalledOnce();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+  addTicket();
+  act(() => guardedNavigate(leave));
+  expect(screen.getByRole("button", { name: "Discard changes" })).toBeEnabled();
+  expect(leave).toHaveBeenCalledOnce();
 });
 
 it("ignores a save that completes after the scan page was left", async () => {
