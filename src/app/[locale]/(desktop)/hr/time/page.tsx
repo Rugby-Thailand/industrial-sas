@@ -1,13 +1,14 @@
-import { setRequestLocale } from "next-intl/server";
-
 import { HrHistoryScreen } from "@/features/hr/HistoryScreen";
+import { RouteMessages } from "@/i18n/RouteMessages";
 
-export default async function Page({
+export default function Page({
   params,
 }: {
   readonly params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-  setRequestLocale(locale);
-  return <HrHistoryScreen />;
+  return (
+    <RouteMessages hrWorkflow="history" params={params}>
+      <HrHistoryScreen />
+    </RouteMessages>
+  );
 }

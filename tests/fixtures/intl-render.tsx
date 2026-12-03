@@ -1,9 +1,13 @@
-import { NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider, type IntlError } from "next-intl";
 import { render, type RenderResult } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 
 import { EnvironmentProvider } from "@/components/providers/EnvironmentProvider";
 import { WorkspaceProvider } from "@/components/providers/WorkspaceProvider";
+import {
+  pickHrRouteMessages,
+  type HrMessageWorkflow,
+} from "@/i18n/hrClientMessages";
 import { messagesFor } from "@/i18n/messages";
 import { DEFAULT_TIME_ZONE, type AppLocale } from "@/i18n/routing";
 import { resolveAppEnvironment, type AppEnvironment } from "@/lib/environment";
@@ -23,6 +27,7 @@ export function renderWithIntl(
   ui: ReactElement,
   options: {
     readonly locale?: AppLocale;
+    readonly hrWorkflow?: HrMessageWorkflow;
     readonly environment?: AppEnvironment;
     readonly workspace?: boolean;
     /** Keep providers mounted when rerender receives an unwrapped component. */
@@ -31,6 +36,12 @@ export function renderWithIntl(
 ): RenderResult {
   const locale = options.locale ?? "th";
   const environment = options.environment ?? unconfiguredEnvironment;
+  const catalogue = messagesFor(locale);
+  const workflow = options.hrWorkflow;
+  const messages =
+    workflow === undefined
+      ? catalogue
+      : pickHrRouteMessages(catalogue, workflow);
   function Providers({ children }: { readonly children: ReactNode }) {
     const content =
       environment === configuredEnvironment && options.workspace !== false ? (
@@ -41,7 +52,14 @@ export function renderWithIntl(
     return (
       <NextIntlClientProvider
         locale={locale}
-        messages={messagesFor(locale)}
+        messages={messages}
+        {...(workflow === undefined
+          ? {}
+          : {
+              onError: (error: IntlError) => {
+                throw error;
+              },
+            })}
         timeZone={DEFAULT_TIME_ZONE}
       >
         <EnvironmentProvider environment={environment}>

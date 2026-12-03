@@ -149,7 +149,7 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
         occurredAt: at("2026-10-09", "08:20"),
       },
     });
-    renderWithIntl(<HrTodayScreen />, { locale: "en" });
+    renderWithIntl(<HrTodayScreen />, { hrWorkflow: "today", locale: "en" });
     expect(screen.getByTestId("hr-open-day")).toHaveTextContent("08:29");
     fireEvent.click(screen.getByRole("button", { name: "Clock in" }));
     await waitFor(() =>
@@ -166,7 +166,7 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
         resolve = done;
       }),
     );
-    renderWithIntl(<HrTodayScreen />, { locale: "en" });
+    renderWithIntl(<HrTodayScreen />, { hrWorkflow: "today", locale: "en" });
     const button = screen.getByRole("button", { name: "Clock in" });
     fireEvent.click(button);
     await waitFor(() =>
@@ -212,7 +212,7 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
           kind: "CLOCK_IN",
         },
       });
-    renderWithIntl(<HrTodayScreen />, { locale: "en" });
+    renderWithIntl(<HrTodayScreen />, { hrWorkflow: "today", locale: "en" });
     fireEvent.click(screen.getByRole("button", { name: "Clock in" }));
     expect(await screen.findByTestId("hr-write-uncertain")).toHaveTextContent(
       "We could not confirm whether this was saved",
@@ -234,7 +234,7 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
       requestId: "m",
       value: { written: false, error: { code: "HR_PERIOD_CLOSED" } },
     });
-    renderWithIntl(<HrTodayScreen />, { locale: "en" });
+    renderWithIntl(<HrTodayScreen />, { hrWorkflow: "today", locale: "en" });
     fireEvent.click(screen.getByRole("button", { name: "Clock in" }));
     expect(await screen.findByTestId("hr-write-refused")).toHaveTextContent(
       "This attendance period is closed",
@@ -244,7 +244,10 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
 
   it("explains unlinked accounts and unresolved earlier days instead of offering a clock action", () => {
     today({ state: "NOT_LINKED" });
-    const view = renderWithIntl(<HrTodayScreen />, { locale: "en" });
+    const view = renderWithIntl(<HrTodayScreen />, {
+      hrWorkflow: "today",
+      locale: "en",
+    });
     expect(screen.getByTestId("hr-not-linked")).toBeInTheDocument();
     expect(screen.queryByTestId("hr-clock-action")).not.toBeInTheDocument();
     view.unmount();
@@ -257,17 +260,20 @@ describe("Today clock action (HR-020 – HR-023, A14)", () => {
         pendingCorrection: false,
       },
     });
-    renderWithIntl(<HrTodayScreen />, { locale: "th" });
+    renderWithIntl(<HrTodayScreen />, { hrWorkflow: "today", locale: "th" });
     expect(screen.getByTestId("hr-open-day")).toHaveTextContent("08:29");
     expect(screen.queryByTestId("hr-clock-action")).not.toBeInTheDocument();
   });
 
   it("never shows attendance while the query is loading or denied", () => {
-    const view = renderWithIntl(<HrTodayScreen />, { locale: "en" });
+    const view = renderWithIntl(<HrTodayScreen />, {
+      hrWorkflow: "today",
+      locale: "en",
+    });
     expect(screen.getByTestId("panel-LOADING")).toBeInTheDocument();
     view.unmount();
     state.queries.set(ref(hrRefs.today), { ok: false, requestId: "denied" });
-    renderWithIntl(<HrTodayScreen />, { locale: "en" });
+    renderWithIntl(<HrTodayScreen />, { hrWorkflow: "today", locale: "en" });
     expect(screen.getByTestId("panel-DENIED")).toBeInTheDocument();
     expect(screen.queryByTestId("hr-clock-action")).not.toBeInTheDocument();
   });
@@ -512,7 +518,7 @@ describe("own profile (HR-012)", () => {
           },
         },
       });
-      renderWithIntl(<HrProfileScreen />, { locale });
+      renderWithIntl(<HrProfileScreen />, { hrWorkflow: "profile", locale });
       const card = screen.getByRole("region", { name: "Somchai Jaidee" });
       expect(within(card).getAllByText(/EMP-001/)).toHaveLength(1);
       expect(within(card).getAllByText(/Head office/)).toHaveLength(1);

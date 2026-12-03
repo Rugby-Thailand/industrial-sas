@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_CATALOGUES, messagesFor } from "./messages";
 import { DEFAULT_LOCALE, LOCALES } from "./routing";
 import { pickMessages, ROUTE_NAMESPACES } from "./clientMessages";
+import { pickHrRouteMessages } from "./hrClientMessages";
 
 type Json = Record<string, unknown>;
 
@@ -95,6 +96,31 @@ describe("message catalogues", () => {
       expect(scoped.Setup).toEqual(ALL_CATALOGUES[locale].Setup);
     }
   });
+
+  it.each(LOCALES)(
+    "scopes HR payloads and retains shared dynamic errors in %s",
+    (locale) => {
+      const catalogue = ALL_CATALOGUES[locale];
+      const baseline = pickMessages(catalogue, [
+        "App",
+        "FilterCalendar",
+        "Hr",
+        "Navigation",
+        "Panel",
+        "Table",
+      ]);
+      for (const workflow of ["today", "history", "settings"] as const) {
+        const messages = pickHrRouteMessages(catalogue, workflow);
+        expect(messages.Hr[workflow]).toBe(catalogue.Hr[workflow]);
+        expect(messages.Hr.errors).toBe(catalogue.Hr.errors);
+        expect(messages.Panel).toBe(catalogue.Panel);
+        expect(messages.Hr).not.toHaveProperty("payslips");
+        expect(Buffer.byteLength(JSON.stringify(messages))).toBeLessThan(
+          Buffer.byteLength(JSON.stringify(baseline)) * 0.6,
+        );
+      }
+    },
+  );
 
   it("declares a catalogue for every routed locale", () => {
     for (const locale of LOCALES) {

@@ -30,10 +30,12 @@ export default async function Layout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  // HR pages supply their own workflow messages, just as in the real app.
+  const { Hr: _hr, ...messages } = await getMessages();
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className="bg-canvas text-text antialiased">
-        <NextIntlClientProvider messages={await getMessages()}>
+        <NextIntlClientProvider messages={messages}>
           <Shell>{children}</Shell>
         </NextIntlClientProvider>
       </body>

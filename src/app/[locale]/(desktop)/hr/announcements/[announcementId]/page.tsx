@@ -1,11 +1,14 @@
-import { setRequestLocale } from "next-intl/server";
 import { HrAnnouncementDetailScreen } from "@/features/hr/AnnouncementsScreen";
+import { RouteMessages } from "@/i18n/RouteMessages";
 export default async function Page({
   params,
 }: {
   readonly params: Promise<{ locale: string; announcementId: string }>;
 }) {
   const { locale, announcementId } = await params;
-  setRequestLocale(locale);
-  return <HrAnnouncementDetailScreen announcementId={announcementId} />;
+  return (
+    <RouteMessages hrWorkflow="announcements" locale={locale}>
+      <HrAnnouncementDetailScreen announcementId={announcementId} />
+    </RouteMessages>
+  );
 }

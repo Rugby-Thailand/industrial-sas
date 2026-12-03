@@ -142,7 +142,10 @@ afterEach(() => {
 describe("employee registry pages", () => {
   it("moves through pages, resets on criteria and page size, and shows the page", () => {
     registry();
-    renderWithIntl(<HrEmployeesScreen />, { locale: "en" });
+    renderWithIntl(<HrEmployeesScreen />, {
+      hrWorkflow: "employees",
+      locale: "en",
+    });
     expect(employeeCalls().at(-1)).toEqual({ pageSize: 20 });
     expect(screen.getByText("20 employees on this page")).toBeInTheDocument();
     const pager = screen.getByRole("navigation", {
@@ -197,7 +200,10 @@ describe("employee registry pages", () => {
 
   it("offers only the page sizes the HR endpoints accept", async () => {
     registry();
-    renderWithIntl(<HrEmployeesScreen />, { locale: "en" });
+    renderWithIntl(<HrEmployeesScreen />, {
+      hrWorkflow: "employees",
+      locale: "en",
+    });
     const { selectOptionLabels } =
       await import("@tests/fixtures/select-control");
     expect(selectOptionLabels("Records per page")).toEqual(["20", "50"]);
@@ -206,7 +212,10 @@ describe("employee registry pages", () => {
   it("restores the filtered page after leaving and coming Back", () => {
     registry();
     window.history.replaceState(null, "", "/en/hr/employees?q=employee");
-    const first = renderWithIntl(<HrEmployeesScreen />, { locale: "en" });
+    const first = renderWithIntl(<HrEmployeesScreen />, {
+      hrWorkflow: "employees",
+      locale: "en",
+    });
     expect(screen.getByLabelText("Search employees")).toHaveValue("employee");
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(employeeCalls().at(-1)).toEqual({
@@ -217,7 +226,10 @@ describe("employee registry pages", () => {
     first.unmount();
     state.query.mockClear();
     // Back to the same history entry: same criteria (URL) and page (state).
-    renderWithIntl(<HrEmployeesScreen />, { locale: "en" });
+    renderWithIntl(<HrEmployeesScreen />, {
+      hrWorkflow: "employees",
+      locale: "en",
+    });
     expect(employeeCalls()[0]).toEqual({
       pageSize: 20,
       search: "employee",
@@ -233,7 +245,10 @@ describe("employee registry pages", () => {
       "",
       "/en/hr/employees?q=employee+1&site=w1",
     );
-    renderWithIntl(<HrEmployeesScreen />, { locale: "en" });
+    renderWithIntl(<HrEmployeesScreen />, {
+      hrWorkflow: "employees",
+      locale: "en",
+    });
     fireEvent.click(
       screen.getAllByRole("button", { name: "Edit Employee 1" })[0]!,
     );
@@ -259,7 +274,10 @@ describe("employee registry pages", () => {
           })
         : envelope(ready([]));
     });
-    renderWithIntl(<HrEmployeesScreen />, { locale: "en" });
+    renderWithIntl(<HrEmployeesScreen />, {
+      hrWorkflow: "employees",
+      locale: "en",
+    });
     expect(screen.getByText("No employees yet")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Search employees"), {
       target: { value: "nobody" },
@@ -280,13 +298,19 @@ describe("employee registry pages", () => {
 
   it("shows a loading state and a server refusal", () => {
     state.query.mockReturnValue(undefined);
-    const view = renderWithIntl(<HrEmployeesScreen />, { locale: "en" });
+    const view = renderWithIntl(<HrEmployeesScreen />, {
+      hrWorkflow: "employees",
+      locale: "en",
+    });
     expect(screen.getByText("Loading records…")).toBeInTheDocument();
     view.unmount();
     state.query.mockReturnValue(
       envelope({ ok: false, code: "SITE_UNAVAILABLE" }),
     );
-    renderWithIntl(<HrEmployeesScreen />, { locale: "en" });
+    renderWithIntl(<HrEmployeesScreen />, {
+      hrWorkflow: "employees",
+      locale: "en",
+    });
     expect(screen.getByTestId("hr-error")).toHaveTextContent(
       "The site is unavailable or outside your scope",
     );
@@ -345,7 +369,10 @@ describe("period open days", () => {
           })
         : undefined,
     );
-    renderWithIntl(<HrPeriodDetailScreen periodId="p1" />, { locale: "en" });
+    renderWithIntl(<HrPeriodDetailScreen periodId="p1" />, {
+      hrWorkflow: "period",
+      locale: "en",
+    });
     const section = screen.getByRole("region", { name: "Days still open" });
     expect(
       within(section).getByText("230 days still open"),

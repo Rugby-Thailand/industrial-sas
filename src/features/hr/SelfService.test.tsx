@@ -73,7 +73,10 @@ afterEach(() => cleanup());
 
 it("does not query holiday data without employee access", () => {
   state.access.permissions = [];
-  renderWithIntl(<HrHolidaysScreen />, { locale: "en" });
+  renderWithIntl(<HrHolidaysScreen />, {
+    hrWorkflow: "holidays",
+    locale: "en",
+  });
   expect(state.query).not.toHaveBeenCalled();
   expect(screen.getByTestId("hr-denied")).toBeInTheDocument();
 });
@@ -86,7 +89,10 @@ it("converts the Thai Buddhist year to the canonical query and recovers an empty
         : { ...calendar, year: args.year, holidays: [], nextHoliday: null },
     ),
   );
-  renderWithIntl(<HrHolidaysScreen />, { locale: "th" });
+  renderWithIntl(<HrHolidaysScreen />, {
+    hrWorkflow: "holidays",
+    locale: "th",
+  });
   const year = screen.getByLabelText("ปี พ.ศ.");
   expect(year).toHaveValue(2569);
   expect(state.query).toHaveBeenLastCalledWith("hr/self:holidays", {
@@ -127,7 +133,10 @@ it("shows next January only after the next-year calendar finishes loading", () =
 
 it("shows refused holiday queries without offering an export", () => {
   state.query.mockReturnValue(envelope({ ok: false, code: "HR_NOT_LINKED" }));
-  renderWithIntl(<HrHolidaysScreen />, { locale: "en" });
+  renderWithIntl(<HrHolidaysScreen />, {
+    hrWorkflow: "holidays",
+    locale: "en",
+  });
   expect(screen.getByTestId("hr-error")).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Download CSV" }),
@@ -152,7 +161,10 @@ it("browses older correction pages and opens the exact request record", () => {
       continueCursor: args.cursor ? "" : "next-cursor",
     }),
   );
-  renderWithIntl(<HrRequestsScreen />, { locale: "en" });
+  renderWithIntl(<HrRequestsScreen />, {
+    hrWorkflow: "requests",
+    locale: "en",
+  });
   expect(
     screen.getByRole("link", { name: /Recent correction/ }),
   ).toHaveAttribute("href", "/hr/requests/new-request");
@@ -195,6 +207,7 @@ it("shows the full saved timeline with dates and times in the organization timez
     }),
   );
   renderWithIntl(<HrRequestDetailScreen requestId="exact-request" />, {
+    hrWorkflow: "requests",
     locale: "en",
   });
   expect(screen.getByText(/1 Jan 2027, 01:30/)).toBeInTheDocument();
@@ -221,7 +234,7 @@ it("reconciles summary filters to the exact bounded attendance rows", () => {
   state.query.mockReturnValue(
     envelope({ ok: true, timezone: "Asia/Bangkok", rows }),
   );
-  renderWithIntl(<HrHistoryScreen />, { locale: "en" });
+  renderWithIntl(<HrHistoryScreen />, { hrWorkflow: "history", locale: "en" });
   fireEvent.click(screen.getByRole("button", { name: /Needs review\s*1/ }));
   const table = screen.getByRole("table");
   expect(within(table).getAllByRole("row")).toHaveLength(2);
@@ -249,7 +262,10 @@ it("keeps scanning filtered requests and resets the cursor when applying search"
         continueCursor: args.cursor ? "page3" : "page2",
       }),
   );
-  renderWithIntl(<HrRequestsScreen />, { locale: "en" });
+  renderWithIntl(<HrRequestsScreen />, {
+    hrWorkflow: "requests",
+    locale: "en",
+  });
   expect(screen.getByText("No matches in this batch")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Older page" }));
   fireEvent.click(screen.getByRole("button", { name: "Request filters" }));
@@ -279,7 +295,10 @@ it("distinguishes empty frozen history batches from exhausted personal history",
       continueCursor: args.cursor ? "" : "next",
     }),
   );
-  renderWithIntl(<HrFrozenPeriodsScreen />, { locale: "en" });
+  renderWithIntl(<HrFrozenPeriodsScreen />, {
+    hrWorkflow: "frozen",
+    locale: "en",
+  });
   expect(
     screen.getByText("No personal records in this batch"),
   ).toBeInTheDocument();
@@ -332,6 +351,7 @@ it("shows captured original punches separately and leaves older originals unknow
     }),
   );
   renderWithIntl(<HrFrozenPeriodDetailScreen versionId="exact" />, {
+    hrWorkflow: "frozen",
     locale: "en",
   });
   expect(state.query).toHaveBeenCalledWith("hr/selfPeriods:detail", {
@@ -347,6 +367,7 @@ it("shows captured original punches separately and leaves older originals unknow
 it("does not request frozen employee data without permission", () => {
   state.access.permissions = [];
   renderWithIntl(<HrFrozenPeriodDetailScreen versionId="forged" />, {
+    hrWorkflow: "frozen",
     locale: "en",
   });
   expect(state.query).not.toHaveBeenCalled();

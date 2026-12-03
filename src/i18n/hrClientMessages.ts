@@ -1,0 +1,137 @@
+import { pickMessages, type MessageNamespace } from "./clientMessages";
+import type { MessageCatalogue } from "./messages";
+
+type HrMessageGroup = keyof MessageCatalogue["Hr"];
+
+const calendar = ["range", "filterControls"] as const;
+const siteFilters = ["filterControls", "sitePicker"] as const;
+const timeFacts = ["duration", "noRecord", "status"] as const;
+
+type WorkflowMessages = {
+  readonly hr: readonly HrMessageGroup[];
+  readonly shared?: readonly Exclude<MessageNamespace, "Hr">[];
+};
+
+// Include groups used by the whole workflow, including its dialogs and
+// conditional states. Keeping each group intact preserves dynamic and ICU keys.
+const WORKFLOWS = {
+  today: {
+    hr: [
+      "today",
+      "plan",
+      "holidays",
+      "status",
+      "write",
+      "homeUpdates",
+      "shortcuts",
+    ],
+  },
+  history: {
+    hr: ["history", "historySummary", ...calendar, ...timeFacts, "plan"],
+    shared: ["FilterCalendar", "Table"],
+  },
+  day: {
+    hr: ["day", ...timeFacts, "plan", "correction", "form", "write"],
+    shared: ["Navigation"],
+  },
+  frozen: {
+    hr: ["frozen", "pager", ...timeFacts],
+    shared: ["Table"],
+  },
+  requests: {
+    hr: ["requests", "day", ...calendar, ...timeFacts],
+    shared: ["FilterCalendar"],
+  },
+  review: {
+    hr: [
+      "review",
+      "notifications",
+      "pager",
+      ...calendar,
+      "sitePicker",
+      ...timeFacts,
+      "plan",
+      "day",
+      "form",
+      "write",
+    ],
+    shared: ["FilterCalendar"],
+  },
+  employees: {
+    hr: [
+      "employees",
+      "employeeProfile",
+      ...siteFilters,
+      "form",
+      "pager",
+      "write",
+      "plan",
+    ],
+    shared: ["Table"],
+  },
+  periods: {
+    hr: ["periods", "form", ...siteFilters, "pager", "range", "write"],
+    shared: ["Table"],
+  },
+  period: {
+    hr: ["period", ...timeFacts, "form", "pager", "write"],
+    shared: ["Navigation", "Table"],
+  },
+  settings: {
+    hr: [
+      "settings",
+      ...siteFilters,
+      "pager",
+      "form",
+      "write",
+      "policy",
+      "leave",
+      "org",
+      "shifts",
+    ],
+    shared: ["Table"],
+  },
+  shifts: {
+    hr: ["shifts", ...siteFilters, "pager", "form", "plan", "write"],
+    shared: ["Table"],
+  },
+  announcements: {
+    hr: ["announcements", "pager", "write"],
+  },
+  announcementManage: {
+    hr: ["announcements", "sitePicker", "pager", "write"],
+  },
+  notifications: {
+    hr: ["notifications", "announcements", "pager", "write"],
+  },
+  leave: {
+    hr: ["leave", "write", "pager"],
+  },
+  payslips: {
+    hr: ["payslips", "pager"],
+  },
+  payslipImport: {
+    hr: ["payslips", "pager", "write"],
+    shared: ["Table"],
+  },
+  holidays: { hr: ["holidays"] },
+  profile: { hr: ["profile", "plan"] },
+  shortcuts: { hr: ["shortcuts", "write"] },
+} as const satisfies Record<string, WorkflowMessages>;
+
+export type HrMessageWorkflow = keyof typeof WORKFLOWS;
+
+export function pickHrRouteMessages(
+  catalogue: Readonly<Record<string, unknown>>,
+  workflow: HrMessageWorkflow,
+) {
+  const { hr, shared = [] }: WorkflowMessages = WORKFLOWS[workflow];
+  // Errors are keyed by the server response. Keep the complete shared error
+  // group so a known code never falls through to UNKNOWN due to route scoping.
+  const groups = ["gate", "errors", ...hr] as const;
+  const { Hr } = pickMessages(catalogue, ["Hr"]);
+  return {
+    ...pickMessages(catalogue, ["App", "Panel", ...shared]),
+    Hr: Object.fromEntries(groups.map((group) => [group, Hr[group]])),
+  };
+}
