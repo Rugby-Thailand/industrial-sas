@@ -761,6 +761,34 @@ describe("Purchasing Orders queue", () => {
     expect(screen.queryByText("Destination closed")).toBeNull();
   });
 
+  it("excludes selected demand that becomes blocked while viewing all demand", () => {
+    openDirectly(HUB_ORIGIN);
+    const hub = render(<PurchasingHub />);
+    chooseOption("Demand status", "All");
+    const pick = screen.getByRole("checkbox", { name: /Order Nitrile/ });
+    const create = screen.getByRole("button", { name: "Create order draft" });
+    fireEvent.click(pick);
+    expect(create).toBeEnabled();
+
+    mocks.queries.set(LIST_ORDERS, {
+      ok: true,
+      value: {
+        ...queue,
+        demand: [{ ...queue.demand[0]!, orderability: "DESTINATION_CLOSED" }],
+      },
+    });
+    hub.rerender(
+      <DraftGuardProvider>
+        <PurchasingHub />
+      </DraftGuardProvider>,
+    );
+
+    expect(screen.getByText("Destination closed")).toBeVisible();
+    expect(pick).toBeDisabled();
+    expect(pick).not.toBeChecked();
+    expect(create).toBeDisabled();
+  });
+
   it("holds items for different warehouses apart instead of ordering them together", async () => {
     openFrom(ORIGIN, HUB_ORIGIN);
     mocks.queries.set(LIST_ORDERS, {
