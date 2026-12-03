@@ -47,6 +47,10 @@ export function quantityUnitsAt(
   return Number.isSafeInteger(units) && units >= minimum ? units : null;
 }
 
+function isOrderable(row: DemandRow) {
+  return row.orderability === undefined || row.orderability === "ORDERABLE";
+}
+
 /** The buyer's queue: approved demand still open, and live purchase orders. */
 export function OrdersQueue({
   queue,
@@ -66,7 +70,9 @@ export function OrdersQueue({
   const locale = useLocale();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const chosen =
-    queue?.demand.filter((row) => selected.has(row.demandId)) ?? [];
+    queue?.demand.filter(
+      (row) => isOrderable(row) && selected.has(row.demandId),
+    ) ?? [];
   return (
     <div className="space-y-6">
       <section className="space-y-3" aria-labelledby="orders-to-order">
@@ -131,11 +137,8 @@ export function OrdersQueue({
                         item: row.description,
                         number: row.requestNumber,
                       })}
-                      disabled={
-                        row.orderability !== undefined &&
-                        row.orderability !== "ORDERABLE"
-                      }
-                      checked={selected.has(row.demandId)}
+                      disabled={!isOrderable(row)}
+                      checked={isOrderable(row) && selected.has(row.demandId)}
                       onChange={(event) => {
                         const next = new Set(selected);
                         if (event.target.checked) next.add(row.demandId);
