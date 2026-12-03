@@ -10707,6 +10707,37 @@
       ]
     },
     {
+      "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:lastFloor",
+      "policy": "presentation",
+      "expectation": "Retains the displayed floor through live layout and inventory updates. The building and floor query scope the fallback, and a valid floor query takes precedence. It controls the inline floor map and selector, the no-floors notice, and the floor form's inline conflict notice and reload button. The existing floor editor step owns Back.",
+      "uses": ["branch"],
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": [
+            "FloorForm",
+            "src/features/storageLayouts/WorkspaceFloorSelector#WorkspaceFloorSelector"
+          ],
+          "falsy": ["src/components/ui/Notice#Notice"]
+        },
+        {
+          "shape": "conditional",
+          "truthy": [
+            "src/components/ui/Notice#Notice[role=alert]",
+            "src/components/ui/button#Button"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/storageLayouts/StorageLayoutScreens.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/storageLayouts/StorageLayoutScreens.test.tsx",
+          "name": "keeps the opened floor and selected location when live inventory changes the default floor"
+        }
+      ]
+    },
+    {
       "id": "src/features/storageLayouts/StorageLayoutScreens.tsx#BuildingModelWorkspace:editStep",
       "policy": "workflow",
       "expectation": "Named floor editing owns its actual open event and active rendering. Back/Find and view consume its entry, direct editing links close to the same building view, and dirty/pending floor work remains guarded.",
