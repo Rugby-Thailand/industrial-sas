@@ -659,7 +659,7 @@
         },
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
-          "name": "native Back after a customer scan receipt restores the workspace locale, query and hash"
+          "name": "Back and Forward after saving preserve the customer scan location and restore the workspace origin"
         }
       ]
     },
@@ -3726,7 +3726,7 @@
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:feedback",
       "policy": "workflow",
       "integration": "useWorkflowStep",
-      "expectation": "Inline intake/save feedback remains in the retained ticket workflow; successful persistence uses the live completion owner and shows a terminal receipt.",
+      "expectation": "Inline intake and save errors remain in the retained ticket workflow. A live successful write clears them and shows the saved batch status on the same location step.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
@@ -3739,7 +3739,7 @@
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:fieldScan",
       "policy": "workflow",
       "integration": "useWorkflowStep",
-      "expectation": "The ticket field target opens the dedicated shared scanner dialog for the selected ticket and field. Back retains the draft. Forward validates that the ticket and field are still eligible before restoring a camera.",
+      "expectation": "The ticket field target opens the dedicated shared scanner dialog for the selected ticket and field. Back retains the draft. Forward validates that the ticket and field are still eligible before restoring a camera. A successful batch save retires the previous field scanner entry.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
@@ -3749,13 +3749,17 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "native Forward restores only a still-valid ticket field camera"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "saving retires the %s camera and its callbacks for the next batch"
         }
       ]
     },
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:location",
       "policy": "presentation",
-      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts. A permitted active customer adds only the inline customerContext paragraph on the location question and ticket entry.",
+      "expectation": "Selected location data supplies status and the earlier location question only when the connected jobScanStep is inactive; jobScanStep enter/active owns the Location-to-ticket predecessor and retains ticket drafts. A permitted active customer adds the inline customerContext paragraph and a customer jobs link in the saved notice.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
@@ -3795,7 +3799,7 @@
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:locationStep",
       "policy": "workflow",
       "integration": "useWorkflowStep",
-      "expectation": "Back restores the predecessor owned by JobScanWorkflow.locationStep, preserving route intent and retained drafts; pending writes remain protected.",
+      "expectation": "Choosing a location opens one ticket acquisition step. A successful batch save settles its draft and retains that location entry for the next batch. Back or Change restores the location question, preserving route intent and retained drafts. Forward into the retained location after saving opens empty acquisition controls. Pending writes remain protected.",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
         "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx"
@@ -3818,7 +3822,7 @@
     {
       "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:$overlay:Dialog:panel",
       "policy": "overlay",
-      "expectation": "The full-screen intake dialog owns one entry across code and photo modes. Switching modes retains the photo collection. Close and Done consume the entry and release acquisition while keeping the ticket draft. The ScanProgress live region and Undo stay inside the barcode dock. Undo restores only the last intake and leaves the dialog open.",
+      "expectation": "The full-screen intake dialog owns one entry across code and photo modes. Switching modes retains the photo collection. Close and Done consume the entry and release acquisition while keeping the ticket draft. The ScanProgress live region and Undo stay inside the barcode dock. Undo restores only the last intake and leaves the dialog open. A successful batch save retires the previous intake dialog entry and its callbacks.",
       "integration": "dialog",
       "tests": [
         "src/features/finishedGoods/jobScan/JobScanScreen.retention.test.tsx",
@@ -3836,6 +3840,10 @@
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
           "name": "the fullscreen barcode camera Close consumes its entry before the next Back"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "saving retires the %s camera and its callbacks for the next batch"
         }
       ]
     },
@@ -3900,32 +3908,27 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:saved",
+      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#JobScanWorkflow:savedCount",
       "policy": "presentation",
-      "expectation": "Successful job-ticket persistence replaces entry controls with a terminal saved receipt. Live operation completion consumes the old task, and Scan more explicitly starts a fresh ticket group; Back must not replay saved inputs. A permitted active customer adds a Link to the customer workspace jobs section in the receipt\u2019s action row.",
+      "expectation": "A successful batch save shows its count and location in an inline status on the existing acquisition step. View records keeps the requested warehouse, and an authorized customer adds a link to their jobs. A new draft or a return to the location question clears the status. The notice owns no history entry.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
       "cases": [
         {
           "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
-          "name": "native Back after a customer scan receipt restores the workspace locale, query and hash"
+          "name": "starts an empty batch at the same location and gives identical tickets a fresh request"
+        },
+        {
+          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
+          "name": "Back and Forward after saving preserve the customer scan location and restore the workspace origin"
         }
       ],
-      "uses": ["branch", "return"],
+      "uses": ["branch"],
       "render": [
         {
           "shape": "and",
-          "truthy": ["p"],
-          "falsy": []
-        },
-        {
-          "shape": "early-return",
           "truthy": [
             "div",
-            "h1",
-            "lucide-react#CheckCircle2",
-            "p",
-            "src/components/ui/PageContainer#PageContainer",
-            "src/components/ui/Panel#Panel",
+            "src/components/ui/Notice#Notice",
             "src/components/ui/button#Button",
             "src/i18n/navigation#Link"
           ],
@@ -14223,30 +14226,6 @@
         {
           "file": "src/features/storageLayouts/StorageBuildingCompletion.test.tsx",
           "name": "a late building-create completion must not navigate the replacement warehouse"
-        }
-      ]
-    },
-    {
-      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#submit:$task:completeTask:/finished-goods/scan",
-      "intent": "completion",
-      "expectation": "Saved-ticket completion follows only the live successful operation owner after pending settles; it consumes the previous task before showing a terminal receipt, rather than replaying saved tickets.",
-      "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
-      "cases": [
-        {
-          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
-          "name": "retains entered tickets and reuses the same request after a lost save response"
-        }
-      ]
-    },
-    {
-      "id": "src/features/finishedGoods/jobScan/JobScanScreen.tsx#submit:$task:completeTask:customerJobScanPath",
-      "intent": "completion",
-      "expectation": "The live successful operation consumes the ticket entry and keeps the customer in the receipt URL. The next Back restores the actual workspace origin and Forward returns to the scan URL.",
-      "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
-      "cases": [
-        {
-          "file": "src/features/finishedGoods/jobScan/JobScanScreen.test.tsx",
-          "name": "native Back after a customer scan receipt restores the workspace locale, query and hash"
         }
       ]
     },

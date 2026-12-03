@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEventHandler } from "react";
+import type { MouseEventHandler, Ref } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ export interface AcquisitionMode {
   /** Omitted for a one-shot action that opens no panel. */
   readonly pressed?: boolean;
   readonly disabled?: boolean;
+  readonly buttonRef?: Ref<HTMLButtonElement>;
   readonly onSelect: MouseEventHandler<HTMLButtonElement>;
 }
 
@@ -33,9 +34,18 @@ export function AcquisitionModes({
       )}
     >
       {modes.map(
-        ({ key, label: name, icon: Icon, pressed, onSelect, disabled }) => (
+        ({
+          key,
+          label: name,
+          icon: Icon,
+          pressed,
+          onSelect,
+          disabled,
+          buttonRef,
+        }) => (
           <Button
             key={key}
+            ref={buttonRef}
             type="button"
             variant={pressed ? "active" : "outline"}
             aria-pressed={pressed}

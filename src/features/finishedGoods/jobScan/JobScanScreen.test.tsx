@@ -359,40 +359,55 @@ it.each([
     );
 });
 
-it("native Back after a customer scan receipt restores the workspace locale, query and hash", async () => {
+it("Back and Forward after saving preserve the customer scan location and restore the workspace origin", async () => {
   allowCustomer();
   const origin =
     "/th/master-data/customers/customer-a?section=jobs&warehouse=warehouse-a&filter=unmapped#recent";
-  mocks.replace.mockImplementation((href: string) =>
-    window.history.replaceState(window.history.state, "", `/th${href}`),
-  );
+  const scanQuery =
+    "/th/finished-goods/scan?customer=customer-a&warehouseId=warehouse-b&source=quick";
+  const scanEntry = `${scanQuery}#scanner`;
+  const locationEntry = `${scanQuery}&jobScanStep=1#scanner`;
+  const currentUrl = () =>
+    window.location.pathname + window.location.search + window.location.hash;
   window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
   window.history.pushState(
     { appNavigationIndex: 1, appRouteOrigin: { href: origin, index: 0 } },
     "",
-    "/th/finished-goods/scan?customer=customer-a",
+    scanEntry,
   );
   const view = start();
+  expect(currentUrl()).toBe(locationEntry);
   addTicket();
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
-  await screen.findByRole("link", { name: "View customer jobs" });
-  await waitFor(() =>
-    expect(window.location.search).toBe("?customer=customer-a"),
+  await screen.findByText("Saved 1 ticket at DEMO-L01");
+  expect(screen.getByRole("link", { name: "View records" })).toHaveAttribute(
+    "href",
+    "/finished-goods/scan/records?warehouseId=warehouse-b",
   );
-  expect(mocks.replace).toHaveBeenCalledWith(
-    "/finished-goods/scan?customer=customer-a",
-  );
+  expect(screen.getByText("Scanning for Acme Foods · C-001")).toBeVisible();
+  expect(currentUrl()).toBe(locationEntry);
+  expect(mocks.replace).not.toHaveBeenCalled();
+
   act(() => window.history.back());
-  await waitFor(() =>
-    expect(
-      window.location.pathname + window.location.search + window.location.hash,
-    ).toBe(origin),
-  );
+  await screen.findByRole("button", { name: "Choose demo location" });
+  expect(currentUrl()).toBe(scanEntry);
+  act(() => window.history.forward());
+  await screen.findByRole("heading", { name: "Scan pallet" });
+  expect(currentUrl()).toBe(locationEntry);
+  expect(
+    screen.queryByRole("textbox", { name: /Job No/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("Saved 1 ticket at DEMO-L01"),
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Change" }));
+  await screen.findByRole("button", { name: "Choose demo location" });
+  act(() => window.history.back());
+  await waitFor(() => expect(currentUrl()).toBe(origin));
   view.unmount();
   act(() => window.history.forward());
-  await waitFor(() =>
-    expect(window.location.search).toBe("?customer=customer-a"),
-  );
+  await waitFor(() => expect(currentUrl()).toBe(scanEntry));
   renderWithIntl(<JobScanScreen />, { locale: "en" });
   expect(screen.getByText("Scanning for Acme Foods · C-001")).toBeVisible();
   expect(
@@ -436,13 +451,11 @@ it("retains entered tickets and reuses the same request after a lost save respon
   expect(revised.items[0].factoryOrder).toBe("FO69070074");
 
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Keep scanning at DEMO-L01" }),
-    ).toBeVisible(),
+    expect(screen.getByText("Saved 1 ticket at DEMO-L01")).toBeVisible(),
   );
 });
 
-it("gives an intentional identical batch its own request after a save succeeds", async () => {
+it("starts an empty batch at the same location and gives identical tickets a fresh request", async () => {
   // Even if storage cleanup fails, a finished batch's ID must not be reused.
   vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
     throw new Error("Removal blocked");
@@ -450,16 +463,27 @@ it("gives an intentional identical batch its own request after a save succeeds",
   start();
   addTicket();
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Keep scanning at DEMO-L01" }),
-  );
+  expect(
+    (await screen.findByText("Saved 1 ticket at DEMO-L01")).closest(
+      '[role="status"]',
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Scan pallet" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Scan code" })).toHaveFocus();
+  expect(
+    screen.queryByRole("textbox", { name: /Job No/ }),
+  ).not.toBeInTheDocument();
   addTicket();
+  expect(
+    screen.queryByText("Saved 1 ticket at DEMO-L01"),
+  ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
   const [first, second] = mocks.save.mock.calls.map(([args]) => args);
   // Same physical values, separate units: the server must insert both.
   expect({ ...second, requestId: first.requestId }).toEqual(first);
   expect(second.requestId).not.toBe(first.requestId);
+  expect(await screen.findByText("Saved 1 ticket at DEMO-L01")).toBeVisible();
 });
 
 it("blocks repeated identities until reviewed and invalidates review after an edit", () => {
@@ -520,9 +544,7 @@ it("locks editing and prevents a second write while a save is pending", async ()
   expect(mocks.save).toHaveBeenCalledTimes(1);
   resolve(writeSuccess("scan-a"));
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Keep scanning at DEMO-L01" }),
-    ).toBeVisible(),
+    expect(screen.getByText("Saved 1 ticket at DEMO-L01")).toBeVisible(),
   );
 });
 
@@ -1060,7 +1082,7 @@ it("uploads one resized image, extracts independently, and saves its owned asset
       productBarcodeText: "DEMO-BOX",
     }),
   ]);
-  await screen.findByRole("button", { name: "Keep scanning at DEMO-L01" });
+  await screen.findByText("Saved 1 ticket at DEMO-L01");
   expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:demo");
 });
 
@@ -1517,6 +1539,50 @@ it.each([
     expect(window.location.search).toContain("source=kept");
     expect(window.location.hash).toBe("#tickets");
     expect(mocks.save).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  ["Scan code", "Close camera"],
+  ["Scan Job No.", "Cancel"],
+])(
+  "saving retires the %s camera and its callbacks for the next batch",
+  async (opener, close) => {
+    const { container } = start();
+    addTicket();
+    fireEvent.click(screen.getByRole("button", { name: opener }));
+    const lateDecode = mocks.decode!;
+    await waitFor(() => expect(window.location.search).toContain("overlay"));
+    fireEvent.click(screen.getByRole("button", { name: close }));
+    await waitFor(() =>
+      expect(window.location.search).not.toContain("overlay"),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+    await screen.findByText("Saved 1 ticket at DEMO-L01");
+    await act(async () => {
+      const traversal = new Promise<void>((resolve) =>
+        window.addEventListener("popstate", () => resolve(), { once: true }),
+      );
+      window.history.forward();
+      await traversal;
+    });
+    await waitFor(() =>
+      expect(window.location.search).not.toContain("overlay"),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Scan code" }));
+    act(() => lateDecode("FO99999999"));
+    expect(container.querySelector("[data-ticket-key]")).toBeNull();
+    act(() => mocks.decode!("FO69070074"));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() =>
+      expect(window.location.search).not.toContain("overlay"),
+    );
+    expect(screen.getByRole("textbox", { name: /Job No/ })).toHaveValue(
+      "FO69070074",
+    );
   },
 );
 
