@@ -1018,6 +1018,7 @@
     "detailTitle": "รายละเอียดลูกค้า",
     "newCustomer": "เพิ่มลูกค้า",
     "search": "ค้นหาชื่อ รหัส ชื่อบนใบ Job หรือเลขภาษี",
+    "searchWithoutTaxId": "ค้นหาชื่อ รหัส หรือชื่อบนใบ Job",
     "clearSearch": "ล้างคำค้น",
     "statusFilter": "สถานะ",
     "statusActive": "ใช้งานอยู่",

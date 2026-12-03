@@ -519,6 +519,9 @@ describe("customer list", () => {
     mocks.permissions = [READ];
     render(<CustomerCatalogue />);
     expect(screen.queryByTestId("new-customer-action")).toBeNull();
+    expect(
+      screen.getByRole("searchbox", { name: "Search name, code or alias" }),
+    ).toBeVisible();
   });
 
   it("guides first use when the organization has no customers yet", () => {

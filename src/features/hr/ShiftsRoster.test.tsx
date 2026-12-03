@@ -483,6 +483,60 @@ it("a second roster draft after a successful save still asks before Back discard
   expect(save).toHaveBeenCalledOnce();
 });
 
+it("shows employment eligibility and overnight timing at the end of a roster month", () => {
+  const roster = rosterValue();
+  const [row] = roster.page;
+  state.queries.set(
+    getFunctionName(hrRefs.roster),
+    query({
+      ...roster,
+      dates: [
+        { date: "2026-10-30", weekday: 5 },
+        { date: "2026-10-31", weekday: 6 },
+      ],
+      page: [
+        {
+          ...row,
+          cells: [
+            {
+              ...row!.cells[0],
+              date: "2026-10-30",
+              recorded: false,
+              lock: "NOT_EMPLOYED",
+            },
+            {
+              ...row!.cells[1],
+              date: "2026-10-31",
+              plan: {
+                kind: "SCHEDULED",
+                startTime: "22:00",
+                endTime: "06:00",
+                endsNextDay: true,
+              },
+            },
+          ],
+        },
+      ],
+    }),
+  );
+
+  open(HrRosterScreen, "/en/hr/roster");
+  const cells = screen.getAllByRole("cell");
+  expect(cells[0]).toHaveTextContent("Not employed on this date");
+  expect(cells[1]).toHaveTextContent("22:00–06:00");
+  expect(cells[1]).toHaveTextContent("Ends the next day");
+
+  fireEvent.click(screen.getByRole("button", { name: "Assign shifts" }));
+  expect(
+    screen.getByRole("button", { name: /2026-10-30.*not employed/i }),
+  ).toBeDisabled();
+  const overnight = screen.getByRole("button", {
+    name: /2026-10-31.*ends the next day/i,
+  });
+  fireEvent.click(overnight);
+  expect(overnight).toHaveAttribute("aria-pressed", "true");
+});
+
 it("roster month and employee filters keep the same page and are disabled while assigning", async () => {
   open(HrRosterScreen, "/en/hr/roster?keep=1#grid");
   fireEvent.change(screen.getByLabelText("Month"), { target: { value: "" } });

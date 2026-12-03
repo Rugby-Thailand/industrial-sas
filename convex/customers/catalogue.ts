@@ -73,7 +73,17 @@ export const listCustomersPage = queryWithOrg({
   handler: async (ctx, args) => {
     const { status, cursor, scanCursor, pageSize } = args;
     const needle = normalizeCustomerName(args.search ?? "");
-    const exactTaxId = normalizeTaxId(args.search ?? "");
+    const candidateTaxId = normalizeTaxId(args.search ?? "");
+    // Exact matches reveal the customer behind a tax ID, even in a summary.
+    const exactTaxId =
+      candidateTaxId !== null &&
+      (
+        await grantedPermissionsAmong(ctx, [
+          NAVIGATION_PERMISSION.customerManage,
+        ])
+      ).includes(NAVIGATION_PERMISSION.customerManage)
+        ? candidateTaxId
+        : null;
     const result = await paginatedOrderedScan(ctx, {
       scope: { entity: "customers", status, needle, exactTaxId },
       pageSize,

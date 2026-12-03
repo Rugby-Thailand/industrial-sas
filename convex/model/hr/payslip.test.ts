@@ -148,3 +148,18 @@ it("requires explicit per-source-row exclusion reasons and never repairs include
     ]).errors,
   ).toEqual([]);
 });
+
+it("requires an explicit exclusion for a blank source row before an excluded final row", () => {
+  const good = "E1,2026-10-01,2026-10-31,2026-10-30,100.00,10.00,90.00";
+  const source = [PAYSLIP_CSV_HEADER, good, "", good].join("\n");
+  const duplicate = { rowNumber: 4, reason: "Duplicate payroll record" };
+  expect(selectPayslipSource(source, [duplicate]).errors).toEqual([
+    "ROW_INVALID:3",
+  ]);
+  expect(
+    selectPayslipSource(source, [
+      duplicate,
+      { rowNumber: 3, reason: "Blank line in source" },
+    ]).errors,
+  ).toEqual([]);
+});

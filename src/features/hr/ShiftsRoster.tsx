@@ -638,6 +638,7 @@ interface RosterCell {
     readonly kind: "SCHEDULED" | "NONWORKING";
     readonly startTime?: string;
     readonly endTime?: string;
+    readonly endsNextDay?: boolean;
     readonly reason?: string;
     readonly holidayName?: string;
   };
@@ -1102,16 +1103,16 @@ function RosterGrid({
     weekday: "short",
     timeZone: "UTC",
   });
-  const label = (cell: RosterCell) =>
-    cell.plan.reason === "HOLIDAY"
-      ? (cell.plan.holidayName ?? plan("nonworking.HOLIDAY"))
-      : cell.assignment?.kind === "SHIFT"
-        ? cell.assignment.code
-        : cell.assignment?.kind === "OFF"
-          ? t("off")
-          : cell.plan.kind === "SCHEDULED"
-            ? `${cell.plan.startTime}–${cell.plan.endTime}`
-            : "—";
+  const label = (cell: RosterCell) => {
+    if (cell.lock === "NOT_EMPLOYED") return t("locks.NOT_EMPLOYED");
+    if (cell.plan.reason === "HOLIDAY")
+      return cell.plan.holidayName ?? plan("nonworking.HOLIDAY");
+    if (cell.assignment?.kind === "SHIFT") return cell.assignment.code;
+    if (cell.assignment?.kind === "OFF") return t("off");
+    return cell.plan.kind === "SCHEDULED"
+      ? `${cell.plan.startTime}–${cell.plan.endTime}`
+      : "—";
+  };
   return (
     <TableScroller
       label={t("rosterTable")}
@@ -1170,27 +1171,41 @@ function RosterGrid({
                 const key = `${employee.id}:${cell.date}`;
                 const isSelected = selected.has(key);
                 const text = label(cell);
+                const notEmployed = cell.lock === "NOT_EMPLOYED";
+                const nextDay =
+                  !notEmployed && cell.plan.endsNextDay ? t("nextDay") : null;
                 const tone =
-                  cell.assignment?.kind === "SHIFT"
+                  !notEmployed && cell.assignment?.kind === "SHIFT"
                     ? "bg-accent-surface text-text"
-                    : cell.assignment?.kind === "OFF"
+                    : !notEmployed && cell.assignment?.kind === "OFF"
                       ? "bg-raised text-muted"
                       : "text-muted";
                 const content = (
                   <span className="inline-flex max-w-full min-w-0 items-center gap-1">
-                    {cell.assignment?.kind === "SHIFT" ? (
+                    {!notEmployed && cell.assignment?.kind === "SHIFT" ? (
                       <Swatch color={cell.assignment.color} />
                     ) : null}
                     {/* Phones wrap times at the dash inside the 4rem column. */}
-                    <span className="line-clamp-2 wrap-break-word sm:line-clamp-none sm:whitespace-nowrap">
-                      {text}
+                    <span className="min-w-0 wrap-break-word sm:whitespace-nowrap">
+                      <span
+                        className={
+                          notEmployed
+                            ? undefined
+                            : "line-clamp-2 sm:line-clamp-none"
+                        }
+                      >
+                        {text}
+                      </span>
+                      {nextDay ? (
+                        <span className="block text-muted">{nextDay}</span>
+                      ) : null}
                     </span>
                   </span>
                 );
                 const name = t("cellLabel", {
                   employee: employee.displayName,
                   date: cell.date,
-                  value: text,
+                  value: nextDay ? `${text}. ${nextDay}` : text,
                 });
                 return (
                   <td
@@ -1205,7 +1220,7 @@ function RosterGrid({
                         onKeyDown={move}
                         aria-pressed={isSelected}
                         aria-label={
-                          cell.lock === null
+                          cell.lock === null || notEmployed
                             ? name
                             : `${name}. ${t(`locks.${cell.lock}`)}`
                         }

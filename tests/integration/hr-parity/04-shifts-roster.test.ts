@@ -966,7 +966,7 @@ describe("S04 live plan wiring", () => {
     });
   });
 
-  it("an overnight FIXED assignment resolves its start business date in the site timezone and captures provenance", async () => {
+  it("an overnight FIXED assignment stays on its start business date across a month boundary and captures provenance", async () => {
     const world = await fixture();
     const a = await employee(world, "E001", { userId: world.userA });
     const nightId = await shift(world, NIGHT_SHIFT);
@@ -976,32 +976,40 @@ describe("S04 live plan wiring", () => {
       assign(
         world,
         { kind: "SHIFT", shiftId: nightId, expectedShiftVersion: 1 },
-        [{ employeeId: a, date: "2026-10-19", expectedRevision: 0 }],
+        [{ employeeId: a, date: "2026-10-31", expectedRevision: 0 }],
       ),
     );
-    // 2026-10-20 01:00 Bangkok, during Monday's overnight shift.
-    vi.setSystemTime(Date.UTC(2026, 9, 19, 18));
+    expect(await cell(world, a, "2026-10-31")).toMatchObject({
+      assignment: { kind: "SHIFT", code: "NIGHT" },
+      plan: { kind: "SCHEDULED", endsNextDay: true },
+    });
+    expect(await cell(world, a, "2026-11-01")).toMatchObject({
+      assignment: null,
+      revision: 0,
+    });
+    // 2026-11-01 01:00 Bangkok, during the last shift of October.
+    vi.setSystemTime(Date.UTC(2026, 9, 31, 18));
     const today = await query(world, "hr/self:today", {});
     expect(today).toMatchObject({
-      businessDate: "2026-10-19",
+      businessDate: "2026-10-31",
       plan: {
         kind: "SCHEDULED",
         startTime: "22:00",
         endTime: "06:00",
         endsNextDay: true,
-        startAt: Date.UTC(2026, 9, 19, 15),
-        endAt: Date.UTC(2026, 9, 19, 23),
+        startAt: Date.UTC(2026, 9, 31, 15),
+        endAt: Date.UTC(2026, 9, 31, 23),
         shiftCode: "NIGHT",
       },
     });
     await written(world, "hr/self:clockIn", {});
     const [day] = await storedDays(world);
     expect(day).toMatchObject({
-      businessDate: "2026-10-19",
+      businessDate: "2026-10-31",
       plan: {
         kind: "SCHEDULED",
-        startAt: Date.UTC(2026, 9, 19, 15),
-        endAt: Date.UTC(2026, 9, 19, 23),
+        startAt: Date.UTC(2026, 9, 31, 15),
+        endAt: Date.UTC(2026, 9, 31, 23),
         roster: {
           kind: "SHIFT",
           revision: 1,

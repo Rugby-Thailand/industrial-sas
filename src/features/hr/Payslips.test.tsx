@@ -589,7 +589,7 @@ it("retains the original source and includes only explicitly selected employee d
     ),
   ).rejects.toThrow("CSV_EXCLUSIONS_INVALID");
 });
-function importFixture() {
+function importFixture(source = withInvalidRow) {
   state.query.mockReturnValue(
     envelope({
       ok: true,
@@ -610,7 +610,7 @@ function importFixture() {
     target: { value: row.to },
   });
   fireEvent.change(screen.getByLabelText(/Payroll CSV/), {
-    target: { files: [file("source.csv", withInvalidRow)] },
+    target: { files: [file("source.csv", source)] },
   });
   fireEvent.change(screen.getByLabelText(/PDF documents/), {
     target: { files: [file("EMP-1.pdf", payslipPdf("one"))] },
@@ -645,6 +645,26 @@ it("shows invalid source rows included by default and invalidates previews when 
   ).not.toBeInTheDocument();
   expect(state.mutation).not.toHaveBeenCalled();
 });
+it("blocks preview until every invalid included source row is corrected or excluded", async () => {
+  importFixture([csv, "", csv.split("\n")[1]].join("\n"));
+  const blankRow = await screen.findByLabelText(/^Include row 3/);
+  fireEvent.click(screen.getByLabelText("Include row 4 · EMP-1"));
+  fireEvent.change(screen.getByLabelText(/Reason for excluding row 4/), {
+    target: { value: "Duplicate payroll record" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Validate files" }));
+  await screen.findByRole("alert");
+  expect(screen.queryByText(/1 verified row/)).toBeNull();
+  expect(blankRow).toBeChecked();
+
+  fireEvent.click(blankRow);
+  fireEvent.change(screen.getByLabelText(/Reason for excluding row 3/), {
+    target: { value: "Blank line in source" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Validate files" }));
+  await screen.findByText(/1 verified row/);
+});
+
 it("stages explicit exclusions with original row numbers and retries their exact uncertain payload", async () => {
   state.mutation
     .mockRejectedValueOnce(new Error("Lost receipt"))

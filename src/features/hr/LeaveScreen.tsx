@@ -490,9 +490,11 @@ export function LeaveForm({
 export function LeaveRequestCard({
   request,
   actions,
+  hideDetailLink = false,
 }: {
   readonly request: Omit<LeaveRequest, "_creationTime" | "orgId">;
   readonly actions?: ReactNode;
+  readonly hideDetailLink?: boolean;
 }) {
   const t = useTranslations("Hr.leave");
   const locale = useLocale();
@@ -566,12 +568,14 @@ export function LeaveRequestCard({
           </ol>
         </details>
       ) : null}
-      <Link
-        className="inline-flex min-h-touch items-center text-sm text-link"
-        href={`/hr/leave/${request._id}`}
-      >
-        {t("detail")}
-      </Link>
+      {hideDetailLink ? null : (
+        <Link
+          className="inline-flex min-h-touch items-center text-sm text-link"
+          href={`/hr/leave/${request._id}`}
+        >
+          {t("detail")}
+        </Link>
+      )}
       {actions}
     </article>
   );
