@@ -1382,6 +1382,8 @@ describe("purchase order receiving", () => {
       "/purchasing/orders/po-1?view=receiving",
     );
     expect(within(awaiting).getByText("Partly received")).toBeVisible();
+    expect([...mocks.active]).toEqual([ACCESS, LIST_RECEIVING]);
+    mocks.active.clear();
     fireEvent.click(screen.getByRole("tab", { name: "Items to review" }));
     expect(mocks.replace).toHaveBeenLastCalledWith(
       "/purchasing?view=exceptions",
@@ -1393,8 +1395,11 @@ describe("purchase order receiving", () => {
     expect(exception).toHaveTextContent("2 box · Damaged");
     expect(exception).toHaveTextContent("Owner: Buyer");
     expect(exception).toHaveTextContent("Next: accept or return");
+    expect([...mocks.active]).toEqual([ACCESS, LIST_EXCEPTIONS]);
+    mocks.active.clear();
     fireEvent.click(screen.getByRole("tab", { name: "Purchase summary" }));
     const book = await screen.findByTestId("purchasing-finance");
+    expect([...mocks.active]).toEqual([ACCESS, FINANCE]);
     expect(book).toHaveTextContent("Issued revision 1");
     expect(
       within(book).getByRole("link", { name: /PO-000001/ }),
@@ -3061,15 +3066,6 @@ describe("supplier delivery from the order", () => {
 
   it("announces loading once when both Exceptions feeds are pending", () => {
     openDirectly("/en/purchasing?view=exceptions");
-    mocks.queries.set(ACCESS, {
-      ok: true,
-      value: {
-        permissions: [
-          "procurement.sourcing.manage",
-          "procurement.order.release",
-        ],
-      },
-    });
     mocks.queries.delete(LIST_EXCEPTIONS);
     mocks.queries.delete(LIST_SENDS);
     render(<PurchasingHub />);
@@ -3077,44 +3073,44 @@ describe("supplier delivery from the order", () => {
     expect(within(panel).getAllByTestId("panel-LOADING")).toHaveLength(1);
   });
 
-  it.each([
-    [undefined, "panel-LOADING"],
-    [denied, "panel-DENIED"],
-    [new Error("receipts unavailable"), "panel-ERROR"],
-  ] as const)(
-    "describes only the empty sends feed while receipts show %s",
-    (receipts, status) => {
-      openDirectly("/en/purchasing?view=exceptions");
-      mocks.queries.set(ACCESS, {
-        ok: true,
-        value: {
-          permissions: [
-            "procurement.order.release",
-            "procurement.sourcing.manage",
-          ],
-        },
-      });
-      const empty = { ok: true, value: { items: [], isDone: true } };
-      mocks.queries.set(LIST_SENDS, empty);
-      mocks.queries.set(LIST_EXCEPTIONS, receipts);
-      const hub = render(<PurchasingHub />);
-      const panel = screen.getByRole("tabpanel", { name: "Items to review" });
-      expect(within(panel).getByTestId(status)).toBeVisible();
-      expect(within(panel).getByText("No sends need attention.")).toBeVisible();
-      expect(
-        within(panel).queryByText("No sends or receipts need attention."),
-      ).toBeNull();
-      mocks.queries.set(LIST_EXCEPTIONS, empty);
-      hub.rerender(
-        <DraftGuardProvider>
-          <PurchasingHub />
-        </DraftGuardProvider>,
-      );
-      expect(
-        within(panel).getByText("No sends or receipts need attention."),
-      ).toBeVisible();
+  describe.each([
+    { unavailable: LIST_EXCEPTIONS, emptyMessage: "No sends need attention." },
+    {
+      unavailable: LIST_SENDS,
+      emptyMessage: "No receipt exceptions need attention.",
     },
-  );
+  ])("with $unavailable unavailable", ({ unavailable, emptyMessage }) => {
+    it.each([
+      [undefined, "panel-LOADING"],
+      [denied, "panel-DENIED"],
+      [new Error("feed unavailable"), "panel-ERROR"],
+    ] as const)(
+      "describes only the confirmed empty feed beside %s",
+      (result, status) => {
+        openDirectly("/en/purchasing?view=exceptions");
+        mocks.queries.set(unavailable, result);
+        const hub = render(<PurchasingHub />);
+        const panel = screen.getByRole("tabpanel", { name: "Items to review" });
+        expect(within(panel).getByTestId(status)).toBeVisible();
+        expect(within(panel).getByText(emptyMessage)).toBeVisible();
+        expect(
+          within(panel).queryByText("No sends or receipts need attention."),
+        ).toBeNull();
+        mocks.queries.set(unavailable, {
+          ok: true,
+          value: { items: [], isDone: true },
+        });
+        hub.rerender(
+          <DraftGuardProvider>
+            <PurchasingHub />
+          </DraftGuardProvider>,
+        );
+        expect(
+          within(panel).getByText("No sends or receipts need attention."),
+        ).toBeVisible();
+      },
+    );
+  });
 
   it("lists sends needing a decision beside receipt exceptions in the Exceptions queue", () => {
     openDirectly("/en/purchasing?view=exceptions");
