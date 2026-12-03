@@ -22,6 +22,27 @@ export async function grantedNavigationPermissions(
   return grantedPermissionsAmong(ctx, NAVIGATION_PERMISSION_CODES);
 }
 
+/** Callers supply bounded code lists. Each code stops at its first granting role. */
+async function resolveActiveRoleGrants<Code extends string>(
+  codes: readonly Code[],
+  roles: readonly RoleDocument[],
+  readPermission: (
+    roleId: Id<"roles">,
+    permissionCode: Code,
+  ) => Promise<RolePermissionDocument | null>,
+): Promise<Code[]> {
+  const granted = await Promise.all(
+    codes.map(async (code) => {
+      for (const role of roles) {
+        const row = await readPermission(role._id, code);
+        if (row?.permissionCode === code) return true;
+      }
+      return false;
+    }),
+  );
+  return codes.filter((_, index) => granted[index]);
+}
+
 /** Scoped capability: callers cannot supply another tenant, member or role. */
 export function createPermissionGrants(
   tenant: ActiveTenantContext,
@@ -46,22 +67,9 @@ export function createPermissionGrants(
       (role): role is NonNullable<typeof role> =>
         role !== null && role.orgId === orgId && role.status === "ACTIVE",
     );
-    const result: string[] = [];
-    // Stop at the first grant so additional roles do not add permission reads.
-    for (const permissionCode of codes) {
-      for (const role of active) {
-        const row = await lookups.findRolePermission({
-          orgId,
-          roleId: role._id,
-          permissionCode,
-        });
-        if (row?.permissionCode === permissionCode) {
-          result.push(permissionCode);
-          break;
-        }
-      }
-    }
-    return result;
+    return resolveActiveRoleGrants(codes, active, (roleId, permissionCode) =>
+      lookups.findRolePermission({ orgId, roleId, permissionCode }),
+    );
   };
 }
 
@@ -105,25 +113,18 @@ export async function grantedPermissionsForMembership<Code extends string>(
     (role): role is NonNullable<typeof role> =>
       role !== null && role.status === "ACTIVE",
   );
-  const granted = await Promise.all(
-    codes.map(async (permissionCode) => {
-      for (const role of activeRoles) {
-        const row = await tenantDb
-          .byIndex<RolePermissionDocument>(
-            "rolePermissions",
-            "by_orgId_roleId_permissionCode",
-            [
-              { field: "roleId", value: role._id },
-              { field: "permissionCode", value: permissionCode },
-            ],
-          )
-          .unique();
-        if (row?.permissionCode === permissionCode) return true;
-      }
-      return false;
-    }),
+  return resolveActiveRoleGrants(codes, activeRoles, (roleId, permissionCode) =>
+    tenantDb
+      .byIndex<RolePermissionDocument>(
+        "rolePermissions",
+        "by_orgId_roleId_permissionCode",
+        [
+          { field: "roleId", value: roleId },
+          { field: "permissionCode", value: permissionCode },
+        ],
+      )
+      .unique(),
   );
-  return codes.filter((_, index) => granted[index]);
 }
 
 type OwnerContext = Pick<TenantFunctionContext, "tenantDb" | "members">;

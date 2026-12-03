@@ -267,6 +267,40 @@ describe("workspace/quickMenus:current", () => {
     });
   });
 
+  it("drops a revoked tile on the next query in the affected organization", async () => {
+    const world = await fixture("WAREHOUSE_AND_HR");
+    const query = (identity: typeof ACTOR) =>
+      world.t.withIdentity(identity).query(currentRef, {});
+    const tile = "planner.storageLayouts";
+    expect(value<QuickMenuCurrent>(await query(ACTOR)).availableKeys).toContain(
+      tile,
+    );
+    expect(
+      value<QuickMenuCurrent>(await query(ACTOR_B)).availableKeys,
+    ).toContain(tile);
+
+    await world.t.run(async (ctx) => {
+      const grants = await ctx.db
+        .query("rolePermissions")
+        .withIndex("by_orgId_permissionCode", (q) =>
+          q
+            .eq("orgId", world.orgA)
+            .eq("permissionCode", "masterData.storageLayout.read"),
+        )
+        .collect();
+      for (const grant of grants) {
+        await ctx.db.delete("rolePermissions", grant._id);
+      }
+    });
+
+    expect(value<QuickMenuCurrent>(await query(ACTOR)).availableKeys).toEqual(
+      HR_SELF_KEYS,
+    );
+    expect(
+      value<QuickMenuCurrent>(await query(ACTOR_B)).availableKeys,
+    ).toContain(tile);
+  });
+
   it("denies a member without any module entry permission", async () => {
     const world = await fixture("NOTHING");
     expect(

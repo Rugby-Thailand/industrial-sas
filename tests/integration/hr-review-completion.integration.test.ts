@@ -8,6 +8,7 @@ import * as periods from "../../convex/hr/periods";
 import * as review from "../../convex/hr/review";
 import * as self from "../../convex/hr/self";
 import * as setup from "../../convex/hr/setup";
+import { trackDocumentReads } from "../fixtures/document-reads";
 import { storedPlan } from "../../convex/hr/shared";
 import { fromLocal } from "../../convex/model/hr/calendar";
 import { planFor, type Schedule } from "../../convex/model/hr/schedule";
@@ -368,7 +369,7 @@ describe("bounded lists report completeness (HR-051)", () => {
           q.eq("orgId", w.orgA).eq("userId", w.userA),
         )
         .unique();
-      for (let index = 0; index < 51; index += 1) {
+      for (let index = 50; index >= 0; index -= 1) {
         const warehouseId = await ctx.db.insert("warehouses", {
           orgId: w.orgA,
           code: `S${String(index).padStart(3, "0")}`,
@@ -381,23 +382,117 @@ describe("bounded lists report completeness (HR-051)", () => {
           warehouseId,
         });
       }
+      const grants = await ctx.db
+        .query("membershipWarehouses")
+        .withIndex("by_orgId_membershipId_warehouseId", (q) =>
+          q.eq("orgId", w.orgA).eq("membershipId", membership!._id),
+        )
+        .take(51);
+      await ctx.db.patch("warehouses", grants[25]!.warehouseId, {
+        status: "INACTIVE",
+      });
+      return grants;
     });
   }
 
   it("flags an oversized site scope without widening it", async () => {
     const { w } = await world("HR_ADMIN");
-    await manySites(w);
-    const current = (await call(w, access.display, {})).value;
+    const grants = await manySites(w);
+    const expected = await w.t.run(async (ctx) => {
+      const sites = await Promise.all(
+        grants
+          .slice(0, 50)
+          .map((grant) => ctx.db.get("warehouses", grant.warehouseId)),
+      );
+      return sites
+        .filter((site) => site !== null)
+        .filter((site) => site.status === "ACTIVE")
+        .sort((a, b) => a.code.localeCompare(b.code))
+        .map((site) => ({ id: site._id, code: site.code, name: site.name }));
+    });
+    const current = await w.t
+      .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_a" })
+      .run(async (ctx) => {
+        const { db, reads, queries, peaks } = trackDocumentReads(ctx.db);
+        const result = await (access.display as unknown as Runtime)._handler(
+          { ...ctx, db },
+          {},
+        );
+        expect(
+          queries.filter((table) => table === "membershipWarehouses"),
+        ).toHaveLength(1);
+        expect(
+          reads
+            .filter(({ table }) => table === "warehouses")
+            .map(({ id }) => id),
+        ).toEqual(grants.slice(0, 50).map((grant) => grant.warehouseId));
+        expect(peaks.get("warehouses")).toBe(50);
+        return result.value;
+      });
     expect(current.sitesComplete).toBe(false);
-    expect(current.sites.length).toBeLessThanOrEqual(50);
-    // Nothing outside the membership's scope ever appears.
-    expect(current.sites.map((s: { code: string }) => s.code)).not.toContain(
-      "BRAVO",
+    expect(current.sites).toEqual(expected);
+    expect(current.sites.map((site: { id: string }) => site.id)).not.toContain(
+      w.warehouses.alphaB,
     );
     expect((await call(w, setup.listEmployees, {})).value.complete).toBe(false);
     expect(
       (await call(w, review.queue, { from: "2026-10-01", to: DATE })).value,
     ).toMatchObject({ ok: false, code: "LIMIT_EXCEEDED" });
+  });
+
+  it("applies site revocation on the next display query", async () => {
+    const { w } = await world("HR_ADMIN");
+    const grantId = await w.t.run(async (ctx) => {
+      const grant = (await ctx.db
+        .query("membershipWarehouses")
+        .withIndex("by_orgId_warehouseId", (q) =>
+          q.eq("orgId", w.orgA).eq("warehouseId", w.warehouses.alphaA),
+        )
+        .unique())!;
+      await ctx.db.insert("membershipWarehouses", {
+        orgId: w.orgA,
+        membershipId: grant.membershipId,
+        warehouseId: w.warehouses.alphaB,
+      });
+      return grant._id;
+    });
+    expect((await call(w, access.display, {})).value).toMatchObject({
+      sitesComplete: true,
+      sites: [{ id: w.warehouses.alphaA }],
+    });
+    await w.t.run((ctx) => ctx.db.delete("membershipWarehouses", grantId));
+    expect((await call(w, access.display, {})).value).toMatchObject({
+      sitesComplete: true,
+      sites: [],
+    });
+  });
+
+  it("keeps self-service access without listing granted sites", async () => {
+    const { w, employeeId } = await world("HR_EMPLOYEE", true);
+    await w.t
+      .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_a" })
+      .run(async (ctx) => {
+        const { db, reads, queries } = trackDocumentReads(ctx.db);
+        const result = await (access.display as unknown as Runtime)._handler(
+          { ...ctx, db },
+          {},
+        );
+        expect(result).toMatchObject({
+          ok: true,
+          value: {
+            permissions: ["hr.self.access"],
+            employee: { id: employeeId },
+            sites: [],
+            sitesComplete: true,
+          },
+        });
+        expect(queries).not.toContain("membershipWarehouses");
+        expect(reads.some(({ table }) => table === "warehouses")).toBe(false);
+      });
+    expect((await call(w, access.sitesPage, {})).value).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+    });
   });
 
   it("reports when the period list is bounded and keeps inactive-site history", async () => {

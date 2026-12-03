@@ -206,12 +206,15 @@ async function listSites(
       complete: rows.length <= MAX_SCOPE_SITES,
     };
   }
-  const sites: Doc<"warehouses">[] = [];
-  for (const id of scope.ids) {
-    const site = await ctx.tenantDb.get<Doc<"warehouses">>("warehouses", id);
-    if (site !== null && (!activeOnly || site.status === "ACTIVE"))
-      sites.push(site);
-  }
+  const rows = await Promise.all(
+    Array.from(scope.ids, (id) =>
+      ctx.tenantDb.get<Doc<"warehouses">>("warehouses", id),
+    ),
+  );
+  const sites = rows.filter(
+    (site): site is Doc<"warehouses"> =>
+      site !== null && (!activeOnly || site.status === "ACTIVE"),
+  );
   return { sites: sites.sort(byCode), complete: scope.complete };
 }
 
