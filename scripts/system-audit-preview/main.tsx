@@ -4,10 +4,8 @@ import { NextIntlClientProvider } from "next-intl";
 import { messagesFor } from "@/i18n/messages";
 import { EnvironmentProvider } from "@/components/providers/EnvironmentProvider";
 import { resolveAppEnvironment } from "@/lib/environment";
-import {
-  BuildingModelWorkspace,
-  StorageBuildingReview,
-} from "@/features/storageLayouts/StorageLayoutScreens";
+import { BuildingModelWorkspace } from "@/features/storageLayouts/StorageFloorEditor";
+import { StorageBuildingReview } from "@/features/storageLayouts/StorageBuildingReview";
 import { FloorMap } from "@/components/storageLayouts/FloorMap";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { StorageZonesPanel } from "@/features/storageLayouts/StorageZonesPanel";

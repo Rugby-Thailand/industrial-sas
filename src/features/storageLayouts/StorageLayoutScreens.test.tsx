@@ -102,20 +102,22 @@ import {
   type StorageZoneRow,
 } from "@/lib/convex/storageLayoutApi";
 
+import { NewStorageBuildingForm } from "./NewStorageBuildingForm";
 import {
-  NewStorageBuildingForm,
   BuildingModelWorkspace,
-  BuildingSettingsDialog,
-  FloorPlan,
-  IsometricBuilding,
   ReservedBlocks,
+  StorageFloorEditor,
+} from "./StorageFloorEditor";
+import { BuildingSettingsDialog } from "./StorageBuildingEditor";
+import { FloorPlan } from "./FloorPlan";
+import { IsometricBuilding } from "./IsometricBuilding";
+import {
   StorageBuildingCatalogue,
   StorageCatalogueFilters,
-  StorageZoneDraftPreview,
-  StorageZonesPanel,
-  StorageFloorEditor,
-  StorageBuildingReview,
-} from "./StorageLayoutScreens";
+} from "./StorageBuildingCatalogue";
+import { StorageZoneDraftPreview } from "@/components/storageLayouts/StorageZoneDraftPreview";
+import { StorageZonesPanel } from "./StorageZonesPanel";
+import { StorageBuildingReview } from "./StorageBuildingReview";
 
 function floorButton(floor: number) {
   const name = `Floor ${floor}`;

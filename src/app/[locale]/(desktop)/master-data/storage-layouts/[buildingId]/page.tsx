@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { StorageBuildingEditor } from "@/features/storageLayouts/StorageLayoutScreens";
+import { StorageBuildingEditor } from "@/features/storageLayouts/StorageBuildingEditor";
 
 export default async function StorageBuildingPage({
   params,

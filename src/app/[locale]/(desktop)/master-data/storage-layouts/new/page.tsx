@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ROUTES } from "@/lib/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { NewStorageBuildingForm } from "@/features/storageLayouts/StorageLayoutScreens";
+import { NewStorageBuildingForm } from "@/features/storageLayouts/NewStorageBuildingForm";
 
 export default async function NewStorageLayoutPage({
   params,

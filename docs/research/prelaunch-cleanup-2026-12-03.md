@@ -50,6 +50,19 @@ Several routes import a common client module of roughly 3,800 lines. Its runtime
 
 **Acceptance.** Give the catalogue and new-building entry points direct modules and split editor code at existing workflow ownership boundaries. Verify the list entry cannot reach floor-editing code synchronously. Preserve existing semantic route targets, dialogs, drafts, completion and Back behavior with caller tests and the reviewed inventory. **Effort.** Medium–large.
 
+### Item 8 implementation evidence
+
+The baseline at `d24be0c8c` sent both actual route entries through `StorageLayoutScreens.tsx`. The catalogue page now imports `StorageBuildingCatalogue.tsx` directly and the new-building page imports `NewStorageBuildingForm.tsx` directly. The building and review routes also have direct entry modules. The floor workspace keeps floor selection, the edit step, the versioned draft, and unavailable-area dialog ownership in `StorageFloorEditor.tsx`. The building projection and floor plan drawing have their own modules.
+
+| Route entry under `src/app/[locale]/(desktop)/master-data/storage-layouts/` | Before files | After files | Before source bytes | After source bytes |
+| --------------------------------------------------------------------------- | -----------: | ----------: | ------------------: | -----------------: |
+| `page.tsx`                                                                  |          187 |         148 |           1,236,740 |            758,614 |
+| `new/page.tsx`                                                              |          187 |          72 |           1,236,837 |            316,584 |
+
+Both baseline traces reached `floorDraft.ts`, `StorageZonesPanel.tsx`, `FloorMap.tsx`, `FloorMapCameraControls.tsx`, `floorMapGeometry.ts`, and `isometricGeometry.ts` through the shared screen. Those modules and the new floor editor, floor plan, building editor and review modules are absent from both after traces. The catalogue still reaches barcode and still-photo camera code through the existing location catalogue.
+
+The TypeScript AST trace starts at each actual page and recursively follows static relative and `@/` imports and re-exports using the project’s TypeScript module resolution. Each reachable local TypeScript implementation file, including the route, contributes its UTF-8 source size once. Type-only declarations, dynamic imports, generated Next route wrappers, and external packages are outside this measurement. These are local uncompressed source counts, with no bundler tree shaking, chunking, compression, or network measurement.
+
 ## 9. Share the retry rule for Customer and Product submissions
 
 Customer forms freeze an unanswered payload and request ID. The product editor independently tracks a form key and freezes its command. Correct retries in both places must send the original expected version, even when a live subscription updates the record while the request is outstanding. [Customer helper](https://github.com/Rugby-Thailand/industrial-sas/blob/237f19683/src/features/customers/customerAccess.tsx#L53) · [Customer form](https://github.com/Rugby-Thailand/industrial-sas/blob/237f19683/src/features/customers/CustomerForm.tsx#L234) · [Product editor](https://github.com/Rugby-Thailand/industrial-sas/blob/237f19683/src/features/finishedGoods/ProductScreen.tsx#L351)

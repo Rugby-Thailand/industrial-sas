@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WAREHOUSE_STORAGE_KEY } from "@/lib/workspace/warehouseStore";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
-import { NewStorageBuildingForm } from "@/features/storageLayouts/StorageLayoutScreens";
+import { NewStorageBuildingForm } from "@/features/storageLayouts/NewStorageBuildingForm";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceProvider";
 

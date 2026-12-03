@@ -1,6 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 
-import { StorageBuildingReview } from "@/features/storageLayouts/StorageLayoutScreens";
+import { StorageBuildingReview } from "@/features/storageLayouts/StorageBuildingReview";
 
 export default async function StorageReviewPage({
   params,

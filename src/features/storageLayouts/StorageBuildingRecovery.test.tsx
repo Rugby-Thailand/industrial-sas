@@ -46,10 +46,8 @@ import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { storageLayoutRefs } from "@/lib/convex/storageLayoutApi";
 import { WAREHOUSE_STORAGE_KEY } from "@/lib/workspace/warehouseStore";
-import {
-  StorageBuildingEditor,
-  StorageBuildingReview,
-} from "./StorageLayoutScreens";
+import { StorageBuildingEditor } from "./StorageBuildingEditor";
+import { StorageBuildingReview } from "./StorageBuildingReview";
 
 const LAYOUT = getFunctionName(storageLayoutRefs.layout);
 const INVENTORY = getFunctionName(storageLayoutRefs.inventory);
