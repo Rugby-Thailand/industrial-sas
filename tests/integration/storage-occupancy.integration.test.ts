@@ -1,3 +1,9 @@
+import { api } from "../../convex/_generated/api";
+import {
+  legacyWriterGeneration,
+  rebuildZoneOccupancy,
+  ZONE_OCCUPANCY_VERSION,
+} from "../../convex/lib/zoneOccupancy";
 import { currentStorageRevision } from "../fixtures/storage-record-revision";
 import { recommend } from "../../convex/finishedGoods/workflow";
 import {
@@ -17,6 +23,7 @@ import {
   getStorageBuildingLayout,
   getStorageBuildingInventory,
   buildingOccupancy,
+  buildingOccupancyBatch,
   listStorageBuildingsPage,
 } from "../../convex/storageLayouts/catalogue";
 import { detail as locationDetail } from "../../convex/storageLayouts/locationCatalogue";
@@ -41,6 +48,7 @@ import {
   createConvexTenantWorld,
   seedConvexAuthorization,
   type ConvexTenantWorld,
+  type ConvexTenantOptions,
 } from "../fixtures/convex-tenant-world";
 
 import { mergeBuildingInventory } from "../../src/features/storageLayouts/buildingInventory";
@@ -74,8 +82,17 @@ function value(outcome: Record<string, unknown>) {
   return outcome["value"] as Record<string, unknown>;
 }
 
-async function occupiedWorld(status: "RESERVED" | "STORED" = "RESERVED") {
-  const world = await createConvexTenantWorld();
+async function occupiedWorld(
+  status: "RESERVED" | "STORED" = "RESERVED",
+  options?: ConvexTenantOptions,
+) {
+  const world = await createConvexTenantWorld(
+    {
+      "../convex/storageLayouts/catalogue.ts": () =>
+        import("../../convex/storageLayouts/catalogue"),
+    },
+    options,
+  );
   await seedConvexAuthorization(world, {
     roleA: "ORG_ADMIN",
     roleB: "ORG_ADMIN",
@@ -196,10 +213,246 @@ async function occupiedWorld(status: "RESERVED" | "STORED" = "RESERVED") {
   return { world, warehouseId, building, zone, position, placementId, floor };
 }
 
+it("bounds catalogue occupancy reads across 20 buildings and recovers dense and legacy rows", async () => {
+  const { world, warehouseId, building, zone } = await occupiedWorld("STORED", {
+    transactionLimits: true,
+  });
+  const { buildings, readinessId, foreign, otherWarehouse, missing } =
+    await world.t.run(async (ctx) => {
+      const db = createTenantDocumentAccess(
+        { orgId: world.orgA, requestId: "occupancy-batch-test" },
+        createMutationTenantStorage(ctx, "occupancy-batch-test"),
+      );
+      await rebuildZoneOccupancy(db, zone);
+      const readinessId = await ctx.db.insert("storageZoneOccupancyReadiness", {
+        orgId: world.orgA,
+        warehouseId,
+        ready: true,
+        version: ZONE_OCCUPANCY_VERSION,
+        summaryGeneration: await legacyWriterGeneration(db, warehouseId),
+      });
+      const { _id, _creationTime, ...fields } = building;
+      const buildings = [{ buildingId: _id, code: building.code }];
+      for (let i = 1; i < 20; i += 1) {
+        const code = `BUILDING-${i}`;
+        const buildingId = await ctx.db.insert("storageBuildings", {
+          ...fields,
+          code,
+        });
+        buildings.push({ buildingId, code });
+      }
+      const insertOutside = async (
+        code: string,
+        orgId = world.orgA,
+        scope = warehouseId,
+      ) => ({
+        code,
+        buildingId: await ctx.db.insert("storageBuildings", {
+          ...fields,
+          code,
+          orgId,
+          warehouseId: scope,
+        }),
+      });
+      const foreign = await insertOutside(
+        "FOREIGN",
+        world.orgB,
+        world.warehouses.alphaB,
+      );
+      const otherWarehouse = await insertOutside(
+        "OTHER",
+        world.orgA,
+        world.warehouses.bravoA,
+      );
+      const missing = await insertOutside("DELETED");
+      await ctx.db.delete(missing.buildingId);
+      return { buildings, readinessId, foreign, otherWarehouse, missing };
+    });
+  const args = { warehouseId, buildings };
+  const list = await measuredRead(
+    world,
+    listStorageBuildingsPage,
+    {
+      warehouseId,
+      pageSize: 20,
+    },
+    true,
+  );
+  const before = await Promise.all(
+    buildings.map(({ buildingId }) =>
+      measuredRead(world, buildingOccupancy, { warehouseId, buildingId }, true),
+    ),
+  );
+  const after = await measuredRead(world, buildingOccupancyBatch, args, true);
+  expect(after.result).toEqual(before.map(({ result }) => result));
+  expect(after.result).toContainEqual(
+    expect.objectContaining({
+      blocked: true,
+      storedFootprintAreaSqMm: 1_200_000,
+    }),
+  );
+  expect(
+    after.tables.filter((table) => table === "storageZoneOccupancyReadiness"),
+  ).toHaveLength(1);
+  expect(after.tables).not.toContain("finishedGoodsPlacements");
+  const counts = (reads: readonly (typeof after)[]) => ({
+    documents: reads.reduce(
+      (total, read) => total + read.metrics!.documentsRead.used,
+      0,
+    ),
+    bytes: reads.reduce(
+      (total, read) => total + read.metrics!.bytesRead.used,
+      0,
+    ),
+    ranges: reads.reduce(
+      (total, read) => total + read.metrics!.databaseQueries.used,
+      0,
+    ),
+  });
+  const oldCounts = counts([list, ...before]);
+  const newCounts = counts([list, after]);
+  expect(newCounts.documents).toBeLessThan(oldCounts.documents);
+  expect(newCounts.bytes).toBeLessThan(oldCounts.bytes);
+  expect(newCounts.ranges).toBeLessThan(oldCounts.ranges);
+  console.info("20-building catalogue Convex transaction metrics", {
+    before: oldCounts,
+    after: newCounts,
+  });
+
+  const authorized = world.t.withIdentity({
+    subject: "user_fixture_a",
+    org_id: "org_fixture_a",
+  });
+  const read = (input: typeof args) =>
+    authorized.query(
+      api.storageLayouts.catalogue.buildingOccupancyBatch,
+      input,
+    );
+  expect(
+    value(
+      await read({
+        warehouseId,
+        buildings: [
+          foreign,
+          otherWarehouse,
+          missing,
+          { ...foreign, code: building.code },
+          buildings[0]!,
+        ],
+      }),
+    ),
+  ).toEqual([before[0]!.result]);
+  for (const inaccessible of [
+    world.warehouses.alphaB,
+    world.warehouses.bravoA,
+  ]) {
+    await expect(
+      read({ ...args, warehouseId: inaccessible }),
+    ).rejects.toThrow();
+  }
+  expect(
+    value(await read({ ...args, buildings: [...buildings, buildings[0]!] })),
+  ).toEqual([]);
+
+  const denseZoneIds = await world.t.run(async (ctx) => {
+    const summaries = [];
+    // Add 99 empty zone summaries to the first building's existing held zone.
+    const { _id, _creationTime, ...zoneFields } = zone;
+    for (let i = 0; i < 99; i += 1) {
+      const zoneId = await ctx.db.insert("storageZones", {
+        ...zoneFields,
+        code: `DENSE-${i}`,
+      });
+      const id = await ctx.db.insert("storageZoneOccupancy", {
+        orgId: world.orgA,
+        warehouseId,
+        buildingId: building._id,
+        zoneId,
+        version: ZONE_OCCUPANCY_VERSION,
+        complete: true,
+        held: 0,
+        unmeasured: 0,
+        buildingMismatch: false,
+        storedFootprintAreaSqMm: 0,
+        heldFootprintAreaSqMm: 0,
+      });
+      summaries.push(id);
+    }
+    return summaries;
+  });
+  const dense = await measuredRead(world, buildingOccupancyBatch, args);
+  expect(dense.result).toEqual(before.slice(1).map(({ result }) => result));
+  expect(dense.documents - after.documents).toBe(99);
+  expect(
+    value(
+      await call(world, buildingOccupancy, {
+        warehouseId,
+        buildingId: building._id,
+      }),
+    ),
+  ).toEqual(before[0]!.result);
+
+  await world.t.run(async (ctx) => {
+    const row = await ctx.db
+      .query("storageZoneOccupancy")
+      .withIndex("by_orgId_zoneId", (q) =>
+        q.eq("orgId", world.orgA).eq("zoneId", zone._id),
+      )
+      .unique();
+    if (!row) throw new Error("Missing held zone summary");
+    await ctx.db.patch(row._id, { unmeasured: 2 });
+    await ctx.db.delete("storageZoneOccupancy", denseZoneIds[0]!);
+  });
+  const atLimit = value(await read(args));
+  expect(atLimit).toHaveLength(20);
+  expect(atLimit).toContainEqual(
+    expect.objectContaining({
+      blocked: true,
+      unmeasuredPalletCount: 2,
+      measuredAreaPartial: true,
+    }),
+  );
+
+  await world.t.run(async (ctx) => ctx.db.patch(readinessId, { stale: true }));
+  const legacy = await measuredRead(world, buildingOccupancyBatch, args);
+  expect(legacy.result).toEqual([]);
+  expect(legacy.tables).not.toContain("finishedGoodsPlacements");
+  expect(
+    value(
+      await call(world, buildingOccupancy, {
+        warehouseId,
+        buildingId: building._id,
+      }),
+    ),
+  ).toEqual(before[0]!.result);
+  await world.t.run(async (ctx) => ctx.db.patch(readinessId, { stale: false }));
+  expect(value(await read(args))).toEqual(atLimit);
+
+  // Documents may contain large legacy notes. The batch stops scheduling
+  // additional groups before they can add up to Convex's 16 MiB read limit.
+  for (const input of buildings.slice(0, 19)) {
+    await world.t.run(async (ctx) =>
+      ctx.db.patch(input.buildingId, { layoutNote: "a".repeat(900_000) }),
+    );
+  }
+  const large = await measuredRead(world, buildingOccupancyBatch, args, true);
+  expect(large.result).toHaveLength(8);
+  expect(large.metrics!.bytesRead.used).toBeLessThan(8 * 1024 * 1024);
+  expect(
+    value(
+      await call(world, buildingOccupancy, {
+        warehouseId,
+        buildingId: buildings[19]!.buildingId,
+      }),
+    ),
+  ).toEqual(before[19]!.result);
+});
+
 async function measuredRead(
   world: ConvexTenantWorld,
   fn: unknown,
   args: unknown,
+  measureTransaction = false,
 ) {
   const tables: string[] = [];
   let bytes = 0;
@@ -226,9 +479,9 @@ async function measuredRead(
         };
       },
     });
-  const result = await world.t
+  const { result, metrics } = await world.t
     .withIdentity({ subject: "user_fixture_a", org_id: "org_fixture_a" })
-    .run((ctx) => {
+    .run(async (ctx) => {
       const db = new Proxy(ctx.db, {
         get(target, key, receiver) {
           const member = Reflect.get(target, key, receiver);
@@ -248,10 +501,20 @@ async function measuredRead(
           return typeof member === "function" ? member.bind(target) : member;
         },
       });
-      return (fn as RuntimeFunction)._handler({ ...ctx, db }, args);
+      const result = await (fn as RuntimeFunction)._handler(
+        { ...ctx, db },
+        args,
+      );
+      return {
+        result,
+        metrics: measureTransaction
+          ? await ctx.meta.getTransactionMetrics()
+          : null,
+      };
     });
   return {
     result: value(result as Record<string, unknown>),
+    metrics,
     tables,
     documents,
     bytes,

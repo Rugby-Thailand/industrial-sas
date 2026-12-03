@@ -1,3 +1,4 @@
+import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import {
   type HeldPlacement,
@@ -13,7 +14,7 @@ import {
   remainingScanCapacity,
 } from "../lib/cataloguePagination";
 import { storageFootprintUsage } from "../model/storageLayout/areaUsage";
-import { v } from "convex/values";
+import { getDocumentSize, v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -21,7 +22,10 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { storageLayoutStatus } from "../lib/validators";
-import { STORAGE_LAYOUT_LIMITS } from "../model/storageLayout/storageLayout";
+import {
+  BUILDING_OCCUPANCY_BATCH_SIZE,
+  STORAGE_LAYOUT_LIMITS,
+} from "../model/storageLayout/storageLayout";
 import { effectiveStorageAreaMode } from "../model/storageLayout/storagePosition";
 import {
   STORAGE_ZONE_LIMITS,
@@ -349,35 +353,48 @@ async function readFloor(
   };
 }
 
+function summarizeBuildingOccupancy(
+  row: BuildingDocument,
+  zones: readonly ZoneOccupancySummary[],
+) {
+  // Footprint unions are per zone, so they add.
+  const sum = (
+    field:
+      | "held"
+      | "unmeasured"
+      | "storedFootprintAreaSqMm"
+      | "heldFootprintAreaSqMm",
+  ) => zones.reduce((total, zone) => total + zone[field], 0);
+  const unmeasuredPalletCount = sum("unmeasured");
+  return {
+    ...row,
+    buildingId: row._id,
+    blocked: row.status === "ACTIVE" && sum("held") > 0,
+    unmeasuredPalletCount,
+    measuredAreaPartial: unmeasuredPalletCount > 0,
+    storedFootprintAreaSqMm: sum("storedFootprintAreaSqMm"),
+    heldFootprintAreaSqMm: sum("heldFootprintAreaSqMm"),
+  };
+}
+
+function buildingOccupancyZones(
+  ctx: TenantFunctionContext,
+  buildingId: string,
+) {
+  return ctx.tenantDb.byIndex<ZoneOccupancySummary>(
+    "storageZoneOccupancy",
+    "by_orgId_buildingId",
+    [{ field: "buildingId", value: buildingId }],
+  );
+}
+
 async function buildingWithOccupancy(
   ctx: TenantFunctionContext,
   row: BuildingDocument,
 ) {
   if (await zoneOccupancyReady(ctx.tenantDb, row.warehouseId, "building")) {
-    // Exact per-zone summaries; footprint unions are per zone, so they add.
-    const zones = await ctx.tenantDb
-      .byIndex<ZoneOccupancySummary>(
-        "storageZoneOccupancy",
-        "by_orgId_buildingId",
-        [{ field: "buildingId", value: row._id }],
-      )
-      .all(10_000);
-    const sum = (
-      field:
-        | "held"
-        | "unmeasured"
-        | "storedFootprintAreaSqMm"
-        | "heldFootprintAreaSqMm",
-    ) => zones.reduce((total, zone) => total + zone[field], 0);
-    return {
-      ...row,
-      buildingId: row._id,
-      blocked: row.status === "ACTIVE" && sum("held") > 0,
-      unmeasuredPalletCount: sum("unmeasured"),
-      measuredAreaPartial: sum("unmeasured") > 0,
-      storedFootprintAreaSqMm: sum("storedFootprintAreaSqMm"),
-      heldFootprintAreaSqMm: sum("heldFootprintAreaSqMm"),
-    };
+    const zones = await buildingOccupancyZones(ctx, row._id).all(10_000);
+    return summarizeBuildingOccupancy(row, zones);
   }
   const placements = (
     await Promise.all(
@@ -518,6 +535,77 @@ export const buildingOccupancy = queryWithOrg({
     return building?.warehouseId === args.warehouseId
       ? buildingWithOccupancy(ctx, building)
       : null;
+  },
+});
+
+const MAX_BATCH_ZONES_PER_BUILDING = TENANT_INDEX_MAX_PAGE_SIZE - 1;
+const BATCH_BUILDING_BYTES = 4 * 1024 * 1024;
+const PARALLEL_BUILDING_READS = 4;
+
+export const buildingOccupancyBatch = queryWithOrg({
+  args: {
+    warehouseId: v.id("warehouses"),
+    buildings: v.array(
+      v.object({ buildingId: v.id("storageBuildings"), code: v.string() }),
+    ),
+  },
+  returns: v.any(),
+  permissionCode: "masterData.storageLayout.read",
+  target: { table: "storageBuildings" },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, { warehouseId, buildings }) => {
+    if (buildings.length > BUILDING_OCCUPANCY_BATCH_SIZE) return [];
+    if (!(await zoneOccupancyReady(ctx.tenantDb, warehouseId, "building")))
+      return [];
+
+    // Omitted rows use the exact single-building query. A code lookup scopes
+    // the read before fetching a document, so even untrusted IDs cannot spend
+    // the budget on foreign warehouse/tenant documents.
+    type OccupiedBuilding = ReturnType<typeof summarizeBuildingOccupancy>;
+    const result: OccupiedBuilding[] = [];
+    let buildingBytes = 0;
+    // Convex allows 16 MiB / 32,000 scanned documents / 4,096 index ranges.
+    // At most four 1 MiB docs can cross the 4 MiB threshold. Each compact
+    // summary has a fixed scalar schema (<512 bytes), up to 20 × 100 reads.
+    // This leaves over 6 MiB for authorization, readiness and index overhead.
+    for (
+      let offset = 0;
+      offset < buildings.length && buildingBytes < BATCH_BUILDING_BYTES;
+      offset += PARALLEL_BUILDING_READS
+    ) {
+      const rows = await Promise.all(
+        buildings
+          .slice(offset, offset + PARALLEL_BUILDING_READS)
+          .map(async (input) => {
+            const row = await ctx.tenantDb
+              .byIndex<BuildingDocument>(
+                "storageBuildings",
+                "by_orgId_warehouseId_code",
+                [
+                  { field: "warehouseId", value: warehouseId },
+                  { field: "code", value: input.code },
+                ],
+              )
+              .first();
+            if (row) buildingBytes += getDocumentSize(row);
+            if (!row || row._id !== input.buildingId) return null;
+
+            const zones = await buildingOccupancyZones(ctx, row._id).take(
+              MAX_BATCH_ZONES_PER_BUILDING + 1,
+            );
+            if (
+              zones.length > MAX_BATCH_ZONES_PER_BUILDING ||
+              zones.some((zone) => zone.warehouseId !== warehouseId)
+            )
+              return null;
+            return summarizeBuildingOccupancy(row, zones);
+          }),
+      );
+      for (const row of rows) {
+        if (row) result.push(row);
+      }
+    }
+    return result;
   },
 });
 
