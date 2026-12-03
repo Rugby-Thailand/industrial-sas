@@ -48,6 +48,7 @@ import {
   fail,
   hrCommand,
   memberName,
+  type MemberNameCache,
   orgClock,
   siteAllowed,
   siteScope,
@@ -331,7 +332,7 @@ export const employeeLifecycle = queryWithOrg({
       )
       .page({ limit: MAX_EVENTS, order: "desc" });
     const bounds = await employmentDateBounds(ctx, employee);
-    const names = new Map<string, string | null>();
+    const names: MemberNameCache = new Map();
     return {
       ok: true as const,
       today: clock?.today ?? null,

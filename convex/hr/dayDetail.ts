@@ -12,6 +12,7 @@ import {
   employmentOf,
   livePlan,
   memberName,
+  type MemberNameCache,
   planFromStored,
   planView,
   type Employee,
@@ -99,7 +100,7 @@ export async function correctionView(
   ctx: TenantFunctionContext,
   correction: Correction,
   dayRevision: number,
-  names: Map<string, string | null>,
+  names: MemberNameCache,
 ) {
   return {
     id: correction._id,
@@ -133,7 +134,7 @@ export async function buildDayDetail(
   date: IsoDate,
   clock: OrgClock,
 ) {
-  const names = new Map<string, string | null>();
+  const names: MemberNameCache = new Map();
   const [day, lockedPeriod] = await Promise.all([
     dayOf(ctx, employee._id, date),
     closedPeriodCovering(ctx, employee.warehouseId, date),

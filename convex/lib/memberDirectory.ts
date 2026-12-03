@@ -2,6 +2,7 @@ import type { GenericDatabaseReader } from "convex/server";
 import type { GenericId } from "convex/values";
 
 import type { DataModel } from "../schema";
+import { memoizeLookup } from "./tenantContextLookups";
 
 export interface OrganizationMember {
   readonly userId: GenericId<"users">;
@@ -41,6 +42,7 @@ const BUCKET_TAKE = 2;
 export function createMemberDirectory(
   db: GenericDatabaseReader<DataModel>,
   orgId: GenericId<"organizations">,
+  querySnapshot = false,
 ): MemberDirectoryPort {
   const bucket = async (
     userId: GenericId<"users">,
@@ -66,7 +68,7 @@ export function createMemberDirectory(
    * when nothing current exists; the newest tombstone then stands for the
    * former member. Ambiguous current rows resolve as `ambiguous`.
    */
-  const membershipOf = async (
+  const lookupMembership = async (
     userId: GenericId<"users">,
   ): Promise<Membership | "ambiguous" | null> => {
     const [active, suspended] = await Promise.all([
@@ -79,11 +81,19 @@ export function createMemberDirectory(
     return (await bucket(userId, "REVOKED"))[0] ?? null;
   };
 
+  // Query snapshots can share the underlying reads between get and displayName
+  // while each still applies its own membership and clock rules.
+  const membershipOf = querySnapshot
+    ? memoizeLookup(lookupMembership)
+    : lookupMembership;
+  const lookupUser = (id: GenericId<"users">) => db.get("users", id);
+  const userOf = querySnapshot ? memoizeLookup(lookupUser) : lookupUser;
+
   const describe = async (
     membership: Membership,
   ): Promise<OrganizationMember | null> => {
     if (membership.orgId !== orgId) return null;
-    const user = await db.get("users", membership.userId);
+    const user = await userOf(membership.userId);
     if (user === null) return null;
     const now = Date.now();
     return Object.freeze({
@@ -114,7 +124,7 @@ export function createMemberDirectory(
       // the user belongs to it; the name lives on the user, not the row.
       const membership = await membershipOf(id);
       if (membership === null) return null;
-      const user = await db.get("users", id);
+      const user = await userOf(id);
       return user?.displayName ?? null;
     },
     listActive: async (limit: number) => {

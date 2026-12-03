@@ -10,6 +10,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import type { OrganizationMember } from "../lib/memberDirectory";
 import { HR_PERMISSION } from "../lib/permissions";
+import { createQueryDocumentReader } from "../lib/queryDocumentReader";
+import { memoizeLookup } from "../lib/tenantContextLookups";
 import {
   mutationWithOrg,
   queryWithOrg,
@@ -53,6 +55,7 @@ import {
   inScope,
   MAX_SITE_EMPLOYEES,
   memberName,
+  type MemberNameCache,
   reviewedByActor,
   scopedSites,
   siteAllowed,
@@ -76,7 +79,20 @@ const scheduleValidator = v.object({
   breakMinutes: v.number(),
 });
 
-type HrAccessCache = Map<string, Promise<boolean | undefined>>;
+function employeeItemReaders(ctx: TenantFunctionContext) {
+  return {
+    member: memoizeLookup(ctx.members.get),
+    names: new Map<string, Promise<string | null>>(),
+    access: new Map<string, Promise<boolean | undefined>>(),
+    branch: createQueryDocumentReader(ctx.tenantDb, "hrBranches"),
+    department: createQueryDocumentReader(ctx.tenantDb, "hrDepartments"),
+    position: createQueryDocumentReader(ctx.tenantDb, "hrPositions"),
+    level: createQueryDocumentReader(ctx.tenantDb, "hrPositionLevels"),
+    role: createQueryDocumentReader(ctx.tenantDb, "roles"),
+  };
+}
+
+type EmployeeItemReaders = ReturnType<typeof employeeItemReaders>;
 
 /**
  * Whether an active member's own active roles grant one HR permission, the
@@ -91,14 +107,14 @@ async function memberHoldsHr(
   ctx: TenantFunctionContext,
   userId: Id<"users"> | undefined,
   code: string,
-  cache: HrAccessCache,
+  readers: EmployeeItemReaders,
 ): Promise<boolean | undefined> {
   if (userId === undefined) return undefined;
   const key = `${userId}:${code}`;
-  let entry = cache.get(key);
+  let entry = readers.access.get(key);
   if (entry === undefined) {
     entry = (async () => {
-      const member = await ctx.members.get(userId);
+      const member = await readers.member(userId);
       if (member === null || !member.active) return undefined;
       const grants = await ctx.tenantDb
         .byIndex<Doc<"membershipRoles">>(
@@ -109,10 +125,7 @@ async function memberHoldsHr(
         .take(MEMBERSHIP_ROLE_LIMIT);
       for (const grant of grants) {
         if (grant.membershipId !== member.membershipId) continue;
-        const role = await ctx.tenantDb.get<Doc<"roles">>(
-          "roles",
-          grant.roleId,
-        );
+        const role = await readers.role(grant.roleId);
         if (role === null || role.status !== "ACTIVE") continue;
         const row = await ctx.tenantDb
           .byIndex<Doc<"rolePermissions">>(
@@ -128,7 +141,7 @@ async function memberHoldsHr(
       }
       return false;
     })();
-    cache.set(key, entry);
+    readers.access.set(key, entry);
   }
   return await entry;
 }
@@ -138,45 +151,31 @@ async function employeeItem(
   ctx: TenantFunctionContext,
   employee: Employee,
   site: Doc<"warehouses">,
-  names: Map<string, string | null>,
-  access: HrAccessCache = new Map(),
+  readers: EmployeeItemReaders,
 ) {
-  const member =
-    employee.userId === undefined
-      ? null
-      : await ctx.members.get(employee.userId);
-  // `false` only when an active member lacks the HR role this link needs.
-  const linkedSelfAccess = await memberHoldsHr(
-    ctx,
-    employee.userId,
-    HR_PERMISSION.selfAccess,
-    access,
-  );
-  const supervisorReviewAccess = await memberHoldsHr(
-    ctx,
-    employee.supervisorUserId,
-    HR_PERMISSION.teamReview,
-    access,
-  );
-  const [branch, department, position, level] = await Promise.all([
-    employee.branchId
-      ? ctx.tenantDb.get<Doc<"hrBranches">>("hrBranches", employee.branchId)
-      : null,
-    employee.departmentId
-      ? ctx.tenantDb.get<Doc<"hrDepartments">>(
-          "hrDepartments",
-          employee.departmentId,
-        )
-      : null,
-    employee.positionId
-      ? ctx.tenantDb.get<Doc<"hrPositions">>("hrPositions", employee.positionId)
-      : null,
-    employee.levelId
-      ? ctx.tenantDb.get<Doc<"hrPositionLevels">>(
-          "hrPositionLevels",
-          employee.levelId,
-        )
-      : null,
+  const [
+    member,
+    linkedSelfAccess,
+    supervisorReviewAccess,
+    supervisorName,
+    branch,
+    department,
+    position,
+    level,
+  ] = await Promise.all([
+    employee.userId === undefined ? null : readers.member(employee.userId),
+    memberHoldsHr(ctx, employee.userId, HR_PERMISSION.selfAccess, readers),
+    memberHoldsHr(
+      ctx,
+      employee.supervisorUserId,
+      HR_PERMISSION.teamReview,
+      readers,
+    ),
+    memberName(ctx, employee.supervisorUserId, readers.names),
+    employee.branchId ? readers.branch(employee.branchId) : null,
+    employee.departmentId ? readers.department(employee.departmentId) : null,
+    employee.positionId ? readers.position(employee.positionId) : null,
+    employee.levelId ? readers.level(employee.levelId) : null,
   ]);
   return {
     id: employee._id,
@@ -190,7 +189,7 @@ async function employeeItem(
     linkedActive: member?.active ?? false,
     ...(linkedSelfAccess === undefined ? {} : { linkedSelfAccess }),
     supervisorUserId: employee.supervisorUserId,
-    supervisorName: await memberName(ctx, employee.supervisorUserId, names),
+    supervisorName,
     ...(supervisorReviewAccess === undefined ? {} : { supervisorReviewAccess }),
     employmentStartDate: employee.employmentStartDate,
     leaveServiceStartDate: employee.leaveServiceStartDate,
@@ -237,8 +236,7 @@ export const listEmployees = queryWithOrg({
     const sites = list.sites.filter(
       (site) => args.warehouseId === undefined || site._id === args.warehouseId,
     );
-    const names = new Map<string, string | null>();
-    const access: HrAccessCache = new Map();
+    const readers = employeeItemReaders(ctx);
     const items = [];
     let complete = list.complete;
     for (const site of sites) {
@@ -253,7 +251,7 @@ export const listEmployees = queryWithOrg({
           args.departmentId === undefined ||
           employee.departmentId === args.departmentId
         )
-          items.push(await employeeItem(ctx, employee, site, names, access));
+          items.push(await employeeItem(ctx, employee, site, readers));
     }
     return {
       items,
@@ -325,8 +323,7 @@ export const employeesPage = queryWithOrg({
       lanes = all.source;
       order = all.order;
     }
-    const names = new Map<string, string | null>();
-    const access: HrAccessCache = new Map();
+    const readers = employeeItemReaders(ctx);
     // The default (current employees) excludes only offboarded records, which
     // are rare, so it keeps the unfiltered read size; matching still applies.
     const filtered =
@@ -363,7 +360,7 @@ export const employeesPage = queryWithOrg({
         const site = await siteFor(employee.warehouseId);
         return site === null
           ? null
-          : await employeeItem(ctx, employee, site, names, access);
+          : await employeeItem(ctx, employee, site, readers);
       },
     });
     // Every authorized site is reachable, so the list itself is complete.
@@ -421,7 +418,7 @@ export const employee = queryWithOrg({
     return {
       ok: true as const,
       employee: {
-        ...(await employeeItem(ctx, record, site, new Map())),
+        ...(await employeeItem(ctx, record, site, employeeItemReaders(ctx))),
         employmentIntervals: record.employmentIntervals,
         firstEffectiveDate: bounds.first,
         latestEffectiveDate: bounds.last,
@@ -455,7 +452,7 @@ export const employeeHistory = queryWithOrg({
         ],
       )
       .page({ limit: 20, order: "desc" });
-    const names = new Map<string, string | null>();
+    const names: MemberNameCache = new Map();
     return {
       ok: true as const,
       // The newest 20 changes; older ones are reported, not silently dropped.
@@ -501,7 +498,7 @@ export const employeeHistoryPage = queryWithOrg({
       !(await siteAllowed(ctx, await siteScope(ctx), employee.warehouseId))
     )
       return { ok: false as const, code: "NOT_FOUND" };
-    const names = new Map<string, string | null>();
+    const names: MemberNameCache = new Map();
     const page = await hrScanPage(ctx, {
       surface: "employee-history",
       criteria: { employeeId: employee._id },
