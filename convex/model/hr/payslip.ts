@@ -25,14 +25,14 @@ export const supportedPayslipDate = (date: unknown): date is string =>
   isIsoDate(date) && Number(date.slice(0, 4)) <= 2200;
 
 /** Deliberately narrow canonical CSV contract: quoted names are not columns. */
-export function parsePayslipCsv(csv: string): {
+export function parsePayslipCsv(csv: string) {
+  return parsePayslipLines(csv.replace(/^\uFEFF/, "").trim().split(/\r?\n/));
+}
+
+function parsePayslipLines(lines: readonly string[]): {
   rows: SourceRow[];
   errors: string[];
 } {
-  const lines = csv
-    .replace(/^\uFEFF/, "")
-    .trim()
-    .split(/\r?\n/);
   const errors: string[] = [];
   if (lines[0] !== PAYSLIP_CSV_HEADER)
     return { rows: [], errors: ["CSV_HEADER_INVALID"] };
@@ -130,9 +130,10 @@ export function selectPayslipSource(
     .slice(1)
     .map((line, index) => ({ line, rowNumber: index + 2 }))
     .filter((row) => !excluded.has(row.rowNumber));
-  const parsed = parsePayslipCsv(
-    [PAYSLIP_CSV_HEADER, ...included.map((row) => row.line)].join("\n"),
-  );
+  const parsed = parsePayslipLines([
+    PAYSLIP_CSV_HEADER,
+    ...included.map((row) => row.line),
+  ]);
   return {
     rows: parsed.rows,
     errors: parsed.errors.map((error) => {
