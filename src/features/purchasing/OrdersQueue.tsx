@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import {
@@ -50,10 +50,12 @@ export function quantityUnitsAt(
 /** The buyer's queue: approved demand still open, and live purchase orders. */
 export function OrdersQueue({
   queue,
+  unavailable,
   orderPage,
   demandPage,
 }: {
-  readonly queue: OrdersQueueValue;
+  readonly queue: OrdersQueueValue | undefined;
+  readonly unavailable: ReactNode;
   orderPage: ReturnType<
     typeof useQueuePage<"ACTIONABLE" | "COMPLETED" | "ALL">
   >;
@@ -63,170 +65,191 @@ export function OrdersQueue({
   const next = useOrderNext();
   const locale = useLocale();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const chosen = queue.demand.filter((row) => selected.has(row.demandId));
+  const chosen =
+    queue?.demand.filter((row) => selected.has(row.demandId)) ?? [];
   return (
     <div className="space-y-6">
       <section className="space-y-3" aria-labelledby="orders-to-order">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className={
+            queue === undefined
+              ? "hidden"
+              : "flex flex-wrap items-center justify-between gap-3"
+          }
+        >
           <h2 id="orders-to-order" className="text-sm font-semibold text-text">
             {t("orders.toOrder")}
           </h2>
           <CreateOrderDraft
             lines={chosen}
-            suppliers={queue.suppliers}
-            directoryIncomplete={queue.suppliersIsDone === false}
+            suppliers={queue?.suppliers ?? []}
+            unavailable={unavailable}
+            directoryIncomplete={queue?.suppliersIsDone === false}
             onCreated={() => setSelected(new Set())}
           />
         </div>
-        <FormSelect
-          label={t("queuePage.demandFilter")}
-          value={demandPage.filter}
-          placeholder={t("queuePage.demandFilter")}
-          emptyLabel={t("orders.toOrderEmpty")}
-          options={(["ORDERABLE", "BLOCKED", "ALL"] as const).map((value) => ({
-            value,
-            label: t(`queuePage.${value}`),
-          }))}
-          onValueChange={(value) => {
-            if (
-              value === "ORDERABLE" ||
-              value === "BLOCKED" ||
-              value === "ALL"
-            ) {
-              demandPage.setFilter(value);
-              setSelected(new Set());
-            }
-          }}
-        />
-        <p className="text-xs text-muted">{t("queuePage.oldest")}</p>
-        {queue.demand.length === 0 ? (
-          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-            {t("orders.toOrderEmpty")}
-          </p>
+        {queue === undefined ? (
+          unavailable
         ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-            {queue.demand.map((row) => (
-              <li key={row.demandId} className="flex items-center gap-3 p-3">
-                <CheckboxControl
-                  aria-label={t("orders.select", {
-                    item: row.description,
-                    number: row.requestNumber,
-                  })}
-                  disabled={
-                    row.orderability !== undefined &&
-                    row.orderability !== "ORDERABLE"
-                  }
-                  checked={selected.has(row.demandId)}
-                  onChange={(event) => {
-                    const next = new Set(selected);
-                    if (event.target.checked) next.add(row.demandId);
-                    else next.delete(row.demandId);
-                    setSelected(next);
-                  }}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium wrap-anywhere text-text">
-                    {row.description}
-                  </span>
-                  {row.orderability && row.orderability !== "ORDERABLE" ? (
-                    <span className="text-xs text-muted">
-                      {t(`queuePage.${row.orderability}`)}
+          <>
+            <FormSelect
+              label={t("queuePage.demandFilter")}
+              value={demandPage.filter}
+              placeholder={t("queuePage.demandFilter")}
+              emptyLabel={t("orders.toOrderEmpty")}
+              options={(["ORDERABLE", "BLOCKED", "ALL"] as const).map(
+                (value) => ({
+                  value,
+                  label: t(`queuePage.${value}`),
+                }),
+              )}
+              onValueChange={(value) => {
+                if (
+                  value === "ORDERABLE" ||
+                  value === "BLOCKED" ||
+                  value === "ALL"
+                ) {
+                  demandPage.setFilter(value);
+                  setSelected(new Set());
+                }
+              }}
+            />
+            <p className="text-xs text-muted">{t("queuePage.oldest")}</p>
+            {queue.demand.length === 0 ? (
+              <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+                {t("orders.toOrderEmpty")}
+              </p>
+            ) : (
+              <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+                {queue.demand.map((row) => (
+                  <li
+                    key={row.demandId}
+                    className="flex items-center gap-3 p-3"
+                  >
+                    <CheckboxControl
+                      aria-label={t("orders.select", {
+                        item: row.description,
+                        number: row.requestNumber,
+                      })}
+                      disabled={
+                        row.orderability !== undefined &&
+                        row.orderability !== "ORDERABLE"
+                      }
+                      checked={selected.has(row.demandId)}
+                      onChange={(event) => {
+                        const next = new Set(selected);
+                        if (event.target.checked) next.add(row.demandId);
+                        else next.delete(row.demandId);
+                        setSelected(next);
+                      }}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium wrap-anywhere text-text">
+                        {row.description}
+                      </span>
+                      {row.orderability && row.orderability !== "ORDERABLE" ? (
+                        <span className="text-xs text-muted">
+                          {t(`queuePage.${row.orderability}`)}
+                        </span>
+                      ) : null}
+                      <span className="mt-1 block text-xs text-muted">
+                        <Link
+                          href={purchaseRequestPath(row.purchaseRequestId)}
+                          className="font-mono underline-offset-2 hover:underline"
+                        >
+                          {row.requestNumber}
+                        </Link>
+                        {` · ${row.lineKey} · ${row.department} · ${row.destination}`}
+                      </span>
                     </span>
-                  ) : null}
-                  <span className="mt-1 block text-xs text-muted">
-                    <Link
-                      href={purchaseRequestPath(row.purchaseRequestId)}
-                      className="font-mono underline-offset-2 hover:underline"
-                    >
-                      {row.requestNumber}
-                    </Link>
-                    {` · ${row.lineKey} · ${row.department} · ${row.destination}`}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right text-sm text-text tabular-nums">
-                  {t("orders.open", {
-                    open: `${formatDecimal(row.openUnits, row.quantityScale)} ${row.unit}`,
-                    approved: formatDecimal(
-                      row.approvedUnits,
-                      row.quantityScale,
-                    ),
-                  })}
-                </span>
-              </li>
-            ))}
-          </ul>
+                    <span className="shrink-0 text-right text-sm text-text tabular-nums">
+                      {t("orders.open", {
+                        open: `${formatDecimal(row.openUnits, row.quantityScale)} ${row.unit}`,
+                        approved: formatDecimal(
+                          row.approvedUnits,
+                          row.quantityScale,
+                        ),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <QueuePagination
+              page={demandPage}
+              complete={queue.demandIsDone ?? queue.isDone}
+              nextCursor={queue.demandContinueCursor}
+            />
+          </>
         )}
-        <QueuePagination
-          page={demandPage}
-          complete={queue.demandIsDone ?? queue.isDone}
-          nextCursor={queue.demandContinueCursor}
-        />
       </section>
-      <section className="space-y-3" aria-labelledby="orders-list">
-        <h2 id="orders-list" className="text-sm font-semibold text-text">
-          {t("orders.list")}
-        </h2>
-        <FormSelect
-          label={t("queuePage.orderFilter")}
-          value={orderPage.filter}
-          placeholder={t("queuePage.orderFilter")}
-          emptyLabel={t("orders.listEmpty")}
-          options={(["ACTIONABLE", "COMPLETED", "ALL"] as const).map(
-            (value) => ({ value, label: t(`queuePage.${value}`) }),
+      {queue === undefined ? null : (
+        <section className="space-y-3" aria-labelledby="orders-list">
+          <h2 id="orders-list" className="text-sm font-semibold text-text">
+            {t("orders.list")}
+          </h2>
+          <FormSelect
+            label={t("queuePage.orderFilter")}
+            value={orderPage.filter}
+            placeholder={t("queuePage.orderFilter")}
+            emptyLabel={t("orders.listEmpty")}
+            options={(["ACTIONABLE", "COMPLETED", "ALL"] as const).map(
+              (value) => ({ value, label: t(`queuePage.${value}`) }),
+            )}
+            onValueChange={(value) => {
+              if (
+                value === "ACTIONABLE" ||
+                value === "COMPLETED" ||
+                value === "ALL"
+              )
+                orderPage.setFilter(value);
+            }}
+          />
+          {queue.orders.length === 0 ? (
+            <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+              {t("orders.listEmpty")}
+            </p>
+          ) : (
+            <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+              {queue.orders.map((order) => (
+                <li key={order.orderId}>
+                  <Link
+                    href={purchaseOrderPath(order.orderId, "orders")}
+                    className="flex min-h-touch items-center gap-3 p-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium wrap-anywhere text-text">
+                        <span className="font-mono">{order.number}</span>
+                        {` · ${order.supplierName}`}
+                      </span>
+                      <span className="mt-1 block text-xs text-muted">
+                        {next(order)}
+                        {" · "}
+                        {t("orders.owner", { name: order.owner.name })}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <OrderStatusBadges order={order} />
+                      <span className="text-sm text-text tabular-nums">
+                        {moneyText(locale, order.totalMinor, order.currency)}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 text-muted"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
-          onValueChange={(value) => {
-            if (
-              value === "ACTIONABLE" ||
-              value === "COMPLETED" ||
-              value === "ALL"
-            )
-              orderPage.setFilter(value);
-          }}
-        />
-        {queue.orders.length === 0 ? (
-          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-            {t("orders.listEmpty")}
-          </p>
-        ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-            {queue.orders.map((order) => (
-              <li key={order.orderId}>
-                <Link
-                  href={purchaseOrderPath(order.orderId, "orders")}
-                  className="flex min-h-touch items-center gap-3 p-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium wrap-anywhere text-text">
-                      <span className="font-mono">{order.number}</span>
-                      {` · ${order.supplierName}`}
-                    </span>
-                    <span className="mt-1 block text-xs text-muted">
-                      {next(order)}
-                      {" · "}
-                      {t("orders.owner", { name: order.owner.name })}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
-                    <OrderStatusBadges order={order} />
-                    <span className="text-sm text-text tabular-nums">
-                      {moneyText(locale, order.totalMinor, order.currency)}
-                    </span>
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 text-muted"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <QueuePagination
-          page={orderPage}
-          complete={queue.ordersIsDone ?? queue.isDone}
-          nextCursor={queue.ordersContinueCursor}
-        />
-      </section>
+          <QueuePagination
+            page={orderPage}
+            complete={queue.ordersIsDone ?? queue.isDone}
+            nextCursor={queue.ordersContinueCursor}
+          />
+        </section>
+      )}
     </div>
   );
 }
@@ -234,6 +257,7 @@ export function OrdersQueue({
 interface CreateForm {
   readonly lines: readonly DemandRow[];
   readonly supplierId: string;
+  readonly initialSupplierId: string;
   readonly quantities: Readonly<Record<string, string>>;
 }
 
@@ -242,11 +266,13 @@ function CreateOrderDraft({
   lines,
   suppliers,
   directoryIncomplete,
+  unavailable,
   onCreated,
 }: {
   readonly lines: readonly DemandRow[];
   readonly suppliers: OrdersQueueValue["suppliers"];
   readonly directoryIncomplete: boolean;
+  readonly unavailable: ReactNode;
   readonly onCreated: () => void;
 }) {
   const t = useTranslations("Purchasing");
@@ -316,12 +342,13 @@ function CreateOrderDraft({
     );
   const dirty =
     form !== null &&
-    (form.supplierId !== (options.length === 1 ? options[0]!.supplierId : "") ||
+    (form.supplierId !== form.initialSupplierId ||
       JSON.stringify(form.quantities) !==
         JSON.stringify(openQuantities(form.lines)));
   const confirm = () => {
     if (
       form === null ||
+      unavailable != null ||
       operation.busy ||
       currency === undefined ||
       destination === undefined ||
@@ -366,7 +393,7 @@ function CreateOrderDraft({
           (current) =>
             current && {
               ...current,
-              supplierId: options.length === 1 ? options[0]!.supplierId : "",
+              supplierId: current.initialSupplierId,
               quantities: openQuantities(current.lines),
             },
         );
@@ -393,9 +420,12 @@ function CreateOrderDraft({
           const choices = directoryIncomplete
             ? []
             : supplierOptions(lines).options;
+          const initialSupplierId =
+            choices.length === 1 ? choices[0]!.supplierId : "";
           setForm({
             lines,
-            supplierId: choices.length === 1 ? choices[0]!.supplierId : "",
+            initialSupplierId,
+            supplierId: initialSupplierId,
             quantities: openQuantities(lines),
           });
         }}
@@ -418,7 +448,10 @@ function CreateOrderDraft({
         pendingLabel={t("orders.creating")}
         pending={operation.busy}
         confirmDisabled={
-          currency === undefined || destination === undefined || !supplierChosen
+          unavailable != null ||
+          currency === undefined ||
+          destination === undefined ||
+          !supplierChosen
         }
         error={
           failure
@@ -437,14 +470,15 @@ function CreateOrderDraft({
               (current) =>
                 current && {
                   ...current,
-                  supplierId:
-                    options.length === 1 ? options[0]!.supplierId : "",
+                  supplierId: current.initialSupplierId,
                   quantities: openQuantities(current.lines),
                 },
             )
           }
         />
-        {form === null ? null : currency === undefined ? (
+        {form === null ? null : unavailable != null ? (
+          unavailable
+        ) : currency === undefined ? (
           <Notice tone="warning" title={t("orders.mixedCurrency")} />
         ) : destination === undefined ? (
           <Notice tone="warning" title={t("orders.mixedDestination")} />

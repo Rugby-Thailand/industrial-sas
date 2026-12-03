@@ -16,7 +16,12 @@ import { isHomePath } from "./isHomePath";
 import { useWorkspace } from "./WorkspaceProvider";
 import { useObservability } from "./ObservabilityProvider";
 import { observabilityEvent } from "@/lib/observability/event";
-import { isOrganizationScopedPath, isPlannerPath } from "@/lib/navigation";
+import { LOCALES } from "@/i18n/routing";
+import {
+  isOrganizationScopedPath,
+  isPlannerPath,
+  ROUTES,
+} from "@/lib/navigation";
 
 function SessionFailure({ retry }: { retry: () => void }) {
   const t = useTranslations("Panel");
@@ -81,7 +86,12 @@ export function WorkspaceAccessBoundary({
     (!isPlannerPath(pathname) || workspace.permissionsReady)
   )
     setVerified(true);
+  // Purchasing owns a live draft dialog that must settle writes during refresh.
+  const purchasingHub =
+    pathname === ROUTES.purchasing ||
+    LOCALES.some((locale) => pathname === `/${locale}${ROUTES.purchasing}`);
   const pending =
+    !purchasingHub &&
     verified &&
     workspace.loading &&
     (!workspace.authenticated || isPlannerPath(pathname));
@@ -92,6 +102,8 @@ export function WorkspaceAccessBoundary({
   ) : (
     <LedgerPanelStatus state={{ kind: "LOADING" }} />
   );
+
+  if (purchasingHub && sessionFailed) return fallback;
 
   return (
     <RetainOnRefresh

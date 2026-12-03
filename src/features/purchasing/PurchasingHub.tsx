@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useQuery_experimental, type UseQueryResult } from "convex/react";
 import type {
   FunctionArgs,
@@ -8,8 +9,10 @@ import type {
 } from "convex/server";
 import { ChevronRight, Plus, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 
+import { AUTHORIZATION_DENIAL_CODE } from "../../../convex/lib/authorization";
+import { TENANT_CONTEXT_DENIAL_CODES } from "../../../convex/lib/tenantContext";
 import { api } from "../../../convex/_generated/api";
 import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import {
@@ -18,6 +21,7 @@ import {
   PURCHASING_VIEWS,
   selectedPurchasingView,
 } from "../../../convex/model/procurement/queues";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Notice } from "@/components/ui/Notice";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -32,7 +36,6 @@ import {
 } from "@/lib/navigation";
 import { QueuePagination, useQueuePage } from "./QueuePagination";
 import { OrdersQueue } from "./OrdersQueue";
-import { PurchasingGate, usePurchasingAccess } from "./PurchasingGate";
 import {
   ExceptionsQueue,
   FinanceBook,
@@ -69,10 +72,35 @@ function moveTabFocus(event: KeyboardEvent<HTMLButtonElement>) {
 }
 
 export function PurchasingHub() {
+  const { authenticated, readiness } = useWorkspace();
+  const t = useTranslations("Purchasing");
+  if (!authenticated && readiness.kind !== "LOADING")
+    return (
+      <LedgerPanelStatus
+        state={
+          readiness.kind === "READY_TO_QUERY"
+            ? { kind: "SIGN_IN_REQUIRED" }
+            : readiness
+        }
+        label={t("loading")}
+      />
+    );
+  return <PurchasingIdentityScope authenticated={authenticated} />;
+}
+
+function PurchasingIdentityScope({
+  authenticated,
+}: {
+  authenticated: boolean;
+}) {
+  const { orgId, userId, sessionId } = useAuth();
+  if (!orgId || !userId || !sessionId)
+    return <LedgerPanelStatus state={{ kind: "SIGN_IN_REQUIRED" }} />;
   return (
-    <PurchasingGate>
-      <HubContent />
-    </PurchasingGate>
+    <HubContent
+      key={JSON.stringify([orgId, userId, sessionId])}
+      authenticated={authenticated}
+    />
   );
 }
 
@@ -105,15 +133,31 @@ function queueNotice(
   return null;
 }
 
+function isRevalidating<T extends { ok: boolean }>(
+  result: UseQueryResult<T> | undefined,
+) {
+  if (result?.status === "pending") return true;
+  if (result?.status !== "error") return false;
+  const code = failureCodeOf(result.error);
+  return (
+    code !== AUTHORIZATION_DENIAL_CODE &&
+    !(TENANT_CONTEXT_DENIAL_CODES as readonly string[]).includes(code)
+  );
+}
+
 function queueOutcome<T>(result: UseQueryResult<T> | undefined) {
   return result?.status === "success" ? result.data : undefined;
 }
 
-function HubContent() {
+function HubContent({ authenticated }: { authenticated: boolean }) {
   const t = useTranslations("Purchasing");
   const navigation = useTranslations("Navigation");
   const id = useId();
-  const access = usePurchasingAccess(true);
+  const accessRead = useQueueQuery(
+    api.procurement.requests.access,
+    authenticated ? {} : "skip",
+  );
+  const access = queueOutcome(accessRead);
   const params = useQueryParams();
   const openUrl = useGuardedUrl();
   const grants = access?.ok ? access.value.permissions : [];
@@ -121,7 +165,21 @@ function HubContent() {
   const views = PURCHASING_VIEWS.filter((candidate) =>
     PURCHASING_QUEUES[candidate].permissions.some(hasGrant),
   );
-  const view = selectedPurchasingView(views, params.get("view"));
+  const requested = params.get("view");
+  const [selection, setSelection] = useState<{
+    requested: string | null;
+    view: PurchasingView | undefined;
+  }>();
+  const previous =
+    selection?.requested === requested ? selection.view : undefined;
+  // Keep the URL-less default while it is still permitted. An explicit view wins.
+  const view = selectedPurchasingView(views, requested ?? previous ?? null);
+  const checkingAccess = !authenticated || isRevalidating(accessRead);
+  if (
+    !checkingAccess &&
+    (selection?.requested !== requested || selection.view !== view)
+  )
+    setSelection({ requested, view });
   const configures = PURCHASING_SETTINGS_PERMISSIONS.some(hasGrant);
 
   // Keep paging state in the hub so leaving a queue only stops its subscription.
@@ -189,19 +247,29 @@ function HubContent() {
       {t("settingsLink")}
     </Link>
   ) : null;
-  if (view === undefined)
-    return configures ? (
-      <div className="max-w-4xl space-y-3">
-        <p className="text-sm text-muted">{t("settingsOnly")}</p>
-        {settingsLink}
-      </div>
-    ) : (
-      <Notice
-        tone="muted"
-        title={t("noAccessTitle")}
-        body={t("noAccessBody")}
-        testId="purchasing-no-access"
-      />
+  const keepOrders =
+    view === "orders" || (checkingAccess && previous === "orders");
+  const accessNotice = !authenticated ? (
+    <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
+  ) : checkingAccess ? (
+    queueNotice(accessRead, t("loading"))
+  ) : null;
+  if (view === undefined && !keepOrders)
+    return (
+      accessNotice ??
+      (configures ? (
+        <div className="max-w-4xl space-y-3">
+          <p className="text-sm text-muted">{t("settingsOnly")}</p>
+          {settingsLink}
+        </div>
+      ) : (
+        <Notice
+          tone="muted"
+          title={t("noAccessTitle")}
+          body={t("noAccessBody")}
+          testId="purchasing-no-access"
+        />
+      ))
     );
   // Switching queues replaces the hub entry, so Back still leaves the hub.
   const choose = (next: PurchasingView) =>
@@ -225,9 +293,11 @@ function HubContent() {
     finance: bookRead,
   };
   const queue =
-    view === "orders" && orders?.ok ? (
+    keepOrders &&
+    (orders?.ok || checkingAccess || isRevalidating(ordersRead)) ? (
       <OrdersQueue
-        queue={orders.value}
+        queue={orders?.ok ? orders.value : undefined}
+        unavailable={accessNotice ?? queueNotice(ordersRead, loadingLabel)}
         orderPage={orderPage}
         demandPage={demandPage}
       />
@@ -266,70 +336,70 @@ function HubContent() {
       <QueueList view={view} queue={mine.value} />
     ) : view === "approvals" && assigned?.ok ? (
       <QueueList view={view} queue={assigned.value} />
+    ) : view === undefined ? (
+      accessNotice
     ) : (
       queueNotice(reads[view], loadingLabel)
     );
   return (
     <div className="max-w-4xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {tabbed ? (
-          // Tabs wrap to the content width rather than widen the page.
-          <div
-            role="tablist"
-            aria-label={t("views")}
-            className="flex max-w-full min-w-0 flex-wrap gap-1 rounded-lg border border-border bg-raised p-1"
-          >
-            {views.map((candidate) => (
-              <button
-                key={candidate}
-                id={tabId(candidate)}
-                type="button"
-                role="tab"
-                aria-selected={candidate === view}
-                aria-controls={panelId}
-                tabIndex={candidate === view ? 0 : -1}
-                onKeyDown={moveTabFocus}
-                onClick={() => {
-                  if (candidate !== view) choose(candidate);
-                }}
-                className="min-h-touch rounded-md px-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-surface aria-selected:font-medium aria-selected:shadow-sm dense:min-h-control"
-              >
-                {navigation(PURCHASING_QUEUES[candidate].labelKey)}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <h2 className="text-base font-semibold text-text">
-            {navigation(PURCHASING_QUEUES[view].labelKey)}
-          </h2>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {settingsLink}
-          {hasGrant(PROCUREMENT_PERMISSION.requestOwn) ? (
-            <Link
-              href={ROUTES.purchasingNewRequest}
-              className={buttonVariants()}
-              data-testid="new-purchase-request"
+      {view === undefined ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {tabbed ? (
+            // Tabs wrap to the content width rather than widen the page.
+            <div
+              role="tablist"
+              aria-label={t("views")}
+              className="flex max-w-full min-w-0 flex-wrap gap-1 rounded-lg border border-border bg-raised p-1"
             >
-              <Plus aria-hidden="true" className="size-4" />
-              {t("newRequest")}
-            </Link>
-          ) : null}
+              {views.map((candidate) => (
+                <button
+                  key={candidate}
+                  id={tabId(candidate)}
+                  type="button"
+                  role="tab"
+                  aria-selected={candidate === view}
+                  aria-controls={panelId}
+                  tabIndex={candidate === view ? 0 : -1}
+                  onKeyDown={moveTabFocus}
+                  onClick={() => {
+                    if (candidate !== view) choose(candidate);
+                  }}
+                  className="min-h-touch rounded-md px-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-surface aria-selected:font-medium aria-selected:shadow-sm dense:min-h-control"
+                >
+                  {navigation(PURCHASING_QUEUES[candidate].labelKey)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h2 className="text-base font-semibold text-text">
+              {navigation(PURCHASING_QUEUES[view].labelKey)}
+            </h2>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {settingsLink}
+            {hasGrant(PROCUREMENT_PERMISSION.requestOwn) ? (
+              <Link
+                href={ROUTES.purchasingNewRequest}
+                className={buttonVariants()}
+                data-testid="new-purchase-request"
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                {t("newRequest")}
+              </Link>
+            ) : null}
+          </div>
         </div>
-      </div>
-      {tabbed ? (
-        <div
-          role="tabpanel"
-          id={panelId}
-          aria-labelledby={tabId(view)}
-          tabIndex={0}
-          className="rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {queue}
-        </div>
-      ) : (
-        queue
       )}
+      <div
+        role={tabbed ? "tabpanel" : undefined}
+        id={tabbed ? panelId : undefined}
+        aria-labelledby={tabbed && view ? tabId(view) : undefined}
+        tabIndex={tabbed ? 0 : undefined}
+        className="rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {queue}
+      </div>
     </div>
   );
 }

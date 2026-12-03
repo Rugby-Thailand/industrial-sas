@@ -73,7 +73,7 @@ function subscribeToTestUrl(listener: () => void) {
 }
 // Unanswered command IDs are kept per organization and member.
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+  useAuth: () => ({ userId: "user-a", orgId: "org-a", sessionId: "session-a" }),
 }));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),

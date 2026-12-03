@@ -4,7 +4,11 @@ import {
   workflowRouteChanged,
   WORKFLOW_CONTROLLERS_EVENT,
 } from "./workflowControllers";
-import { removeBrowserQueryKeys, updateBrowserQuery } from "./history";
+import {
+  browserQueryEvent,
+  removeBrowserQueryKeys,
+  updateBrowserQuery,
+} from "./history";
 import {
   APP_HISTORY_KEY,
   APP_ROUTE_ORIGIN_KEY,
@@ -367,8 +371,22 @@ export function trackAppHistory(): () => void {
 
   // Omit the URL: a metadata write must not dispatch a router transition.
   history.replaceState(history.state, "");
+  // The draft guard stops the native pop when it removes its own buffer.
+  // Recheck retired overlays on the resulting committed query notification.
+  const onQueryState = () => {
+    if (window.history.state?.[GUARD_HISTORY_KEY]) return;
+    const path = window.location.pathname;
+    if (
+      [...new URLSearchParams(window.location.search).keys()].some(
+        (key) =>
+          key.startsWith("overlay") && isRetiredWorkflowController(key, path),
+      )
+    )
+      onPopState();
+  };
   window.addEventListener("popstate", onPopState);
   window.addEventListener(WORKFLOW_CONTROLLERS_EVENT, onPopState);
+  window.addEventListener(browserQueryEvent, onQueryState);
   // The owner removes a consumed buffer's marker in place. A write that
   // rewrites the deferred entry itself ends the deferral.
   const releaseReplacements = subscribeHistoryReplacements(() => {
@@ -385,6 +403,7 @@ export function trackAppHistory(): () => void {
     releaseWrites();
     window.removeEventListener("popstate", onPopState);
     window.removeEventListener(WORKFLOW_CONTROLLERS_EVENT, onPopState);
+    window.removeEventListener(browserQueryEvent, onQueryState);
     if (orphanFrame !== undefined) cancelAnimationFrame(orphanFrame);
     if (activeOwner === owner) activeOwner = null;
     const tracker = installed;
