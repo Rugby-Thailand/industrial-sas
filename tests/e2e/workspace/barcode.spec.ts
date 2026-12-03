@@ -147,9 +147,7 @@ test("camera denial still allows local location QR and paired ticket intake thro
   await page
     .getByRole("button", { name: "Save 1 ticket", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Saved 1 ticket" }),
-  ).toBeVisible();
+  await expect(page.getByText("Saved 1 ticket at F2-L28-18")).toBeVisible();
   const calls = await page.evaluate(() => window.barcodePreview.calls);
   expect(calls).toEqual([
     {
@@ -198,9 +196,7 @@ test("repeated image pairs retain two physical units and require duplicate revie
   await page.getByRole("checkbox").check();
   await expect(save).toBeEnabled();
   await save.click();
-  await expect(
-    page.getByRole("heading", { name: "Saved 2 tickets" }),
-  ).toBeVisible();
+  await expect(page.getByText("Saved 2 tickets at F2-L28-18")).toBeVisible();
   const calls = await page.evaluate(() => window.barcodePreview.calls);
   expect(calls.filter((call) => call.kind === "save")).toEqual([
     {

@@ -27,7 +27,8 @@ function editor(page: Page) {
 }
 
 async function ready(page: Page) {
-  await expect(page.getByTestId("navigation-ready")).toHaveAttribute(
+  const main = page.getByRole("main");
+  await expect(main.getByTestId("navigation-ready")).toHaveAttribute(
     "data-ready",
     "true",
   );
@@ -121,10 +122,7 @@ test("shows localized Home setup when the backend is unavailable", async ({
 }) => {
   await page.goto("/th/dashboard?env=backend-unavailable");
   const main = page.getByRole("main");
-  await expect(main.getByTestId("navigation-ready")).toHaveAttribute(
-    "data-ready",
-    "true",
-  );
+  await ready(page);
   await expect(
     page.getByRole("heading", { name: thai.Home.title, level: 1 }),
   ).toBeVisible();
