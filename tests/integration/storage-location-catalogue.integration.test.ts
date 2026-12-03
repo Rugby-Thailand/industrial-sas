@@ -152,6 +152,7 @@ describe("warehouse location catalogue", () => {
         for (const [code, zone, status] of [
           ["AREA-STORED", spot!, "STORED"],
           ["POSITION-STORED", spot!, "STORED"],
+          ["POSITION-LEGACY", spot!, "RESERVED"],
           ["OTHER-RESERVED", otherSpot!, "RESERVED"],
         ] as const) {
           const unit = await db.insert("finishedGoodsPallets", {
@@ -163,8 +164,9 @@ describe("warehouse location catalogue", () => {
             status,
           });
           const atPosition = code === "POSITION-STORED";
+          const legacy = code === "POSITION-LEGACY";
           // The geometric writer stores the zone ledger ID even for a rack slot.
-          const heldLocation = zone.locationId;
+          const heldLocation = legacy ? locationId : zone.locationId;
           const placement = await db.insert("finishedGoodsPlacements", {
             ...ownership,
             ...audit,
@@ -173,7 +175,7 @@ describe("warehouse location catalogue", () => {
             floorId: zone.floorId,
             zoneId: zone._id,
             locationId: heldLocation,
-            positionCode: atPosition ? "EXACT-01" : zone.code,
+            positionCode: atPosition || legacy ? "EXACT-01" : zone.code,
             qrValue: `ISAS:LOCATION:1:${heldLocation}`,
             status,
             ...(atPosition ? { supportPositionId: positionId } : {}),
@@ -197,7 +199,7 @@ describe("warehouse location catalogue", () => {
 
     expect(await readLocations("EMPTY")).toEqual([]);
     expect(await readLocations("OCCUPIED")).toMatchObject([
-      { label: "Spot 1", storedUnits: 2, reservedUnits: 0 },
+      { label: "Spot 1", storedUnits: 2, reservedUnits: 1 },
     ]);
     expect(await readLocations("RESERVED")).toMatchObject([
       { label: "Spot 2", storedUnits: 0, reservedUnits: 1 },
@@ -207,13 +209,16 @@ describe("warehouse location catalogue", () => {
       await call(world, page, { ...args, zoneId, supportPositionId }),
     ).toMatchObject({
       ok: true,
-      value: { page: [{ storedUnits: 1, reservedUnits: 0 }] },
+      value: { page: [{ storedUnits: 1, reservedUnits: 1 }] },
     });
     expect(
       await call(world, detail, { warehouseId, zoneId, supportPositionId }),
     ).toMatchObject({
       ok: true,
-      value: { palletCount: 1, placements: [{ code: "EXACT-01" }] },
+      value: {
+        palletCount: 2,
+        placements: [{ code: "EXACT-01" }, { code: "EXACT-01" }],
+      },
     });
     await call(world, prepare, { warehouseId });
     const readUnits = async (
@@ -240,10 +245,15 @@ describe("warehouse location catalogue", () => {
     };
     expect(await readUnits(wholeSpot)).toEqual([
       "AREA-STORED",
+      "POSITION-LEGACY",
       "POSITION-STORED",
     ]);
-    expect(await readUnits(exactPosition)).toEqual(["POSITION-STORED"]);
+    expect(await readUnits(exactPosition)).toEqual([
+      "POSITION-LEGACY",
+      "POSITION-STORED",
+    ]);
     expect(await readUnits(exactPosition, supportPositionId)).toEqual([
+      "POSITION-LEGACY",
       "POSITION-STORED",
     ]);
   });

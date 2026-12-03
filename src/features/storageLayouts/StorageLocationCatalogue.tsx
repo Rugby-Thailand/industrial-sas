@@ -32,7 +32,6 @@ import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { Link } from "@/i18n/navigation";
 import {
   ROUTES,
-  finishedGoodsAtLocationPath,
   storageBuildingPath,
   storageFloorPath,
 } from "@/lib/navigation";
@@ -368,7 +367,7 @@ function LocationCatalogueContent({
                 wrap
               />
             </div>
-            {prefs.selection?.zoneId && (
+            {prefs.selection && (
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex min-w-0 items-center gap-1 rounded-md border border-border bg-surface px-2 text-sm">
                   <span className="wrap-anywhere">
@@ -386,23 +385,14 @@ function LocationCatalogueContent({
                     }
                   />
                 </div>
-                <Button asChild variant="outline" size="sm">
-                  <Link
-                    href={finishedGoodsAtLocationPath(
-                      warehouseId,
-                      prefs.selection,
-                    )}
-                  >
-                    {t("viewStoredGoods")}
-                  </Link>
-                </Button>
               </div>
             )}
-            {prefs.selection && !prefs.selection.zoneId && (
+            {prefs.selection && (
               <LocationScannedTickets
                 warehouseId={warehouseId}
                 locationId={prefs.selection.locationId}
                 code={prefs.selection.code}
+                supportPositionId={prefs.selection.supportPositionId}
               />
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -923,12 +913,11 @@ function LocationDetails({
             }
           </DataGate>
         ) : null}
-        {detail?.locationId && (
+        {!selection && detail?.locationId && (
           <LocationScannedTickets
             warehouseId={source.warehouseId}
-            locationId={selection?.locationId ?? detail.locationId}
-            code={selection?.code ?? source.code}
-            supportPositionId={selection?.supportPositionId}
+            locationId={detail.locationId}
+            code={source.code}
           />
         )}
       </div>

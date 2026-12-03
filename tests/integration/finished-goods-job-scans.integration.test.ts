@@ -701,6 +701,28 @@ describe("finished goods job scans", () => {
         expect.objectContaining({ factoryOrder: "FO69070074", quantity: 200 }),
       ]),
     );
+    await world.t.run(async (ctx) => {
+      const scans = await ctx.db.query("finishedGoodsJobScans").collect();
+      const legacy = scans.find((scan) => scan.factoryOrder === "FO69070074")!;
+      await ctx.db.patch(legacy._id, { locationId: undefined });
+      await ctx.db.patch(world.buildingId, { status: "ARCHIVED" });
+      await ctx.db.patch(zoneId, { status: "INACTIVE" });
+      await ctx.db.patch(world.locationId, { status: "INACTIVE" });
+    });
+    const archived = value(
+      await call(world, jobScans.listJobScans, {
+        warehouseId,
+        filter: "ALL",
+        locationId: spot.locationId,
+      }),
+    );
+    expect(archived.items).toHaveLength(2);
+    expect(archived.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ factoryOrder: "FO69070073", quantity: 80 }),
+        expect.objectContaining({ factoryOrder: "FO69070074", quantity: 200 }),
+      ]),
+    );
   });
 
   it("deletes mapped and unmapped records, audits the command, and replays retries", async () => {

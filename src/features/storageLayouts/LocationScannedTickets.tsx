@@ -49,7 +49,9 @@ export function LocationScannedTickets({
   });
   const result = outcome?.ok ? outcome.value : undefined;
   const records: readonly Ticket[] =
-    result?.status === "ready" ? result.items : [];
+    result?.status === "ready" || result?.status === "scanning"
+      ? result.items
+      : [];
   const failed =
     outcome?.ok === false || result?.status === "reset" || tracked.stalled;
   const empty = result?.status === "ready" && records.length === 0;

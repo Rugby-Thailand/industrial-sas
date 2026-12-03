@@ -157,9 +157,10 @@ describe("building and review recovery states", () => {
       expect(
         screen.getByRole("heading", { level: 1, name: "Building not found" }),
       ).toBeVisible();
-      expect(
-        screen.getByRole("link", { name: "Buildings" }),
-      ).toHaveAttribute("href", "/master-data/storage-layouts");
+      expect(screen.getByRole("link", { name: "Buildings" })).toHaveAttribute(
+        "href",
+        "/master-data/storage-layouts",
+      );
       expect(screen.getByTestId("building-not-found")).toHaveTextContent(
         "This link has no building in WH-A · North.",
       );

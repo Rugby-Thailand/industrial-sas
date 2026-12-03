@@ -49,7 +49,7 @@ vi.mock("convex/react", () => ({
           items: [
             {
               locationId: "locationa",
-              zoneId: "zonea",
+              zoneId: "zone-a",
               code: "A-F04-Z01",
               name: "FG-1",
               buildingId: "building-a",
@@ -595,6 +595,21 @@ it("consumes the shared location lookup and restores its filters on native Back"
   window.history.replaceState({ appNavigationIndex: 0 }, "", origin);
   const stop = trackAppHistory();
   try {
+    mock.scannedTickets.mockReturnValue({
+      ok: true,
+      value: {
+        status: "ready",
+        isDone: true,
+        items: [
+          {
+            id: "ticket",
+            factoryOrder: "FO-001",
+            partName: "Finished tray",
+            quantity: 80,
+          },
+        ],
+      },
+    });
     renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
       locale: "en",
       workspace: false,
@@ -636,6 +651,13 @@ it("consumes the shared location lookup and restores its filters on native Back"
     expect(
       screen.getByRole("textbox", { name: "Search locations" }),
     ).toHaveValue("A-F04-Z01");
+    const region = screen.getByRole("region", {
+      name: "Scanned finished goods",
+    });
+    expect(within(region).getByText("Finished tray")).toBeVisible();
+    expect(
+      within(region).getByText("FO-001 · Ticket quantity 80"),
+    ).toBeVisible();
     const link = screen.getByRole<HTMLAnchorElement>("link", {
       name: "View storage units",
     });
@@ -657,6 +679,9 @@ it("consumes the shared location lookup and restores its filters on native Back"
     expect(
       screen.getByRole("textbox", { name: "Search locations" }),
     ).toHaveValue("");
+    expect(
+      screen.queryByRole("region", { name: "Scanned finished goods" }),
+    ).toBeNull();
     expect(
       window.location.pathname + window.location.search + window.location.hash,
     ).toBe(origin);

@@ -1222,6 +1222,10 @@ const schema = defineSchema({
     )
     .index("by_orgId_palletId_status", byOrg("palletId", "status"))
     .index("by_orgId_zoneId_status", byOrg("zoneId", "status"))
+    .index(
+      "by_orgId_zoneId_supportPositionId_status_locationId",
+      byOrg("zoneId", "supportPositionId", "status", "locationId"),
+    )
     .index("by_orgId_buildingId_status", byOrg("buildingId", "status"))
     .index("by_orgId_palletId", byOrg("palletId"))
     .index("by_orgId_assignmentId_sequence", byOrg("assignmentId", "sequence"))

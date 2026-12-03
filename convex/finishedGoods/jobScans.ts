@@ -1412,25 +1412,29 @@ export const listJobScans = queryWithOrg({
       args.locationId === undefined
         ? normalizeJobScanSearch(args.search ?? "")
         : "";
-    const location =
+    // Reading saved assignments includes archived locations. The active
+    // destination resolver is still used for assigning new tickets.
+    const ledger =
       args.locationId && args.locationId.length <= 100
-        ? await jobLocationReader(ctx, args.warehouseId).byId({
-            locationId: args.locationId,
-          })
+        ? await ctx.tenantDb.get<Doc<"locations">>("locations", args.locationId)
         : null;
+    const location = ledger?.warehouseId === args.warehouseId ? ledger : null;
     // Older scans can carry only their layout references. Resolve both aliases
-    // of the ledger identity, including a retired default position of an active area.
-    const [legacyZone, legacyPosition] = location?.zoneId
+    // of the ledger identity, including a retired default position.
+    const [legacyZone, legacyPosition] = location
       ? await Promise.all([
-          ctx.tenantDb.get<Doc<"storageZones">>(
-            "storageZones",
-            location.zoneId,
-          ),
+          ctx.tenantDb
+            .byIndex<Doc<"storageZones">>(
+              "storageZones",
+              "by_orgId_locationId",
+              [{ field: "locationId", value: location._id }],
+            )
+            .first(),
           ctx.tenantDb
             .byIndex<Doc<"storagePositions">>(
               "storagePositions",
               "by_orgId_locationId",
-              [{ field: "locationId", value: location.locationId }],
+              [{ field: "locationId", value: location._id }],
             )
             .first(),
         ])
@@ -1535,7 +1539,7 @@ export const listJobScans = queryWithOrg({
                 ? { exactLocationAddress: true }
                 : {}),
             ...(args.locationId !== undefined
-              ? { locationId: location?.locationId ?? "invalid" }
+              ? { locationId: location?._id ?? "invalid" }
               : {}),
             ...(buildingNeedle ? { building: buildingNeedle } : {}),
             ...(exactBuilding ? { buildingId: exactBuilding._id } : {}),
@@ -1591,15 +1595,15 @@ export const listJobScans = queryWithOrg({
       if (args.locationId !== undefined) {
         if (!location || !scan.mapped) return false;
         if (scan.locationId) {
-          if (scan.locationId !== location.locationId) return false;
+          if (scan.locationId !== location._id) return false;
         } else if (
-          !location.zoneId ||
-          scan.zoneId !== location.zoneId ||
-          (scan.supportPositionId
+          scan.supportPositionId
             ? scan.supportPositionId !== legacyPosition?._id ||
-              legacyPosition.zoneId !== location.zoneId ||
+              legacyPosition.zoneId !== scan.zoneId ||
               legacyPosition.warehouseId !== args.warehouseId
-            : legacyZone?.locationId !== location.locationId)
+            : !legacyZone ||
+              legacyZone._id !== scan.zoneId ||
+              legacyZone.warehouseId !== args.warehouseId
         ) {
           return false;
         }

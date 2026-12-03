@@ -68,6 +68,7 @@ vi.mock("convex/react", () => ({
 
 let stop: (() => void) | undefined;
 beforeEach(() => {
+  query.mockClear();
   clearCursorPositions();
   localStorage.clear();
   history.replaceState(
@@ -132,6 +133,33 @@ it("opens the spot link as Storage units and restores its exact location after c
   });
   expect(screen.getByText("Location F1-L16-2")).toBeVisible();
   expect(window.location.hash).toBe("#records");
+});
+
+it("keeps a spot link scoped to its own warehouse until the filter is cleared", () => {
+  const href = finishedGoodsAtLocationPath("warehouse-b", {
+    locationId: "spotid",
+    code: "F1-L16-2",
+  });
+  window.history.replaceState({ appNavigationIndex: 0 }, "", `/en${href}`);
+  renderWithIntl(<FinishedGoodsCatalogue />, {
+    locale: "en",
+    workspace: false,
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Location F1-L16-2 belongs to another warehouse.",
+  );
+  expect(query).not.toHaveBeenCalledWith(
+    "finishedGoods/catalogue:page",
+    expect.any(Object),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Clear location filter" }),
+  );
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(query).toHaveBeenCalledWith(
+    "finishedGoods/catalogue:page",
+    expect.objectContaining({ warehouseId: "warehouse-a", tab: "pallets" }),
+  );
 });
 
 function openPageThree() {

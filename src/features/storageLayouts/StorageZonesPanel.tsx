@@ -68,7 +68,11 @@ import { placementStatusKey } from "@/lib/storageLayouts/storageKit";
 
 import { useCanManage } from "@/hooks/useCanManage";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { palletPath } from "@/lib/navigation";
+import {
+  finishedGoodsAtLocationPath,
+  jobScanRecordsPath,
+  palletPath,
+} from "@/lib/navigation";
 
 import { metres } from "./storageLayoutShared";
 import {
@@ -1093,7 +1097,7 @@ export function StorageZonesPanel({
                 </dl>
                 <div className={canvasStyles.inventory}>
                   <strong>{t("canvasInventory")}</strong>
-                  {/* The Storage units metric above already states the count,
+                  {/* The metrics above already state the counts,
                       so the summary names the products without repeating it. */}
                   <p>
                     {[
@@ -1336,6 +1340,32 @@ export function StorageZonesPanel({
                             {position.code}
                           </p>
                         )}
+                        <div className="flex flex-wrap gap-x-3">
+                          <Link
+                            className="inline-flex min-h-touch items-center text-xs text-link hover:underline"
+                            href={jobScanRecordsPath({
+                              warehouseId,
+                              locationId: position.locationId,
+                              search: position.code,
+                            })}
+                            prefetch={false}
+                          >
+                            {t("viewScansForLocation", { code: position.code })}
+                          </Link>
+                          <Link
+                            className="inline-flex min-h-touch items-center text-xs text-link hover:underline"
+                            href={finishedGoodsAtLocationPath(warehouseId, {
+                              locationId: position.locationId,
+                              code: position.code,
+                              ...(position.positionId
+                                ? { supportPositionId: position.positionId }
+                                : {}),
+                            })}
+                            prefetch={false}
+                          >
+                            {t("viewUnitsForLocation", { code: position.code })}
+                          </Link>
+                        </div>
                       </div>
                     </li>
                   ))}

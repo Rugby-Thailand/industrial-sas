@@ -3,10 +3,7 @@ import {
   finishedGoodsGeneration,
   storageCatalogueGeneration,
 } from "../lib/finishedGoodsSummary";
-import {
-  isGeometricPlacement,
-  placementMatchesPosition,
-} from "../model/finishedGoods/scanning";
+import { isGeometricPlacement } from "../model/finishedGoods/scanning";
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -14,6 +11,7 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { zoneOccupancyEntries, zoneOccupancyReady } from "../lib/zoneOccupancy";
+import type { TenantIndexReader } from "../lib/tenantDb";
 import { occupiedFootprintAreaSqMm } from "../model/storageLayout/occupancy";
 import { paginatedScan } from "../lib/cataloguePagination";
 import {
@@ -33,19 +31,24 @@ function createLocationReader(
     "storageBuildings",
   );
   const readFloor = createQueryDocumentReader(ctx.tenantDb, "storageFloors");
-  return async (zone: Doc<"storageZones">) => {
+  return async (
+    zone: Doc<"storageZones">,
+    selected?: Doc<"storagePositions">,
+  ) => {
     const [building, floor, positions] = await Promise.all([
       readBuilding(zone.buildingId),
       readFloor(zone.floorId),
-      includePositions
-        ? ctx.tenantDb
-            .byIndex<Doc<"storagePositions">>(
-              "storagePositions",
-              "by_orgId_zoneId_status_code",
-              [{ field: "zoneId", value: zone._id }],
-            )
-            .all(10_000)
-        : Promise.resolve([] as Doc<"storagePositions">[]),
+      selected
+        ? [selected]
+        : includePositions
+          ? ctx.tenantDb
+              .byIndex<Doc<"storagePositions">>(
+                "storagePositions",
+                "by_orgId_zoneId_status_code",
+                [{ field: "zoneId", value: zone._id }],
+              )
+              .all(10_000)
+          : Promise.resolve([] as Doc<"storagePositions">[]),
     ]);
     if (
       !building ||
@@ -88,21 +91,49 @@ type LocationReader = ReturnType<typeof createLocationReader>;
 const CATALOGUE_HOLD_SAMPLE = 50;
 async function readHeldPlacements(
   ctx: TenantFunctionContext,
-  zoneId: string,
+  zone: Doc<"storageZones">,
+  position?: Doc<"storagePositions">,
   limit?: number,
 ) {
+  const read = (index: TenantIndexReader<Doc<"finishedGoodsPlacements">>) =>
+    limit === undefined ? index.all(10_000) : index.take(limit);
+  const zoneTerm = { field: "zoneId", value: zone._id };
   return (
     await Promise.all(
-      (["RESERVED", "STORED"] as const).map((status) => {
-        const index = ctx.tenantDb.byIndex<Doc<"finishedGoodsPlacements">>(
-          "finishedGoodsPlacements",
-          "by_orgId_zoneId_status",
-          [
-            { field: "zoneId", value: zoneId },
-            { field: "status", value: status },
-          ],
-        );
-        return limit === undefined ? index.all(10_000) : index.take(limit);
+      (["RESERVED", "STORED"] as const).flatMap((status) => {
+        const statusTerm = { field: "status", value: status };
+        if (!position)
+          return read(
+            ctx.tenantDb.byIndex<Doc<"finishedGoodsPlacements">>(
+              "finishedGoodsPlacements",
+              "by_orgId_zoneId_status",
+              [zoneTerm, statusTerm],
+            ),
+          );
+        const exact = (
+          support: { value: string } | { value: undefined; missing: true },
+          locationId?: string,
+        ) =>
+          read(
+            ctx.tenantDb.byIndex<Doc<"finishedGoodsPlacements">>(
+              "finishedGoodsPlacements",
+              "by_orgId_zoneId_supportPositionId_status_locationId",
+              [
+                zoneTerm,
+                { field: "supportPositionId", ...support },
+                statusTerm,
+                ...(locationId
+                  ? [{ field: "locationId", value: locationId }]
+                  : []),
+              ],
+            ),
+          );
+        const placements = [exact({ value: position._id })];
+        if (position.locationId !== zone.locationId)
+          placements.push(
+            exact({ value: undefined, missing: true }, position.locationId),
+          );
+        return placements;
       }),
     )
   ).flat();
@@ -133,15 +164,11 @@ function placementCounts(
 async function withOccupancy(
   ctx: TenantFunctionContext,
   row: Awaited<ReturnType<LocationReader>>,
+  zone: Doc<"storageZones">,
   position?: Doc<"storagePositions">,
-  zoneLocationId?: Doc<"storageZones">["locationId"],
 ) {
-  const placements = (await readHeldPlacements(ctx, row.zoneId)).filter(
-    (placement) =>
-      placement.warehouseId === row.warehouseId &&
-      (!position ||
-        (zoneLocationId &&
-          placementMatchesPosition(placement, position, zoneLocationId))),
+  const placements = (await readHeldPlacements(ctx, zone, position)).filter(
+    (placement) => placement.warehouseId === row.warehouseId,
   );
   const moveByPallet = new Map(
     await Promise.all(
@@ -357,23 +384,30 @@ export const page = queryWithOrg({
       .toLocaleLowerCase();
     const readLocation = createLocationReader(ctx, false);
     let trusted: Promise<boolean> | undefined;
-    const counts = async (zoneId: string, work: KeysetWork) => {
-      trusted ??= zoneOccupancyReady(ctx.tenantDb, args.warehouseId);
-      const derived = (await trusted)
-        ? await zoneOccupancyEntries(ctx.tenantDb, zoneId)
-        : null;
-      if (derived) {
-        work.reads += Math.max(1, derived.placements.length);
-        return placementCounts(derived.placements, args.warehouseId);
+    const counts = async (
+      zone: Doc<"storageZones">,
+      work?: KeysetWork,
+      position?: Doc<"storagePositions">,
+    ) => {
+      if (!position) {
+        trusted ??= zoneOccupancyReady(ctx.tenantDb, args.warehouseId);
+        const derived = (await trusted)
+          ? await zoneOccupancyEntries(ctx.tenantDb, zone._id)
+          : null;
+        if (derived) {
+          if (work) work.reads += Math.max(1, derived.placements.length);
+          return placementCounts(derived.placements, args.warehouseId);
+        }
       }
       // The catalogue has up to 100 areas on a page. Bound legacy/overflow
       // reads independently of the size of any individual spot.
       const placements = await readHeldPlacements(
         ctx,
-        zoneId,
+        zone,
+        position,
         CATALOGUE_HOLD_SAMPLE + 1,
       );
-      work.reads += placements.length + 2;
+      if (work) work.reads += placements.length + 2;
       return {
         ...placementCounts(placements, args.warehouseId),
         storedUnitsLimited:
@@ -450,11 +484,7 @@ export const page = queryWithOrg({
         ? await readPosition(ctx, zone, args.supportPositionId)
         : undefined;
       if (position === null) return empty;
-      const placements = (await readHeldPlacements(ctx, zone._id)).filter(
-        (p) =>
-          !position || placementMatchesPosition(p, position, zone.locationId),
-      );
-      const occupancy = placementCounts(placements, args.warehouseId);
+      const occupancy = await counts(zone, undefined, position);
       return matchesOccupancy(occupancy)
         ? { ...empty, page: [{ ...row, ...occupancy }] }
         : empty;
@@ -535,7 +565,7 @@ export const page = queryWithOrg({
             if (!found) return null;
           }
         }
-        const occupancy = await counts(zone._id, work);
+        const occupancy = await counts(zone, work);
         return matchesOccupancy(occupancy) ? { ...row, ...occupancy } : null;
       },
     });
@@ -563,19 +593,9 @@ export const detail = queryWithOrg({
       ? await readPosition(ctx, zone, args.supportPositionId)
       : undefined;
     if (position === null) return null;
-    const row = await createLocationReader(ctx)(zone);
+    const row = await createLocationReader(ctx)(zone, position);
     return {
-      ...(await withOccupancy(
-        ctx,
-        position
-          ? {
-              ...row,
-              positions: row.positions.filter((p) => p.id === position._id),
-            }
-          : row,
-        position,
-        zone.locationId,
-      )),
+      ...(await withOccupancy(ctx, row, zone, position)),
       locationId: position?.locationId ?? zone.locationId,
     };
   },

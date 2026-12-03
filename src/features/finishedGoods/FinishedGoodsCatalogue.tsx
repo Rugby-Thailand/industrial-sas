@@ -134,10 +134,8 @@ function Catalogue({
   const canManage = useCanManage();
   const { state, update: updateState } = useCatalogueState(viewKey);
   const { tab, search, layout } = state;
-  const location =
-    tab === "pallets" && state.location?.warehouseId === warehouseId
-      ? state.location
-      : undefined;
+  const location = tab === "pallets" ? state.location : undefined;
+  const differentWarehouse = location && location.warehouseId !== warehouseId;
   const mobile = useIsMobile();
   const filters = state[tab];
   // Clearing filters keeps the search, sort, layout and the other tab.
@@ -167,7 +165,7 @@ function Catalogue({
   const scan = useScanContinuation(requestKey);
   const outcome = useQuery(
     fgRefs.cataloguePage,
-    search === settledSearch
+    !differentWarehouse && search === settledSearch
       ? {
           warehouseId,
           tab,
@@ -185,11 +183,16 @@ function Catalogue({
       : "skip",
   );
   const summaryScan = useScanContinuation(viewKey);
-  const summaryOutcome = useQuery(fgRefs.catalogueSummary, {
-    allowSampled: true,
-    warehouseId,
-    ...(summaryScan.cursor ? { scanCursor: summaryScan.cursor } : {}),
-  });
+  const summaryOutcome = useQuery(
+    fgRefs.catalogueSummary,
+    differentWarehouse
+      ? "skip"
+      : {
+          allowSampled: true,
+          warehouseId,
+          ...(summaryScan.cursor ? { scanCursor: summaryScan.cursor } : {}),
+        },
+  );
   const listRecovery = useCatalogueSync({
     outcome,
     continuation: scan,
@@ -232,6 +235,22 @@ function Catalogue({
   const searched = Boolean(search.trim());
   const conditioned = hasFilters(filters, tab);
   const filtered = searched || conditioned || Boolean(location);
+  if (differentWarehouse)
+    return (
+      <div className="space-y-3">
+        <ErrorNotice
+          message={storage("locationInAnotherWarehouse", {
+            code: location.code,
+          })}
+        />
+        <Button
+          variant="outline"
+          onClick={() => updateState({ location: undefined })}
+        >
+          {storage("clearLocation")}
+        </Button>
+      </div>
+    );
   return (
     <>
       {summaryOutcome?.ok &&
