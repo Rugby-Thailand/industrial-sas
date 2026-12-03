@@ -367,8 +367,11 @@ function summarizeBuildingOccupancy(
   ) => zones.reduce((total, zone) => total + zone[field], 0);
   const unmeasuredPalletCount = sum("unmeasured");
   return {
-    ...row,
     buildingId: row._id,
+    status: row.status,
+    version: row.version,
+    grossAreaSqMm: row.grossAreaSqMm,
+    usableAreaSqMm: row.usableAreaSqMm,
     blocked: row.status === "ACTIVE" && sum("held") > 0,
     unmeasuredPalletCount,
     measuredAreaPartial: unmeasuredPalletCount > 0,
@@ -394,7 +397,7 @@ async function buildingWithOccupancy(
 ) {
   if (await zoneOccupancyReady(ctx.tenantDb, row.warehouseId, "building")) {
     const zones = await buildingOccupancyZones(ctx, row._id).all(10_000);
-    return summarizeBuildingOccupancy(row, zones);
+    return { ...row, ...summarizeBuildingOccupancy(row, zones) };
   }
   const placements = (
     await Promise.all(
@@ -549,7 +552,20 @@ export const buildingOccupancyBatch = queryWithOrg({
       v.object({ buildingId: v.id("storageBuildings"), code: v.string() }),
     ),
   },
-  returns: v.any(),
+  returns: v.array(
+    v.object({
+      buildingId: v.id("storageBuildings"),
+      status: storageLayoutStatus,
+      version: v.number(),
+      grossAreaSqMm: v.number(),
+      usableAreaSqMm: v.number(),
+      blocked: v.boolean(),
+      unmeasuredPalletCount: v.number(),
+      measuredAreaPartial: v.boolean(),
+      storedFootprintAreaSqMm: v.number(),
+      heldFootprintAreaSqMm: v.number(),
+    }),
+  ),
   permissionCode: "masterData.storageLayout.read",
   target: { table: "storageBuildings" },
   warehouseId: (args) => args.warehouseId,

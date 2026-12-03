@@ -57116,7 +57116,87 @@
             },
             "value": {
               "fieldType": {
-                "type": "any"
+                "type": "array",
+                "value": {
+                  "type": "object",
+                  "value": {
+                    "buildingId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "storageBuildings"
+                      },
+                      "optional": false
+                    },
+                    "status": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "DRAFT"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "ACTIVE"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "ARCHIVED"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "version": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "grossAreaSqMm": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "usableAreaSqMm": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "blocked": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": false
+                    },
+                    "unmeasuredPalletCount": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "measuredAreaPartial": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": false
+                    },
+                    "storedFootprintAreaSqMm": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "heldFootprintAreaSqMm": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    }
+                  }
+                }
               },
               "optional": false
             }

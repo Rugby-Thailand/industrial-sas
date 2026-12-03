@@ -67,6 +67,7 @@ import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQueries, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import type { RefValue } from "@/lib/convex/clientRef";
 import {
   Building2,
   Map as MapIcon,
@@ -252,13 +253,12 @@ function BuildingUnavailable({
 }
 
 export function StorageBuildingCatalogue() {
-  const { orgId, userId } = useAuth();
   const t = useTranslations("StorageLayouts");
   return (
     <QueryGate scope="WAREHOUSE" loadingLabel={t("loadingBuildings")}>
       {(warehouseId) => (
         <StorageLocationCatalogue
-          key={JSON.stringify([orgId, userId, warehouseId])}
+          key={warehouseId}
           warehouseId={warehouseId}
           buildingsEntry
         >
@@ -403,7 +403,8 @@ function BuildingCatalogueRows({
     | undefined
   > = useQueries(bulkQueries);
 
-  const occupancy = new Map<string, OccupiedBuilding | null>();
+  type Summary = RefValue<typeof storageLayoutRefs.occupancyBatch>[number];
+  const occupancy = new Map<string, Summary | null>();
   const fallback: string[] = [];
   for (const request of requests) {
     const outcome = bulk[request.key];
@@ -452,13 +453,16 @@ function BuildingCatalogueRows({
       );
     }
   }
-  return buildings.map((building) => (
-    <BuildingCatalogueRow
-      key={building.buildingId}
-      building={building}
-      occupancy={occupancy.get(building.buildingId)}
-    />
-  ));
+  return buildings.map((building) => {
+    const summary = occupancy.get(building.buildingId);
+    return (
+      <BuildingCatalogueRow
+        key={building.buildingId}
+        building={building}
+        occupancy={summary ? { ...building, ...summary } : summary}
+      />
+    );
+  });
 }
 
 function BuildingCatalogueRow({

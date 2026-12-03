@@ -284,7 +284,19 @@ it("bounds catalogue occupancy reads across 20 buildings and recovers dense and 
     ),
   );
   const after = await measuredRead(world, buildingOccupancyBatch, args, true);
-  expect(after.result).toEqual(before.map(({ result }) => result));
+  const summaries = before.map(({ result }) => ({
+    buildingId: result["buildingId"],
+    status: result["status"],
+    version: result["version"],
+    grossAreaSqMm: result["grossAreaSqMm"],
+    usableAreaSqMm: result["usableAreaSqMm"],
+    blocked: result["blocked"],
+    unmeasuredPalletCount: result["unmeasuredPalletCount"],
+    measuredAreaPartial: result["measuredAreaPartial"],
+    storedFootprintAreaSqMm: result["storedFootprintAreaSqMm"],
+    heldFootprintAreaSqMm: result["heldFootprintAreaSqMm"],
+  }));
+  expect(after.result).toEqual(summaries);
   expect(after.result).toContainEqual(
     expect.objectContaining({
       blocked: true,
@@ -341,7 +353,7 @@ it("bounds catalogue occupancy reads across 20 buildings and recovers dense and 
         ],
       }),
     ),
-  ).toEqual([before[0]!.result]);
+  ).toEqual([summaries[0]]);
   for (const inaccessible of [
     world.warehouses.alphaB,
     world.warehouses.bravoA,
@@ -381,7 +393,7 @@ it("bounds catalogue occupancy reads across 20 buildings and recovers dense and 
     return summaries;
   });
   const dense = await measuredRead(world, buildingOccupancyBatch, args);
-  expect(dense.result).toEqual(before.slice(1).map(({ result }) => result));
+  expect(dense.result).toEqual(summaries.slice(1));
   expect(dense.documents - after.documents).toBe(99);
   expect(
     value(
@@ -437,6 +449,7 @@ it("bounds catalogue occupancy reads across 20 buildings and recovers dense and 
   }
   const large = await measuredRead(world, buildingOccupancyBatch, args, true);
   expect(large.result).toHaveLength(8);
+  expect(Buffer.byteLength(JSON.stringify(large.result))).toBeLessThan(4096);
   expect(large.metrics!.bytesRead.used).toBeLessThan(8 * 1024 * 1024);
   expect(
     value(
