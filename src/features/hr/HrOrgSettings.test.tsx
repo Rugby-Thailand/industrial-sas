@@ -202,7 +202,12 @@ function openSettings(url = "/en/hr/settings?section=branches#org") {
         <HrSettingsScreen />
       </main>
     </DraftGuardProvider>,
-    { locale: "en", workspace: false, preserveProviders: true },
+    {
+      locale: "en",
+      hrWorkflow: "settings",
+      workspace: false,
+      preserveProviders: true,
+    },
   );
 }
 async function traverse(delta: "back" | "forward") {
@@ -335,7 +340,7 @@ it("a direct ?section=branches link focuses Branches and Cancel keeps the link w
         <HrSettingsScreen />
       </main>
     </DraftGuardProvider>,
-    { locale: "en", workspace: false },
+    { locale: "en", hrWorkflow: "settings", workspace: false },
   );
   await waitFor(() =>
     expect(document.activeElement?.id).toBe("hr-settings-branches"),
@@ -655,6 +660,7 @@ it("a branch edited elsewhere while open is saved against the opened version and
   window.history.pushState({}, "", "/en/hr/settings?section=branches#org");
   const view = renderWithIntl(settingsTree(), {
     locale: "en",
+    hrWorkflow: "settings",
     workspace: false,
     preserveProviders: true,
   });
@@ -883,7 +889,11 @@ it("logo uncertain retry retains the removal snapshot across refresh and remount
     query({ ...logo, revision: { id: "logo-new", version: 1 } }),
   );
   view.unmount();
-  renderWithIntl(settingsTree(), { locale: "en", workspace: false });
+  renderWithIntl(settingsTree(), {
+    locale: "en",
+    hrWorkflow: "settings",
+    workspace: false,
+  });
   fireEvent.click(screen.getByRole("button", { name: "Try again safely" }));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   expect(save.mock.calls[0]![0]).toMatchObject({

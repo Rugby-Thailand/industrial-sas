@@ -110,6 +110,7 @@ const occupancy = {
   heldFootprintAreaSqMm: 0,
 } satisfies RefValue<typeof storageLayoutRefs.occupancyBatch>[number];
 const catalogueReads = {
+  "hr/selfPeriods:list": loaded({ ok: true, items: [], isDone: true }),
   "storageLayouts/catalogue:listStorageBuildingsPage": loaded({
     status: "ready",
     page: [fixtureBuilding],

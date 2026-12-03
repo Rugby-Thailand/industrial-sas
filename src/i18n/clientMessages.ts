@@ -64,14 +64,6 @@ export const ROUTE_NAMESPACES = {
     "Table",
   ],
   "(desktop)/setup": ["App", "Setup"],
-  "(desktop)/hr": [
-    "App",
-    "FilterCalendar",
-    "Hr",
-    "Navigation",
-    "Panel",
-    "Table",
-  ],
 } as const satisfies Record<string, readonly MessageNamespace[]>;
 
 export type RouteMessageScope = keyof typeof ROUTE_NAMESPACES;

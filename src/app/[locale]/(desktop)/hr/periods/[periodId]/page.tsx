@@ -1,6 +1,5 @@
-import { setRequestLocale } from "next-intl/server";
-
 import { HrPeriodDetailScreen } from "@/features/hr/PeriodDetailScreen";
+import { RouteMessages } from "@/i18n/RouteMessages";
 
 export default async function Page({
   params,
@@ -8,6 +7,9 @@ export default async function Page({
   readonly params: Promise<{ locale: string; periodId: string }>;
 }) {
   const { locale, periodId } = await params;
-  setRequestLocale(locale);
-  return <HrPeriodDetailScreen periodId={periodId} />;
+  return (
+    <RouteMessages hrWorkflow="period" locale={locale}>
+      <HrPeriodDetailScreen periodId={periodId} />
+    </RouteMessages>
+  );
 }

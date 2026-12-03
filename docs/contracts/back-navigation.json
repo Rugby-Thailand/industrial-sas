@@ -695,7 +695,8 @@
       "policy": "parent",
       "parent": "/hr/today",
       "targets": [
-        "src/features/hr/ShortcutCustomizeScreen#HrShortcutCustomizeScreen"
+        "src/features/hr/ShortcutCustomizeScreen#HrShortcutCustomizeScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/lib/PageBackPolicy.test.tsx"],
@@ -709,7 +710,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/employees/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/EmployeesScreen#HrEmployeesScreen"],
+      "targets": [
+        "src/features/hr/EmployeesScreen#HrEmployeesScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A direct module hub has no synthetic parent; actual-origin and foreground Back remain available. Selected query editors return to their retained list without dropping query/hash intent.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
@@ -723,7 +727,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/holidays/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/HolidaysScreen#HrHolidaysScreen"],
+      "targets": [
+        "src/features/hr/HolidaysScreen#HrHolidaysScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -744,7 +751,10 @@
       "file": "src/app/[locale]/(desktop)/hr/periods/[periodId]/page.tsx",
       "policy": "parent",
       "parent": "/hr/periods",
-      "targets": ["src/features/hr/PeriodDetailScreen#HrPeriodDetailScreen"],
+      "targets": [
+        "src/features/hr/PeriodDetailScreen#HrPeriodDetailScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/hr/HrBackNavigation.test.tsx"],
       "cases": [
@@ -757,7 +767,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/periods/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/PeriodsScreen#HrPeriodsScreen"],
+      "targets": [
+        "src/features/hr/PeriodsScreen#HrPeriodsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A direct module hub has no synthetic parent; actual-origin and foreground Back remain available. Selected query editors return to their retained list without dropping query/hash intent.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -771,7 +784,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/profile/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/ProfileScreen#HrProfileScreen"],
+      "targets": [
+        "src/features/hr/ProfileScreen#HrProfileScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -786,7 +802,10 @@
       "file": "src/app/[locale]/(desktop)/hr/requests/[requestId]/page.tsx",
       "policy": "parent",
       "parent": "/hr/requests",
-      "targets": ["src/features/hr/RequestsScreen#HrRequestDetailScreen"],
+      "targets": [
+        "src/features/hr/RequestsScreen#HrRequestDetailScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/hr/HrBackNavigation.test.tsx"],
       "cases": [
@@ -799,7 +818,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/requests/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/RequestsScreen#HrRequestsScreen"],
+      "targets": [
+        "src/features/hr/RequestsScreen#HrRequestsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A direct module hub has no synthetic parent; actual-origin and foreground Back remain available. Selected query editors return to their retained list without dropping query/hash intent.",
       "tests": [
         "src/features/hr/HrBack.test.tsx",
@@ -820,7 +842,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/review/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/ReviewScreen#HrReviewScreen"],
+      "targets": [
+        "src/features/hr/ReviewScreen#HrReviewScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A direct module hub has no synthetic parent; actual-origin and foreground Back remain available. Selected query editors return to their retained list without dropping query/hash intent.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
@@ -834,7 +859,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/settings/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/SettingsScreen#HrSettingsScreen"],
+      "targets": [
+        "src/features/hr/SettingsScreen#HrSettingsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -849,7 +877,10 @@
       "file": "src/app/[locale]/(desktop)/hr/time/[date]/page.tsx",
       "policy": "parent",
       "parent": "/hr/time",
-      "targets": ["src/features/hr/DayScreen#HrDayScreen"],
+      "targets": [
+        "src/features/hr/DayScreen#HrDayScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/hr/HrBackNavigation.test.tsx"],
       "cases": [
@@ -862,7 +893,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/time/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/HistoryScreen#HrHistoryScreen"],
+      "targets": [
+        "src/features/hr/HistoryScreen#HrHistoryScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation. Its period and status filter are URL criteria, so a day visit followed by Back (or a direct link, in either locale) restores the earlier view with unrelated query/hash. A cleared or incomplete date bound stays a local field edit that never replaces its counterpart; only a complete range is written, and a month pick, Back/Forward or remount restores the fields from the URL.",
       "tests": [
         "src/features/hr/HrBack.test.tsx",
@@ -895,7 +929,10 @@
     {
       "file": "src/app/[locale]/(desktop)/hr/today/page.tsx",
       "policy": "hub",
-      "targets": ["src/features/hr/TodayScreen#HrTodayScreen"],
+      "targets": [
+        "src/features/hr/TodayScreen#HrTodayScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1397,7 +1434,10 @@
       "file": "src/app/[locale]/(desktop)/hr/announcements/page.tsx",
       "policy": "hub",
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
-      "targets": ["src/features/hr/AnnouncementsScreen#HrAnnouncementsScreen"],
+      "targets": [
+        "src/features/hr/AnnouncementsScreen#HrAnnouncementsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Direct module entry has no synthetic parent; real origin and owned foreground Back remain available.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1412,7 +1452,8 @@
       "policy": "parent",
       "parent": "/hr/announcements",
       "targets": [
-        "src/features/hr/AnnouncementsScreen#HrAnnouncementDetailScreen"
+        "src/features/hr/AnnouncementsScreen#HrAnnouncementDetailScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
@@ -1428,7 +1469,8 @@
       "policy": "parent",
       "parent": "/hr/announcements",
       "targets": [
-        "src/features/hr/AnnouncementManageScreen#HrAnnouncementManageScreen"
+        "src/features/hr/AnnouncementManageScreen#HrAnnouncementManageScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
@@ -1443,7 +1485,10 @@
       "file": "src/app/[locale]/(desktop)/hr/leave/page.tsx",
       "policy": "hub",
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
-      "targets": ["src/features/hr/LeaveScreen#HrLeaveScreen"],
+      "targets": [
+        "src/features/hr/LeaveScreen#HrLeaveScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Direct module entry has no synthetic parent; real origin and owned foreground Back remain available.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1457,7 +1502,10 @@
       "file": "src/app/[locale]/(desktop)/hr/leave/[requestId]/page.tsx",
       "policy": "parent",
       "parent": "/hr/leave",
-      "targets": ["src/features/hr/LeaveDetailScreen#HrLeaveDetailScreen"],
+      "targets": [
+        "src/features/hr/LeaveDetailScreen#HrLeaveDetailScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1471,7 +1519,10 @@
       "file": "src/app/[locale]/(desktop)/hr/leave/review/page.tsx",
       "policy": "parent",
       "parent": "/hr/leave",
-      "targets": ["src/features/hr/LeaveReviewScreen#HrLeaveReviewScreen"],
+      "targets": [
+        "src/features/hr/LeaveReviewScreen#HrLeaveReviewScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1486,7 +1537,8 @@
       "policy": "parent",
       "parent": "/hr/leave/review",
       "targets": [
-        "src/features/hr/LeaveReviewScreen#HrLeaveReviewDetailScreen"
+        "src/features/hr/LeaveReviewScreen#HrLeaveReviewDetailScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
@@ -1501,7 +1553,10 @@
       "file": "src/app/[locale]/(desktop)/hr/notifications/page.tsx",
       "policy": "hub",
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
-      "targets": ["src/features/hr/NotificationsScreen#HrNotificationsScreen"],
+      "targets": [
+        "src/features/hr/NotificationsScreen#HrNotificationsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Direct module entry has no synthetic parent; real origin and owned foreground Back remain available.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1515,7 +1570,10 @@
       "file": "src/app/[locale]/(desktop)/hr/payslips/page.tsx",
       "policy": "hub",
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
-      "targets": ["src/features/hr/EmployeePayslipsScreen#HrPayslipsScreen"],
+      "targets": [
+        "src/features/hr/EmployeePayslipsScreen#HrPayslipsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Direct module entry has no synthetic parent; real origin and owned foreground Back remain available.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1529,7 +1587,10 @@
       "file": "src/app/[locale]/(desktop)/hr/payslips/[rowId]/page.tsx",
       "policy": "parent",
       "parent": "/hr/payslips",
-      "targets": ["src/features/hr/EmployeePayslipsScreen#HrPayslipsScreen"],
+      "targets": [
+        "src/features/hr/EmployeePayslipsScreen#HrPayslipsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1543,7 +1604,10 @@
       "file": "src/app/[locale]/(desktop)/hr/payslips/import/page.tsx",
       "policy": "parent",
       "parent": "/hr/payslips",
-      "targets": ["src/features/hr/PayslipImportScreen#HrPayslipImportScreen"],
+      "targets": [
+        "src/features/hr/PayslipImportScreen#HrPayslipImportScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1557,7 +1621,10 @@
       "file": "src/app/[locale]/(desktop)/hr/time/periods/page.tsx",
       "policy": "parent",
       "parent": "/hr/time",
-      "targets": ["src/features/hr/FrozenPeriodsScreen#HrFrozenPeriodsScreen"],
+      "targets": [
+        "src/features/hr/FrozenPeriodsScreen#HrFrozenPeriodsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
       "cases": [
@@ -1572,7 +1639,8 @@
       "policy": "parent",
       "parent": "/hr/time/periods",
       "targets": [
-        "src/features/hr/FrozenPeriodsScreen#HrFrozenPeriodDetailScreen"
+        "src/features/hr/FrozenPeriodsScreen#HrFrozenPeriodDetailScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "The direct child uses its explicit safe module parent; foreground and actual-origin history take priority and retain query/hash.",
       "tests": ["src/features/hr/HrBack.test.tsx"],
@@ -1603,7 +1671,10 @@
       "file": "src/app/[locale]/(desktop)/hr/shifts/page.tsx",
       "policy": "parent",
       "parent": "/hr/settings",
-      "targets": ["src/features/hr/ShiftsRoster#HrShiftsScreen"],
+      "targets": [
+        "src/features/hr/ShiftsRoster#HrShiftsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
       "expectation": "Header Back first dismisses the owned foreground or assignment step; otherwise it restores the actual origin. Direct entry uses HR Settings. Caller tests cover the exact route through the parameterized screen list.",
       "tests": [
@@ -1625,7 +1696,10 @@
       "file": "src/app/[locale]/(desktop)/hr/roster/page.tsx",
       "policy": "parent",
       "parent": "/hr/settings",
-      "targets": ["src/features/hr/ShiftsRoster#HrRosterScreen"],
+      "targets": [
+        "src/features/hr/ShiftsRoster#HrRosterScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "conditionalParent": "src/features/hr/HrShared#useHrBack",
       "expectation": "Header Back first dismisses the owned foreground or assignment step; otherwise it restores the actual origin. Direct entry uses HR Settings. Caller tests cover the exact route through the parameterized screen list.",
       "tests": [

@@ -8,36 +8,45 @@ import {
   type RouteMessageScope,
 } from "./clientMessages";
 
+import {
+  pickHrRouteMessages,
+  type HrMessageWorkflow,
+} from "./hrClientMessages";
+
 export interface RouteMessagesLayoutProps {
   readonly children: ReactNode;
   readonly params: Promise<{ locale: string }>;
 }
 
 type RouteMessagesProps = {
-  readonly scope: RouteMessageScope;
   readonly children: ReactNode;
 } & (
-  | {
-      readonly params: Promise<{ locale: string }>;
-      readonly locale?: never;
-    }
-  | {
-      readonly locale: string;
-      readonly params?: never;
-    }
-);
+  | { readonly scope: RouteMessageScope; readonly hrWorkflow?: never }
+  | { readonly hrWorkflow: HrMessageWorkflow; readonly scope?: never }
+) &
+  (
+    | {
+        readonly params: Promise<{ locale: string }>;
+        readonly locale?: never;
+      }
+    | {
+        readonly locale: string;
+        readonly params?: never;
+      }
+  );
 
 export async function RouteMessages(props: RouteMessagesProps) {
-  const { scope, children } = props;
+  const { children } = props;
   const locale =
     props.locale === undefined ? (await props.params).locale : props.locale;
   setRequestLocale(locale);
   const messages = await getMessages();
+  const selected = props.hrWorkflow
+    ? pickHrRouteMessages(messages, props.hrWorkflow)
+    : pickMessages(messages, ROUTE_NAMESPACES[props.scope]);
 
   return (
-    <NextIntlClientProvider
-      messages={pickMessages(messages, ROUTE_NAMESPACES[scope])}
-    >
+    <NextIntlClientProvider messages={selected}>
       {children}
     </NextIntlClientProvider>
   );
