@@ -7,6 +7,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { ConvexProvider, ConvexReactClient, type useQuery } from "convex/react";
+import type * as ConvexReact from "convex/react";
+import { getFunctionName } from "convex/server";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { NextIntlClientProvider } from "next-intl";
@@ -20,6 +23,9 @@ const layoutAccess = vi.hoisted(() => ({
   activate: false,
   ready: true,
   query: vi.fn<() => unknown>(),
+  convexQuery: vi.fn<typeof useQuery>(),
+  warehouse: "warehouse-a",
+  org: "org-a",
 }));
 beforeEach(() => {
   window.history.replaceState({}, "", "/");
@@ -29,6 +35,11 @@ beforeEach(() => {
   layoutAccess.activate = false;
   layoutAccess.ready = true;
   layoutAccess.query.mockReset().mockReturnValue(undefined);
+  layoutAccess.convexQuery
+    .mockReset()
+    .mockImplementation(() => layoutAccess.query());
+  layoutAccess.warehouse = "warehouse-a";
+  layoutAccess.org = "org-a";
   mutation
     .mockReset()
     .mockResolvedValue({ ok: true, value: { written: true } });
@@ -42,12 +53,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: router.push, replace: router.replace }),
 }));
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+  useAuth: () => ({ userId: "user-a", orgId: layoutAccess.org }),
 }));
 
-vi.mock("convex/react", () => ({
+vi.mock("convex/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof ConvexReact>()),
   useMutation: () => mutation,
-  useQuery: () => layoutAccess.query(),
+  useQuery: layoutAccess.convexQuery,
 }));
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
@@ -63,7 +75,7 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
 }));
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
-    children("warehouse-a"),
+    children(layoutAccess.warehouse),
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -83,10 +95,11 @@ import {
 import { isGuardTraversal } from "@/lib/navigationGuard";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 
-import type {
-  StorageBuildingRow,
-  StorageFloorRow,
-  StorageZoneRow,
+import {
+  storageLayoutRefs,
+  type StorageBuildingRow,
+  type StorageFloorRow,
+  type StorageZoneRow,
 } from "@/lib/convex/storageLayoutApi";
 
 import {
@@ -261,6 +274,246 @@ const building: StorageBuildingRow = {
   status: "DRAFT",
   version: 2,
 };
+
+function renderCatalogue(
+  resolve: (name: string, args: Record<string, unknown>) => unknown,
+) {
+  localStorage.clear();
+  const client = new ConvexReactClient("https://example.convex.cloud");
+  const listeners = new Map<() => void, string>();
+  const cache = new Map<string, unknown>();
+  vi.spyOn(client, "watchQuery").mockImplementation((...[ref, args]) => {
+    const name = getFunctionName(ref);
+    return {
+      localQueryResult: () => {
+        const key = JSON.stringify([name, args]);
+        if (!cache.has(key)) cache.set(key, resolve(name, args ?? {}));
+        const result = cache.get(key);
+        if (result instanceof Error) throw result;
+        return result;
+      },
+      localQueryLogs: () => [],
+      journal: () => undefined,
+      onUpdate: (listener) => {
+        listeners.set(listener, name);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    };
+  });
+  layoutAccess.convexQuery.mockImplementation(actualCatalogueUseQuery);
+  const element = (
+    <ConvexProvider client={client}>
+      <StorageBuildingCatalogue />
+    </ConvexProvider>
+  );
+  const rendered = renderWithIntl(element, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  return {
+    active: () =>
+      [...listeners.values()]
+        .filter((name) =>
+          [buildingPageQuery, occupancyBatchQuery, occupancyQuery].includes(
+            name,
+          ),
+        )
+        .sort(),
+    publish: () => {
+      cache.clear();
+      act(() => [...listeners.keys()].forEach((listener) => listener()));
+    },
+    rerender: () =>
+      rendered.rerender(
+        <ConvexProvider client={client}>
+          <StorageBuildingCatalogue />
+        </ConvexProvider>,
+      ),
+  };
+}
+
+const actualCatalogueUseQuery = (
+  await vi.importActual<typeof ConvexReact>("convex/react")
+).useQuery;
+const buildingPageQuery = getFunctionName(storageLayoutRefs.page);
+const occupancyBatchQuery = getFunctionName(storageLayoutRefs.occupancyBatch);
+const occupancyQuery = getFunctionName(storageLayoutRefs.occupancy);
+const pageOf = (page: readonly StorageBuildingRow[], continueCursor = "") => ({
+  ok: true,
+  value: { status: "ready", page, continueCursor, isDone: !continueCursor },
+});
+
+describe("StorageBuildingCatalogue occupancy", () => {
+  it("watches one occupancy batch for 20 rows and isolates loading and failed fallback rows", () => {
+    layoutAccess.activate = true;
+    const rows = Array.from({ length: 20 }, (_, index) => ({
+      ...building,
+      buildingId: `building-${index}`,
+      code: `BLDG-${index}`,
+      name: `Building ${index}`,
+    }));
+    const occupied = rows.map((row, index) => ({
+      ...row,
+      status: "ACTIVE",
+      version: 3,
+      blocked: index === 0,
+      storedFootprintAreaSqMm: 1_200_000,
+      unmeasuredPalletCount: index === 0 ? 1 : 0,
+      measuredAreaPartial: index === 0,
+    }));
+    let bulk: unknown;
+    let individual: unknown;
+    const harness = renderCatalogue((name, args) => {
+      if (name === buildingPageQuery) return pageOf(rows);
+      if (name === occupancyBatchQuery) {
+        expect(args).toEqual({
+          warehouseId: "warehouse-a",
+          buildings: rows.map(({ buildingId, code }) => ({ buildingId, code })),
+        });
+        return bulk;
+      }
+      if (name === occupancyQuery) return individual;
+      if (name === getFunctionName(storageLayoutRefs.lifecycleImpact))
+        return { ok: true, value: { found: true, canArchive: true } };
+    });
+    expect(harness.active()).toEqual(
+      [occupancyBatchQuery, buildingPageQuery].sort(),
+    );
+    expect(
+      screen.queryByRole("button", { name: /View space details/ }),
+    ).toBeNull();
+    bulk = { ok: true, value: occupied };
+    harness.publish();
+    expect(harness.active()).toHaveLength(2);
+    expect(
+      screen.getAllByRole("button", { name: /View space details/ }),
+    ).toHaveLength(20);
+    const row = screen
+      .getByRole("heading", { name: "Building 0" })
+      .closest("article")!;
+    expect(within(row).getByRole("switch")).toBeDisabled();
+    expect(within(row).getByRole("switch")).toBeChecked();
+    expect(
+      within(row).getByText("Remaining floor space unknown"),
+    ).toBeVisible();
+    const editable = screen
+      .getByRole("heading", { name: "Building 1" })
+      .closest("article")!;
+    fireEvent.click(within(editable).getByRole("switch"));
+    const dialog = screen.getByRole("dialog");
+    const confirmButton = within(dialog).getByRole("button", {
+      name: messagesFor("en").StorageLayouts.layoutActions.statusConfirmDraft,
+    });
+    expect(confirmButton).toBeEnabled();
+    occupied[1] = { ...occupied[1]!, version: 4 };
+    bulk = { ok: true, value: [...occupied] };
+    harness.publish();
+    expect(confirmButton).toBeDisabled();
+    expect(dialog).toHaveTextContent(
+      messagesFor("en").StorageLayouts.layoutChangedRetry,
+    );
+    expect(mutation).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    bulk = { ok: true, value: occupied.slice(1) };
+    harness.publish();
+    expect(
+      harness.active().filter((name) => name === occupancyQuery),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: /View space details/ }),
+    ).toHaveLength(19);
+    individual = new Error("Convex read limit exceeded");
+    harness.publish();
+    expect(within(row).getByRole("switch")).toBeDisabled();
+    expect(
+      screen.getAllByRole("button", { name: /View space details/ }),
+    ).toHaveLength(19);
+    individual = { ok: true, value: occupied[0] };
+    harness.publish();
+    expect(
+      screen.getAllByRole("button", { name: /View space details/ }),
+    ).toHaveLength(20);
+    bulk = { ok: true, value: [] };
+    harness.publish();
+    expect(
+      harness.active().filter((name) => name === occupancyQuery),
+    ).toHaveLength(20);
+    bulk = { ok: true, value: occupied };
+    harness.publish();
+    expect(harness.active()).toHaveLength(2);
+  });
+
+  it("uses the current filtered page after switching views or warehouse", async () => {
+    const next = {
+      ...building,
+      buildingId: "building-b",
+      code: "B",
+      name: "Second building",
+    };
+    const filtered = {
+      ...building,
+      buildingId: "building-c",
+      code: "C",
+      name: "Filtered building",
+    };
+    const switched = {
+      ...building,
+      warehouseId: "warehouse-b",
+      name: "Another warehouse",
+    };
+    const rows = [building, next, filtered, switched];
+    const harness = renderCatalogue((name, args) => {
+      if (name === buildingPageQuery) {
+        if (args.warehouseId === switched.warehouseId)
+          return pageOf([switched]);
+        if (args.search === "Filtered" && args.status === "DRAFT")
+          return pageOf([filtered]);
+        return args.cursor ? pageOf([next]) : pageOf([building], "second");
+      }
+      if (name === occupancyBatchQuery && args.warehouseId === "warehouse-a") {
+        const requested = args.buildings as { buildingId: string }[];
+        return {
+          ok: true,
+          value: rows
+            .filter(
+              (row) =>
+                row.warehouseId === args.warehouseId &&
+                requested.some(
+                  ({ buildingId }) => row.buildingId === buildingId,
+                ),
+            )
+            .map((row) => ({ ...row, blocked: false })),
+        };
+      }
+    });
+    const details = (name: string) =>
+      screen.queryByRole("button", { name: `View space details · ${name}` });
+    expect(details(building.name)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(details(next.name)).toBeVisible();
+    expect(details(building.name)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "All locations" }));
+    expect(harness.active()).not.toContain(occupancyBatchQuery);
+    fireEvent.click(screen.getByRole("button", { name: "Buildings" }));
+    expect(details(next.name)).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "Draft" }));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Search buildings" }),
+      { target: { value: "Filtered" } },
+    );
+    await waitFor(() => expect(details(filtered.name)).toBeVisible());
+    expect(details(next.name)).toBeNull();
+    layoutAccess.warehouse = switched.warehouseId;
+    layoutAccess.org = "org-b";
+    harness.rerender();
+    expect(screen.getByRole("heading", { name: switched.name })).toBeVisible();
+    expect(details(filtered.name)).toBeNull();
+    expect(details(switched.name)).toBeNull();
+  });
+});
 
 const floors: readonly StorageFloorRow[] = [1, 2, 3, 4].map((floorNumber) => ({
   floorId: `floor-${floorNumber}`,

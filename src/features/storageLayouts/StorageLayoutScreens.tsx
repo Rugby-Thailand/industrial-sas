@@ -34,7 +34,10 @@ import {
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { resolveAreaColor } from "@/lib/storageLayouts/areaColors";
 import { storageFootprintUsage } from "../../../convex/model/storageLayout/areaUsage";
-import { isStorageFloorColorOnlyChange } from "../../../convex/model/storageLayout/storageLayout";
+import {
+  BUILDING_OCCUPANCY_BATCH_SIZE,
+  isStorageFloorColorOnlyChange,
+} from "../../../convex/model/storageLayout/storageLayout";
 import { storageRectangleContains } from "../../../convex/model/storageLayout/storageZone";
 import { AreaOverview } from "./AreaOverview";
 import { BuildingAreaDetails } from "./BuildingAreaDetails";
@@ -62,7 +65,9 @@ import {
 } from "@/hooks/useScanContinuation";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { useAuth } from "@clerk/nextjs";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQueries, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import type { RefValue } from "@/lib/convex/clientRef";
 import {
   Building2,
   Map as MapIcon,
@@ -330,12 +335,10 @@ function CatalogueContent({
         )
       ) : (
         <div className="divide-y divide-border border-y border-border">
-          {buildings.map((building) => (
-            <BuildingCatalogueRow
-              key={building.buildingId}
-              building={building}
-            />
-          ))}
+          <BuildingCatalogueRows
+            warehouseId={warehouseId}
+            buildings={buildings}
+          />
         </div>
       )}
       <CursorPagination
@@ -365,17 +368,112 @@ function CatalogueContent({
   );
 }
 
-function useBuildingRowState(building: StorageBuildingRow) {
-  return useQuery(storageLayoutRefs.occupancy, {
-    warehouseId: building.warehouseId,
-    buildingId: building.buildingId,
+type OccupiedBuilding = StorageBuildingRow & { readonly blocked: boolean };
+
+function BuildingCatalogueRows({
+  warehouseId,
+  buildings,
+}: {
+  readonly warehouseId: string;
+  readonly buildings: readonly StorageBuildingRow[];
+}) {
+  const requests = useMemo(() => {
+    const count = Math.ceil(buildings.length / BUILDING_OCCUPANCY_BATCH_SIZE);
+    return Array.from({ length: count }, (_, index) => {
+      const offset = index * BUILDING_OCCUPANCY_BATCH_SIZE;
+      const rows = buildings
+        .slice(offset, offset + BUILDING_OCCUPANCY_BATCH_SIZE)
+        .map(({ buildingId, code }) => ({ buildingId, code }));
+      return {
+        key: JSON.stringify(rows),
+        query: storageLayoutRefs.occupancyBatch,
+        args: { warehouseId, buildings: rows },
+      };
+    });
+  }, [buildings, warehouseId]);
+  const bulkQueries = useMemo(
+    () =>
+      Object.fromEntries(requests.map(({ key, ...request }) => [key, request])),
+    [requests],
+  );
+  const bulk: Record<
+    string,
+    | FunctionReturnType<typeof storageLayoutRefs.occupancyBatch>
+    | Error
+    | undefined
+  > = useQueries(bulkQueries);
+
+  type Summary = RefValue<typeof storageLayoutRefs.occupancyBatch>[number];
+  const occupancy = new Map<string, Summary | null>();
+  const fallback: string[] = [];
+  for (const request of requests) {
+    const outcome = bulk[request.key];
+    if (outcome === undefined) continue;
+    if (!(outcome instanceof Error) && !outcome.ok) {
+      for (const building of request.args.buildings)
+        occupancy.set(building.buildingId, null);
+      continue;
+    }
+    if (!(outcome instanceof Error)) {
+      for (const row of outcome.value) occupancy.set(row.buildingId, row);
+    }
+    for (const building of request.args.buildings) {
+      if (!occupancy.has(building.buildingId))
+        fallback.push(building.buildingId);
+    }
+  }
+
+  // useQueries keeps its subscriptions stable when the requests object is
+  // memoized. Only the fallback IDs change which individual reads are needed.
+  const fallbackKey = fallback.join(",");
+  const individualQueries = useMemo(
+    () =>
+      Object.fromEntries(
+        (fallbackKey ? fallbackKey.split(",") : []).map((buildingId) => [
+          buildingId,
+          {
+            query: storageLayoutRefs.occupancy,
+            args: { warehouseId, buildingId },
+          },
+        ]),
+      ),
+    [fallbackKey, warehouseId],
+  );
+  // An exact legacy read can fail without unmounting the other rows.
+  const individual: Record<
+    string,
+    FunctionReturnType<typeof storageLayoutRefs.occupancy> | Error | undefined
+  > = useQueries(individualQueries);
+  for (const buildingId of fallback) {
+    const outcome = individual[buildingId];
+    if (outcome !== undefined) {
+      occupancy.set(
+        buildingId,
+        outcome instanceof Error || !outcome.ok ? null : outcome.value,
+      );
+    }
+  }
+  return buildings.map((building) => {
+    const summary = occupancy.get(building.buildingId);
+    return (
+      <BuildingCatalogueRow
+        key={building.buildingId}
+        building={building}
+        occupancy={summary ? { ...building, ...summary } : summary}
+      />
+    );
   });
 }
 
-function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
+function BuildingCatalogueRow({
+  building,
+  occupancy,
+}: {
+  readonly building: StorageBuildingRow;
+  readonly occupancy: OccupiedBuilding | null | undefined;
+}) {
   const t = useTranslations("StorageLayouts");
   const warehouseId = building.warehouseId;
-  const outcome = useBuildingRowState(building);
   return (
     <article className="grid min-w-0 gap-3 py-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1fr)_minmax(14rem,1fr)] lg:items-center">
       <div className="flex min-w-0 items-start justify-between gap-3">
@@ -398,8 +496,8 @@ function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
           code={building.code}
           status={building.status}
           sharedControl={{
-            loaded: outcome !== undefined,
-            value: outcome?.ok ? outcome.value : null,
+            loaded: occupancy !== undefined,
+            value: occupancy ?? null,
           }}
         />
       </div>
@@ -410,24 +508,25 @@ function BuildingCatalogueRow({ building }: { building: StorageBuildingRow }) {
           value={`${metres(building.widthMm)} × ${metres(building.depthMm)} m`}
         />
       </dl>
-      <BuildingCatalogueOccupancy outcome={outcome} />
+      <BuildingCatalogueOccupancy occupancy={occupancy} />
     </article>
   );
 }
 
 function BuildingCatalogueOccupancy({
-  outcome,
+  occupancy,
 }: {
-  outcome: ReturnType<typeof useBuildingRowState>;
+  occupancy: OccupiedBuilding | null | undefined;
 }) {
-  if (!outcome) return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
-  if (!outcome.ok || !outcome.value)
+  if (occupancy === undefined)
+    return <LedgerPanelStatus state={{ kind: "LOADING" }} />;
+  if (occupancy === null)
     return (
       <LedgerPanelStatus
         state={{ kind: "ERROR", code: "OCCUPANCY_UNAVAILABLE" }}
       />
     );
-  return <BuildingAreaDetails building={outcome.value} />;
+  return <BuildingAreaDetails building={occupancy} />;
 }
 
 export function StorageCatalogueFilters({

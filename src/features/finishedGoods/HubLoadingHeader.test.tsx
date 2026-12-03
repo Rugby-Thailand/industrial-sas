@@ -11,14 +11,17 @@ import { StorageBuildingCatalogue } from "@/features/storageLayouts/StorageLayou
 
 const mocks = vi.hoisted(() => ({
   authLoaded: true,
+  authRead: vi.fn(),
   router: { back: vi.fn(), push: vi.fn(), replace: vi.fn() },
 }));
 vi.mock("@clerk/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof ClerkModule>()),
-  useAuth: () =>
-    mocks.authLoaded
+  useAuth: () => {
+    mocks.authRead();
+    return mocks.authLoaded
       ? { isLoaded: true, userId: "user-a", orgId: "org-a" }
-      : { isLoaded: false },
+      : { isLoaded: false };
+  },
 }));
 // The workspace never resolves, as when the backend cannot be reached.
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
@@ -127,4 +130,5 @@ it("the storage catalogue names its buildings while the workspace loads", () => 
   expect(screen.getByTestId("panel-LOADING")).toHaveTextContent(
     "กำลังโหลดรายการอาคาร…",
   );
+  expect(mocks.authRead).not.toHaveBeenCalled();
 });

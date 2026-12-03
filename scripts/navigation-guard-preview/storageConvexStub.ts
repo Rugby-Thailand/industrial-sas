@@ -2,6 +2,9 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { getFunctionName } from "convex/server";
+import type { RequestForQueries } from "convex/react";
+import type { RefValue } from "@/lib/convex/clientRef";
+import type { storageLayoutRefs } from "@/lib/convex/storageLayoutApi";
 import { fixtureBuilding } from "./storageFixtureData";
 
 import type {
@@ -94,6 +97,18 @@ export function useMutation(reference: Reference) {
 }
 
 const loaded = <T>(value: T) => ({ ok: true as const, value });
+const occupancy = {
+  buildingId: fixtureBuilding.buildingId,
+  version: fixtureBuilding.version,
+  status: fixtureBuilding.status,
+  grossAreaSqMm: fixtureBuilding.grossAreaSqMm,
+  usableAreaSqMm: fixtureBuilding.usableAreaSqMm,
+  blocked: false,
+  unmeasuredPalletCount: 0,
+  measuredAreaPartial: false,
+  storedFootprintAreaSqMm: 0,
+  heldFootprintAreaSqMm: 0,
+} satisfies RefValue<typeof storageLayoutRefs.occupancyBatch>[number];
 const catalogueReads = {
   "storageLayouts/catalogue:listStorageBuildingsPage": loaded({
     status: "ready",
@@ -103,8 +118,9 @@ const catalogueReads = {
   }),
   "storageLayouts/catalogue:buildingOccupancy": loaded({
     ...fixtureBuilding,
-    blocked: false,
+    ...occupancy,
   }),
+  "storageLayouts/catalogue:buildingOccupancyBatch": loaded([occupancy]),
   "storageLayouts/writes:buildingLifecycleImpact": loaded({
     found: true,
     zoneCount: 3,
@@ -120,10 +136,21 @@ const catalogueReads = {
   }),
 };
 
-export function useQuery(reference: Reference, args: unknown) {
+function readCatalogueQuery(reference: Reference, args: unknown) {
   if (args === "skip") return undefined;
   const name = getFunctionName(reference);
   return catalogueReads[name as keyof typeof catalogueReads];
+}
+
+export const useQuery = readCatalogueQuery;
+
+export function useQueries(requests: RequestForQueries) {
+  return Object.fromEntries(
+    Object.entries(requests).map(([key, { query, args }]) => [
+      key,
+      readCatalogueQuery(query, args),
+    ]),
+  );
 }
 
 export function useQuery_experimental({
