@@ -3059,6 +3059,45 @@ describe("supplier delivery from the order", () => {
     await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
   });
 
+  it.each([
+    [undefined, "panel-LOADING"],
+    [denied, "panel-DENIED"],
+    [new Error("receipts unavailable"), "panel-ERROR"],
+  ] as const)(
+    "describes only the empty sends feed while receipts show %s",
+    (receipts, status) => {
+      openDirectly("/en/purchasing?view=exceptions");
+      mocks.queries.set(ACCESS, {
+        ok: true,
+        value: {
+          permissions: [
+            "procurement.order.release",
+            "procurement.sourcing.manage",
+          ],
+        },
+      });
+      const empty = { ok: true, value: { items: [], isDone: true } };
+      mocks.queries.set(LIST_SENDS, empty);
+      mocks.queries.set(LIST_EXCEPTIONS, receipts);
+      const hub = render(<PurchasingHub />);
+      const panel = screen.getByRole("tabpanel", { name: "Items to review" });
+      expect(within(panel).getByTestId(status)).toBeVisible();
+      expect(within(panel).getByText("No sends need attention.")).toBeVisible();
+      expect(
+        within(panel).queryByText("No sends or receipts need attention."),
+      ).toBeNull();
+      mocks.queries.set(LIST_EXCEPTIONS, empty);
+      hub.rerender(
+        <DraftGuardProvider>
+          <PurchasingHub />
+        </DraftGuardProvider>,
+      );
+      expect(
+        within(panel).getByText("No sends or receipts need attention."),
+      ).toBeVisible();
+    },
+  );
+
   it("lists sends needing a decision beside receipt exceptions in the Exceptions queue", () => {
     openDirectly("/en/purchasing?view=exceptions");
     mocks.queries.set(ACCESS, {

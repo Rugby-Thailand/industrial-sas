@@ -4767,7 +4767,8 @@
         "providerIssued": "Email provider accepted the send to {recipient} · {at} · released by {name}",
         "exceptionLink": "{number} revision {revision} send",
         "exceptionLine": "Revision {revision} · {state}",
-        "emptyExceptions": "No sends or receipts need attention."
+        "emptyExceptions": "No sends or receipts need attention.",
+        "emptySends": "No sends need attention."
       },
       "mixedDestination": "The selected items go to different warehouses. Order each warehouse separately."
     },

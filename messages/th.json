@@ -4767,7 +4767,8 @@
         "providerIssued": "ผู้ให้บริการอีเมลรับรายการส่งถึง {recipient} · {at} · ส่งโดย {name}",
         "exceptionLink": "การส่ง {number} ฉบับที่ {revision}",
         "exceptionLine": "ฉบับที่ {revision} · {state}",
-        "emptyExceptions": "ไม่มีการส่งหรือการรับที่ต้องดำเนินการ"
+        "emptyExceptions": "ไม่มีการส่งหรือการรับที่ต้องดำเนินการ",
+        "emptySends": "ไม่มีการส่งที่ต้องดำเนินการ"
       },
       "mixedDestination": "รายการที่เลือกส่งไปคนละคลังสินค้า ให้สั่งแยกตามคลังสินค้า"
     },

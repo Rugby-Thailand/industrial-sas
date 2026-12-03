@@ -109,7 +109,7 @@ export function ExceptionsQueue({
         text={
           sends === undefined
             ? t("emptyExceptions")
-            : delivery("emptyExceptions")
+            : delivery(queue === undefined ? "emptySends" : "emptyExceptions")
         }
       />
     );
