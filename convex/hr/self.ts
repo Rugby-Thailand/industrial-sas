@@ -32,6 +32,18 @@ import {
   resolveClockInDate,
   type DayPlan,
 } from "../model/hr/schedule";
+import {
+  clerkScope,
+  homeStatusReturns,
+  todayReturns,
+  holidaysReturns,
+  requestsReturns,
+  requestDetailReturns,
+  historyReturns,
+  dayDetailReturns,
+  profileReturns,
+} from "./selfReturns";
+import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
 import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
 import {
@@ -40,6 +52,7 @@ import {
   periodLockCode,
   sitePeriodsEndingFrom,
   dayOf,
+  definedFields,
   employeeDaysInRange,
   employeeRosterInRange,
   employmentOf,
@@ -237,13 +250,10 @@ const employeeSummary = async (
 /** Compact Home status. The attendance screen still owns every clock write. */
 export const homeStatus = queryWithOrg({
   args: {
-    expectedClerkScope: v.object({
-      clerkOrgId: v.string(),
-      clerkUserId: v.string(),
-    }),
+    expectedClerkScope: clerkScope,
     clockRefresh: v.number(),
   },
-  returns: v.any(),
+  returns: homeStatusReturns,
   permissionCode: SELF,
   preconditions: { expectedClerkScope: (args) => args.expectedClerkScope },
   target: { table: "hrAttendanceDays" },
@@ -272,7 +282,7 @@ export const homeStatus = queryWithOrg({
 
 export const today = queryWithOrg({
   args: { clockRefresh: v.optional(v.number()) },
-  returns: v.any(),
+  returns: todayReturns,
   permissionCode: SELF,
   target: { table: "hrAttendanceDays" },
   handler: async (ctx) => {
@@ -300,8 +310,10 @@ export const today = queryWithOrg({
       employee: summary,
       businessDate: date,
       plan: planView(state.plan),
-      clockInAt: current?.clockInAt,
-      clockOutAt: current?.clockOutAt,
+      ...definedFields({
+        clockInAt: current?.clockInAt,
+        clockOutAt: current?.clockOutAt,
+      }),
       nextAction:
         state.kind === "CLOCKED_IN"
           ? ("CLOCK_OUT" as const)
@@ -310,15 +322,17 @@ export const today = queryWithOrg({
               state.kind === "NONWORKING"
             ? ("CLOCK_IN" as const)
             : ("NONE" as const),
-      openDay:
-        "openDay" in state && state.openDay
-          ? {
-              businessDate: state.openDay.businessDate,
-              clockInAt: state.openDay.clockInAt,
-              pendingCorrection:
-                state.openDay.pendingCorrectionId !== undefined,
-            }
-          : undefined,
+      ...definedFields({
+        openDay:
+          "openDay" in state && state.openDay
+            ? {
+                businessDate: state.openDay.businessDate,
+                ...definedFields({ clockInAt: state.openDay.clockInAt }),
+                pendingCorrection:
+                  state.openDay.pendingCorrectionId !== undefined,
+              }
+            : undefined,
+      }),
       corrections,
     };
   },
@@ -390,7 +404,7 @@ export async function yearHolidays(
  */
 export const holidays = queryWithOrg({
   args: { clockRefresh: v.optional(v.number()), year: v.number() },
-  returns: v.any(),
+  returns: holidaysReturns,
   permissionCode: SELF,
   target: { table: "hrHolidays" },
   handler: async (ctx, args) => {
@@ -399,12 +413,13 @@ export const holidays = queryWithOrg({
       args.year < MIN_HOLIDAY_YEAR ||
       args.year > MAX_HOLIDAY_YEAR
     )
-      return { ok: false as const, code: "YEAR_INVALID" };
+      return { ok: false as const, code: "YEAR_INVALID" as const };
     const clock = orgClock(ctx);
     if (clock === null)
-      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" as const };
     const employee = await linkedEmployee(ctx);
-    if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
+    if (employee === null)
+      return { ok: false as const, code: "HR_NOT_LINKED" as const };
     const rows = await yearHolidays(ctx, employee.warehouseId, args.year);
     const holidays = rows.map((row) => ({
       id: row._id,
@@ -436,35 +451,30 @@ export const requests = queryWithOrg({
     to: v.optional(v.string()),
     text: v.optional(v.string()),
     limit: v.optional(v.number()),
-    status: v.optional(
-      v.union(
-        v.literal("PENDING"),
-        v.literal("CERTIFIED"),
-        v.literal("RETURNED"),
-      ),
-    ),
+    status: v.optional(hrCorrectionStatus),
   },
-  returns: v.any(),
+  returns: requestsReturns,
   permissionCode: SELF,
   target: { table: "hrCorrectionRequests" },
   handler: async (ctx, args) => {
     const limit = args.limit ?? 20;
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_REQUEST_PAGE_SIZE)
-      return { ok: false as const, code: "PAGE_SIZE_INVALID" };
+      return { ok: false as const, code: "PAGE_SIZE_INVALID" as const };
     const clock = orgClock(ctx);
     if (clock === null)
-      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" as const };
     const employee = await linkedEmployee(ctx);
-    if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
+    if (employee === null)
+      return { ok: false as const, code: "HR_NOT_LINKED" as const };
     const text = args.text?.trim().toLocaleLowerCase() ?? "";
     if (text.length > 100)
-      return { ok: false as const, code: "REQUEST_FILTER_INVALID" };
+      return { ok: false as const, code: "REQUEST_FILTER_INVALID" as const };
     if (
       (args.from !== undefined && !isIsoDate(args.from)) ||
       (args.to !== undefined && !isIsoDate(args.to)) ||
       (args.from !== undefined && args.to !== undefined && args.from > args.to)
     )
-      return { ok: false as const, code: "DATE_RANGE_INVALID" };
+      return { ok: false as const, code: "DATE_RANGE_INVALID" as const };
     const { from, to } = args;
     // Native cursors resume the index range that issued them. Keep an
     // existing unprefixed cursor on the original employee/status range.
@@ -525,8 +535,10 @@ export const requests = queryWithOrg({
         proposedStartAt: request.proposedStartAt,
         proposedEndAt: request.proposedEndAt,
         submittedAt: request.submittedAt,
-        decidedAt: request.decidedAt,
-        decisionReason: request.decisionReason,
+        ...definedFields({
+          decidedAt: request.decidedAt,
+          decisionReason: request.decisionReason,
+        }),
       })),
       isDone: page.isDone,
       continueCursor:
@@ -541,27 +553,28 @@ export const requests = queryWithOrg({
 export const requestDetail = queryWithOrg({
   // URL segments are untrusted strings; tenantDb normalizes before reading.
   args: { clockRefresh: v.optional(v.number()), correctionId: v.string() },
-  returns: v.any(),
+  returns: requestDetailReturns,
   permissionCode: SELF,
   target: { table: "hrCorrectionRequests" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
     if (clock === null)
-      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" as const };
     const employee = await linkedEmployee(ctx);
-    if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
+    if (employee === null)
+      return { ok: false as const, code: "HR_NOT_LINKED" as const };
     const request = await ctx.tenantDb.get<Doc<"hrCorrectionRequests">>(
       "hrCorrectionRequests",
       args.correctionId,
     );
     if (request === null || request.employeeId !== employee._id)
-      return { ok: false as const, code: "NOT_FOUND" };
+      return { ok: false as const, code: "NOT_FOUND" as const };
     const day = await ctx.tenantDb.get<AttendanceDay>(
       "hrAttendanceDays",
       request.dayId,
     );
     if (day === null || day.employeeId !== employee._id)
-      return { ok: false as const, code: "NOT_FOUND" };
+      return { ok: false as const, code: "NOT_FOUND" as const };
     return {
       ok: true as const,
       today: clock.today,
@@ -800,21 +813,22 @@ export const history = queryWithOrg({
     from: v.string(),
     to: v.string(),
   },
-  returns: v.any(),
+  returns: historyReturns,
   permissionCode: SELF,
   target: { table: "hrAttendanceDays" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
     if (clock === null)
-      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" as const };
     if (!isIsoDate(args.from) || !isIsoDate(args.to))
-      return { ok: false as const, code: "RANGE_INVALID" };
+      return { ok: false as const, code: "RANGE_INVALID" as const };
     const days = inclusiveDayCount(args.from, args.to);
-    if (days < 1) return { ok: false as const, code: "RANGE_INVALID" };
+    if (days < 1) return { ok: false as const, code: "RANGE_INVALID" as const };
     if (days > MAX_HISTORY_DAYS)
-      return { ok: false as const, code: "RANGE_TOO_LARGE" };
+      return { ok: false as const, code: "RANGE_TOO_LARGE" as const };
     const employee = await linkedEmployee(ctx);
-    if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
+    if (employee === null)
+      return { ok: false as const, code: "HR_NOT_LINKED" as const };
     const to = compareDates(args.to, clock.today) > 0 ? clock.today : args.to;
     // One date-range read each for the days and the site's holidays; the
     // holidays matter only for dates without a recorded day.
@@ -827,7 +841,10 @@ export const history = queryWithOrg({
     ]);
     const corrections = new Map<
       IsoDate,
-      { id: Id<"hrCorrectionRequests">; status: string }
+      {
+        id: Id<"hrCorrectionRequests">;
+        status: Doc<"hrCorrectionRequests">["status"];
+      }
     >();
     for (const [date, day] of recorded) {
       const latest = await latestCorrection(ctx, day);
@@ -905,16 +922,18 @@ export const history = queryWithOrg({
       rows: rows.map((row) => ({
         businessDate: row.businessDate,
         plan: planView(row.plan),
-        originalStartAt: row.originalStartAt,
-        originalEndAt: row.originalEndAt,
-        effectiveStartAt: row.actualStartAt,
-        effectiveEndAt: row.actualEndAt,
+        ...definedFields({
+          originalStartAt: row.originalStartAt,
+          originalEndAt: row.originalEndAt,
+          effectiveStartAt: row.actualStartAt,
+          effectiveEndAt: row.actualEndAt,
+        }),
         workedMinutes: row.workedMinutes,
         outsideShiftMinutes: row.outsideShiftMinutes,
         status: row.status,
-        issue: row.issue,
+        ...definedFields({ issue: row.issue }),
         disposition: row.disposition,
-        correction: corrections.get(row.businessDate),
+        ...definedFields({ correction: corrections.get(row.businessDate) }),
       })),
     };
   },
@@ -922,17 +941,18 @@ export const history = queryWithOrg({
 
 export const dayDetail = queryWithOrg({
   args: { clockRefresh: v.optional(v.number()), businessDate: v.string() },
-  returns: v.any(),
+  returns: dayDetailReturns,
   permissionCode: SELF,
   target: { table: "hrAttendanceDays" },
   handler: async (ctx, args) => {
     const clock = orgClock(ctx);
     if (clock === null)
-      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
+      return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" as const };
     if (!isIsoDate(args.businessDate))
-      return { ok: false as const, code: "DATE_INVALID" };
+      return { ok: false as const, code: "DATE_INVALID" as const };
     const employee = await linkedEmployee(ctx);
-    if (employee === null) return { ok: false as const, code: "HR_NOT_LINKED" };
+    if (employee === null)
+      return { ok: false as const, code: "HR_NOT_LINKED" as const };
     const detail = await buildDayDetail(
       ctx,
       employee,
@@ -940,7 +960,7 @@ export const dayDetail = queryWithOrg({
       clock,
     );
     if (detail === null)
-      return { ok: false as const, code: "HR_OUTSIDE_EMPLOYMENT" };
+      return { ok: false as const, code: "HR_OUTSIDE_EMPLOYMENT" as const };
     return {
       ok: true as const,
       timezone: clock.timezone,
@@ -952,7 +972,7 @@ export const dayDetail = queryWithOrg({
 
 export const profile = queryWithOrg({
   args: { clockRefresh: v.optional(v.number()) },
-  returns: v.any(),
+  returns: profileReturns,
   permissionCode: SELF,
   target: { table: "hrEmployees" },
   handler: async (ctx) => {
@@ -970,8 +990,10 @@ export const profile = queryWithOrg({
         ...(await employeeSummary(ctx, employee)),
         supervisorName: await memberName(ctx, employee.supervisorUserId),
         employmentStartDate: employee.employmentStartDate,
-        employmentEndDate: employee.employmentEndDate,
-        schedule: employee.schedule,
+        ...definedFields({
+          employmentEndDate: employee.employmentEndDate,
+          schedule: employee.schedule,
+        }),
       },
     };
   },

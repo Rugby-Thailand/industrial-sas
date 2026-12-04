@@ -60,7 +60,11 @@ type Certification = {
   readonly startAt?: number;
   readonly endAt?: number;
 };
-function day(revision: number, certification?: Certification): DayDetail {
+function day(
+  revision: number,
+  certification?: Certification,
+  hasIssue = !certification,
+): DayDetail {
   return {
     employeeId: "e1",
     businessDate,
@@ -75,29 +79,29 @@ function day(revision: number, certification?: Certification): DayDetail {
       breakMinutes: 60,
     },
     status: certification ? "READY" : "EXCEPTION",
-    issue: certification ? undefined : "MISSING_END",
+    ...(hasIssue ? { issue: "MISSING_END" } : {}),
     disposition: certification?.disposition ?? null,
     originalStartAt: at("08:30:20"),
-    originalEndAt: undefined,
     effectiveStartAt: certification?.startAt ?? at("08:30:20"),
-    effectiveEndAt: certification?.endAt,
+    ...(certification?.endAt === undefined
+      ? {}
+      : { effectiveEndAt: certification.endAt }),
     workedMinutes: 0,
     outsideShiftMinutes: 0,
     locked: false,
     events: [],
     corrections: [],
-    pendingCorrectionId: undefined,
-    certification: certification
+    ...(certification
       ? {
-          ...certification,
-          startAt: certification.startAt,
-          endAt: certification.endAt,
-          current: true,
-          reason: "Earlier decision",
-          decidedAt: at("18:00:00"),
-          decidedByName: "Other reviewer",
+          certification: {
+            ...certification,
+            current: true,
+            reason: "Earlier decision",
+            decidedAt: at("18:00:00"),
+            decidedByName: "Other reviewer",
+          },
         }
-      : undefined,
+      : {}),
   };
 }
 const worked = (startAt: number, endAt: number): Certification => ({
@@ -400,9 +404,7 @@ function pendingDay(revision = 2): DayDetail {
         reason: "Forgot clock-out",
         submittedAt: at("18:00:00"),
         submittedByName: "Worker",
-        decidedAt: undefined,
         decidedByName: null,
-        decisionReason: undefined,
         history: [],
       },
     ],
@@ -596,10 +598,9 @@ describe("live eligibility changes retain HR drafts", () => {
     expect(screen.queryByTestId("hr-correction-submit")).toBeNull();
     // A subsequent Return opens a new resubmission, rather than leaving the
     // employee stuck on the previous submission's terminal receipt.
-    const returned = pendingDay(3);
+    const { pendingCorrectionId: _pending, ...returned } = pendingDay(3);
     setSelf({
       ...returned,
-      pendingCorrectionId: undefined,
       corrections: returned.corrections.map((c) => ({
         ...c,
         status: "RETURNED",
@@ -698,9 +699,11 @@ describe("review decision receipts outlive their own live update", () => {
     return view;
   }
   const receipt = () => screen.getByTestId("hr-review-receipt");
-  const returnedDay = (base: DayDetail): DayDetail => ({
+  const returnedDay = ({
+    pendingCorrectionId: _pending,
+    ...base
+  }: DayDetail): DayDetail => ({
     ...base,
-    pendingCorrectionId: undefined,
     corrections: pendingDay().corrections.map((c) => ({
       ...c,
       status: "RETURNED",
@@ -712,9 +715,8 @@ describe("review decision receipts outlive their own live update", () => {
     await decideWithLiveUpdate(
       "return",
       returnedDay({
-        ...day(3),
+        ...day(3, undefined, false),
         status: "READY",
-        issue: undefined,
         originalEndAt: at("17:30:00"),
         effectiveEndAt: at("17:30:00"),
       }),
@@ -793,10 +795,9 @@ describe("review decision receipts outlive their own live update", () => {
 
 describe("returned request resubmission context", () => {
   function returnedSelfDay(): DayDetail {
-    const base = pendingDay(3);
+    const { pendingCorrectionId: _pending, ...base } = pendingDay(3);
     return {
       ...base,
-      pendingCorrectionId: undefined,
       corrections: base.corrections.map((c) => ({
         ...c,
         status: "RETURNED",
@@ -810,16 +811,12 @@ describe("returned request resubmission context", () => {
             at: at("18:00:00"),
             actorName: "Worker",
             reason: "Forgot clock-out",
-            proposedStartAt: undefined,
-            proposedEndAt: undefined,
           },
           {
             action: "RETURNED" as const,
             at: at("19:00:00"),
             actorName: "Line lead",
             reason: "Attach the stock-count sheet",
-            proposedStartAt: undefined,
-            proposedEndAt: undefined,
           },
         ],
       })),
@@ -850,10 +847,9 @@ describe("returned request resubmission context", () => {
     const detail = returnedSelfDay();
     setSelf({
       ...detail,
-      corrections: detail.corrections.map((c) => ({
-        ...c,
-        decisionReason: undefined,
-      })),
+      corrections: detail.corrections.map(
+        ({ decisionReason: _reason, ...correction }) => correction,
+      ),
     });
     mountDay();
     expect(screen.getByTestId("hr-correction-returned")).toHaveTextContent(

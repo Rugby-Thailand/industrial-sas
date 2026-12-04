@@ -50,7 +50,7 @@ const businessDate = "2026-10-13";
 const at = (time: string) => Date.parse(`${businessDate}T${time}+07:00`);
 const saved = { ok: true, value: { written: true, documentId: "c1" } };
 
-function day(revision: number): DayDetail {
+function day(revision: number, complete = false): DayDetail {
   return {
     employeeId: "e1",
     businessDate,
@@ -65,20 +65,16 @@ function day(revision: number): DayDetail {
       breakMinutes: 60,
     },
     status: "EXCEPTION",
-    issue: "MISSING_END",
+    ...(complete ? {} : { issue: "MISSING_END" }),
     disposition: null,
     originalStartAt: at("08:30:20"),
-    originalEndAt: undefined,
     effectiveStartAt: at("08:30:20"),
-    effectiveEndAt: undefined,
     workedMinutes: 0,
     outsideShiftMinutes: 0,
     locked: false,
     events: [],
     corrections: [],
-    pendingCorrectionId: undefined,
-    certification: undefined,
-  } as DayDetail;
+  };
 }
 function correction(status: "PENDING" | "CERTIFIED") {
   return {
@@ -91,9 +87,8 @@ function correction(status: "PENDING" | "CERTIFIED") {
     reason: "Forgot clock-out",
     submittedAt: at("18:00:00"),
     submittedByName: "Worker",
-    decidedAt: status === "PENDING" ? undefined : at("19:00:00"),
+    ...(status === "CERTIFIED" ? { decidedAt: at("19:00:00") } : {}),
     decidedByName: status === "PENDING" ? null : "Boss",
-    decisionReason: status === "PENDING" ? undefined : undefined,
     history: [],
   };
 }
@@ -143,15 +138,14 @@ it.each([false, true])(
       issue: "PENDING_CORRECTION",
       pendingCorrectionId: "c1",
       corrections: [correction("PENDING")],
-    } as DayDetail);
+    });
     await act(async () => view.rerender(page()));
     // Reviewer certifies it: the day is correctable again (server only blocks a pending one).
     setSelf({
-      ...day(2),
+      ...day(2, completeSnapshot),
       ...(completeSnapshot
         ? {
             status: "READY",
-            issue: undefined,
             disposition: "WORKED",
             effectiveStartAt: at("08:30:20"),
             effectiveEndAt: at("17:30:00"),
@@ -168,7 +162,7 @@ it.each([false, true])(
           }
         : {}),
       corrections: [correction("CERTIFIED")],
-    } as DayDetail);
+    });
     await act(async () => view.rerender(page()));
     const submitButtons = screen.queryAllByTestId(
       "hr-correction-submit",

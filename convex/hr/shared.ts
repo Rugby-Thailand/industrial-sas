@@ -1692,6 +1692,25 @@ export async function hrCommand<Extra extends Record<string, unknown>>(
 
 /* Presentation ------------------------------------------------------------- */
 
+type DefinedFields<Fields extends Record<string, unknown>> = {
+  [
+    Key in keyof Fields as undefined extends Fields[Key] ? never : Key
+  ]: Fields[Key];
+} & {
+  [
+    Key in keyof Fields as undefined extends Fields[Key] ? Key : never
+  ]?: Exclude<Fields[Key], undefined>;
+};
+
+/** Match Convex object serialization for optional projection fields. */
+export function definedFields<Fields extends Record<string, unknown>>(
+  fields: Fields,
+): DefinedFields<Fields> {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([, value]) => value !== undefined),
+  ) as DefinedFields<Fields>;
+}
+
 export function planView(plan: DayPlan) {
   const shiftCode =
     plan.roster?.shiftCode === undefined

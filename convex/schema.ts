@@ -17,7 +17,18 @@ import {
 } from "./hr/schema/employeeProfile";
 import { hrPayslipTables } from "./hr/schema/payslip";
 import { hrAnnouncementTables } from "./hr/schema/announcements";
-import { hrRosterTables, rosterProvenance } from "./hr/schema/roster";
+import { hrRosterTables } from "./hr/schema/roster";
+import {
+  hrPeriodTotalFields,
+  hrEmployeeStatus,
+  hrEventKind,
+  hrEventSource,
+  hrCorrectionAction,
+  hrCorrectionStatus,
+  hrDisposition,
+  hrPlan,
+  hrSchedule,
+} from "./hr/schema/attendance";
 import { defineSchema, defineTable } from "convex/server";
 import type { DataModelFromSchemaDefinition } from "convex/server";
 import { v } from "convex/values";
@@ -181,41 +192,6 @@ const palletStatus = v.union(
   v.literal("STORED"),
 );
 
-const hrSchedule = v.object({
-  workDays: v.array(v.number()),
-  startTime: v.string(),
-  endTime: v.string(),
-  endsNextDay: v.boolean(),
-  breakMinutes: v.number(),
-});
-/** The plan used for one business date, captured so later edits cannot rewrite it. */
-const hrPlan = v.object({
-  kind: v.union(v.literal("SCHEDULED"), v.literal("NONWORKING")),
-  startAt: v.optional(v.number()),
-  endAt: v.optional(v.number()),
-  startTime: v.optional(v.string()),
-  endTime: v.optional(v.string()),
-  endsNextDay: v.optional(v.boolean()),
-  breakMinutes: v.number(),
-  reason: v.optional(
-    v.union(
-      v.literal("HOLIDAY"),
-      v.literal("UNSCHEDULED"),
-      v.literal("NO_SCHEDULE"),
-      v.literal("OFF"),
-    ),
-  ),
-  holidayName: v.optional(v.string()),
-  /** The dated roster assignment this plan was captured from, if any. */
-  roster: v.optional(rosterProvenance),
-});
-const hrDisposition = v.union(
-  v.literal("WORKED"),
-  v.literal("ABSENT"),
-  v.literal("LEAVE"),
-  v.literal("NONWORKING"),
-);
-
 const schema = defineSchema({
   ...hrPolicyTables,
   ...hrOrgTables,
@@ -244,7 +220,7 @@ const schema = defineSchema({
       /** Explicitly retained for a reconciled leave ledger after a hire-date correction. */
       leaveServiceStartDate: v.optional(v.string()),
       employmentEndDate: v.optional(v.string()),
-      status: v.union(v.literal("ACTIVE"), v.literal("INACTIVE")),
+      status: hrEmployeeStatus,
       schedule: v.optional(hrSchedule),
       version: v.number(),
       createdAt: v.number(),
@@ -379,11 +355,11 @@ const schema = defineSchema({
       employeeId: v.id("hrEmployees"),
       warehouseId: v.id("warehouses"),
       businessDate: v.string(),
-      kind: v.union(v.literal("CLOCK_IN"), v.literal("CLOCK_OUT")),
+      kind: hrEventKind,
       occurredAt: v.number(),
       actorUserId: v.id("users"),
       requestId: v.string(),
-      source: v.literal("ONLINE_SELF"),
+      source: hrEventSource,
     }),
   ).index("by_orgId_dayId", byOrg("dayId")),
   hrCorrectionRequests: defineTable(
@@ -392,11 +368,7 @@ const schema = defineSchema({
       employeeId: v.id("hrEmployees"),
       warehouseId: v.id("warehouses"),
       businessDate: v.string(),
-      status: v.union(
-        v.literal("PENDING"),
-        v.literal("CERTIFIED"),
-        v.literal("RETURNED"),
-      ),
+      status: hrCorrectionStatus,
       proposedStartAt: v.number(),
       proposedEndAt: v.number(),
       reason: v.string(),
@@ -409,11 +381,7 @@ const schema = defineSchema({
       decisionReason: v.optional(v.string()),
       history: v.array(
         v.object({
-          action: v.union(
-            v.literal("SUBMITTED"),
-            v.literal("CERTIFIED"),
-            v.literal("RETURNED"),
-          ),
+          action: hrCorrectionAction,
           actorUserId: v.id("users"),
           at: v.number(),
           reason: v.optional(v.string()),
@@ -510,15 +478,7 @@ const schema = defineSchema({
       /** Snapshot time for closes that verified every recorded day against employment. */
       employmentCoverageAsOf: v.optional(v.number()),
       fingerprint: v.string(),
-      totals: v.object({
-        employees: v.number(),
-        days: v.number(),
-        workedMinutes: v.number(),
-        outsideShiftMinutes: v.number(),
-        absentDays: v.number(),
-        leaveDays: v.number(),
-        nonworkingDays: v.number(),
-      }),
+      totals: v.object(hrPeriodTotalFields),
       closedByUserId: v.id("users"),
       closedAt: v.number(),
       /**

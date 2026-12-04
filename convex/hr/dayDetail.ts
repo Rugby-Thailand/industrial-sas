@@ -9,6 +9,7 @@ import {
   hasCapturedPlan,
   closedPeriodCovering,
   dayOf,
+  definedFields,
   employmentOf,
   livePlan,
   memberName,
@@ -112,17 +113,19 @@ export async function correctionView(
     stale: correction.baseRevision !== dayRevision,
     submittedAt: correction.submittedAt,
     submittedByName: await memberName(ctx, correction.submittedByUserId, names),
-    decidedAt: correction.decidedAt,
+    ...definedFields({ decidedAt: correction.decidedAt }),
     decidedByName: await memberName(ctx, correction.decidedByUserId, names),
-    decisionReason: correction.decisionReason,
+    ...definedFields({ decisionReason: correction.decisionReason }),
     history: await Promise.all(
       correction.history.map(async (entry) => ({
         action: entry.action,
         at: entry.at,
         actorName: await memberName(ctx, entry.actorUserId, names),
-        reason: entry.reason,
-        proposedStartAt: entry.proposedStartAt,
-        proposedEndAt: entry.proposedEndAt,
+        ...definedFields({
+          reason: entry.reason,
+          proposedStartAt: entry.proposedStartAt,
+          proposedEndAt: entry.proposedEndAt,
+        }),
       })),
     ),
   };
@@ -182,21 +185,25 @@ export async function buildDayDetail(
     revision: day?.revision ?? 0,
     plan: planView(plan),
     status: frozen ? ("READY" as const) : evaluation.status,
-    issue: frozen ? undefined : evaluation.issue,
+    ...definedFields({ issue: frozen ? undefined : evaluation.issue }),
     disposition: frozen?.disposition ?? evaluation.disposition,
-    effectiveStartAt: frozen
-      ? frozen.actualStartAt
-      : evaluation.effectiveStartAt,
-    effectiveEndAt: frozen ? frozen.actualEndAt : evaluation.effectiveEndAt,
+    ...definedFields({
+      effectiveStartAt: frozen
+        ? frozen.actualStartAt
+        : evaluation.effectiveStartAt,
+      effectiveEndAt: frozen ? frozen.actualEndAt : evaluation.effectiveEndAt,
+    }),
     workedMinutes: frozen?.workedMinutes ?? evaluation.workedMinutes,
     outsideShiftMinutes:
       frozen?.outsideShiftMinutes ?? evaluation.outsideShiftMinutes,
-    originalStartAt: frozen?.originalCaptured
-      ? frozen.originalStartAt
-      : day?.clockInAt,
-    originalEndAt: frozen?.originalCaptured
-      ? frozen.originalEndAt
-      : day?.clockOutAt,
+    ...definedFields({
+      originalStartAt: frozen?.originalCaptured
+        ? frozen.originalStartAt
+        : day?.clockInAt,
+      originalEndAt: frozen?.originalCaptured
+        ? frozen.originalEndAt
+        : day?.clockOutAt,
+    }),
     locked: lockedPeriod !== null,
     events: await Promise.all(
       [...events]
@@ -208,30 +215,36 @@ export async function buildDayDetail(
           actorName: await memberName(ctx, event.actorUserId, names),
         })),
     ),
-    certification:
-      certification === undefined
-        ? undefined
-        : {
-            disposition: certification.disposition,
-            startAt: certification.startAt,
-            endAt: certification.endAt,
-            reason: certification.reason,
-            decidedAt: certification.decidedAt,
-            decidedByName: await memberName(
-              ctx,
-              certification.decidedByUserId,
-              names,
-            ),
-            current: certificationIsCurrent(certification, day?.revision ?? 0),
-          },
-    pendingCorrectionId: day?.pendingCorrectionId,
+    ...definedFields({
+      certification:
+        certification === undefined
+          ? undefined
+          : {
+              disposition: certification.disposition,
+              ...definedFields({
+                startAt: certification.startAt,
+                endAt: certification.endAt,
+              }),
+              reason: certification.reason,
+              decidedAt: certification.decidedAt,
+              decidedByName: await memberName(
+                ctx,
+                certification.decidedByUserId,
+                names,
+              ),
+              current: certificationIsCurrent(
+                certification,
+                day?.revision ?? 0,
+              ),
+            },
+      pendingCorrectionId: day?.pendingCorrectionId,
+    }),
     ...(day?.certificationHistory?.length
       ? {
           priorCertifications: await Promise.all(
             [...day.certificationHistory].reverse().map(async (entry) => ({
               disposition: entry.disposition,
-              startAt: entry.startAt,
-              endAt: entry.endAt,
+              ...definedFields({ startAt: entry.startAt, endAt: entry.endAt }),
               reason: entry.reason,
               decidedAt: entry.decidedAt,
               decidedByName: await memberName(
