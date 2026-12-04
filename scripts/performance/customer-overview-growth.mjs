@@ -84,7 +84,7 @@ async function verifyGrowth({ admin, key, url }) {
     }
     const shell = live.onUpdate(
       "customers/workspace:getCustomerWorkspace",
-      { customerId },
+      { customerId, includePendingReview: false },
       () => {},
     );
     const continuation = (cursor) =>

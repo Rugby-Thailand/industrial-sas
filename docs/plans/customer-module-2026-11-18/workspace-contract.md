@@ -55,7 +55,7 @@ type WorkspaceProduct = {
 };
 ```
 
-### `getCustomerWorkspace({ customerId: string, warehouseId?: string, includeOverview?: boolean })`
+### `getCustomerWorkspace({ customerId: string, warehouseId?: string, includeOverview?: boolean, includePendingReview?: boolean })`
 
 This query returns the shell and the overview. Other sections pass `includeOverview: false` to skip job, stock and review rollups. A malformed warehouse URL value returns an unavailable scope. Omit `warehouseId` to mean "all permitted warehouses".
 
@@ -75,12 +75,14 @@ null | {
     linkedProducts: BoundedCount;  // exact, from customerWarehouseActivity
     storedPallets: BoundedCount;   // Σ product summary `stored`; incomplete if a summary is building or >99 products
     unmappedJobs: BoundedCount;    // linked live jobs with mapped=false, capped at 99
-    pendingReview?: { names: number; scans: number; complete: boolean }; // only when canReview
+    pendingReview?: { names: number; scans: number; complete: boolean }; // reviewers when includePendingReview is omitted or true
   };
   overviewCursor?: string;         // continueCustomerOverview reads the remaining activity pages
   latestJobs: WorkspaceJob[];      // newest 3 across the activity pages read so far
 }
 ```
+
+The workspace page passes `includePendingReview: false`. For a reviewer on Overview, it subscribes separately to `getCustomerPendingReview({ customerId, warehouseId? })`. The badge query checks reviewer permissions and the selected warehouse before returning counts. Loading or retrying the count leaves the other Overview rows visible.
 
 `pendingReview` counts names in "Names to review" that the queue would propose for this customer. A name qualifies when it matches the customer's canonical name or an approved alias exactly. It also qualifies through the queue's compact-stem similarity rule, which applies only when the customer is active and the name has no exact match anywhere. The count uses the same candidate reader as the queue, including its active-customer sample and suggestion limits. The overview checks up to 300 source rows and 50 distinct names in scope. `complete: false` means the window was truncated.
 

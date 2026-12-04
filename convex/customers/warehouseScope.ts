@@ -59,23 +59,30 @@ export async function canAccessWarehouse(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
 ): Promise<boolean> {
+  return (await accessibleWarehouse(ctx, warehouseId)) !== null;
+}
+
+async function accessibleWarehouse(
+  ctx: TenantFunctionContext,
+  warehouseId: string,
+): Promise<Doc<"warehouses"> | null> {
   const warehouse = await ctx.tenantDb.get<Doc<"warehouses">>(
     "warehouses",
     warehouseId,
   );
-  if (!warehouse || warehouse.status !== "ACTIVE") return false;
-  if (ctx.tenant.membership.scopeMode === "ORG_WIDE") return true;
+  if (!warehouse || warehouse.status !== "ACTIVE") return null;
+  if (ctx.tenant.membership.scopeMode === "ORG_WIDE") return warehouse;
   const membershipWarehouse = await ctx.tenantDb
     .byIndex<Doc<"membershipWarehouses">>(
       "membershipWarehouses",
       "by_orgId_membershipId_warehouseId",
       [
         { field: "membershipId", value: ctx.tenant.membership._id },
-        { field: "warehouseId", value: warehouseId },
+        { field: "warehouseId", value: warehouse._id },
       ],
     )
     .unique();
-  return membershipWarehouse !== null;
+  return membershipWarehouse ? warehouse : null;
 }
 
 /**
@@ -89,7 +96,7 @@ export async function allowedCustomerWarehouses(
   ctx: TenantFunctionContext,
   start?: CustomerWarehouseStart,
   /** Narrow the inventory to this one warehouse when the member may access it. */
-  only?: Id<"warehouses">,
+  only?: string,
 ): Promise<AllowedCustomerWarehouses> {
   const grants = await grantedPermissionsAmong(ctx, [
     NAVIGATION_PERMISSION.storageLayouts,
@@ -113,9 +120,7 @@ export async function allowedCustomerWarehouses(
   }
 
   if (only !== undefined) {
-    const warehouse = (await canAccessWarehouse(ctx, only))
-      ? await ctx.tenantDb.get<Doc<"warehouses">>("warehouses", only)
-      : null;
+    const warehouse = await accessibleWarehouse(ctx, only);
     const warehouses = warehouse ? [warehouse] : [];
     return {
       hasWarehouseRead,

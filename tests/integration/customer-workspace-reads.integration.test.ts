@@ -4,10 +4,16 @@ import { describe, expect, it } from "vitest";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
+  getCustomerPendingReview,
   getCustomerWorkspace,
   listCustomerWorkspaceProducts,
 } from "../../convex/customers/workspace";
-import { measured } from "../fixtures/query-read-stats";
+import {
+  addStats,
+  emptyStats,
+  measured,
+  rerunsOn,
+} from "../fixtures/query-read-stats";
 import { PRODUCT_SUMMARY_VERSION } from "../../convex/lib/finishedGoodsSummary";
 import {
   createConvexTenantWorld,
@@ -40,6 +46,7 @@ type Value<Ref extends FunctionReference<"query">> = NonNullable<
   Extract<FunctionReturnType<Ref>, { ok: true }>["value"]
 >;
 type Workspace = Value<typeof workspace.getCustomerWorkspace>;
+type PendingReview = Value<typeof workspace.getCustomerPendingReview>;
 type JobsPage = Value<typeof workspace.listCustomerWorkspaceJobs>;
 type ProductsPage = Value<typeof workspace.listCustomerWorkspaceProducts>;
 
@@ -450,6 +457,37 @@ describe("customer workspace reads", () => {
       expect(selected.latestJobs[0]?.factoryOrder).toBe("LAST-WH");
       expect((await read("malformed")).scopeAvailable).toBe(false);
 
+      const reviewArgs = {
+        customerId: world.customerId,
+        warehouseId: lastWarehouse,
+      };
+      const review = () =>
+        world.actorA.query(workspace.getCustomerPendingReview, reviewArgs);
+      expect(allowed(await review())).toEqual({
+        names: 0,
+        scans: 0,
+        complete: true,
+      });
+      await world.t.run((ctx) =>
+        ctx.db.insert("finishedGoodsJobScans", {
+          orgId: world.orgA,
+          warehouseId: lastWarehouse,
+          factoryOrder: "PENDING-OUTSIDE-PREVIEW",
+          productBarcodeText: "PENDING",
+          customer: "Workspace Buyer",
+          customerReviewPending: true,
+          locationText: "DOCK",
+          mapped: false,
+          source: "AI",
+          version: 1,
+          ...world.stamps(11_000),
+        }),
+      );
+      expect(allowed(await review())).toEqual({
+        names: 1,
+        scans: 1,
+        complete: true,
+      });
       const scoped = await world.member(
         "last_only",
         ["masterData.customer.read", "masterData.storageLayout.read"],
@@ -573,6 +611,192 @@ describe("customer workspace reads", () => {
       expect(stats.gets[table] ?? 0).toBe(0);
     }
   });
+
+  it.each([1, 5, 20])(
+    "separates reviewer read dependencies for %i permitted warehouses",
+    async (warehouseCount) => {
+      const world = await setup();
+      const tickets = await world.t.run(async (ctx) => {
+        const memberships = await ctx.db.query("memberships").collect();
+        const membership = memberships.find(
+          (row) => row.orgId === world.orgA && row.userId === world.userA,
+        )!;
+        const grants = await ctx.db.query("membershipWarehouses").collect();
+        const permitted = [world.alpha];
+        if (warehouseCount === 1) {
+          await ctx.db.delete(
+            grants.find(
+              (row) =>
+                row.membershipId === membership._id &&
+                row.warehouseId === world.bravo,
+            )!._id,
+          );
+        } else {
+          permitted.push(world.bravo);
+        }
+        for (let i = permitted.length; i < warehouseCount; i++) {
+          const warehouseId = await ctx.db.insert("warehouses", {
+            orgId: world.orgA,
+            code: `MEASURE-${i}`,
+            name: `Warehouse ${i}`,
+            status: "ACTIVE",
+          });
+          permitted.push(warehouseId);
+          await ctx.db.insert("membershipWarehouses", {
+            orgId: world.orgA,
+            membershipId: membership._id,
+            warehouseId,
+          });
+          await ctx.db.insert("customerWarehouseActivity", {
+            orgId: world.orgA,
+            customerId: world.customerId,
+            warehouseId,
+            linkedProductCount: 0,
+          });
+        }
+        return Promise.all(
+          permitted.map((warehouseId, i) =>
+            ctx.db.insert("finishedGoodsJobScans", {
+              orgId: world.orgA,
+              warehouseId,
+              factoryOrder: `PENDING-${i}`,
+              productBarcodeText: "PENDING",
+              customer: "Workspace Buyer",
+              customerReviewPending: true,
+              locationText: "DOCK",
+              mapped: false,
+              source: "AI",
+              version: 1,
+              ...world.stamps(5_000),
+            }),
+          ),
+        );
+      });
+      const args = { customerId: world.customerId };
+      const legacy = await measured<Workspace>(
+        world,
+        getCustomerWorkspace,
+        args,
+      );
+      const readHeader = () =>
+        measured<Workspace>(world, getCustomerWorkspace, {
+          ...args,
+          includePendingReview: false,
+        });
+      const header = await readHeader();
+      const readBadge = () =>
+        measured<PendingReview>(world, getCustomerPendingReview, args);
+      const badge = await readBadge();
+      expect(badge.value).toEqual({
+        names: 1,
+        scans: warehouseCount,
+        complete: true,
+      });
+      expect(legacy.value.rollup?.pendingReview).toEqual(badge.value);
+      expect(header.value).toEqual({
+        ...legacy.value,
+        rollup: { ...legacy.value.rollup, pendingReview: undefined },
+      });
+
+      const pendingRanges = (readSet: typeof badge.readSet) =>
+        readSet.ranges.filter(
+          (range) =>
+            range.table === "finishedGoodsJobScans" &&
+            range.bounds.some(
+              (bound) => bound.field === "customerReviewPending",
+            ),
+        );
+      expect(pendingRanges(legacy.readSet)).toHaveLength(warehouseCount * 2);
+      expect(pendingRanges(header.readSet)).toHaveLength(0);
+      expect(pendingRanges(badge.readSet)).toHaveLength(warehouseCount * 2);
+      for (const table of [
+        "customerWarehouseActivity",
+        "finishedGoodsProducts",
+        "finishedGoodsProductSummaries",
+        "finishedGoodsSummaryReadiness",
+      ]) {
+        expect(badge.stats.ranges[table] ?? 0).toBe(0);
+        expect(badge.stats.gets[table] ?? 0).toBe(0);
+      }
+      const split = emptyStats();
+      addStats(split, header.stats);
+      addStats(split, badge.stats);
+      const total = (tableCounts: Record<string, number>) =>
+        Object.values(tableCounts).reduce((sum, count) => sum + count, 0);
+      const metrics = (stats: typeof split) => ({
+        ranges: total(stats.ranges),
+        docs: total(stats.rangeDocs),
+        gets: total(stats.gets),
+        bytes: total(stats.bytes),
+      });
+      console.info("Workspace reviewer reads", warehouseCount, {
+        legacy: metrics(legacy.stats),
+        header: metrics(header.stats),
+        badge: metrics(badge.stats),
+        split: metrics(split),
+        legacyRanges: legacy.stats.ranges,
+        headerRanges: header.stats.ranges,
+        badgeRanges: badge.stats.ranges,
+        badgeGets: badge.stats.gets,
+        readSetEntries: [legacy, header, badge].map(({ readSet }) => [
+          readSet.ranges.length,
+          readSet.ids.size,
+        ]),
+      });
+
+      const ticket = tickets[0]!;
+      const edit = await world.t.run(async (ctx) => {
+        const before = await ctx.db.get(ticket);
+        await ctx.db.patch(ticket, { customer: "Unrelated Trading" });
+        return {
+          table: "finishedGoodsJobScans",
+          id: ticket,
+          before,
+          after: await ctx.db.get(ticket),
+        };
+      });
+      expect(rerunsOn(legacy.readSet, [edit])).toEqual([edit]);
+      expect(rerunsOn(header.readSet, [edit])).toEqual([]);
+      expect(rerunsOn(badge.readSet, [edit])).toEqual([edit]);
+      expect((await readHeader()).value).toEqual(header.value);
+      expect((await readBadge()).value).toEqual({
+        names: warehouseCount === 1 ? 0 : 1,
+        scans: warehouseCount - 1,
+        complete: true,
+      });
+
+      const changes = await world.t.run(async (ctx) => {
+        const scanId = world.scans.alphaNew;
+        const beforeScan = await ctx.db.get(scanId);
+        await ctx.db.patch(scanId, { mapped: true });
+        const summary = await ctx.db
+          .query("finishedGoodsProductSummaries")
+          .filter((q) => q.eq(q.field("productId"), world.products.boxes))
+          .unique();
+        await ctx.db.patch(summary!._id, { stored: 4 });
+        return [
+          {
+            table: "finishedGoodsJobScans",
+            id: scanId,
+            before: beforeScan,
+            after: await ctx.db.get(scanId),
+          },
+          {
+            table: "finishedGoodsProductSummaries",
+            id: summary!._id,
+            before: summary,
+            after: await ctx.db.get(summary!._id),
+          },
+        ];
+      });
+      expect(rerunsOn(header.readSet, changes)).toEqual(changes);
+      expect(rerunsOn(badge.readSet, changes)).toEqual([]);
+      expect((await readHeader()).value.rollup).toMatchObject({
+        storedPallets: { count: 6, complete: true },
+        unmappedJobs: { count: 1, complete: true },
+      });
+    },
+  );
 
   it("pages linked jobs by mapped and unmapped location within the warehouse scope", async () => {
     const world = await setup();
@@ -902,6 +1126,140 @@ describe("customer workspace reads", () => {
         }),
       ),
     ).toMatchObject({ taxId: "0105553012341", taxIdChecksumValid: true });
+  });
+
+  it.each([
+    { repeated: 100, others: 0, scans: 100 },
+    { repeated: 1, others: 50, scans: 1 },
+  ])(
+    "preserves incomplete matches at the source and name lookahead limits (%j)",
+    async ({ repeated, others, scans }) => {
+      const world = await setup();
+      const args = { customerId: world.customerId, warehouseId: world.alpha };
+      await world.t.run(async (ctx) => {
+        for (let i = 0; i < repeated + others; i++) {
+          await ctx.db.insert("finishedGoodsJobScans", {
+            orgId: world.orgA,
+            warehouseId: world.alpha,
+            factoryOrder: `LIMIT-${i}`,
+            productBarcodeText: "PENDING",
+            customer: i >= others ? "Workspace Buyer" : `Unmatched Name ${i}`,
+            customerReviewPending: true,
+            locationText: "DOCK",
+            mapped: false,
+            source: "AI",
+            version: 1,
+            ...world.stamps(20_000 + i),
+          });
+        }
+      });
+      const expected = { names: 1, scans, complete: false };
+      const legacy = allowed(
+        await world.actorA.query(workspace.getCustomerWorkspace, args),
+      );
+      const standalone = allowed(
+        await world.actorA.query(workspace.getCustomerPendingReview, args),
+      );
+      expect(legacy?.rollup?.pendingReview).toEqual(expected);
+      expect(standalone).toEqual(expected);
+    },
+  );
+
+  it("authorizes the review read for the current tenant, grants and exact warehouse even without activity", async () => {
+    const world = await setup();
+    const grants = [
+      "masterData.customer.read",
+      "masterData.customer.manage",
+      "masterData.storageLayout.read",
+      "masterData.storageLayout.manage",
+    ];
+    const review = workspace.getCustomerPendingReview;
+    const args = { customerId: world.customerId };
+    const reviewer = await world.member("badge_reviewer", grants, [
+      world.alpha,
+      world.bravo,
+      world.warehouses.deltaA,
+    ]);
+    const emptyWarehouse = await world.t.run(async (ctx) => {
+      const membership = await ctx.db
+        .query("memberships")
+        .filter((q) => q.eq(q.field("clerkMembershipId"), "mem_badge_reviewer"))
+        .unique();
+      const warehouseId = await ctx.db.insert("warehouses", {
+        orgId: world.orgA,
+        code: "EMPTY",
+        name: "No customer activity",
+        status: "ACTIVE",
+      });
+      await ctx.db.insert("membershipWarehouses", {
+        orgId: world.orgA,
+        membershipId: membership!._id,
+        warehouseId,
+      });
+      return warehouseId;
+    });
+    const emptyArgs = { ...args, warehouseId: emptyWarehouse };
+    expect(allowed(await reviewer.query(review, emptyArgs))).toEqual({
+      names: 0,
+      scans: 0,
+      complete: true,
+    });
+    for (const warehouseId of [
+      "malformed",
+      "",
+      world.charlie,
+      world.warehouses.deltaA,
+      world.warehouses.alphaB,
+    ]) {
+      expect(
+        allowed(await reviewer.query(review, { ...args, warehouseId })),
+      ).toBeNull();
+    }
+    expect(
+      allowed(await reviewer.query(review, { customerId: "missing" })),
+    ).toBeNull();
+    expect(allowed(await world.actorB.query(review, args))).toBeNull();
+
+    for (const [i, permission] of grants.entries()) {
+      const member = await world.member(
+        `badge_missing_${i}`,
+        grants.filter((code) => code !== permission),
+        [world.alpha],
+      );
+      const result = await member.query(review, args);
+      if (i === 0) expect(result.ok).toBe(false);
+      else expect(allowed(result)).toBeNull();
+    }
+    await world.t.run(async (ctx) => {
+      const grant = await ctx.db
+        .query("membershipWarehouses")
+        .filter((q) => q.eq(q.field("warehouseId"), emptyWarehouse))
+        .unique();
+      await ctx.db.delete(grant!._id);
+    });
+    expect(allowed(await reviewer.query(review, emptyArgs))).toBeNull();
+    expect(allowed(await reviewer.query(review, args))).toEqual({
+      names: 0,
+      scans: 0,
+      complete: true,
+    });
+    await world.t.run(async (ctx) => {
+      const role = await ctx.db
+        .query("roles")
+        .filter((q) => q.eq(q.field("key"), "BADGE_REVIEWER"))
+        .unique();
+      const grant = await ctx.db
+        .query("rolePermissions")
+        .filter((q) =>
+          q.and(
+            q.eq(q.field("roleId"), role!._id),
+            q.eq(q.field("permissionCode"), grants[1]),
+          ),
+        )
+        .unique();
+      await ctx.db.delete(grant!._id);
+    });
+    expect(allowed(await reviewer.query(review, args))).toBeNull();
   });
 
   it("gives catalogue-only members identity but no warehouse data", async () => {

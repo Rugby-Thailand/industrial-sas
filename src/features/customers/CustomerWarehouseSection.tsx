@@ -15,6 +15,7 @@ import { useState, type ReactNode } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
+import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -177,13 +178,130 @@ function ContinuedWarehouseOverview({
   return <WarehouseOverview args={args} shell={merged} onSection={onSection} />;
 }
 
+function AttentionCard({
+  review,
+  unmapped,
+}: {
+  readonly review?: ReactNode;
+  readonly unmapped: ReactNode;
+}) {
+  const t = useTranslations("Customers.workspace");
+  if (!review && !unmapped) return null;
+  return (
+    <CustomerDetailCard title={t("attention")}>
+      <ul className="divide-y divide-border">
+        {review ? <li>{review}</li> : null}
+        {unmapped ? <li>{unmapped}</li> : null}
+      </ul>
+    </CustomerDetailCard>
+  );
+}
+
+function WarehouseAttention({
+  args,
+  canReview,
+  unmapped,
+}: {
+  readonly args: ScopeArgs;
+  readonly canReview: boolean;
+  readonly unmapped: ReactNode;
+}) {
+  const t = useTranslations("Customers.workspace");
+  const [retry, setRetry] = useState(0);
+  if (!canReview) return <AttentionCard unmapped={unmapped} />;
+  return (
+    <QueryErrorBoundary
+      resetKey={JSON.stringify([args, retry])}
+      fallback={() => (
+        <AttentionCard
+          unmapped={unmapped}
+          review={
+            <div className={ROW}>
+              <p className="flex-1">{t("reviewCountUnavailable")}</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setRetry((attempt) => attempt + 1)}
+              >
+                {t("retry")}
+              </Button>
+            </div>
+          }
+        />
+      )}
+    >
+      <CustomerPendingReview args={args} unmapped={unmapped} />
+    </QueryErrorBoundary>
+  );
+}
+
+function CustomerPendingReview({
+  args,
+  unmapped,
+}: {
+  readonly args: ScopeArgs;
+  readonly unmapped: ReactNode;
+}) {
+  const t = useTranslations("Customers.workspace");
+  const outcome = useQuery(
+    api.customers.workspace.getCustomerPendingReview,
+    args,
+  );
+  const pending = outcome?.ok ? outcome.value : null;
+  if (!pending) {
+    return (
+      <AttentionCard
+        unmapped={unmapped}
+        review={
+          <p role="status" className={ROW}>
+            {t(
+              outcome === undefined
+                ? "reviewCountLoading"
+                : "reviewCountUnavailable",
+            )}
+          </p>
+        }
+      />
+    );
+  }
+  const showReview = pending.names > 0 || !pending.complete;
+  return (
+    <AttentionCard
+      unmapped={unmapped}
+      review={
+        showReview ? (
+          <Link href={ROUTES.customerReview} className={ROW}>
+            <TriangleAlert
+              aria-hidden="true"
+              className="size-4 shrink-0 text-warning"
+            />
+            <span className="min-w-0 flex-1">
+              <strong className="block font-medium">{t("reviewNames")}</strong>
+              <small className="text-muted">
+                {pending.names === 0
+                  ? t("reviewCountUnknown")
+                  : t(
+                      pending.complete ? "reviewCounts" : "reviewCountsPartial",
+                      {
+                        names: pending.names,
+                        scans: pending.scans,
+                      },
+                    )}
+              </small>
+            </span>
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+          </Link>
+        ) : null
+      }
+    />
+  );
+}
+
 function WarehouseOverview({ shell, args, onSection }: OverviewProps) {
   const t = useTranslations("Customers.workspace");
   const format = useFormatter();
   const rollup = shell.rollup;
   if (!rollup) return null;
-  const pending = shell.access.canReview ? rollup.pendingReview : undefined;
-  const showReview = !!pending && (pending.names > 0 || !pending.complete);
   const showUnmapped =
     rollup.unmappedJobs.count > 0 || !rollup.unmappedJobs.complete;
   const bounded = ({
@@ -243,71 +361,37 @@ function WarehouseOverview({ shell, args, onSection }: OverviewProps) {
           </button>
         ))}
       </div>
-      {showReview || showUnmapped ? (
-        <CustomerDetailCard title={t("attention")}>
-          <ul className="divide-y divide-border">
-            {showReview ? (
-              <li>
-                <Link href={ROUTES.customerReview} className={ROW}>
-                  <TriangleAlert
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-warning"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <strong className="block font-medium">
-                      {t("reviewNames")}
-                    </strong>
-                    <small className="text-muted">
-                      {pending.names === 0
-                        ? t("reviewCountUnknown")
-                        : t(
-                            pending.complete
-                              ? "reviewCounts"
-                              : "reviewCountsPartial",
-                            { names: pending.names, scans: pending.scans },
-                          )}
-                    </small>
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0"
-                  />
-                </Link>
-              </li>
-            ) : null}
-            {showUnmapped ? (
-              <li>
-                <button
-                  type="button"
-                  className={ROW}
-                  onClick={() => onSection("jobs", "unmapped")}
-                >
-                  <MapPin
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-warning"
-                  />
-                  <span className="flex-1">
-                    {rollup.unmappedJobs.count === 0
-                      ? t("unmappedCountUnknown")
-                      : t(
-                          rollup.unmappedJobs.complete
-                            ? "unmappedCount"
-                            : "unmappedCountPartial",
-                          {
-                            count: rollup.unmappedJobs.count,
-                          },
-                        )}
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0"
-                  />
-                </button>
-              </li>
-            ) : null}
-          </ul>
-        </CustomerDetailCard>
-      ) : null}
+      <WarehouseAttention
+        args={args}
+        canReview={shell.access.canReview}
+        unmapped={
+          showUnmapped ? (
+            <button
+              type="button"
+              className={ROW}
+              onClick={() => onSection("jobs", "unmapped")}
+            >
+              <MapPin
+                aria-hidden="true"
+                className="size-4 shrink-0 text-warning"
+              />
+              <span className="flex-1">
+                {rollup.unmappedJobs.count === 0
+                  ? t("unmappedCountUnknown")
+                  : t(
+                      rollup.unmappedJobs.complete
+                        ? "unmappedCount"
+                        : "unmappedCountPartial",
+                      {
+                        count: rollup.unmappedJobs.count,
+                      },
+                    )}
+              </span>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+            </button>
+          ) : null
+        }
+      />
       <CustomerDetailCard
         title={t("latestJobs")}
         action={<ViewAll onClick={() => onSection("jobs")} />}
