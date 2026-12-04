@@ -7,10 +7,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
-import { formatTime } from "@/features/hr/format";
 import { useHrClockRefresh } from "@/hooks/useHrQuery";
 import { Link } from "@/i18n/navigation";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { formatTime } from "@/lib/dateFormat";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 

@@ -14,8 +14,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import type { QuickMenuKey as MenuKey } from "../../../convex/model/home/quickMenu";
-import { quickMenuTile } from "./quickMenuCatalog";
 
 export interface QuickMenuEditorProps {
   readonly pinned: readonly MenuKey[];

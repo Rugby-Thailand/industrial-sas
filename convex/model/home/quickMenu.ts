@@ -323,6 +323,16 @@ export interface QuickMenuClerkScope {
   readonly clerkUserId: string;
 }
 
+export function sameClerkScope(
+  left: QuickMenuClerkScope,
+  right: QuickMenuClerkScope,
+): boolean {
+  return (
+    left.clerkOrgId === right.clerkOrgId &&
+    left.clerkUserId === right.clerkUserId
+  );
+}
+
 /** Optional read args shared by `current` and `unreadSummary`. */
 export interface ScopedReadArgs {
   /** When given, the read throws TENANT_SCOPE_MISMATCH on another session. */

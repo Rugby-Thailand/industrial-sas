@@ -37,6 +37,27 @@ const config = {
         reachable: true,
       },
     },
+    {
+      name: "no-shell-dashboard-hr-internals",
+      comment:
+        "App shell modules must use shared owners (convex/model/home/quickMenu, @/lib/quickMenuCatalog, @/lib/dateFormat) instead of Dashboard or HR feature internals.",
+      severity: "error",
+      from: { path: "^src/components/shell/" },
+      to: { path: "^src/features/(dashboard|hr)/" },
+    },
+    {
+      name: "no-sync-search-results-in-shell",
+      comment:
+        "The desktop shell and search dialog must keep SearchResults behind an on-demand dynamic import.",
+      severity: "error",
+      from: {
+        path: "^src/components/shell/(DesktopShell|search/GlobalSearchProvider|search/SearchDialog)\\.tsx$",
+      },
+      to: {
+        path: "^src/components/shell/search/SearchResults\\.tsx$",
+        reachable: true,
+      },
+    },
   ],
   options: {
     doNotFollow: { path: ["node_modules", "^convex/_generated"] },

@@ -28,11 +28,13 @@ import {
 import { Link } from "@/i18n/navigation";
 
 import { clientRef, type RefValue } from "@/lib/convex/clientRef";
+import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import { api } from "../../../convex/_generated/api";
 import {
   badgeCount,
   isQuickMenuKey,
   MAX_READ_RETRY_ATTEMPT,
+  sameClerkScope,
   unreadBadgeText,
   type QuickMenuKey as MenuKey,
 } from "../../../convex/model/home/quickMenu";
@@ -43,12 +45,10 @@ import {
 } from "./QuickMenuCustomizeSheet";
 import { DashboardRecent } from "./DashboardRecent";
 import { DashboardWorkQueue } from "./DashboardWorkQueue";
-import { quickMenuTile } from "./quickMenuCatalog";
 import {
   inspectQuickMenuCommand,
   removeInvalidQuickMenuCommand,
   removeQuickMenuCommand,
-  sameClerkScope,
   storeQuickMenuCommand,
   type QuickMenuCommand,
   type QuickMenuRecoveryState,

@@ -3,6 +3,7 @@ import {
   pinnedKeysProblem,
   QUICK_MENU_REQUEST_ID,
   MAX_QUICK_MENU_VERSION,
+  sameClerkScope,
   type QuickMenuClerkScope,
   type QuickMenuKey,
   type QuickMenuSaveArgs,
@@ -84,16 +85,6 @@ function parseQuickMenuCommand(
     expectedVersion,
     pinnedKeys,
   };
-}
-
-export function sameClerkScope(
-  left: QuickMenuClerkScope,
-  right: QuickMenuClerkScope,
-) {
-  return (
-    left.clerkOrgId === right.clerkOrgId &&
-    left.clerkUserId === right.clerkUserId
-  );
 }
 
 export function storeQuickMenuCommand(command: QuickMenuCommand) {

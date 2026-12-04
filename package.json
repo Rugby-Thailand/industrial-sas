@@ -49,7 +49,7 @@
     "ci:navigation": "node scripts/ci/check-navigation-contract.mjs",
     "test:navigation": "node --test scripts/eslint/navigation-tests.mjs scripts/ci/check-navigation-contract-tests.mjs",
     "check:navigation": "pnpm test:navigation && pnpm ci:navigation",
-    "check:graph": "depcruise --config dependency-cruiser.config.mjs src/features/purchasing \"src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx\""
+    "check:graph": "depcruise --config dependency-cruiser.config.mjs src/features/purchasing src/components/shell \"src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx\""
   },
   "dependencies": {
     "@clerk/backend": "3.16.4",

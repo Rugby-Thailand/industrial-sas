@@ -32,7 +32,7 @@ import type { PageSearchContext } from "@/lib/search/resolveIntent";
 import { PageContextSetter } from "./pageContext";
 import { recentStorageKey, rememberRecent } from "./recent";
 import { searchesPeople } from "./searchScope";
-import { SearchDialog } from "./SearchDialog";
+import { preloadSearchResults, SearchDialog } from "./SearchDialog";
 
 export type SearchMode = "SEARCH" | "AI";
 
@@ -113,6 +113,10 @@ export function GlobalSearchProvider({
     open: false,
     mode: "SEARCH",
   });
+  const openRef = useRef(state.open);
+  useLayoutEffect(() => {
+    openRef.current = state.open;
+  });
   const [pageContext, setPageContext] = useState<PageSearchContext | null>(
     null,
   );
@@ -120,10 +124,10 @@ export function GlobalSearchProvider({
   const aiAvailable =
     hr.status === "READY" && hr.permissions.includes("hr.self.access");
 
-  const open = useCallback(
-    (mode: SearchMode) => setState({ open: true, mode }),
-    [],
-  );
+  const open = useCallback((mode: SearchMode) => {
+    preloadSearchResults();
+    setState({ open: true, mode });
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
@@ -133,6 +137,7 @@ export function GlobalSearchProvider({
         !event.isComposing
       ) {
         event.preventDefault();
+        if (!openRef.current) preloadSearchResults();
         setState((current) =>
           current.open ? current : { open: true, mode: "SEARCH" },
         );
