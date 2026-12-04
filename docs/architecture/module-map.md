@@ -60,6 +60,10 @@ For cross-file feature graphs, `pnpm check:graph` runs a scoped `dependency-crui
 - `no-shell-dashboard-hr-internals` keeps `src/components/shell/**` from importing Dashboard or HR feature modules. Shared quick-menu tile metadata lives in `src/lib/quickMenuCatalog.ts`, Clerk identity scope matching (`sameClerkScope`) lives in `convex/model/home/quickMenu.ts`, and calendar and clock formatting lives in `src/lib/dateFormat.ts`.
 - `no-sync-search-results-in-shell` keeps `DesktopShell.tsx`, `GlobalSearchProvider.tsx` and `SearchDialog.tsx` from reaching `SearchResults`, `results` or `useAiSearch` synchronously.
 
+The pre-push hook and CI also run `pnpm check:cycles` across `src`, `convex` and `shared`.
+
+- `no-circular` forbids runtime import cycles, including across roots. It uses the same TypeScript edge handling as `check:graph` and excludes tests, generated Convex files and declarations.
+
 When adding a named rule, list it above in a bullet that starts with its exact rule name in backticks. `pnpm check:graph` checks this list before scanning imports. CI exercises the command and its failure cases in the existing integration shards.
 
 Exact Convex registration-owner checks (`module-boundaries`), ESLint import restrictions, and the Back navigation gate (`pnpm check:navigation`) remain owned by their existing tools.

@@ -1170,7 +1170,12 @@ function qualityProblems(workflow, { allowedGhsas }) {
   }
 
   const validationLanes = {
-    static: ["pnpm lint", "pnpm check:navigation"],
+    static: [
+      "pnpm lint",
+      "pnpm check:cycles",
+      "pnpm lint:promises",
+      "pnpm check:navigation",
+    ],
     types: [
       "pnpm typecheck:ts6",
       "node node_modules/typescript/bin/tsc --noEmit -p convex/tsconfig.json",

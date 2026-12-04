@@ -11,6 +11,7 @@
     "pnpm": "10.x"
   },
   "scripts": {
+    "prepare": "node scripts/git-hooks/install.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:login": "node scripts/dev-login.mjs",
     "dev:web": "BUN_OPTIONS=--no-env-file node scripts/ci/install-bun-checker.mjs --run run --bun --no-env-file next dev --webpack --port 3100",
@@ -22,6 +23,7 @@
     "start": "BUN_OPTIONS=--no-env-file bun run --bun --no-env-file next start --port 3100",
     "start:node": "next start --port 3100",
     "lint": "eslint . --max-warnings=0",
+    "lint:promises": "node scripts/ci/lint-promises.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "next typegen && node scripts/ci/install-bun-checker.mjs --run --check --no-pretty",
@@ -50,7 +52,8 @@
     "ci:navigation": "node scripts/ci/check-navigation-contract.mjs",
     "test:navigation": "node --test scripts/eslint/navigation-tests.mjs scripts/ci/check-navigation-contract-tests.mjs",
     "check:navigation": "pnpm test:navigation && pnpm ci:navigation",
-    "check:graph": "node scripts/ci/check-graph.mjs"
+    "check:graph": "node scripts/ci/check-graph.mjs",
+    "check:cycles": "depcruise --config dependency-cruiser.cycles.mjs src convex shared"
   },
   "dependencies": {
     "@clerk/backend": "3.16.4",
@@ -115,6 +118,9 @@
     "fast-check": "4.9.0",
     "jest-axe": "11.0.0",
     "jsdom": "30.0.1",
+    "lefthook": "2.2.4",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "postcss": "8.5.25",
     "prettier": "3.9.6",
     "prettier-plugin-tailwindcss": "0.8.1",

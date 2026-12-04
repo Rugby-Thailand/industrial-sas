@@ -64,6 +64,12 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
         run: pnpm lint
+      - name: Runtime import cycles
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
+        run: pnpm check:cycles
+      - name: Unhandled promises
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
+        run: pnpm lint:promises
       - name: Back navigation contract and architecture fixtures
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
         run: pnpm check:navigation

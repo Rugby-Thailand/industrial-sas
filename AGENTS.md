@@ -23,7 +23,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Checks
 
 - For each edit, run `pnpm check:fast` for changed-file lint and formatting, related tests, and graph and Back checks when their inputs change. Use `--base <ref>` to change the comparison or pass explicit file paths.
-- Before pushing, run `pnpm typecheck` once.
+- `pnpm install` installs Lefthook. Pre-commit runs staged ESLint, Prettier and Gitleaks (about 1 s on the shared Mac). Install the optional scanner with `brew install gitleaks`.
+- Pre-push runs typecheck, import cycles and promise lint (about 14 s on the shared Mac), plus Back navigation when pushed commits touch its inputs. Fix failures and keep hooks enabled. Avoid `--no-verify`. The floating-promise baseline only goes down.
 - Leave full `pnpm test`, builds and Playwright to CI. Validate locally before pushing and batch review fixes into one push.
 - Start new CI audit jobs in report-only mode. Make a job required after 20 consecutive green runs.
 
