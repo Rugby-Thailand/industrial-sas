@@ -51,7 +51,7 @@ let pendingResults: Promise<typeof SearchResults> | null = null;
  * Concurrent callers share one in-flight import; a rejection clears the
  * pending slot so closing and reopening retries cleanly.
  */
-export function loadSearchResults(): Promise<typeof SearchResults> {
+function loadSearchResults(): Promise<typeof SearchResults> {
   if (loadedResults !== null) return Promise.resolve(loadedResults);
   if (pendingResults !== null) return pendingResults;
   const request = import("./SearchResults").then(

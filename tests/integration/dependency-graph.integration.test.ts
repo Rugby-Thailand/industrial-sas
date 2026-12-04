@@ -191,6 +191,7 @@ describe("scoped dependency-cruiser pilot", () => {
     const shellResults = "src/components/shell/search/results.tsx";
     const searchDialog = "src/components/shell/search/SearchDialog.tsx";
     const searchResults = "src/components/shell/search/SearchResults.tsx";
+    const aiSearch = "src/components/shell/search/useAiSearch.ts";
 
     await withFixtureWorkspace(
       {
@@ -203,7 +204,8 @@ describe("scoped dependency-cruiser pilot", () => {
         "src/features/hr/format.ts":
           "export function formatBusinessDate(d: string) { return d; }",
         [searchDialog]:
-          'import { SearchResults } from "./SearchResults"; export const dialog = SearchResults;',
+          'export { SearchResults } from "./SearchResults"; export { fmt } from "./results"; export { useAiSearch } from "./useAiSearch";',
+        [aiSearch]: "export const useAiSearch = () => undefined;",
         [searchResults]: "export function SearchResults() { return null; }",
       },
       async (dir) => {
@@ -214,7 +216,15 @@ describe("scoped dependency-cruiser pilot", () => {
           (violation) => violation.rule.name,
         );
         expect(rules).toContain("no-shell-dashboard-hr-internals");
-        expect(rules).toContain("no-sync-search-results-in-shell");
+        const eagerTargets = output.summary.violations
+          .filter(
+            (violation) =>
+              violation.rule.name === "no-sync-search-results-in-shell",
+          )
+          .map((violation) => violation.to);
+        expect(eagerTargets).toEqual(
+          expect.arrayContaining([searchResults, shellResults, aiSearch]),
+        );
       },
     );
 

@@ -45,10 +45,13 @@ The fixture cannot establish actual latency, provider pricing or cache coverage.
 
 ## Global search shortcut
 
-For the before measurement, build the existing [AI usage shell fixture](../../scripts/ai-usage-preview/README.md) with its Vite production config at `35c6cf222`. Its shell and search components are real. Auth and Convex are local stand-ins. In each of 12 fresh desktop Chromium contexts at 1440 × 900, open the English page with `?hr=ready`, wait for network idle and press Ctrl+K. Measure from the capturing K keydown to focus entering the search combobox. Type the first character and verify its value. Sum the individually gzipped JavaScript files requested before the shortcut. Block external network requests.
+Build the [AI usage shell fixture](../../scripts/ai-usage-preview/README.md) at the base (`35c6cf222`) and at the reviewed revision with its Vite production config. The fixture uses the real shell and search components with local auth and Convex stand-ins. Serve both builds over loopback and block external requests.
 
-| Revision | Initial JavaScript (gzip bytes) | Shortcut to focused input p50 |     p95 |
-| -------- | ------------------------------: | ----------------------------: | ------: |
-| Before   |                         374,135 |                        9.7 ms | 10.4 ms |
+The paired run used 20 fresh 1440 × 900 Chromium contexts per revision in repeating before/after/after/before order. At `/?hr=ready` in English, wait for network idle and press Ctrl+K. Record elapsed time from capture-phase K keydown to (1) focus entering the search combobox and (2) the first option appearing inside the listbox, observed via DOM mutation. Type a character and verify its value. Sum individually gzipped JavaScript resources requested before the shortcut. Both latency columns use nearest-rank percentiles.
 
-These timings cover the local browser and a loopback connection; hosted chunk delivery and mobile network latency require a separate measurement.
+| Revision | Initial JavaScript (gzip bytes) | Focus p50 / p95 | First option p50 / p95 |
+| -------- | ------------------------------: | --------------: | ---------------------: |
+| Before   |                         374,135 |  10.0 / 10.6 ms |         36.0 / 40.7 ms |
+| After    |                         374,289 |  11.4 / 11.9 ms |         35.0 / 37.2 ms |
+
+The paired fixture showed **154 additional startup bytes**, a 1.4 ms increase in median focus time and a 1.0 ms decrease in median time to the first option. Search results were already loaded on demand at the base revision. Opening now starts that fetch before React mounts the dialog. The input stays usable while the chunk is pending, including for Thai text. These results describe a local desktop fixture; production Next.js chunk sizes, mobile network latency and model response times were outside this measurement.

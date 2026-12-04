@@ -267,6 +267,8 @@ function LocationCatalogueContent({
     Number(occupancy !== "ALL");
   const clearFilters = () =>
     change({
+      // Picking a location also fills in its code. A typed search is independent.
+      ...(prefs.selection?.code === prefs.search ? { search: "" } : {}),
       status: "ALL",
       building: "ALL",
       floor: "ALL",
@@ -500,7 +502,6 @@ function LocationCatalogueContent({
                         )}
                   </p>
                   {filterCount > 0 || prefs.selection ? (
-                    // Clears the conditions only; the search keeps its own clear.
                     <Button
                       type="button"
                       variant="outline"

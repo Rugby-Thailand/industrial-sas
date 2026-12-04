@@ -54,7 +54,7 @@ const config = {
         path: "^src/components/shell/(DesktopShell|search/GlobalSearchProvider|search/SearchDialog)\\.tsx$",
       },
       to: {
-        path: "^src/components/shell/search/SearchResults\\.tsx$",
+        path: "^src/components/shell/search/(SearchResults|results|useAiSearch)\\.tsx?$",
         reachable: true,
       },
     },

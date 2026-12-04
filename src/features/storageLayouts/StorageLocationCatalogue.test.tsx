@@ -773,3 +773,34 @@ it("returns focus to the location lookup after the picked location is cleared", 
   );
   expect(trigger).toHaveFocus();
 });
+
+it("clears a restored lookup's obsolete code when recovering from no matching locations", async () => {
+  const locations = JSON.stringify({
+    view: "table",
+    search: "OLD-LOCATION",
+    selection: { code: "OLD-LOCATION", locationId: "locationa" },
+    status: "ALL",
+    floor: "ALL",
+    building: "ALL",
+  });
+  window.history.replaceState(
+    {},
+    "",
+    `/en/master-data/storage-layouts?locations=${encodeURIComponent(locations)}`,
+  );
+  renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+
+  const empty = await screen.findByText("No matching locations");
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  const search = screen.getByRole("textbox", { name: "Search locations" });
+  expect(search).toHaveValue("");
+  expect(search).toHaveFocus();
+  expect(
+    screen.queryByRole("button", { name: "Clear location filter" }),
+  ).toBeNull();
+  await waitFor(() => expect(empty).not.toBeInTheDocument());
+});

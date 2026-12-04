@@ -151,11 +151,23 @@ describe("on-demand global search delayed first-load", () => {
       { locale: "th" },
     );
 
+    const dialogModule = await import("./SearchDialog");
+    const preload = dialogModule.preloadSearchResults;
+    const startedBeforeDialog: boolean[] = [];
+    const preloadSpy = vi
+      .spyOn(dialogModule, "preloadSearchResults")
+      .mockImplementation(() => {
+        startedBeforeDialog.push(screen.queryByRole("dialog") === null);
+        preload();
+      });
+
     // Nothing requested at startup.
     expect(harness.requested).not.toHaveBeenCalled();
 
     // Pressing Ctrl+K starts the chunk immediately and focuses the combobox synchronously.
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(startedBeforeDialog).toEqual([true]);
+    preloadSpy.mockRestore();
     const input = screen.getByRole("combobox", { name: "ค้นหา" });
     await waitFor(() => expect(input).toHaveFocus());
     await waitFor(() => expect(harness.requested).toHaveBeenCalledOnce());
@@ -281,6 +293,10 @@ describe("on-demand global search delayed first-load", () => {
       "Search could not load",
     );
     expect(input).toHaveValue("Today");
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(input).toHaveValue("Today");
+    expect(harness.requested).toHaveBeenCalledTimes(1);
 
     // Escape clears, then closes and returns focus to opener.
     fireEvent.keyDown(input, { key: "Escape" });
