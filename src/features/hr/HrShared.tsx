@@ -16,7 +16,8 @@ import { LOCALES } from "@/i18n/routing";
 import { subscribeHistoryChanges } from "@/lib/browser/appHistory";
 import { moduleBackFallback } from "@/lib/pageBackFallback";
 
-import { formatDateTime, formatTime, splitMinutes } from "./format";
+import { formatTime, splitMinutes } from "./format";
+import { HrHistoryTimeline } from "./HrHistoryTimeline";
 import type { HrWriteState } from "./useHrWrite";
 
 export function useHrError() {
@@ -419,29 +420,15 @@ export function HrCorrectionTimeline({
   readonly timezone: string;
 }) {
   const t = useTranslations("Hr.day");
-  const locale = useLocale();
   return (
-    <ol className="divide-y divide-border">
-      {entries.map((entry, index) => (
-        <li key={`${entry.at}-${index}`} className="space-y-1 py-3 text-sm">
-          <p className="text-text">
-            {t(`history.${entry.action}`, {
-              name: entry.actorName ?? t("unknownActor"),
-            })}
-          </p>
-          <time
-            dateTime={new Date(entry.at).toISOString()}
-            className="text-xs text-muted tabular-nums"
-          >
-            {formatDateTime(entry.at, locale, timezone)}
-          </time>
-          {entry.reason ? (
-            <p className="wrap-anywhere whitespace-pre-wrap text-muted">
-              {entry.reason}
-            </p>
-          ) : null}
-        </li>
-      ))}
-    </ol>
+    <HrHistoryTimeline
+      entries={entries}
+      timezone={timezone}
+      title={(entry) =>
+        t(`history.${entry.action}`, {
+          name: entry.actorName ?? t("unknownActor"),
+        })
+      }
+    />
   );
 }

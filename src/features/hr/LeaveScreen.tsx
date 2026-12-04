@@ -26,7 +26,8 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import type { LeaveType } from "../../../convex/model/hr/policy";
-import { formatBusinessDate, formatDateTime } from "./format";
+import { formatBusinessDate } from "./format";
+import { HrHistoryTimeline } from "./HrHistoryTimeline";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import {
   Facts,
@@ -541,31 +542,15 @@ export function LeaveRequestCard({
           <summary className="min-h-touch cursor-pointer text-sm text-link">
             {t("timeline")}
           </summary>
-          <ol className="divide-y divide-border">
-            {request.history.map((entry, index) => (
-              <li
-                key={`${entry.at}-${index}`}
-                className="space-y-1 py-3 text-sm"
-              >
-                <p className="font-medium text-text">
-                  {t.has(`history.${entry.action}`)
-                    ? t(`history.${entry.action}`)
-                    : t(`status.${request.status}`)}
-                </p>
-                <time
-                  dateTime={new Date(entry.at).toISOString()}
-                  className="text-xs text-muted"
-                >
-                  {formatDateTime(entry.at, locale, timezone)}
-                </time>
-                {entry.reason ? (
-                  <p className="wrap-anywhere whitespace-pre-wrap text-muted">
-                    {entry.reason}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
+          <HrHistoryTimeline
+            entries={request.history}
+            timezone={timezone}
+            title={(entry) =>
+              t.has(`history.${entry.action}`)
+                ? t(`history.${entry.action}`)
+                : t(`status.${request.status}`)
+            }
+          />
         </details>
       ) : null}
       {hideDetailLink ? null : (
