@@ -1,75 +1,5 @@
-import { makeFunctionReference } from "convex/server";
-import type { TenantFunctionOutcome } from "../../../convex/lib/tenantFunctions";
-
-export type LineGroupState = "pending" | "active" | "paused" | "disconnected";
-export type LineProviderDeparture = "pending" | "left" | "failed";
-export type LineQuestionState =
-  "open" | "queued" | "accepted" | "failed" | "unknown" | "canceled";
-export type LineContactState = "observed" | "verified" | "revoked" | "left";
-export type LineConnectionState = "setup" | "active" | "disconnected";
-
-export interface LineViewer {
-  readonly canRead: boolean;
-  readonly canManageGroups: boolean;
-  readonly canSend: boolean;
-  readonly canManageConnection: boolean;
-}
-
-export interface LineGroup {
-  readonly _id: string;
-  readonly name: string;
-  readonly state: LineGroupState;
-  readonly customerId?: string;
-  readonly customerName?: string;
-  readonly version: number;
-  readonly lastActivityAt: number;
-  readonly providerDeparture?: LineProviderDeparture;
-}
-
-export interface LineQuestion {
-  readonly _id: string;
-  readonly text: string;
-  readonly senderLabel: string;
-  readonly createdAt: number;
-  readonly state: LineQuestionState;
-  readonly replyText?: string;
-}
-
-export interface LineContact {
-  readonly _id: string;
-  readonly name: string;
-  readonly state: LineContactState;
-}
-
-export interface LinePrimaryConnectionSummary {
-  readonly name: string;
-  readonly basicId: string;
-  readonly state: LineConnectionState;
-  readonly intakeActiveDuringSetup?: boolean;
-}
-
-export interface LinePrimaryConnection extends LinePrimaryConnectionSummary {
-  readonly _id: string;
-  readonly webhookPath: string;
-  readonly identityVerifiedAt: number;
-  readonly webhookVerifiedAt?: number;
-  readonly testSentAt?: number;
-}
-
-export interface LinePage<T> {
-  readonly page: readonly T[];
-  readonly continueCursor: string | null;
-}
-
-export type LineMutationValue =
-  | null
-  | boolean
-  | LinePrimaryConnection
-  | {
-      readonly ok?: boolean;
-      readonly code?: string;
-      readonly message?: string;
-    };
+import { clientRef, type RefValue } from "@/lib/convex/clientRef";
+import { api } from "../../../convex/_generated/api";
 
 export const CUSTOMER_LINE_PATH = "/master-data/customers/line";
 export const CUSTOMER_LINE_SETTINGS_PATH =
@@ -83,106 +13,48 @@ export function customerLineGroupPath(
   return customerId ? `${path}?${new URLSearchParams({ customerId })}` : path;
 }
 
-/**
- * Typed Convex function references for `customerLine/*`.
- * Uses `makeFunctionReference` so UI compiles cleanly alongside concurrent backend codegen.
- */
+const groups = api.customerLine.groups;
+const transport = api.customerLine.transport;
+
+// Adapt projections with document IDs to the string IDs used by the UI.
 export const customerLineRefs = {
-  viewer: makeFunctionReference<
-    "query",
-    Record<string, never>,
-    TenantFunctionOutcome<LineViewer>
-  >("customerLine/groups:viewer"),
-  listGroups: makeFunctionReference<
-    "query",
-    { readonly customerId?: string; readonly cursor?: string },
-    TenantFunctionOutcome<LinePage<LineGroup>>
-  >("customerLine/groups:listGroups"),
-  listPendingGroups: makeFunctionReference<
-    "query",
-    { readonly cursor?: string },
-    TenantFunctionOutcome<LinePage<LineGroup>>
-  >("customerLine/groups:listPendingGroups"),
-  getGroup: makeFunctionReference<
-    "query",
-    { readonly groupId: string },
-    TenantFunctionOutcome<LineGroup | null>
-  >("customerLine/groups:getGroup"),
-  listQuestions: makeFunctionReference<
-    "query",
-    { readonly groupId: string; readonly cursor?: string },
-    TenantFunctionOutcome<LinePage<LineQuestion>>
-  >("customerLine/groups:listQuestions"),
-  listContacts: makeFunctionReference<
-    "query",
-    { readonly groupId: string; readonly cursor?: string },
-    TenantFunctionOutcome<LinePage<LineContact>>
-  >("customerLine/groups:listContacts"),
-  getPrimaryConnectionSummary: makeFunctionReference<
-    "query",
-    Record<string, never>,
-    TenantFunctionOutcome<LinePrimaryConnectionSummary | null>
-  >("customerLine/groups:getPrimaryConnectionSummary"),
-  getPrimaryConnection: makeFunctionReference<
-    "query",
-    Record<string, never>,
-    TenantFunctionOutcome<LinePrimaryConnection | null>
-  >("customerLine/groups:getPrimaryConnection"),
-  approveGroup: makeFunctionReference<
-    "mutation",
-    {
-      readonly groupId: string;
-      readonly customerId: string;
-      readonly expectedVersion: number;
-      readonly confirmed: true;
-    },
-    TenantFunctionOutcome<LineMutationValue>
-  >("customerLine/groups:approveGroup"),
-  setGroupState: makeFunctionReference<
-    "mutation",
-    {
-      readonly groupId: string;
-      readonly expectedVersion: number;
-      readonly state: LineGroupState;
-    },
-    TenantFunctionOutcome<LineMutationValue | { readonly groupId: string }>
-  >("customerLine/groups:setGroupState"),
-  setContact: makeFunctionReference<
-    "mutation",
-    {
-      readonly groupId: string;
-      readonly contactId: string;
-      readonly verified: boolean;
-      readonly name?: string;
-    },
-    TenantFunctionOutcome<LineMutationValue>
-  >("customerLine/groups:setContact"),
-  queueReply: makeFunctionReference<
-    "mutation",
-    {
-      readonly groupId: string;
-      readonly questionId: string;
-      readonly text: string;
-      readonly confirmedAudience: true;
-    },
-    TenantFunctionOutcome<LineMutationValue>
-  >("customerLine/groups:queueReply"),
-  disconnectConnection: makeFunctionReference<
-    "mutation",
-    { readonly connectionId: string },
-    TenantFunctionOutcome<LineMutationValue>
-  >("customerLine/groups:disconnectConnection"),
-  connectPrimary: makeFunctionReference<
-    "action",
-    { readonly channelSecret: string; readonly accessToken: string },
-    TenantFunctionOutcome<LineMutationValue>
-  >("customerLine/transport:connectPrimary"),
-  testConnection: makeFunctionReference<
-    "action",
-    { readonly connectionId: string; readonly groupId: string },
-    TenantFunctionOutcome<LineMutationValue>
-  >("customerLine/transport:testConnection"),
+  viewer: groups.viewer,
+  listGroups: clientRef(groups.listGroups),
+  listPendingGroups: clientRef(groups.listPendingGroups),
+  getGroup: clientRef(groups.getGroup),
+  listQuestions: clientRef(groups.listQuestions),
+  listContacts: clientRef(groups.listContacts),
+  getPrimaryConnectionSummary: groups.getPrimaryConnectionSummary,
+  getPrimaryConnection: clientRef(groups.getPrimaryConnection),
+  approveGroup: groups.approveGroup,
+  setGroupState: groups.setGroupState,
+  setContact: groups.setContact,
+  queueReply: groups.queueReply,
+  disconnectConnection: groups.disconnectConnection,
+  connectPrimary: clientRef(transport.connectPrimary),
+  testConnection: transport.testConnection,
 } as const;
+
+export type LineViewer = RefValue<typeof customerLineRefs.viewer>;
+export type LineGroup = NonNullable<RefValue<typeof customerLineRefs.getGroup>>;
+export type LineQuestion = RefValue<
+  typeof customerLineRefs.listQuestions
+>["page"][number];
+export type LineContact = RefValue<
+  typeof customerLineRefs.listContacts
+>["page"][number];
+export type LinePrimaryConnectionSummary = NonNullable<
+  RefValue<typeof customerLineRefs.getPrimaryConnectionSummary>
+>;
+export type LinePrimaryConnection = NonNullable<
+  RefValue<typeof customerLineRefs.getPrimaryConnection>
+>;
+
+export type LineGroupState = LineGroup["state"];
+export type LineProviderDeparture = NonNullable<LineGroup["providerDeparture"]>;
+export type LineQuestionState = LineQuestion["state"];
+export type LineContactState = LineContact["state"];
+export type LineConnectionState = LinePrimaryConnectionSummary["state"];
 
 export const LINE_ERROR_CODES = [
   "DENIED",
