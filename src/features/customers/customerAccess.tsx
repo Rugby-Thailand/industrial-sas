@@ -25,7 +25,7 @@ export function CustomerGate({
   readonly children: ReactNode;
 }) {
   const { authenticated, readiness } = useWorkspace();
-  if (authenticated) return <CustomerSession>{children}</CustomerSession>;
+  if (authenticated) return <>{children}</>;
   return (
     <>
       {frame}
@@ -39,7 +39,11 @@ export function CustomerGate({
   );
 }
 
-function CustomerSession({ children }: { readonly children: ReactNode }) {
+export function CustomerWriteSession({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   const { sessionId, userId, orgId } = useAuth();
   return (
     <Fragment key={JSON.stringify([sessionId, userId, orgId])}>

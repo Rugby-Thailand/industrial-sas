@@ -40,7 +40,11 @@ import {
   type CustomerSection,
 } from "./customerDraft";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
-import { CustomerGate, useCustomerAccess } from "./customerAccess";
+import {
+  CustomerWriteSession,
+  CustomerGate,
+  useCustomerAccess,
+} from "./customerAccess";
 import type { CustomerDetailRow } from "./customerTypes";
 import {
   reviewPrefillScope,
@@ -65,10 +69,12 @@ export function NewCustomerForm({
         breadcrumbs={[{ label: t("title"), href: ROUTES.customers }]}
       />
       <CustomerGate loadingLabel={t("loading")}>
-        <NewCustomerContent
-          {...(initialName === undefined ? {} : { initialName })}
-          {...(prefillToken === undefined ? {} : { prefillToken })}
-        />
+        <CustomerWriteSession>
+          <NewCustomerContent
+            {...(initialName === undefined ? {} : { initialName })}
+            {...(prefillToken === undefined ? {} : { prefillToken })}
+          />
+        </CustomerWriteSession>
       </CustomerGate>
     </>
   );

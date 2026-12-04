@@ -30,7 +30,11 @@ import {
   type CustomerWorkspaceUrlState,
 } from "@/lib/navigation";
 import { warehouseLabel } from "@/lib/workspace/workspace";
-import { CustomerGate, useCustomerAccess } from "./customerAccess";
+import {
+  CustomerWriteSession,
+  CustomerGate,
+  useCustomerAccess,
+} from "./customerAccess";
 import { CustomerAliasesCard, LifecycleAction } from "./CustomerDetail";
 import { CustomerDetailCard } from "./CustomerDetailCard";
 import { CustomerLineEntry } from "./CustomerLineEntry";
@@ -79,7 +83,9 @@ export function CustomerWorkspace({
         />
       }
     >
-      <CustomerWorkspaceQuery key={customerId} customerId={customerId} />
+      <CustomerWriteSession>
+        <CustomerWorkspaceQuery key={customerId} customerId={customerId} />
+      </CustomerWriteSession>
     </CustomerGate>
   );
 }

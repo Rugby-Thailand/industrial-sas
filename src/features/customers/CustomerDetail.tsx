@@ -16,7 +16,7 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { customerPath, ROUTES } from "@/lib/navigation";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
-import { CustomerGate } from "./customerAccess";
+import { CustomerWriteSession, CustomerGate } from "./customerAccess";
 import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { CustomerEditor } from "./CustomerForm";
 import { CustomerDetailCard } from "./CustomerDetailCard";
@@ -41,7 +41,9 @@ export function EditCustomerForm({
         />
       }
     >
-      <CustomerQuery customerId={customerId} />
+      <CustomerWriteSession>
+        <CustomerQuery customerId={customerId} />
+      </CustomerWriteSession>
     </CustomerGate>
   );
 }
