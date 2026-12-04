@@ -13,6 +13,14 @@
  * owned by `module-boundaries`, ESLint, and `pnpm check:navigation`.
  */
 
+export const graphEntryPoints = [
+  "src/features/purchasing",
+  "src/components/shell",
+  "src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx",
+  "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
+  "src/app/[locale]/(desktop)/hr/employees/page.tsx",
+];
+
 /** @type {import("dependency-cruiser").IConfiguration} */
 const config = {
   forbidden: [
