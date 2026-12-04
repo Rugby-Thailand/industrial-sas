@@ -1,6 +1,6 @@
 import { page as auditDuplicates } from "../../convex/operations/duplicateAudit";
 import { UNIQUENESS_CONTRACTS } from "../../convex/lib/schemaPolicy";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   getStorageBuilding,
   getStorageBuildingLayout,
@@ -25,6 +25,7 @@ import {
   seedConvexAuthorization,
   seedSecondActorForOrgA,
   type ConvexTenantWorld,
+  type ConvexTenantOptions,
 } from "../fixtures/convex-tenant-world";
 interface RuntimeFunction {
   readonly _handler: (
@@ -59,8 +60,11 @@ function id(result: Record<string, unknown>): string {
 function error(result: Record<string, unknown>, code: string) {
   expect(value(result)).toMatchObject({ written: false, error: { code } });
 }
-async function setup(roleA: "ORG_ADMIN" | "SUPERVISOR" = "ORG_ADMIN") {
-  const world = await createConvexTenantWorld();
+async function setup(
+  roleA: "ORG_ADMIN" | "SUPERVISOR" = "ORG_ADMIN",
+  options: ConvexTenantOptions = {},
+) {
+  const world = await createConvexTenantWorld({}, options);
   await seedConvexAuthorization(world, { roleA });
   const warehouseId = world.warehouses.alphaA;
   const location = await world.t.run(async (ctx) => {
@@ -133,26 +137,33 @@ async function setup(roleA: "ORG_ADMIN" | "SUPERVISOR" = "ORG_ADMIN") {
   return { ...world, warehouseId, ...location };
 }
 
-async function units(world: Awaited<ReturnType<typeof setup>>, count = 3) {
-  const productId = id(
-    await call(world, workflow.saveProduct, {
-      warehouseId: world.warehouseId,
-      requestId: "product",
-      sku: "SCAN",
-      name: "Scanned boxes",
-      unit: "pieces",
-      storageFormat: "BOX",
-      storageCondition: "Dry",
-      draft: false,
-    }),
-  );
+async function units(
+  world: Awaited<ReturnType<typeof setup>>,
+  count = 3,
+  mixed = false,
+) {
+  const saveProduct = async (sku: string, storageCondition: string) =>
+    id(
+      await call(world, workflow.saveProduct, {
+        warehouseId: world.warehouseId,
+        requestId: `product-${sku}`,
+        sku,
+        name: "Scanned boxes",
+        unit: "pieces",
+        storageFormat: "BOX",
+        storageCondition,
+        draft: false,
+      }),
+    );
+  const productId = await saveProduct("SCAN", "Dry");
+  const otherProductId = mixed ? await saveProduct("OTHER", "Wet") : productId;
   const result = [];
   for (let n = 0; n < count; n++) {
     const unitId = id(
       await call(world, workflow.createPallet, {
         warehouseId: world.warehouseId,
         requestId: `unit-${n}`,
-        productId,
+        productId: n % 2 ? otherProductId : productId,
       }),
     );
     const resolved = value(
@@ -166,13 +177,17 @@ async function units(world: Awaited<ReturnType<typeof setup>>, count = 3) {
     result.push({
       unitId: unit.id,
       version: unit.version,
-      fillPercent: 100 - n * 25,
+      fillPercent: 100 - (n % 4) * 25,
     });
   }
   return result;
 }
-async function payload(world: Awaited<ReturnType<typeof setup>>) {
-  const ordered = await units(world);
+async function payload(
+  world: Awaited<ReturnType<typeof setup>>,
+  count = 3,
+  mixed = false,
+) {
+  const ordered = await units(world, count, mixed);
   const resolved = value(
     await call(world, scanning.resolveLocationCode, {
       warehouseId: world.warehouseId,
@@ -190,7 +205,155 @@ async function payload(world: Awaited<ReturnType<typeof setup>>) {
     physicalConfirmed: true,
   };
 }
+async function measureConfirmation(
+  world: ConvexTenantWorld,
+  input: Awaited<ReturnType<typeof payload>>,
+  failingPalletId?: string,
+) {
+  const reads = {
+    validationProducts: 0,
+    totalProducts: 0,
+    pallets: 0,
+    peakPallets: 0,
+  };
+  const outcome = await world.t.withIdentity(identity).run(async (ctx) => {
+    let writing = false;
+    let outstanding = 0;
+    const insert = ctx.db.insert.bind(ctx.db);
+    const get = ctx.db.get.bind(ctx.db);
+    vi.spyOn(ctx.db, "insert").mockImplementation((table, doc) => {
+      if (table === "finishedGoodsScanAssignments") writing = true;
+      return insert(table, doc);
+    });
+    vi.spyOn(ctx.db, "get").mockImplementation(async (...args: unknown[]) => {
+      const table = args.length === 2 ? args[0] : undefined;
+      if (table === "finishedGoodsProducts") {
+        reads.totalProducts++;
+        if (!writing) reads.validationProducts++;
+      }
+      if (table !== "finishedGoodsPallets" || writing)
+        return Reflect.apply(get, ctx.db, args);
+      reads.pallets++;
+      outstanding++;
+      reads.peakPallets = Math.max(reads.peakPallets, outstanding);
+      try {
+        if (args[1] === failingPalletId) throw new Error("fixture pallet read");
+        return await Reflect.apply(get, ctx.db, args);
+      } finally {
+        outstanding--;
+      }
+    });
+    return (
+      scanning.confirmScanAssignment as unknown as RuntimeFunction
+    )._handler(ctx as GenericMutationCtx<DataModel>, input) as Promise<
+      Record<string, unknown>
+    >;
+  });
+  return { outcome, reads };
+}
+
 describe("ordered package scanning", () => {
+  it.each([
+    { count: 1, mixed: false, stale: false },
+    { count: 10, mixed: false, stale: false },
+    { count: 50, mixed: false, stale: false },
+    { count: 10, mixed: true, stale: false },
+    { count: 10, mixed: true, stale: true },
+  ])(
+    "measures confirmation reads for $count units (mixed=$mixed, stale=$stale)",
+    async ({ count, mixed, stale }) => {
+      const world = await setup("ORG_ADMIN", { transactionLimits: true });
+      const input = await payload(world, count, mixed);
+      if (stale) {
+        // First unit is stale. The next has an incompatible SKU and the third throws on read.
+        input.units[0]!.version--;
+        await world.t.run(({ db }) =>
+          db.patch("storageZones", world.zoneId, { storageCondition: "Dry" }),
+        );
+        const refreshed = value(
+          await call(world, scanning.resolveLocationCode, {
+            warehouseId: world.warehouseId,
+            code: input.location.code,
+          }),
+        );
+        input.location.version = (
+          refreshed.location as { version: string }
+        ).version;
+      }
+      const { reads, outcome } = await measureConfirmation(
+        world,
+        input,
+        stale ? input.units[2]!.unitId : undefined,
+      );
+      expect(reads).toEqual({
+        validationProducts: mixed ? 2 : 1,
+        totalProducts: mixed ? 2 : 1,
+        pallets: stale ? 8 : count,
+        peakPallets: stale ? 7 : Math.min(8, count),
+      });
+      if (stale) {
+        error(outcome, "UNIT_CHANGED");
+        await expect(
+          measureConfirmation(world, input, input.units[0]!.unitId),
+        ).rejects.toThrow("INTERNAL_ERROR");
+        const competing = await measureConfirmation(world, {
+          ...input,
+          units: [input.units[1]!, input.units[0]!],
+        });
+        error(competing.outcome, "STORAGE_CONDITION_MISMATCH");
+      } else {
+        const assignmentId = id(outcome) as Id<"finishedGoodsScanAssignments">;
+        const replay = await measureConfirmation(world, input);
+        expect(value(replay.outcome)).toMatchObject({
+          documentId: assignmentId,
+          replayed: true,
+        });
+        expect(replay.reads).toEqual({
+          validationProducts: 0,
+          totalProducts: 0,
+          pallets: 0,
+          peakPallets: 0,
+        });
+      }
+      await world.t.run(async (ctx) => {
+        const assignments = await ctx.db
+          .query("finishedGoodsScanAssignments")
+          .collect();
+        const placements = await ctx.db
+          .query("finishedGoodsPlacements")
+          .collect();
+        expect(assignments).toHaveLength(stale ? 0 : 1);
+        expect(placements).toHaveLength(stale ? 0 : count);
+        if (stale) return;
+        expect(assignments[0]).toMatchObject({
+          orderedUnitIds: input.units.map((unit) => unit.unitId),
+          fillPercents: input.units.map((unit) => unit.fillPercent),
+        });
+        for (const [
+          index,
+          placementId,
+        ] of assignments[0]!.placementIds.entries()) {
+          const placement = await ctx.db.get(
+            "finishedGoodsPlacements",
+            placementId,
+          );
+          expect(placement).toMatchObject({
+            palletId: input.units[index]!.unitId,
+            sequence: index + 1,
+            status: "STORED",
+          });
+          expect(
+            await ctx.db.get("finishedGoodsPallets", placement!.palletId),
+          ).toMatchObject({
+            placementId,
+            fillPercent: input.units[index]!.fillPercent,
+            status: "STORED",
+          });
+        }
+      });
+    },
+  );
+
   it("stores dimensionless units from a default simple batch through their labels and a verified location", async () => {
     const world = await setup();
     const productId = id(
@@ -538,6 +701,126 @@ describe("ordered package scanning", () => {
       ),
     ).toMatchObject({ palletCount: 2, unmeasuredPalletCount: 2 });
   });
+  it.each(["hold", "support child", "move"] as const)(
+    "refuses a package with an active %s before checking its stale version",
+    async (obstruction) => {
+      const world = await setup();
+      const input = await payload(world);
+      const blockedUnit = input.units[1]!;
+      const palletId = blockedUnit.unitId as Id<"finishedGoodsPallets">;
+      blockedUnit.version--;
+      const heldId = await world.t.run(async ({ db }) => {
+        const stamps = {
+          orgId: world.orgA,
+          warehouseId: world.warehouseId,
+          createdAt: 1,
+          updatedAt: 1,
+          createdByUserId: world.userA,
+          updatedByUserId: world.userA,
+        };
+        const placementId = await db.insert("finishedGoodsPlacements", {
+          ...stamps,
+          palletId:
+            obstruction === "hold"
+              ? palletId
+              : (input.units[2]!.unitId as Id<"finishedGoodsPallets">),
+          ...(obstruction === "support child"
+            ? { supportPalletId: palletId }
+            : {}),
+          buildingId: world.buildingId,
+          floorId: world.floorId,
+          zoneId: world.zoneId,
+          locationId: world.locationId,
+          status: obstruction === "move" ? "RELEASED" : "STORED",
+          positionCode: "HELD",
+          qrValue: "HELD",
+          xMm: 0,
+          yMm: 0,
+          zMm: 0,
+          widthMm: 1000,
+          depthMm: 1000,
+          heightMm: 1000,
+          rotation: 0,
+        });
+        if (obstruction === "move")
+          await db.insert("finishedGoodsMoves", {
+            ...stamps,
+            palletId,
+            sourcePlacementId: placementId,
+            targetPlacementId: placementId,
+            sourceUpdatedAt: 1,
+            targetUpdatedAt: 1,
+            palletUpdatedAt: blockedUnit.version + 1,
+            ownerUserId: world.userA,
+            status: "IN_TRANSIT",
+          });
+        return placementId;
+      });
+      error(
+        await call(world, scanning.confirmScanAssignment, input),
+        "UNIT_UNAVAILABLE",
+      );
+      await world.t.run(async ({ db }) => {
+        expect(
+          await db.query("finishedGoodsScanAssignments").collect(),
+        ).toEqual([]);
+        expect(
+          (await db.query("finishedGoodsPlacements").collect()).map(
+            (row) => row._id,
+          ),
+        ).toEqual([heldId]);
+      });
+    },
+  );
+
+  it.each([
+    "warehouse",
+    "tenant",
+    "missing product",
+    "inactive product",
+  ] as const)(
+    "refuses an unavailable unit after a valid member (%s)",
+    async (obstruction) => {
+      const world = await setup();
+      const input = await payload(world, 3, true);
+      await world.t.run(async ({ db }) => {
+        const palletId = input.units[1]!.unitId as Id<"finishedGoodsPallets">;
+        const pallet = (await db.get("finishedGoodsPallets", palletId))!;
+        switch (obstruction) {
+          case "warehouse":
+            await db.patch("finishedGoodsProducts", pallet.productId, {
+              warehouseId: world.warehouses.bravoA,
+            });
+            break;
+          case "tenant":
+            await db.patch("finishedGoodsPallets", palletId, {
+              orgId: world.orgB,
+              warehouseId: world.warehouses.alphaB,
+            });
+            break;
+          case "missing product":
+            await db.delete("finishedGoodsProducts", pallet.productId);
+            break;
+          case "inactive product":
+            await db.patch("finishedGoodsProducts", pallet.productId, {
+              status: "DRAFT",
+            });
+            break;
+        }
+      });
+      error(
+        await call(world, scanning.confirmScanAssignment, input),
+        "UNIT_UNAVAILABLE",
+      );
+      await world.t.run(async ({ db }) => {
+        expect(
+          await db.query("finishedGoodsScanAssignments").collect(),
+        ).toEqual([]);
+        expect(await db.query("finishedGoodsPlacements").collect()).toEqual([]);
+      });
+    },
+  );
+
   it("preflights the final member before writing any placement", async () => {
     const world = await setup();
     const input = await payload(world);

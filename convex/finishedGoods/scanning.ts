@@ -26,6 +26,7 @@ import {
 
 const READ = "masterData.storageLayout.read";
 const MANAGE = "masterData.storageLayout.manage";
+const SCAN_VALIDATION_BATCH_SIZE = 8;
 const codeArgs = { warehouseId: v.id("warehouses"), code: v.string() };
 const fail = (code: string): ScanFailure => ({ ok: false, error: { code } });
 
@@ -387,7 +388,11 @@ export const confirmScanAssignment = mutationWithOrg({
         if (reserved.some(isGeometricPlacement))
           return failure("LOCATION_HAS_ACTIVE_RESERVATIONS");
         const pallets: Doc<"finishedGoodsPallets">[] = [];
-        for (const unit of args.units) {
+        const products = new Map<
+          Id<"finishedGoodsProducts">,
+          ReturnType<typeof productOf>
+        >();
+        const validate = async (unit: (typeof args.units)[number]) => {
           const pallet = await palletOf(ctx, {
             warehouseId: args.warehouseId,
             palletId: unit.unitId,
@@ -395,10 +400,15 @@ export const confirmScanAssignment = mutationWithOrg({
           if (!pallet || !(await eligible(ctx, pallet)))
             return failure("UNIT_UNAVAILABLE");
           if (pallet.updatedAt !== unit.version) return failure("UNIT_CHANGED");
-          const product = await productOf(ctx, {
-            warehouseId: args.warehouseId,
-            productId: pallet.productId,
-          });
+          let productRead = products.get(pallet.productId);
+          if (!productRead) {
+            productRead = productOf(ctx, {
+              warehouseId: args.warehouseId,
+              productId: pallet.productId,
+            });
+            products.set(pallet.productId, productRead);
+          }
+          const product = await productRead;
           if (!product || product.status !== "ACTIVE")
             return failure("UNIT_UNAVAILABLE");
           const condition = product.storageCondition.trim().toUpperCase();
@@ -410,7 +420,25 @@ export const confirmScanAssignment = mutationWithOrg({
             condition !== target.zone.storageCondition.trim().toUpperCase()
           )
             return failure("STORAGE_CONDITION_MISMATCH");
-          pallets.push(pallet);
+          return { pallet };
+        };
+        for (
+          let offset = 0;
+          offset < args.units.length;
+          offset += SCAN_VALIDATION_BATCH_SIZE
+        ) {
+          // A later read can reject before an earlier unit returns a refusal.
+          // Inspect settled results in scan order before starting another batch.
+          const batch = await Promise.allSettled(
+            args.units
+              .slice(offset, offset + SCAN_VALIDATION_BATCH_SIZE)
+              .map(validate),
+          );
+          for (const result of batch) {
+            if (result.status === "rejected") throw result.reason;
+            if (!("pallet" in result.value)) return result.value;
+            pallets.push(result.value.pallet);
+          }
         }
         // All validation has finished. No returned refusal is allowed after the first write.
         const identity = target.resolved;
