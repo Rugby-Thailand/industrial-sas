@@ -5891,7 +5891,7 @@
     {
       "policy": "workflow",
       "integration": "useUrlBackedState",
-      "expectation": "Editor selection follows the URL. Opening locks employee selection immediately, but EmployeeForm or EmployeeEditor renders only after the matching NEW or employee-specific EDIT URL commits, so foreground dialogs cannot supersede a pending editor navigation. Explicit Cancel consumes its owned editor entry, restores the original list query/hash, and next Back reaches the actual caller; direct selected links clean only owned parameters.",
+      "expectation": "Editor selection follows the URL. Opening locks employee selection immediately, but EmployeeEditor starts loading editing content only after the matching NEW or employee-specific EDIT URL commits, so foreground dialogs cannot supersede a pending editor navigation. Explicit Cancel consumes its owned editor entry, restores the original list query/hash, and next Back reaches the actual caller; direct selected links clean only owned parameters.",
       "id": "src/features/hr/EmployeesScreen.tsx#HrEmployeesScreen:editing",
       "cases": [
         {
@@ -5914,6 +5914,39 @@
       "tests": [
         "src/features/hr/EmployeesNavigation.test.tsx",
         "tests/e2e/hr-local/employees.spec.ts"
+      ]
+    },
+    {
+      "id": "src/features/hr/EmployeesScreen.tsx#EmployeeEditor:content",
+      "policy": "presentation",
+      "uses": ["branch", "return"],
+      "expectation": "The asynchronous module readiness feedback occupies the already-owned URL editor slot. Loading and failure add no history entry. Back to employees invokes the same editor closure before or after the import settles, and abandoned imports cannot reopen the editor.",
+      "render": [
+        {
+          "shape": "conditional",
+          "truthy": ["src/components/ui/Notice#Notice[role=alert]"],
+          "falsy": ["p[role=status]"]
+        },
+        {
+          "shape": "early-return",
+          "truthy": [
+            "div",
+            "p[role=status]",
+            "src/components/ui/Notice#Notice[role=alert]"
+          ],
+          "falsy": []
+        }
+      ],
+      "tests": ["src/features/hr/EmployeesNavigation.test.tsx"],
+      "cases": [
+        {
+          "file": "src/features/hr/EmployeesNavigation.test.tsx",
+          "name": "Back to employees closes a %s editor import and the next Back reaches the caller"
+        },
+        {
+          "file": "src/features/hr/EmployeesNavigation.test.tsx",
+          "name": "native Back during import ignores the stale result and Forward reopens the employee"
+        }
       ]
     },
     {
