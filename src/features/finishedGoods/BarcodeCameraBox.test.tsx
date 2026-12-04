@@ -2,6 +2,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { BarcodeCameraBox } from "./BarcodeCameraBox";
+import { LOCALES } from "@/i18n/routing";
+import { messagesFor } from "@/i18n/messages";
 import type * as BarcodeImage from "./barcodeImage";
 
 const mocks = vi.hoisted(() => ({
@@ -52,7 +54,11 @@ function setup(props: Partial<Parameters<typeof BarcodeCameraBox>[0]> = {}) {
       onClose={onClose}
       {...props}
     />,
-    { locale: "en", preserveProviders: true },
+    {
+      finishedGoodsWorkflow: "packageScan",
+      locale: "en",
+      preserveProviders: true,
+    },
   );
   return { ...view, onCode, onClose };
 }
@@ -66,10 +72,29 @@ function select(name = "location.webp", type = "image/webp") {
 
 it("offers image selection when the camera is unavailable", () => {
   renderWithIntl(<BarcodeCameraBox mode="LOCATION" onCode={vi.fn()} />, {
+    finishedGoodsWorkflow: "packageScan",
     locale: "en",
   });
   expect(screen.getByRole("button", { name: "Choose image" })).toBeEnabled();
 });
+
+it.each(LOCALES)(
+  "translates an asynchronous image scanner failure with package scanner messages in %s",
+  async (locale) => {
+    const { JobScan } = messagesFor(locale);
+    mocks.decode.mockRejectedValueOnce(new Error("Worker failed"));
+    renderWithIntl(<BarcodeCameraBox mode="PACKAGES" onCode={vi.fn()} />, {
+      finishedGoodsWorkflow: "packageScan",
+      locale,
+    });
+    fireEvent.change(screen.getByLabelText(JobScan.chooseBarcodeImage), {
+      target: {
+        files: [new File(["photo"], "label.webp", { type: "image/webp" })],
+      },
+    });
+    expect(await screen.findByText(JobScan.barcodeImageDECODER)).toBeVisible();
+  },
+);
 
 it("notifies its owner on explicit Start and Retry attempts, while disabled attempts stay silent", () => {
   const onStart = vi.fn();

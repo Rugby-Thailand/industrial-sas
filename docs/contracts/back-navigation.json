@@ -456,7 +456,10 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/batches/[batchId]/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods",
-      "targets": ["src/features/finishedGoods/PackingScreen#PackingScreen"],
+      "targets": [
+        "src/features/finishedGoods/PackingScreen#PackingScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
       "cases": [
@@ -471,7 +474,8 @@
       "policy": "parent",
       "parent": "/finished-goods",
       "targets": [
-        "src/features/finishedGoods/NewProductScreen#NewProductScreen"
+        "src/features/finishedGoods/NewProductScreen#NewProductScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
@@ -486,7 +490,8 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/page.tsx",
       "policy": "hub",
       "targets": [
-        "src/features/finishedGoods/FinishedGoodsCatalogue#FinishedGoodsCatalogue"
+        "src/features/finishedGoods/FinishedGoodsCatalogue#FinishedGoodsCatalogue",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "A module hub preserves actual-origin and foreground Back; direct entry has no synthetic parent or self-navigation.",
       "tests": [
@@ -508,7 +513,10 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/measure/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods/pallets/[palletId]",
-      "targets": ["src/features/finishedGoods/PalletScreens#PalletScreen"],
+      "targets": [
+        "src/features/finishedGoods/PalletScreens#PalletScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": [
         "src/lib/pageBackFallback.test.ts",
@@ -529,7 +537,10 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/move/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods/pallets/[palletId]",
-      "targets": ["src/features/finishedGoods/MoveScreen#MoveScreen"],
+      "targets": [
+        "src/features/finishedGoods/MoveScreen#MoveScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/finishedGoods/MoveScreen.test.tsx"],
       "cases": [
@@ -555,7 +566,10 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods",
-      "targets": ["src/features/finishedGoods/PalletScreens#PalletScreen"],
+      "targets": [
+        "src/features/finishedGoods/PalletScreens#PalletScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": [
         "src/lib/pageBackFallback.test.ts",
@@ -576,7 +590,10 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/stack/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods/pallets/[palletId]",
-      "targets": ["src/features/finishedGoods/StackScreen#StackScreen"],
+      "targets": [
+        "src/features/finishedGoods/StackScreen#StackScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": [
         "src/lib/pageBackFallback.test.ts",
@@ -597,7 +614,10 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/pallets/[palletId]/storage/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods/pallets/[palletId]",
-      "targets": ["src/features/finishedGoods/PalletScreens#PalletScreen"],
+      "targets": [
+        "src/features/finishedGoods/PalletScreens#PalletScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": [
         "src/lib/pageBackFallback.test.ts",
@@ -618,7 +638,10 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/products/[productId]/packing/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods/products/[productId]",
-      "targets": ["src/features/finishedGoods/PackingScreen#PackingScreen"],
+      "targets": [
+        "src/features/finishedGoods/PackingScreen#PackingScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
       "cases": [
@@ -632,7 +655,10 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/products/[productId]/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods",
-      "targets": ["src/features/finishedGoods/ProductScreen#ProductScreen"],
+      "targets": [
+        "src/features/finishedGoods/ProductScreen#ProductScreen",
+        "src/i18n/RouteMessages#RouteMessages"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": [
         "src/lib/pageBackFallback.test.ts",
@@ -654,7 +680,8 @@
       "policy": "parent",
       "parent": "/finished-goods",
       "targets": [
-        "src/features/finishedGoods/jobScan/JobScanScreen#JobScanScreen"
+        "src/features/finishedGoods/jobScan/JobScanScreen#JobScanScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/finishedGoods/jobScan/JobScanScreen.test.tsx"],
@@ -674,7 +701,8 @@
       "policy": "parent",
       "parent": "/finished-goods/scan",
       "targets": [
-        "src/features/finishedGoods/jobScan/JobScanRecords#JobScanRecordsScreen"
+        "src/features/finishedGoods/jobScan/JobScanRecords#JobScanRecordsScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "Assignment Back restores retained records before page departure; direct records links use the job scanning parent, and actual origins retain locale/query/hash.",
       "tests": [
@@ -1658,7 +1686,8 @@
       "policy": "parent",
       "parent": "/finished-goods",
       "targets": [
-        "src/features/finishedGoods/PackageScanScreen#PackageScanScreen"
+        "src/features/finishedGoods/PackageScanScreen#PackageScanScreen",
+        "src/i18n/RouteMessages#RouteMessages"
       ],
       "expectation": "Package scanner/review Back restores the retained assignment first. A direct batch/unit scan uses the validated batch/unit parent; a generic direct scan uses the Finished Goods catalogue. Actual origins retain locale/query/hash.",
       "tests": ["src/features/finishedGoods/PackageScanScreen.test.tsx"],

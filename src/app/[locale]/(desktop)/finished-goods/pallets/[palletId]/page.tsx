@@ -1,4 +1,4 @@
-import { setRequestLocale } from "next-intl/server";
+import { RouteMessages } from "@/i18n/RouteMessages";
 import { PalletScreen } from "@/features/finishedGoods/PalletScreens";
 
 export default async function Page({
@@ -9,12 +9,13 @@ export default async function Page({
   readonly searchParams: Promise<{ warehouseId?: string }>;
 }) {
   const { locale, palletId } = await params;
-  setRequestLocale(locale);
   const { warehouseId } = await searchParams;
   return (
-    <PalletScreen
-      palletId={palletId}
-      {...(warehouseId ? { requestedWarehouseId: warehouseId } : {})}
-    />
+    <RouteMessages finishedGoodsWorkflow="pallet" locale={locale}>
+      <PalletScreen
+        palletId={palletId}
+        {...(warehouseId ? { requestedWarehouseId: warehouseId } : {})}
+      />
+    </RouteMessages>
   );
 }

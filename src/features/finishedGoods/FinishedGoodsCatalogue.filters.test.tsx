@@ -11,8 +11,6 @@ import type * as ClerkModule from "@clerk/nextjs";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
-import { NextIntlClientProvider } from "next-intl";
-import { pickMessages, ROUTE_NAMESPACES } from "@/i18n/clientMessages";
 import { messagesFor } from "@/i18n/messages";
 import { finishedGoodsAtLocationPath } from "@/lib/navigation";
 import { trackAppHistory } from "@/lib/browser/appHistory";
@@ -95,18 +93,11 @@ it("opens the spot link as Storage units and restores its exact location after c
     "",
     `/en${href}#records`,
   );
-  renderWithIntl(
-    <NextIntlClientProvider
-      locale="en"
-      messages={pickMessages(
-        messagesFor("en"),
-        ROUTE_NAMESPACES["(desktop)/finished-goods"],
-      )}
-    >
-      <FinishedGoodsCatalogue />
-    </NextIntlClientProvider>,
-    { locale: "en", workspace: false },
-  );
+  renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
+    locale: "en",
+    workspace: false,
+  });
   expect(screen.getByRole("button", { name: "Storage units" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -142,6 +133,7 @@ it("keeps a spot link scoped to its own warehouse until the filter is cleared", 
   });
   window.history.replaceState({ appNavigationIndex: 0 }, "", `/en${href}`);
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });
@@ -164,6 +156,7 @@ it("keeps a spot link scoped to its own warehouse until the filter is cleared", 
 
 function openPageThree() {
   const view = renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });
@@ -246,6 +239,7 @@ it("bounds a pasted unit search before writing it alongside the lot filter", asy
   );
   history.replaceState(history.state, "", `?${params}${location.hash}`);
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });
@@ -311,6 +305,7 @@ it("restores each filter entry's page through Back, Forward and a cold remount",
   clearCursorPositions();
   history.replaceState(saved, "");
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });
@@ -329,6 +324,7 @@ async function nativeBack() {
 
 it("a chip editor closes on native Back without applying, and Cancel then Back restores the earlier entry", async () => {
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });
@@ -367,6 +363,7 @@ it("a chip editor closes on native Back without applying, and Cancel then Back r
 
 it("applies a sheet draft to a new catalogue entry after consuming the editor", async () => {
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });
@@ -440,6 +437,7 @@ it("returns focus to Filter by location after the location filter is cleared", (
     `/en${href}#records`,
   );
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });

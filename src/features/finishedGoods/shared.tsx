@@ -6,6 +6,7 @@ import { unitCopy } from "./storageUnitLabels";
 export { unitNoun, unitCountLabel } from "./storageUnitLabels";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useViewOnlyText } from "./scopedText";
 import { useId, type ReactNode } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import type { Crumb } from "@/components/ui/PageBreadcrumbs";
@@ -71,12 +72,12 @@ import { useDraftKey } from "@/hooks/useDraftKey";
 export { useDraftKey };
 export { useCanManage } from "@/hooks/useCanManage";
 export function ViewOnlyNotice() {
-  const { t } = useFGText();
+  const t = useViewOnlyText();
   return (
     <Notice
-      title={t("copy.view-only-access")}
+      title={t("view-only-access")}
       body={t(
-        "copy.you-can-view-products-and-storage-units-creating-or-changing-records-req",
+        "you-can-view-products-and-storage-units-creating-or-changing-records-req",
       )}
     />
   );

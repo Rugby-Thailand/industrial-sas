@@ -29,8 +29,26 @@ const catalogueWorkspace: WorkspaceContextValue = {
   ],
 };
 
+const finishedGoodsWorkspace: WorkspaceContextValue = {
+  ...catalogueWorkspace,
+  warehouses: [
+    { id: "fixture-warehouse", code: "WH", name: "Fixture warehouse" },
+  ],
+  navigationPermissions: [
+    ...catalogueWorkspace.navigationPermissions,
+    "masterData.storageLayout.read",
+  ],
+};
+
+export const FinishedGoodsWorkspaceContext = createContext(false);
 export const CatalogueWorkspaceContext = createContext(false);
 
 export function useWorkspace() {
-  return useContext(CatalogueWorkspaceContext) ? catalogueWorkspace : workspace;
+  const finishedGoods = useContext(FinishedGoodsWorkspaceContext);
+  const catalogue = useContext(CatalogueWorkspaceContext);
+  return finishedGoods
+    ? finishedGoodsWorkspace
+    : catalogue
+      ? catalogueWorkspace
+      : workspace;
 }

@@ -12,6 +12,7 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import { getFunctionName } from "convex/server";
 import { NextIntlClientProvider } from "next-intl";
+import { pickFinishedGoodsRouteMessages } from "@/i18n/finishedGoodsClientMessages";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PalletDetail } from "@/lib/convex/finishedGoodsApi";
 import type { writeSuccess } from "@tests/fixtures/finished-goods-ui";
@@ -151,7 +152,10 @@ function renderMove(locale = "en") {
   const element = () => (
     <NextIntlClientProvider
       locale={locale}
-      messages={messagesFor(locale)}
+      messages={pickFinishedGoodsRouteMessages(messagesFor(locale), "pallet")}
+      onError={(error) => {
+        throw error;
+      }}
       timeZone="Asia/Bangkok"
     >
       <MoveScreen palletId="pallet-a" />
@@ -933,7 +937,10 @@ describe("stored pallet movement", () => {
     render(
       <NextIntlClientProvider
         locale="en"
-        messages={messagesFor("en")}
+        messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "pallet")}
+        onError={(error) => {
+          throw error;
+        }}
         timeZone="Asia/Bangkok"
       >
         <PalletScreen palletId="pallet-a" />
@@ -1137,7 +1144,10 @@ describe("native move pending departure", () => {
     render(
       <NextIntlClientProvider
         locale="en"
-        messages={messagesFor("en")}
+        messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "pallet")}
+        onError={(error) => {
+          throw error;
+        }}
         timeZone="Asia/Bangkok"
       >
         <DraftGuardProvider>
@@ -1292,7 +1302,10 @@ it("explicit issue Close protects its unsent description and discarding consumes
   render(
     <NextIntlClientProvider
       locale="en"
-      messages={messagesFor("en")}
+      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "pallet")}
+      onError={(error) => {
+        throw error;
+      }}
       timeZone="Asia/Bangkok"
     >
       <DraftGuardProvider>

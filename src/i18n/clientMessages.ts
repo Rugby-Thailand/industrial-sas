@@ -35,17 +35,6 @@ export const ROUTE_NAMESPACES = {
     "Panel",
     "Table",
   ],
-  "(desktop)/finished-goods": [
-    "App",
-    "Workspace",
-    "FinishedGoods",
-    "JobScan",
-    "StorageLayouts",
-    "Pagination",
-    "Panel",
-    "Table",
-    "WriteError",
-  ],
   "(desktop)/dashboard": [
     "App",
     "Home",

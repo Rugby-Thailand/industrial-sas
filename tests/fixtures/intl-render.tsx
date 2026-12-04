@@ -5,6 +5,10 @@ import type { ReactElement, ReactNode } from "react";
 import { EnvironmentProvider } from "@/components/providers/EnvironmentProvider";
 import { WorkspaceProvider } from "@/components/providers/WorkspaceProvider";
 import {
+  pickFinishedGoodsRouteMessages,
+  type FinishedGoodsMessageWorkflow,
+} from "@/i18n/finishedGoodsClientMessages";
+import {
   pickHrRouteMessages,
   type HrMessageWorkflow,
 } from "@/i18n/hrClientMessages";
@@ -28,6 +32,7 @@ export function renderWithIntl(
   options: {
     readonly locale?: AppLocale;
     readonly hrWorkflow?: HrMessageWorkflow;
+    readonly finishedGoodsWorkflow?: FinishedGoodsMessageWorkflow;
     readonly environment?: AppEnvironment;
     readonly workspace?: boolean;
     /** Keep providers mounted when rerender receives an unwrapped component. */
@@ -37,11 +42,12 @@ export function renderWithIntl(
   const locale = options.locale ?? "th";
   const environment = options.environment ?? unconfiguredEnvironment;
   const catalogue = messagesFor(locale);
-  const workflow = options.hrWorkflow;
-  const messages =
-    workflow === undefined
-      ? catalogue
-      : pickHrRouteMessages(catalogue, workflow);
+  const { finishedGoodsWorkflow, hrWorkflow } = options;
+  const messages = finishedGoodsWorkflow
+    ? pickFinishedGoodsRouteMessages(catalogue, finishedGoodsWorkflow)
+    : hrWorkflow
+      ? pickHrRouteMessages(catalogue, hrWorkflow)
+      : catalogue;
   function Providers({ children }: { readonly children: ReactNode }) {
     const content =
       environment === configuredEnvironment && options.workspace !== false ? (
@@ -53,7 +59,7 @@ export function renderWithIntl(
       <NextIntlClientProvider
         locale={locale}
         messages={messages}
-        {...(workflow === undefined
+        {...(messages === catalogue
           ? {}
           : {
               onError: (error: IntlError) => {

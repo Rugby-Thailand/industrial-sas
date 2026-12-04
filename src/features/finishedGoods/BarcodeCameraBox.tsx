@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { Camera, Flashlight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useBarcodeScannerText } from "./scopedText";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
@@ -79,7 +79,7 @@ export function BarcodeCameraBox({
   actions?: ReactNode;
   children?: (scan: { stopCamera: () => void }) => ReactNode;
 }) {
-  const t = useTranslations("JobScan");
+  const t = useBarcodeScannerText();
   const visibleTicketLabel = useRef<string | null>(null);
   const continuousTickets = imageTarget === "TICKET" && !stopAfterScan;
 
