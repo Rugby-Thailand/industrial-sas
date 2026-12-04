@@ -16,6 +16,7 @@ import { trackAppHistory } from "@/lib/browser/appHistory";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { getFunctionName } from "convex/server";
 import { NextIntlClientProvider } from "next-intl";
+import { pickFinishedGoodsRouteMessages } from "@/i18n/finishedGoodsClientMessages";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { PalletDetail } from "@/lib/convex/finishedGoodsApi";
 import type { ManagedBatch } from "@/lib/convex/batchManagementApi";
@@ -107,7 +108,13 @@ function component(
   unitId?: string,
 ) {
   return (
-    <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
+    <NextIntlClientProvider
+      locale={locale}
+      messages={pickFinishedGoodsRouteMessages(messagesFor(locale), "packing")}
+      onError={(error) => {
+        throw error;
+      }}
+    >
       <BatchManager
         warehouseId="warehouse-a"
         batchId="batch-a"
@@ -293,7 +300,13 @@ it("opens a unit correction directly and focuses its identifiable replacement ro
     ),
   );
   render(
-    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+    <NextIntlClientProvider
+      locale="en"
+      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "packing")}
+      onError={(error) => {
+        throw error;
+      }}
+    >
       <ProductBatches warehouseId="warehouse-a" product={finishedGoodProduct} />
     </NextIntlClientProvider>,
   );
@@ -408,7 +421,13 @@ it("does not expose a row correction when its physical hold makes it ineligible"
     }),
   );
   render(
-    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+    <NextIntlClientProvider
+      locale="en"
+      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "packing")}
+      onError={(error) => {
+        throw error;
+      }}
+    >
       <ProductBatches warehouseId="warehouse-a" product={finishedGoodProduct} />
     </NextIntlClientProvider>,
   );
@@ -889,7 +908,13 @@ function showOwned(mode: "view" | "edit") {
     "/en/finished-goods/products/product-a?filter=kept#batches",
   );
   const view = render(
-    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+    <NextIntlClientProvider
+      locale="en"
+      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "packing")}
+      onError={(error) => {
+        throw error;
+      }}
+    >
       <NavigationGuardProvider>
         <OwnedManager mode={mode} />
       </NavigationGuardProvider>

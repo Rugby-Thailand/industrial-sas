@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Camera } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useBarcodeScannerText } from "./scopedText";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -71,7 +71,7 @@ function DestinationScanSession({
 }: DestinationScannerProps) {
   const { t } = useUnitText(storageFormat);
   const inputId = useId();
-  const scanText = useTranslations("JobScan");
+  const scanText = useBarcodeScannerText();
   const [code, setCode] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
   const cameraCompletion = useRef<DialogCompletionHandle>(null);

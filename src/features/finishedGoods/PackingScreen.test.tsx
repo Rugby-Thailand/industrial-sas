@@ -711,7 +711,7 @@ describe("batch packing", () => {
     const renderToken = (draftToken: string) =>
       renderWithIntl(
         <PackingScreen productId="product-a" draftToken={draftToken} />,
-        { locale: "en", workspace: false },
+        { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
       );
     const first = renderToken(tokenA);
     split("110", "50");
@@ -737,7 +737,7 @@ describe("batch packing", () => {
     const renderToken = () =>
       renderWithIntl(
         <PackingScreen productId="product-a" draftToken={draftToken} />,
-        { locale: "en", workspace: false },
+        { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
       );
     mocks.commit.mockRejectedValueOnce(new Error("offline"));
     const first = renderToken();
@@ -1083,7 +1083,7 @@ it("guards an unsent packing draft when browser storage cannot retain it", () =>
     <NavigationGuardProvider>
       <PackingScreen productId="product-a" />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false },
+    { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
   );
   const storage = vi
     .spyOn(Storage.prototype, "setItem")
@@ -1114,7 +1114,7 @@ describe("cross-warehouse packing context", () => {
         productId="product-a"
         requestedWarehouseId="warehouse-b"
       />,
-      { locale: "en", workspace: false },
+      { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
     );
     await waitFor(() =>
       expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),
@@ -1150,7 +1150,7 @@ describe("cross-warehouse packing context", () => {
         productId="product-a"
         requestedWarehouseId="warehouse-b"
       />,
-      { locale: "en", workspace: false },
+      { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
     );
     prepare();
     review();
@@ -1183,7 +1183,7 @@ describe("cross-warehouse packing context", () => {
     mocks.batch = serverBatch("CREATED", 1);
     renderWithIntl(
       <PackingScreen batchId="batch-a" requestedWarehouseId="warehouse-b" />,
-      { locale: "en", workspace: false },
+      { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
     );
     fireEvent.click(screen.getByRole("button", { name: "Review repacking" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
@@ -1218,7 +1218,12 @@ describe("cross-warehouse packing context", () => {
         productId="product-a"
         requestedWarehouseId="warehouse-b"
       />,
-      { locale: "en", workspace: false, preserveProviders: true },
+      {
+        finishedGoodsWorkflow: "packing",
+        locale: "en",
+        workspace: false,
+        preserveProviders: true,
+      },
     );
     await waitFor(() =>
       expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),

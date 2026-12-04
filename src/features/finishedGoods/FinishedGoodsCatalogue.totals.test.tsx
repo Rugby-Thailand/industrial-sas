@@ -78,6 +78,7 @@ const units = () =>
 
 it("a warehouse total opens exactly the units it counts, and its chip undoes it", () => {
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });
@@ -118,6 +119,7 @@ it("a warehouse total opens exactly the units it counts, and its chip undoes it"
 
 it("a total is pressed only while no search or other condition narrows it", () => {
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });
@@ -154,6 +156,7 @@ it("a total is pressed only while no search or other condition narrows it", () =
 
 it("the product total stays plain text", () => {
   renderWithIntl(<FinishedGoodsCatalogue />, {
+    finishedGoodsWorkflow: "catalogue",
     locale: "en",
     workspace: false,
   });

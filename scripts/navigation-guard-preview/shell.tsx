@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "@/i18n/navigation";
 import { HomeFixtureShell } from "./homeFixture";
+import { FinishedGoodsWorkspaceContext } from "./storageWorkspaceStub";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import {
@@ -26,6 +27,19 @@ export function Shell({ children }: { readonly children: ReactNode }) {
   const marker = (
     <span hidden data-testid="navigation-ready" data-ready={ready} />
   );
+  if (
+    pathname === "/finished-goods" ||
+    pathname.startsWith("/finished-goods/")
+  ) {
+    return (
+      <FinishedGoodsWorkspaceContext.Provider value={true}>
+        <HomeFixtureShell>
+          {marker}
+          {children}
+        </HomeFixtureShell>
+      </FinishedGoodsWorkspaceContext.Provider>
+    );
+  }
   if (
     pathname === "/dashboard" ||
     pathname.startsWith("/hr/") ||

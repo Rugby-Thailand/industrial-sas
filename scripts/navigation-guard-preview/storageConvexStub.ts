@@ -57,8 +57,21 @@ export function useConvex() {
   return client;
 }
 
+const blockedFinishedGoodsCommand = async () => {
+  throw new Error("Finished Goods fixture commands are disabled");
+};
+
+export function useAction() {
+  return blockedFinishedGoodsCommand;
+}
+
 export function useMutation(reference: Reference) {
   const name = getFunctionName(reference);
+  if (name.startsWith("finishedGoods/")) {
+    return Object.assign(blockedFinishedGoodsCommand, {
+      withOptimisticUpdate: () => blockedFinishedGoodsCommand,
+    });
+  }
   if (name === "storageLayouts/writes:activateStorageBuilding") {
     return async (args: unknown) => {
       const response = await fetch("/fixture-save?write=activate-building", {

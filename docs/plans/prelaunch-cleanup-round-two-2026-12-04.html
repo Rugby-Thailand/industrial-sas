@@ -1631,6 +1631,123 @@
               </p>
             </section>
           </div>
+          <section class="block" aria-labelledby="fg-measured">
+            <h3 id="fg-measured">Measured route translation payloads</h3>
+            <p>
+              Each value counts the UTF-8 bytes of the complete route-provider
+              JSON. The outer shell sends a separate 21,134 Thai bytes or 11,510
+              English bytes in both versions. Production transfer size and load
+              time were unmeasured.
+            </p>
+            <div class="table-frame">
+              <table
+                class="findings-table"
+                role="table"
+                aria-labelledby="fg-measured"
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Workflow</th>
+                    <th scope="col">Thai bytes</th>
+                    <th scope="col">English bytes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Previous shared provider</th>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >Thai bytes</span
+                      >162,108
+                    </td>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >English bytes</span
+                      >90,114
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Catalogue</th>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >Thai bytes</span
+                      >113,831
+                    </td>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >English bytes</span
+                      >64,003
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">New Product and product detail</th>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >Thai bytes</span
+                      >101,939
+                    </td>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >English bytes</span
+                      >57,301
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Packing, batch detail and stack</th>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >Thai bytes</span
+                      >79,952
+                    </td>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >English bytes</span
+                      >44,870
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Pallet workflows and package scan</th>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >Thai bytes</span
+                      >84,450
+                    </td>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >English bytes</span
+                      >47,300
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Job scan</th>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >Thai bytes</span
+                      >59,194
+                    </td>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >English bytes</span
+                      >32,557
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Scan records</th>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >Thai bytes</span
+                      >80,711
+                    </td>
+                    <td>
+                      <span class="mobile-label" aria-hidden="true"
+                        >English bytes</span
+                      >44,738
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
           <nav class="issue-nav" aria-label="Finding navigation">
             <a href="#overview">All findings</a
             ><a href="#issue-line-types">← Previous finding</a>
@@ -1671,6 +1788,16 @@
                 With 100 active suppliers, the closed draft should issue zero
                 reads of the general supplier directory.
               </p>
+              <p>
+                <strong>Measured result.</strong> On a fixture with 100 active
+                suppliers, opening Orders with the draft closed returned 2
+                supplier documents, down from 102. Opening a THB draft returned
+                4 additional documents.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/255"
+                  >PR #255</a
+                >
+              </p>
               <ul class="related">
                 <li>
                   <a href="#issue-order-suppliers"
@@ -1686,6 +1813,17 @@
                 On the 31-recorded-day fixture with no corrections, target one
                 indexed query for corrections.
               </p>
+              <p>
+                <strong>Measured result.</strong> An empty 31-day History window
+                needed 1 correction index seek instead of 31. An empty Today
+                window fell from 14 seeks to 1. Dense windows retained their
+                previous counts. The new index requires a backfill at
+                deployment.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/256"
+                  >PR #256</a
+                >
+              </p>
               <ul class="related">
                 <li>
                   <a href="#issue-hr-corrections"
@@ -1699,6 +1837,16 @@
               <ul class="chips"></ul>
               <p>
                 Capture product lookups for single-SKU groups of 1, 10 and 50.
+              </p>
+              <p>
+                <strong>Measured result.</strong> Confirming 50 units of one SKU
+                read the product once instead of 50 times. A batch validates up
+                to 8 units together, so an early refusal can start reads for up
+                to 7 later units.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/257"
+                  >PR #257</a
+                >
               </p>
               <ul class="related">
                 <li>
@@ -1715,6 +1863,16 @@
                 On the same employee with 51 requests, Home should read zero
                 leave-request rows and display the same balance and gate as
                 before.
+              </p>
+              <p>
+                <strong>Measured result.</strong> On a 51-request fixture, the
+                Home leave card returned the same 5 available days. It read 0
+                request rows instead of 50, and its serialized response fell
+                from 66,640 to 114 bytes.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/258"
+                  >PR #258</a
+                >
               </p>
               <ul class="related">
                 <li>
@@ -1734,6 +1892,18 @@
                 For fixtures with 1, 5 and 20 warehouses, measure the shell and
                 badge separately.
               </p>
+              <p>
+                <strong>Measured result.</strong> At 20 warehouses, the header
+                used 77 index range operations, down from 119, and read zero
+                pending-review ranges. Loading the header and reviewer badge
+                together added 10 ranges and 22 point reads to the first load. A
+                pending-ticket-only change could then refresh the badge
+                independently.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/259"
+                  >PR #259</a
+                >
+              </p>
               <ul class="related">
                 <li>
                   <a href="#issue-customer-rollup"
@@ -1750,6 +1920,16 @@
                 Count one detail read on requester-only and finance-only direct
                 links, excluding shared access.
               </p>
+              <p>
+                <strong>Measured result.</strong> Single-role request detail
+                opened 1 subscription instead of 3. On finance-only order links
+                the finance subscription started as soon as access was
+                confirmed. Counts exclude the shared access query.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/260"
+                  >PR #260</a
+                >
+              </p>
               <ul class="related">
                 <li>
                   <a href="#issue-procurement-detail"
@@ -1765,6 +1945,16 @@
                 The static import path from New to ProductBatches should fall to
                 zero.
               </p>
+              <p>
+                <strong>Measured result.</strong> New Product reached 83 local
+                modules instead of 92, removing 49,596 source bytes from its
+                static import graph. Existing-product detail still reaches the
+                batch ledger.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/261"
+                  >PR #261</a
+                >
+              </p>
               <ul class="related">
                 <li>
                   <a href="#issue-new-product"
@@ -1779,6 +1969,16 @@
               <p>
                 The directory’s static graph should reach neither editor module.
               </p>
+              <p>
+                <strong>Measured result.</strong> The employee directory route
+                reached 91 local modules instead of 96, removing 119,870 source
+                bytes from its static import graph. A direct Edit link starts
+                the editor download alongside the record lookup.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/262"
+                  >PR #262</a
+                >
+              </p>
               <ul class="related">
                 <li>
                   <a href="#issue-employee-editor"
@@ -1791,6 +1991,16 @@
               <h4>9. Derive Customer LINE client types from the server</h4>
               <ul class="chips"></ul>
               <p>Remove all 15 manually named function references.</p>
+              <p>
+                <strong>Measured result.</strong> Generated references replaced
+                15 string-named endpoints and 13 hand-written API declarations.
+                Temporarily renaming a server field produced compiler errors at
+                all 3 places the group screen reads it.
+                <a
+                  href="https://github.com/Rugby-Thailand/industrial-sas/pull/263"
+                  >PR #263</a
+                >
+              </p>
               <ul class="related">
                 <li>
                   <a href="#issue-line-types"
@@ -1805,6 +2015,12 @@
               <p>
                 Measure complete provider payloads for New Product, catalogue
                 and scan in both languages.
+              </p>
+              <p>
+                <strong>Measured result.</strong> All 13 pages send smaller
+                translation payloads in both languages. Job Scan fell from
+                162,108 to 59,194 Thai bytes and from 90,114 to 32,557 English
+                bytes. The workflow measurements appear in finding 10.
               </p>
               <ul class="related">
                 <li>

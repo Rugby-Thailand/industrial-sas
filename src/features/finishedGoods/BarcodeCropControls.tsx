@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useBarcodeScannerText } from "./scopedText";
 import type { BarcodeCrop } from "./barcodeDecoder";
 
 export function BarcodeCropControls({
@@ -12,7 +12,7 @@ export function BarcodeCropControls({
   onChange: (crop: BarcodeCrop) => void;
   disabled: boolean;
 }) {
-  const t = useTranslations("JobScan");
+  const t = useBarcodeScannerText();
   return (
     <fieldset disabled={disabled} className="grid grid-cols-2 gap-3">
       <legend className="col-span-2 mb-2 text-sm">

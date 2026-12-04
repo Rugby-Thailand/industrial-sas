@@ -151,6 +151,7 @@ const renderProduct = (productId?: string) =>
   renderWithIntl(
     productId ? <ProductScreen productId={productId} /> : <NewProductScreen />,
     {
+      finishedGoodsWorkflow: "product",
       locale: "en",
       workspace: false,
     },

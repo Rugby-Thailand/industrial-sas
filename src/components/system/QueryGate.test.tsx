@@ -10,6 +10,7 @@ import {
 import { useCan } from "@/hooks/useCan";
 import { WAREHOUSE_STORAGE_KEY } from "@/lib/workspace/warehouseStore";
 import { pickMessages, ROUTE_NAMESPACES } from "@/i18n/clientMessages";
+import { pickFinishedGoodsRouteMessages } from "@/i18n/finishedGoodsClientMessages";
 import { messagesFor } from "@/i18n/messages";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { QueryGate } from "./QueryGate";
@@ -155,15 +156,15 @@ it.each(["en", "th"] as const)(
   (locale) => {
     mocks.query.mockReturnValue({ status: "success", data: twoWarehouses });
     const catalogue = messagesFor(locale);
-    for (const scope of [
-      "(desktop)/finished-goods",
-      "(desktop)/master-data",
-    ] as const) {
+    for (const messages of [
+      pickFinishedGoodsRouteMessages(catalogue, "catalogue"),
+      pickMessages(catalogue, ROUTE_NAMESPACES["(desktop)/master-data"]),
+    ]) {
       const onError = vi.fn();
       const view = renderWithIntl(
         <NextIntlClientProvider
           locale={locale}
-          messages={pickMessages(catalogue, ROUTE_NAMESPACES[scope])}
+          messages={messages}
           onError={onError}
         >
           <WorkspaceProvider>
