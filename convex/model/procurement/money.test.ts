@@ -7,6 +7,7 @@ import {
   lineAmountMinor,
   parseDecimal,
   parseMoney,
+  quantityUnitsAt,
   totalMinor,
 } from "./money";
 import { requestNumber, routingKey, validateDraft } from "./requests";
@@ -24,6 +25,22 @@ describe("purchasing money and quantities", () => {
     expect(parseMoney("12.5", "JPY")).toBeNull();
     expect(formatMoney(1250, "THB")).toBe("12.50");
     expect(formatDecimal(5, 3)).toBe("0.005");
+  });
+
+  it("converts typed quantities to integer units at a fixed scale with minimum and safe-integer checks", () => {
+    expect(quantityUnitsAt("12.5", 3)).toBe(12500);
+    expect(quantityUnitsAt(" 1,250 ", 2)).toBe(125000);
+    expect(quantityUnitsAt("2.50", 2)).toBe(250);
+    expect(quantityUnitsAt("2.501", 2)).toBeNull();
+    expect(quantityUnitsAt("0", 2)).toBeNull();
+    expect(quantityUnitsAt("0", 2, 0)).toBe(0);
+    expect(quantityUnitsAt("0.00", 3, 0)).toBe(0);
+    expect(quantityUnitsAt("-1", 2, 0)).toBeNull();
+    expect(quantityUnitsAt("", 2, 0)).toBeNull();
+    expect(quantityUnitsAt("9007199254740991", 0)).toBe(
+      Number.MAX_SAFE_INTEGER,
+    );
+    expect(quantityUnitsAt("9007199254740991", 1)).toBeNull();
   });
 
   it("rounds a line amount half up once, exactly", () => {

@@ -58,6 +58,21 @@ export function formatDecimal(units: number, scale: number): string {
   return `${sign}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
 
+/**
+ * Typed quantity text as integer units at `scale`, or null when invalid,
+ * more precise than `scale`, below `minimum`, or outside safe integers.
+ */
+export function quantityUnitsAt(
+  text: string,
+  scale: number,
+  minimum = 1,
+): number | null {
+  const parsed = parseDecimal(text, MAX_QUANTITY_SCALE);
+  if (parsed === null || parsed.scale > scale) return null;
+  const units = parsed.units * 10 ** (scale - parsed.scale);
+  return Number.isSafeInteger(units) && units >= minimum ? units : null;
+}
+
 /** Minor units from a typed amount in the currency's major unit. */
 export function parseMoney(
   text: string,

@@ -6,7 +6,10 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 
 import { api } from "../../../convex/_generated/api";
-import { formatDecimal } from "../../../convex/model/procurement/money";
+import {
+  formatDecimal,
+  quantityUnitsAt,
+} from "../../../convex/model/procurement/money";
 import {
   RECEIVER_EXCEPTION_REASONS,
   type ReceivingStatus,
@@ -17,7 +20,6 @@ import { FormSelect } from "@/components/ui/FormSelect";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
-import { quantityUnitsAt } from "./OrdersQueue";
 import { OrderCommand, type CommandTarget } from "./OrderCommand";
 
 export type ReceivingDetail = NonNullable<

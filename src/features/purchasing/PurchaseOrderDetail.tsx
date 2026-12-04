@@ -14,6 +14,7 @@ import {
   isProcurementCurrency,
   parseDecimal,
   parseMoney,
+  quantityUnitsAt,
 } from "../../../convex/model/procurement/money";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -27,7 +28,6 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { Link } from "@/i18n/navigation";
 import { purchaseRequestPath, ROUTES } from "@/lib/navigation";
-import { quantityUnitsAt } from "./OrdersQueue";
 import { OrderCommand } from "./OrderCommand";
 import { OrderDelivery, ReleaseAction } from "./OrderDelivery";
 import { OrderReceiving, ReceivingBadge } from "./OrderReceiving";

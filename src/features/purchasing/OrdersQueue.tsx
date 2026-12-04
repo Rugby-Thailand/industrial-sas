@@ -8,9 +8,8 @@ import { useId, useRef, useState, type ReactNode } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import {
-  MAX_QUANTITY_SCALE,
   formatDecimal,
-  parseDecimal,
+  quantityUnitsAt,
 } from "../../../convex/model/procurement/money";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
@@ -34,18 +33,6 @@ export type OrdersQueueValue = Extract<
   { ok: true }
 >["value"];
 type DemandRow = OrdersQueueValue["demand"][number];
-
-/** Typed quantity text as units at the demand line's own scale, or null. */
-export function quantityUnitsAt(
-  text: string,
-  scale: number,
-  minimum = 1,
-): number | null {
-  const parsed = parseDecimal(text, MAX_QUANTITY_SCALE);
-  if (parsed === null || parsed.scale > scale) return null;
-  const units = parsed.units * 10 ** (scale - parsed.scale);
-  return Number.isSafeInteger(units) && units >= minimum ? units : null;
-}
 
 function isOrderable(row: DemandRow) {
   return row.orderability === undefined || row.orderability === "ORDERABLE";
