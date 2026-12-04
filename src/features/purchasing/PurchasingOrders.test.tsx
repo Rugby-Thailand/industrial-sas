@@ -819,7 +819,9 @@ describe("Purchasing Orders queue", () => {
           items: namePrefix ? [] : cursor ? [second] : [first],
           isDone: Boolean(cursor || namePrefix),
           continueCursor: cursor || namePrefix ? undefined : "page2",
-          selected: selectedId === "first" ? first : undefined,
+          selected: [first, second].find(
+            (row) => row.supplierId === selectedId,
+          ),
         },
       }),
     );
@@ -839,18 +841,35 @@ describe("Purchasing Orders queue", () => {
         cursor: "page2",
       }),
     );
+    const picker = within(dialog).getByRole("combobox", { name: /Supplier/ });
+    expect(picker).toHaveTextContent(first.name);
+    chooseOption("Supplier", second.name);
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Previous page" }),
+    );
+    const pinnedFirstPage = {
+      currency: "THB",
+      namePrefix: "",
+      selectedId: "second",
+      retryKey: 0,
+    };
+    expect(search).toHaveBeenLastCalledWith(pinnedFirstPage);
+    expect(picker).toHaveTextContent(second.name);
     fireEvent.change(within(dialog).getByRole("searchbox"), {
       target: { value: "other" },
     });
-    expect(
-      within(dialog).getByRole("combobox", { name: /Supplier/ }),
-    ).toHaveTextContent(first.name);
+    expect(picker).toHaveTextContent(second.name);
+    fireEvent.change(within(dialog).getByRole("searchbox"), {
+      target: { value: "" },
+    });
+    expect(search).toHaveBeenLastCalledWith(pinnedFirstPage);
+    expect(picker).toHaveTextContent(second.name);
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Create draft" }),
     );
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({ supplierId: "first" }),
+        expect.objectContaining({ supplierId: "second" }),
       ),
     );
   });
