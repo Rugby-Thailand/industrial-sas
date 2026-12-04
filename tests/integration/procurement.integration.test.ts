@@ -9,6 +9,8 @@ import {
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 
+import { measured } from "../fixtures/query-read-stats";
+
 const requests = api.procurement.requests;
 const approvals = api.procurement.approvals;
 const policy = api.procurement.policy;
@@ -4806,9 +4808,58 @@ describe("round 6 audit regressions (PUR-01, PUR-02, PUR-03, PUR-09)", () => {
       return { zetaAlpha, zetaBeta, zetaGamma };
     });
 
+    const registered = await import("../../convex/procurement/orders");
+    const table = "procurementSuppliers";
+    const productionArgs = {
+      includeSuppliers: false,
+      ordersFilter: "ACTIONABLE",
+      demandFilter: "ORDERABLE",
+    } as const;
+    const legacy = await measured(world, registered.listQueue, {});
+    const listOnly = await measured(
+      world,
+      registered.listQueue,
+      productionArgs,
+    );
+    const openedDraft = await measured(
+      world,
+      registered.listEligibleSuppliers,
+      {
+        currency: "THB",
+        namePrefix: "",
+      },
+    );
+    const supplierRanges = (result: typeof legacy) =>
+      result.readSet.ranges.filter((range) => range.table === table);
+    const generalRanges = (result: typeof legacy) =>
+      supplierRanges(result).filter(
+        (range) => !range.bounds.some(({ field }) => field === "currency"),
+      );
+    expect(generalRanges(legacy)).toHaveLength(1);
+    expect(generalRanges(listOnly)).toHaveLength(0);
+    expect(supplierRanges(listOnly)).toEqual(
+      supplierRanges(legacy).filter((range) =>
+        range.bounds.some(({ field }) => field === "currency"),
+      ),
+    );
+    expect(legacy.stats.rangeDocs[table]).toBe(102);
+    expect(listOnly.stats.rangeDocs[table]).toBe(2);
+    expect(supplierRanges(openedDraft)).toHaveLength(1);
+    expect(generalRanges(openedDraft)).toHaveLength(0);
+    expect(openedDraft.stats.rangeDocs[table]).toBe(4);
+    expect(
+      allowed(await buyer.query(orders.listQueue, productionArgs)),
+    ).toMatchObject({
+      demand: [{ demandId: demand!.demandId, orderability: "ORDERABLE" }],
+      suppliers: [],
+      suppliersIsDone: true,
+      isDone: true,
+    });
+
     // Queue listQueue does not claim isDone: true when the supplier directory is capped.
     const queue = allowed(await buyer.query(orders.listQueue, {}));
-    expect(queue.isDone).toBe(false);
+    expect(queue).toMatchObject({ isDone: false, suppliersIsDone: false });
+    expect(queue.suppliers).toHaveLength(99);
 
     // Currency-filtered supplier picker paginates active THB suppliers directly.
     const page1 = allowed(
@@ -4854,6 +4905,24 @@ describe("round 6 audit regressions (PUR-01, PUR-02, PUR-03, PUR-09)", () => {
       },
     ]);
     expect(searched.isDone).toBe(true);
+
+    const selected = {
+      supplierId: thbIds.zetaGamma,
+      name: "Zeta Gamma THB",
+      currency: "THB",
+    };
+    for (const namePrefix of ["no match", "x".repeat(201)]) {
+      expect(
+        allowed(
+          await buyer.query(orders.listEligibleSuppliers, {
+            currency: "THB",
+            namePrefix,
+            selectedId: thbIds.zetaGamma,
+            retryKey: 1,
+          }),
+        ),
+      ).toEqual({ items: [], isDone: true, selected });
+    }
 
     // Empty currency control returns empty + isDone: true.
     expect(
@@ -5310,7 +5379,9 @@ describe("round 6 audit regressions (PUR-01, PUR-02, PUR-03, PUR-09)", () => {
     expect(usdDemandIds).toHaveLength(50);
 
     // Default actionable demand queue returns the newer orderable THB line, NOT blocked by 50 old USD lines.
-    const orderable = allowed(await buyer.query(orders.listQueue, {}));
+    const orderable = allowed(
+      await buyer.query(orders.listQueue, { includeSuppliers: false }),
+    );
     expect(orderable.demand.map((d) => d.demandId)).toContain(thbDemandId);
     expect(
       orderable.demand.find((d) => d.demandId === thbDemandId)?.orderability,
@@ -5318,7 +5389,10 @@ describe("round 6 audit regressions (PUR-01, PUR-02, PUR-03, PUR-09)", () => {
 
     // Blocked filter surfaces the 50 unorderable USD lines with NO_ACTIVE_SUPPLIER.
     const blocked = allowed(
-      await buyer.query(orders.listQueue, { demandFilter: "BLOCKED" }),
+      await buyer.query(orders.listQueue, {
+        includeSuppliers: false,
+        demandFilter: "BLOCKED",
+      }),
     );
     expect(blocked.demand).toHaveLength(50);
     expect(

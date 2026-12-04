@@ -128,6 +128,9 @@ const ACCESS = getFunctionName(api.procurement.requests.access);
 const LIST_MINE = getFunctionName(api.procurement.requests.listMine);
 const LIST_ASSIGNED = getFunctionName(api.procurement.approvals.listAssigned);
 const LIST_ORDERS = getFunctionName(api.procurement.orders.listQueue);
+const ELIGIBLE_SUPPLIERS = getFunctionName(
+  api.procurement.orders.listEligibleSuppliers,
+);
 const GET_ORDER = getFunctionName(api.procurement.orders.get);
 const GET_MINE = getFunctionName(api.procurement.requests.getMine);
 const GET_ASSIGNED = getFunctionName(api.procurement.approvals.getAssigned);
@@ -179,6 +182,7 @@ const summary = {
   owner: buyer,
   updatedAt: 1,
 };
+const siamSafety = { supplierId: "s-1", name: "Siam Safety", currency: "THB" };
 const queue = {
   demand: [
     {
@@ -199,7 +203,7 @@ const queue = {
     },
   ],
   orders: [summary],
-  suppliers: [{ supplierId: "s-1", name: "Siam Safety", currency: "THB" }],
+  suppliers: [],
   isDone: true,
 };
 const line = (quantityUnits: number, unitPriceMinor: number) => ({
@@ -284,6 +288,10 @@ beforeEach(() => {
   mocks.queries.set(LIST_MINE, denied);
   mocks.queries.set(LIST_ASSIGNED, denied);
   mocks.queries.set(LIST_ORDERS, { ok: true, value: queue });
+  mocks.queries.set(ELIGIBLE_SUPPLIERS, {
+    ok: true,
+    value: { items: [siamSafety], isDone: true },
+  });
   mocks.queries.set(LIST_EXCEPTIONS, {
     ok: true,
     value: { items: [], isDone: true },
@@ -648,12 +656,144 @@ describe("Purchasing Orders queue", () => {
     },
   );
 
-  it("keeps the selected currency-matched supplier across pages and a name search", async () => {
+  it("loads only the draft currency on open and retries a failed picker without losing quantities", async () => {
+    openFrom(ORIGIN, HUB_ORIGIN);
+    const readQueue = vi.fn(() => ({ ok: true, value: queue }));
+    const readSuppliers = vi.fn<(args: unknown) => unknown>(() => undefined);
+    mocks.queries.set(LIST_ORDERS, readQueue);
+    mocks.queries.set(ELIGIBLE_SUPPLIERS, readSuppliers);
+    const hub = render(<PurchasingHub />);
+    const refresh = () =>
+      hub.rerender(
+        <DraftGuardProvider>
+          <PurchasingHub />
+        </DraftGuardProvider>,
+      );
+    const supplierArgs = { currency: "THB", namePrefix: "", retryKey: 0 };
+    expect(readQueue).toHaveBeenLastCalledWith({
+      includeSuppliers: false,
+      ordersFilter: "ACTIONABLE",
+      demandFilter: "ORDERABLE",
+    });
+    expect(readSuppliers).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Order Nitrile/ }));
+    expect(readSuppliers).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Create order draft" }));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = within(dialog).getByRole("button", {
+      name: "Create draft",
+    });
+    expect(readSuppliers).toHaveBeenLastCalledWith(supplierArgs);
+    expect(confirm).toBeDisabled();
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: /Quantity of Nitrile/ }),
+      { target: { value: "42" } },
+    );
+
+    readSuppliers.mockImplementation((args) =>
+      (args as { retryKey?: number }).retryKey
+        ? { ok: true, value: { items: [siamSafety], isDone: true } }
+        : new Error("offline"),
+    );
+    refresh();
+    expect(within(dialog).getByRole("alert")).toBeVisible();
+    expect(confirm).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
+    expect(readSuppliers).toHaveBeenLastCalledWith({
+      ...supplierArgs,
+      retryKey: 1,
+    });
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).getByDisplayValue("42")).toBeVisible();
+
+    readSuppliers.mockReturnValue({
+      ok: true,
+      value: { items: [], isDone: true },
+    });
+    refresh();
+    expect(
+      within(dialog).getByText(/No active supplier uses THB/),
+    ).toBeVisible();
+    expect(confirm).toBeDisabled();
+    expect(within(dialog).getByDisplayValue("42")).toBeVisible();
+    await nativeBack();
+    const guard = await screen.findByRole("dialog", {
+      name: "Discard changes?",
+    });
+    fireEvent.click(
+      within(guard).getByRole("button", { name: "Discard changes" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    readSuppliers.mockClear();
+    refresh();
+    expect(readSuppliers).not.toHaveBeenCalled();
+    await nativeBack();
+    await waitFor(() => expect(href()).toBe(ORIGIN));
+  });
+
+  it("skips supplier lookup for mixed currency demand and requires a choice among several eligible suppliers", async () => {
     openFrom(ORIGIN, HUB_ORIGIN);
     mocks.queries.set(LIST_ORDERS, {
       ok: true,
-      value: { ...queue, suppliers: [], suppliersIsDone: false },
+      value: {
+        ...queue,
+        demand: [
+          ...queue.demand,
+          {
+            ...queue.demand[0]!,
+            demandId: "d-2",
+            requestNumber: "PR-000002",
+            currency: "USD",
+          },
+        ],
+      },
     });
+    const readSuppliers = vi.fn(() => ({
+      ok: true,
+      value: {
+        items: [
+          siamSafety,
+          { supplierId: "s-2", name: "Other supplier", currency: "THB" },
+        ],
+        isDone: true,
+      },
+    }));
+    mocks.queries.set(ELIGIBLE_SUPPLIERS, readSuppliers);
+    render(<PurchasingHub />);
+    const [thb, usd] = screen.getAllByRole("checkbox", {
+      name: /Order Nitrile/,
+    });
+    fireEvent.click(thb!);
+    fireEvent.click(usd!);
+    const open = screen.getByRole("button", { name: "Create order draft" });
+    fireEvent.click(open);
+    const mixed = await screen.findByRole("dialog");
+    expect(within(mixed).getByText(/different currencies/)).toBeVisible();
+    expect(
+      within(mixed).getByRole("button", { name: "Create draft" }),
+    ).toBeDisabled();
+    expect(readSuppliers).not.toHaveBeenCalled();
+    fireEvent.click(within(mixed).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(usd!);
+    fireEvent.click(open);
+    const single = await screen.findByRole("dialog");
+    expect(readSuppliers).toHaveBeenLastCalledWith({
+      currency: "THB",
+      namePrefix: "",
+      retryKey: 0,
+    });
+    const confirm = within(single).getByRole("button", {
+      name: "Create draft",
+    });
+    expect(confirm).toBeDisabled();
+    chooseOption("Supplier", "Other supplier");
+    expect(confirm).toBeEnabled();
+  });
+
+  it("keeps the selected currency-matched supplier across pages and a name search", async () => {
+    openFrom(ORIGIN, HUB_ORIGIN);
     const first = {
       supplierId: "first",
       name: "First local supplier",
@@ -683,10 +823,7 @@ describe("Purchasing Orders queue", () => {
         },
       }),
     );
-    mocks.queries.set(
-      getFunctionName(api.procurement.orders.listEligibleSuppliers),
-      search,
-    );
+    mocks.queries.set(ELIGIBLE_SUPPLIERS, search);
     const create = vi.fn().mockResolvedValue(accepted("po-3"));
     registerTestMutation(CREATE_ORDER, create);
     render(<PurchasingHub />);
@@ -3528,13 +3665,11 @@ describe("round 9 audit regressions", () => {
     expect(
       within(dialog).getByRole("combobox", { name: "Supplier" }),
     ).toHaveTextContent("Siam Safety");
-    mocks.queries.set(LIST_ORDERS, {
+    mocks.queries.set(ELIGIBLE_SUPPLIERS, {
       ok: true,
       value: {
-        ...queue,
-        suppliers: [
-          { supplierId: "s-2", name: "Other supplier", currency: "THB" },
-        ],
+        items: [{ supplierId: "s-2", name: "Other supplier", currency: "THB" }],
+        isDone: true,
       },
     });
     view.rerender(

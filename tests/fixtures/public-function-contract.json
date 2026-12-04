@@ -49961,6 +49961,12 @@
             "type": "number"
           },
           "optional": true
+        },
+        "retryKey": {
+          "fieldType": {
+            "type": "number"
+          },
+          "optional": true
         }
       }
     },
@@ -50183,6 +50189,12 @@
         "demandLimit": {
           "fieldType": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "includeSuppliers": {
+          "fieldType": {
+            "type": "boolean"
           },
           "optional": true
         }

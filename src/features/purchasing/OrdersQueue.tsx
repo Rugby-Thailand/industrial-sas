@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery_experimental } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,6 +12,7 @@ import {
   quantityUnitsAt,
 } from "../../../convex/model/procurement/money";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -22,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
+import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { purchaseOrderPath, purchaseRequestPath } from "@/lib/navigation";
 import { QueuePagination, useQueuePage } from "./QueuePagination";
 import { OrderStatusBadges, useOrderNext } from "./OrderStatusBadges";
@@ -75,9 +77,7 @@ export function OrdersQueue({
           </h2>
           <CreateOrderDraft
             lines={chosen}
-            suppliers={queue?.suppliers ?? []}
             unavailable={unavailable}
-            directoryIncomplete={queue?.suppliersIsDone === false}
             onCreated={() => setSelected(new Set())}
           />
         </div>
@@ -247,21 +247,19 @@ export function OrdersQueue({
 interface CreateForm {
   readonly lines: readonly DemandRow[];
   readonly supplierId: string;
-  readonly initialSupplierId: string;
+  readonly initialSupplierId?: string;
+  readonly pinSupplier?: boolean;
+  readonly supplierRetryKey: number;
   readonly quantities: Readonly<Record<string, string>>;
 }
 
 /** Reserve the selected demand on one supplier's draft, through one dialog. */
 function CreateOrderDraft({
   lines,
-  suppliers,
-  directoryIncomplete,
   unavailable,
   onCreated,
 }: {
   readonly lines: readonly DemandRow[];
-  readonly suppliers: OrdersQueueValue["suppliers"];
-  readonly directoryIncomplete: boolean;
   readonly unavailable: ReactNode;
   readonly onCreated: () => void;
 }) {
@@ -271,6 +269,7 @@ function CreateOrderDraft({
   const dialog = useRef<DialogCompletionHandle>(null);
   const [form, setForm] = useState<CreateForm | null>(null);
   const [epoch, setEpoch] = useState(0);
+  const panel = useTranslations("Panel");
   const [failure, setFailure] = useState<{ code: string; field?: string }>();
   const scope = useMemberScope("purchase-order-create");
   const operation = useAsyncOperation({
@@ -278,37 +277,52 @@ function CreateOrderDraft({
     describeError: () => "UNKNOWN",
     navigation: "write",
   });
-  // Suppliers in the one currency of `rows`; none for mixed currencies.
-  const supplierOptions = (rows: readonly DemandRow[]) => {
-    const currencies = new Set(rows.map((row) => row.currency));
-    const only = currencies.size === 1 ? [...currencies][0] : undefined;
-    return {
-      currency: only,
-      options: suppliers.filter((row) => row.currency === only),
-    };
-  };
-  const { currency, options: localOptions } = supplierOptions(
-    form?.lines ?? [],
-  );
+  const currencies = new Set(form?.lines.map((row) => row.currency));
+  const currency = currencies.size === 1 ? [...currencies][0] : undefined;
   const supplierPage = useQueuePage<string>("");
-  const paged = useQuery(
-    api.procurement.orders.listEligibleSuppliers,
-    directoryIncomplete && currency
-      ? {
-          currency,
-          namePrefix: supplierPage.filter,
-          ...(supplierPage.cursor ? { cursor: supplierPage.cursor } : {}),
-          ...(form?.supplierId ? { selectedId: form.supplierId } : {}),
-        }
-      : "skip",
-  );
+  const firstUnfilteredPage =
+    supplierPage.filter === "" && supplierPage.cursor === undefined;
+  const selectedId =
+    !firstUnfilteredPage || form?.pinSupplier ? form?.supplierId : undefined;
+  const supplierRead = useQuery_experimental({
+    query: api.procurement.orders.listEligibleSuppliers,
+    args:
+      form && currency && unavailable == null
+        ? {
+            currency,
+            namePrefix: supplierPage.filter,
+            ...(supplierPage.cursor ? { cursor: supplierPage.cursor } : {}),
+            ...(selectedId ? { selectedId } : {}),
+            retryKey: form.supplierRetryKey,
+          }
+        : "skip",
+  });
+  const paged =
+    supplierRead.status === "success" ? supplierRead.data : undefined;
   const items = paged?.ok ? paged.value.items : [];
   const pinned = paged?.ok ? paged.value.selected : undefined;
-  const options = directoryIncomplete
-    ? pinned && !items.some((row) => row.supplierId === pinned.supplierId)
+  const options =
+    pinned && !items.some((row) => row.supplierId === pinned.supplierId)
       ? [pinned, ...items]
-      : items
-    : localOptions;
+      : items;
+
+  // Only the first unfiltered answer can establish a pristine default.
+  if (form && firstUnfilteredPage && paged?.ok) {
+    if (form.initialSupplierId === undefined) {
+      const initialSupplierId =
+        paged.value.isDone && items.length === 1 ? items[0]!.supplierId : "";
+      setForm({ ...form, initialSupplierId, supplierId: initialSupplierId });
+    } else if (
+      form.supplierId &&
+      !form.pinSupplier &&
+      !paged.value.isDone &&
+      !items.some((row) => row.supplierId === form.supplierId)
+    ) {
+      // Read the selected supplier separately only if the first page cannot
+      // establish whether it is still eligible.
+      setForm({ ...form, pinSupplier: true });
+    }
+  }
   // The order delivers to its requests' one destination.
   const destinations = new Map(
     (form?.lines ?? []).map((row) => [
@@ -332,7 +346,7 @@ function CreateOrderDraft({
     );
   const dirty =
     form !== null &&
-    (form.supplierId !== form.initialSupplierId ||
+    (form.supplierId !== (form.initialSupplierId ?? "") ||
       JSON.stringify(form.quantities) !==
         JSON.stringify(openQuantities(form.lines)));
   const confirm = () => {
@@ -383,7 +397,7 @@ function CreateOrderDraft({
           (current) =>
             current && {
               ...current,
-              supplierId: current.initialSupplierId,
+              supplierId: current.initialSupplierId ?? "",
               quantities: openQuantities(current.lines),
             },
         );
@@ -407,15 +421,10 @@ function CreateOrderDraft({
         onClick={() => {
           setFailure(undefined);
           supplierPage.setFilter("");
-          const choices = directoryIncomplete
-            ? []
-            : supplierOptions(lines).options;
-          const initialSupplierId =
-            choices.length === 1 ? choices[0]!.supplierId : "";
           setForm({
             lines,
-            initialSupplierId,
-            supplierId: initialSupplierId,
+            supplierId: "",
+            supplierRetryKey: 0,
             quantities: openQuantities(lines),
           });
         }}
@@ -460,7 +469,7 @@ function CreateOrderDraft({
               (current) =>
                 current && {
                   ...current,
-                  supplierId: current.initialSupplierId,
+                  supplierId: current.initialSupplierId ?? "",
                   quantities: openQuantities(current.lines),
                 },
             )
@@ -472,40 +481,63 @@ function CreateOrderDraft({
           <Notice tone="warning" title={t("orders.mixedCurrency")} />
         ) : destination === undefined ? (
           <Notice tone="warning" title={t("orders.mixedDestination")} />
-        ) : !directoryIncomplete && options.length === 0 ? (
-          <Notice tone="warning" title={t("orders.noSupplier", { currency })} />
         ) : (
           <fieldset disabled={operation.busy} className="space-y-3">
-            {directoryIncomplete ? (
-              <>
-                <FormField
-                  id={id + "-supplier-search"}
-                  label={t("queuePage.findSupplier")}
-                >
-                  {(props) => (
-                    <Input
-                      {...props}
-                      type="search"
-                      value={supplierPage.filter}
-                      onChange={(e) => supplierPage.setFilter(e.target.value)}
-                    />
-                  )}
-                </FormField>
-                <QueuePagination
-                  page={supplierPage}
-                  complete={paged?.ok ? paged.value.isDone : true}
-                  nextCursor={
-                    paged?.ok ? paged.value.continueCursor : undefined
-                  }
+            <FormField
+              id={id + "-supplier-search"}
+              label={t("queuePage.findSupplier")}
+            >
+              {(props) => (
+                <Input
+                  {...props}
+                  type="search"
+                  value={supplierPage.filter}
+                  disabled={form.initialSupplierId === undefined}
+                  onChange={(e) => supplierPage.setFilter(e.target.value)}
                 />
-                <p role="status">
-                  {paged === undefined
-                    ? t("loading")
-                    : items.length === 0
-                      ? t("queuePage.noMatches")
-                      : ""}
-                </p>
-              </>
+              )}
+            </FormField>
+            <QueuePagination
+              page={supplierPage}
+              complete={paged?.ok ? paged.value.isDone : true}
+              nextCursor={paged?.ok ? paged.value.continueCursor : undefined}
+            />
+            {supplierRead.status === "error" ? (
+              <LedgerPanelStatus
+                state={{
+                  kind: "ERROR",
+                  code: failureCodeOf(supplierRead.error),
+                }}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        supplierRetryKey: form.supplierRetryKey + 1,
+                      })
+                    }
+                  >
+                    {panel("retry")}
+                  </Button>
+                }
+              />
+            ) : paged && !paged.ok ? (
+              <LedgerPanelStatus
+                state={{ kind: "DENIED", requestId: paged.requestId }}
+              />
+            ) : !paged ? (
+              <p role="status">{t("loading")}</p>
+            ) : items.length === 0 &&
+              options.length === 0 &&
+              firstUnfilteredPage ? (
+              <Notice
+                tone="warning"
+                title={t("orders.noSupplier", { currency })}
+              />
+            ) : items.length === 0 ? (
+              <p role="status">{t("queuePage.noMatches")}</p>
             ) : null}
             <FormSelect
               label={t("orders.supplier")}
@@ -517,7 +549,9 @@ function CreateOrderDraft({
                 value: row.supplierId,
                 label: row.name,
               }))}
-              onValueChange={(supplierId) => setForm({ ...form, supplierId })}
+              onValueChange={(supplierId) =>
+                setForm({ ...form, supplierId, pinSupplier: false })
+              }
               error={fieldError("supplierId")}
             />
             <p
