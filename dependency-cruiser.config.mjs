@@ -38,6 +38,19 @@ const config = {
       },
     },
     {
+      name: "no-new-product-detail-imports",
+      comment:
+        "The product creation route shares the form and loads independently of the existing-product detail screen and batch ledger.",
+      severity: "error",
+      from: {
+        path: "^src/app/\\[locale\\]/\\(desktop\\)/finished-goods/new/page\\.tsx$",
+      },
+      to: {
+        path: "^src/features/finishedGoods/(ProductScreen|ProductBatches)\\.tsx$",
+        reachable: true,
+      },
+    },
+    {
       name: "no-shell-dashboard-hr-internals",
       comment:
         "App shell modules must use shared owners (convex/model/home/quickMenu, @/lib/quickMenuCatalog, @/lib/dateFormat) instead of Dashboard or HR feature internals.",

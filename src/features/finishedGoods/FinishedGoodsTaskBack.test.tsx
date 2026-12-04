@@ -17,20 +17,25 @@ import {
   finishedGoodProduct,
   measuredPalletDetail,
   querySuccess,
+  savedProductOutcome,
 } from "@tests/fixtures/finished-goods-ui";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
 import { batchTestResponse } from "@tests/fixtures/paginationTestAdapter";
 
-const mocks = vi.hoisted(() => ({ query: vi.fn(), write: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  query: vi.fn(),
+  write: vi.fn(),
+  warehouseId: "warehouse-a",
+}));
 vi.mock("@/hooks/useDraftKey", () => ({
   useDraftKey: (scope: string) => `${scope}:audit-user`,
 }));
 vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (id: string) => ReactNode }) =>
-    children("warehouse-a"),
+    children(mocks.warehouseId),
 }));
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
@@ -80,7 +85,8 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 import { PackingScreen } from "./PackingScreen";
-import { ProductScreen } from "./ProductScreen";
+import NewProductPage from "@/app/[locale]/(desktop)/finished-goods/new/page";
+vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
 import { ProductBatches } from "./ProductBatches";
 const unit = {
   ...measuredPalletDetail.pallet,
@@ -102,10 +108,11 @@ const batch = {
 };
 let stopHistory: (() => void) | undefined;
 beforeEach(() => {
+  mocks.warehouseId = "warehouse-a";
   localStorage.clear();
   clearCursorPositions();
   mocks.write.mockReset();
-  mocks.query.mockImplementation((name: string) =>
+  mocks.query.mockClear().mockImplementation((name: string) =>
     name.endsWith(":getProduct")
       ? querySuccess(finishedGoodProduct)
       : name.endsWith(":get")
@@ -203,7 +210,7 @@ it("pristine product Cancel consumes its task entry and restores catalogue state
     "/th/finished-goods?search=kept&tab=products#catalogue",
   );
   window.history.pushState({}, "", "/en/finished-goods/new");
-  show(<ProductScreen />);
+  show(await NewProductPage({ params: Promise.resolve({ locale: "en" }) }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   await waitFor(() =>
     expect(url()).toBe("/th/finished-goods?search=kept&tab=products#catalogue"),
@@ -211,6 +218,72 @@ it("pristine product Cancel consumes its task entry and restores catalogue state
   await back();
   await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
 });
+it("the New Product page protects a pending draft save, submits once, and consumes the task on success", async () => {
+  let resolveWrite!: (value: typeof savedProductOutcome) => void;
+  mocks.write.mockReturnValue(
+    new Promise<typeof savedProductOutcome>((resolve) => {
+      resolveWrite = resolve;
+    }),
+  );
+  const origin = "/th/finished-goods?search=kept&tab=products#catalogue";
+  const task = "/en/finished-goods/new?search=task#new";
+  window.history.pushState({}, "", origin);
+  window.history.pushState({}, "", task);
+  show(await NewProductPage({ params: Promise.resolve({ locale: "en" }) }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Product name" }), {
+    target: { value: "Packing cartons" },
+  });
+  const save = screen.getByRole("button", { name: "Save draft" });
+  fireEvent.click(save);
+  fireEvent.click(save);
+  expect(save).toBeDisabled();
+  await waitFor(() => expect(mocks.write).toHaveBeenCalledOnce());
+
+  await back();
+  await waitFor(() => expect(url()).toBe(task));
+  expect(mocks.write).toHaveBeenCalledWith(
+    expect.objectContaining({
+      warehouseId: "warehouse-a",
+      name: "Packing cartons",
+      draft: true,
+      requestId: expect.any(String),
+    }),
+  );
+  expect(mocks.query.mock.calls).toEqual([]);
+
+  await act(async () => resolveWrite(savedProductOutcome));
+  await waitFor(() => expect(url()).toBe(origin));
+  await back();
+  await waitFor(() => expect(url()).toBe("/en/warehouse?search=origin#stock"));
+});
+
+it("the New Product page isolates drafts when the active warehouse changes", async () => {
+  window.history.pushState({}, "", "/en/finished-goods/new");
+  const page = await NewProductPage({
+    params: Promise.resolve({ locale: "en" }),
+  });
+  const view = show(page);
+  const name = () => screen.getByRole("textbox", { name: "Product name" });
+  fireEvent.change(name(), { target: { value: "Warehouse A cartons" } });
+
+  async function switchWarehouse(warehouseId: string) {
+    mocks.warehouseId = warehouseId;
+    view.rerender(
+      <NavigationGuardProvider>
+        {await NewProductPage({ params: Promise.resolve({ locale: "en" }) })}
+      </NavigationGuardProvider>,
+    );
+  }
+  await switchWarehouse("warehouse-b");
+  expect(name()).toHaveValue("");
+  fireEvent.change(name(), { target: { value: "Warehouse B cartons" } });
+
+  await switchWarehouse("warehouse-a");
+  expect(name()).toHaveValue("Warehouse A cartons");
+  await switchWarehouse("warehouse-b");
+  expect(name()).toHaveValue("Warehouse B cartons");
+});
+
 it("ProductBatches Forward after conditional manager closure removes its invisible foreground entry", async () => {
   const path = "/en/finished-goods/products/product-a?search=keep#batches";
   window.history.pushState({}, "", path);
@@ -288,7 +361,7 @@ it("direct pristine product Cancel uses the validated catalogue parent", async (
     "/en/finished-goods/new?search=task#new",
   );
   stopHistory = trackAppHistory();
-  show(<ProductScreen />);
+  show(await NewProductPage({ params: Promise.resolve({ locale: "en" }) }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(url()).toBe("/en/finished-goods"));
   expect(window.history.state?.appNavigationIndex).toBe(0);

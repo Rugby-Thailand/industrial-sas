@@ -129,7 +129,11 @@ import {
   savedProductOutcome,
   writeFailure,
 } from "@tests/fixtures/finished-goods-ui";
-import { FinishedGoodsCatalogue, ProductScreen } from "./ProductScreens";
+import {
+  FinishedGoodsCatalogue,
+  NewProductScreen,
+  ProductScreen,
+} from "./ProductScreens";
 import { ProductBatches } from "./ProductBatches";
 
 async function chooseStatus(label: string) {
@@ -144,10 +148,13 @@ async function chooseStatus(label: string) {
   await screen.findByRole("button", { name: `Edit Status: ${label}` });
 }
 const renderProduct = (productId?: string) =>
-  renderWithIntl(<ProductScreen {...(productId ? { productId } : {})} />, {
-    locale: "en",
-    workspace: false,
-  });
+  renderWithIntl(
+    productId ? <ProductScreen productId={productId} /> : <NewProductScreen />,
+    {
+      locale: "en",
+      workspace: false,
+    },
+  );
 const draftKey = "fg-product:user-a:warehouse-a:new";
 function fillValidProduct() {
   fireEvent.change(screen.getByRole("textbox", { name: "SKU" }), {
@@ -1102,7 +1109,7 @@ describe("draft privacy on shared warehouse devices", () => {
         messages={messagesFor("en")}
         timeZone="Asia/Bangkok"
       >
-        <ProductScreen />
+        <NewProductScreen />
       </NextIntlClientProvider>
     );
     const view = render(element());
