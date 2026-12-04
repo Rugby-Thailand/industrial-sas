@@ -341,11 +341,16 @@ setInterval(() => {}, 1000);
       const script = repository();
       const repo = realpathSync(join(script, "../../.."));
       mkdirSync(join(repo, "scripts/lib"), { recursive: true });
-      copyFileSync("scripts/dev.mjs", join(repo, "scripts/dev.mjs"));
-      copyFileSync(
+      for (const file of [
+        "scripts/dev.mjs",
+        "scripts/heavy.mjs",
+        "scripts/ci/check-convex-codegen.mjs",
         "scripts/lib/childLifecycle.mjs",
-        join(repo, "scripts/lib/childLifecycle.mjs"),
-      );
+        "scripts/lib/loopback-ports.mjs",
+        "scripts/lib/worktree.mjs",
+        "scripts/lib/worktree-convex.mjs",
+      ])
+        copyFileSync(file, join(repo, file));
       writeFileSync(
         join(repo, ".env.local"),
         "CONVEX_DEPLOYMENT=local:fixture\n",

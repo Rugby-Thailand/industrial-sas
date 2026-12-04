@@ -44,6 +44,7 @@
     "ci:codegen": "node scripts/ci/check-convex-codegen.mjs",
     "ci:clean-tree": "node scripts/ci/assert-clean-tree.mjs",
     "ci:test-discovery": "node scripts/ci/check-test-discovery.mjs",
+    "worktree:setup": "node scripts/worktree-setup.mjs",
     "dev:seed": "node scripts/seed-local-test.mjs",
     "preview:storage-workspace": "vite --config scripts/storage-workspace-preview/vite.config.mjs",
     "preview:ai-usage": "vite --config scripts/ai-usage-preview/vite.config.mjs",

@@ -15,13 +15,27 @@ full inventory transaction ledger.
 
 ## Development and checks
 
-Use Node.js 24 and pnpm 10.33.2. Install with
-`pnpm install --frozen-lockfile`. Configure `.env.local` from `.env.example`.
-`pnpm dev` requires an isolated local Convex deployment and serves port 3100;
-it refuses the original application's cloud development deployment.
-For the seeded local browser fixture, set `ALLOW_LOCAL_TEST_SEED=true` in
-`.env.local`, then run `pnpm dev:seed`. Run `pnpm dev:login` to open the direct
-local Clerk ticket route for the test account.
+Use Node.js 24 and pnpm 10.33.2. In the main checkout, install with
+`pnpm install --frozen-lockfile` and configure `.env.local` from `.env.example`.
+The main checkout uses its existing local Convex deployment on port 3320 and
+Next.js on port 3100 by default. Set `ALLOW_LOCAL_TEST_SEED=true` in both the
+main checkout's app environment and its local Convex deployment before seeding.
+
+From a linked Git worktree:
+
+1. Run `pnpm worktree:setup` to link the main checkout's env files and install
+   dependencies and pinned Bun. Setup saves the worktree's ports in
+   `.worktree.json` and reuses them on subsequent runs.
+2. Run `pnpm dev` and wait for `[dev] Ready: http://localhost:<port>`. Convex
+   keeps its data in this checkout's `.convex/worktree/`, including across
+   restarts. The worktree runner enables local test seeding automatically.
+3. In another terminal in the same worktree, run `pnpm dev:seed`, then
+   `pnpm dev:login` to open the signed-in app for the shared Clerk test user.
+
+Use Ctrl+C in the worktree's dev terminal to stop its stack. To build and serve
+a production capture locally, run `scripts/ui-loop/serve-loop.sh` and use the
+printed `UI_LOOP_BASE_URL` with `node scripts/ui-loop/capture.mjs`. Stop the
+capture server with `scripts/ui-loop/serve-loop.sh --stop`.
 
 `ALLOW_LOCAL_TEST_SEED=true pnpm dev:seed --storage-ui` adds the local UI B
 review profile without replacing existing records. `UI-B-DEMO` has four floors,

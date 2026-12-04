@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { toHaveNoViolations } from "jest-axe";
-import { afterEach, beforeEach, expect, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, vi } from "vitest";
 import type * as ConvexReact from "convex/react";
 import {
   finishTestMutations,
@@ -60,6 +60,10 @@ beforeEach(resetTestMutations);
  * in `finishTestMutations`, before the unregistered-write check.
  */
 afterEach(finishTestMutations);
+
+const realSetTimeout = setTimeout;
+// Let Radix FocusScope's unmount timer run before Vitest tears down jsdom.
+afterAll(() => new Promise<void>((resolve) => realSetTimeout(resolve, 0)));
 
 /*
  * The browser APIs jsdom does not implement and Radix's portalled menus call.

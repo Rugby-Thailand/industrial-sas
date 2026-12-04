@@ -35,9 +35,13 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { readWorktree, worktreeEnvironment } from "../lib/worktree.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 process.chdir(root);
 process.loadEnvFile(".env.local");
+const worktree = readWorktree(root);
+if (worktree) Object.assign(process.env, worktreeEnvironment(worktree));
 
 const { values: args } = parseArgs({
   options: {
