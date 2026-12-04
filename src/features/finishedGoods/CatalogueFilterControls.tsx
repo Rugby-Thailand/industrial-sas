@@ -544,9 +544,11 @@ function conditionText(
 export function CatalogueFilterBar({
   search,
   onSearchChange,
+  searchId,
   actions,
   ...props
 }: FilterControlsProps & {
+  searchId?: string | undefined;
   search: string;
   onSearchChange: (search: string) => void;
   /** Sort and layout controls, which are not filter conditions. */
@@ -568,6 +570,7 @@ export function CatalogueFilterBar({
       <CollectionToolbar
         className="mb-4"
         searchType="text"
+        searchId={searchId}
         value={search}
         onValueChange={onSearchChange}
         searchLabel={t("copy.search-finished-goods")}

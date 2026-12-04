@@ -19,6 +19,7 @@ export function StorageCatalogueSearch({
   onChange,
   action,
   clearLabel,
+  searchId,
 }: {
   label: string;
   placeholder: string;
@@ -26,6 +27,7 @@ export function StorageCatalogueSearch({
   onChange: (value: string) => void;
   action?: ReactNode;
   clearLabel?: string;
+  searchId?: string | undefined;
 }) {
   const t = useTranslations("StorageLayouts");
   return (
@@ -37,6 +39,7 @@ export function StorageCatalogueSearch({
       clearLabel={clearLabel ?? t("clearSearch")}
       actions={action}
       searchType="text"
+      searchId={searchId}
       className="min-w-0 flex-wrap sm:flex-nowrap [&>div]:min-w-44 sm:[&>div]:min-w-0"
     />
   );

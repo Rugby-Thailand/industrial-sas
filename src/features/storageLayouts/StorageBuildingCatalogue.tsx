@@ -23,7 +23,8 @@ import { useAuth } from "@clerk/nextjs";
 import { useQueries, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, type ReactNode } from "react";
+import { useId, useMemo, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { BUILDING_OCCUPANCY_BATCH_SIZE } from "../../../convex/model/storageLayout/storageLayout";
 import { BuildingAreaDetails } from "./BuildingAreaDetails";
 import { BuildingStatusToggle } from "./BuildingStatusToggle";
@@ -100,9 +101,11 @@ function CatalogueContent({
   });
   const ready = outcome?.ok && outcome.value.status === "ready";
   const buildings = ready ? outcome.value.page : [];
+  const searchId = useId();
   return (
     <div className="space-y-4">
       <StorageCatalogueFilters
+        searchId={searchId}
         search={search}
         status={status}
         onSearchChange={onSearchChange}
@@ -118,7 +121,25 @@ function CatalogueContent({
           // A warehouse without buildings: first-use guidance, not a mismatch.
           <EmptyState title={t("emptyTitle")} body={t("emptyBody")} />
         ) : (
-          <EmptyState title={t("noMatches")} body={t("noMatchesBody")} />
+          <EmptyState
+            title={t("noMatches")}
+            body={t("noMatchesBody")}
+            action={
+              status === "ALL" ? undefined : (
+                // Clears the status only; the search keeps its own clear.
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    onStatusChange("ALL");
+                    document.getElementById(searchId)?.focus();
+                  }}
+                >
+                  {t("clearFilters")}
+                </Button>
+              )
+            }
+          />
         )
       ) : (
         <div className="divide-y divide-border border-y border-border">
@@ -322,7 +343,9 @@ export function StorageCatalogueFilters({
   onSearchChange,
   onStatusChange,
   action,
+  searchId,
 }: {
+  readonly searchId?: string | undefined;
   readonly search: string;
   readonly status: StorageLayoutStatus | "ALL";
   readonly onSearchChange: (value: string) => void;
@@ -343,6 +366,7 @@ export function StorageCatalogueFilters({
         value={search}
         onChange={onSearchChange}
         action={action}
+        searchId={searchId}
       />
       <StorageCatalogueStatuses value={status} onChange={onStatusChange} />
     </div>

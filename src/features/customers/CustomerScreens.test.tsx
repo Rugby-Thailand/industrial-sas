@@ -167,6 +167,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { messagesFor } from "@/i18n/messages";
 import { api } from "../../../convex/_generated/api";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import {
@@ -499,6 +500,63 @@ describe("customer list", () => {
     expect(
       new URLSearchParams(window.location.search).get("customers"),
     ).toContain("ARCHIVED");
+  });
+
+  it.each(["en", "th"] as const)(
+    "an archived-only mismatch offers Clear filters, keeps the search and lands on it (%s)",
+    async (locale) => {
+      const text = messagesFor(locale).Customers;
+      window.history.replaceState(
+        {},
+        "",
+        `/${locale}/master-data/customers?customers=${encodeURIComponent(
+          JSON.stringify({ search: "somboon", status: "ARCHIVED" }),
+        )}#list`,
+      );
+      mocks.queries.set(LIST, page([]));
+      renderWithIntl(
+        <DraftGuardProvider>
+          <CustomerCatalogue />
+        </DraftGuardProvider>,
+        { locale, workspace: false, preserveProviders: true },
+      );
+      expect(screen.getByText(text.noMatches)).toBeVisible();
+      const before = window.history.length;
+      fireEvent.click(screen.getByRole("button", { name: text.clearFilters }));
+      const search = screen.getByRole("searchbox");
+      expect(search).toHaveValue("somboon");
+      expect(search).toHaveFocus();
+      expect(
+        screen.getByRole("radio", { name: text.statusActive }),
+      ).toBeChecked();
+      await waitFor(() =>
+        expect(mocks.queryArgs.get(LIST)).toMatchObject({
+          search: "somboon",
+          status: "ACTIVE",
+        }),
+      );
+      expect(window.history.length - before).toBeLessThanOrEqual(1);
+      expect(window.location.pathname).toBe(`/${locale}/master-data/customers`);
+      expect(window.location.hash).toBe("#list");
+      // Active is the default, so the mismatch no longer offers a clear.
+      expect(
+        screen.queryByRole("button", { name: text.clearFilters }),
+      ).toBeNull();
+    },
+  );
+
+  it("offers no Clear filters when All already includes every status", () => {
+    window.history.replaceState(
+      {},
+      "",
+      `/en/master-data/customers?customers=${encodeURIComponent(
+        JSON.stringify({ search: "missing", status: "ALL" }),
+      )}`,
+    );
+    mocks.queries.set(LIST, page([]));
+    render(<CustomerCatalogue />);
+    expect(screen.getByText("No customers match")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   });
 
   it("sends All as no status filter", async () => {

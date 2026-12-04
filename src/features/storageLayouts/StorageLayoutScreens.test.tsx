@@ -222,6 +222,49 @@ describe("StorageBuildingCatalogue empty states", () => {
     },
   );
 
+  it.each([
+    ["en", en],
+    ["th", th],
+  ] as const)(
+    "a status mismatch offers Clear filters that keeps the search and lands on it (%s)",
+    (locale, text) => {
+      localStorage.clear();
+      window.history.replaceState(
+        {},
+        "",
+        `/${locale}/master-data/storage-layouts?locations=${encodeURIComponent(
+          JSON.stringify({
+            view: "cards",
+            search: "missing",
+            status: "ARCHIVED",
+            building: "ALL",
+            floor: "ALL",
+          }),
+        )}#catalogue`,
+      );
+      layoutAccess.query.mockReturnValue(emptyPage);
+      renderWithIntl(<StorageBuildingCatalogue />, {
+        locale,
+        workspace: false,
+      });
+      const before = window.history.length;
+      fireEvent.click(screen.getByRole("button", { name: text.clearFilters }));
+      const search = screen.getByRole("textbox", { name: text.search });
+      expect(search).toHaveFocus();
+      expect(search).toHaveValue("missing");
+      expect(
+        screen.getByRole("radio", { name: text.allStatuses }),
+      ).toBeChecked();
+      expect(window.history.length - before).toBeLessThanOrEqual(1);
+      expect(window.location.hash).toBe("#catalogue");
+      // Search alone remains: its own clear is the recovery, not a second one.
+      expect(screen.getByText(text.noMatches)).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: text.clearFilters }),
+      ).toBeNull();
+    },
+  );
+
   it("keeps the mismatch copy for an applied filter and clears it in one history step", async () => {
     localStorage.clear();
     window.history.replaceState(

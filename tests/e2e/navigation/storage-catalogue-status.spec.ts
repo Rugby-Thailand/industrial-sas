@@ -63,3 +63,28 @@ test("catalogue announces a rejected activation and blocks a duplicate click dur
     release();
   }
 });
+
+test("clearing a Thai building filter restores the matching result and search focus", async ({
+  page,
+}) => {
+  const query = new URLSearchParams({
+    locations: JSON.stringify({
+      view: "cards",
+      search: "FIXTURE",
+      status: "ARCHIVED",
+      building: "ALL",
+      floor: "ALL",
+    }),
+  });
+  await page.goto(`/th/storage-catalogue?${query}#catalogue`);
+  const clear = page.getByRole("button", { name: "ล้างตัวกรอง", exact: true });
+  await expect(clear).toBeVisible();
+  await clear.click();
+
+  const search = page.getByRole("textbox", { name: "ค้นหาอาคาร" });
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("FIXTURE");
+  await expect(clear).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: /FIXTURE/ })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("#catalogue");
+});
