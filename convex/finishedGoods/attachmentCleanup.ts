@@ -79,13 +79,12 @@ export const cleanup = internalAction({
     for (const keyType of ["fileKey", "customId"] as const) {
       const byKey = new Map<string, Claimed[]>();
       for (const asset of assets) {
-        const key =
-          keyType === "fileKey"
-            ? asset.fileKey
-            : asset.fileKey
-              ? null
-              : asset.assetId;
-        if (key) byKey.set(key, [...(byKey.get(key) ?? []), asset]);
+        const assetKeyType = asset.fileKey ? "fileKey" : "customId";
+        if (assetKeyType !== keyType) continue;
+        const key = asset.fileKey || asset.assetId;
+        const rows = byKey.get(key);
+        if (rows) rows.push(asset);
+        else byKey.set(key, [asset]);
       }
       const retried = new Map<string, readonly Claimed[]>();
       const fresh = new Map<string, readonly Claimed[]>();
@@ -100,7 +99,7 @@ export const cleanup = internalAction({
         continue;
       }
       if (!result.success) continue;
-      if (result.deletedCount >= fresh.size)
+      if (fresh.size === 1 || result.deletedCount === fresh.size)
         await finish([...fresh.values()].flat());
       else await confirmEach(keyType, fresh);
     }

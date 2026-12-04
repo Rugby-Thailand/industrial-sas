@@ -457,11 +457,9 @@ it("sends a duplicate file key once and finishes every row that shares it", asyn
     }),
   );
   await expireAll(w);
-  const bodies = provider((body) =>
-    Response.json({
-      success: true,
-      deletedCount: new Set(keysIn(body)).size,
-    }),
+  // A successful delete for a single distinct key also confirms absence.
+  const bodies = provider(() =>
+    Response.json({ success: true, deletedCount: 0 }),
   );
   try {
     expect(await cleanup(w)).toEqual({ deleted: 2, failed: 0 });
