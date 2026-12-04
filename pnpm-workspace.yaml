@@ -27,6 +27,8 @@ ignoredBuiltDependencies:
   - "@parcel/watcher"
   - "@swc/core"
   - esbuild
+  # The root prepare script installs hooks from the bundled platform binary.
+  - lefthook
   - msgpackr-extract
   - unrs-resolver
 strictDepBuilds: true

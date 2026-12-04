@@ -1,0 +1,82 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public GHSA identifier quoted in the tooling baseline"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^docs/reviews/architecture-current-2026-11-09/tooling-baseline\.md$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^GHSA-mrhx-c7xc-m3w5$''',
+]
+
+[[allowlists]]
+description = "Synthetic Clerk publishable keys for offline previews and tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^scripts/ai-usage-preview/main\.tsx$''',
+  '''^scripts/system-audit-preview/main\.tsx$''',
+  '''^src/components/shell/AccountButton\.test\.tsx$''',
+  '''^src/components/system/SetupChecklist\.test\.tsx$''',
+  '''^src/lib/convex/ledgerState\.test\.ts$''',
+  '''^tests/fixtures/intl-render\.tsx$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^pk\x5ftest\x5fZm9vLWJhci0xMy5jbGVyay5hY2NvdW50cy5kZXYk$''',
+]
+
+[[allowlists]]
+description = "Synthetic Clerk secret keys for sign-in and public-navigation tests"
+targetRules = ["stripe-access-token"]
+condition = "AND"
+paths = [
+  '''^src/app/\[locale\]/\(auth\)/sign-in/SignInScreen\.configuration\.test\.tsx$''',
+  '''^src/components/system/PublicInfoNav\.test\.tsx$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^sk\x5ftest\x5fconfigured$''',
+]
+
+[[allowlists]]
+description = "Fixed LINE retry UUID in the customer transport integration fixture"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^tests/integration/customer-line-transport\.integration\.test\.ts$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^a84c0023-05dd-4ee8-ae71-10643dab62fb$''',
+]
+
+[[allowlists]]
+description = "Synthetic token for observability redaction tests"
+targetRules = ["stripe-access-token"]
+condition = "AND"
+paths = [
+  '''^src/lib/observability/event\.test\.ts$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^sk\x5flive\x5fSentinelTokenValue123$''',
+]
+
+[[allowlists]]
+description = "Synthetic Clerk secrets for release environment validation"
+targetRules = ["stripe-access-token"]
+condition = "AND"
+paths = [
+  '''^tests/integration/release-env-contract\.integration\.test\.ts$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^sk\x5flive\x5fplaceholder$''',
+  '''^sk\x5ftest\x5fplaceholder$''',
+  '''^sk\x5ftest\x5fSUPERSECRETVALUE$''',
+]

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import graphConfig from "../../dependency-cruiser.config.mjs";
+import cyclesConfig from "../../dependency-cruiser.cycles.mjs";
 
 const map = readFileSync(
   new URL("../../docs/architecture/module-map.md", import.meta.url),
@@ -9,10 +10,11 @@ const map = readFileSync(
 const documentedRules = new Set(
   Array.from(map.matchAll(/^- `([^`]+)`(?=\s|$)/gm), ([, name]) => name),
 );
-const missingRules = [
-  ...(graphConfig.forbidden ?? []),
-  ...(graphConfig.required ?? []),
-]
+const missingRules = [graphConfig, cyclesConfig]
+  .flatMap(({ forbidden, required }) => [
+    ...(forbidden ?? []),
+    ...(required ?? []),
+  ])
   .map((rule) => rule.name)
   .filter((name) => name && !documentedRules.has(name));
 

@@ -1,0 +1,34 @@
+source_dir: scripts/git-hooks
+
+pre-commit:
+  parallel: true
+  skip:
+    - run: 'test "${CI+x}" = x'
+  commands:
+    gitleaks:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks git --staged --redact
+        else
+          echo "Gitleaks is missing. Install it with brew install gitleaks."
+        fi
+    eslint:
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+      run: node_modules/.bin/eslint --cache --cache-location node_modules/.cache/eslint --max-warnings 0 --no-warn-ignored -- {staged_files}
+    prettier:
+      run: node_modules/.bin/prettier --check --ignore-unknown -- {staged_files}
+
+pre-push:
+  parallel: true
+  skip:
+    - run: 'test "${CI+x}" = x'
+  commands:
+    typecheck-and-promises:
+      # Typegen writes declarations read by the type-aware linter.
+      run: pnpm typecheck && pnpm lint:promises
+    cycles:
+      run: pnpm check:cycles
+  scripts:
+    check-navigation.mjs:
+      use_stdin: true
+      runner: node

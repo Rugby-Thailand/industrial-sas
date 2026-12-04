@@ -11,6 +11,7 @@ const relatedInput = /\.(?:[cm]?[jt]sx?|css|json)$/;
 const graphInputs = [
   ...graphEntryPoints,
   "dependency-cruiser.config.mjs",
+  "dependency-cruiser.cycles.mjs",
   "docs/architecture/module-map.md",
   "scripts/ci/check-graph.mjs",
   "scripts/ci/check-graph-rule-docs.mjs",
@@ -266,7 +267,7 @@ async function main() {
       return { covers: coverage(inputs) };
     });
   }
-  console.log("Before push, run pnpm typecheck once.");
+  console.log("The pre-push hook runs pnpm typecheck.");
   if (failed) process.exitCode = 1;
 }
 
