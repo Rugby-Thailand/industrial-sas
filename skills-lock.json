@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "convex-migration-helper": {
+      "source": "get-convex/agent-skills",
+      "sourceType": "github",
+      "commit": "dc8ff761cfe4da450af2ea8a9ec708f737064bed",
+      "skillPath": "skills/convex-migration-helper/SKILL.md",
+      "computedHash": "71d1b80604033bf502b8302b339c4104d75afc46b83420647c145818b2e9c9f9"
+    },
+    "convex-performance-audit": {
+      "source": "get-convex/agent-skills",
+      "sourceType": "github",
+      "commit": "dc8ff761cfe4da450af2ea8a9ec708f737064bed",
+      "skillPath": "skills/convex-performance-audit/SKILL.md",
+      "computedHash": "15f4a49a5681fea03a4047cfa8ceaba3442a1eea8f4d1ec539ab873c2558383f"
+    }
+  }
+}

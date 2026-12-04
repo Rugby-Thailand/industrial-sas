@@ -177,5 +177,6 @@ __pycache__/
 
 .next-build/
 
-# Serena code-intelligence state (per-machine)
-.serena/
+# Serena keeps its cache, memories and local overrides per checkout.
+/.serena/*
+!/.serena/project.yml
