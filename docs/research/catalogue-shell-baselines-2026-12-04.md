@@ -1,0 +1,54 @@
+# Warehouse search, LINE and AI usage baseline
+
+## Warehouse search in production
+
+The retained Convex execution sample for `greedy-cardinal-537` spans **2026-12-03 20:20:38 through 2026-12-04 07:59:26 UTC**. The denominator is the 779 completed function executions returned in this window. The byte counts are Convex logical database read bytes.
+
+| Function                      | Completed executions | Errors | Documents read | Bytes read |
+| ----------------------------- | -------------------: | -----: | -------------: | ---------: |
+| All functions                 |                  779 |      1 |          6,520 |  1,862,160 |
+| Search index reconcile sweep  |                  701 |      1 |          6,300 |  1,793,400 |
+| Search index reconcile worker |                    0 |      0 |              0 |          0 |
+
+Every one of the 700 successful sweeps read nine documents and 2,562 bytes. The sweep accounted for **96.3%** of bytes in this low-traffic sample, about **3.52 MiB per day** if that per-run cost holds at one sweep per minute. The single failed sweep recorded zero read bytes. The log sample contained no completed repair worker. Consequently there is no observed production repair latency or per-repair cost in this window.
+
+To reproduce the measurement, read `convex logs --deployment greedy-cardinal-537 --history 3000 --jsonl` for one history response. Group only `Completion` entries by normalized function identifier and sum `usageStats.databaseReadDocuments` and `usageStats.databaseReadBytes`. Include failures in the denominator. The command tails after returning history. Collect aggregates and stop it without retaining raw logs.
+
+The [job-scan repair fixture](../../tests/integration/job-scan-search-index.integration.test.ts) repaired three stale scan entries after writes bypassed index maintenance. A subsequent pass checked 12 maintained writes and reindexed zero. In steady state a timestamp-window write becomes eligible after 30 seconds, then waits up to another minute for the next tick before queue and worker time. Increasing the interval would extend that delay. Keep the current cadence pending a busier comparison window and observed repairs. See the [search index contract](../operations/search-index.md).
+
+## LINE delivery with a fake provider
+
+These are observed counts from the [round-trip fixture](../../tests/integration/customer-line-round-trip.integration.test.ts) and [transport fixture](../../tests/integration/customer-line-transport.integration.test.ts). They measure outbound requests and accepted replies across specific scenarios. They do not estimate customer traffic.
+
+| Scenario          | Observation                                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Incoming mentions | Two distinct mentions, one repeated mention and one ordinary message produced two reviewable questions.                                                                  |
+| Group names       | The join acknowledgment made zero inline summary calls. Across two groups the background workers made two summary requests.                                              |
+| Reviewed replies  | Two approved replies with delayed or abandoned dispatch produced two outbound reply pushes, two distinct retry keys and two accepted questions.                          |
+| Uncertain send    | A lost answer followed by a provider acknowledgment of prior acceptance took two HTTP calls with the same payload and retry key. The caller recorded one accepted reply. |
+
+Reproduce with the two scoped Vitest cases named `sets up a test OA and routes reviewed replies from two employees back to their approved group` and `retries an uncertain group push with the same payload and key and records the original acceptance`.
+
+## AI usage
+
+The [organization usage ledger](../operations/ai-usage-tracking.md) records one operation per request and a separate event per provider attempt. Measure text search, job-ticket scans and location-label scans independently. For a seven-day production window, use completed operation durations for nearest-rank p50/p95, operations with multiple attempts for retry frequency, and successful operations with complete billing for mean cost per priced success. Report billing coverage and keep reported and estimated costs distinct. Calculate the cache ratio from the sum of cached input units over input units on attempts where both values are known.
+
+The six [recent-activity fixture operations](../../scripts/ai-usage-preview/stubs/fixtureData.ts) give this calculation check. Each workflow has two sample operations. One job-ticket operation is pending and one text search is unreadable. The fixture supplies a fixed duration and omits attempt-level cache fields.
+
+| Fixture workflow    | Finished |        p50 / p95 | Operations retried | Priced successes | Mean USD per priced success |
+| ------------------- | -------: | ---------------: | -----------------: | ---------------: | --------------------------: |
+| Text search         |        2 | 4,200 / 4,200 ms |             0 of 2 |                1 |                    0.000058 |
+| Job-ticket scan     |        1 | 4,200 / 4,200 ms |             0 of 2 |                1 |                   0.0007701 |
+| Location-label scan |        2 | 4,200 / 4,200 ms |             1 of 2 |                2 |                  0.00115515 |
+
+The fixture cannot establish actual latency, provider pricing or cache coverage. A production baseline requires the intended organization's seven-day ledger.
+
+## Global search shortcut
+
+For the before measurement, build the existing [AI usage shell fixture](../../scripts/ai-usage-preview/README.md) with its Vite production config at `35c6cf222`. Its shell and search components are real. Auth and Convex are local stand-ins. In each of 12 fresh desktop Chromium contexts at 1440 × 900, open the English page with `?hr=ready`, wait for network idle and press Ctrl+K. Measure from the capturing K keydown to focus entering the search combobox. Type the first character and verify its value. Sum the individually gzipped JavaScript files requested before the shortcut. Block external network requests.
+
+| Revision | Initial JavaScript (gzip bytes) | Shortcut to focused input p50 |     p95 |
+| -------- | ------------------------------: | ----------------------------: | ------: |
+| Before   |                         374,135 |                        9.7 ms | 10.4 ms |
+
+These timings cover the local browser and a loopback connection; hosted chunk delivery and mobile network latency require a separate measurement.
