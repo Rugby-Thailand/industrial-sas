@@ -48,7 +48,8 @@
     "test:e2e:navigation": "playwright test --config playwright.navigation.config.ts",
     "ci:navigation": "node scripts/ci/check-navigation-contract.mjs",
     "test:navigation": "node --test scripts/eslint/navigation-tests.mjs scripts/ci/check-navigation-contract-tests.mjs",
-    "check:navigation": "pnpm test:navigation && pnpm ci:navigation"
+    "check:navigation": "pnpm test:navigation && pnpm ci:navigation",
+    "check:graph": "depcruise --config dependency-cruiser.config.mjs src/features/purchasing \"src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx\""
   },
   "dependencies": {
     "@clerk/backend": "3.16.4",
@@ -106,6 +107,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "convex-test": "0.0.54",
     "csv-parse": "7.0.3",
+    "dependency-cruiser": "18.9.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.1",
     "eslint-config-prettier": "10.1.8",

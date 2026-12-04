@@ -654,6 +654,7 @@ function savedStack(
   scope: string,
   fingerprint: string,
   maxStack: number,
+  restartCursor: string | undefined,
 ): SavedStack {
   if (typeof window === "undefined") return EMPTY_STACK;
   const saved: unknown = window.history.state?.[STACK_KEY]?.[scope];
@@ -664,16 +665,22 @@ function savedStack(
     offset?: unknown;
   };
   const floor = offset === undefined ? 0 : offset;
-  return criteria === fingerprint &&
-    Array.isArray(cursors) &&
-    cursors.length <= maxStack &&
-    cursors.every((cursor) => typeof cursor === "string") &&
-    Number.isSafeInteger(floor) &&
-    (floor as number) >= 0 &&
-    // A truncated stack always keeps its oldest retained page.
-    (floor === 0 || cursors.length > 0)
-    ? { cursors: cursors as string[], offset: floor as number }
-    : EMPTY_STACK;
+  if (
+    !Array.isArray(cursors) ||
+    cursors.length > maxStack ||
+    !cursors.every((cursor) => typeof cursor === "string") ||
+    typeof floor !== "number" ||
+    !Number.isSafeInteger(floor) ||
+    floor < 0 ||
+    (floor > 0 && cursors.length === 0)
+  )
+    return EMPTY_STACK;
+  if (criteria === fingerprint) return { cursors, offset: floor };
+  // A live first page can move while a later page is open. Drop obsolete
+  // continuation points and resume directly after the refreshed first page.
+  if (restartCursor && cursors.length > 0)
+    return { cursors: [restartCursor], offset: 0 };
+  return EMPTY_STACK;
 }
 
 /** Navigation over a `useHrCursorStack`, honouring its truncation floor. */
@@ -706,7 +713,10 @@ export interface HrCursorNav {
 export function useHrCursorStack(
   surface: string,
   criteria: unknown = null,
-  options: { readonly maxStack?: number } = {},
+  options: {
+    readonly maxStack?: number;
+    readonly restartCursor?: string | undefined;
+  } = {},
 ): readonly [
   readonly string[],
   (
@@ -716,25 +726,29 @@ export function useHrCursorStack(
   HrCursorNav,
 ] {
   const maxStack = Math.max(1, options.maxStack ?? MAX_STACK);
+  const restartCursor = options.restartCursor;
   const access = useHrAccess();
   const scope = `hr:${surface}:${access.identityKey ?? "anonymous"}`;
   const fingerprint = JSON.stringify(criteria ?? null);
   const key = `${scope}\n${fingerprint}`;
   const [state, setState] = useState(() => ({
     key,
-    value: savedStack(scope, fingerprint, maxStack),
+    value: savedStack(scope, fingerprint, maxStack, restartCursor),
   }));
   let value = state.value;
   if (state.key !== key) {
-    value = savedStack(scope, fingerprint, maxStack);
+    value = savedStack(scope, fingerprint, maxStack, restartCursor);
     setState({ key, value });
   }
   useEffect(() => {
     const restore = () =>
-      setState({ key, value: savedStack(scope, fingerprint, maxStack) });
+      setState({
+        key,
+        value: savedStack(scope, fingerprint, maxStack, restartCursor),
+      });
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [key, scope, fingerprint, maxStack]);
+  }, [key, scope, fingerprint, maxStack, restartCursor]);
   const save = (next: SavedStack) => {
     setState({ key, value: next });
     updateHistoryMetadata((history) => {

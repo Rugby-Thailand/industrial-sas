@@ -1,6 +1,6 @@
 # Module map
 
-Where a change belongs, what each area may import, and which tests prove its rules. This page describes the code as of 2026-11-19; when a row stops being true, fix the row.
+Where a change belongs, what each area may import, and which tests prove its rules. This page describes the code as of 2026-12-04; when a row stops being true, fix the row.
 
 ## Layers and allowed imports
 
@@ -18,8 +18,12 @@ Where a change belongs, what each area may import, and which tests prove its rul
 ## Job-scan and public registration boundaries
 
 ESLint keeps `src/features/finishedGoods/jobScan` private, including
-its types. Route pages may import the exact `JobScanScreen` and `JobScanRecords`
-screen entries. Barcode consumers share `classifyTicketBarcode` directly from
+its types. Permitted external entry points are:
+
+- **Route screens:** `src/app/[locale]/(desktop)/finished-goods/scan/page.tsx` may import `JobScanScreen`, and `src/app/[locale]/(desktop)/finished-goods/scan/records/page.tsx` may import `JobScanRecords`.
+- **Read-only warehouse location picker:** `src/features/finishedGoods/FinishedGoodsCatalogue.tsx` and `src/features/storageLayouts/StorageLocationCatalogue.tsx` may import `WarehouseLocationLookup` (`src/features/finishedGoods/jobScan/WarehouseLocationLookup.tsx`). Both catalogues reuse the same read-only picker (`allowUnmapped={false}`, `allowRegistration={false}`) instead of duplicating warehouse location lookup UI. Reuse this entry when a workflow needs read-only warehouse location lookup, but keep the ESLint allowlist under deliberate review before adding any new caller.
+
+Barcode consumers share `classifyTicketBarcode` directly from
 `convex/model/finishedGoods/jobScans`; they do not depend on ticket drafts.
 
 Public Convex registrations use `queryWithOrg`, `mutationWithOrg` or
@@ -46,6 +50,15 @@ modules, starting at each of the four history-core modules. Only whole-statement
 are erased edges. Inline `import { type X }` / `export { type X }` retain runtime
 edges under `verbatimModuleSyntax`. In-memory fixtures prove that each boundary
 rejects violations, including constructor aliases and runtime cycles.
+
+For cross-file feature graphs, `pnpm check:graph` runs a scoped `dependency-cruiser` pilot (`dependency-cruiser.config.mjs`, exercised with positive and failing fixtures in `tests/integration/dependency-graph.integration.test.ts`). It uses `tsPreCompilationDeps: false` against `tsconfig.json` (resolving `@/` paths, ignoring erased `import type` / `export type` / `import().Type` edges, and retaining runtime and `verbatimModuleSyntax` inline-type edges) and excludes dynamic imports and test files:
+
+- **Purchasing cycles:** forbids runtime circular dependencies within `src/features/purchasing/**` (pure quantity parsing such as `quantityUnitsAt` lives in `convex/model/procurement/money.ts`).
+- **Storage new-building route isolation:** forbids `src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx` from reaching `src/features/storageLayouts/StorageFloorEditor.tsx` synchronously.
+
+On the development Mac (Node 24.19.0, pnpm 10.33.2), the pilot scanned 114 modules and 469 dependencies in 2.07 seconds. The four graph tests, including the real CLI and failing fixtures, took 3.43 seconds wall time with the Vitest runner. CI runs those tests in the existing integration shards.
+
+Exact Convex registration-owner checks (`module-boundaries`), ESLint import restrictions, and the Back navigation gate (`pnpm check:navigation`) remain owned by their existing tools.
 
 ## Where common changes go
 

@@ -24,12 +24,14 @@ import {
   ROUTES,
 } from "@/lib/navigation";
 import { Link } from "@/i18n/navigation";
-import { formatDecimal } from "../../../convex/model/procurement/money";
+import {
+  formatDecimal,
+  quantityUnitsAt,
+} from "../../../convex/model/procurement/money";
 import type { DecisionOutcome } from "../../../convex/model/procurement/approval";
 import { PurchaseRequestEditor, useRequestOwner } from "./PurchaseRequestForm";
 import { PurchasingGate } from "./PurchasingGate";
 import { SettingsCommand } from "./PurchasingSettings";
-import { quantityUnitsAt } from "./OrdersQueue";
 import { Input } from "@/components/ui/input";
 import { RequestStatusBadge } from "./RequestStatusBadge";
 import {

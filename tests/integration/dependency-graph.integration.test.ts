@@ -1,0 +1,188 @@
+import { execFile } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
+
+import { cruise, type ICruiseResult } from "dependency-cruiser";
+import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
+import { describe, expect, it } from "vitest";
+
+import graphConfig from "../../dependency-cruiser.config.mjs";
+
+async function cruiseWithPilotConfig(
+  baseDir: string,
+  targets: readonly string[],
+): Promise<ICruiseResult> {
+  const tsConfigPath = join(baseDir, "tsconfig.json");
+  const tsConfig = extractTSConfig(tsConfigPath);
+  if (!graphConfig.forbidden) {
+    throw new Error(
+      "Expected forbidden rules in dependency-cruiser.config.mjs.",
+    );
+  }
+  const result = await cruise(
+    [...targets],
+    {
+      ...graphConfig.options,
+      baseDir,
+      validate: true,
+      tsConfig: { fileName: tsConfigPath },
+      ruleSet: { forbidden: graphConfig.forbidden },
+    },
+    undefined,
+    { tsConfig },
+  );
+  if (typeof result.output === "string") {
+    throw new Error("Expected structured JSON cruise result.");
+  }
+  return result.output;
+}
+
+function withFixtureWorkspace(
+  files: Readonly<Record<string, string>>,
+  run: (dir: string) => Promise<void>,
+): Promise<void> {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "depcruise-pilot-")));
+  writeFileSync(
+    join(dir, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        target: "ES2022",
+        module: "esnext",
+        moduleResolution: "bundler",
+        jsx: "react-jsx",
+        verbatimModuleSyntax: true,
+        paths: {
+          "@/*": ["./src/*"],
+        },
+      },
+    }),
+  );
+  for (const [relativePath, content] of Object.entries(files)) {
+    const absolutePath = join(dir, relativePath);
+    mkdirSync(dirname(absolutePath), { recursive: true });
+    writeFileSync(absolutePath, content);
+  }
+  return run(dir).finally(() => rmSync(dir, { recursive: true, force: true }));
+}
+
+describe("scoped dependency-cruiser pilot", () => {
+  it("reports zero violations for Purchasing and the new storage-building route, and resolves @/ aliases", async () => {
+    // Exercise the same target selection as the developer-facing command.
+    const { stdout } = await promisify(execFile)(
+      "pnpm",
+      ["--silent", "check:graph", "--output-type", "json"],
+      { maxBuffer: 8 * 1024 * 1024 },
+    );
+    const output: ICruiseResult = JSON.parse(stdout);
+    expect(output.summary.violations).toEqual([]);
+    expect(output.summary.error).toBe(0);
+
+    const receiving = output.modules.find(
+      (mod) => mod.source === "src/features/purchasing/OrderReceiving.tsx",
+    );
+    expect(receiving).toBeDefined();
+    const aliasedDeps = receiving!.dependencies.filter((dep) =>
+      dep.module.startsWith("@/"),
+    );
+    expect(aliasedDeps.length).toBeGreaterThan(0);
+    expect(aliasedDeps.every((dep) => !dep.couldNotResolve)).toBe(true);
+  }, 30_000);
+
+  it("detects the pre-fix 3-file Purchasing cycle, including @/ aliased edges", async () => {
+    await withFixtureWorkspace(
+      {
+        "src/features/purchasing/OrderReceiving.tsx":
+          'import { quantityUnitsAt } from "@/features/purchasing/OrdersQueue"; export function ReceivingBadge() { return quantityUnitsAt("1"); }',
+        "src/features/purchasing/OrdersQueue.tsx":
+          'import { OrderStatusBadges } from "./OrderStatusBadges"; export function quantityUnitsAt(text: string) { return text.length; } export const view = OrderStatusBadges;',
+        "src/features/purchasing/OrderStatusBadges.tsx":
+          'import { ReceivingBadge } from "./OrderReceiving"; export function OrderStatusBadges() { return ReceivingBadge(); }',
+      },
+      async (dir) => {
+        const output = await cruiseWithPilotConfig(dir, [
+          "src/features/purchasing",
+        ]);
+        expect(
+          output.summary.violations.map((violation) => violation.rule.name),
+        ).toContain("no-purchasing-circular");
+      },
+    );
+  });
+
+  it("accepts erased type-only back-references while still flagging verbatimModuleSyntax inline type imports", async () => {
+    await withFixtureWorkspace(
+      {
+        "src/features/purchasing/OrdersQueue.tsx":
+          'import { OrderStatusBadges } from "./OrderStatusBadges"; export interface QueueValue { readonly id: string } export const queueView = OrderStatusBadges;',
+        "src/features/purchasing/OrderStatusBadges.tsx":
+          'import type { QueueValue } from "./OrdersQueue"; export type { QueueValue } from "./OrdersQueue"; export type QueueId = import("./OrdersQueue").QueueValue["id"]; export function OrderStatusBadges(value: QueueValue) { return value.id; }',
+      },
+      async (dir) => {
+        const output = await cruiseWithPilotConfig(dir, [
+          "src/features/purchasing",
+        ]);
+        expect(output.summary.violations).toEqual([]);
+      },
+    );
+
+    await withFixtureWorkspace(
+      {
+        "src/features/purchasing/OrdersQueue.tsx":
+          'import { OrderStatusBadges } from "./OrderStatusBadges"; export interface QueueValue { readonly id: string } export const queueView = OrderStatusBadges;',
+        "src/features/purchasing/OrderStatusBadges.tsx":
+          'import { type QueueValue } from "./OrdersQueue"; export function OrderStatusBadges(value: QueueValue) { return value.id; }',
+      },
+      async (dir) => {
+        const output = await cruiseWithPilotConfig(dir, [
+          "src/features/purchasing",
+        ]);
+        expect(
+          output.summary.violations.map((violation) => violation.rule.name),
+        ).toContain("no-purchasing-circular");
+      },
+    );
+  });
+
+  it("flags synchronous floor-editor imports from the new storage-building route but ignores erased type-only and dynamic imports", async () => {
+    const newPage =
+      "src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx";
+    const editor = "src/features/storageLayouts/StorageFloorEditor.tsx";
+
+    await withFixtureWorkspace(
+      {
+        [newPage]:
+          'import { NewStorageBuildingForm } from "@/features/storageLayouts/NewStorageBuildingForm"; export default NewStorageBuildingForm;',
+        "src/features/storageLayouts/NewStorageBuildingForm.tsx":
+          'import { StorageFloorEditor } from "./StorageFloorEditor"; export function NewStorageBuildingForm() { return StorageFloorEditor(); }',
+        [editor]: "export function StorageFloorEditor() { return null; }",
+      },
+      async (dir) => {
+        const output = await cruiseWithPilotConfig(dir, [newPage]);
+        expect(
+          output.summary.violations.map((violation) => violation.rule.name),
+        ).toContain("no-new-building-floor-editor");
+      },
+    );
+
+    await withFixtureWorkspace(
+      {
+        [newPage]:
+          'import type { FloorEditorProps } from "@/features/storageLayouts/StorageFloorEditor"; export const loadEditor = () => import("@/features/storageLayouts/StorageFloorEditor"); export type Props = FloorEditorProps;',
+        [editor]:
+          "export interface FloorEditorProps { readonly id: string } export function StorageFloorEditor() { return null; }",
+      },
+      async (dir) => {
+        const output = await cruiseWithPilotConfig(dir, [newPage]);
+        expect(output.summary.violations).toEqual([]);
+      },
+    );
+  });
+});

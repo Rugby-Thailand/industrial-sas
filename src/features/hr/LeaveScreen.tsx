@@ -26,7 +26,8 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import type { LeaveType } from "../../../convex/model/hr/policy";
-import { formatBusinessDate, formatDateTime } from "./format";
+import { formatBusinessDate } from "./format";
+import { HrHistoryTimeline } from "./HrHistoryTimeline";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import {
   Facts,
@@ -137,7 +138,7 @@ function LeaveView({ result }: { readonly result: SelfLeave }) {
       <Panel className="space-y-4">
         <SectionTitle>{t("requests")}</SectionTitle>
         {historyOpen ? (
-          <LeaveHistory today={result.today} close={history.back} />
+          <LeaveHistory first={result} close={history.back} />
         ) : (
           <>
             {result.requests.length === 0 ? (
@@ -541,31 +542,15 @@ export function LeaveRequestCard({
           <summary className="min-h-touch cursor-pointer text-sm text-link">
             {t("timeline")}
           </summary>
-          <ol className="divide-y divide-border">
-            {request.history.map((entry, index) => (
-              <li
-                key={`${entry.at}-${index}`}
-                className="space-y-1 py-3 text-sm"
-              >
-                <p className="font-medium text-text">
-                  {t.has(`history.${entry.action}`)
-                    ? t(`history.${entry.action}`)
-                    : t(`status.${request.status}`)}
-                </p>
-                <time
-                  dateTime={new Date(entry.at).toISOString()}
-                  className="text-xs text-muted"
-                >
-                  {formatDateTime(entry.at, locale, timezone)}
-                </time>
-                {entry.reason ? (
-                  <p className="wrap-anywhere whitespace-pre-wrap text-muted">
-                    {entry.reason}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
+          <HrHistoryTimeline
+            entries={request.history}
+            timezone={timezone}
+            title={(entry) =>
+              t.has(`history.${entry.action}`)
+                ? t(`history.${entry.action}`)
+                : t(`status.${request.status}`)
+            }
+          />
         </details>
       ) : null}
       {hideDetailLink ? null : (
@@ -650,69 +635,98 @@ function RenewEntitlements({
     </div>
   );
 }
+interface LeaveHistoryPage {
+  readonly page: readonly LeaveRequest[];
+  readonly isDone: boolean;
+  readonly continueCursor: string;
+}
 function LeaveHistory({
-  today,
+  first,
   close,
 }: {
-  readonly today: string;
+  readonly first: SelfLeave;
   readonly close: () => void;
 }) {
   const t = useTranslations("Hr.leave");
-  const [cursors, , nav] = useHrCursorStack("leave-history");
-  const outcome = useQuery(hrRefs.leaveHistory, {
-    paginationOpts: { numItems: 50, cursor: cursors.at(-1) ?? null },
-  });
+  // Page 1 is the live `leave.self` page already on screen; `history` is read
+  // only after Next. A backend without the cursor field still serves page 1.
+  const firstCursor = first.requestsCursor;
+  const hasFirstPage = typeof firstCursor === "string";
+  const [cursors, , nav] = useHrCursorStack(
+    "leave-history",
+    hasFirstPage
+      ? [first.employeeId, first.requests.at(-1)?._id, first.requestsComplete]
+      : null,
+    {
+      restartCursor:
+        hasFirstPage && !first.requestsComplete ? firstCursor : undefined,
+    },
+  );
+  const cursor =
+    hasFirstPage && nav.page === 2 ? firstCursor : (cursors.at(-1) ?? null);
+  const reuse = cursor === null && hasFirstPage;
+  const outcome = useQuery(
+    hrRefs.leaveHistory,
+    reuse ? "skip" : { paginationOpts: { numItems: 50, cursor } },
+  );
+  const pager = (value: LeaveHistoryPage) => (
+    <>
+      <ul className="space-y-3">
+        {value.page.map((request) => (
+          <li key={request._id}>
+            <LeaveRequestCard
+              request={request}
+              actions={<LeaveCancel request={request} today={first.today} />}
+            />
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-3">
+        <HrStackFirst nav={nav} guard={guardedNavigate} />
+        <Button
+          variant="outline"
+          disabled={!nav.canPrevious}
+          onClick={() => guardedNavigate(() => nav.previous())}
+        >
+          {t("previous")}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={value.isDone}
+          onClick={() => {
+            const next = value.continueCursor;
+            guardedNavigate(() => nav.next(next));
+          }}
+        >
+          {t("next")}
+        </Button>
+      </div>
+    </>
+  );
   return (
     <div className="space-y-4">
       <Button variant="outline" onClick={close}>
         {t("returnCurrent")}
       </Button>
-      <HrQueryState outcome={outcome}>
-        {() =>
-          outcome?.ok ? (
-            outcome.value.ok ? (
-              <>
-                <ul className="space-y-3">
-                  {outcome.value.page.map((request) => (
-                    <li key={request._id}>
-                      <LeaveRequestCard
-                        request={request}
-                        actions={
-                          <LeaveCancel request={request} today={today} />
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex flex-wrap gap-3">
-                  <HrStackFirst nav={nav} guard={guardedNavigate} />
-                  <Button
-                    variant="outline"
-                    disabled={!nav.canPrevious}
-                    onClick={() => guardedNavigate(() => nav.previous())}
-                  >
-                    {t("previous")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={outcome.value.isDone}
-                    onClick={() => {
-                      if (outcome.value.ok) {
-                        const cursor = outcome.value.continueCursor;
-                        guardedNavigate(() => nav.next(cursor));
-                      }
-                    }}
-                  >
-                    {t("next")}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <HrInlineError code={outcome.value.code} />
-            )
-          ) : null
-        }
-      </HrQueryState>
+      {reuse ? (
+        pager({
+          page: first.requests,
+          isDone: first.requestsComplete,
+          continueCursor: firstCursor,
+        })
+      ) : (
+        <HrQueryState outcome={outcome}>
+          {() =>
+            outcome?.ok ? (
+              outcome.value.ok ? (
+                pager(outcome.value)
+              ) : (
+                <HrInlineError code={outcome.value.code} />
+              )
+            ) : null
+          }
+        </HrQueryState>
+      )}
     </div>
   );
 }

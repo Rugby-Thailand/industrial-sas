@@ -1,0 +1,54 @@
+/**
+ * Scoped dependency-cruiser pilot for cross-file runtime import graphs.
+ *
+ * Uses `tsPreCompilationDeps: false` against `tsconfig.json` (`verbatimModuleSyntax: true`):
+ * - Resolves `@/` path aliases without `baseUrl`.
+ * - Ignores erased `import type`, `export type`, and `import("...").Type` edges.
+ * - Retains runtime imports and inline `import { type X }` edges emitted under
+ *   `verbatimModuleSyntax`.
+ * - Excludes test files and dynamic `import()` edges so reachability checks
+ *   target synchronous module graphs only.
+ *
+ * Convex registration ownership, ESLint import rules, and Back navigation remain
+ * owned by `module-boundaries`, ESLint, and `pnpm check:navigation`.
+ */
+
+/** @type {import("dependency-cruiser").IConfiguration} */
+const config = {
+  forbidden: [
+    {
+      name: "no-purchasing-circular",
+      comment:
+        "Purchasing feature modules must not form runtime import cycles; move pure helpers to convex/model/procurement.",
+      severity: "error",
+      from: { path: "^src/features/purchasing/" },
+      to: { circular: true },
+    },
+    {
+      name: "no-new-building-floor-editor",
+      comment:
+        "The new storage-building route must stay decoupled from synchronous floor-editor imports.",
+      severity: "error",
+      from: {
+        path: "^src/app/\\[locale\\]/\\(desktop\\)/master-data/storage-layouts/new/page\\.tsx$",
+      },
+      to: {
+        path: "^src/features/storageLayouts/StorageFloorEditor\\.tsx$",
+        reachable: true,
+      },
+    },
+  ],
+  options: {
+    doNotFollow: { path: ["node_modules", "^convex/_generated"] },
+    exclude: { path: "\\.(test|spec)\\.tsx?$", dynamic: true },
+    tsPreCompilationDeps: false,
+    tsConfig: { fileName: "tsconfig.json" },
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["import", "require", "node", "default", "types"],
+      mainFields: ["module", "main", "types", "typings"],
+    },
+  },
+};
+
+export default config;

@@ -50,7 +50,10 @@ it("refuses an arbitrary URL at the registered save boundary without writing a s
   ).toEqual([]);
 });
 
-async function uploaded(w: Awaited<ReturnType<typeof createPublicApiWorld>>) {
+async function uploaded(
+  w: Awaited<ReturnType<typeof createPublicApiWorld>>,
+  fileKey = "owned-file",
+) {
   const intent = await w.t
     .withIdentity(PUBLIC_API_ACTOR)
     .mutation(api.finishedGoods.attachments.createIntent, {
@@ -59,8 +62,8 @@ async function uploaded(w: Awaited<ReturnType<typeof createPublicApiWorld>>) {
   if (!intent.ok || !intent.value) throw new Error("intent refused");
   const receipt = {
     assetId: intent.value.assetId,
-    fileKey: "owned-file",
-    url: "https://fixture.ufs.sh/f/owned-file",
+    fileKey,
+    url: `https://fixture.ufs.sh/f/${fileKey}`,
     size: 123,
     mimeType: "image/webp",
   };
@@ -185,7 +188,9 @@ it("claims expired detached uploads but keeps attached assets, then forgets only
     await w.t.mutation(internal.finishedGoods.attachments.claimExpired, {
       orgId: w.orgA,
     }),
-  ).toEqual([{ assetId: receipt.assetId, fileKey: receipt.fileKey }]);
+  ).toEqual([
+    { assetId: receipt.assetId, fileKey: receipt.fileKey, retry: false },
+  ]);
   expect(await w.t.run((ctx) => ctx.db.get(receipt.assetId))).toMatchObject({
     state: "DELETING",
   });
@@ -294,6 +299,259 @@ it("retries an unconfirmed provider deletion, including a lost callback by serve
       await w.t.run((ctx) => ctx.db.query("jobTicketAssets").collect()),
     ).toEqual([]);
   } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+type World = Awaited<ReturnType<typeof createPublicApiWorld>>;
+type DeleteBody = { fileKeys?: string[]; customIds?: string[] };
+const providerToken = () =>
+  vi.stubEnv(
+    "UPLOADTHING_TOKEN",
+    btoa(
+      JSON.stringify({
+        apiKey: "sk_synthetic",
+        appId: "fixture-app",
+        regions: ["sea1"],
+      }),
+    ),
+  );
+async function pendingIntent(w: World) {
+  const intent = await w.t
+    .withIdentity(PUBLIC_API_ACTOR)
+    .mutation(api.finishedGoods.attachments.createIntent, {
+      warehouseId: w.warehouses.alphaA,
+    });
+  if (!intent.ok || !intent.value) throw new Error("intent refused");
+  return intent.value.assetId;
+}
+async function expireAll(w: World) {
+  await w.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("jobTicketAssets").collect())
+      await ctx.db.patch(row._id, { expiresAt: 1 });
+  });
+}
+/** A synthetic provider: `answer` decides each request; every body is recorded. */
+function provider(answer: (body: DeleteBody) => Response | Promise<Response>) {
+  const bodies: DeleteBody[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      expect(new URL(request.url).pathname).toBe("/v6/deleteFiles");
+      const body = (await request.json()) as DeleteBody;
+      bodies.push(body);
+      return answer(body);
+    }),
+  );
+  return bodies;
+}
+const cleanup = (w: World) =>
+  w.t.action(internal.finishedGoods.attachmentCleanup.cleanup, {
+    orgId: w.orgA,
+  });
+const remaining = (w: World) =>
+  w.t.run((ctx) => ctx.db.query("jobTicketAssets").collect());
+const keysIn = (body: DeleteBody) => body.fileKeys ?? body.customIds ?? [];
+
+it("deletes new expired attachments with one confirmed provider request per key type", async () => {
+  providerToken();
+  const w = await createPublicApiWorld(modules);
+  const files = [];
+  for (const key of ["file-a", "file-b", "file-c"])
+    files.push((await uploaded(w, key)).fileKey);
+  const intents = [await pendingIntent(w), await pendingIntent(w)];
+  await expireAll(w);
+  const bodies = provider((body) =>
+    Response.json({ success: true, deletedCount: keysIn(body).length }),
+  );
+  try {
+    expect(await cleanup(w)).toEqual({ deleted: 5, failed: 0 });
+    expect(bodies).toHaveLength(2);
+    expect([...(bodies[0]!.fileKeys ?? [])].sort()).toEqual([...files].sort());
+    expect([...(bodies[1]!.customIds ?? [])].sort()).toEqual(
+      [...intents].sort(),
+    );
+    expect(await remaining(w)).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("reconciles a short batch count per key: already-absent objects finish, an unconfirmed key stays DELETING", async () => {
+  providerToken();
+  const w = await createPublicApiWorld(modules);
+  await uploaded(w, "present-file");
+  await uploaded(w, "absent-file");
+  await uploaded(w, "stuck-file");
+  await expireAll(w);
+  const bodies = provider((body) => {
+    const keys = keysIn(body);
+    // The batch reports one deletion: it cannot say which keys were absent.
+    if (keys.length > 1)
+      return Response.json({ success: true, deletedCount: 1 });
+    if (keys[0] === "stuck-file")
+      return Response.json({ success: false, deletedCount: 0 });
+    return Response.json({ success: true, deletedCount: 0 });
+  });
+  try {
+    expect(await cleanup(w)).toEqual({ deleted: 2, failed: 1 });
+    expect(bodies.slice(1).map(keysIn).flat().sort()).toEqual([
+      "absent-file",
+      "present-file",
+      "stuck-file",
+    ]);
+    expect(await remaining(w)).toMatchObject([
+      { fileKey: "stuck-file", state: "DELETING" },
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps rows DELETING after a lost batch acknowledgement and confirms each key on the next run", async () => {
+  providerToken();
+  const w = await createPublicApiWorld(modules);
+  await uploaded(w, "file-a");
+  await uploaded(w, "file-b");
+  await expireAll(w);
+  const gone = new Set<string>();
+  let lose = true;
+  const bodies = provider((body) => {
+    const keys = keysIn(body);
+    const deletedCount = keys.filter((key) => !gone.has(key)).length;
+    keys.forEach((key) => gone.add(key));
+    // The provider deleted both objects, but the answer never arrived.
+    if (lose) throw new DOMException("timed out", "TimeoutError");
+    return Response.json({ success: true, deletedCount });
+  });
+  try {
+    expect(await cleanup(w)).toEqual({ deleted: 0, failed: 2 });
+    expect(bodies).toHaveLength(1);
+    expect((await remaining(w)).map((row) => row.state)).toEqual([
+      "DELETING",
+      "DELETING",
+    ]);
+    lose = false;
+    expect(await cleanup(w)).toEqual({ deleted: 2, failed: 0 });
+    // Retried rows are confirmed alone, where already-absent is success.
+    expect(bodies.slice(1)).toEqual([
+      { fileKeys: ["file-a"] },
+      { fileKeys: ["file-b"] },
+    ]);
+    expect(await remaining(w)).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("sends a duplicate file key once and finishes every row that shares it", async () => {
+  providerToken();
+  const w = await createPublicApiWorld(modules);
+  const first = await uploaded(w, "shared-file");
+  const second = await uploaded(w, "other-file");
+  await w.t.run((ctx) =>
+    ctx.db.patch(second.assetId, {
+      fileKey: first.fileKey,
+      url: first.url,
+    }),
+  );
+  await expireAll(w);
+  // A successful delete for a single distinct key also confirms absence.
+  const bodies = provider(() =>
+    Response.json({ success: true, deletedCount: 0 }),
+  );
+  try {
+    expect(await cleanup(w)).toEqual({ deleted: 2, failed: 0 });
+    expect(bodies).toEqual([{ fileKeys: ["shared-file"] }]);
+    expect(await remaining(w)).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("lets overlapping cleanup runs retry the same DELETING rows without losing or duplicating a final state", async () => {
+  providerToken();
+  const w = await createPublicApiWorld(modules);
+  await uploaded(w, "file-a");
+  const intent = await pendingIntent(w);
+  await expireAll(w);
+  await w.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("jobTicketAssets").collect())
+      await ctx.db.patch(row._id, { state: "DELETING" });
+  });
+  const bodies = provider(() =>
+    Response.json({ success: true, deletedCount: 0 }),
+  );
+  try {
+    const runs = await Promise.all([cleanup(w), cleanup(w)]);
+    // Each run confirms every row it claimed; repeated completion is a no-op.
+    expect(runs.map((run) => run.failed)).toEqual([0, 0]);
+    expect(bodies.every((body) => keysIn(body).length === 1)).toBe(true);
+    expect(bodies).toContainEqual({ customIds: [intent] });
+    expect(await remaining(w)).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("retries a recoverable attachment behind twenty persistent failures", async () => {
+  providerToken();
+  const w = await createPublicApiWorld(modules);
+  const first = await uploaded(w, "blocked-0");
+  await w.t.run(async (ctx) => {
+    const row = await ctx.db.get(first.assetId);
+    if (!row) throw new Error("Missing attachment");
+    const { _id, _creationTime, ...fields } = row;
+    await ctx.db.patch(row._id, { state: "DELETING", expiresAt: 1 });
+    for (let i = 1; i <= 20; i++)
+      await ctx.db.insert("jobTicketAssets", {
+        ...fields,
+        fileKey: i === 20 ? "healthy" : `blocked-${i}`,
+        state: "DELETING",
+        expiresAt: i + 1,
+      });
+  });
+  const bodies = provider((body) => {
+    const success = keysIn(body)[0] === "healthy";
+    return Response.json({ success, deletedCount: success ? 1 : 0 });
+  });
+  try {
+    expect(await cleanup(w)).toEqual({ deleted: 0, failed: 20 });
+    expect(await cleanup(w)).toEqual({ deleted: 1, failed: 19 });
+    expect(bodies.map(keysIn)).toContainEqual(["healthy"]);
+    expect(await remaining(w)).toHaveLength(20);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("starts no provider request after the run budget and leaves unconfirmed rows DELETING", async () => {
+  providerToken();
+  const w = await createPublicApiWorld(modules);
+  await uploaded(w, "file-a");
+  await uploaded(w, "file-b");
+  await expireAll(w);
+  await w.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("jobTicketAssets").collect())
+      await ctx.db.patch(row._id, { state: "DELETING" });
+  });
+  const start = Date.now();
+  const now = vi.spyOn(Date, "now").mockImplementation(() => start);
+  const bodies = provider(() => {
+    // The first request consumes the whole budget.
+    now.mockImplementation(() => start + 10 * 60_000);
+    return Response.json({ success: false, deletedCount: 0 });
+  });
+  try {
+    expect(await cleanup(w)).toEqual({ deleted: 0, failed: 2 });
+    expect(bodies).toHaveLength(1);
+    expect((await remaining(w)).map((row) => row.state)).toEqual([
+      "DELETING",
+      "DELETING",
+    ]);
+  } finally {
+    now.mockRestore();
     vi.unstubAllGlobals();
   }
 });

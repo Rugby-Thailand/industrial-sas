@@ -184,19 +184,28 @@ export const claimExpired = internalMutation({
   args: { orgId: v.id("organizations") },
   handler: async (ctx, args) => {
     const expired = [];
+    const now = Date.now();
     for (const state of ["DELETING", "PENDING", "READY"] as const) {
       const rows = await ctx.db
         .query("jobTicketAssets")
         .withIndex("by_orgId_state_expiresAt", (q) =>
-          q
-            .eq("orgId", args.orgId)
-            .eq("state", state)
-            .lte("expiresAt", Date.now()),
+          q.eq("orgId", args.orgId).eq("state", state).lte("expiresAt", now),
         )
         .take(20);
       for (const row of rows) {
-        await ctx.db.patch(row._id, { state: "DELETING" });
-        expired.push({ assetId: row._id, fileKey: row.fileKey ?? null });
+        // A DELETING row's eligibility time also orders its retries. Move a
+        // claimed retry behind waiting rows so persistent failures cannot
+        // monopolize the next run's twenty slots.
+        await ctx.db.patch(row._id, {
+          state: "DELETING",
+          ...(state === "DELETING" ? { expiresAt: now } : {}),
+        });
+        expired.push({
+          assetId: row._id,
+          fileKey: row.fileKey ?? null,
+          // An earlier provider request may have succeeded without an answer.
+          retry: state === "DELETING",
+        });
       }
     }
     return expired;
