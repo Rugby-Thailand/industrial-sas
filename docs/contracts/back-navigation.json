@@ -470,7 +470,9 @@
       "file": "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
       "policy": "parent",
       "parent": "/finished-goods",
-      "targets": ["src/features/finishedGoods/ProductScreen#ProductScreen"],
+      "targets": [
+        "src/features/finishedGoods/NewProductScreen#NewProductScreen"
+      ],
       "expectation": "Back dismisses foreground/earlier workflow first, otherwise preserves the actual origin locale/query/hash; direct links use the declared module parent.",
       "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
       "cases": [
@@ -5121,7 +5123,7 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:cancel",
+      "id": "src/features/finishedGoods/ProductForm.tsx#ProductForm:cancel",
       "policy": "overlay",
       "expectation": "Explicit product cancellation uses an actual shared confirmation Dialog and retains dirty values when canceled; confirmed return consumes the task entry.",
       "integration": "dialog",
@@ -9377,36 +9379,11 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:defaultValues",
+      "id": "src/features/finishedGoods/ProductForm.tsx#ProductForm:defaultValues",
       "policy": "presentation",
-      "expectation": "Authoritative form defaults produce same-form dirty/conflict comparisons (including inline ProductCustomerConflictValue formatting) and saved continuation links. They do not open an editor separate from the existing task form.",
-      "uses": ["branch", "return"],
+      "expectation": "Form defaults contribute to the inline retained-draft note and duplicate-product link on the current form.",
+      "uses": ["branch"],
       "render": [
-        {
-          "shape": "and",
-          "truthy": [
-            "ProductCustomerConflictValue",
-            "dd",
-            "div",
-            "div[role=alert]",
-            "dl",
-            "dt",
-            "p",
-            "span",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["ProductCustomerConflictValue", "span"],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["span"],
-          "falsy": []
-        },
         {
           "shape": "conditional",
           "truthy": ["p"],
@@ -9418,11 +9395,6 @@
             "src/components/ui/button#Button",
             "src/i18n/navigation#Link"
           ],
-          "falsy": []
-        },
-        {
-          "shape": "early-return",
-          "truthy": [],
           "falsy": []
         }
       ],
@@ -9435,36 +9407,11 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:confirmedValues",
+      "id": "src/features/finishedGoods/ProductForm.tsx#ProductForm:confirmedValues",
       "policy": "presentation",
-      "expectation": "The reviewed saved values produce inline conflict comparisons (including inline ProductCustomerConflictValue formatting) and continuation guidance within the same product task form; Cancel is separately owned.",
-      "uses": ["branch", "return"],
+      "expectation": "Confirmed values serve as the dirty baseline for the retained-draft note and duplicate-product link on the current form.",
+      "uses": ["branch"],
       "render": [
-        {
-          "shape": "and",
-          "truthy": [
-            "ProductCustomerConflictValue",
-            "dd",
-            "div",
-            "div[role=alert]",
-            "dl",
-            "dt",
-            "p",
-            "span",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["ProductCustomerConflictValue", "span"],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["span"],
-          "falsy": []
-        },
         {
           "shape": "conditional",
           "truthy": ["p"],
@@ -9476,11 +9423,6 @@
             "src/components/ui/button#Button",
             "src/i18n/navigation#Link"
           ],
-          "falsy": []
-        },
-        {
-          "shape": "early-return",
-          "truthy": [],
           "falsy": []
         }
       ],
@@ -9493,36 +9435,11 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:storageWarning",
+      "id": "src/features/finishedGoods/ProductForm.tsx#ProductForm:storageWarning",
       "policy": "presentation",
-      "expectation": "Persistence refusal appears as inline form guidance alongside conflict comparisons (including inline ProductCustomerConflictValue formatting). The memory draft remains guarded; this flag does not reveal an independent editor.",
-      "uses": ["branch", "return"],
+      "expectation": "Failed draft persistence keeps the in-memory draft guarded on the current form. The scanner also follows its shared updates with defaults and confirmed values to the retained-draft note and duplicate-product link.",
+      "uses": ["branch"],
       "render": [
-        {
-          "shape": "and",
-          "truthy": [
-            "ProductCustomerConflictValue",
-            "dd",
-            "div",
-            "div[role=alert]",
-            "dl",
-            "dt",
-            "p",
-            "span",
-            "src/components/ui/button#Button"
-          ],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["ProductCustomerConflictValue", "span"],
-          "falsy": []
-        },
-        {
-          "shape": "and",
-          "truthy": ["span"],
-          "falsy": []
-        },
         {
           "shape": "conditional",
           "truthy": ["p"],
@@ -9534,11 +9451,6 @@
             "src/components/ui/button#Button",
             "src/i18n/navigation#Link"
           ],
-          "falsy": []
-        },
-        {
-          "shape": "early-return",
-          "truthy": [],
           "falsy": []
         }
       ],
@@ -10050,7 +9962,7 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:$overlay:Dialog:cancel",
+      "id": "src/features/finishedGoods/ProductForm.tsx#ProductForm:$overlay:Dialog:cancel",
       "policy": "overlay",
       "expectation": "Explicit product cancellation uses an actual shared confirmation Dialog and retains dirty values when canceled; confirmed return consumes the task entry.",
       "integration": "dialog",
@@ -14311,7 +14223,7 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/ProductScreen.tsx#ProductForm:$task:returnFromTask:FG_PATH",
+      "id": "src/features/finishedGoods/ProductForm.tsx#ProductForm:$task:returnFromTask:FG_PATH",
       "intent": "return",
       "expectation": "Cancel consumes the product task entry and restores catalogue state; direct task links use a safe catalogue parent.",
       "tests": ["src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx"],
@@ -14323,7 +14235,7 @@
       ]
     },
     {
-      "id": "src/features/finishedGoods/ProductScreen.tsx#saveValues:$task:completeTask:FG_PATH|measurePath|productPackingPath",
+      "id": "src/features/finishedGoods/ProductForm.tsx#saveValues:$task:completeTask:FG_PATH|measurePath|productPackingPath",
       "intent": "completion",
       "expectation": "Product mutation navigation uses live op.complete after settlement, consumes the owned task, and replaces with the validated FG_PATH, measurePath, or productPackingPath destination (preserving cross-warehouse context when active).",
       "tests": ["src/features/finishedGoods/ProductScreens.test.tsx"],

@@ -46,7 +46,7 @@ import {
   querySuccess,
   savedProductOutcome,
 } from "@tests/fixtures/finished-goods-ui";
-import { FinishedGoodsCatalogue, ProductScreen } from "./ProductScreens";
+import { FinishedGoodsCatalogue, NewProductScreen } from "./ProductScreens";
 
 beforeEach(() => {
   clearCursorPositions();
@@ -57,7 +57,7 @@ beforeEach(() => {
 it.each(["en", "th"] as const)(
   "keeps the complete %s product form and summary accessible",
   async (locale) => {
-    const { container } = renderWithIntl(<ProductScreen />, {
+    const { container } = renderWithIntl(<NewProductScreen />, {
       locale,
       workspace: false,
     });
@@ -76,7 +76,7 @@ it("keeps catalogue search, status filters, and record navigation accessible", a
 });
 
 it("names the discard dialog and its available actions", async () => {
-  renderWithIntl(<ProductScreen />, { locale: "en", workspace: false });
+  renderWithIntl(<NewProductScreen />, { locale: "en", workspace: false });
   fireEvent.change(screen.getByRole("textbox", { name: "SKU" }), {
     target: { value: "DRAFT" },
   });

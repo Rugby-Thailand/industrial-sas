@@ -74,7 +74,7 @@ function withFixtureWorkspace(
 }
 
 describe("scoped dependency-cruiser pilot", () => {
-  it("reports zero violations for Purchasing and the new storage-building route, and resolves @/ aliases", async () => {
+  it("checks the configured runtime graphs and resolves @/ aliases", async () => {
     // Exercise the same target selection as the developer-facing command.
     const { stdout } = await promisify(execFile)(
       "pnpm",
@@ -84,6 +84,10 @@ describe("scoped dependency-cruiser pilot", () => {
     const output: ICruiseResult = JSON.parse(stdout);
     expect(output.summary.violations).toEqual([]);
     expect(output.summary.error).toBe(0);
+
+    expect(output.modules.map((mod) => mod.source)).toContain(
+      "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
+    );
 
     const receiving = output.modules.find(
       (mod) => mod.source === "src/features/purchasing/OrderReceiving.tsx",
@@ -182,6 +186,35 @@ describe("scoped dependency-cruiser pilot", () => {
       async (dir) => {
         const output = await cruiseWithPilotConfig(dir, [newPage]);
         expect(output.summary.violations).toEqual([]);
+      },
+    );
+  });
+
+  it("detects static imports of product detail, the batch ledger and the batch manager from New Product", async () => {
+    const page = "src/app/[locale]/(desktop)/finished-goods/new/page.tsx";
+    const detail = "src/features/finishedGoods/ProductScreen.tsx";
+    const ledger = "src/features/finishedGoods/ProductBatches.tsx";
+    const manager = "src/features/finishedGoods/BatchManager.tsx";
+    await withFixtureWorkspace(
+      {
+        [page]:
+          'export { ProductScreen as default } from "@/features/finishedGoods/ProductScreen"; export { BatchManager } from "@/features/finishedGoods/BatchManager";',
+        [detail]:
+          'export { ProductBatches as ProductScreen } from "./ProductBatches";',
+        [manager]: "export function BatchManager() { return null; }",
+        [ledger]: "export function ProductBatches() { return null; }",
+      },
+      async (dir) => {
+        const result = await cruiseWithPilotConfig(dir, [page]);
+        const violations = result.summary.violations.filter(
+          (violation) =>
+            violation.rule.name === "no-new-product-detail-imports",
+        );
+        expect(violations.map((violation) => violation.to).sort()).toEqual([
+          manager,
+          ledger,
+          detail,
+        ]);
       },
     );
   });

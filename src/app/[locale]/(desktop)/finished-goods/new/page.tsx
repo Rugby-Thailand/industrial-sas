@@ -1,5 +1,5 @@
 import { setRequestLocale } from "next-intl/server";
-import { ProductScreen } from "@/features/finishedGoods/ProductScreen";
+import { NewProductScreen } from "@/features/finishedGoods/NewProductScreen";
 
 export default async function Page({
   params,
@@ -8,5 +8,5 @@ export default async function Page({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <ProductScreen />;
+  return <NewProductScreen />;
 }
