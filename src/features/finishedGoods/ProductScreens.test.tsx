@@ -125,6 +125,7 @@ import {
   finishedGoodProduct,
   finishedGoodsList,
   querySuccess,
+  queryDenied,
   savedProductOutcome,
   writeFailure,
 } from "@tests/fixtures/finished-goods-ui";
@@ -695,6 +696,122 @@ describe("product async save safety", () => {
       finish?.(savedProductOutcome);
     });
   });
+
+  it.each([
+    { refusal: "field", remount: false },
+    { refusal: "field", remount: true },
+    { refusal: "permission", remount: false },
+    { refusal: "permission", remount: true },
+  ])(
+    "retires an initial $refusal refusal before an unchanged product retry (remount $remount)",
+    async ({ refusal, remount }) => {
+      mocks.save.mockResolvedValue(
+        refusal === "field"
+          ? writeFailure("FIELD_INVALID", "name")
+          : queryDenied("denied"),
+      );
+      const first = renderProduct("product-a");
+      const save = () =>
+        fireEvent.click(
+          screen.getByRole("button", { name: "Save product details" }),
+        );
+      save();
+      await screen.findByRole("alert");
+      const storeKey = "fg-requests:fg-product:user-a:warehouse-a:product-a";
+      expect(localStorage.getItem(storeKey)).toBeNull();
+      if (remount) {
+        first.unmount();
+        renderProduct("product-a");
+      }
+      save();
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
+      const [initial, retry] = mocks.save.mock.calls.map(
+        ([command]) => command,
+      );
+      expect(retry!.requestId).not.toBe(initial!.requestId);
+      expect(retry).toEqual({ ...initial, requestId: retry!.requestId });
+    },
+  );
+
+  it.each(["written", "refused"] as const)(
+    "retires the old member's %s product request after unmount while the new member can retry",
+    async (outcome) => {
+      let finish!: (
+        value: FunctionReturnType<typeof fgRefs.saveProduct>,
+      ) => void;
+      mocks.save
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        )
+        .mockRejectedValueOnce(new Error("reply lost"));
+      const first = renderProduct("product-a");
+      const save = () =>
+        fireEvent.click(
+          screen.getByRole("button", { name: "Save product details" }),
+        );
+      save();
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
+      const oldKey = "fg-requests:fg-product:user-a:warehouse-a:product-a";
+      expect(localStorage.getItem(oldKey)).toContain(
+        mocks.save.mock.calls[0]![0].requestId,
+      );
+      first.unmount();
+      mocks.actorId = "user-b";
+      renderProduct("product-a");
+      save();
+      await screen.findByRole("alert");
+      const current = mocks.save.mock.calls[1]![0];
+      await act(async () =>
+        finish(
+          outcome === "written"
+            ? savedProductOutcome
+            : writeFailure("FIELD_INVALID", "name"),
+        ),
+      );
+      expect(localStorage.getItem(oldKey)).toBeNull();
+      expect(
+        localStorage.getItem(
+          "fg-requests:fg-product:user-b:warehouse-a:product-a",
+        ),
+      ).toContain(current.requestId);
+      expect(mocks.replace).not.toHaveBeenCalled();
+      save();
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(3));
+      expect(mocks.save.mock.calls[2]![0]).toEqual(current);
+    },
+  );
+
+  it.each([false, true])(
+    "preserves a lost product save when authorization prevents receipt lookup (remount %s)",
+    async (remount) => {
+      mocks.save
+        .mockRejectedValueOnce(new Error("reply lost"))
+        .mockResolvedValueOnce(queryDenied("denied"))
+        .mockResolvedValueOnce(savedProductOutcome);
+      const first = renderProduct();
+      fillValidProduct();
+      submitProduct();
+      await screen.findByRole("alert");
+      if (remount) {
+        first.unmount();
+        renderProduct();
+      }
+      submitProduct();
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
+      await screen.findByRole("alert");
+      submitProduct();
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(3));
+      const [firstCall, denied, replay] = mocks.save.mock.calls;
+      expect(denied).toEqual(firstCall);
+      expect(replay).toEqual(firstCall);
+      await waitFor(() =>
+        expect(localStorage.getItem(`fg-requests:${draftKey}`)).toBeNull(),
+      );
+    },
+  );
 
   it("retains the product request identity across refresh after an uncertain save without adding pallets", async () => {
     mocks.save.mockRejectedValueOnce(
@@ -2149,6 +2266,11 @@ it("rebuilds a product command for changed input and after a definitive refusal"
     target: { value: "Changed submission" },
   });
   await save(2);
+  const stored = localStorage.getItem(
+    "fg-requests:fg-product:user-a:warehouse-a:product-a",
+  );
+  expect(stored).toContain(mocks.save.mock.calls[0]![0].requestId);
+  expect(stored).not.toContain(mocks.save.mock.calls[1]![0].requestId);
 
   mocks.query.mockImplementation((name) =>
     name.endsWith(":getProduct")

@@ -47,7 +47,7 @@ const mocks = vi.hoisted(() => ({
   },
   viewerPending: false,
   authenticated: true,
-  auth: { userId: "user-a", orgId: "org-a" },
+  auth: { userId: "user-a", orgId: "org-a", sessionId: "session-a" },
   // The live duplicate hint fails with a query error (it never throws).
   hintError: undefined as Error | undefined,
   // The optional code suggestion fails the same way.
@@ -371,7 +371,7 @@ beforeEach(() => {
   mocks.readiness = { kind: "READY_TO_QUERY" };
   mocks.viewerPending = false;
   mocks.authenticated = true;
-  mocks.auth = { userId: "user-a", orgId: "org-a" };
+  mocks.auth = { userId: "user-a", orgId: "org-a", sessionId: "session-a" };
   mocks.hintError = undefined;
   mocks.suggestError = undefined;
   mocks.listResolver = undefined;
@@ -1566,6 +1566,59 @@ describe("customer detail", () => {
     await waitFor(() => expect(href()).toBe(LIST_ORIGIN));
   });
 
+  it("keeps a new session's archive confirmation independent of the previous session's late reply", async () => {
+    openFrom(LIST_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET, { ok: true, value: full });
+    let finish!: (result: unknown) => void;
+    const archive = mutationFor(ARCHIVE)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({
+        ok: true,
+        value: { ok: false, code: "VERSION_CONFLICT" },
+      });
+    const view = render(<CustomerDetail customerId="customer-a" />);
+    const open = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+      return screen.findByRole("dialog");
+    };
+    const confirm = async (dialog: HTMLElement) => {
+      await act(async () => {
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "Archive" }),
+        );
+      });
+    };
+    await confirm(await open());
+    mocks.auth.sessionId = "session-b";
+    view.rerender(
+      <DraftGuardProvider>
+        <CustomerDetail customerId="customer-a" />
+      </DraftGuardProvider>,
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    const current = await open();
+    await act(async () =>
+      finish({ ok: true, value: { ok: true, customerId: "customer-a" } }),
+    );
+    expect(current).toBeVisible();
+    await confirm(current);
+    expect(
+      await within(current).findByText(
+        "Someone else changed this customer while you were editing",
+      ),
+    ).toBeVisible();
+    const [oldArgs, newArgs] = archive.mock.calls.map(
+      ([args]) => args as { requestId: string },
+    );
+    expect(oldArgs!.requestId).not.toBe(newArgs!.requestId);
+  });
+
   it("a refused archive keeps its confirmation open with the reason", async () => {
     mocks.queries.set(GET, { ok: true, value: full });
     mutationFor(ARCHIVE).mockResolvedValue({
@@ -1786,7 +1839,7 @@ describe("edit customer", () => {
     expect(new Set(commands.map(({ requestId }) => requestId)).size).toBe(4);
   });
 
-  it.each(["member", "organization", "record"] as const)(
+  it.each(["member", "organization", "session", "record"] as const)(
     "isolates customer retries and late completion when the %s changes",
     async (boundary) => {
       let finish!: (response: unknown) => void;
@@ -1808,6 +1861,7 @@ describe("edit customer", () => {
       type(/Customer name/, "Old scope draft");
       await save();
 
+      if (boundary === "session") mocks.auth.sessionId = "session-b";
       if (boundary === "member") mocks.auth.userId = "user-b";
       if (boundary === "organization") mocks.auth.orgId = "org-b";
       const customerId = boundary === "record" ? "customer-b" : "customer-a";
@@ -2198,6 +2252,38 @@ describe("customer v2 linking, detail activity and review queue", () => {
     expect(mutationFor(REMOVE_ALIAS)).toHaveBeenCalledWith(
       expect.objectContaining({ aliasId: "alias-1" }),
     );
+  });
+
+  it("isolates unanswered aliases from a new customer session", async () => {
+    directSection("details");
+    enableWarehouseWorkspace();
+    mocks.queries.set(GET, { ok: true, value: full });
+    const add = mutationFor(ADD_ALIAS).mockRejectedValue(
+      new Error("reply lost"),
+    );
+    const entry = <CustomerDetail customerId="customer-a" />;
+    const view = render(entry);
+    const input = () =>
+      screen.getByRole("textbox", { name: "Add a name seen on job tickets" });
+    const addName = async () => {
+      fireEvent.change(input(), { target: { value: "Same alias" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Add name" }));
+      });
+    };
+    await addName();
+    mocks.auth.sessionId = "session-b";
+    view.rerender(
+      <DraftGuardProvider>
+        <CustomerDetail customerId="customer-a" />
+      </DraftGuardProvider>,
+    );
+    expect(input()).toHaveValue("");
+    await addName();
+    const [original, current] = add.mock.calls.map(
+      ([args]) => args as { requestId: string },
+    );
+    expect(current!.requestId).not.toBe(original!.requestId);
   });
 
   it("loads linked jobs inline across customer-scoped continuation pages", () => {

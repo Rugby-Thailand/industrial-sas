@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { Archive, ArchiveRestore, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -18,7 +17,6 @@ import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { customerPath, ROUTES } from "@/lib/navigation";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
 import { CustomerGate } from "./customerAccess";
-import { reviewPrefillScope } from "./reviewPrefill";
 import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { CustomerEditor } from "./CustomerForm";
 import { CustomerDetailCard } from "./CustomerDetailCard";
@@ -30,7 +28,6 @@ export function EditCustomerForm({
   readonly customerId: string;
 }) {
   const t = useTranslations("Customers");
-  const { userId, orgId } = useAuth();
   return (
     <CustomerGate
       loadingLabel={t("loadingCustomer")}
@@ -44,10 +41,7 @@ export function EditCustomerForm({
         />
       }
     >
-      <CustomerQuery
-        key={reviewPrefillScope(userId, orgId)}
-        customerId={customerId}
-      />
+      <CustomerQuery customerId={customerId} />
     </CustomerGate>
   );
 }

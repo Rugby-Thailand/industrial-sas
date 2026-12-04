@@ -57,8 +57,6 @@ export function NewCustomerForm({
   readonly prefillToken?: string;
 } = {}) {
   const t = useTranslations("Customers");
-  const { userId, orgId } = useAuth();
-  const scope = reviewPrefillScope(userId, orgId);
   return (
     <>
       <PageHeader
@@ -68,8 +66,6 @@ export function NewCustomerForm({
       />
       <CustomerGate loadingLabel={t("loading")}>
         <NewCustomerContent
-          key={scope}
-          scope={scope}
           {...(initialName === undefined ? {} : { initialName })}
           {...(prefillToken === undefined ? {} : { prefillToken })}
         />
@@ -79,14 +75,14 @@ export function NewCustomerForm({
 }
 
 function NewCustomerContent({
-  scope,
   initialName,
   prefillToken,
 }: {
-  readonly scope: string | null;
   readonly initialName?: string;
   readonly prefillToken?: string;
 }) {
+  const { userId, orgId } = useAuth();
+  const scope = reviewPrefillScope(userId, orgId);
   const create = useMutation(api.customers.writes.createCustomer);
   // An optional hint: a failure falls back to the generic code hint (the
   // server allocates a code for a blank field) and never unmounts the form.

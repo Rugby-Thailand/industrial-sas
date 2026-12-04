@@ -1,7 +1,8 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
-import { type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -24,7 +25,7 @@ export function CustomerGate({
   readonly children: ReactNode;
 }) {
   const { authenticated, readiness } = useWorkspace();
-  if (authenticated) return <>{children}</>;
+  if (authenticated) return <CustomerSession>{children}</CustomerSession>;
   return (
     <>
       {frame}
@@ -35,6 +36,15 @@ export function CustomerGate({
         label={loadingLabel}
       />
     </>
+  );
+}
+
+function CustomerSession({ children }: { readonly children: ReactNode }) {
+  const { sessionId, userId, orgId } = useAuth();
+  return (
+    <Fragment key={JSON.stringify([sessionId, userId, orgId])}>
+      {children}
+    </Fragment>
   );
 }
 
