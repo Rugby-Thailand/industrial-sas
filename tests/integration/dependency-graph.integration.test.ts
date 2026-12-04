@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -74,6 +75,29 @@ function withFixtureWorkspace(
 }
 
 describe("scoped dependency-cruiser pilot", () => {
+  it("fails when a configured rule is mentioned but not listed in the module map", async () => {
+    const checker = "scripts/ci/check-graph-rule-docs.mjs";
+    await withFixtureWorkspace(
+      {
+        [checker]: readFileSync(checker, "utf8"),
+        "dependency-cruiser.config.mjs": `export default {
+          forbidden: [{ name: "documented" }, { name: "missing-from-map" }],
+        };`,
+        "docs/architecture/module-map.md":
+          "- `documented` lists the rule.\n\nSee also `missing-from-map`.\n",
+      },
+      async (cwd) => {
+        await expect(
+          promisify(execFile)(process.execPath, [checker], { cwd }),
+        ).rejects.toMatchObject({
+          code: 1,
+          stderr:
+            "List these dependency-cruiser rules in docs/architecture/module-map.md: missing-from-map\n",
+        });
+      },
+    );
+  });
+
   it("checks the configured runtime graphs and resolves @/ aliases", async () => {
     // Exercise the same target selection as the developer-facing command.
     const { stdout } = await promisify(execFile)(
