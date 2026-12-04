@@ -1,7 +1,8 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
-import { useRef, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { api } from "../../../convex/_generated/api";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
@@ -38,6 +39,19 @@ export function CustomerGate({
   );
 }
 
+export function CustomerWriteSession({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  const { sessionId, userId, orgId } = useAuth();
+  return (
+    <Fragment key={JSON.stringify([sessionId, userId, orgId])}>
+      {children}
+    </Fragment>
+  );
+}
+
 /** Display affordance from the customer grants themselves; every write is still authorized. */
 export function useCustomerAccess(): {
   readonly ready: boolean;
@@ -47,35 +61,5 @@ export function useCustomerAccess(): {
   return {
     ready: outcome !== undefined,
     canManage: outcome?.ok === true && outcome.value.canManage,
-  };
-}
-
-/**
- * One command per submission, held in memory only. A transport retry of the
- * same submission resends the identical command: the same request ID and the
- * same frozen arguments (an edit's expected version), so the server can
- * replay it. Another form, another draft or any answered attempt starts a new
- * command. No field value is ever persisted.
- */
-export function useSubmissionIdentity() {
-  const last = useRef<{
-    key: string;
-    requestId: string;
-    frozen: unknown;
-  } | null>(null);
-  return {
-    request<T>(key: string, frozen: T): { requestId: string; frozen: T } {
-      if (last.current?.key === key)
-        return {
-          requestId: last.current.requestId,
-          frozen: last.current.frozen as T,
-        };
-      const requestId = crypto.randomUUID();
-      last.current = { key, requestId, frozen };
-      return { requestId, frozen };
-    },
-    clear() {
-      last.current = null;
-    },
   };
 }

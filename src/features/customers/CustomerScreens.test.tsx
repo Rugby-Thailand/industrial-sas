@@ -47,6 +47,7 @@ const mocks = vi.hoisted(() => ({
   },
   viewerPending: false,
   authenticated: true,
+  auth: { userId: "user-a", orgId: "org-a", sessionId: "session-a" },
   // The live duplicate hint fails with a query error (it never throws).
   hintError: undefined as Error | undefined,
   // The optional code suggestion fails the same way.
@@ -99,7 +100,7 @@ vi.mock("convex/react", () => ({
   },
 }));
 vi.mock("@clerk/nextjs", () => ({
-  useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
+  useAuth: () => mocks.auth,
 }));
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
@@ -370,6 +371,7 @@ beforeEach(() => {
   mocks.readiness = { kind: "READY_TO_QUERY" };
   mocks.viewerPending = false;
   mocks.authenticated = true;
+  mocks.auth = { userId: "user-a", orgId: "org-a", sessionId: "session-a" };
   mocks.hintError = undefined;
   mocks.suggestError = undefined;
   mocks.listResolver = undefined;
@@ -784,26 +786,30 @@ describe("new customer", () => {
     expect(other).not.toBe(failed);
   });
 
-  it("keeps no customer field values in browser storage after a refused save", async () => {
-    mutationFor(CREATE).mockResolvedValue({
-      ok: true,
-      value: { ok: false, code: "FIELD_INVALID", field: "contact.email" },
-    });
+  it("keeps no customer field values in browser storage after an unanswered or refused save", async () => {
+    mutationFor(CREATE)
+      .mockRejectedValueOnce(new Error("reply lost"))
+      .mockResolvedValue({
+        ok: true,
+        value: { ok: false, code: "FIELD_INVALID", field: "contact.email" },
+      });
     render(<NewCustomerForm />);
     type(/Customer name/, "Private Co");
     fireEvent.click(screen.getByRole("button", { name: /Tax details/ }));
     type("Tax ID", "0105553012341");
     fireEvent.click(screen.getByRole("button", { name: /^Contact/ }));
     type(/Contact name/, "Somchai Secret");
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
-    });
-    const stored = JSON.stringify({
-      ...window.localStorage,
-      ...window.sessionStorage,
-    });
-    for (const value of ["Private Co", "0105553012341", "Somchai Secret"])
-      expect(stored).not.toContain(value);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save customer" }));
+      });
+      const stored = JSON.stringify({
+        ...window.localStorage,
+        ...window.sessionStorage,
+      });
+      for (const value of ["Private Co", "0105553012341", "Somchai Secret"])
+        expect(stored).not.toContain(value);
+    }
   });
 
   it("checks for a likely duplicate when Save is pressed before the hint appears", async () => {
@@ -1560,6 +1566,59 @@ describe("customer detail", () => {
     await waitFor(() => expect(href()).toBe(LIST_ORIGIN));
   });
 
+  it("keeps a new session's archive confirmation independent of the previous session's late reply", async () => {
+    openFrom(LIST_ORIGIN, DETAIL_URL);
+    mocks.queries.set(GET, { ok: true, value: full });
+    let finish!: (result: unknown) => void;
+    const archive = mutationFor(ARCHIVE)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({
+        ok: true,
+        value: { ok: false, code: "VERSION_CONFLICT" },
+      });
+    const view = render(<CustomerDetail customerId="customer-a" />);
+    const open = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+      return screen.findByRole("dialog");
+    };
+    const confirm = async (dialog: HTMLElement) => {
+      await act(async () => {
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "Archive" }),
+        );
+      });
+    };
+    await confirm(await open());
+    mocks.auth.sessionId = "session-b";
+    view.rerender(
+      <DraftGuardProvider>
+        <CustomerDetail customerId="customer-a" />
+      </DraftGuardProvider>,
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(href()).toBe(DETAIL_URL));
+    const current = await open();
+    await act(async () =>
+      finish({ ok: true, value: { ok: true, customerId: "customer-a" } }),
+    );
+    expect(current).toBeVisible();
+    await confirm(current);
+    expect(
+      await within(current).findByText(
+        "Someone else changed this customer while you were editing",
+      ),
+    ).toBeVisible();
+    const [oldArgs, newArgs] = archive.mock.calls.map(
+      ([args]) => args as { requestId: string },
+    );
+    expect(oldArgs!.requestId).not.toBe(newArgs!.requestId);
+  });
+
   it("a refused archive keeps its confirmation open with the reason", async () => {
     mocks.queries.set(GET, { ok: true, value: full });
     mutationFor(ARCHIVE).mockResolvedValue({
@@ -1746,6 +1805,91 @@ describe("edit customer", () => {
     expect(retry!.requestId).toBe(first!.requestId);
     expect(retry!.expectedVersion).toBe(3);
   });
+
+  it("starts fresh for changed customer input and after either definitive response", async () => {
+    const update = mutationFor(UPDATE)
+      .mockRejectedValueOnce(new Error("reply lost"))
+      .mockResolvedValueOnce({
+        ok: true,
+        value: { ok: false, code: "FIELD_INVALID", field: "name" },
+      });
+    mocks.queries.set(GET, { ok: true, value: full });
+    render(<EditCustomerForm customerId="customer-a" />);
+    const save = async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+      });
+    };
+
+    await save();
+    type(/Customer name/, "Changed submission");
+    await save();
+    await save();
+    await save();
+
+    const commands = update.mock.calls.map(
+      ([args]) => args as { requestId: string; name: string },
+    );
+    expect(commands.map(({ name }) => name)).toEqual([
+      full.name,
+      "Changed submission",
+      "Changed submission",
+      "Changed submission",
+    ]);
+    expect(new Set(commands.map(({ requestId }) => requestId)).size).toBe(4);
+  });
+
+  it.each(["member", "organization", "session", "record"] as const)(
+    "isolates customer retries and late completion when the %s changes",
+    async (boundary) => {
+      let finish!: (response: unknown) => void;
+      const update = mutationFor(UPDATE)
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        )
+        .mockRejectedValueOnce(new Error("reply lost"));
+      mocks.queries.set(GET, { ok: true, value: full });
+      const view = render(<EditCustomerForm customerId="customer-a" />);
+      const save = async () => {
+        await act(async () => {
+          fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+        });
+      };
+      type(/Customer name/, "Old scope draft");
+      await save();
+
+      if (boundary === "session") mocks.auth.sessionId = "session-b";
+      if (boundary === "member") mocks.auth.userId = "user-b";
+      if (boundary === "organization") mocks.auth.orgId = "org-b";
+      const customerId = boundary === "record" ? "customer-b" : "customer-a";
+      mocks.queries.set(GET, { ok: true, value: { ...full, customerId } });
+      view.rerender(
+        <DraftGuardProvider>
+          <EditCustomerForm customerId={customerId} />
+        </DraftGuardProvider>,
+      );
+      expect(
+        screen.getByRole("textbox", { name: /Customer name/ }),
+      ).toHaveValue(full.name);
+      type(/Customer name/, "Old scope draft");
+      await save();
+      await act(async () => {
+        finish({ ok: true, value: { ok: true, customerId: "customer-a" } });
+      });
+      expect(mocks.replace).not.toHaveBeenCalled();
+      await save();
+
+      const [old, current, retry] = update.mock.calls.map(
+        ([args]) => args as { requestId: string; customerId: string },
+      );
+      expect(current).toMatchObject({ customerId });
+      expect(current!.requestId).not.toBe(old!.requestId);
+      expect(retry).toEqual(current);
+    },
+  );
 
   it("an archived customer cannot be saved from the editor", () => {
     mocks.queries.set(GET, {
@@ -2108,6 +2252,38 @@ describe("customer v2 linking, detail activity and review queue", () => {
     expect(mutationFor(REMOVE_ALIAS)).toHaveBeenCalledWith(
       expect.objectContaining({ aliasId: "alias-1" }),
     );
+  });
+
+  it("isolates unanswered aliases from a new customer session", async () => {
+    directSection("details");
+    enableWarehouseWorkspace();
+    mocks.queries.set(GET, { ok: true, value: full });
+    const add = mutationFor(ADD_ALIAS).mockRejectedValue(
+      new Error("reply lost"),
+    );
+    const entry = <CustomerDetail customerId="customer-a" />;
+    const view = render(entry);
+    const input = () =>
+      screen.getByRole("textbox", { name: "Add a name seen on job tickets" });
+    const addName = async () => {
+      fireEvent.change(input(), { target: { value: "Same alias" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Add name" }));
+      });
+    };
+    await addName();
+    mocks.auth.sessionId = "session-b";
+    view.rerender(
+      <DraftGuardProvider>
+        <CustomerDetail customerId="customer-a" />
+      </DraftGuardProvider>,
+    );
+    expect(input()).toHaveValue("");
+    await addName();
+    const [original, current] = add.mock.calls.map(
+      ([args]) => args as { requestId: string },
+    );
+    expect(current!.requestId).not.toBe(original!.requestId);
   });
 
   it("loads linked jobs inline across customer-scoped continuation pages", () => {

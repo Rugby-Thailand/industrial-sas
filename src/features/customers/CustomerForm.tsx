@@ -5,7 +5,13 @@ import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQueries } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useInsertionEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { api } from "../../../convex/_generated/api";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -16,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
+import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useRouter } from "@/i18n/navigation";
 import { customerPath, ROUTES } from "@/lib/navigation";
@@ -34,9 +41,9 @@ import {
 } from "./customerDraft";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
 import {
+  CustomerWriteSession,
   CustomerGate,
   useCustomerAccess,
-  useSubmissionIdentity,
 } from "./customerAccess";
 import type { CustomerDetailRow } from "./customerTypes";
 import {
@@ -62,10 +69,12 @@ export function NewCustomerForm({
         breadcrumbs={[{ label: t("title"), href: ROUTES.customers }]}
       />
       <CustomerGate loadingLabel={t("loading")}>
-        <NewCustomerContent
-          {...(initialName === undefined ? {} : { initialName })}
-          {...(prefillToken === undefined ? {} : { prefillToken })}
-        />
+        <CustomerWriteSession>
+          <NewCustomerContent
+            {...(initialName === undefined ? {} : { initialName })}
+            {...(prefillToken === undefined ? {} : { prefillToken })}
+          />
+        </CustomerWriteSession>
       </CustomerGate>
     </>
   );
@@ -109,12 +118,8 @@ function NewCustomerContent({
           ? undefined
           : suggestion.value
       }
-      submit={(draft, requestId) =>
-        create({
-          requestId,
-          ...(draft.code.trim() === "" ? {} : { code: draft.code.trim() }),
-          ...customerInput(draft),
-        })
+      submit={({ input, code, requestId }) =>
+        create({ requestId, ...(code ? { code } : {}), ...input })
       }
     />
   );
@@ -168,12 +173,12 @@ export function CustomerEditor({
           : {})}
         blockedReason={archived ? t("archivedCannotEdit") : undefined}
         expectedVersion={baseline.version}
-        submit={(draft, requestId, expectedVersion) =>
+        submit={({ input, requestId, expectedVersion }) =>
           update({
             requestId,
             customerId: customer.customerId,
             expectedVersion: expectedVersion ?? baseline.version,
-            ...customerInput(draft),
+            ...input,
           })
         }
       />
@@ -197,6 +202,13 @@ const SECTION_ORDER: readonly CustomerSection[] = [
   "contact",
   "notes",
 ];
+
+type CustomerCommand = {
+  readonly input: ReturnType<typeof customerInput>;
+  readonly code: string | undefined;
+  readonly expectedVersion: number | undefined;
+  readonly requestId: string;
+};
 
 function CustomerFormBody({
   mode,
@@ -222,16 +234,12 @@ function CustomerFormBody({
   readonly blockedReason?: string | undefined;
   /** The version an edit expects; frozen per submission with its request ID. */
   readonly expectedVersion?: number;
-  readonly submit: (
-    draft: CustomerDraft,
-    requestId: string,
-    expectedVersion: number | undefined,
-  ) => Promise<unknown>;
+  readonly submit: (command: CustomerCommand) => Promise<unknown>;
 }) {
   const t = useTranslations("Customers");
   const router = useRouter();
   const access = useCustomerAccess();
-  const identity = useSubmissionIdentity();
+  const send = useUnansweredCommand<CustomerCommand>();
   const idPrefix = useId();
   const [draft, setDraft] = useState(initial);
   const [dirty, setDirty] = useState(false);
@@ -246,7 +254,7 @@ function CustomerFormBody({
   );
   const nameRef = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
-  useEffect(() => {
+  useInsertionEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -326,19 +334,19 @@ function CustomerFormBody({
         // The form may have closed while the check ran; a closed form
         // never starts a write.
         if (!mounted.current) return { abandoned: true } as const;
-        // A retry resends the first attempt's exact command, including the
-        // version it expected, never a rebased one under the same ID.
-        // The identity follows the command actually sent (trimmed values,
-        // the create code), so drafts that send the same command share it.
-        const command = identity.request(
-          JSON.stringify([
-            mode === "create" ? submitted.code.trim() : null,
-            customerInput(submitted),
-          ]),
-          expectedVersion,
-        );
+        const input = customerInput(submitted);
+        const code = mode === "create" ? submitted.code.trim() : undefined;
         return {
-          written: await submit(submitted, command.requestId, command.frozen),
+          written: await send(
+            JSON.stringify([code, input]),
+            () => ({
+              input,
+              code,
+              expectedVersion,
+              requestId: crypto.randomUUID(),
+            }),
+            submit,
+          ),
         } as const;
       },
       (attempt) => {
@@ -352,8 +360,6 @@ function CustomerFormBody({
           duplicates.remember(currentName, attempt.duplicates);
           return;
         }
-        // An answered attempt never reuses its identity.
-        identity.clear();
         const result = readCustomerWrite(attempt.written);
         if (!result.ok) {
           setFailure(result.failure);

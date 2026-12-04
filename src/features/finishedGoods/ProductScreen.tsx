@@ -1,5 +1,7 @@
 "use client";
 import { useForm, useStore } from "@tanstack/react-form";
+import { writeFailure } from "@/lib/convex/mutationOutcome";
+import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { drafts } from "@/lib/browser/storage";
@@ -348,10 +350,11 @@ function ProductForm({
       ? duplicateCatalogue.value
       : undefined;
   const productId = useRef(product?._id ?? form.savedProductId);
-  const pendingCommand = useRef<{
-    readonly formKey: string;
-    readonly command: Parameters<typeof saveProduct>[0];
-  } | null>(null);
+  const send = useUnansweredCommand<{
+    requestKey: string;
+    recovered: boolean;
+    args: Parameters<typeof saveProduct>[0];
+  }>();
   const navigationDraft = useNavigationDraft({
     dirty: dirty && storageWarning,
     pending: busy,
@@ -416,19 +419,37 @@ function ProductForm({
           next,
           packing,
         });
-        const frozen =
-          pendingCommand.current?.formKey === formKey
-            ? pendingCommand.current.command
-            : {
+        const result = await send(
+          formKey,
+          () => {
+            const requestKey = `product:${JSON.stringify(payload)}`;
+            const preceding = op.pendingRequests();
+            return {
+              requestKey,
+              recovered:
+                preceding === undefined || Object.hasOwn(preceding, requestKey),
+              args: {
                 ...payload,
-                requestId: op.request(
-                  `product:${JSON.stringify(payload)}`,
-                  "durable",
-                ),
-              };
-        pendingCommand.current = { formKey, command: frozen };
-        const result = await saveProduct(frozen);
-        pendingCommand.current = null;
+                requestId: op.request(requestKey, "durable"),
+              },
+            };
+          },
+          async ({ requestKey, args, recovered }, retry) => {
+            const response = await saveProduct(args);
+            const failure = writeFailure(response);
+            // A gate denial precedes receipt lookup. An earlier send may have
+            // committed; keep its identity until the server can resolve it.
+            if (
+              failure &&
+              ((failure.kind === "denial" && (retry || recovered)) ||
+                failure.code === "REPLAY_RESULT_UNVERIFIABLE" ||
+                failure.code === "REQUEST_ARGUMENT_CONFLICT")
+            )
+              throw failure;
+            op.retireRequests(requestKey);
+            return response;
+          },
+        );
         return written(result);
       },
       (id) => {

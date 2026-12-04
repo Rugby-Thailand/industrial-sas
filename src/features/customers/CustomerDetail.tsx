@@ -16,7 +16,8 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { customerPath, ROUTES } from "@/lib/navigation";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
-import { CustomerGate, useSubmissionIdentity } from "./customerAccess";
+import { CustomerWriteSession, CustomerGate } from "./customerAccess";
+import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { CustomerEditor } from "./CustomerForm";
 import { CustomerDetailCard } from "./CustomerDetailCard";
 import type { CustomerDetailRow } from "./customerTypes";
@@ -40,7 +41,9 @@ export function EditCustomerForm({
         />
       }
     >
-      <CustomerQuery customerId={customerId} />
+      <CustomerWriteSession>
+        <CustomerQuery customerId={customerId} />
+      </CustomerWriteSession>
     </CustomerGate>
   );
 }
@@ -100,7 +103,7 @@ export function CustomerAliasesCard({
   const t = useTranslations("Customers");
   const addAlias = useMutation(api.customers.linking.addCustomerAlias);
   const removeAlias = useMutation(api.customers.linking.removeCustomerAlias);
-  const identity = useSubmissionIdentity();
+  const send = useUnansweredCommand<string>();
   const operation = useAsyncOperation({
     scope: `customer-aliases:${customerId}`,
     describeError: () => "UNKNOWN",
@@ -142,11 +145,14 @@ export function CustomerAliasesCard({
     const trimmed = draft.trim();
     if (!trimmed) return;
     setError(null);
-    const { requestId } = identity.request(`add:${trimmed}`, undefined);
     await operation.run(
-      async () => addAlias({ requestId, customerId, alias: trimmed }),
+      () =>
+        send(
+          JSON.stringify(["add", customerId, trimmed]),
+          () => crypto.randomUUID(),
+          (requestId) => addAlias({ requestId, customerId, alias: trimmed }),
+        ),
       (outcome) => {
-        identity.clear();
         if (!outcome || typeof outcome !== "object" || !("ok" in outcome)) {
           setError(t("errors.UNKNOWN"));
           return;
@@ -175,11 +181,14 @@ export function CustomerAliasesCard({
   async function handleRemove(aliasId: Id<"customerAliases">) {
     if (operation.busy) return;
     setError(null);
-    const { requestId } = identity.request(`remove:${aliasId}`, undefined);
     await operation.run(
-      async () => removeAlias({ requestId, aliasId }),
+      () =>
+        send(
+          `remove:${aliasId}`,
+          () => crypto.randomUUID(),
+          (requestId) => removeAlias({ requestId, aliasId }),
+        ),
       (outcome) => {
-        identity.clear();
         if (!outcome || typeof outcome !== "object" || !("ok" in outcome)) {
           setError(t("errors.UNKNOWN"));
           return;
@@ -327,7 +336,7 @@ export function LifecycleAction({
     version: customer.version,
   });
   const [failure, setFailure] = useState<CustomerWriteFailure>();
-  const identity = useSubmissionIdentity();
+  const send = useUnansweredCommand<string>();
   const operation = useAsyncOperation({
     scope: `customer-lifecycle:${customer.customerId}`,
     describeError: () => "UNKNOWN",
@@ -342,17 +351,13 @@ export function LifecycleAction({
       expectedVersion: target.version,
     };
     await operation.run(
-      async () =>
-        (archived ? restore : archive)({
-          ...args,
-          requestId: identity.request(
-            JSON.stringify({ archived, ...args }),
-            undefined,
-          ).requestId,
-        }),
+      () =>
+        send(
+          JSON.stringify({ archived, ...args }),
+          () => crypto.randomUUID(),
+          (requestId) => (archived ? restore : archive)({ ...args, requestId }),
+        ),
       (outcome) => {
-        // An answered attempt never reuses its identity.
-        identity.clear();
         const result = readCustomerWrite(outcome);
         if (!result.ok) setFailure(result.failure);
         else operation.complete(() => setOpen(false));
