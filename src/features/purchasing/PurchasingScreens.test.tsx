@@ -112,7 +112,8 @@ import { api } from "../../../convex/_generated/api";
 import RequestPage from "@/app/[locale]/(desktop)/purchasing/requests/[requestId]/page";
 import PurchasingPage from "@/app/[locale]/(desktop)/purchasing/page";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
-import { trackAppHistory } from "@/lib/browser/appHistory";
+import { GUARD_HISTORY_KEY, trackAppHistory } from "@/lib/browser/appHistory";
+import { browserQueryEvent } from "@/lib/browser/history";
 import { PurchaseRequestDetail } from "./PurchaseRequestDetail";
 import { NewPurchaseRequest } from "./PurchaseRequestForm";
 import { PurchasingHub } from "./PurchasingHub";
@@ -1761,6 +1762,19 @@ describe("purchase request detail", () => {
           <PurchaseRequestDetail purchaseRequestId="pr-1" />
         </DraftGuardProvider>,
       );
+    const expectBlockedBack = async () => {
+      // The guard's buffer and its base have the same URL. Wait for the
+      // restored entry before the next Back or mutation response.
+      await act(async () => {
+        const restored = new Promise<Event>((resolve) =>
+          window.addEventListener(browserQueryEvent, resolve, { once: true }),
+        );
+        window.history.back();
+        await restored;
+      });
+      expect(window.history.state?.[GUARD_HISTORY_KEY]).toBeDefined();
+      expect(href()).toBe(DETAIL_URL);
+    };
     type(/Notes/, "Pending request notes");
     const granted = mocks.queries.get(ACCESS);
     mocks.queries.delete(ACCESS);
@@ -1777,13 +1791,11 @@ describe("purchase request detail", () => {
       );
     });
     await waitFor(() => expect(submit).toHaveBeenCalledOnce());
-    await nativeBack();
-    expect(href()).toBe(DETAIL_URL);
+    await expectBlockedBack();
     mocks.queries.delete(ACCESS);
     redraw();
     expect(screen.getByTestId("panel-LOADING")).toBeVisible();
-    await nativeBack();
-    expect(href()).toBe(DETAIL_URL);
+    await expectBlockedBack();
     mocks.queries.set(ACCESS, granted);
     redraw();
     // The committed subscription arrives before the mutation's answer.
@@ -1792,14 +1804,13 @@ describe("purchase request detail", () => {
     expect(
       screen.queryByRole("button", { name: "Submit for approval" }),
     ).toBeNull();
-    // Let the editor's own registrations settle after it unmounts.
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 30));
-    });
-    await nativeBack();
-    expect(href()).toBe(DETAIL_URL);
+    await expectBlockedBack();
     await act(async () => answer(accepted()));
-    await nativeBack();
+    await waitFor(() =>
+      expect(window.history.state?.[GUARD_HISTORY_KEY]).toBeUndefined(),
+    );
+    expect(href()).toBe(DETAIL_URL);
+    act(() => window.history.back());
     await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
     expect(submit).toHaveBeenCalledOnce();
   });
