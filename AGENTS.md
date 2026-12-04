@@ -8,6 +8,53 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Start here
+
+| Task                  | Read first                                                                                                                          | Production caller                                                                | Test                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Screen or UI          | [Component lookup](docs/design/component-lookup.md)                                                                                 | [NewProductScreen](src/features/finishedGoods/NewProductScreen.tsx)              | [ProductScreens](src/features/finishedGoods/ProductScreens.test.tsx)                        |
+| Convex tenant command | [Command mechanics](docs/architecture/module-map.md#command-mechanics)                                                              | [ProductForm → saveProduct](src/features/finishedGoods/ProductForm.tsx)          | [Finished Goods integration](tests/integration/finished-goods.integration.test.ts)          |
+| Schema change         | [Backend compatibility](docs/operations/backend-compatibility.md)                                                                   | [Schema composition](convex/schema.ts)                                           | [Tenant schema boundary](tests/isolation/tenant-schema-boundary.isolation.test.ts)          |
+| Back navigation       | [Back contract](docs/contracts/back-navigation.md)                                                                                  | [NewStorageBuildingForm](src/features/storageLayouts/NewStorageBuildingForm.tsx) | [StorageBuildingCompletion](src/features/storageLayouts/StorageBuildingCompletion.test.tsx) |
+| HR                    | [HR foundation](docs/operations/hr-foundation.md)                                                                                   | [EmployeesScreen](src/features/hr/EmployeesScreen.tsx)                           | [EmployeesNavigation](src/features/hr/EmployeesNavigation.test.tsx)                         |
+| Finished Goods        | [Inventory projections](docs/architecture/module-map.md#projections-inside-tenant-mutations)                                        | [FinishedGoodsCatalogue](src/features/finishedGoods/FinishedGoodsCatalogue.tsx)  | [Catalogue filters](src/features/finishedGoods/FinishedGoodsCatalogue.filters.test.tsx)     |
+| Purchasing            | [Purchasing rollout](docs/operations/backend-compatibility.md#purchasing-warehouse-destinations-and-receipt-references-pre-release) | [PurchaseRequestForm](src/features/purchasing/PurchaseRequestForm.tsx)           | [PurchasingScreens](src/features/purchasing/PurchasingScreens.test.tsx)                     |
+
+## Checks
+
+- For each edit, run `pnpm exec eslint <files>` and `pnpm exec vitest run <files>` (or `--project <name>`). For mechanical edits such as renames and codemods, keep this edit loop to lint and affected tests.
+- Before pushing, run `pnpm typecheck` once. Run `pnpm check:graph` when imports change in guarded areas and `pnpm check:navigation` when routes or the Back inventory change.
+- Leave full `pnpm test`, builds and Playwright to CI. Validate locally before pushing and batch review fixes into one push.
+- Start new CI audit jobs in report-only mode. Make a job required after 20 consecutive green runs.
+
+## Parallel agents
+
+- For Convex API/type conflicts in `convex/_generated`, take either side and regenerate with `pnpm codegen` against your local deployment. For `pnpm-lock.yaml`, resolve the manifest first, take either lockfile side and regenerate with `pnpm install --lockfile-only`. Avoid hand-merging either generated output.
+- Coordinate so only one agent changes dependencies at a time.
+- Treat `docs/plans` and `docs/reviews` as dated history. Start with the maintained guides above.
+
+## New worktrees
+
+- Fetch `origin` and branch from `origin/main`, then run `pnpm install --frozen-lockfile` in the worktree.
+- Link missing env files from the main checkout.
+
+  ```sh
+  main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"; for f in "$main"/.env*; do b="$(basename "$f")"; [ -e "$b" ] || ln -s "$f" "$b"; done
+  ```
+
+- `pnpm typecheck` resolves pinned Bun. For a direct Bun command, run `node scripts/ci/install-bun-checker.mjs` and add the binary to `PATH`.
+
+  ```sh
+  export PATH="$PWD/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64:$PATH"
+  ```
+
+## Agent tools
+
+- In Codex, use Serena's `find_symbol` and `find_referencing_symbols` for symbol and caller lookups. The shared config lives in [.serena/project.yml](.serena/project.yml).
+- Use Context7 for library docs and Sentry for production errors. [.mcp.json](.mcp.json) lists both hosted servers. Sentry uses OAuth.
+- Use `ast-grep` for structural searches and run `-l ts` and `-l tsx` as separate passes.
+- Before working on Convex code, read the [Convex guidelines](convex/_generated/ai/guidelines.md) and follow the [module map](docs/architecture/module-map.md) for tenant registrations and test locations. Use the [performance audit](.agents/skills/convex-performance-audit/SKILL.md) or [migration helper](.agents/skills/convex-migration-helper/SKILL.md) as applicable. Both skills are pinned in [skills-lock.json](skills-lock.json). Use `pnpm dev` when a skill calls for `npx convex dev`.
+
 ## Back and navigation changes
 
 Read [the Back navigation contract](docs/contracts/back-navigation.md) and its [reviewed inventory](docs/contracts/back-navigation.json) before adding or changing routes, foreground views, editor closure, or task completion.

@@ -53,12 +53,14 @@ rejects violations, including constructor aliases and runtime cycles.
 
 For cross-file feature graphs, `pnpm check:graph` runs a scoped `dependency-cruiser` pilot (`dependency-cruiser.config.mjs`, exercised with positive and failing fixtures in `tests/integration/dependency-graph.integration.test.ts`). It uses `tsPreCompilationDeps: false` against `tsconfig.json` (resolving `@/` paths, ignoring erased `import type` / `export type` / `import().Type` edges, and retaining runtime and `verbatimModuleSyntax` inline-type edges) and excludes dynamic imports and test files:
 
-- **Purchasing cycles:** forbids runtime circular dependencies within `src/features/purchasing/**` (pure quantity parsing such as `quantityUnitsAt` lives in `convex/model/procurement/money.ts`).
-- **Storage new-building route isolation:** forbids `src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx` from reaching `src/features/storageLayouts/StorageFloorEditor.tsx` synchronously.
-- **Shell independence from Dashboard and HR internals:** forbids `src/components/shell/**` from importing `src/features/dashboard/**` or `src/features/hr/**`. Shared quick-menu tile metadata lives in `src/lib/quickMenuCatalog.ts`, Clerk identity scope matching (`sameClerkScope`) lives in `convex/model/home/quickMenu.ts`, and shared calendar/clock display formatting (`formatBusinessDate`, `formatTime`, `formatDateTime`, `businessDateIn`) lives in `src/lib/dateFormat.ts`.
-- **On-demand global search results:** forbids `DesktopShell.tsx`, `GlobalSearchProvider.tsx`, and `SearchDialog.tsx` from reaching `src/components/shell/search/SearchResults.tsx` synchronously.
+- `no-purchasing-circular` forbids runtime circular dependencies within `src/features/purchasing/**`. Pure quantity parsing such as `quantityUnitsAt` lives in `convex/model/procurement/money.ts`.
+- `no-new-building-floor-editor` keeps `src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx` from reaching `StorageFloorEditor.tsx` synchronously.
+- `no-new-product-detail-imports` keeps the Finished Goods creation route from reaching `ProductScreen`, `ProductBatches` or `BatchManager` synchronously. Creation and editing share `ProductForm`.
+- `no-sync-employee-editors-in-directory` keeps the employee directory and its route from reaching `EmployeeEditingContent`, `EmployeeForm` or `EmployeeProfileSections` synchronously. The directory loads editing content when the editor opens.
+- `no-shell-dashboard-hr-internals` keeps `src/components/shell/**` from importing Dashboard or HR feature modules. Shared quick-menu tile metadata lives in `src/lib/quickMenuCatalog.ts`, Clerk identity scope matching (`sameClerkScope`) lives in `convex/model/home/quickMenu.ts`, and calendar and clock formatting lives in `src/lib/dateFormat.ts`.
+- `no-sync-search-results-in-shell` keeps `DesktopShell.tsx`, `GlobalSearchProvider.tsx` and `SearchDialog.tsx` from reaching `SearchResults`, `results` or `useAiSearch` synchronously.
 
-On the development Mac (Node 24.19.0, pnpm 10.33.2), the pilot scanned 114 modules and 469 dependencies in 2.07 seconds. The four graph tests, including the real CLI and failing fixtures, took 3.43 seconds wall time with the Vitest runner. CI runs those tests in the existing integration shards.
+When adding a named rule, list it above in a bullet that starts with its exact rule name in backticks. `pnpm check:graph` checks this list before scanning imports. CI exercises the command and its failure cases in the existing integration shards.
 
 Exact Convex registration-owner checks (`module-boundaries`), ESLint import restrictions, and the Back navigation gate (`pnpm check:navigation`) remain owned by their existing tools.
 
@@ -72,6 +74,15 @@ Exact Convex registration-owner checks (`module-boundaries`), ESLint import rest
 | A storage-layout command or query        | `convex/storageLayouts/{writes,zones,catalogue}.ts`; commands declare `writer: inventoryWriter`                                                                   | `tests/integration/storage-*.integration.test.ts`                                                             |
 | A new route, foreground or Back behavior | [Back navigation contract](../contracts/back-navigation.md) first                                                                                                 | `pnpm check:navigation`, then the caller tests it names                                                       |
 | A public function's arguments or result  | The function, then [backend compatibility](../operations/backend-compatibility.md)                                                                                | `public-function-contract` snapshot refresh                                                                   |
+
+## Worked feature recipe for saving a Finished Goods product
+
+1. Define stored fields and indexes with the table owner. [`finishedGoodsProducts`](../../convex/schema.ts) uses `tenantFields` and warehouse-scoped indexes. Check [backend compatibility](../operations/backend-compatibility.md) before tightening a stored field or public validator.
+2. Put writes behind the feature's tenant command. [`workflow.saveProduct`](../../convex/finishedGoods/workflow.ts) uses `mutationWithOrg` for authorization and warehouse scope, registers `inventoryWriter` for projections, and calls [`command()`](../../convex/finishedGoods/commands.ts) for idempotency and auditing.
+3. Expose the generated function through a typed client reference. [`fgRefs.saveProduct`](../../src/lib/convex/finishedGoodsApi.ts) wraps `api.finishedGoods.workflow.saveProduct` with `clientRef`.
+4. Wire the screen to the reference. [`NewProductScreen`](../../src/features/finishedGoods/NewProductScreen.tsx) renders [`ProductForm`](../../src/features/finishedGoods/ProductForm.tsx), which calls `useMutation(fgRefs.saveProduct)` and keeps a durable request ID. `saveValues` uses the live operation owner to complete the task after the write settles.
+5. Record the foreground state and navigation actions in the [Back inventory](../contracts/back-navigation.json). The `ProductForm.tsx#ProductForm:$task:returnFromTask:FG_PATH` and `ProductForm.tsx#saveValues:$task:completeTask:FG_PATH|measurePath|productPackingPath` entries tie Cancel and completion to named caller tests.
+6. Test the write and its UI separately. [Finished Goods integration](../../tests/integration/finished-goods.integration.test.ts) exercises draft replay, resumption and duplicate rejection. [ProductScreens](../../src/features/finishedGoods/ProductScreens.test.tsx) covers saving and completion. [FinishedGoodsTaskBack](../../src/features/finishedGoods/FinishedGoodsTaskBack.test.tsx) verifies Cancel restores the catalogue state.
 
 ## Command mechanics
 

@@ -1,5 +1,7 @@
 # Generated / vendored output — never formatted.
 .agents/skills/impeccable/
+.agents/skills/convex-migration-helper/
+.agents/skills/convex-performance-audit/
 node_modules/
 .next/
 .next-preview/
