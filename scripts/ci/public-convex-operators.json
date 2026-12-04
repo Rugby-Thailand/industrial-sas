@@ -1,0 +1,20 @@
+{
+  "aiUsage/reports:configure": "no caller on 2026-12-05; review",
+  "customers/linking:getCustomerActivity": "no caller on 2026-12-05; review",
+  "customers/linking:listCustomerJobsPage": "no caller on 2026-12-05; review",
+  "customers/linking:listCustomerProductsPage": "no caller on 2026-12-05; review",
+  "hr/org:managementView": "no caller on 2026-12-05; review",
+  "procurement/approvals:getOrphaned": "no caller on 2026-12-05; review",
+  "procurement/policy:createDelegation": "no caller on 2026-12-05; review",
+  "procurement/policy:revokeDelegation": "no caller on 2026-12-05; review",
+  "storageLayouts/catalogue:getStorageBuildingReview": "no caller on 2026-12-05; review",
+  "storageLayouts/fg1Import:apply": "Applies reviewed FG1 layout data from the production import script.",
+  "storageLayouts/fg1Import:correctRearAisle": "Applies the reviewed FG1 rear aisle correction from its production script.",
+  "storageLayouts/fg1Import:expandRearCells": "Expands the reviewed FG1 rear cells from its production script.",
+  "storageLayouts/fg1Import:preflight": "Checks the FG1 import or repair in production scripts before any write.",
+  "storageLayouts/fg1Import:rollback": "Operator rollback for the FG1 production layout import.",
+  "storageLayouts/pdImport:apply": "Applies reviewed PD layout data from the production import script.",
+  "storageLayouts/pdImport:preflight": "Checks the PD import in the production script before any write.",
+  "storageLayouts/pdImport:rollback": "Operator rollback documented in docs/pd-production-import.md.",
+  "storageLayouts/writes:approveF1F2Schematic": "no caller on 2026-12-05; review"
+}

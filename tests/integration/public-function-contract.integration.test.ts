@@ -3,6 +3,9 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { maintainedSources } from "../../scripts/ci/arch-score.mjs";
+import { scanPublicCallers } from "../../scripts/ci/public-convex-callers.mjs";
+import operators from "../../scripts/ci/public-convex-operators.json";
 import {
   accepts,
   breakingChanges,
@@ -19,7 +22,7 @@ import {
  * the exported argument/result validators with a reviewed snapshot.
  *
  * Refresh after reviewing an intentional change:
- *   UPDATE_PUBLIC_CONTRACT=1 pnpm exec vitest run --project integration \
+ *   UPDATE_PUBLIC_CONTRACT=1 pnpm exec vitest run --project guards \
  *     tests/integration/public-function-contract.integration.test.ts
  * The refresh refuses to record a breaking public change unless
  * ACCEPT_BREAKING_PUBLIC_CONTRACT names the expand/migrate/contract plan
@@ -113,6 +116,11 @@ describe("registered Convex function contract", () => {
       )
       .map(([name]) => name);
     expect(untyped).toEqual([]);
+  });
+
+  it("requires a caller or operator reason for every live public registration", () => {
+    const callers = scanPublicCallers(maintainedSources(), operators, current);
+    expect(callers.violations).toEqual([]);
   });
 });
 

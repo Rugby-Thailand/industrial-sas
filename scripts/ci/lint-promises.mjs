@@ -6,6 +6,10 @@ import { ESLint } from "eslint";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const rule = "typescript(no-floating-promises)";
+export const floatingPromisesBaseline = new URL(
+  "./floating-promises-baseline.json",
+  import.meta.url,
+);
 
 export function checkFloatingPromises(diagnostics, baselinePath) {
   const data = JSON.parse(readFileSync(baselinePath, "utf8"));
@@ -39,10 +43,10 @@ export function checkFloatingPromises(diagnostics, baselinePath) {
   const decreased = [...baseline].some(
     ([file, limit]) => (counts.get(file) ?? 0) < limit,
   );
-  return { counts, increased, decreased };
+  return { baseline, counts, increased, decreased };
 }
 
-async function main() {
+export async function scanFloatingPromises() {
   // Reuse ESLint's scope for the repository's maintained JS and TS files.
   const eslint = new ESLint({ cwd: root });
   const candidates = execFileSync(
@@ -96,13 +100,18 @@ async function main() {
     );
   }
 
-  const { counts, increased, decreased } = checkFloatingPromises(
-    report.diagnostics,
-    new URL("./floating-promises-baseline.json", import.meta.url),
-  );
+  return {
+    ...checkFloatingPromises(report.diagnostics, floatingPromisesBaseline),
+    diagnostics: report.diagnostics,
+  };
+}
+
+async function main() {
+  const { counts, increased, decreased, diagnostics } =
+    await scanFloatingPromises();
   for (const { file, count, limit } of increased) {
     console.error(`${file}: ${count} floating promises (baseline ${limit})`);
-    for (const diagnostic of report.diagnostics.filter(
+    for (const diagnostic of diagnostics.filter(
       (item) => item.filename.split(sep).join("/") === file,
     )) {
       const { line, column } = diagnostic.labels[0].span;

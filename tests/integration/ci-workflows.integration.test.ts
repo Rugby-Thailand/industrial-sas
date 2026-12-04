@@ -1047,6 +1047,7 @@ describe("workflow policy rejects regressions", () => {
       "Convex TypeScript 6 gate",
       "Validate the Convex deployment compiler",
       "Lint",
+      "Architecture scorecard",
       "Back navigation contract and architecture fixtures",
       "Runtime dependency audit",
       "Application dependency audit (exact-chain exceptions)",
@@ -1077,6 +1078,19 @@ describe("workflow policy rejects regressions", () => {
     ).toContain(
       "quality.yml:validate: clean tree must join each lane after all checks",
     );
+  });
+
+  it("keeps the unused code summary advisory in the static lane", () => {
+    const report = namedStep("quality.yml", "Unused code report");
+    for (const replacement of [
+      "",
+      report.replace("continue-on-error: true", "continue-on-error: false"),
+      report.replace(' >> "$GITHUB_STEP_SUMMARY"', ""),
+    ]) {
+      expect(problemsWith("quality.yml", [[report, replacement]])).toContain(
+        "quality.yml:validate: unused code must report to the static job summary without blocking",
+      );
+    }
   });
 
   it("does not allow final cleanup failures or execution to be overridden", () => {

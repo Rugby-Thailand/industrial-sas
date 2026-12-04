@@ -64,12 +64,13 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
         run: pnpm lint
-      - name: Runtime import cycles
+      - name: Architecture scorecard
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
-        run: pnpm check:cycles
-      - name: Unhandled promises
+        run: pnpm arch:score
+      - name: Unused code report
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
-        run: pnpm lint:promises
+        continue-on-error: true
+        run: pnpm --silent report:unused --markdown >> "$GITHUB_STEP_SUMMARY"
       - name: Back navigation contract and architecture fixtures
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
         run: pnpm check:navigation

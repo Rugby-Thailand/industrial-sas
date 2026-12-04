@@ -422,6 +422,13 @@ const lines = (value) =>
     .map((line) => line.trim())
     .filter(Boolean);
 
+const unusedCodeReportStep = {
+  name: "Unused code report",
+  if: "${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}",
+  "continue-on-error": "true",
+  run: 'pnpm --silent report:unused --markdown >> "$GITHUB_STEP_SUMMARY"',
+};
+
 function generalProblems(name, workflow) {
   const problems = [];
   const at = (where) => `${name}${where ? `:${where}` : ""}`;
@@ -478,7 +485,10 @@ function generalProblems(name, workflow) {
       for (const secret of secretNames(env))
         if (!SECRET_JOBS[key]?.includes(secret))
           problems.push(`${at(id)}: secret ${secret} is not allowlisted`);
-      if (step?.["continue-on-error"] !== undefined)
+      if (
+        step?.["continue-on-error"] !== undefined &&
+        !(key === "quality.yml:validate" && same(step, unusedCodeReportStep))
+      )
         problems.push(`${at(id)}: step ${index + 1} continue-on-error`);
       if (/--ignore-unfixable|--ignore-workspace/.test(String(step?.run ?? "")))
         problems.push(`${at(id)}: step ${index + 1} uses a forbidden flag`);
@@ -1170,12 +1180,7 @@ function qualityProblems(workflow, { allowedGhsas }) {
   }
 
   const validationLanes = {
-    static: [
-      "pnpm lint",
-      "pnpm check:cycles",
-      "pnpm lint:promises",
-      "pnpm check:navigation",
-    ],
+    static: ["pnpm lint", "pnpm arch:score", "pnpm check:navigation"],
     types: [
       "pnpm typecheck:ts6",
       "node node_modules/typescript/bin/tsc --noEmit -p convex/tsconfig.json",
@@ -1208,6 +1213,16 @@ function qualityProblems(workflow, { allowedGhsas }) {
       "quality.yml:validate: required check execution must not override default shell or directory",
     );
   const validationSteps = stepsOf(jobs.validate);
+  const unusedReports = validationSteps.filter(
+    (step) => step.name === "Unused code report",
+  );
+  if (
+    unusedReports.length !== 1 ||
+    !same(unusedReports[0], unusedCodeReportStep)
+  )
+    problems.push(
+      "quality.yml:validate: unused code must report to the static job summary without blocking",
+    );
   for (const [lane, commands] of Object.entries(validationLanes)) {
     for (const command of commands) {
       const matches = validationSteps.filter((step) => step.run === command);
