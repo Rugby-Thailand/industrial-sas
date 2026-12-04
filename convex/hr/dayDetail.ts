@@ -16,6 +16,7 @@ import {
   type MemberNameCache,
   planFromStored,
   planView,
+  type AttendanceDay,
   type Employee,
   type OrgClock,
 } from "./shared";
@@ -81,6 +82,14 @@ export async function latestCorrection(
       { field: "dayId", value: day._id },
     ])
     .take(1, "desc");
+  return resolveLatestCorrection(ctx, day, newest);
+}
+
+async function resolveLatestCorrection(
+  ctx: TenantFunctionContext,
+  day: Pick<AttendanceDay, "_id" | "pendingCorrectionId">,
+  newest: Correction | undefined,
+): Promise<Correction | null> {
   if (
     day.pendingCorrectionId === undefined ||
     newest?._id === day.pendingCorrectionId
@@ -95,6 +104,55 @@ export async function latestCorrection(
     return pending;
   if (pending.submittedAt < newest.submittedAt) return newest;
   return (await dayCorrections(ctx, day)).items[0] ?? null;
+}
+
+/**
+ * Walk recorded dates newest first. Each seek finds the newest submission
+ * on the next occupied date and proves the intervening dates empty. The
+ * caller controls how far to walk, so Today stops reading at five results.
+ */
+export async function* latestCorrectionsInRange(
+  ctx: TenantFunctionContext,
+  employeeId: Employee["_id"],
+  days: ReadonlyMap<IsoDate, AttendanceDay>,
+) {
+  const dates = [...days.keys()].sort().reverse();
+  const oldest = dates.at(-1);
+  if (oldest === undefined) return;
+
+  // undefined means no seek has run yet. null means the range is exhausted.
+  let candidate: Correction | null | undefined;
+  for (const date of dates) {
+    const day = days.get(date)!;
+    if (
+      candidate === undefined ||
+      (candidate && candidate.businessDate > date)
+    ) {
+      // Submission and seed writes copy the attendance day's employee/date.
+      // The descending index breaks submittedAt ties by the same implicit
+      // creation order as the day index.
+      const [next] = await ctx.tenantDb
+        .byIndex<Correction>(
+          "hrCorrectionRequests",
+          "by_orgId_employeeId_businessDate_submittedAt",
+          [{ field: "employeeId", value: employeeId }],
+          {
+            field: "businessDate",
+            lower: { value: oldest, inclusive: true },
+            upper: { value: date, inclusive: true },
+          },
+        )
+        .take(1, "desc");
+      candidate = next ?? null;
+    }
+
+    const newest = candidate?.businessDate === date ? candidate : undefined;
+    const latest =
+      newest && newest.dayId !== day._id
+        ? await latestCorrection(ctx, day)
+        : await resolveLatestCorrection(ctx, day, newest);
+    if (latest) yield { date, latest };
+  }
 }
 
 export async function correctionView(
