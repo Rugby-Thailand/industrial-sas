@@ -1,11 +1,40 @@
+import { getFunctionName } from "convex/server";
 import { describe, expect, it } from "vitest";
 import {
   customerLineGroupPath,
+  customerLineRefs,
   readLineWriteOutcome,
   resolveLineWebhookUrl,
 } from "./lineApi";
 
 describe("customerLine API helpers", () => {
+  it("keeps every public Convex endpoint name stable", () => {
+    const names = Object.fromEntries(
+      Object.entries(customerLineRefs).map(([key, ref]) => [
+        key,
+        getFunctionName(ref),
+      ]),
+    );
+    expect(names).toEqual({
+      viewer: "customerLine/groups:viewer",
+      listGroups: "customerLine/groups:listGroups",
+      listPendingGroups: "customerLine/groups:listPendingGroups",
+      getGroup: "customerLine/groups:getGroup",
+      listQuestions: "customerLine/groups:listQuestions",
+      listContacts: "customerLine/groups:listContacts",
+      getPrimaryConnectionSummary:
+        "customerLine/groups:getPrimaryConnectionSummary",
+      getPrimaryConnection: "customerLine/groups:getPrimaryConnection",
+      approveGroup: "customerLine/groups:approveGroup",
+      setGroupState: "customerLine/groups:setGroupState",
+      setContact: "customerLine/groups:setContact",
+      queueReply: "customerLine/groups:queueReply",
+      disconnectConnection: "customerLine/groups:disconnectConnection",
+      connectPrimary: "customerLine/transport:connectPrimary",
+      testConnection: "customerLine/transport:testConnection",
+    });
+  });
+
   it("derives webhook URL from explicit site URL first, then .convex.cloud fallback", () => {
     expect(
       resolveLineWebhookUrl("/webhooks/customer-line/uuid-1", {
