@@ -28,6 +28,7 @@ import {
   formatDecimal,
   quantityUnitsAt,
 } from "../../../convex/model/procurement/money";
+import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import type { DecisionOutcome } from "../../../convex/model/procurement/approval";
 import { PurchaseRequestEditor, useRequestOwner } from "./PurchaseRequestForm";
 import { PurchasingGate } from "./PurchasingGate";
@@ -56,32 +57,46 @@ export function PurchaseRequestDetail({
 }) {
   // The header is rendered with the record, so it can name the request.
   return (
-    <PurchasingGate>
-      <DetailContent purchaseRequestId={purchaseRequestId} />
+    <PurchasingGate key={purchaseRequestId}>
+      {(permissions) => (
+        <DetailContent
+          purchaseRequestId={purchaseRequestId}
+          permissions={permissions}
+        />
+      )}
     </PurchasingGate>
   );
 }
 
 function DetailContent({
   purchaseRequestId,
+  permissions,
 }: {
   readonly purchaseRequestId: string;
+  readonly permissions: readonly string[];
 }) {
   const t = useTranslations("Purchasing");
   // The requester's writes outlive the editor: a live update can make the
   // request read-only before a pending write gets its answer.
   const owner = useRequestOwner(purchaseRequestId);
-  // The requester's and the approver's reads authorize independently.
-  const mine = useQuery(api.procurement.requests.getMine, {
-    purchaseRequestId,
-  });
-  const assigned = useQuery(api.procurement.approvals.getAssigned, {
-    purchaseRequestId,
-  });
-  // A buyer reads an approved request with its orders.
-  const ordering = useQuery(api.procurement.orders.requestSourcing, {
-    purchaseRequestId,
-  });
+  // Each eligible read can supply controls even if another supplies the header.
+  const canRequest = permissions.includes(PROCUREMENT_PERMISSION.requestOwn);
+  const canApprove = permissions.includes(
+    PROCUREMENT_PERMISSION.approvalDecide,
+  );
+  const canSource = permissions.includes(PROCUREMENT_PERMISSION.sourcingManage);
+  const mine = useQuery(
+    api.procurement.requests.getMine,
+    canRequest ? { purchaseRequestId } : "skip",
+  );
+  const assigned = useQuery(
+    api.procurement.approvals.getAssigned,
+    canApprove ? { purchaseRequestId } : "skip",
+  );
+  const ordering = useQuery(
+    api.procurement.orders.requestSourcing,
+    canSource ? { purchaseRequestId } : "skip",
+  );
   const submitError = parseSubmitError(useQueryParams().get("submitError"));
   const own = mine?.ok ? mine.value : null;
   const approval = assigned?.ok ? assigned.value : null;
@@ -98,7 +113,11 @@ function DetailContent({
     </PageHeader>
   );
   if (request === undefined) {
-    if (mine === undefined || assigned === undefined || ordering === undefined)
+    if (
+      (canRequest && mine === undefined) ||
+      (canApprove && assigned === undefined) ||
+      (canSource && ordering === undefined)
+    )
       return (
         <>
           {header(t("loadingRequest"))}

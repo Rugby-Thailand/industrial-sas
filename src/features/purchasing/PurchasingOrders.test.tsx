@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import {
+  cloneElement,
   useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
@@ -52,12 +53,11 @@ vi.mock("convex/react", () => ({
       : { status: "success", data };
   },
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
-    const result = mocks.queries.get(getFunctionName(ref));
-    return args === "skip"
-      ? undefined
-      : typeof result === "function"
-        ? result(args)
-        : result;
+    if (args === "skip") return undefined;
+    const name = getFunctionName(ref);
+    mocks.active.add(name);
+    const result = mocks.queries.get(name);
+    return typeof result === "function" ? result(args) : result;
   },
 }));
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
@@ -88,6 +88,7 @@ function subscribeToTestUrl(listener: () => void) {
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => mocks.identity,
 }));
+vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
     new URLSearchParams(
@@ -120,6 +121,7 @@ import { api } from "../../../convex/_generated/api";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { WorkspaceAccessBoundary } from "@/components/providers/WorkspaceAccessBoundary";
 import { trackAppHistory } from "@/lib/browser/appHistory";
+import OrderPage from "@/app/[locale]/(desktop)/purchasing/orders/[orderId]/page";
 import { PurchaseOrderDetail } from "./PurchaseOrderDetail";
 import { PurchaseRequestDetail } from "./PurchaseRequestDetail";
 import { PurchasingHub } from "./PurchasingHub";
@@ -131,6 +133,7 @@ const LIST_ORDERS = getFunctionName(api.procurement.orders.listQueue);
 const ELIGIBLE_SUPPLIERS = getFunctionName(
   api.procurement.orders.listEligibleSuppliers,
 );
+const GET_RELEASE = getFunctionName(api.procurement.orders.getForRelease);
 const GET_ORDER = getFunctionName(api.procurement.orders.get);
 const GET_MINE = getFunctionName(api.procurement.requests.getMine);
 const GET_ASSIGNED = getFunctionName(api.procurement.approvals.getAssigned);
@@ -343,6 +346,98 @@ async function nativeForward() {
   });
 }
 const renderOrder = () => render(<PurchaseOrderDetail orderId="po-1" />);
+
+it.each([
+  {
+    role: "buyer",
+    permissions: ["procurement.sourcing.manage"],
+    initial: [GET_ORDER],
+  },
+  {
+    role: "releaser",
+    permissions: ["procurement.order.release"],
+    initial: [GET_RELEASE],
+  },
+  {
+    role: "finance",
+    permissions: ["procurement.finance.read"],
+    initial: [GET_FINANCE],
+  },
+  {
+    role: "receiver",
+    permissions: ["procurement.receipt.record"],
+    initial: [GET_RECEIPTS],
+  },
+  {
+    role: "finance and receiver",
+    permissions: ["procurement.finance.read", "procurement.receipt.record"],
+    initial: [GET_FINANCE],
+  },
+  {
+    role: "buyer and release before finance",
+    permissions: [
+      "procurement.sourcing.manage",
+      "procurement.order.release",
+      "procurement.finance.read",
+    ],
+    initial: [GET_ORDER],
+    fallback: GET_FINANCE,
+  },
+  {
+    role: "release before finance",
+    permissions: ["procurement.order.release", "procurement.finance.read"],
+    initial: [GET_RELEASE],
+    fallback: GET_FINANCE,
+  },
+  {
+    role: "release before receiving",
+    permissions: ["procurement.order.release", "procurement.receipt.record"],
+    initial: [GET_RELEASE],
+    fallback: GET_RECEIPTS,
+  },
+  {
+    role: "requester only",
+    permissions: ["procurement.request.own"],
+    initial: [],
+  },
+  { role: "no grants", permissions: [], initial: [] },
+])(
+  "opens only eligible order detail reads for $role",
+  async ({ permissions, initial, fallback }) => {
+    openDirectly(ORDER_URL);
+    mocks.queries.delete(ACCESS);
+    mocks.queries.delete(GET_ORDER);
+    const page = await OrderPage({
+      params: Promise.resolve({ locale: "en", orderId: "po-1" }),
+    });
+    const view = render(page);
+    expect([...mocks.active].filter((name) => name !== ACCESS)).toEqual([]);
+
+    mocks.queries.set(ACCESS, { ok: true, value: { permissions } });
+    const redraw = () =>
+      view.rerender(
+        <DraftGuardProvider>{cloneElement(page)}</DraftGuardProvider>,
+      );
+    redraw();
+    const activated = [...mocks.active].filter((name) => name !== ACCESS);
+    mocks.queries.set(GET_ORDER, denied);
+    mocks.queries.set(GET_RELEASE, { ok: true, value: null });
+    redraw();
+    mocks.queries.set(GET_FINANCE, { ok: true, value: null });
+    mocks.queries.set(GET_RECEIPTS, { ok: true, value: null });
+    redraw();
+    expect(
+      screen.getByTestId(
+        permissions.length ? "purchase-order-missing" : "purchasing-no-access",
+      ),
+    ).toBeVisible();
+    const settled = [...mocks.active].filter((name) => name !== ACCESS);
+    expect({ initial: activated, settled }).toEqual({
+      initial,
+      settled: fallback ? [...initial, fallback] : initial,
+    });
+  },
+);
 
 describe("Purchasing Orders queue", () => {
   it("shows loading until the initial identity resolves without opening a queue", () => {
@@ -1039,6 +1134,54 @@ describe("purchase order detail", () => {
     ).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(mocks.replace).toHaveBeenCalledWith("/purchasing");
+  });
+
+  it("drops the buyer view on revocation and scopes the issued read to the current order", () => {
+    openDirectly(ORDER_URL);
+    const finance = vi.fn(({ orderId }: { orderId: string }) =>
+      orderId === "po-1"
+        ? {
+            ok: true,
+            value: { ...receivingDetail(), supplierName: "Issued supplier" },
+          }
+        : { ok: true, value: null },
+    );
+    mocks.queries.set(GET_FINANCE, finance);
+    const view = renderOrder();
+    const redraw = (orderId: string) =>
+      view.rerender(
+        <DraftGuardProvider>
+          <PurchaseOrderDetail orderId={orderId} />
+        </DraftGuardProvider>,
+      );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Siam Safety",
+    );
+    expect(finance).not.toHaveBeenCalled();
+
+    mocks.active.clear();
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: { permissions: ["procurement.finance.read"] },
+    });
+    redraw("po-1");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Issued supplier",
+    );
+    expect(screen.queryByRole("button", { name: "Change order" })).toBeNull();
+    expect([...mocks.active]).toEqual([ACCESS, GET_FINANCE]);
+
+    mocks.queries.delete(ACCESS);
+    redraw("po-2");
+    expect(screen.queryByText(/Issued supplier/)).toBeNull();
+    expect(screen.getByTestId("panel-LOADING")).toBeVisible();
+    mocks.queries.set(ACCESS, {
+      ok: true,
+      value: { permissions: ["procurement.finance.read"] },
+    });
+    redraw("po-2");
+    expect(finance).toHaveBeenLastCalledWith({ orderId: "po-2" });
+    expect(screen.getByTestId("purchase-order-missing")).toBeVisible();
   });
 
   it("keeps the issued revision active beside a pending change, compares them and links source requests", () => {

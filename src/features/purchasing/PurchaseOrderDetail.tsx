@@ -33,7 +33,7 @@ import { OrderDelivery, ReleaseAction } from "./OrderDelivery";
 import { OrderReceiving, ReceivingBadge } from "./OrderReceiving";
 import { FinanceRevision } from "./ReceivingQueues";
 import { OrderStatusBadges, useOrderNext } from "./OrderStatusBadges";
-import { PurchasingGate, usePurchasingAccess } from "./PurchasingGate";
+import { PurchasingGate } from "./PurchasingGate";
 import { ReleaseDecision } from "./ReleaseDecision";
 import { moneyText, readCommand } from "./purchaseDraft";
 
@@ -63,23 +63,32 @@ function basisPoints(text: string): number | null {
 
 export function PurchaseOrderDetail({ orderId }: { readonly orderId: string }) {
   return (
-    <PurchasingGate>
-      <OrderContent orderId={orderId} />
+    <PurchasingGate key={orderId}>
+      {(permissions) => (
+        <OrderContent orderId={orderId} permissions={permissions} />
+      )}
     </PurchasingGate>
   );
 }
 
-function OrderContent({ orderId }: { readonly orderId: string }) {
+function OrderContent({
+  orderId,
+  permissions,
+}: {
+  readonly orderId: string;
+  readonly permissions: readonly string[];
+}) {
   const t = useTranslations("Purchasing");
   const locale = useLocale();
   const next = useOrderNext();
-  const buyerOrder = useQuery(api.procurement.orders.get, { orderId });
-  const access = usePurchasingAccess(true);
-  const granted = (code: string) =>
-    access?.ok === true && access.value.permissions.includes(code);
+  const granted = (code: string) => permissions.includes(code);
   const canBuy = granted(PROCUREMENT_PERMISSION.sourcingManage);
   const canRelease = granted(PROCUREMENT_PERMISSION.orderRelease);
   const releaseOnly = canRelease && !canBuy;
+  const buyerOrder = useQuery(
+    api.procurement.orders.get,
+    canBuy ? { orderId } : "skip",
+  );
   const releaseOrder = useQuery(
     api.procurement.orders.getForRelease,
     releaseOnly ? { orderId } : "skip",
@@ -87,12 +96,11 @@ function OrderContent({ orderId }: { readonly orderId: string }) {
   const outcome = releaseOnly ? releaseOrder : buyerOrder;
   const canRecord = granted(PROCUREMENT_PERMISSION.receiptRecord);
   const canFinance = granted(PROCUREMENT_PERMISSION.financeRead);
-  // The issued view opens whenever the order view did not, whatever other
-  // grants the member holds: a release grant with nothing to release must
-  // not hide what Finance or receiving may read. Finance includes receiving.
-  const orderShown =
-    outcome !== undefined && outcome.ok && outcome.value !== null;
-  const fallback = outcome !== undefined && !orderShown;
+  const detail = outcome?.ok ? outcome.value : null;
+  const orderPending = (canBuy || releaseOnly) && outcome === undefined;
+  // An eligible buyer or release view takes precedence over issued evidence.
+  // Finance includes the receiving data, so a mixed member needs just one read.
+  const fallback = !orderPending && detail === null;
   const showsFinance = fallback && canFinance;
   const showsReceiving = fallback && !canFinance && canRecord;
   const received = useQuery(
@@ -112,21 +120,9 @@ function OrderContent({ orderId }: { readonly orderId: string }) {
       backFallbackHref={ROUTES.purchasing}
     />
   );
-  if (outcome === undefined)
-    return (
-      <>
-        {header(t("orders.loading"))}
-        <LedgerPanelStatus
-          state={{ kind: "LOADING" }}
-          label={t("orders.loading")}
-        />
-      </>
-    );
-  const detail = outcome.ok ? outcome.value : null;
   if (
-    detail === null &&
-    (showsReceiving || showsFinance) &&
-    issuedView === undefined
+    orderPending ||
+    ((showsReceiving || showsFinance) && issuedView === undefined)
   )
     return (
       <>
@@ -159,7 +155,7 @@ function OrderContent({ orderId }: { readonly orderId: string }) {
             receiving={receipt}
             can={{
               record: canRecord,
-              cancel: granted(PROCUREMENT_PERMISSION.orderRelease),
+              cancel: canRelease,
               resolve: false,
             }}
           />
@@ -271,9 +267,9 @@ function OrderContent({ orderId }: { readonly orderId: string }) {
           <OrderReceiving
             receiving={detail.receiving}
             can={{
-              record: granted(PROCUREMENT_PERMISSION.receiptRecord),
+              record: canRecord,
               cancel: canRelease,
-              resolve: granted(PROCUREMENT_PERMISSION.sourcingManage),
+              resolve: canBuy,
             }}
           />
         ) : null}
