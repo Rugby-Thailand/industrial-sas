@@ -26,16 +26,10 @@ const detail: DayDetail = {
   status: "EXCEPTION",
   issue: "UNPLANNED_WORK",
   disposition: null,
-  effectiveStartAt: undefined,
-  effectiveEndAt: undefined,
-  originalStartAt: undefined,
-  originalEndAt: undefined,
   workedMinutes: 0,
   outsideShiftMinutes: 0,
   locked: false,
   events: [],
-  certification: undefined,
-  pendingCorrectionId: undefined,
   corrections: [],
 };
 
