@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { ScanIcon } from "@/components/ui/ScanIcon";
-import { useTranslations } from "next-intl";
+import { useStorageLookupText } from "../scopedText";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,7 +34,7 @@ export function WarehouseLocationLookup({
   readonly triggerId?: string | undefined;
   readonly onPick: (location: WarehouseLocationSelection) => void;
 }) {
-  const t = useTranslations("StorageLayouts");
+  const t = useStorageLookupText();
   const canReadImage = useCanManage();
   const completion = useRef<DialogCompletionHandle>(null);
 

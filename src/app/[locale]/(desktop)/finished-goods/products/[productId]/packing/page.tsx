@@ -1,4 +1,4 @@
-import { setRequestLocale } from "next-intl/server";
+import { RouteMessages } from "@/i18n/RouteMessages";
 import { PackingScreen } from "@/features/finishedGoods/PackingScreen";
 
 export default async function Page({
@@ -12,7 +12,6 @@ export default async function Page({
     params,
     searchParams,
   ]);
-  setRequestLocale(locale);
   const draftToken =
     typeof query.draft === "string" && /^[0-9a-f-]{36}$/.test(query.draft)
       ? query.draft
@@ -22,10 +21,12 @@ export default async function Page({
       ? query.warehouseId
       : undefined;
   return (
-    <PackingScreen
-      productId={productId}
-      draftToken={draftToken}
-      {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
-    />
+    <RouteMessages finishedGoodsWorkflow="packing" locale={locale}>
+      <PackingScreen
+        productId={productId}
+        draftToken={draftToken}
+        {...(requestedWarehouseId ? { requestedWarehouseId } : {})}
+      />
+    </RouteMessages>
   );
 }

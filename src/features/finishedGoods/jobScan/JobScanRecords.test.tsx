@@ -217,6 +217,7 @@ describe("scanned record deletion", () => {
     const user = userEvent.setup();
     mocks.assign.mockRejectedValueOnce(new Error("NETWORK_ERROR"));
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -251,6 +252,7 @@ describe("scanned record deletion", () => {
   it("selects and deselects every record on the current page", async () => {
     const user = userEvent.setup();
     const { container } = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -280,6 +282,7 @@ describe("scanned record deletion", () => {
   it("changes the location of only the record chosen from its actions menu", async () => {
     const user = userEvent.setup();
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -319,6 +322,7 @@ describe("scanned record deletion", () => {
     mocks.paginated = true;
     const user = userEvent.setup();
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -363,6 +367,7 @@ describe("scanned record deletion", () => {
   it("drops a live removed record from the selected deletion targets", async () => {
     const user = userEvent.setup();
     const view = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
       preserveProviders: true,
@@ -401,6 +406,7 @@ describe("scanned record deletion", () => {
         }),
     );
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -451,6 +457,7 @@ describe("scanned record deletion", () => {
   it("shows a denied query instead of loading indefinitely", () => {
     mocks.denied = true;
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -473,6 +480,7 @@ describe("scanned record deletion", () => {
         }),
     );
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -505,6 +513,7 @@ describe("scanned record deletion", () => {
   it("confirms individual deletion and lets the user cancel without deleting", async () => {
     const user = userEvent.setup();
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -541,6 +550,7 @@ describe("scanned record deletion", () => {
   it("deletes selected mapped and unmapped records and clears the action bar", async () => {
     const user = userEvent.setup();
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -577,6 +587,7 @@ describe("scanned record deletion", () => {
     const user = userEvent.setup();
     mocks.deleteScans.mockResolvedValueOnce(writeFailure("NOT_FOUND"));
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -609,6 +620,7 @@ describe("scanned record deletion", () => {
         }),
     );
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -632,6 +644,7 @@ describe("scanned record deletion", () => {
 
   it("shows Thai deletion labels and hides write controls for viewers", () => {
     const view = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "th",
       workspace: false,
     });
@@ -646,6 +659,7 @@ describe("scanned record deletion", () => {
     view.unmount();
     mocks.canManage = false;
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "th",
       workspace: false,
     });
@@ -701,6 +715,7 @@ describe("saved record search and paging", () => {
     };
     pending.add("hold");
     const view = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
       preserveProviders: true,
@@ -757,6 +772,7 @@ describe("saved record search and paging", () => {
         scanned: 1000,
       });
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -777,6 +793,7 @@ describe("saved record search and paging", () => {
   it("restores status and search from the URL after Back or refresh", async () => {
     const user = userEvent.setup();
     const view = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -792,6 +809,7 @@ describe("saved record search and paging", () => {
     );
     view.unmount();
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -830,6 +848,7 @@ describe("saved record search and paging", () => {
             scanned: 0,
           });
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "th",
       workspace: false,
     });
@@ -869,6 +888,7 @@ describe("retained rows and scan recovery", () => {
   });
   const render = () =>
     renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
       preserveProviders: true,
@@ -1079,6 +1099,7 @@ it("renders a saved provider URL in the record thumbnail and full photo dialog",
       continueCursor: null,
     });
   const { container } = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1107,6 +1128,7 @@ it("native Back closes Location assignment and retains the selected records", as
   );
   const user = userEvent.setup();
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1158,6 +1180,7 @@ it.each(["Cancel", "Close", "Escape"])(
     );
     const user = userEvent.setup();
     const view = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -1234,7 +1257,11 @@ it("shows the verified destination details before confirming a location change",
     }),
   );
   const user = userEvent.setup();
-  renderWithIntl(<JobScanRecordsScreen />, { locale: "en", workspace: false });
+  renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
+    locale: "en",
+    workspace: false,
+  });
   await user.click(
     screen.getByRole("button", { name: "Set location for FO001" }),
   );
@@ -1259,6 +1286,7 @@ it("shows the verified destination details before confirming a location change",
 it("requires review and blocks a stale multi-ticket location snapshot without writing", async () => {
   const user = userEvent.setup();
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
     preserveProviders: true,
@@ -1304,6 +1332,7 @@ it("successful location remap consumes review and picker before the next native 
   );
   const user = userEvent.setup();
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1361,7 +1390,7 @@ it("successful deletion consumes confirmation before the next native Back withou
     <NavigationGuardProvider>
       <JobScanRecordsScreen />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false },
+    { finishedGoodsWorkflow: "jobScanRecords", locale: "en", workspace: false },
   );
   try {
     await user.click(screen.getByRole("checkbox", { name: "Select FO001" }));
@@ -1404,6 +1433,7 @@ it("retries the immutable reviewed location command after response loss and adva
     new Error("Response lost after location changes committed"),
   );
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
     preserveProviders: true,
@@ -1453,6 +1483,7 @@ it("retries the immutable reviewed location command after response loss and adva
 it("opens the location Dialog from a row pencil button, shows Thai/English context, and restores focus on Cancel", async () => {
   const user = userEvent.setup();
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1484,6 +1515,7 @@ it("opens the location Dialog from a row pencil button, shows Thai/English conte
   view.unmount();
 
   renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "th",
     workspace: false,
   });
@@ -1507,6 +1539,7 @@ it("native Forward reopens Location assignment without duplicate entries after B
   );
   const user = userEvent.setup();
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1554,6 +1587,7 @@ it("restores location review on Forward and keeps Back ordered through the picke
   );
   const user = userEvent.setup();
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1626,6 +1660,7 @@ it.each(["Cancel", "Close", "Escape"])(
     );
     const user = userEvent.setup();
     const view = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -1691,6 +1726,7 @@ it("nested QR and Photo AI Back flows dismiss in order inside the location picke
   );
   const user = userEvent.setup();
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1760,6 +1796,7 @@ it("closing the nested QR camera and cancelling the picker consumes both overlay
   );
   const user = userEvent.setup();
   const view = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1814,7 +1851,7 @@ it("dirty location registration inside the picker Dialog guards Cancel and Back 
     <NavigationGuardProvider>
       <JobScanRecordsScreen />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false },
+    { finishedGoodsWorkflow: "jobScanRecords", locale: "en", workspace: false },
   );
   try {
     await user.click(
@@ -1889,6 +1926,7 @@ it.each(["while open", "after Back"])(
     );
     const user = userEvent.setup();
     const view = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
       preserveProviders: true,
@@ -1964,6 +2002,7 @@ it("remounting the records screen retires an open location picker Dialog cleanly
   );
   const user = userEvent.setup();
   const first = renderWithIntl(<JobScanRecordsScreen />, {
+    finishedGoodsWorkflow: "jobScanRecords",
     locale: "en",
     workspace: false,
   });
@@ -1977,6 +2016,7 @@ it("remounting the records screen retires an open location picker Dialog cleanly
     ).toBeInTheDocument();
     first.unmount();
     second = renderWithIntl(<JobScanRecordsScreen />, {
+      finishedGoodsWorkflow: "jobScanRecords",
       locale: "en",
       workspace: false,
     });
@@ -2011,7 +2051,12 @@ it("honors requestedWarehouseId on job scan records and yields when the user swi
   ];
   const view = renderWithIntl(
     <JobScanRecordsScreen requestedWarehouseId="warehouse-b" />,
-    { locale: "en", workspace: false, preserveProviders: true },
+    {
+      finishedGoodsWorkflow: "jobScanRecords",
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    },
   );
   await waitFor(() =>
     expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b"),
@@ -2140,7 +2185,12 @@ it("hides single-page picker pagination in saved records and preserves multi-pag
     <NavigationGuardProvider>
       <JobScanRecordsScreen />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false, preserveProviders: true },
+    {
+      finishedGoodsWorkflow: "jobScanRecords",
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    },
   );
   try {
     // 1. Single settled page hides pagination inside the saved-records picker dialog.

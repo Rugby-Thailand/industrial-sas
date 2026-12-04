@@ -127,7 +127,12 @@ function show() {
     <NavigationGuardProvider>
       <PackageScanScreen batchId="batch-a" />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false, preserveProviders: true },
+    {
+      finishedGoodsWorkflow: "packageScan",
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    },
   );
 }
 async function add() {
@@ -176,7 +181,12 @@ it("continues the real simple-packing Scan Packages action into inventory assign
       onReviewBatch={() => {}}
       onPrepareAnother={() => {}}
     />,
-    { locale: "en", workspace: false, preserveProviders: true },
+    {
+      finishedGoodsWorkflow: "packageScan",
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    },
   );
   const href = screen
     .getByRole("link", { name: "Scan Packages" })
@@ -534,7 +544,7 @@ it("direct unit package scanning rejects a different first package identity", as
     <NavigationGuardProvider>
       <PackageScanScreen unitId="pallet-a" />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false },
+    { finishedGoodsWorkflow: "packageScan", locale: "en", workspace: false },
   );
   mocks.query.mockResolvedValueOnce(
     querySuccess({ ok: true, unit: { ...unit, id: "other-unit" } }),
@@ -628,7 +638,7 @@ it("keeps the direct-entry package first when reordering the rest of the queue",
     <NavigationGuardProvider>
       <PackageScanScreen unitId="pallet-a" />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false },
+    { finishedGoodsWorkflow: "packageScan", locale: "en", workspace: false },
   );
   await add();
   await addAnotherPackage("P-B", "pallet-b");

@@ -7,6 +7,8 @@ import {
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import {
+  cloneElement,
+  isValidElement,
   useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
@@ -85,8 +87,34 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 import { PackingScreen } from "./PackingScreen";
+import type { NextIntlClientProvider } from "next-intl";
+import { RouteMessages } from "@/i18n/RouteMessages";
+import { messagesFor } from "@/i18n/messages";
 import NewProductPage from "@/app/[locale]/(desktop)/finished-goods/new/page";
-vi.mock("next-intl/server", () => ({ setRequestLocale: vi.fn() }));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getMessages: async () => messagesFor("en"),
+}));
+
+async function newProductPage() {
+  const page = await NewProductPage({
+    params: Promise.resolve({ locale: "en" }),
+  });
+  expect(page.type).toBe(RouteMessages);
+  const provider = await RouteMessages(page.props);
+  if (
+    !isValidElement<ComponentProps<typeof NextIntlClientProvider>>(provider)
+  ) {
+    throw new Error("Expected the resolved route provider");
+  }
+  // The Next.js server entry supplies locale automatically in production.
+  return cloneElement(provider, {
+    locale: "en",
+    onError: (error) => {
+      throw error;
+    },
+  });
+}
 import { ProductBatches } from "./ProductBatches";
 const unit = {
   ...measuredPalletDetail.pallet,
@@ -210,7 +238,7 @@ it("pristine product Cancel consumes its task entry and restores catalogue state
     "/th/finished-goods?search=kept&tab=products#catalogue",
   );
   window.history.pushState({}, "", "/en/finished-goods/new");
-  show(await NewProductPage({ params: Promise.resolve({ locale: "en" }) }));
+  show(await newProductPage());
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   await waitFor(() =>
     expect(url()).toBe("/th/finished-goods?search=kept&tab=products#catalogue"),
@@ -229,7 +257,7 @@ it("the New Product page protects a pending draft save, submits once, and consum
   const task = "/en/finished-goods/new?search=task#new";
   window.history.pushState({}, "", origin);
   window.history.pushState({}, "", task);
-  show(await NewProductPage({ params: Promise.resolve({ locale: "en" }) }));
+  show(await newProductPage());
   fireEvent.change(screen.getByRole("textbox", { name: "Product name" }), {
     target: { value: "Packing cartons" },
   });
@@ -259,9 +287,7 @@ it("the New Product page protects a pending draft save, submits once, and consum
 
 it("the New Product page isolates drafts when the active warehouse changes", async () => {
   window.history.pushState({}, "", "/en/finished-goods/new");
-  const page = await NewProductPage({
-    params: Promise.resolve({ locale: "en" }),
-  });
+  const page = await newProductPage();
   const view = show(page);
   const name = () => screen.getByRole("textbox", { name: "Product name" });
   fireEvent.change(name(), { target: { value: "Warehouse A cartons" } });
@@ -270,7 +296,7 @@ it("the New Product page isolates drafts when the active warehouse changes", asy
     mocks.warehouseId = warehouseId;
     view.rerender(
       <NavigationGuardProvider>
-        {await NewProductPage({ params: Promise.resolve({ locale: "en" }) })}
+        {await newProductPage()}
       </NavigationGuardProvider>,
     );
   }
@@ -361,7 +387,7 @@ it("direct pristine product Cancel uses the validated catalogue parent", async (
     "/en/finished-goods/new?search=task#new",
   );
   stopHistory = trackAppHistory();
-  show(await NewProductPage({ params: Promise.resolve({ locale: "en" }) }));
+  show(await newProductPage());
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(url()).toBe("/en/finished-goods"));
   expect(window.history.state?.appNavigationIndex).toBe(0);

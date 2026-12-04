@@ -1,3 +1,6 @@
+import { createTranslator } from "next-intl";
+import { messagesFor } from "@/i18n/messages";
+import { LOCALES } from "@/i18n/routing";
 import {
   getTestMutation,
   registerTestMutation,
@@ -247,6 +250,7 @@ afterEach(() => {
 
 function start(preserveProviders = false) {
   const view = renderWithIntl(<JobScanScreen />, {
+    finishedGoodsWorkflow: "jobScan",
     locale: "en",
     preserveProviders,
   });
@@ -278,6 +282,35 @@ function allowCustomer(status: "ACTIVE" | "ARCHIVED" = "ACTIVE") {
         }),
   );
 }
+
+it.each(LOCALES)("formats a scoped job scan receipt in %s", async (locale) => {
+  const t = createTranslator({
+    locale,
+    namespace: "JobScan",
+    messages: messagesFor(locale),
+  });
+  renderWithIntl(<JobScanScreen />, {
+    finishedGoodsWorkflow: "jobScan",
+    locale,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Choose demo location" }));
+  fireEvent.click(screen.getByRole("button", { name: t("manual") }));
+  fireEvent.change(screen.getByRole("textbox", { name: t("factoryOrder") }), {
+    target: { value: "FO69070073" },
+  });
+  fireEvent.change(
+    screen.getByRole("textbox", { name: t("productBarcodeText") }),
+    { target: { value: "DEMO-BOX" } },
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: t("save", { count: 1 }) }),
+  );
+  expect(
+    await screen.findByText(
+      t("savedAtLocation", { count: 1, location: "DEMO-L01" }),
+    ),
+  ).toBeVisible();
+});
 
 it("waits for a pending customer lookup before creating a manual ticket", () => {
   mocks.canReadCustomers = true;
@@ -418,7 +451,10 @@ it("Back and Forward after saving preserve the customer scan location and restor
   view.unmount();
   act(() => window.history.forward());
   await waitFor(() => expect(currentUrl()).toBe(scanEntry));
-  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  renderWithIntl(<JobScanScreen />, {
+    finishedGoodsWorkflow: "jobScan",
+    locale: "en",
+  });
   expect(screen.getByText("Scanning for Acme Foods · C-001")).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Choose demo location" }),
@@ -860,7 +896,10 @@ it.each([
 ])(
   "the location strip after %s names the code once and keeps distinct details",
   (choice, code, details) => {
-    renderWithIntl(<JobScanScreen />, { locale: "en" });
+    renderWithIntl(<JobScanScreen />, {
+      finishedGoodsWorkflow: "jobScan",
+      locale: "en",
+    });
     fireEvent.click(screen.getByRole("button", { name: choice }));
     const strip = screen.getByRole("region", { name: "Location" });
     expect(within(strip).getAllByText(code, { exact: false })).toHaveLength(1);
@@ -1038,7 +1077,10 @@ it("preserves the photo collection when adding a manual ticket", async () => {
 
 it("opts only its location step into the job-scan scanner presentation", () => {
   mocks.pickerPresentation.length = 0;
-  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  renderWithIntl(<JobScanScreen />, {
+    finishedGoodsWorkflow: "jobScan",
+    locale: "en",
+  });
   expect(screen.getByRole("heading", { name: "Where are we?" })).toBeVisible();
   expect(mocks.pickerPresentation.at(-1)).toBe("jobScan");
 });
@@ -1511,7 +1553,7 @@ it("acquires photos after StrictMode lifetime replay and releases each preview o
     <StrictMode>
       <JobScanScreen />
     </StrictMode>,
-    { locale: "en" },
+    { finishedGoodsWorkflow: "jobScan", locale: "en" },
   );
   fireEvent.click(screen.getByRole("button", { name: "Choose demo location" }));
   submitPhoto();
@@ -1619,7 +1661,10 @@ it("a refresh or deep link without local data falls back to the location questio
     "",
     "/en/finished-goods/scan?jobScanStep=1&source=keep#question",
   );
-  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  renderWithIntl(<JobScanScreen />, {
+    finishedGoodsWorkflow: "jobScan",
+    locale: "en",
+  });
   expect(
     screen.getByRole("button", { name: "Choose demo location" }),
   ).toBeVisible();
@@ -1869,7 +1914,10 @@ it("resolves authorized warehouseId from URL on direct load/new tab and blocks s
     "",
     "/en/finished-goods/scan?customer=customer-b&warehouseId=warehouse-b",
   );
-  const view = renderWithIntl(<JobScanScreen />, { locale: "en" });
+  const view = renderWithIntl(<JobScanScreen />, {
+    finishedGoodsWorkflow: "jobScan",
+    locale: "en",
+  });
   expect(mocks.selectWarehouse).toHaveBeenCalledWith("warehouse-b");
   fireEvent.click(screen.getByRole("button", { name: "Choose demo location" }));
   fireEvent.click(screen.getByRole("button", { name: "Manual" }));
@@ -1894,7 +1942,10 @@ it("resolves authorized warehouseId from URL on direct load/new tab and blocks s
     "",
     "/en/finished-goods/scan?customer=customer-b&warehouseId=warehouse-b",
   );
-  renderWithIntl(<JobScanScreen />, { locale: "en" });
+  renderWithIntl(<JobScanScreen />, {
+    finishedGoodsWorkflow: "jobScan",
+    locale: "en",
+  });
   expect(
     screen.getByTestId("job-scan-requested-warehouse-unavailable"),
   ).toBeVisible();
@@ -1918,7 +1969,7 @@ it("rechecks the current warehouse link when the scan page stays mounted", () =>
   );
   const view = renderWithIntl(
     <JobScanScreen requestedWarehouseId="warehouse-a" />,
-    { locale: "en", preserveProviders: true },
+    { finishedGoodsWorkflow: "jobScan", locale: "en", preserveProviders: true },
   );
   expect(
     screen.getByRole("button", { name: "Choose demo location" }),

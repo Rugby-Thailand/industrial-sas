@@ -4,6 +4,7 @@ import { jobScanRecordsPath, packageScanPath } from "@/lib/navigation";
 import { useQuery } from "convex/react";
 import { Box, ClipboardList, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useStorageLookupText } from "./scopedText";
 import { useId } from "react";
 import { useCan } from "@/hooks/useCan";
 import { SummaryPreparation } from "./SummaryPreparation";
@@ -130,7 +131,7 @@ function Catalogue({
   loadingLabel: string;
 }) {
   const { t, tr, locale } = useFGText();
-  const storage = useTranslations("StorageLayouts");
+  const storage = useStorageLookupText();
   const jobScan = useTranslations("JobScan");
   const canManage = useCanManage();
   const { state, update: updateState } = useCatalogueState(viewKey);

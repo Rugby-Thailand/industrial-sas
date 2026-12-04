@@ -10,7 +10,7 @@ import {
 } from "react";
 import Image from "next/image";
 import { Crop, ImagePlus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useBarcodeScannerText } from "./scopedText";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -61,7 +61,7 @@ export function BarcodeImagePicker({
   onReviewChange?:
     ((review: BarcodeImageReview | undefined) => void) | undefined;
 }) {
-  const t = useTranslations("JobScan");
+  const t = useBarcodeScannerText();
   const privacyId = useId();
   const input = useRef<HTMLInputElement>(null),
     pending = useRef<AbortController | null>(null),

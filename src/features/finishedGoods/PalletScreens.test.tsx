@@ -13,6 +13,7 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import { getFunctionName } from "convex/server";
 import { NextIntlClientProvider } from "next-intl";
+import { pickFinishedGoodsRouteMessages } from "@/i18n/finishedGoodsClientMessages";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PalletDetail } from "@/lib/convex/finishedGoodsApi";
 import type { writeSuccess } from "@tests/fixtures/finished-goods-ui";
@@ -122,7 +123,10 @@ const renderPallet = (view: "measure" | "storage" | "detail" = "detail") => {
   const element = () => (
     <NextIntlClientProvider
       locale="en"
-      messages={messagesFor("en")}
+      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "pallet")}
+      onError={(error) => {
+        throw error;
+      }}
       timeZone="Asia/Bangkok"
     >
       <PalletScreen palletId="pallet-a" view={view} />
@@ -349,7 +353,10 @@ describe("pallet next-action hierarchy", () => {
     render(
       <NextIntlClientProvider
         locale="en"
-        messages={messagesFor("en")}
+        messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "pallet")}
+        onError={(error) => {
+          throw error;
+        }}
         timeZone="Asia/Bangkok"
       >
         <Summary detail={reservedPalletDetail} compact />
@@ -1873,7 +1880,10 @@ function ownedPallet(view: "detail" | "measure" = "detail") {
   return render(
     <NextIntlClientProvider
       locale="en"
-      messages={messagesFor("en")}
+      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "pallet")}
+      onError={(error) => {
+        throw error;
+      }}
       timeZone="Asia/Bangkok"
     >
       <NavigationGuardProvider>
@@ -2094,7 +2104,13 @@ it("resolves an authorized cross-warehouse pallet link and carries its warehouse
   });
 
   render(
-    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+    <NextIntlClientProvider
+      locale="en"
+      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "pallet")}
+      onError={(error) => {
+        throw error;
+      }}
+    >
       <PalletScreen palletId="pallet-b" requestedWarehouseId="warehouse-b" />
     </NextIntlClientProvider>,
   );
@@ -2110,7 +2126,13 @@ it("resolves an authorized cross-warehouse pallet link and carries its warehouse
   mocks.warehouses = [{ id: "warehouse-a", code: "WH-A", name: "Warehouse A" }];
   cleanup();
   render(
-    <NextIntlClientProvider locale="en" messages={messagesFor("en")}>
+    <NextIntlClientProvider
+      locale="en"
+      messages={pickFinishedGoodsRouteMessages(messagesFor("en"), "pallet")}
+      onError={(error) => {
+        throw error;
+      }}
+    >
       <PalletScreen palletId="pallet-b" requestedWarehouseId="warehouse-b" />
     </NextIntlClientProvider>,
   );

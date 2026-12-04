@@ -1,4 +1,4 @@
-import { setRequestLocale } from "next-intl/server";
+import { RouteMessages } from "@/i18n/RouteMessages";
 import { FinishedGoodsCatalogue } from "@/features/finishedGoods/FinishedGoodsCatalogue";
 
 export default async function Page({
@@ -7,6 +7,9 @@ export default async function Page({
   readonly params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  setRequestLocale(locale);
-  return <FinishedGoodsCatalogue />;
+  return (
+    <RouteMessages finishedGoodsWorkflow="catalogue" locale={locale}>
+      <FinishedGoodsCatalogue />
+    </RouteMessages>
+  );
 }

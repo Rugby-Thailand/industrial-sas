@@ -469,7 +469,7 @@ it("guards unsent stack limits and clears the guard after values are reverted", 
     <NavigationGuardProvider>
       <StackScreen palletId="lower" />
     </NavigationGuardProvider>,
-    { locale: "en", workspace: false },
+    { finishedGoodsWorkflow: "stack", locale: "en", workspace: false },
   );
   const checkbox = screen.getByRole("checkbox", {
     name: "May support another pallet",

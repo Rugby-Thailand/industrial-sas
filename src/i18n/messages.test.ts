@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_CATALOGUES, messagesFor } from "./messages";
 import { DEFAULT_LOCALE, LOCALES } from "./routing";
 import { pickMessages, ROUTE_NAMESPACES } from "./clientMessages";
+import { pickFinishedGoodsRouteMessages } from "./finishedGoodsClientMessages";
 import { pickHrRouteMessages } from "./hrClientMessages";
 
 type Json = Record<string, unknown>;
@@ -96,6 +97,46 @@ describe("message catalogues", () => {
       expect(scoped.Setup).toEqual(ALL_CATALOGUES[locale].Setup);
     }
   });
+
+  it.each(LOCALES)(
+    "shrinks every Finished Goods workflow and preserves its original copy in %s",
+    (locale) => {
+      const catalogue = ALL_CATALOGUES[locale];
+      const baseline = pickMessages(catalogue, [
+        "App",
+        "Workspace",
+        "FinishedGoods",
+        "JobScan",
+        "StorageLayouts",
+        "Pagination",
+        "Panel",
+        "Table",
+        "WriteError",
+      ]);
+      for (const workflow of [
+        "catalogue",
+        "product",
+        "packing",
+        "pallet",
+        "stack",
+        "jobScan",
+        "jobScanRecords",
+        "packageScan",
+      ] as const) {
+        const messages = pickFinishedGoodsRouteMessages(catalogue, workflow);
+        expect(messages.WriteError).toBe(catalogue.WriteError);
+        expect(
+          Buffer.byteLength(JSON.stringify(messages)),
+          workflow,
+        ).toBeLessThan(Buffer.byteLength(JSON.stringify(baseline)));
+        for (const [key, copy] of flatten(messages)) {
+          expect(copy, `${workflow}:${key}`).toBe(
+            FLATTENED.get(locale)?.get(key),
+          );
+        }
+      }
+    },
+  );
 
   it.each(LOCALES)(
     "scopes HR payloads and retains shared dynamic errors in %s",

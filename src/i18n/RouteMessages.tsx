@@ -13,6 +13,11 @@ import {
   type HrMessageWorkflow,
 } from "./hrClientMessages";
 
+import {
+  pickFinishedGoodsRouteMessages,
+  type FinishedGoodsMessageWorkflow,
+} from "./finishedGoodsClientMessages";
+
 export interface RouteMessagesLayoutProps {
   readonly children: ReactNode;
   readonly params: Promise<{ locale: string }>;
@@ -21,8 +26,21 @@ export interface RouteMessagesLayoutProps {
 type RouteMessagesProps = {
   readonly children: ReactNode;
 } & (
-  | { readonly scope: RouteMessageScope; readonly hrWorkflow?: never }
-  | { readonly hrWorkflow: HrMessageWorkflow; readonly scope?: never }
+  | {
+      readonly scope: RouteMessageScope;
+      readonly hrWorkflow?: never;
+      readonly finishedGoodsWorkflow?: never;
+    }
+  | {
+      readonly hrWorkflow: HrMessageWorkflow;
+      readonly scope?: never;
+      readonly finishedGoodsWorkflow?: never;
+    }
+  | {
+      readonly finishedGoodsWorkflow: FinishedGoodsMessageWorkflow;
+      readonly scope?: never;
+      readonly hrWorkflow?: never;
+    }
 ) &
   (
     | {
@@ -43,7 +61,9 @@ export async function RouteMessages(props: RouteMessagesProps) {
   const messages = await getMessages();
   const selected = props.hrWorkflow
     ? pickHrRouteMessages(messages, props.hrWorkflow)
-    : pickMessages(messages, ROUTE_NAMESPACES[props.scope]);
+    : props.finishedGoodsWorkflow
+      ? pickFinishedGoodsRouteMessages(messages, props.finishedGoodsWorkflow)
+      : pickMessages(messages, ROUTE_NAMESPACES[props.scope]);
 
   return (
     <NextIntlClientProvider messages={selected}>
