@@ -33,15 +33,17 @@ Reproduce with the two scoped Vitest cases named `sets up a test OA and routes r
 
 The [organization usage ledger](../operations/ai-usage-tracking.md) records one operation per request and a separate event per provider attempt. Measure text search, job-ticket scans and location-label scans independently. For a seven-day production window, use completed operation durations for nearest-rank p50/p95, operations with multiple attempts for retry frequency, and successful operations with complete billing for mean cost per priced success. Report billing coverage and keep reported and estimated costs distinct. Calculate the cache ratio from the sum of cached input units over input units on attempts where both values are known.
 
-The six [recent-activity fixture operations](../../scripts/ai-usage-preview/stubs/fixtureData.ts) give this calculation check. Each workflow has two sample operations. One job-ticket operation is pending and one text search is unreadable. The fixture supplies a fixed duration and omits attempt-level cache fields.
+The production deployment had one active organization. Its complete ledger for **November 27 through December 3, 2026**, in its configured Asia/Bangkok timezone contained 22 operations. The organization and time range were selected before aggregation. All 22 operations succeeded on their first attempt. Each attempt supplied an estimated cost and input-cache counts.
 
-| Fixture workflow    | Finished |        p50 / p95 | Operations retried | Priced successes | Mean USD per priced success |
-| ------------------- | -------: | ---------------: | -----------------: | ---------------: | --------------------------: |
-| Text search         |        2 | 4,200 / 4,200 ms |             0 of 2 |                1 |                    0.000058 |
-| Job-ticket scan     |        1 | 4,200 / 4,200 ms |             0 of 2 |                1 |                   0.0007701 |
-| Location-label scan |        2 | 4,200 / 4,200 ms |             1 of 2 |                2 |                  0.00115515 |
+| Workflow            | Successful operations | p50 / p95 latency | Estimated USD total | Mean estimated USD per success | Cached / input units |
+| ------------------- | --------------------: | ----------------: | ------------------: | -----------------------------: | -------------------: |
+| Text search         |                     1 |  4,599 / 4,599 ms |          0.00022455 |                     0.00022455 |            0 / 1,653 |
+| Job-ticket scan     |                    19 |  1,792 / 2,803 ms |          0.01148420 |                     0.00060443 |           0 / 82,729 |
+| Location-label scan |                     2 |  1,133 / 1,780 ms |          0.00043860 |                     0.00021930 |            0 / 3,406 |
 
-The fixture cannot establish actual latency, provider pricing or cache coverage. A production baseline requires the intended organization's seven-day ledger.
+**Estimated total USD 0.01214735.** The ledger marked every cost as estimated. All rows carried the environment label `unspecified`; deployment identity was verified separately. The single text search and two location-label scans provide too few observations to establish typical latency. No provider calls were made to generate this baseline.
+
+To reproduce, select operations by organization and UTC day with `by_orgId_utcDay_startedAt`, then restrict `startedAt` to the exact local-date interval. Join attempts using `by_orgId_operationId_attemptNo` and check each operation's recorded attempt count against its joined rows. This includes all attempts for an operation started within the window.
 
 ## Global search shortcut
 
