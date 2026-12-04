@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import {
+  cloneElement,
   useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
@@ -108,9 +109,11 @@ vi.mock("@/i18n/navigation", () => ({
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
+import RequestPage from "@/app/[locale]/(desktop)/purchasing/requests/[requestId]/page";
 import PurchasingPage from "@/app/[locale]/(desktop)/purchasing/page";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
-import { trackAppHistory } from "@/lib/browser/appHistory";
+import { GUARD_HISTORY_KEY, trackAppHistory } from "@/lib/browser/appHistory";
+import { browserQueryEvent } from "@/lib/browser/history";
 import { PurchaseRequestDetail } from "./PurchaseRequestDetail";
 import { NewPurchaseRequest } from "./PurchaseRequestForm";
 import { PurchasingHub } from "./PurchasingHub";
@@ -1057,6 +1060,117 @@ describe("new purchase request", () => {
 });
 
 describe("purchase request detail", () => {
+  it.each([
+    ["requester", ["procurement.request.own"], [GET_MINE]],
+    ["approver", ["procurement.approval.decide"], [GET_ASSIGNED]],
+    ["buyer", ["procurement.sourcing.manage"], [REQUEST_SOURCING]],
+    [
+      "mixed",
+      [
+        "procurement.request.own",
+        "procurement.approval.decide",
+        "procurement.sourcing.manage",
+      ],
+      [GET_MINE, GET_ASSIGNED, REQUEST_SOURCING],
+    ],
+    ["settings only", ["procurement.policy.manage"], []],
+    ["no grants", [], []],
+  ])(
+    "opens only eligible detail reads for %s",
+    async (_role, permissions, queries) => {
+      openDirectly(DETAIL_URL);
+      mocks.queries.delete(ACCESS);
+      mocks.queries.delete(REQUEST_SOURCING);
+      const page = await RequestPage({
+        params: Promise.resolve({ locale: "en", requestId: "pr-1" }),
+      });
+      const view = render(page);
+      expect([...mocks.active].filter((name) => name !== ACCESS)).toEqual([]);
+
+      mocks.queries.set(ACCESS, { ok: true, value: { permissions } });
+      const redraw = () =>
+        view.rerender(
+          <DraftGuardProvider>{cloneElement(page)}</DraftGuardProvider>,
+        );
+      redraw();
+      const initial = [...mocks.active].filter((name) => name !== ACCESS);
+      for (const name of [GET_MINE, GET_ASSIGNED, REQUEST_SOURCING]) {
+        mocks.queries.set(name, { ok: true, value: null });
+      }
+      redraw();
+      expect(
+        screen.getByTestId(
+          permissions.length
+            ? "purchase-request-missing"
+            : "purchasing-no-access",
+        ),
+      ).toBeVisible();
+      const settled = [...mocks.active].filter((name) => name !== ACCESS);
+      expect({ initial, settled }).toEqual({
+        initial: queries,
+        settled: queries,
+      });
+    },
+  );
+
+  it("keeps request view precedence and removes sections when their grants are revoked", () => {
+    openDirectly(DETAIL_URL);
+    const own = { ...request, title: "Requester view", status: "APPROVED" };
+    const assigned = { ...own, title: "Approver view" };
+    const sourcing = { ...own, title: "Sourcing view" };
+    mocks.queries.set(GET_MINE, {
+      ok: true,
+      value: { request: own, canEdit: false },
+    });
+    mocks.queries.set(GET_ASSIGNED, {
+      ok: true,
+      value: { request: assigned, canDecide: false },
+    });
+    mocks.queries.set(REQUEST_SOURCING, {
+      ok: true,
+      value: { request: sourcing, lines: [] },
+    });
+    const grants = (permissions: string[]) =>
+      mocks.queries.set(ACCESS, { ok: true, value: { permissions } });
+    const requestGrant = "procurement.request.own";
+    const approveGrant = "procurement.approval.decide";
+    const buyGrant = "procurement.sourcing.manage";
+    grants([requestGrant, approveGrant, buyGrant]);
+    const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    const redraw = () =>
+      view.rerender(
+        <DraftGuardProvider>
+          <PurchaseRequestDetail purchaseRequestId="pr-1" />
+        </DraftGuardProvider>,
+      );
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Requester view",
+    );
+    expect(screen.getByTestId("copy-purchase-request")).toBeVisible();
+    expect(screen.getByTestId("purchase-request-sourcing")).toBeVisible();
+
+    mocks.active.clear();
+    grants([approveGrant, buyGrant]);
+    redraw();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Approver view",
+    );
+    expect(screen.queryByTestId("copy-purchase-request")).toBeNull();
+    expect(mocks.active.has(GET_MINE)).toBe(false);
+
+    grants([buyGrant]);
+    redraw();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Sourcing view",
+    );
+
+    grants([requestGrant, approveGrant]);
+    redraw();
+    expect(screen.queryByTestId("purchase-request-sourcing")).toBeNull();
+    expect(screen.getByTestId("copy-purchase-request")).toBeVisible();
+  });
+
   it("a missing or foreign request keeps a page frame with Back to Purchasing", () => {
     openDirectly("/en/purchasing/requests/nope");
     mocks.queries.set(GET_MINE, { ok: true, value: null });
@@ -1638,37 +1752,67 @@ describe("purchase request detail", () => {
       });
     show(false);
     let answer!: (value: unknown) => void;
-    registerTestMutation(
-      SUBMIT,
-      () => new Promise((resolve) => (answer = resolve)),
-    );
+    const submit = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+    registerTestMutation(UPDATE, vi.fn().mockResolvedValue(accepted()));
+    registerTestMutation(SUBMIT, submit);
     const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
+    const redraw = () =>
+      view.rerender(
+        <DraftGuardProvider>
+          <PurchaseRequestDetail purchaseRequestId="pr-1" />
+        </DraftGuardProvider>,
+      );
+    const expectBlockedBack = async () => {
+      // The guard's buffer and its base have the same URL. Wait for the
+      // restored entry before the next Back or mutation response.
+      await act(async () => {
+        const restored = new Promise<Event>((resolve) =>
+          window.addEventListener(browserQueryEvent, resolve, { once: true }),
+        );
+        window.history.back();
+        await restored;
+      });
+      expect(window.history.state?.[GUARD_HISTORY_KEY]).toBeDefined();
+      expect(href()).toBe(DETAIL_URL);
+    };
+    type(/Notes/, "Pending request notes");
+    const granted = mocks.queries.get(ACCESS);
+    mocks.queries.delete(ACCESS);
+    redraw();
+    expect(screen.getByTestId("panel-LOADING")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: /Notes/ })).toBeNull();
+    mocks.queries.set(ACCESS, granted);
+    redraw();
+    expect(screen.getByDisplayValue("Pending request notes")).toBeVisible();
+
     await act(async () => {
       fireEvent.click(
         screen.getByRole("button", { name: "Submit for approval" }),
       );
     });
-    await nativeBack();
-    expect(href()).toBe(DETAIL_URL);
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    await expectBlockedBack();
+    mocks.queries.delete(ACCESS);
+    redraw();
+    expect(screen.getByTestId("panel-LOADING")).toBeVisible();
+    await expectBlockedBack();
+    mocks.queries.set(ACCESS, granted);
+    redraw();
     // The committed subscription arrives before the mutation's answer.
     show(true);
-    view.rerender(
-      <DraftGuardProvider>
-        <PurchaseRequestDetail purchaseRequestId="pr-1" />
-      </DraftGuardProvider>,
-    );
+    redraw();
     expect(
       screen.queryByRole("button", { name: "Submit for approval" }),
     ).toBeNull();
-    // Let the editor's own registrations settle after it unmounts.
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 30));
-    });
-    await nativeBack();
-    expect(href()).toBe(DETAIL_URL);
+    await expectBlockedBack();
     await act(async () => answer(accepted()));
-    await nativeBack();
+    await waitFor(() =>
+      expect(window.history.state?.[GUARD_HISTORY_KEY]).toBeUndefined(),
+    );
+    expect(href()).toBe(DETAIL_URL);
+    act(() => window.history.back());
     await waitFor(() => expect(href()).toBe(HUB_ORIGIN));
+    expect(submit).toHaveBeenCalledOnce();
   });
 
   it("a version conflict on a draft keeps the edits until an explicit reload", async () => {

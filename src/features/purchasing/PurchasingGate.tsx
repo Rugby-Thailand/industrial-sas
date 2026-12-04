@@ -45,7 +45,8 @@ export function PurchasingGate({
   children,
   requesterOnly = false,
 }: {
-  readonly children: ReactNode;
+  readonly children:
+    ReactNode | ((permissions: readonly string[]) => ReactNode);
   readonly requesterOnly?: boolean;
 }) {
   const t = useTranslations("Purchasing");
@@ -75,7 +76,11 @@ export function PurchasingGate({
   return (
     <RetainOnRefresh waiting={pending} fallback={loading}>
       {allowed ? (
-        children
+        typeof children === "function" ? (
+          children(access.value.permissions)
+        ) : (
+          children
+        )
       ) : (
         <Notice
           tone="muted"
