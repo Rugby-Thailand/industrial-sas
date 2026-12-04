@@ -980,6 +980,8 @@
       "latestJobs": "Latest job tickets",
       "atLeast": "At least {count, number}",
       "attention": "Needs attention",
+      "reviewCountLoading": "Checking pending names…",
+      "reviewCountUnavailable": "Pending name count unavailable",
       "reviewNames": "Review names from job tickets",
       "reviewCountUnknown": "Only part of the queue was checked. Open the queue to review the remaining names.",
       "unmappedCountUnknown": "Check job tickets for missing locations",

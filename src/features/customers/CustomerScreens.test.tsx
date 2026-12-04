@@ -96,7 +96,9 @@ vi.mock("convex/react", () => ({
           };
     if (name === "customers/catalogue:listCustomersPage" && mocks.listResolver)
       return mocks.listResolver(args as Record<string, unknown>);
-    return mocks.queries.get(name);
+    const result = mocks.queries.get(name);
+    if (result instanceof Error) throw result;
+    return result;
   },
 }));
 vi.mock("@clerk/nextjs", () => ({
@@ -227,6 +229,9 @@ const LIST_ORIGIN = "/en/master-data/customers?search=thai#list";
 const DETAIL_URL = "/en/master-data/customers/customer-a?tab=1#top";
 
 const SHELL = getFunctionName(api.customers.workspace.getCustomerWorkspace);
+const WORKSPACE_REVIEW = getFunctionName(
+  api.customers.workspace.getCustomerPendingReview,
+);
 const WORKSPACE_JOBS = getFunctionName(
   api.customers.workspace.listCustomerWorkspaceJobs,
 );
@@ -3795,7 +3800,149 @@ describe("customer workspace navigation", () => {
     view.unmount();
   });
 
+  it("keeps the overview and missing-location action usable while reviewer counts load, fail or are denied", () => {
+    const access = {
+      ...shell().value.access,
+      canViewWarehouseData: true,
+      canReview: true,
+    };
+    const view = withWorkspace(`${WORKSPACE_URL}?warehouse=wh-1`, { access });
+    const rerender = () =>
+      view.rerender(<CustomerDetail customerId="customer-a" />);
+    const assertRollup = () => {
+      expect(screen.getByRole("heading", { name: full.name })).toBeVisible();
+      expect(screen.getByLabelText("Warehouse activity summary")).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: /Map storage locations/ }),
+      ).toBeVisible();
+    };
+    expect(mocks.queryArgs.get(SHELL)).toMatchObject({
+      includePendingReview: false,
+    });
+    expect(mocks.queryArgs.get(WORKSPACE_REVIEW)).toEqual({
+      customerId: "customer-a",
+      warehouseId: "wh-1",
+    });
+    expect(screen.getByText("Checking pending names…")).toBeVisible();
+    assertRollup();
+
+    mocks.queries.set(WORKSPACE_REVIEW, {
+      ok: true,
+      value: { names: 0, scans: 0, complete: true },
+    });
+    rerender();
+    expect(screen.queryByText(/pending names/i)).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Review names from job tickets/ }),
+    ).toBeNull();
+    assertRollup();
+
+    for (const result of [
+      { ok: true, value: null },
+      { ok: false, denial: { requestId: "denied" } },
+      new Error("Synthetic badge query failure"),
+    ]) {
+      mocks.queries.set(WORKSPACE_REVIEW, result);
+      rerender();
+      expect(screen.getByText("Pending name count unavailable")).toBeVisible();
+      assertRollup();
+    }
+
+    mocks.queries.delete(WORKSPACE_REVIEW);
+    fireEvent.click(sectionTab("Job tickets"));
+    expect(screen.queryByText("Pending name count unavailable")).toBeNull();
+    mocks.queryArgs.delete(WORKSPACE_REVIEW);
+    rerender();
+    expect(mocks.queryArgs.has(WORKSPACE_REVIEW)).toBe(false);
+  });
+
+  it("starts the badge only on an authorized overview and resubscribes after warehouse changes", async () => {
+    const view = withWorkspace();
+    const rerender = () =>
+      view.rerender(<CustomerDetail customerId="customer-a" />);
+    expect(mocks.queryArgs.has(WORKSPACE_REVIEW)).toBe(false);
+    const data = shell().value;
+    const access = { ...data.access, canReview: true };
+    mocks.queries.set(SHELL, shell({ access }));
+    mocks.queries.set(WORKSPACE_REVIEW, {
+      ok: true,
+      value: { names: 1, scans: 2, complete: true },
+    });
+    rerender();
+    expect(mocks.queryArgs.get(WORKSPACE_REVIEW)).toEqual({
+      customerId: "customer-a",
+    });
+    expect(screen.getByText("1 name · 2 tickets")).toBeVisible();
+
+    mocks.queries.delete(WORKSPACE_REVIEW);
+    await pick(warehouse(), "BP · Bang Phli");
+    expect(mocks.queryArgs.get(WORKSPACE_REVIEW)).toEqual({
+      customerId: "customer-a",
+      warehouseId: "wh-1",
+    });
+    expect(screen.queryByText("1 name · 2 tickets")).toBeNull();
+    expect(screen.getByText("Checking pending names…")).toBeVisible();
+
+    for (const override of [
+      { scopeAvailable: false },
+      { access: { ...access, canReview: false } },
+      { access: { ...access, canReview: false, canViewWarehouseData: false } },
+    ]) {
+      mocks.queryArgs.delete(WORKSPACE_REVIEW);
+      mocks.queries.set(SHELL, shell({ access, ...override }));
+      rerender();
+      expect(mocks.queryArgs.has(WORKSPACE_REVIEW)).toBe(false);
+      expect(screen.queryByText("Checking pending names…")).toBeNull();
+    }
+  });
+
+  it("resets the badge error boundary across a customer or Clerk session change", () => {
+    const reportError = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const access = {
+        ...shell().value.access,
+        canViewWarehouseData: true,
+        canReview: true,
+      };
+      mocks.queries.set(
+        WORKSPACE_REVIEW,
+        new Error("Synthetic badge query failure"),
+      );
+      const view = withWorkspace(WORKSPACE_URL, { access });
+      expect(screen.getByText("Pending name count unavailable")).toBeVisible();
+
+      mocks.auth.sessionId = "session-b";
+      mocks.queries.delete(WORKSPACE_REVIEW);
+      view.rerender(<CustomerDetail customerId="customer-a" />);
+      expect(screen.getByText("Checking pending names…")).toBeVisible();
+
+      mocks.queries.set(
+        WORKSPACE_REVIEW,
+        new Error("Synthetic badge query failure"),
+      );
+      view.rerender(<CustomerDetail customerId="customer-a" />);
+      expect(screen.getByText("Pending name count unavailable")).toBeVisible();
+
+      mocks.queries.set(GET, {
+        ok: true,
+        value: { ...full, customerId: "customer-b" },
+      });
+      mocks.queries.delete(WORKSPACE_REVIEW);
+      view.rerender(<CustomerDetail customerId="customer-b" />);
+      expect(mocks.queryArgs.get(WORKSPACE_REVIEW)).toEqual({
+        customerId: "customer-b",
+      });
+      expect(screen.getByText("Checking pending names…")).toBeVisible();
+    } finally {
+      reportError.mockRestore();
+    }
+  });
+
   it("keeps review and missing-location actions available when a partial read finds no hits", () => {
+    mocks.queries.set(WORKSPACE_REVIEW, {
+      ok: true,
+      value: { names: 0, scans: 0, complete: false },
+    });
     withWorkspace(WORKSPACE_URL, {
       access: {
         canReview: true,
@@ -3806,7 +3953,6 @@ describe("customer workspace navigation", () => {
       rollup: {
         ...shell().value.rollup,
         unmappedJobs: bounded(0, false),
-        pendingReview: { names: 0, scans: 0, complete: false },
       },
     });
     expect(
@@ -3827,12 +3973,12 @@ describe("customer workspace navigation", () => {
       SHELL,
       shell({
         access: { ...data.access, canReview: true, canScan: true },
-        rollup: {
-          ...data.rollup,
-          pendingReview: { names: 1, scans: 2, complete: false },
-        },
       }),
     );
+    mocks.queries.set(WORKSPACE_REVIEW, {
+      ok: true,
+      value: { names: 1, scans: 2, complete: false },
+    });
     view.rerender(
       <DraftGuardProvider>
         <CustomerDetail customerId="customer-a" />

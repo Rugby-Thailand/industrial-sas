@@ -354,6 +354,91 @@ export const continueCustomerOverview = queryWithOrg({
   },
 });
 
+const pendingReviewCount = v.object({
+  names: v.number(),
+  scans: v.number(),
+  complete: v.boolean(),
+});
+
+async function readCustomerPendingReview(
+  ctx: TenantFunctionContext,
+  customerId: Id<"customers">,
+  scope: Awaited<ReturnType<typeof allowedCustomerWarehouses>>,
+) {
+  const { scans, hasMore } = await readPendingScansSummary(
+    ctx,
+    PENDING_REVIEW_SCAN_BUDGET,
+    scope,
+  );
+  // Group first: repeated tickets use a single candidate lookup. Bound the
+  // distinct-name lookups as well as the source rows on this live overview.
+  const groups = new Map<
+    string,
+    { display: string; latest: number; count: number }
+  >();
+  let complete = !hasMore;
+  for (const scan of scans) {
+    const display = scan.customer?.trim() ?? "";
+    const name = normalizeCustomerName(display);
+    if (!name) continue;
+    const group = groups.get(name);
+    if (group) {
+      group.count += 1;
+      if (scan.createdAt > group.latest) {
+        group.latest = scan.createdAt;
+        group.display = display;
+      }
+    } else if (groups.size < MAX_REVIEW_NAME_LOOKUPS) {
+      groups.set(name, { display, latest: scan.createdAt, count: 1 });
+    } else {
+      complete = false;
+    }
+  }
+  const candidatesForName = createReviewCandidateReader(ctx.tenantDb);
+  const hits = await Promise.all(
+    [...groups.values()].map(async (group) => {
+      const { candidates, suggestionsIncomplete } = await candidatesForName(
+        group.display,
+      );
+      if (suggestionsIncomplete) complete = false;
+      return candidates.some((candidate) => candidate._id === customerId)
+        ? group.count
+        : 0;
+    }),
+  );
+  return {
+    names: hits.filter((count) => count > 0).length,
+    scans: hits.reduce((sum, count) => sum + count, 0),
+    complete,
+  };
+}
+
+/** Pending ticket matches in the member's requested, independently authorized scope. */
+export const getCustomerPendingReview = queryWithOrg({
+  ...readCustomers,
+  args: {
+    customerId: v.string(),
+    warehouseId: v.optional(v.string()),
+  },
+  returns: v.union(v.null(), pendingReviewCount),
+  handler: async (ctx, { customerId, warehouseId }) => {
+    const customer = await ctx.tenantDb.get<Doc<"customers">>(
+      "customers",
+      customerId,
+    );
+    if (!customer) return null;
+    const grants = await grantedPermissionsAmong(ctx, [
+      NAVIGATION_PERMISSION.customerManage,
+    ]);
+    if (!grants.includes(NAVIGATION_PERMISSION.customerManage)) return null;
+
+    const scope = await allowedCustomerWarehouses(ctx, undefined, warehouseId);
+    if (!scope.hasWarehouseRead || !scope.hasWarehouseManage) return null;
+    if (warehouseId !== undefined && scope.warehouses.length === 0) return null;
+    return readCustomerPendingReview(ctx, customer._id, scope);
+  },
+});
+
 /**
  * Workspace shell data: access flags, the selector's warehouses, and the
  * overview rollup for the selected warehouse scope (all when omitted).
@@ -364,6 +449,7 @@ export const getCustomerWorkspace = queryWithOrg({
     customerId: v.string(),
     warehouseId: v.optional(v.string()),
     includeOverview: v.optional(v.boolean()),
+    includePendingReview: v.optional(v.boolean()),
   },
   returns: v.union(
     v.null(),
@@ -389,20 +475,22 @@ export const getCustomerWorkspace = queryWithOrg({
           linkedProducts: boundedCount,
           storedPallets: boundedCount,
           unmappedJobs: boundedCount,
-          pendingReview: v.optional(
-            v.object({
-              names: v.number(),
-              scans: v.number(),
-              complete: v.boolean(),
-            }),
-          ),
+          pendingReview: v.optional(pendingReviewCount),
         }),
       ),
       overviewCursor: v.optional(v.string()),
       latestJobs: v.array(workspaceJob),
     }),
   ),
-  handler: async (ctx, { customerId, warehouseId, includeOverview = true }) => {
+  handler: async (
+    ctx,
+    {
+      customerId,
+      warehouseId,
+      includeOverview = true,
+      includePendingReview = true,
+    },
+  ) => {
     const customer = await ctx.tenantDb.get<Doc<"customers">>(
       "customers",
       customerId,
@@ -540,58 +628,16 @@ export const getCustomerWorkspace = queryWithOrg({
       if (productBudget === 0) break;
     }
 
-    let pendingReview:
-      { names: number; scans: number; complete: boolean } | undefined;
-    if (access.canReview) {
-      const { scans, hasMore } = await readPendingScansSummary(
-        ctx,
-        PENDING_REVIEW_SCAN_BUDGET,
-        selectedWarehouse
-          ? { ...allowed, warehouses: [selectedWarehouse], complete: true }
-          : allowed,
-      );
-      // Group first: repeated tickets use a single candidate lookup. Bound the
-      // distinct-name lookups as well as the source rows on this live overview.
-      const groups = new Map<
-        string,
-        { display: string; latest: number; count: number }
-      >();
-      let complete = !hasMore;
-      for (const scan of scans) {
-        const display = scan.customer?.trim() ?? "";
-        const name = normalizeCustomerName(display);
-        if (!name) continue;
-        const group = groups.get(name);
-        if (group) {
-          group.count += 1;
-          if (scan.createdAt > group.latest) {
-            group.latest = scan.createdAt;
-            group.display = display;
-          }
-        } else if (groups.size < MAX_REVIEW_NAME_LOOKUPS) {
-          groups.set(name, { display, latest: scan.createdAt, count: 1 });
-        } else {
-          complete = false;
-        }
-      }
-      const candidatesForName = createReviewCandidateReader(ctx.tenantDb);
-      const hits = await Promise.all(
-        [...groups.values()].map(async (group) => {
-          const { candidates, suggestionsIncomplete } = await candidatesForName(
-            group.display,
-          );
-          if (suggestionsIncomplete) complete = false;
-          return candidates.some((candidate) => candidate._id === customer._id)
-            ? group.count
-            : 0;
-        }),
-      );
-      pendingReview = {
-        names: hits.filter((count) => count > 0).length,
-        scans: hits.reduce((sum, count) => sum + count, 0),
-        complete,
-      };
-    }
+    const pendingReview =
+      includePendingReview && access.canReview
+        ? await readCustomerPendingReview(
+            ctx,
+            customer._id,
+            selectedWarehouse
+              ? { ...allowed, warehouses: [selectedWarehouse], complete: true }
+              : allowed,
+          )
+        : undefined;
 
     // The selector is only a preview. Complete display metrics independently
     // across all permitted activity, using live continuations for large scopes.

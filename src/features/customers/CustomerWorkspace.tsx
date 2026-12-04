@@ -149,6 +149,7 @@ function WorkspaceContent({
   const [changingUrl, setChangingUrl] = useUrlBackedState(query, false);
   const shellOutcome = useQuery(api.customers.workspace.getCustomerWorkspace, {
     customerId,
+    includePendingReview: false,
     ...(selection.warehouse === "all"
       ? {}
       : { warehouseId: selection.warehouse }),

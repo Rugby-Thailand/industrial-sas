@@ -126,9 +126,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 67 representative functions, not every public export
+    // The inventory covers 68 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(67);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(68);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -280,6 +280,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "procurement/releaseRules:decisions": { items: [], isDone: true },
       // A missing (or foreign) customer is null, not an error.
       "customers/workspace:getCustomerWorkspace": null,
+      "customers/workspace:getCustomerPendingReview": null,
       "finishedGoods/attachments:createIntent": { assetId: expect.any(String) },
       "aiUsage/reports:summary": {
         complete: true,

@@ -980,6 +980,8 @@
       "latestJobs": "ใบ Job ล่าสุด",
       "atLeast": "อย่างน้อย {count, number}",
       "attention": "ต้องจัดการ",
+      "reviewCountLoading": "กำลังตรวจสอบชื่อที่รอตรวจ…",
+      "reviewCountUnavailable": "ไม่สามารถแสดงจำนวนชื่อที่รอตรวจได้",
       "reviewNames": "ตรวจชื่อจากใบ Job",
       "reviewCountUnknown": "ตรวจรายชื่อแล้วบางส่วน เปิดคิวเพื่อตรวจรายชื่อที่เหลือ",
       "unmappedCountUnknown": "ตรวจใบ Job ที่อาจยังไม่มีตำแหน่งจัดเก็บ",
