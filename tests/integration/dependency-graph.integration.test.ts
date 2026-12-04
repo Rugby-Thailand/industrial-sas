@@ -83,6 +83,7 @@ describe("scoped dependency-cruiser pilot", () => {
         "dependency-cruiser.config.mjs": `export default {
           forbidden: [{ name: "documented" }, { name: "missing-from-map" }],
         };`,
+        "dependency-cruiser.cycles.mjs": "export default { forbidden: [] };",
         "docs/architecture/module-map.md":
           "- `documented` lists the rule.\n\nSee also `missing-from-map`.\n",
       },

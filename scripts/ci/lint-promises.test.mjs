@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { checkFloatingPromises } from "./lint-promises.mjs";
 
@@ -45,9 +45,9 @@ for (const { name, files, increased, decreased } of [
     decreased: true,
   },
 ]) {
-  await test(`floating-promise baseline ${name}`, (t) => {
+  await test(`floating-promise baseline ${name}`, ({ onTestFinished }) => {
     const root = mkdtempSync(join(tmpdir(), "industrial-promise-baseline-"));
-    t.after(() => rmSync(root, { recursive: true, force: true }));
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
     const baseline = join(root, "baseline.json");
     writeFileSync(baseline, JSON.stringify({ [existing]: 2 }));
     const result = checkFloatingPromises(files.map(diagnostic), baseline);

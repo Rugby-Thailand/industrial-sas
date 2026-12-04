@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 
 for (const { name, git, env, installed } of [
   { name: "clones", git: "directory", env: {}, installed: true },
@@ -20,9 +20,9 @@ for (const { name, git, env, installed } of [
   { name: "Vercel", git: "directory", env: { VERCEL: "1" }, installed: false },
   { name: "source archives", env: {}, installed: false },
 ]) {
-  await test(`hook installation in ${name}`, (t) => {
+  await test(`hook installation in ${name}`, ({ onTestFinished }) => {
     const root = mkdtempSync(join(tmpdir(), "industrial-install-hooks-"));
-    t.after(() => rmSync(root, { recursive: true, force: true }));
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
     mkdirSync(join(root, "scripts/git-hooks"), { recursive: true });
     mkdirSync(join(root, "node_modules/lefthook/bin"), { recursive: true });
     if (git === "directory") mkdirSync(join(root, ".git"));

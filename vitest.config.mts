@@ -32,7 +32,11 @@ const guardTests = [
   "vercel-source-upload",
   "workspace-impact",
 ].map((name) => `tests/integration/${name}.integration.test.ts`);
-guardTests.push("tests/integration/tech-radar-ledger.test.ts");
+guardTests.push(
+  "tests/integration/tech-radar-ledger.test.ts",
+  "scripts/git-hooks/install.test.mjs",
+  "scripts/git-hooks/check-pushed-navigation.test.mjs",
+);
 
 const a11yTests = "src/**/*.a11y.test.{ts,tsx}";
 
@@ -91,6 +95,7 @@ export default defineConfig({
             "convex/model/**/*.test.ts",
             "scripts/check-fast.test.mjs",
             "scripts/heavy.test.mjs",
+            "scripts/ci/lint-promises.test.mjs",
           ],
           exclude: [a11yTests, ...domUnitTests],
         },

@@ -3,12 +3,14 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 import { fileURLToPath } from "node:url";
 
-await test("the navigation gate checks pushed commits, including reverted inputs", (t) => {
+await test("the navigation gate checks pushed commits, including reverted inputs", ({
+  onTestFinished,
+}) => {
   const root = mkdtempSync(join(tmpdir(), "industrial-push-navigation-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const env = {
     PATH: `${root}:${process.env.PATH}`,
     GIT_AUTHOR_NAME: "Hook fixture",
