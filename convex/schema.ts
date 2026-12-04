@@ -403,6 +403,10 @@ const schema = defineSchema({
       byOrg("employeeId", "businessDate"),
     )
     .index(
+      "by_orgId_employeeId_businessDate_submittedAt",
+      byOrg("employeeId", "businessDate", "submittedAt"),
+    )
+    .index(
       "by_orgId_employeeId_status_businessDate",
       byOrg("employeeId", "status", "businessDate"),
     ),

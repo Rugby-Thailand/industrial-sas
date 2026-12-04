@@ -45,7 +45,11 @@ import {
 } from "./selfReturns";
 import { hrCorrectionStatus } from "./schema/attendance";
 import { closedEmployeeRows } from "./periodData";
-import { buildDayDetail, correctionView, latestCorrection } from "./dayDetail";
+import {
+  buildDayDetail,
+  correctionView,
+  latestCorrectionsInRange,
+} from "./dayDetail";
 import {
   hasCapturedPlan,
   storedPlan,
@@ -343,8 +347,7 @@ async function recentCorrections(
   employee: Employee,
   clock: OrgClock,
 ) {
-  // Bounded: the latest request of each of the last 14 recorded dates, read
-  // as one date range, newest date first.
+  // Consider recorded days in the last 14 business dates, newest first.
   const days = await employeeDaysInRange(
     ctx,
     employee._id,
@@ -352,18 +355,18 @@ async function recentCorrections(
     clock.today,
   );
   const items = [];
-  for (let offset = 0; offset < 14 && items.length < 5; offset += 1) {
-    const date = addDays(clock.today, -offset);
-    const day = days.get(date);
-    if (day === undefined) continue;
-    const latest = await latestCorrection(ctx, day);
-    if (latest === null) continue;
+  for await (const { date, latest } of latestCorrectionsInRange(
+    ctx,
+    employee._id,
+    days,
+  )) {
     items.push({
       id: latest._id,
       businessDate: date,
       status: latest.status,
       submittedAt: latest.submittedAt,
     });
+    if (items.length === 5) break;
   }
   return items;
 }
@@ -846,10 +849,12 @@ export const history = queryWithOrg({
         status: Doc<"hrCorrectionRequests">["status"];
       }
     >();
-    for (const [date, day] of recorded) {
-      const latest = await latestCorrection(ctx, day);
-      if (latest)
-        corrections.set(date, { id: latest._id, status: latest.status });
+    for await (const { date, latest } of latestCorrectionsInRange(
+      ctx,
+      employee._id,
+      recorded,
+    )) {
+      corrections.set(date, { id: latest._id, status: latest.status });
     }
     const liveRows =
       compareDates(args.from, to) > 0

@@ -1,12 +1,13 @@
 import { v } from "convex/values";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { dayCorrections, latestCorrection } from "../../convex/hr/dayDetail";
+import * as self from "../../convex/hr/self";
 import { storedPlan } from "../../convex/hr/shared";
 import { queryWithOrg } from "../../convex/lib/tenantFunctions";
 import { HR_PERMISSION } from "../../convex/lib/permissions";
-import { fromLocal } from "../../convex/model/hr/calendar";
+import { addDays, fromLocal } from "../../convex/model/hr/calendar";
 import { planFor } from "../../convex/model/hr/schedule";
 import {
   createConvexTenantWorld,
@@ -86,16 +87,22 @@ async function day(
   employeeId: Id<"hrEmployees">,
   seeds: readonly Seed[],
   pendingIndex?: number,
+  date = DATE,
+  otherTenant = false,
 ) {
+  const orgId = otherTenant ? world.orgB : world.orgA;
+  const warehouseId = otherTenant
+    ? world.warehouses.alphaB
+    : world.warehouses.alphaA;
   return world.t.run(async (ctx) => {
     const dayId = await ctx.db.insert("hrAttendanceDays", {
-      orgId: world.orgA,
-      warehouseId: world.warehouses.alphaA,
+      orgId,
+      warehouseId,
       employeeId,
-      businessDate: DATE,
+      businessDate: date,
       plan: storedPlan(
         planFor({
-          date: DATE,
+          date,
           schedule: undefined,
           holidayName: undefined,
           offsetMinutes: 420,
@@ -110,14 +117,14 @@ async function day(
     for (const seed of seeds)
       ids.push(
         await ctx.db.insert("hrCorrectionRequests", {
-          orgId: world.orgA,
-          warehouseId: world.warehouses.alphaA,
+          orgId,
+          warehouseId,
           employeeId,
           dayId,
-          businessDate: DATE,
+          businessDate: date,
           status: seed.status,
-          proposedStartAt: fromLocal(DATE, 510, 420),
-          proposedEndAt: fromLocal(DATE, 1050, 420),
+          proposedStartAt: fromLocal(date, 510, 420),
+          proposedEndAt: fromLocal(date, 1050, 420),
           reason: "Missing punch",
           baseRevision: 0,
           version: 1,
@@ -220,5 +227,239 @@ describe("latest correction of a day", () => {
       0,
     );
     await compare(world, tied.dayId);
+  });
+});
+
+describe("personal correction windows", () => {
+  it.each(["empty", "sparse", "dense"] as const)(
+    "preserves History and Today on a %s month with scoped noise",
+    async (kind) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(fromLocal(DATE, 18 * 60, 420));
+      try {
+        const { world, employeeId } = await fixture();
+        const otherEmployeeId = await world.t.run(async (ctx) => {
+          const {
+            _id,
+            _creationTime,
+            userId: _userId,
+            ...employee
+          } = (await ctx.db.get(employeeId))!;
+          return ctx.db.insert("hrEmployees", { ...employee, code: "OTHER" });
+        });
+        const expected = [];
+        for (let back = 0; back < 31; back += 1) {
+          const date = addDays(DATE, -back);
+          if (kind === "sparse" && back === 1) continue;
+          const count =
+            kind === "dense"
+              ? 25
+              : kind === "sparse" && (back === 2 || back === 12 || back === 30)
+                ? 1
+                : 0;
+          const seeds = Array.from({ length: count }, (_, index) => ({
+            status:
+              index === count - 1
+                ? ("PENDING" as const)
+                : ("RETURNED" as const),
+            submittedAt: 100 + index,
+          }));
+          const { ids } = await day(
+            world,
+            employeeId,
+            seeds,
+            count ? count - 1 : undefined,
+            date,
+          );
+          if (count)
+            expected.push({
+              businessDate: date,
+              id: ids[count - 1],
+              status: "PENDING",
+              submittedAt: 99 + count,
+            });
+          if (back < 14) {
+            await day(
+              world,
+              otherEmployeeId,
+              seeds.length ? seeds : [{ status: "RETURNED", submittedAt: 9 }],
+              undefined,
+              date,
+            );
+            // The employee prefix alone cannot exclude this tenant's index rows.
+            await day(
+              world,
+              employeeId,
+              [{ status: "RETURNED", submittedAt: 9 }],
+              undefined,
+              date,
+              true,
+            );
+          }
+        }
+        const history = await meteredCall<{
+          ok: true;
+          value: {
+            rows: {
+              businessDate: string;
+              correction?: { id: string; status: string };
+            }[];
+          };
+        }>(world, self.history, { from: addDays(DATE, -30), to: DATE }, ACTOR);
+        const today = await meteredCall<{
+          ok: true;
+          value: { corrections: unknown[] };
+        }>(world, self.today, {}, ACTOR);
+        expect(
+          history.outcome.value.rows.map((row) => row.businessDate),
+        ).toEqual(
+          Array.from({ length: 31 }, (_, back) => addDays(DATE, -back)),
+        );
+        expect(
+          history.outcome.value.rows.flatMap((row) =>
+            row.correction
+              ? [{ businessDate: row.businessDate, ...row.correction }]
+              : [],
+          ),
+        ).toEqual(
+          expected.map(({ businessDate, id, status }) => ({
+            businessDate,
+            id,
+            status,
+          })),
+        );
+        expect(today.outcome.value.corrections).toEqual(
+          expected
+            .filter((row) => row.businessDate >= addDays(DATE, -13))
+            .slice(0, 5),
+        );
+        const cost = (meter: typeof history.meter) => [
+          meter.ranges.hrCorrectionRequests ?? 0,
+          meter.docs.hrCorrectionRequests ?? 0,
+        ];
+        expect(cost(history.meter)).toEqual(
+          {
+            empty: [1, 0],
+            sparse: [3, 3],
+            dense: [31, 31],
+          }[kind],
+        );
+        expect(cost(today.meter)).toEqual(
+          {
+            empty: [1, 0],
+            sparse: [3, 2],
+            dense: [5, 5],
+          }[kind],
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+  it("matches day detail at the tie cap and follows historical pointers", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(fromLocal(DATE, 18 * 60, 420));
+    try {
+      const { world, employeeId } = await fixture();
+      const tied = Array.from({ length: 22 }, () => ({
+        status: "RETURNED" as const,
+        submittedAt: 50,
+      }));
+      const outside = await day(world, employeeId, tied, 1, DATE);
+      const within = await day(world, employeeId, tied, 2, addDays(DATE, -1));
+      const unpointed = await day(
+        world,
+        employeeId,
+        tied,
+        undefined,
+        addDays(DATE, -2),
+      );
+      const historicalDate = addDays(DATE, -3);
+      const historical = await day(
+        world,
+        employeeId,
+        [{ status: "PENDING", submittedAt: 70 }],
+        undefined,
+        historicalDate,
+      );
+      const replacement = await day(
+        world,
+        employeeId,
+        [],
+        undefined,
+        historicalDate,
+      );
+      const wrongDayDate = addDays(DATE, -4);
+      const actual = await day(
+        world,
+        employeeId,
+        [{ status: "CERTIFIED", submittedAt: 80 }],
+        undefined,
+        wrongDayDate,
+      );
+      const detached = await day(
+        world,
+        employeeId,
+        [{ status: "RETURNED", submittedAt: 90 }],
+        undefined,
+        wrongDayDate,
+      );
+      const missing = await day(
+        world,
+        employeeId,
+        [{ status: "CERTIFIED", submittedAt: 99 }],
+        undefined,
+        addDays(DATE, -5),
+      );
+      const older = await day(
+        world,
+        employeeId,
+        [{ status: "CERTIFIED", submittedAt: 100 }],
+        undefined,
+        addDays(DATE, -6),
+      );
+      await world.t.run(async (ctx) => {
+        await ctx.db.delete(historical.dayId);
+        await ctx.db.delete(detached.dayId);
+        await ctx.db.delete(missing.dayId);
+        await ctx.db.patch(replacement.dayId, {
+          pendingCorrectionId: historical.ids[0],
+        });
+      });
+      const selected = [];
+      for (const { dayId } of [
+        outside,
+        within,
+        unpointed,
+        replacement,
+        actual,
+        older,
+      ])
+        selected.push((await compare(world, dayId)).latest);
+      expect(selected).toEqual([
+        outside.ids[1],
+        within.ids.at(-1),
+        unpointed.ids.at(-1),
+        historical.ids[0],
+        actual.ids[0],
+        older.ids[0],
+      ]);
+      const { outcome: history } = await meteredCall<{
+        value: { rows: { correction?: { id: string } }[] };
+      }>(world, self.history, { from: addDays(DATE, -6), to: DATE }, ACTOR);
+      expect(history.value.rows.map((row) => row.correction?.id)).toEqual([
+        ...selected.slice(0, 5),
+        undefined,
+        selected[5],
+      ]);
+      const { outcome: today } = await meteredCall<{
+        value: { corrections: { id: string }[] };
+      }>(world, self.today, {}, ACTOR);
+      expect(today.value.corrections.map((row) => row.id)).toEqual(
+        selected.slice(0, 5),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
