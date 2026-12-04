@@ -13,7 +13,7 @@ import {
   type UsageFinish,
   type UsageStatus,
 } from "../model/aiUsage/usage";
-import { METRIC_KEYS, type MetricKey } from "../model/aiUsage/metrics";
+import { BASE_METRIC_KEYS } from "../model/aiUsage/metrics";
 
 const literals = <T extends string>(values: readonly T[]) =>
   v.union(...values.map((value) => v.literal(value)));
@@ -50,8 +50,8 @@ export const finishFields = {
 };
 
 export const metricFields = Object.fromEntries(
-  METRIC_KEYS.map((key) => [key, v.number()]),
-) as Record<MetricKey, ReturnType<typeof v.number>>;
+  BASE_METRIC_KEYS.map((key) => [key, v.number()]),
+) as Record<(typeof BASE_METRIC_KEYS)[number], ReturnType<typeof v.number>>;
 
 // Both directions: a field added to one description and not the other fails
 // the typecheck instead of silently dropping or rejecting data.

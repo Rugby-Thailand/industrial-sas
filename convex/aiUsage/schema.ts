@@ -9,6 +9,12 @@ import {
   provider,
 } from "./validators";
 
+// Historical rows keep their unclassified total until refreshed from the ledger.
+const costSources = {
+  reportedCostUsdNano: v.optional(v.number()),
+  estimatedCostUsdNano: v.optional(v.number()),
+};
+
 const dimensions = {
   feature,
   environment: v.string(),
@@ -46,6 +52,7 @@ export const aiUsageTables = {
       status,
       attemptCount: v.number(),
       knownCostUsdNano: v.number(),
+      ...costSources,
       unknownAttemptCount: v.number(),
       jobScanId: v.optional(v.id("finishedGoodsJobScans")),
     }),
@@ -53,7 +60,12 @@ export const aiUsageTables = {
     .index("by_orgId_operationId", byOrg("operationId"))
     .index("by_orgId_utcDay_startedAt", byOrg("utcDay", "startedAt")),
   aiUsageDailySummaries: defineTable(
-    tenantFields({ ...dimensions, summaryKey: v.string(), ...metricFields }),
+    tenantFields({
+      ...dimensions,
+      summaryKey: v.string(),
+      ...metricFields,
+      ...costSources,
+    }),
   )
     .index("by_orgId_summaryKey", byOrg("summaryKey"))
     .index("by_orgId_utcDay", byOrg("utcDay")),

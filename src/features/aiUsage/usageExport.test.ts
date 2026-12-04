@@ -282,6 +282,49 @@ describe("usage CSV export", () => {
     expect(at("estimated_total_thb")).toBe("5.25");
   });
 
+  it("keeps reported and estimated USD separate in a mixed-provider CSV", async () => {
+    const { source } = scripted(
+      [async () => pageOf([op("router", "A"), op("direct", "A")])],
+      [
+        async () => ({
+          ok: true,
+          value: [{ ...attemptOf(250_000_000), costUsd: 0.25 }],
+        }),
+        async () => ({
+          ok: true,
+          value: [
+            {
+              ...attemptOf(500_000_000),
+              provider: "OPENAI",
+              billingStatus: "ESTIMATED",
+              costUsd: 0.5,
+            },
+          ],
+        }),
+      ],
+    );
+    const result = await exportUsage(
+      source,
+      usageExportScope(reportOf("A", [20362]), {}, null),
+      () => true,
+    );
+    if (result.kind !== "READY") throw new Error(result.kind);
+    const [header, ...rows] = result.csv
+      .replace(/^\ufeff/, "")
+      .split("\r\n")
+      .map((line) => line.split(",").map((cell) => JSON.parse(cell) as string));
+    expect(
+      rows.map((row) =>
+        ["provider", "reported_cost_usd", "estimated_cost_usd"].map(
+          (name) => row[header!.indexOf(name)],
+        ),
+      ),
+    ).toEqual([
+      ["OPENROUTER", "0.25", ""],
+      ["OPENAI", "", "0.5"],
+    ]);
+  });
+
   it("records the snapshot's sources, dates and statuses, never a zero fee", async () => {
     const header = (csv: string) =>
       csv
