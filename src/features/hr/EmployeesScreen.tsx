@@ -4,7 +4,7 @@ import { FilterRadios } from "@/components/system/FilterRadios";
 import { useQuery } from "convex/react";
 import { Pencil, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { appHistoryIndex } from "@/lib/browser/appHistory";
 import { updateHistoryMetadata } from "@/lib/browser/history";
 import { traverseBack } from "@/lib/navigationGuard";
@@ -51,12 +51,12 @@ import {
   type EmployeesUrlState,
 } from "@/lib/navigation";
 
-import { EmployeeForm, type EmployeeRecord } from "./EmployeeForm";
+import type { EmployeeRecord } from "./EmployeeForm";
 import {
-  EmployeeProfileSections,
   EmploymentStateBadge,
   type EmploymentState,
-} from "./EmployeeProfileSections";
+} from "./EmploymentStateBadge";
+import { loadEmployeeEditingContent } from "./loadEmployeeEditingContent";
 import { formatBusinessDate, workDaysLabel } from "./format";
 import {
   HrGate,
@@ -204,7 +204,7 @@ export function HrEmployeesScreen() {
         return;
       }
     }
-    const href = `${listHref(criteria)}${window.location.hash}`;
+    const href = `${listHref(criteria, window.location.search)}${window.location.hash}`;
     navigate(href, () => carry(href), "replace");
   };
   return (
@@ -269,10 +269,13 @@ function editorUrlCommitted(
 }
 
 /** The list URL with its criteria, without an open editor. */
-function listHref(criteria: ListCriteria): string {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(criteria))
-    if (value !== "") query.set(key, value);
+function listHref(criteria: ListCriteria, search: string): string {
+  const query = new URLSearchParams(search);
+  for (const key of ["mode", "employee", "focus"]) query.delete(key);
+  for (const [key, value] of Object.entries(criteria)) {
+    if (value === "") query.delete(key);
+    else query.set(key, value);
+  }
   const text = query.toString();
   return text === "" ? ROUTES.hrEmployees : `${ROUTES.hrEmployees}?${text}`;
 }
@@ -371,17 +374,10 @@ function EmployeesContent({
           onDismiss={() => setReceipt(null)}
         />
       )}
-      {editing === undefined || !editorCommitted ? null : editing.mode ===
-        "NEW" ? (
-        <EmployeeForm
-          key="new"
-          sites={access.sites}
-          today={access.today ?? ""}
-          onDone={done}
-        />
-      ) : (
+      {editing === undefined || !editorCommitted ? null : (
         <EmployeeEditor
-          employeeId={editing.employeeId}
+          key={editing.mode === "NEW" ? "new" : `edit:${editing.employeeId}`}
+          editing={editing}
           focus={linkFocus}
           token={linkToken}
           onDone={done}
@@ -763,24 +759,50 @@ function EmployeeCard({
 
 /** The editor for one employee, loaded by ID rather than from the list. */
 function EmployeeEditor({
-  employeeId,
+  editing,
   focus,
   token,
   onDone,
 }: {
-  readonly employeeId: string;
+  readonly editing: Editing;
   readonly focus: "schedule" | "details" | null;
   readonly token: string;
   readonly onDone: (saved?: Saved) => void;
 }) {
   const t = useTranslations("Hr.employees");
+  const panel = useTranslations("Panel");
   const access = useHrAccess();
-  const outcome = useQuery(hrRefs.employee, { employeeId });
+  const outcome = useQuery(
+    hrRefs.employee,
+    editing.mode === "EDIT" ? { employeeId: editing.employeeId } : "skip",
+  );
   const loaded =
     outcome?.ok === true && outcome.value.ok ? outcome.value.employee : null;
+  // Start the chunk alongside the record read. A known refusal needs no editor.
+  const canLoad = outcome === undefined || loaded !== null;
+  const [content, setContent] = useState<
+    Awaited<ReturnType<typeof loadEmployeeEditingContent>> | "failed" | null
+  >(null);
+
+  useEffect(() => {
+    if (!canLoad) return;
+    let active = true;
+    void loadEmployeeEditingContent().then(
+      (module) => {
+        if (active) setContent(module);
+      },
+      () => {
+        if (active) setContent("failed");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [canLoad]);
+
   useDeepLinkFocus(
     focus === null ? null : FOCUS_TARGET_IDS[focus],
-    loaded !== null,
+    loaded !== null && content !== null && content !== "failed",
     token,
   );
   usePageSearchContext(
@@ -795,6 +817,37 @@ function EmployeeEditor({
           },
         },
   );
+
+  const backToList = (
+    <Button type="button" variant="outline" onClick={() => onDone()}>
+      {t("backToList")}
+    </Button>
+  );
+  const renderContent = () => {
+    if (content === null || content === "failed")
+      return (
+        <div className="space-y-3">
+          {content === "failed" ? (
+            <Notice tone="danger" role="alert" title={panel("error")} />
+          ) : (
+            <p role="status">{panel("loading")}</p>
+          )}
+          {backToList}
+        </div>
+      );
+    const { EmployeeEditingContent } = content;
+    return (
+      <EmployeeEditingContent
+        key={access.identityKey}
+        employee={loaded === null ? null : (loaded as EmployeeRecord)}
+        sites={access.sites}
+        today={access.today ?? ""}
+        onDone={onDone}
+      />
+    );
+  };
+
+  if (editing.mode === "NEW") return renderContent();
   return (
     <HrQueryState outcome={outcome}>
       {() => {
@@ -804,27 +857,10 @@ function EmployeeEditor({
           return (
             <div className="space-y-3">
               <HrInlineError code={result.code} />
-              <Button type="button" variant="outline" onClick={() => onDone()}>
-                {t("backToList")}
-              </Button>
+              {backToList}
             </div>
           );
-        const employee = result.employee as EmployeeRecord;
-        return (
-          <div className="space-y-4">
-            <EmployeeForm
-              key={`${access.identityKey}:${employee.id}`}
-              employee={employee}
-              sites={access.sites}
-              today={access.today ?? ""}
-              onDone={onDone}
-            />
-            <EmployeeProfileSections
-              key={`${access.identityKey}:${employee.id}:profile`}
-              employeeId={employee.id}
-            />
-          </div>
-        );
+        return renderContent();
       }}
     </HrQueryState>
   );

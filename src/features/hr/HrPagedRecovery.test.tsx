@@ -737,7 +737,8 @@ describe("older day corrections", () => {
 });
 
 describe("employee editor and the list's page", () => {
-  it("carries the list page into the editor entry and back on Close, so reload keeps it", () => {
+  it("carries the list page into the editor entry and back on Close, so reload keeps it", async () => {
+    vi.useRealTimers();
     const all = Array.from({ length: 45 }, (_, index) => employee(index));
     state.query.mockImplementation((name: string, args: Args) => {
       if (name === EMPLOYEES) {
@@ -781,7 +782,7 @@ describe("employee editor and the list's page", () => {
     // The editor entry carries the list's position.
     expect(window.history.state.cataloguePaginationScopes).toEqual(position);
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     view.rerender(<HrEmployeesScreen />);
     expect(state.replace).toHaveBeenCalledWith("/hr/employees", {
       scroll: false,

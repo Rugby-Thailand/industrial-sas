@@ -51,6 +51,19 @@ const config = {
       },
     },
     {
+      name: "no-sync-employee-editors-in-directory",
+      comment:
+        "The employee directory and route load editing content only when the editor opens.",
+      severity: "error",
+      from: {
+        path: "^(src/features/hr/EmployeesScreen\\.tsx|src/app/\\[locale\\]/\\(desktop\\)/hr/employees/page\\.tsx)$",
+      },
+      to: {
+        path: "^src/features/hr/(EmployeeEditingContent|EmployeeForm|EmployeeProfileSections)\\.tsx$",
+        reachable: true,
+      },
+    },
+    {
       name: "no-shell-dashboard-hr-internals",
       comment:
         "App shell modules must use shared owners (convex/model/home/quickMenu, @/lib/quickMenuCatalog, @/lib/dateFormat) instead of Dashboard or HR feature internals.",

@@ -30,9 +30,12 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
 import { hrRefs } from "@/lib/convex/hrApi";
 
+import {
+  EmploymentStateBadge,
+  type EmploymentState,
+} from "./EmploymentStateBadge";
 import { formatBusinessDate, formatDateTime } from "./format";
 import {
   RadioFieldset,
@@ -42,27 +45,6 @@ import {
 } from "./HrOrgShared";
 import { SectionTitle, WriteFeedback } from "./HrShared";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
-
-export type EmploymentState =
-  "PROBATION" | "ACTIVE" | "INACTIVE" | "RESIGNED" | "TERMINATED";
-
-const STATE_TONE: Readonly<Record<EmploymentState, BadgeTone>> = {
-  PROBATION: "warning",
-  ACTIVE: "success",
-  INACTIVE: "muted",
-  RESIGNED: "muted",
-  TERMINATED: "danger",
-};
-
-/** The truthful employment state, shared by the registry and the profile. */
-export function EmploymentStateBadge({
-  state,
-}: {
-  readonly state: EmploymentState;
-}) {
-  const t = useTranslations("Hr.employeeProfile");
-  return <StatusBadge tone={STATE_TONE[state]} label={t(`state.${state}`)} />;
-}
 
 const PERSONAL = [
   "title",

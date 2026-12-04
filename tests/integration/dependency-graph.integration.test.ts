@@ -89,6 +89,10 @@ describe("scoped dependency-cruiser pilot", () => {
       "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
     );
 
+    expect(output.modules.map((mod) => mod.source)).toContain(
+      "src/features/hr/EmployeesScreen.tsx",
+    );
+
     const receiving = output.modules.find(
       (mod) => mod.source === "src/features/purchasing/OrderReceiving.tsx",
     );
@@ -215,6 +219,56 @@ describe("scoped dependency-cruiser pilot", () => {
           ledger,
           detail,
         ]);
+      },
+    );
+  });
+
+  it("rejects transitive static employee editor imports but accepts an on-demand editor entry", async () => {
+    const page = "src/app/[locale]/(desktop)/hr/employees/page.tsx";
+    const directory = "src/features/hr/EmployeesScreen.tsx";
+    const helper = "src/features/hr/ProfileBadge.tsx";
+    const entry = "src/features/hr/EmployeeEditingContent.tsx";
+    const form = "src/features/hr/EmployeeForm.tsx";
+    const profile = "src/features/hr/EmployeeProfileSections.tsx";
+    const files = {
+      [page]:
+        'export { Directory as default } from "@/features/hr/EmployeesScreen";',
+      [directory]: 'export { Badge as Directory } from "./ProfileBadge";',
+      [form]: "export function Form() { return null; }",
+      [profile]: "export function Badge() { return null; }",
+      [entry]:
+        'export { Form } from "./EmployeeForm"; export { Badge } from "./EmployeeProfileSections";',
+    };
+    await withFixtureWorkspace(
+      {
+        ...files,
+        [helper]:
+          'export { Badge } from "./EmployeeProfileSections"; export { Form } from "./EmployeeForm";',
+      },
+      async (dir) => {
+        const result = await cruiseWithPilotConfig(dir, [page]);
+        const violations = result.summary.violations.filter(
+          ({ rule }) => rule.name === "no-sync-employee-editors-in-directory",
+        );
+        expect(violations.map(({ from, to }) => [from, to]).sort()).toEqual(
+          [
+            [page, form],
+            [page, profile],
+            [directory, form],
+            [directory, profile],
+          ].sort(),
+        );
+      },
+    );
+    await withFixtureWorkspace(
+      {
+        ...files,
+        [helper]:
+          'export function Badge() { return null; } export const load = () => import("./EmployeeEditingContent");',
+      },
+      async (dir) => {
+        const result = await cruiseWithPilotConfig(dir, [page]);
+        expect(result.summary.violations).toEqual([]);
       },
     );
   });

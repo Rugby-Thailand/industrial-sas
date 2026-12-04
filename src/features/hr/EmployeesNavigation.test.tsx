@@ -67,6 +67,15 @@ vi.mock("@/i18n/navigation", () => {
     useRouter: () => router,
   };
 });
+vi.mock("./loadEmployeeEditingContent", async (importOriginal) => {
+  const actual = await importOriginal<{
+    loadEmployeeEditingContent: typeof loadEmployeeEditingContent;
+  }>();
+  return {
+    loadEmployeeEditingContent: vi.fn(actual.loadEmployeeEditingContent),
+  };
+});
+import { loadEmployeeEditingContent } from "./loadEmployeeEditingContent";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { trackAppHistory, appHistoryIndex } from "@/lib/browser/appHistory";
@@ -95,6 +104,7 @@ beforeEach(() => {
   // form unmount, so the preceding case's unresolved save must stay isolated.
   state.identityKey = `audit-org:audit-user-${++testActor}`;
   state.save.mockReset();
+  vi.mocked(loadEmployeeEditingContent).mockReset();
   window.sessionStorage.clear();
   state.queries.set(getFunctionName(hrRefs.employeesPage), {
     ok: true,
@@ -124,6 +134,159 @@ beforeEach(() => {
   stopTracking = trackAppHistory();
 });
 
+function renderRegistry() {
+  return renderWithIntl(
+    <DraftGuardProvider>
+      <main>
+        <HrEmployeesScreen />
+      </main>
+    </DraftGuardProvider>,
+    { locale: "en", workspace: false },
+  );
+}
+
+function delayEditorImport() {
+  type Content = Awaited<ReturnType<typeof loadEmployeeEditingContent>>;
+  let resolve!: (content: Content) => void;
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<Content>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  vi.mocked(loadEmployeeEditingContent).mockReturnValueOnce(promise);
+  return {
+    resolve: async () => {
+      resolve(await import("./EmployeeEditingContent"));
+    },
+    reject: () => reject(new Error("Editor chunk failed")),
+  };
+}
+
+it("the cold directory loads editing code only on first Add and retains its filters", async () => {
+  const origin = "/en/hr/employees?q=Som#registry";
+  window.history.pushState({}, "", origin);
+  const pending = delayEditorImport();
+  renderRegistry();
+  expect(screen.getAllByText("Somsak").length).toBeGreaterThan(0);
+  expect(loadEmployeeEditingContent).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("hr-employee-add"));
+  expect(loadEmployeeEditingContent).toHaveBeenCalledOnce();
+  expect(screen.queryByTestId("hr-employee-form")).toBeNull();
+  expect(screen.getByText("Loading")).toHaveAttribute("role", "status");
+  expect(screen.getByLabelText("Search employees")).toHaveValue("Som");
+
+  await act(pending.resolve);
+  expect(
+    await screen.findByRole("textbox", { name: "Display name" }),
+  ).toHaveValue("");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(snapshot().url).toBe(origin));
+});
+
+it("loads the editor alongside a pending direct employee read and keeps the form gated", async () => {
+  state.queries.delete(getFunctionName(hrRefs.employee));
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/hr/employees?employee=e7&mode=edit",
+  );
+  const pending = delayEditorImport();
+  renderRegistry();
+  expect(state.args.get(getFunctionName(hrRefs.employee))).toEqual({
+    employeeId: "e7",
+  });
+  expect(loadEmployeeEditingContent).toHaveBeenCalledOnce();
+
+  await act(pending.resolve);
+  expect(screen.queryByTestId("hr-employee-form")).toBeNull();
+});
+
+it("a delayed direct editor focuses the schedule only after the editor mounts", async () => {
+  const url =
+    "/en/hr/employees?q=Som&employee=e7&mode=edit&focus=schedule#registry";
+  window.history.replaceState({ appNavigationIndex: 0 }, "", url);
+  const pending = delayEditorImport();
+  renderRegistry();
+  expect(screen.getByText("Loading")).toBeVisible();
+  expect(document.getElementById("hr-focus-schedule")).toBeNull();
+  expect(snapshot().url).toBe(url);
+
+  await act(pending.resolve);
+  expect(document.getElementById("hr-focus-schedule")).toHaveFocus();
+  expect(screen.getByRole("textbox", { name: "Display name" })).toHaveValue(
+    "Somsak",
+  );
+});
+
+it("native Back during import ignores the stale result and Forward reopens the employee", async () => {
+  const origin = "/en/hr/employees?q=Som#registry";
+  window.history.pushState({}, "", origin);
+  const pending = delayEditorImport();
+  renderRegistry();
+  fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
+  const editor = snapshot().url;
+  expect(screen.getByText("Loading")).toBeVisible();
+  act(() => window.history.back());
+  await waitFor(() => expect(snapshot().url).toBe(origin));
+  await act(pending.resolve);
+  expect(screen.queryByTestId("hr-employee-form")).toBeNull();
+  expect(screen.getByTestId("hr-employee-add")).toBeEnabled();
+
+  act(() => window.history.forward());
+  expect(
+    await screen.findByRole("textbox", { name: "Display name" }),
+  ).toHaveValue("Somsak");
+  expect(snapshot().url).toBe(editor);
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(snapshot().url).toBe(origin));
+  act(() => window.history.back());
+  await waitFor(() => expect(snapshot().url).toBe("/en/hr/today"));
+});
+
+it.each(["pending", "failed"])(
+  "Back to employees closes a %s editor import and the next Back reaches the caller",
+  async (status) => {
+    const origin = "/en/hr/employees?q=Som#registry";
+    window.history.pushState({}, "", origin);
+    const pending = delayEditorImport();
+    renderRegistry();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!,
+    );
+    if (status === "failed") {
+      await act(async () => pending.reject());
+      expect(
+        screen.getByText("Something went wrong").closest("[role=alert]"),
+      ).toBeVisible();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Back to employees" }));
+    await waitFor(() => expect(snapshot().url).toBe(origin));
+    if (status === "pending") await act(pending.resolve);
+    expect(screen.queryByTestId("hr-employee-form")).toBeNull();
+    act(() => window.history.back());
+    await waitFor(() => expect(snapshot().url).toBe("/en/hr/today"));
+  },
+);
+
+it("an unavailable employee shows its error and can close without loading the editor", () => {
+  state.queries.set(getFunctionName(hrRefs.employee), {
+    ok: true,
+    value: { ok: false, code: "NOT_FOUND" },
+  });
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    "/en/hr/employees?employee=e7&mode=edit#registry",
+  );
+  renderRegistry();
+  expect(screen.getByTestId("hr-error")).toHaveTextContent(
+    "Not found, or not in your scope",
+  );
+  expect(loadEmployeeEditingContent).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Back to employees" }));
+  expect(snapshot().url).toBe("/en/hr/employees#registry");
+});
+
 it("owned editor provenance survives a remount and Cancel consumes that entry", async () => {
   window.history.pushState({}, "", "/en/hr/employees?q=Som#registry");
   const page = () => (
@@ -135,9 +298,10 @@ it("owned editor provenance survives a remount and Cancel consumes that entry", 
   );
   const view = renderWithIntl(page(), { locale: "en", workspace: false });
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
+  await screen.findByTestId("hr-employee-form");
   view.unmount();
   renderWithIntl(page(), { locale: "en", workspace: false });
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
   await waitFor(() =>
     expect(
       window.location.pathname + window.location.search + window.location.hash,
@@ -151,7 +315,7 @@ it("Cancel on a direct editor link cleans owned parameters and retains unrelated
   window.history.replaceState(
     { appNavigationIndex: 0 },
     "",
-    "/en/hr/employees?q=Som&employee=e7&mode=edit&focus=schedule#registry",
+    "/en/hr/employees?q=Som&selection=e7&employee=e7&mode=edit&focus=schedule#registry",
   );
   renderWithIntl(
     <DraftGuardProvider>
@@ -161,11 +325,11 @@ it("Cancel on a direct editor link cleans owned parameters and retains unrelated
     </DraftGuardProvider>,
     { locale: "en", workspace: false },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
   await waitFor(() =>
     expect(
       window.location.pathname + window.location.search + window.location.hash,
-    ).toBe("/en/hr/employees?q=Som#registry"),
+    ).toBe("/en/hr/employees?q=Som&selection=e7#registry"),
   );
   expect(appHistoryIndex()).toBe(0);
 });
@@ -182,10 +346,13 @@ it("an in-flight employee write disables Cancel and keeps Back guarded", async (
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
-  fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), {
-    target: { value: "Edited" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Save employee" }));
+  fireEvent.change(
+    await screen.findByRole("textbox", { name: "Display name" }),
+    {
+      target: { value: "Edited" },
+    },
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Save employee" }));
   await waitFor(() => expect(state.save).toHaveBeenCalledOnce());
   expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
@@ -217,7 +384,7 @@ it.each([false, true])(
       screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!,
     );
     expect(
-      screen.getByRole("textbox", { name: "Display name" }),
+      await screen.findByRole("textbox", { name: "Display name" }),
     ).toBeInTheDocument();
     trace.push(snapshot());
     if (dirty) {
@@ -226,7 +393,7 @@ it.each([false, true])(
       });
       trace.push(snapshot());
     }
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(window.location.search).toBe(""));
     expect(screen.queryByRole("textbox", { name: "Display name" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -255,7 +422,7 @@ it("explicit Cancel restores original list query and hash", async () => {
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
   await waitFor(() =>
     expect(screen.queryByRole("textbox", { name: "Display name" })).toBeNull(),
   );
@@ -287,7 +454,7 @@ it("locale replacement retains editor ownership so Cancel and the next native Ba
     );
     window.dispatchEvent(new Event("app-query-state"));
   });
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
   await waitFor(() =>
     expect(
       window.location.pathname + window.location.search + window.location.hash,
@@ -367,7 +534,7 @@ it.each(["en", "th"] as const)(
     expect(screen.getAllByText(copy.noReview).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: copy.edit })[0]!);
     const index = appHistoryIndex();
-    fireEvent.change(screen.getByRole("textbox", { name: copy.name }), {
+    fireEvent.change(await screen.findByRole("textbox", { name: copy.name }), {
       target: { value: "Somsak K." },
     });
     fireEvent.click(screen.getByRole("button", { name: copy.save }));
@@ -436,7 +603,7 @@ it("an employee save receipt gives way to the next editor and omits the handoff 
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
-  fireEvent.click(screen.getByRole("button", { name: "Save employee" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Save employee" }));
   expect(await screen.findByTestId("hr-employee-saved")).toBeVisible();
   await waitFor(() => expect(window.location.search).toBe(""));
   expect(screen.queryByTestId("hr-employee-access-missing")).toBeNull();
@@ -445,7 +612,7 @@ it("an employee save receipt gives way to the next editor and omits the handoff 
   // bring it back.
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
   expect(screen.queryByTestId("hr-employee-saved")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(window.location.search).toBe(""));
   expect(screen.queryByTestId("hr-employee-saved")).toBeNull();
 });

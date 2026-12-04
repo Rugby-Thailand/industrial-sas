@@ -750,7 +750,9 @@ it("Forward opens a fresh payment session after Back while a remount reads curre
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   view.unmount();
   renderWithIntl(tree(), { locale: "en", workspace: false });
-  fireEvent.click(screen.getByRole("button", { name: "Edit payment details" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Edit payment details" }),
+  );
   await screen.findByRole("dialog", { name: "Payment details" });
   expect(screen.getByLabelText("Account number")).toHaveValue("9876543210");
 });
