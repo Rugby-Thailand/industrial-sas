@@ -140,6 +140,20 @@ const catalogueReads = {
 function readCatalogueQuery(reference: Reference, args: unknown) {
   if (args === "skip") return undefined;
   const name = getFunctionName(reference);
+  if (
+    name === "storageLayouts/catalogue:listStorageBuildingsPage" &&
+    typeof args === "object" &&
+    args !== null &&
+    "status" in args &&
+    args.status !== fixtureBuilding.status
+  ) {
+    return loaded({
+      status: "ready",
+      page: [],
+      isDone: true,
+      continueCursor: "",
+    });
+  }
   return catalogueReads[name as keyof typeof catalogueReads];
 }
 

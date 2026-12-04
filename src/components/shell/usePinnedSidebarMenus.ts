@@ -2,11 +2,13 @@ import { useAuth } from "@clerk/nextjs";
 import { useQuery_experimental } from "convex/react";
 
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
-import { quickMenuTile } from "@/features/dashboard/quickMenuCatalog";
-import { sameClerkScope } from "@/features/dashboard/quickMenuStore";
 import { clientRef } from "@/lib/convex/clientRef";
+import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import { api } from "../../../convex/_generated/api";
-import { isQuickMenuKey } from "../../../convex/model/home/quickMenu";
+import {
+  isQuickMenuKey,
+  sameClerkScope,
+} from "../../../convex/model/home/quickMenu";
 
 const currentRef = clientRef(api.workspace.quickMenus.current);
 const SIDEBAR_PIN_LIMIT = 3;

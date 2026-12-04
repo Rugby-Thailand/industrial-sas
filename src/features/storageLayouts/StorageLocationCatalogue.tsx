@@ -252,6 +252,8 @@ function LocationCatalogueContent({
         : tr("Archived", "เก็บถาวร");
   const statusId = useId();
   const occupancyId = useId();
+  const searchId = useId();
+  const lookupId = useId();
   const occupancyLabels = [
     t("allOccupancy"),
     t("occupiedLocations"),
@@ -263,9 +265,20 @@ function LocationCatalogueContent({
     Number(prefs.building !== "ALL") +
     Number(prefs.floor !== "ALL") +
     Number(occupancy !== "ALL");
+  const clearFilters = () =>
+    change({
+      // Picking a location also fills in its code. A typed search is independent.
+      ...(prefs.selection?.code === prefs.search ? { search: "" } : {}),
+      status: "ALL",
+      building: "ALL",
+      floor: "ALL",
+      occupancy: "ALL",
+      selection: undefined,
+    });
   const lookup = (
     <WarehouseLocationLookup
       warehouseId={warehouseId}
+      triggerId={lookupId}
       label={t("locationLookup")}
       onPick={({
         locationId,
@@ -336,6 +349,7 @@ function LocationCatalogueContent({
                 "Search location, code or building…",
                 "ค้นหาชื่อจุด รหัส หรืออาคาร…",
               )}
+              searchId={searchId}
               value={prefs.search}
               onChange={(search) =>
                 change({
@@ -375,14 +389,16 @@ function LocationCatalogueContent({
                   </span>
                   <ClearFilterButton
                     label={t("clearLocation")}
-                    onClick={() =>
+                    onClick={() => {
                       change({
                         search: "",
                         building: "ALL",
                         floor: "ALL",
                         selection: undefined,
-                      })
-                    }
+                      });
+                      // The chip leaves; return to the control that set it.
+                      document.getElementById(lookupId)?.focus();
+                    }}
                   />
                 </div>
               </div>
@@ -405,13 +421,7 @@ function LocationCatalogueContent({
                 <ClearFilterButton
                   label={tr("Clear filters", "ล้างตัวกรอง")}
                   onClick={() => {
-                    change({
-                      status: "ALL",
-                      building: "ALL",
-                      floor: "ALL",
-                      occupancy: "ALL",
-                      selection: undefined,
-                    });
+                    clearFilters();
                     document.getElementById(statusId)?.focus();
                   }}
                 />
@@ -491,6 +501,19 @@ function LocationCatalogueContent({
                           "ยังไม่มีจุดจัดเก็บ เพิ่มจุดจัดเก็บในหน้าวางผังชั้นของอาคาร",
                         )}
                   </p>
+                  {filterCount > 0 || prefs.selection ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-3"
+                      onClick={() => {
+                        clearFilters();
+                        document.getElementById(searchId)?.focus();
+                      }}
+                    >
+                      {t("clearFilters")}
+                    </Button>
+                  ) : null}
                 </div>
               ) : (
                 <div

@@ -21,11 +21,11 @@ import { ROUTES } from "@/lib/navigation";
 import { api } from "../../../convex/_generated/api";
 import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import {
+  sameClerkScope,
   unreadBadgeText,
   type HrUnreadSummary,
   type QuickMenuClerkScope,
 } from "../../../convex/model/home/quickMenu";
-import { sameClerkScope } from "./quickMenuStore";
 
 const queueRef = clientRef(api.finishedGoods.catalogue.homeQueue);
 

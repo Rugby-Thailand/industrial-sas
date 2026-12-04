@@ -4,6 +4,7 @@ import { jobScanRecordsPath, packageScanPath } from "@/lib/navigation";
 import { useQuery } from "convex/react";
 import { Box, ClipboardList, LayoutGrid, List, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 import { useCan } from "@/hooks/useCan";
 import { SummaryPreparation } from "./SummaryPreparation";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -133,6 +134,13 @@ function Catalogue({
   const jobScan = useTranslations("JobScan");
   const canManage = useCanManage();
   const { state, update: updateState } = useCatalogueState(viewKey);
+  const searchId = useId();
+  const lookupId = useId();
+  // Removing the location filter returns focus to the lookup that set it.
+  const clearLocation = () => {
+    updateState({ location: undefined });
+    document.getElementById(lookupId)?.focus();
+  };
   const { tab, search, layout } = state;
   const location = tab === "pallets" ? state.location : undefined;
   const differentWarehouse = location && location.warehouseId !== warehouseId;
@@ -380,6 +388,7 @@ function Catalogue({
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <WarehouseLocationLookup
             warehouseId={warehouseId}
+            triggerId={lookupId}
             label={storage("filterByLocation")}
             onPick={({ locationId, code, supportPositionId }) =>
               updateState({
@@ -399,7 +408,7 @@ function Catalogue({
               </span>
               <ClearFilterButton
                 label={storage("clearLocation")}
-                onClick={() => updateState({ location: undefined })}
+                onClick={clearLocation}
               />
             </div>
           )}
@@ -407,6 +416,7 @@ function Catalogue({
       )}
       <CatalogueFilterBar
         {...filterControls}
+        searchId={searchId}
         search={search}
         onSearchChange={(value) => updateState({ search: value })}
         actions={
@@ -520,13 +530,24 @@ function Catalogue({
                   {jobScan("viewSpotTickets")}
                 </Link>
               </Button>
-              <Button
-                variant="ghost"
-                onClick={() => updateState({ location: undefined })}
-              >
+              <Button variant="ghost" onClick={clearLocation}>
                 {storage("showWarehouseUnits")}
               </Button>
             </div>
+          )}
+          {conditioned && (
+            // Clears the conditions only, keeping search, sort and location.
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-4"
+              onClick={() => {
+                updateState({ [tab]: clearConditions(filters) });
+                document.getElementById(searchId)?.focus();
+              }}
+            >
+              {t("copy.clear-all-filters")}
+            </Button>
           )}
           {!filtered && canManage && (
             <Button asChild className="mt-5">

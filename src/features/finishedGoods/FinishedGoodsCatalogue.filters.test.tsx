@@ -391,3 +391,63 @@ it("applies a sheet draft to a new catalogue entry after consuming the editor", 
   ).toBeVisible();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it.each(["en", "th"] as const)(
+  "a filtered mismatch offers Clear all filters that keeps search and lands on it (%s)",
+  async (locale) => {
+    const copy = messagesFor(locale).FinishedGoods.copy;
+    history.replaceState(
+      history.state,
+      "",
+      `/${locale}/finished-goods?other=keep&fg=${encodeURIComponent(
+        JSON.stringify({
+          tab: "pallets",
+          search: "STOCK",
+          pallets: { lot: "LOT-42", sort: "code:desc" },
+        }),
+      )}#records`,
+    );
+    renderWithIntl(<FinishedGoodsCatalogue />, { locale, workspace: false });
+    expect(await screen.findByText(copy["no-matching-records"])).toBeVisible();
+    const search = screen.getByRole("textbox", {
+      name: copy["search-finished-goods"],
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: copy["clear-all-filters"] }),
+    );
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue("STOCK");
+    // Conditions go; search, sort, tab and the outer URL stay.
+    expect(JSON.parse(new URLSearchParams(location.search).get("fg")!)).toEqual(
+      { tab: "pallets", search: "STOCK", pallets: { sort: "code:desc" } },
+    );
+    expect(new URLSearchParams(location.search).get("other")).toBe("keep");
+    expect(location.hash).toBe("#records");
+    expect(
+      screen.queryByRole("button", { name: copy["clear-all-filters"] }),
+    ).toBeNull();
+  },
+);
+
+it("returns focus to Filter by location after the location filter is cleared", () => {
+  const href = finishedGoodsAtLocationPath("warehouse-a", {
+    locationId: "spotid",
+    code: "F1-L16-2",
+  });
+  window.history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    `/en${href}#records`,
+  );
+  renderWithIntl(<FinishedGoodsCatalogue />, {
+    locale: "en",
+    workspace: false,
+  });
+  const clear = screen.getByRole("button", { name: "Clear location filter" });
+  clear.focus();
+  fireEvent.click(clear);
+  expect(screen.queryByText("Location F1-L16-2")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Filter by location" }),
+  ).toHaveFocus();
+});

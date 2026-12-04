@@ -44,6 +44,35 @@ export interface ResultsCombobox {
 
 // Cache the implementation, never the state of a search or its access grants.
 let loadedResults: typeof SearchResults | null = null;
+let pendingResults: Promise<typeof SearchResults> | null = null;
+
+/**
+ * Loads the deferred search results and AI implementation on demand.
+ * Concurrent callers share one in-flight import; a rejection clears the
+ * pending slot so closing and reopening retries cleanly.
+ */
+function loadSearchResults(): Promise<typeof SearchResults> {
+  if (loadedResults !== null) return Promise.resolve(loadedResults);
+  if (pendingResults !== null) return pendingResults;
+  const request = import("./SearchResults").then(
+    ({ SearchResults }) => {
+      loadedResults = SearchResults;
+      if (pendingResults === request) pendingResults = null;
+      return SearchResults;
+    },
+    (error: unknown) => {
+      if (pendingResults === request) pendingResults = null;
+      throw error;
+    },
+  );
+  pendingResults = request;
+  return request;
+}
+
+/** Starts loading the results chunk as soon as open intent fires. */
+export function preloadSearchResults(): void {
+  void loadSearchResults().catch(() => undefined);
+}
 
 export function SearchDialog({
   completionRef,
@@ -164,9 +193,8 @@ function SearchBody({
   useEffect(() => {
     if (Results !== null) return;
     let live = true;
-    void import("./SearchResults").then(
-      ({ SearchResults }) => {
-        loadedResults = SearchResults;
+    void loadSearchResults().then(
+      (SearchResults) => {
         if (live) setResults(() => SearchResults);
       },
       () => {

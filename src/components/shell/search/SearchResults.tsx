@@ -17,8 +17,8 @@ import {
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { formatBusinessDate } from "@/features/hr/format";
 import { usePathname } from "@/i18n/navigation";
+import { formatBusinessDate } from "@/lib/dateFormat";
 import {
   HR_CODES,
   hasNavigationPermission,

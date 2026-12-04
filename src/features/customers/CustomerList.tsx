@@ -154,6 +154,7 @@ function CatalogueContent() {
     stalled || (emptyRead !== null && staleEmptyRead === emptyRead);
   const filtered = settled.trim() !== "" || filters.status !== "ACTIVE";
   const statusGroup = useId();
+  const searchId = useId();
   const canViewWarehouseData = Boolean(
     review?.ok && review.value.canViewWarehouseData,
   );
@@ -180,6 +181,7 @@ function CatalogueContent() {
         onValueChange={(search) => update({ search })}
         searchLabel={t(canManage ? "search" : "searchWithoutTaxId")}
         clearLabel={t("clearSearch")}
+        searchId={searchId}
         actions={
           // Full width on phones wraps status and Add below a full-width
           // search, so the placeholder is never clipped.
@@ -264,6 +266,22 @@ function CatalogueContent() {
                       ? "emptyBody"
                       : "emptyBodyViewOnly",
                 )
+          }
+          action={
+            // Only Archived narrows below the default Active list; All
+            // already includes it, so clearing could not broaden the result.
+            filters.status === "ARCHIVED" ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  update({ status: "ACTIVE" });
+                  document.getElementById(searchId)?.focus();
+                }}
+              >
+                {t("clearFilters")}
+              </Button>
+            ) : undefined
           }
         />
       ) : (

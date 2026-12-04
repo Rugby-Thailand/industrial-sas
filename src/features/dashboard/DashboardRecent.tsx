@@ -4,11 +4,11 @@ import { History } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRecentDestinations } from "@/components/shell/search/recent";
 import { Link } from "@/i18n/navigation";
+import { quickMenuTile } from "@/lib/quickMenuCatalog";
 import {
   isQuickMenuKey,
   type QuickMenuKey,
 } from "../../../convex/model/home/quickMenu";
-import { quickMenuTile } from "./quickMenuCatalog";
 
 export function DashboardRecent({
   availableKeys,

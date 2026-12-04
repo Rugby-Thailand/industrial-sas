@@ -14,8 +14,8 @@ import {
 } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
-import { formatBusinessDate } from "@/features/hr/format";
 import { hrRefs } from "@/lib/convex/hrApi";
+import { formatBusinessDate } from "@/lib/dateFormat";
 import {
   HR_CODES,
   STATIC_DESTINATIONS,

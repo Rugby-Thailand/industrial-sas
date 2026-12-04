@@ -15,6 +15,7 @@ export function CollectionToolbar({
   actions,
   className,
   searchType = "search",
+  searchId,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -24,6 +25,8 @@ export function CollectionToolbar({
   actions?: ReactNode;
   className?: string;
   searchType?: "search" | "text";
+  /** Lets a clear action elsewhere return focus to the search field. */
+  searchId?: string | undefined;
 }) {
   const searchInput = useRef<HTMLInputElement>(null);
   return (
@@ -35,6 +38,7 @@ export function CollectionToolbar({
         />
         <Input
           ref={searchInput}
+          id={searchId}
           type={searchType}
           aria-label={searchLabel}
           placeholder={placeholder}

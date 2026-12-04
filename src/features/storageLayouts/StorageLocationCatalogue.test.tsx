@@ -115,6 +115,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { messagesFor } from "@/i18n/messages";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { StorageLocationCatalogue } from "./StorageLocationCatalogue";
@@ -688,4 +689,118 @@ it("consumes the shared location lookup and restores its filters on native Back"
   } finally {
     stop();
   }
+});
+
+it.each(["en", "th"] as const)(
+  "a filtered mismatch offers Clear filters that keeps the search and lands on it (%s)",
+  async (locale) => {
+    const text = messagesFor(locale).StorageLayouts;
+    const th = locale === "th";
+    window.history.replaceState(
+      {},
+      "",
+      `/${locale}/master-data/storage-layouts?other=keep#records`,
+    );
+    renderWithIntl(
+      <StorageLocationCatalogue warehouseId="warehouse-a">
+        {() => <p>Building cards</p>}
+      </StorageLocationCatalogue>,
+      { locale, workspace: false, preserveProviders: true },
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: th ? "จุดจัดเก็บทั้งหมด" : "All locations",
+      }),
+    );
+    // Draft and floor 4 never meet, so only the conditions empty the list.
+    fireEvent.click(screen.getByRole("radio", { name: text.draft }));
+    await chooseOption(th ? "ชั้น" : "Floor", "4");
+    const search = screen.getByRole("textbox", {
+      name: th ? "ค้นหาจุดจัดเก็บ" : "Search locations",
+    });
+    fireEvent.change(search, { target: { value: "F0" } });
+    const empty = th ? "ไม่พบจุดจัดเก็บที่ตรงกัน" : "No matching locations";
+    await waitFor(() => expect(screen.getByText(empty)).toBeVisible());
+    // The toolbar's collective clear and this recovery share one name.
+    const clears = screen.getAllByRole("button", { name: text.clearFilters });
+    fireEvent.click(clears.at(-1)!);
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue("F0");
+    expect(screen.getByRole("radio", { name: text.allStatuses })).toBeChecked();
+    expect(
+      JSON.parse(new URLSearchParams(window.location.search).get("locations")!),
+    ).toMatchObject({
+      view: "table",
+      search: "F0",
+      status: "ALL",
+      floor: "ALL",
+    });
+    expect(new URLSearchParams(window.location.search).get("other")).toBe(
+      "keep",
+    );
+    expect(window.location.hash).toBe("#records");
+    await waitFor(() => expect(screen.queryByText(empty)).toBeNull());
+    expect(
+      screen.queryByRole("button", { name: text.clearFilters }),
+    ).toBeNull();
+  },
+);
+
+it("returns focus to the location lookup after the picked location is cleared", async () => {
+  renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+  const trigger = screen.getByRole("button", { name: "Find location" });
+  fireEvent.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Find location" });
+  fireEvent.click(
+    await within(dialog).findByRole("button", { name: /A-F04-Z01/ }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Find location" })).toBeNull(),
+  );
+  // A keyboard or touch press focuses the chip's clear before it leaves.
+  const clear = screen.getByRole("button", { name: "Clear location filter" });
+  clear.focus();
+  fireEvent.click(clear);
+  expect(
+    screen.queryByRole("button", { name: "Clear location filter" }),
+  ).toBeNull();
+  expect(screen.getByRole("textbox", { name: "Search locations" })).toHaveValue(
+    "",
+  );
+  expect(trigger).toHaveFocus();
+});
+
+it("clears a restored lookup's obsolete code when recovering from no matching locations", async () => {
+  const locations = JSON.stringify({
+    view: "table",
+    search: "OLD-LOCATION",
+    selection: { code: "OLD-LOCATION", locationId: "locationa" },
+    status: "ALL",
+    floor: "ALL",
+    building: "ALL",
+  });
+  window.history.replaceState(
+    {},
+    "",
+    `/en/master-data/storage-layouts?locations=${encodeURIComponent(locations)}`,
+  );
+  renderWithIntl(<StorageLocationCatalogue warehouseId="warehouse-a" />, {
+    locale: "en",
+    workspace: false,
+    preserveProviders: true,
+  });
+
+  const empty = await screen.findByText("No matching locations");
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  const search = screen.getByRole("textbox", { name: "Search locations" });
+  expect(search).toHaveValue("");
+  expect(search).toHaveFocus();
+  expect(
+    screen.queryByRole("button", { name: "Clear location filter" }),
+  ).toBeNull();
+  await waitFor(() => expect(empty).not.toBeInTheDocument());
 });

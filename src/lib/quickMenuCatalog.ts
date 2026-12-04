@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CalendarOff,
   ChartNoAxesCombined,
+  CircleAlert,
   ClipboardCheck,
   ClipboardList,
   Clock3,
@@ -17,13 +18,12 @@ import {
   History,
   MapPin,
   Megaphone,
+  PackageCheck,
+  ReceiptText,
   ScanLine,
   Settings2,
   ShieldCheck,
   ShoppingCart,
-  PackageCheck,
-  CircleAlert,
-  ReceiptText,
   UserRound,
   Users,
   Warehouse,
@@ -38,7 +38,7 @@ import {
 import {
   QUICK_MENU_BY_KEY,
   type QuickMenuKey,
-} from "../../../convex/model/home/quickMenu";
+} from "../../convex/model/home/quickMenu";
 
 const icons: Record<QuickMenuKey, LucideIcon> = {
   "planner.finishedGoods": Box,

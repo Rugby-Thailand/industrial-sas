@@ -185,4 +185,69 @@ describe("scoped dependency-cruiser pilot", () => {
       },
     );
   });
+
+  it("forbids shell imports from Dashboard/HR internals and synchronous SearchResults edges", async () => {
+    const shellMenu = "src/components/shell/usePinnedSidebarMenus.ts";
+    const shellResults = "src/components/shell/search/results.tsx";
+    const searchDialog = "src/components/shell/search/SearchDialog.tsx";
+    const searchResults = "src/components/shell/search/SearchResults.tsx";
+    const aiSearch = "src/components/shell/search/useAiSearch.ts";
+
+    await withFixtureWorkspace(
+      {
+        [shellMenu]:
+          'import { quickMenuTile } from "@/features/dashboard/quickMenuCatalog"; export const tile = quickMenuTile;',
+        "src/features/dashboard/quickMenuCatalog.ts":
+          "export function quickMenuTile() { return null; }",
+        [shellResults]:
+          'import { formatBusinessDate } from "@/features/hr/format"; export const fmt = formatBusinessDate;',
+        "src/features/hr/format.ts":
+          "export function formatBusinessDate(d: string) { return d; }",
+        [searchDialog]:
+          'export { SearchResults } from "./SearchResults"; export { fmt } from "./results"; export { useAiSearch } from "./useAiSearch";',
+        [aiSearch]: "export const useAiSearch = () => undefined;",
+        [searchResults]: "export function SearchResults() { return null; }",
+      },
+      async (dir) => {
+        const output = await cruiseWithPilotConfig(dir, [
+          "src/components/shell",
+        ]);
+        const rules = output.summary.violations.map(
+          (violation) => violation.rule.name,
+        );
+        expect(rules).toContain("no-shell-dashboard-hr-internals");
+        const eagerTargets = output.summary.violations
+          .filter(
+            (violation) =>
+              violation.rule.name === "no-sync-search-results-in-shell",
+          )
+          .map((violation) => violation.to);
+        expect(eagerTargets).toEqual(
+          expect.arrayContaining([searchResults, shellResults, aiSearch]),
+        );
+      },
+    );
+
+    await withFixtureWorkspace(
+      {
+        [shellMenu]:
+          'import { quickMenuTile } from "@/lib/quickMenuCatalog"; export const tile = quickMenuTile;',
+        "src/lib/quickMenuCatalog.ts":
+          "export function quickMenuTile() { return null; }",
+        [shellResults]:
+          'import { formatBusinessDate } from "@/lib/dateFormat"; export const fmt = formatBusinessDate;',
+        "src/lib/dateFormat.ts":
+          "export function formatBusinessDate(d: string) { return d; }",
+        [searchDialog]:
+          'import type { SearchResults } from "./SearchResults"; export const load = () => import("./SearchResults"); export type ResultsType = typeof SearchResults;',
+        [searchResults]: "export function SearchResults() { return null; }",
+      },
+      async (dir) => {
+        const output = await cruiseWithPilotConfig(dir, [
+          "src/components/shell",
+        ]);
+        expect(output.summary.violations).toEqual([]);
+      },
+    );
+  });
 });

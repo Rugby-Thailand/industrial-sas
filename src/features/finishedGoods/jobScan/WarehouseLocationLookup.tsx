@@ -26,9 +26,12 @@ export function WarehouseLocationLookup({
   warehouseId,
   label,
   onPick,
+  triggerId,
 }: {
   readonly warehouseId: string;
   readonly label: string;
+  /** Lets clearing the picked location return focus to this trigger. */
+  readonly triggerId?: string | undefined;
   readonly onPick: (location: WarehouseLocationSelection) => void;
 }) {
   const t = useTranslations("StorageLayouts");
@@ -38,7 +41,12 @@ export function WarehouseLocationLookup({
   return (
     <Dialog completionRef={completion}>
       <DialogTrigger asChild>
-        <Button variant="outline" type="button" className="shrink-0">
+        <Button
+          id={triggerId}
+          variant="outline"
+          type="button"
+          className="shrink-0"
+        >
           <ScanIcon aria-hidden="true" className="size-4" />
           {label}
         </Button>
