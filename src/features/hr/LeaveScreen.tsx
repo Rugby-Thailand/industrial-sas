@@ -138,7 +138,7 @@ function LeaveView({ result }: { readonly result: SelfLeave }) {
       <Panel className="space-y-4">
         <SectionTitle>{t("requests")}</SectionTitle>
         {historyOpen ? (
-          <LeaveHistory today={result.today} close={history.back} />
+          <LeaveHistory first={result} close={history.back} />
         ) : (
           <>
             {result.requests.length === 0 ? (
@@ -635,69 +635,87 @@ function RenewEntitlements({
     </div>
   );
 }
+interface LeaveHistoryPage {
+  readonly page: readonly LeaveRequest[];
+  readonly isDone: boolean;
+  readonly continueCursor: string;
+}
 function LeaveHistory({
-  today,
+  first,
   close,
 }: {
-  readonly today: string;
+  readonly first: SelfLeave;
   readonly close: () => void;
 }) {
   const t = useTranslations("Hr.leave");
   const [cursors, , nav] = useHrCursorStack("leave-history");
-  const outcome = useQuery(hrRefs.leaveHistory, {
-    paginationOpts: { numItems: 50, cursor: cursors.at(-1) ?? null },
-  });
+  const cursor = cursors.at(-1) ?? null;
+  // Page 1 is the live `leave.self` page already on screen; `history` is read
+  // only after Next. A backend without the cursor field still serves page 1.
+  const firstCursor: unknown = first.requestsCursor;
+  const reuse = cursor === null && typeof firstCursor === "string";
+  const outcome = useQuery(
+    hrRefs.leaveHistory,
+    reuse ? "skip" : { paginationOpts: { numItems: 50, cursor } },
+  );
+  const pager = (value: LeaveHistoryPage) => (
+    <>
+      <ul className="space-y-3">
+        {value.page.map((request) => (
+          <li key={request._id}>
+            <LeaveRequestCard
+              request={request}
+              actions={<LeaveCancel request={request} today={first.today} />}
+            />
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-3">
+        <HrStackFirst nav={nav} guard={guardedNavigate} />
+        <Button
+          variant="outline"
+          disabled={!nav.canPrevious}
+          onClick={() => guardedNavigate(() => nav.previous())}
+        >
+          {t("previous")}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={value.isDone}
+          onClick={() => {
+            const next = value.continueCursor;
+            guardedNavigate(() => nav.next(next));
+          }}
+        >
+          {t("next")}
+        </Button>
+      </div>
+    </>
+  );
   return (
     <div className="space-y-4">
       <Button variant="outline" onClick={close}>
         {t("returnCurrent")}
       </Button>
-      <HrQueryState outcome={outcome}>
-        {() =>
-          outcome?.ok ? (
-            outcome.value.ok ? (
-              <>
-                <ul className="space-y-3">
-                  {outcome.value.page.map((request) => (
-                    <li key={request._id}>
-                      <LeaveRequestCard
-                        request={request}
-                        actions={
-                          <LeaveCancel request={request} today={today} />
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex flex-wrap gap-3">
-                  <HrStackFirst nav={nav} guard={guardedNavigate} />
-                  <Button
-                    variant="outline"
-                    disabled={!nav.canPrevious}
-                    onClick={() => guardedNavigate(() => nav.previous())}
-                  >
-                    {t("previous")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={outcome.value.isDone}
-                    onClick={() => {
-                      if (outcome.value.ok) {
-                        const cursor = outcome.value.continueCursor;
-                        guardedNavigate(() => nav.next(cursor));
-                      }
-                    }}
-                  >
-                    {t("next")}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <HrInlineError code={outcome.value.code} />
-            )
-          ) : null
-        }
-      </HrQueryState>
+      {reuse ? (
+        pager({
+          page: first.requests,
+          isDone: first.requestsComplete,
+          continueCursor: firstCursor,
+        })
+      ) : (
+        <HrQueryState outcome={outcome}>
+          {() =>
+            outcome?.ok ? (
+              outcome.value.ok ? (
+                pager(outcome.value)
+              ) : (
+                <HrInlineError code={outcome.value.code} />
+              )
+            ) : null
+          }
+        </HrQueryState>
+      )}
     </div>
   );
 }

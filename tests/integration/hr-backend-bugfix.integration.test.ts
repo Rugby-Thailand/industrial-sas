@@ -525,6 +525,53 @@ it("returns identical personal request not-found results for malformed, absent, 
   }
 });
 
+it("continues the live leave summary in history without repeating or skipping requests", async () => {
+  const w = await world();
+  const id = await employee(w);
+  const first = await pendingLeave(w, id);
+  const actorQuery = actor(w);
+  const summary = async () => {
+    const outcome = await actorQuery.query(api.hr.leave.self, {});
+    if (!outcome.ok || !outcome.value.ok)
+      throw new Error("Summary unavailable");
+    return outcome.value;
+  };
+  const history = async (cursor: string | null) => {
+    const outcome = await actorQuery.query(api.hr.leave.history, {
+      paginationOpts: { numItems: 50, cursor },
+    });
+    if (!outcome.ok || !outcome.value.ok)
+      throw new Error("History unavailable");
+    return outcome.value;
+  };
+  const seed = async (start: number, end: number) =>
+    w.t.run(async (ctx) => {
+      const original = await ctx.db.get(first);
+      if (!original) throw new Error("Missing fixture request");
+      const { _id, _creationTime, ...request } = original;
+      for (let submittedAt = start; submittedAt <= end; submittedAt++)
+        await ctx.db.insert("hrLeaveRequests", { ...request, submittedAt });
+    });
+
+  expect(await summary()).toMatchObject({ requestsComplete: true });
+  await seed(2, 51);
+  const initial = await summary();
+  expect(initial.requestsComplete).toBe(false);
+  expect(initial.requests).toHaveLength(50);
+  expect(initial.requests).toEqual((await history(null)).page);
+  expect(await history(initial.requestsCursor)).toMatchObject({
+    isDone: true,
+    page: [{ _id: first }],
+  });
+
+  await seed(52, 52);
+  const latest = await summary();
+  const rest = await history(latest.requestsCursor);
+  expect(
+    [...latest.requests, ...rest.page].map((row) => row.submittedAt),
+  ).toEqual(Array.from({ length: 52 }, (_, i) => 52 - i));
+});
+
 describe("HR current paged review identity coverage", () => {
   it("denies retained own leave identities after unlink in pages, details and registered decisions", async () => {
     const w = await world();

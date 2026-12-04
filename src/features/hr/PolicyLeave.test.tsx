@@ -36,7 +36,7 @@ vi.mock("convex/react", () => ({
       state.preview(getFunctionName(ref), args),
   }),
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    state.query(getFunctionName(ref), args),
+    args === "skip" ? undefined : state.query(getFunctionName(ref), args),
   useMutation:
     (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
       state.mutation(getFunctionName(ref), args),
@@ -209,6 +209,34 @@ it("keeps leave requests gated and displays no synthetic balances", () => {
   ).not.toBeInTheDocument();
   expect(state.mutation).not.toHaveBeenCalled();
 });
+it("preserves the Thai leave timeline order, saved instants and fallback status", () => {
+  const instant = "2026-12-31T18:30:00.000Z";
+  const at = Date.parse(instant);
+  state.query.mockReturnValue(
+    envelope({
+      ...leave(),
+      requests: [
+        {
+          ...request(),
+          history: [
+            { action: "SUBMITTED", at },
+            { action: "LEGACY_EVENT", at, reason: "บันทึกเดิม" },
+          ],
+        },
+      ],
+    }),
+  );
+  renderWithIntl(<HrLeaveScreen />, { locale: "th" });
+  const summary = screen.getByText("ประวัติคำขอ", { selector: "summary" });
+  fireEvent.click(summary);
+  const list = within(summary.closest("details")!).getByRole("list");
+  const [submitted, legacy] = within(list).getAllByRole("listitem");
+  expect(submitted).toHaveTextContent("ส่งคำขอ");
+  expect(submitted?.querySelector("time")).toHaveAttribute("datetime", instant);
+  expect(legacy).toHaveTextContent("รอตรวจ");
+  expect(legacy).toHaveTextContent("บันทึกเดิม");
+});
+
 it("shows exhausted sick pay separately while keeping sick requests available", () => {
   const account = {
     type: "SICK",
@@ -940,6 +968,91 @@ it.each(["native", "explicit"] as const)(
     }
   },
 );
+
+it("Browse reuses the live first leave page and reads history only after Next", async () => {
+  let self = {
+    ...leave(),
+    gate: null,
+    requests: [{ ...request(), _id: "first-1", reason: "First page leave" }],
+    requestsComplete: false,
+    requestsCursor: "after-first",
+  };
+  state.query.mockImplementation((name: string) =>
+    name === "hr/leave:history"
+      ? envelope({
+          ok: true,
+          page: [{ ...request(), _id: "older-1", reason: "Older leave" }],
+          isDone: true,
+          continueCursor: "end",
+        })
+      : envelope(self),
+  );
+  const historyReads = () =>
+    state.query.mock.calls.filter(([name]) => name === "hr/leave:history");
+  const stop = trackAppHistory();
+  try {
+    window.history.pushState({}, "", "/en/hr/leave");
+    const screenTree = () => (
+      <NavigationGuardProvider>
+        <HrLeaveScreen />
+      </NavigationGuardProvider>
+    );
+    const { rerender } = renderWithIntl(screenTree(), {
+      locale: "en",
+      preserveProviders: true,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Browse all leave requests" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Return to recent requests" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("First page leave")).toBeInTheDocument();
+    expect(historyReads()).toEqual([]);
+    // A live summary change updates the reused page and its continuation.
+    self = {
+      ...self,
+      requests: [
+        { ...request(), _id: "new-1", reason: "Newest leave" },
+        ...self.requests,
+      ],
+      requestsCursor: "after-new",
+    };
+    rerender(screenTree());
+    expect(await screen.findByText("Newest leave")).toBeInTheDocument();
+    expect(historyReads()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Older leave")).toBeInTheDocument();
+    expect(historyReads().at(-1)?.[1]).toEqual({
+      paginationOpts: { numItems: 50, cursor: "after-new" },
+    });
+    expect(screen.queryByText("Newest leave")).toBeNull();
+    // Paging replaces the Browse entry: Previous returns to the reused page.
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(await screen.findByText("Newest leave")).toBeInTheDocument();
+    expect(screen.queryByText("Older leave")).toBeNull();
+    // Back then closes Browse onto the same live summary.
+    await act(async () => {
+      window.history.back();
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Return to recent requests" }),
+      ).toBeNull(),
+    );
+    expect(screen.getByText("Newest leave")).toBeInTheDocument();
+    // No first-page history read happened at any point.
+    expect(
+      historyReads().filter(
+        ([, args]) =>
+          (args as { paginationOpts: { cursor: unknown } }).paginationOpts
+            .cursor === null,
+      ),
+    ).toEqual([]);
+  } finally {
+    stop();
+  }
+});
 
 it("loads the selected opening date before choosing a later hire and never carries the earlier account version", async () => {
   const asOf = "2028-01-02";

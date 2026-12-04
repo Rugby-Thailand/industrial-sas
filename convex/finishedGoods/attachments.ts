@@ -196,7 +196,12 @@ export const claimExpired = internalMutation({
         .take(20);
       for (const row of rows) {
         await ctx.db.patch(row._id, { state: "DELETING" });
-        expired.push({ assetId: row._id, fileKey: row.fileKey ?? null });
+        expired.push({
+          assetId: row._id,
+          fileKey: row.fileKey ?? null,
+          // An earlier provider request may have succeeded without an answer.
+          retry: state === "DELETING",
+        });
       }
     }
     return expired;

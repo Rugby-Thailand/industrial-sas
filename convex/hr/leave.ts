@@ -136,6 +136,20 @@ async function eventRequests(
     ])
     .all(1000);
 }
+/** Both entry points must page the same index range for their cursors to match. */
+function employeeLeavePage(
+  ctx: TenantFunctionContext,
+  employeeId: Employee["_id"],
+  limit: number,
+  cursor: string | null = null,
+) {
+  return ctx.tenantDb
+    .byIndex<Request>("hrLeaveRequests", "by_orgId_employeeId_submittedAt", [
+      { field: "employeeId", value: employeeId },
+    ])
+    .page({ limit, order: "desc", ...(cursor ? { cursor } : {}) });
+}
+
 export const self = queryWithOrg({
   args: {},
   returns: v.any(),
@@ -152,11 +166,7 @@ export const self = queryWithOrg({
         leaveAccount(ctx, employee, type, clock.today),
       ),
     );
-    const requests = await ctx.tenantDb
-      .byIndex<Request>("hrLeaveRequests", "by_orgId_employeeId_submittedAt", [
-        { field: "employeeId", value: employee._id },
-      ])
-      .page({ limit: 50, order: "desc" });
+    const requests = await employeeLeavePage(ctx, employee._id, 50);
     return {
       ok: true as const,
       employeeId: employee._id,
@@ -179,6 +189,9 @@ export const self = queryWithOrg({
         })),
       requests: requests.page,
       requestsComplete: requests.isDone,
+      /** `history` cursor after `requests`: Browse reuses this live first page
+       * and subscribes to `history` only once the user advances. */
+      requestsCursor: requests.continueCursor,
       gate: !active
         ? "POLICY_NOT_ACTIVE"
         : accounts.some(
@@ -210,17 +223,12 @@ export const history = queryWithOrg({
   handler: async (ctx, args) => {
     const employee = await linkedEmployee(ctx);
     if (!employee) return { ok: false as const, code: "HR_NOT_LINKED" };
-    const page = await ctx.tenantDb
-      .byIndex<Request>("hrLeaveRequests", "by_orgId_employeeId_submittedAt", [
-        { field: "employeeId", value: employee._id },
-      ])
-      .page({
-        limit: Math.min(50, Math.max(1, args.paginationOpts.numItems)),
-        ...(args.paginationOpts.cursor
-          ? { cursor: args.paginationOpts.cursor }
-          : {}),
-        order: "desc",
-      });
+    const page = await employeeLeavePage(
+      ctx,
+      employee._id,
+      Math.min(50, Math.max(1, args.paginationOpts.numItems)),
+      args.paginationOpts.cursor,
+    );
     return { ok: true as const, ...page };
   },
 });
