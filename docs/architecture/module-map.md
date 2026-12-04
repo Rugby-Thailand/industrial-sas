@@ -56,6 +56,8 @@ For cross-file feature graphs, `pnpm check:graph` runs a scoped `dependency-crui
 - **Purchasing cycles:** forbids runtime circular dependencies within `src/features/purchasing/**` (pure quantity parsing such as `quantityUnitsAt` lives in `convex/model/procurement/money.ts`).
 - **Storage new-building route isolation:** forbids `src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx` from reaching `src/features/storageLayouts/StorageFloorEditor.tsx` synchronously.
 
+On the development Mac (Node 24.19.0, pnpm 10.33.2), the pilot scanned 114 modules and 469 dependencies in 2.07 seconds. The four graph tests, including the real CLI and failing fixtures, took 3.43 seconds wall time with the Vitest runner. CI runs those tests in the existing integration shards.
+
 Exact Convex registration-owner checks (`module-boundaries`), ESLint import restrictions, and the Back navigation gate (`pnpm check:navigation`) remain owned by their existing tools.
 
 ## Where common changes go

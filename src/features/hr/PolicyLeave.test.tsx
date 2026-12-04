@@ -977,16 +977,16 @@ it("Browse reuses the live first leave page and reads history only after Next", 
     requestsComplete: false,
     requestsCursor: "after-first",
   };
-  state.query.mockImplementation((name: string) =>
-    name === "hr/leave:history"
-      ? envelope({
-          ok: true,
-          page: [{ ...request(), _id: "older-1", reason: "Older leave" }],
-          isDone: true,
-          continueCursor: "end",
-        })
-      : envelope(self),
-  );
+  state.query.mockImplementation((name: string, args) => {
+    if (name !== "hr/leave:history") return envelope(self);
+    const cursor = args.paginationOpts.cursor;
+    return envelope({
+      ok: true,
+      page: [{ ...request(), reason: `Older leave ${cursor}` }],
+      isDone: cursor === "third",
+      continueCursor: "third",
+    });
+  });
   const historyReads = () =>
     state.query.mock.calls.filter(([name]) => name === "hr/leave:history");
   const stop = trackAppHistory();
@@ -1022,15 +1022,45 @@ it("Browse reuses the live first leave page and reads history only after Next", 
     expect(await screen.findByText("Newest leave")).toBeInTheDocument();
     expect(historyReads()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    expect(await screen.findByText("Older leave")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Older leave after-new"),
+    ).toBeInTheDocument();
     expect(historyReads().at(-1)?.[1]).toEqual({
       paginationOpts: { numItems: 50, cursor: "after-new" },
     });
     expect(screen.queryByText("Newest leave")).toBeNull();
+    // A new submission pushes the former last row onto the page being read.
+    self = {
+      ...self,
+      requests: [
+        { ...request(), _id: "shifted-tail", reason: "Updated first page" },
+      ],
+      requestsCursor: "shifted-boundary",
+    };
+    rerender(screenTree());
+    expect(
+      await screen.findByText("Older leave shifted-boundary"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Older leave third")).toBeInTheDocument();
+
+    // A later move invalidates every older continuation. Resume at the new
+    // second page instead of following the stale third-page token.
+    self = {
+      ...self,
+      requests: [
+        { ...request(), _id: "latest-tail", reason: "Updated first page" },
+      ],
+      requestsCursor: "latest-boundary",
+    };
+    rerender(screenTree());
+    expect(
+      await screen.findByText("Older leave latest-boundary"),
+    ).toBeInTheDocument();
     // Paging replaces the Browse entry: Previous returns to the reused page.
     fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
-    expect(await screen.findByText("Newest leave")).toBeInTheDocument();
-    expect(screen.queryByText("Older leave")).toBeNull();
+    expect(await screen.findByText("Updated first page")).toBeInTheDocument();
+    expect(screen.queryByText("Older leave latest-boundary")).toBeNull();
     // Back then closes Browse onto the same live summary.
     await act(async () => {
       window.history.back();
@@ -1040,7 +1070,7 @@ it("Browse reuses the live first leave page and reads history only after Next", 
         screen.queryByRole("button", { name: "Return to recent requests" }),
       ).toBeNull(),
     );
-    expect(screen.getByText("Newest leave")).toBeInTheDocument();
+    expect(screen.getByText("Updated first page")).toBeInTheDocument();
     // No first-page history read happened at any point.
     expect(
       historyReads().filter(

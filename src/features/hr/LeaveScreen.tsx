@@ -648,12 +648,23 @@ function LeaveHistory({
   readonly close: () => void;
 }) {
   const t = useTranslations("Hr.leave");
-  const [cursors, , nav] = useHrCursorStack("leave-history");
-  const cursor = cursors.at(-1) ?? null;
   // Page 1 is the live `leave.self` page already on screen; `history` is read
   // only after Next. A backend without the cursor field still serves page 1.
-  const firstCursor: unknown = first.requestsCursor;
-  const reuse = cursor === null && typeof firstCursor === "string";
+  const firstCursor = first.requestsCursor;
+  const hasFirstPage = typeof firstCursor === "string";
+  const [cursors, , nav] = useHrCursorStack(
+    "leave-history",
+    hasFirstPage
+      ? [first.employeeId, first.requests.at(-1)?._id, first.requestsComplete]
+      : null,
+    {
+      restartCursor:
+        hasFirstPage && !first.requestsComplete ? firstCursor : undefined,
+    },
+  );
+  const cursor =
+    hasFirstPage && nav.page === 2 ? firstCursor : (cursors.at(-1) ?? null);
+  const reuse = cursor === null && hasFirstPage;
   const outcome = useQuery(
     hrRefs.leaveHistory,
     reuse ? "skip" : { paginationOpts: { numItems: 50, cursor } },

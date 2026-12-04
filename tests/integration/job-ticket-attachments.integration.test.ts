@@ -495,6 +495,37 @@ it("lets overlapping cleanup runs retry the same DELETING rows without losing or
   }
 });
 
+it("retries a recoverable attachment behind twenty persistent failures", async () => {
+  providerToken();
+  const w = await createPublicApiWorld(modules);
+  const first = await uploaded(w, "blocked-0");
+  await w.t.run(async (ctx) => {
+    const row = await ctx.db.get(first.assetId);
+    if (!row) throw new Error("Missing attachment");
+    const { _id, _creationTime, ...fields } = row;
+    await ctx.db.patch(row._id, { state: "DELETING", expiresAt: 1 });
+    for (let i = 1; i <= 20; i++)
+      await ctx.db.insert("jobTicketAssets", {
+        ...fields,
+        fileKey: i === 20 ? "healthy" : `blocked-${i}`,
+        state: "DELETING",
+        expiresAt: i + 1,
+      });
+  });
+  const bodies = provider((body) => {
+    const success = keysIn(body)[0] === "healthy";
+    return Response.json({ success, deletedCount: success ? 1 : 0 });
+  });
+  try {
+    expect(await cleanup(w)).toEqual({ deleted: 0, failed: 20 });
+    expect(await cleanup(w)).toEqual({ deleted: 1, failed: 19 });
+    expect(bodies.map(keysIn)).toContainEqual(["healthy"]);
+    expect(await remaining(w)).toHaveLength(20);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("starts no provider request after the run budget and leaves unconfirmed rows DELETING", async () => {
   providerToken();
   const w = await createPublicApiWorld(modules);

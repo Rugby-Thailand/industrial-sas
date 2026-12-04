@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -7,18 +8,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { promisify } from "node:util";
 
 import { cruise, type ICruiseResult } from "dependency-cruiser";
 import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
 import { describe, expect, it } from "vitest";
 
 import graphConfig from "../../dependency-cruiser.config.mjs";
-
-const ROOT = process.cwd();
-const PILOT_TARGETS = [
-  "src/features/purchasing",
-  "src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx",
-] as const;
 
 async function cruiseWithPilotConfig(
   baseDir: string,
@@ -79,7 +75,13 @@ function withFixtureWorkspace(
 
 describe("scoped dependency-cruiser pilot", () => {
   it("reports zero violations for Purchasing and the new storage-building route, and resolves @/ aliases", async () => {
-    const output = await cruiseWithPilotConfig(ROOT, PILOT_TARGETS);
+    // Exercise the same target selection as the developer-facing command.
+    const { stdout } = await promisify(execFile)(
+      "pnpm",
+      ["--silent", "check:graph", "--output-type", "json"],
+      { maxBuffer: 8 * 1024 * 1024 },
+    );
+    const output: ICruiseResult = JSON.parse(stdout);
     expect(output.summary.violations).toEqual([]);
     expect(output.summary.error).toBe(0);
 
@@ -92,7 +94,7 @@ describe("scoped dependency-cruiser pilot", () => {
     );
     expect(aliasedDeps.length).toBeGreaterThan(0);
     expect(aliasedDeps.every((dep) => !dep.couldNotResolve)).toBe(true);
-  });
+  }, 30_000);
 
   it("detects the pre-fix 3-file Purchasing cycle, including @/ aliased edges", async () => {
     await withFixtureWorkspace(
