@@ -150,41 +150,79 @@ function employeeLeavePage(
     .page({ limit, order: "desc", ...(cursor ? { cursor } : {}) });
 }
 
+async function selfLeaveContext(ctx: TenantFunctionContext) {
+  const employee = await linkedEmployee(ctx);
+  if (!employee) return { ok: false as const, code: "HR_NOT_LINKED" as const };
+  const clock = orgClock(ctx);
+  if (!clock)
+    return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" as const };
+  const active = await activePolicy(ctx, "LEAVE", clock.today);
+  return { ok: true as const, employee, today: clock.today, active };
+}
+
+function selfLeaveAccounts(
+  ctx: TenantFunctionContext,
+  employee: Employee,
+  today: string,
+) {
+  return Promise.all(
+    ACCOUNT_TYPES.map((type) => leaveAccount(ctx, employee, type, today)),
+  );
+}
+
+function openingBalanceRequired(
+  accounts: readonly (Account | null)[],
+  active: Doc<"hrPolicyVersions">,
+  employee: Employee,
+  today: string,
+) {
+  return accounts.some(
+    (account) =>
+      !account ||
+      effectiveBase(account, today) <
+        grantFor(
+          account.type as AccountType,
+          active.config,
+          accountPeriod(
+            account.type as AccountType,
+            employee.leaveServiceStartDate ?? employee.employmentStartDate,
+            today,
+          ).eligible,
+        ),
+  );
+}
+
+function availableOn(account: Account, date: string) {
+  return Math.max(
+    0,
+    grantedOn(account, date) - account.used - account.reserved,
+  );
+}
+
 export const self = queryWithOrg({
   args: {},
   returns: v.any(),
   permissionCode: SELF,
   target: { table: "hrLeaveRequests" },
   handler: async (ctx) => {
-    const employee = await linkedEmployee(ctx);
-    if (!employee) return { ok: false as const, code: "HR_NOT_LINKED" };
-    const clock = orgClock(ctx);
-    if (!clock) return { ok: false as const, code: "TIMEZONE_UNSUPPORTED" };
-    const active = await activePolicy(ctx, "LEAVE", clock.today);
-    const accounts = await Promise.all(
-      ACCOUNT_TYPES.map((type) =>
-        leaveAccount(ctx, employee, type, clock.today),
-      ),
-    );
+    const context = await selfLeaveContext(ctx);
+    if (!context.ok) return context;
+    const { employee, today, active } = context;
+    const accounts = await selfLeaveAccounts(ctx, employee, today);
     const requests = await employeeLeavePage(ctx, employee._id, 50);
     return {
       ok: true as const,
       employeeId: employee._id,
-      today: clock.today,
+      today,
       active,
       accounts: accounts
         .filter((account) => account !== null)
         .map((account) => ({
           ...account,
-          available: Math.max(
-            0,
-            grantedOn(account, clock.today) - account.used - account.reserved,
-          ),
+          available: availableOn(account, today),
           paidAvailable: Math.max(
             0,
-            grantedOn(account, clock.today) -
-              account.paidUsed -
-              account.paidReserved,
+            grantedOn(account, today) - account.paidUsed - account.paidReserved,
           ),
         })),
       requests: requests.page,
@@ -194,25 +232,66 @@ export const self = queryWithOrg({
       requestsCursor: requests.continueCursor,
       gate: !active
         ? "POLICY_NOT_ACTIVE"
-        : accounts.some(
-              (account) =>
-                !account ||
-                effectiveBase(account, clock.today) <
-                  grantFor(
-                    account.type as AccountType,
-                    active.config,
-                    accountPeriod(
-                      account.type as AccountType,
-                      employee.leaveServiceStartDate ??
-                        employee.employmentStartDate,
-                      clock.today,
-                    ).eligible,
-                  ),
-            )
+        : openingBalanceRequired(accounts, active, employee, today)
           ? "OPENING_BALANCE_REQUIRED"
           : null,
       types: LEAVE_TYPES,
     };
+  },
+});
+
+export const homeBalance = queryWithOrg({
+  args: {},
+  returns: v.union(
+    v.object({
+      ok: v.literal(false),
+      code: v.union(
+        v.literal("HR_NOT_LINKED"),
+        v.literal("TIMEZONE_UNSUPPORTED"),
+      ),
+    }),
+    v.object({
+      ok: v.literal(true),
+      gate: v.union(
+        v.literal("POLICY_NOT_ACTIVE"),
+        v.literal("OPENING_BALANCE_REQUIRED"),
+      ),
+      annualAvailable: v.null(),
+    }),
+    v.object({
+      ok: v.literal(true),
+      gate: v.null(),
+      annualAvailable: v.union(v.number(), v.null()),
+    }),
+  ),
+  permissionCode: SELF,
+  target: { table: "hrLeaveAccounts" },
+  handler: async (ctx) => {
+    const context = await selfLeaveContext(ctx);
+    if (!context.ok) return context;
+    const { employee, today, active } = context;
+    if (!active)
+      return {
+        ok: true,
+        gate: "POLICY_NOT_ACTIVE",
+        annualAvailable: null,
+      } as const;
+
+    // Every account type contributes to the opening-balance gate.
+    const accounts = await selfLeaveAccounts(ctx, employee, today);
+    if (openingBalanceRequired(accounts, active, employee, today))
+      return {
+        ok: true,
+        gate: "OPENING_BALANCE_REQUIRED",
+        annualAvailable: null,
+      } as const;
+
+    const annual = accounts.find((account) => account?.type === "ANNUAL");
+    return {
+      ok: true,
+      gate: null,
+      annualAvailable: annual ? availableOn(annual, today) : null,
+    } as const;
   },
 });
 export const history = queryWithOrg({

@@ -299,6 +299,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("hr/policies:current", "query", () => ({
     capability: "ANNOUNCEMENTS",
   })),
+  example("hr/leave:homeBalance", "query", () => ({})),
   example("hr/leave:self", "query", () => ({})),
   example("hr/announcements:self", "query", () => ({})),
   example("hr/notifications:list", "query", () => ({})),

@@ -16,7 +16,7 @@ import { formatBusinessDate } from "./format";
 export function HrHomeUpdates() {
   const t = useTranslations("Hr.homeUpdates");
   const locale = useLocale();
-  const leave = useQuery(hrRefs.leaveSelf, {});
+  const leave = useQuery(hrRefs.leaveHomeBalance, {});
   const notices = useQuery(hrRefs.announcements, {
     pinnedOnly: true,
     limit: 3,
@@ -70,14 +70,10 @@ export function HrHomeUpdates() {
                     )}
                   </p>
                 );
-              const annual = value.accounts.find(
-                (account: { type: string }) => account.type === "ANNUAL",
-              );
+              const days = value.annualAvailable;
               return (
                 <p>
-                  {annual
-                    ? t("annualDays", { days: annual.available })
-                    : t("leaveSetup")}
+                  {days === null ? t("leaveSetup") : t("annualDays", { days })}
                 </p>
               );
             }}
