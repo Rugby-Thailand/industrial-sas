@@ -126,9 +126,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 66 representative functions, not every public export
+    // The inventory covers 67 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(66);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(67);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -336,6 +336,7 @@ describe("representative registered payloads and safe HR capability gates", () =
       "hr/preferences:current": { ok: false, code: "HR_NOT_LINKED" },
       "hr/recovery:reconcileRequest": { resolved: true, status: "FENCED" },
       "hr/policies:current": { ok: false, code: "POLICY_ORG_SCOPE_REQUIRED" },
+      "hr/leave:homeBalance": { ok: false, code: "HR_NOT_LINKED" },
       "hr/leave:self": { ok: false, code: "HR_NOT_LINKED" },
       "hr/announcements:self": { ok: false, code: "HR_NOT_LINKED" },
       "hr/notifications:list": { ok: false, code: "HR_NOT_LINKED" },

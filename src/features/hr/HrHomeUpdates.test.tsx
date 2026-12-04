@@ -28,11 +28,11 @@ beforeEach(() => {
 afterEach(cleanup);
 it("shows only owned update metadata and annual balance, without reading payslip amounts or writing receipts", () => {
   queries.values.set(
-    "hr/leave:self",
+    "hr/leave:homeBalance",
     outcome({
       ok: true,
       gate: null,
-      accounts: [{ type: "ANNUAL", available: 4 }],
+      annualAvailable: 4,
     }),
   );
   queries.values.set(
@@ -63,7 +63,7 @@ it("shows only owned update metadata and annual balance, without reading payslip
   expect(screen.getByText(/500\s*\+ unread notifications/)).toBeVisible();
   expect(screen.getByText(/Statement period:/)).toBeVisible();
   expect(queries.read.mock.calls.map(([name]) => name)).toEqual([
-    "hr/leave:self",
+    "hr/leave:homeBalance",
     "hr/announcements:self",
     "hr/payslips:list",
     "hr/notifications:list",
@@ -75,8 +75,8 @@ it("shows only owned update metadata and annual balance, without reading payslip
 });
 it("keeps history and working links available when policies are inactive and never invents a zero balance or unread count", () => {
   queries.values.set(
-    "hr/leave:self",
-    outcome({ ok: true, gate: "POLICY_NOT_ACTIVE", accounts: [] }),
+    "hr/leave:homeBalance",
+    outcome({ ok: true, gate: "POLICY_NOT_ACTIVE", annualAvailable: null }),
   );
   queries.values.set(
     "hr/announcements:self",
@@ -107,4 +107,26 @@ it("keeps history and working links available when policies are inactive and nev
     screen.queryByText("0 annual leave days available"),
   ).not.toBeInTheDocument();
   expect(screen.queryByText("0 unread notifications")).not.toBeInTheDocument();
+});
+
+it.each([
+  [
+    { ok: true, gate: null, annualAvailable: 0 },
+    "0 annual leave days available",
+  ],
+  [
+    { ok: true, gate: null, annualAvailable: null },
+    /HR must prepare your leave balance/,
+  ],
+  [
+    { ok: true, gate: "OPENING_BALANCE_REQUIRED", annualAvailable: null },
+    /HR must prepare your leave balance/,
+  ],
+  [{ ok: false, code: "HR_NOT_LINKED" }, /This update is unavailable/],
+])("renders the compact leave result %#", (value, label) => {
+  queries.values.set("hr/leave:homeBalance", outcome(value));
+  renderWithIntl(<HrHomeUpdates />, { locale: "en" });
+  expect(screen.getByText(label)).toBeVisible();
+  expect(queries.read).toHaveBeenCalledWith("hr/leave:homeBalance", {});
+  expect(queries.read).not.toHaveBeenCalledWith("hr/leave:self", {});
 });

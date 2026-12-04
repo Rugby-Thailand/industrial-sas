@@ -7,7 +7,8 @@ import * as policies from "../../convex/hr/policies";
 import * as leave from "../../convex/hr/leave";
 import { meteredCall } from "../fixtures/hr-read-meter";
 import * as self from "../../convex/hr/self";
-import type { Id } from "../../convex/_generated/dataModel";
+import { api } from "../../convex/_generated/api";
+import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import {
   type ACCOUNT_TYPES,
@@ -17,6 +18,7 @@ import {
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
+  seedSecondActorForOrgA,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 type Runtime = {
@@ -63,7 +65,10 @@ function refused(outcome: Outcome, code: string) {
 }
 const today = "2026-10-12";
 async function fixture(transactionLimits = false) {
-  const world = await createConvexTenantWorld({}, { transactionLimits });
+  const world = await createConvexTenantWorld(
+    { "../convex/hr/leave.ts": () => import("../../convex/hr/leave") },
+    { transactionLimits },
+  );
   const auth = await seedConvexAuthorization(world, {
     roleA: "HR_ADMIN",
     roleB: "HR_ADMIN",
@@ -234,6 +239,235 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-10-12T03:00:00Z"));
 });
 afterEach(() => vi.useRealTimers());
+describe("HR Home leave balance", () => {
+  function oldHomeValue(full: ReturnType<typeof result>) {
+    if (!full.ok) return full;
+    const accounts = full.accounts as (Doc<"hrLeaveAccounts"> & {
+      available: number;
+    })[];
+    return {
+      ok: true,
+      gate: full.gate,
+      annualAvailable: full.gate
+        ? null
+        : (accounts.find((row) => row.type === "ANNUAL")?.available ?? null),
+    };
+  }
+
+  it("reads no request history for the same card value on an employee with 51 requests", async () => {
+    const { world, employeeId } = await fixture();
+    await activate(world, employeeId);
+    const request = written(await submit(world));
+    await world.t.run(async (ctx) => {
+      const row = await ctx.db.get(request.documentId as Id<"hrLeaveRequests">);
+      if (!row) throw new Error("Missing fixture request");
+      const { _id, _creationTime, ...fields } = row;
+      for (let index = 1; index <= 50; index++)
+        await ctx.db.insert("hrLeaveRequests", {
+          ...fields,
+          submittedAt: row.submittedAt + index,
+          status: "WITHDRAWN",
+        });
+    });
+
+    const full = await meteredCall<Outcome>(world, leave.self, {}, EMPLOYEE);
+    const home = await meteredCall<Outcome>(
+      world,
+      leave.homeBalance,
+      {},
+      EMPLOYEE,
+    );
+    expect(result(home.outcome)).toEqual(oldHomeValue(result(full.outcome)));
+    expect(result(home.outcome)).toEqual({
+      ok: true,
+      gate: null,
+      annualAvailable: 5,
+    });
+    expect(result(full.outcome)).toMatchObject({ requestsComplete: false });
+    expect(full.meter.ranges.hrLeaveRequests).toBe(1);
+    expect(full.meter.docs.hrLeaveRequests).toBe(50);
+    expect(home.meter.ranges.hrLeaveRequests).toBeUndefined();
+    expect(home.meter.docs.hrLeaveRequests).toBeUndefined();
+    for (const { meter } of [full, home]) {
+      expect(meter.ranges.hrLeaveAccounts).toBe(4);
+      expect(meter.docs.hrLeaveAccounts).toBe(4);
+    }
+
+    const fullBytes = Buffer.byteLength(JSON.stringify(full.outcome));
+    const homeBytes = Buffer.byteLength(JSON.stringify(home.outcome));
+    expect(homeBytes).toBeLessThan(fullBytes);
+    if (process.env.MEASURE_HR_HOME_LEAVE === "1") {
+      console.info("HR Home leave fixture UTF-8 JSON response bytes", {
+        full: fullBytes,
+        home: homeBytes,
+      });
+    }
+  });
+
+  it("tracks reservations, cancellations, policy dates and all account types", async () => {
+    const { world, employeeId } = await fixture();
+    const read = async (expected: unknown) => {
+      const home = await world.t
+        .withIdentity(EMPLOYEE)
+        .query(api.hr.leave.homeBalance, {});
+      expect(home).toMatchObject({ ok: true, value: expected });
+      if (!home.ok) throw new Error("Home query denied");
+      expect(home.value).toEqual(
+        oldHomeValue(result(await call(world, leave.self, {}, EMPLOYEE))),
+      );
+    };
+    const balance = (annualAvailable: number) => ({
+      ok: true,
+      gate: null,
+      annualAvailable,
+    });
+    const gated = (gate: string) => ({ ok: true, gate, annualAvailable: null });
+    await read(gated("POLICY_NOT_ACTIVE"));
+    const { meter } = await meteredCall(world, leave.homeBalance, {}, EMPLOYEE);
+    expect(meter.ranges.hrLeaveAccounts).toBeUndefined();
+
+    await activate(world, employeeId);
+    await read(balance(6));
+    const requested = written(await submit(world));
+    await read(balance(5));
+    written(
+      await call(
+        world,
+        leave.cancel,
+        {
+          requestId: rid(),
+          leaveRequestId: requested.documentId,
+          expectedVersion: 1,
+        },
+        EMPLOYEE,
+      ),
+    );
+    await read(balance(6));
+
+    const personal = await account(world, "PERSONAL");
+    const annual = await account(world);
+    if (!personal || !annual) throw new Error("Missing fixture accounts");
+    await world.t.run((ctx) =>
+      ctx.db.patch(personal._id, {
+        benefitSchedule: [
+          { from: today, base: 2 },
+          { from: "2026-10-13", base: 3 },
+        ],
+      }),
+    );
+    await read(gated("OPENING_BALANCE_REQUIRED"));
+
+    vi.setSystemTime(new Date("2026-10-12T18:00:00Z"));
+    await read(balance(6));
+    await world.t.run((ctx) =>
+      ctx.db.patch(annual._id, {
+        granted: 10,
+        baseGrant: 10,
+        benefitSchedule: [
+          { from: today, base: 6 },
+          { from: "2026-10-14", base: 10 },
+        ],
+        used: 6,
+      }),
+    );
+    await read(balance(0));
+    vi.setSystemTime(new Date("2026-10-13T18:00:00Z"));
+    await read(balance(4));
+
+    const active = await world.t.run((ctx) =>
+      ctx.db.query("hrPolicyVersions").first(),
+    );
+    if (!active) throw new Error("Missing active leave policy");
+    await world.t.run((ctx) =>
+      ctx.db.patch(active._id, {
+        config: { ...active.config, personalDays: 4 },
+      }),
+    );
+    await read(gated("OPENING_BALANCE_REQUIRED"));
+    await world.t.run((ctx) =>
+      ctx.db.patch(personal._id, {
+        benefitSchedule: [{ from: today, base: 4 }],
+      }),
+    );
+    await read(balance(4));
+    await world.t.run((ctx) => ctx.db.delete(personal._id));
+    await read(gated("OPENING_BALANCE_REQUIRED"));
+    await world.t.run(async (ctx) => {
+      await ctx.db.delete(annual._id);
+      await ctx.db.delete(active._id);
+    });
+    await read(gated("POLICY_NOT_ACTIVE"));
+  });
+
+  it("preserves linked inactive and ended employees, actor grants and organization isolation", async () => {
+    const { world, employeeId } = await fixture();
+    await activate(world, employeeId);
+    const query = (identity: typeof EMPLOYEE) =>
+      world.t.withIdentity(identity).query(api.hr.leave.homeBalance, {});
+    const linked = {
+      ok: true,
+      value: { ok: true, gate: null, annualAvailable: 6 },
+    };
+    await expect(query(EMPLOYEE)).resolves.toMatchObject(linked);
+    await world.t.run((ctx) =>
+      ctx.db.patch(employeeId, {
+        status: "INACTIVE",
+        employmentEndDate: "2026-10-10",
+      }),
+    );
+    await expect(query(EMPLOYEE)).resolves.toMatchObject(linked);
+    await expect(query(ADMIN)).resolves.toMatchObject({
+      ok: true,
+      value: { ok: false, code: "HR_NOT_LINKED" },
+    });
+
+    const row = await world.t.run((ctx) => ctx.db.get(employeeId));
+    if (!row) throw new Error("Missing fixture employee");
+    const { _id, _creationTime, ...employee } = row;
+    await world.t.run(async (ctx) => {
+      await ctx.db.patch(employeeId, { userId: world.userA });
+      await ctx.db.insert("hrEmployees", {
+        ...employee,
+        orgId: world.orgB,
+        userId: world.userA,
+        warehouseId: world.warehouses.alphaB,
+      });
+    });
+    await expect(query(ADMIN)).resolves.toMatchObject(linked);
+    await expect(query(OTHER)).resolves.toMatchObject({
+      ok: true,
+      value: { ok: true, gate: "POLICY_NOT_ACTIVE", annualAvailable: null },
+    });
+    await expect(query(EMPLOYEE)).resolves.toMatchObject({
+      ok: true,
+      value: { ok: false, code: "HR_NOT_LINKED" },
+    });
+    await world.t.run(async (ctx) => {
+      const org = await ctx.db.get(world.orgA);
+      if (!org) throw new Error("Missing fixture organization");
+      await ctx.db.patch(world.orgA, {
+        settings: { ...org.settings, timezone: "America/New_York" },
+      });
+    });
+    await expect(query(ADMIN)).resolves.toMatchObject({
+      ok: true,
+      value: { ok: false, code: "TIMEZONE_UNSUPPORTED" },
+    });
+    const denied = await seedSecondActorForOrgA(world, "WAREHOUSE_MANAGER");
+    await expect(
+      query({ ...ADMIN, subject: denied.clerkUserId }),
+    ).resolves.toMatchObject({
+      ok: false,
+      denial: { code: "AUTHORIZATION_DENIED" },
+    });
+    await expect(
+      query({ ...EMPLOYEE, org_id: OTHER.org_id }),
+    ).rejects.toMatchObject({
+      data: { kind: "TENANT_CONTEXT_DENIED", code: "MEMBERSHIP_MISSING" },
+    });
+  });
+});
+
 describe("policy gate, legal floors and real opening migration", () => {
   it("prefills a draft without inventing employee accounts and keeps employee writes gated", async () => {
     const { world } = await fixture();
