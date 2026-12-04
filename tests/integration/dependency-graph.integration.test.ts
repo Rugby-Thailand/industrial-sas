@@ -190,16 +190,18 @@ describe("scoped dependency-cruiser pilot", () => {
     );
   });
 
-  it("detects the original New Product route importing the batch ledger through ProductScreen", async () => {
+  it("detects static imports of product detail, the batch ledger and the batch manager from New Product", async () => {
     const page = "src/app/[locale]/(desktop)/finished-goods/new/page.tsx";
     const detail = "src/features/finishedGoods/ProductScreen.tsx";
     const ledger = "src/features/finishedGoods/ProductBatches.tsx";
+    const manager = "src/features/finishedGoods/BatchManager.tsx";
     await withFixtureWorkspace(
       {
         [page]:
-          'export { ProductScreen as default } from "@/features/finishedGoods/ProductScreen";',
+          'export { ProductScreen as default } from "@/features/finishedGoods/ProductScreen"; export { BatchManager } from "@/features/finishedGoods/BatchManager";',
         [detail]:
           'export { ProductBatches as ProductScreen } from "./ProductBatches";',
+        [manager]: "export function BatchManager() { return null; }",
         [ledger]: "export function ProductBatches() { return null; }",
       },
       async (dir) => {
@@ -209,6 +211,7 @@ describe("scoped dependency-cruiser pilot", () => {
             violation.rule.name === "no-new-product-detail-imports",
         );
         expect(violations.map((violation) => violation.to).sort()).toEqual([
+          manager,
           ledger,
           detail,
         ]);

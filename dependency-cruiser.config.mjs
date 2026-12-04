@@ -46,7 +46,7 @@ const config = {
         path: "^src/app/\\[locale\\]/\\(desktop\\)/finished-goods/new/page\\.tsx$",
       },
       to: {
-        path: "^src/features/finishedGoods/(ProductScreen|ProductBatches)\\.tsx$",
+        path: "^src/features/finishedGoods/(ProductScreen|ProductBatches|BatchManager)\\.tsx$",
         reachable: true,
       },
     },
