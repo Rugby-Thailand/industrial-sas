@@ -17,6 +17,7 @@ import { tryAcquire } from "../heavy.mjs";
 import {
   createChildRegistry,
   installShutdown,
+  stopChild,
 } from "../lib/childLifecycle.mjs";
 import {
   requireWorktreePortFree,
@@ -128,27 +129,29 @@ async function restart() {
 
   const token = randomUUID();
   const log = openSync(logFile, "w");
+  let owner;
   try {
-    const owner = spawn(process.execPath, [script, "--serve", token], {
+    owner = spawn(process.execPath, [script, "--serve", token], {
       detached: true,
       env,
       stdio: ["ignore", log, log],
     });
     await once(owner, "spawn");
     writeFileSync(pidFile, JSON.stringify({ pid: owner.pid, token }));
-    owner.unref();
+    const exited = new AbortController();
+    owner.once("close", () =>
+      exited.abort(new Error("The capture server exited.")),
+    );
     await waitForHttp(
       `${base}/th/sign-in`,
-      (response) => {
-        if (!isOwner({ pid: owner.pid, token }))
-          throw new Error("The capture server exited.");
-        return response.status >= 200 && response.status < 400;
-      },
-      AbortSignal.timeout(120_000),
+      (response) => response.status >= 200 && response.status < 400,
+      AbortSignal.any([AbortSignal.timeout(120_000), exited.signal]),
     );
+    owner.unref();
     console.log(`UI_LOOP_BASE_URL=${base}`);
   } catch (error) {
-    await stop();
+    if (owner?.pid) await stopChild(owner);
+    rmSync(pidFile, { force: true });
     throw new Error(`Capture server failed. See ${logFile}.`, { cause: error });
   } finally {
     closeSync(log);
