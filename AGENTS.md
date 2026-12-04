@@ -22,13 +22,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Checks
 
-- For each edit, run `pnpm exec eslint <files>` and `pnpm exec vitest run <files>` (or `--project <name>`). For mechanical edits such as renames and codemods, keep this edit loop to lint and affected tests.
-- Before pushing, run `pnpm typecheck` once. Run `pnpm check:graph` when imports change in guarded areas and `pnpm check:navigation` when routes or the Back inventory change.
+- For each edit, run `pnpm check:fast` for changed-file lint and formatting, related tests, and graph and Back checks when their inputs change. Use `--base <ref>` to change the comparison or pass explicit file paths.
+- Before pushing, run `pnpm typecheck` once.
 - Leave full `pnpm test`, builds and Playwright to CI. Validate locally before pushing and batch review fixes into one push.
 - Start new CI audit jobs in report-only mode. Make a job required after 20 consecutive green runs.
 
 ## Parallel agents
 
+- Full test, build, Playwright and `pnpm check` commands queue automatically in `~/.cache/agent-heavy` (three slots, with `HEAVY_DIR` and `HEAVY_SLOTS` overrides). CI bypasses the queue.
+- Vitest uses two workers locally by default (`VITEST_MAX_WORKERS` overrides the cap). The `guards` project runs one file at a time.
 - For Convex API/type conflicts in `convex/_generated`, take either side and regenerate with `pnpm codegen` against your local deployment. For `pnpm-lock.yaml`, resolve the manifest first, take either lockfile side and regenerate with `pnpm install --lockfile-only`. Avoid hand-merging either generated output.
 - Coordinate so only one agent changes dependencies at a time.
 - Treat `docs/plans` and `docs/reviews` as dated history. Start with the maintained guides above.

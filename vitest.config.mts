@@ -9,6 +9,31 @@ const convexRuntimeTests = [
   "tests/integration/annex-demo-seed.integration.test.ts",
 ] as const;
 
+// These tests start CLI processes or run ESLint in-process. Keep the list
+// shared by the two projects so each file still belongs to one CI shard.
+const guardTests = [
+  "bun-checker",
+  "ci-actionlint-cache",
+  "ci-audit-pilot",
+  "ci-codegen-isolation",
+  "ci-release-policy",
+  "ci-test-discovery",
+  "ci-workflows",
+  "dependency-graph",
+  "external-typecheck",
+  "generated-artifacts",
+  "lint-inputs",
+  "module-boundaries",
+  "prepare-browser-suite",
+  "production-operator",
+  "release-env-contract",
+  "ui-loop-ledger",
+  "vercel-ignore-build",
+  "vercel-source-upload",
+  "workspace-impact",
+].map((name) => `tests/integration/${name}.integration.test.ts`);
+guardTests.push("tests/integration/tech-radar-ledger.test.ts");
+
 const a11yTests = "src/**/*.a11y.test.{ts,tsx}";
 
 // Non-JSX unit tests that drive browser history, Web Storage, or a React hook.
@@ -22,6 +47,8 @@ const domUnitTests = [
 
 export default defineConfig({
   test: {
+    // Vitest reads VITEST_MAX_WORKERS when resolving its config.
+    ...(process.env.CI === undefined ? { maxWorkers: 2 } : {}),
     sequence: { sequencer: TimingBalancedSequencer },
     // Informational combined coverage runs across the full suite in the
     // scheduled/manual Workspace matrix workflow. PR and push checks run
@@ -59,7 +86,12 @@ export default defineConfig({
         test: {
           name: "unit-node",
           environment: "node",
-          include: ["src/**/*.test.ts", "convex/model/**/*.test.ts"],
+          include: [
+            "src/**/*.test.ts",
+            "convex/model/**/*.test.ts",
+            "scripts/check-fast.test.mjs",
+            "scripts/heavy.test.mjs",
+          ],
           exclude: [a11yTests, ...domUnitTests],
         },
       },
@@ -95,7 +127,26 @@ export default defineConfig({
           name: "integration",
           environment: "node",
           include: ["tests/integration/**/*.test.ts"],
-          exclude: [...convexRuntimeTests],
+          exclude: [...convexRuntimeTests, ...guardTests],
+        },
+      },
+      {
+        plugins: [
+          {
+            name: "serial-guard-files",
+            configureVitest({ project }) {
+              // The environment override is applied after fileParallelism.
+              project.config.maxWorkers = 1;
+            },
+          },
+        ],
+        resolve,
+        test: {
+          name: "guards",
+          environment: "node",
+          include: guardTests,
+          fileParallelism: false,
+          sequence: { groupOrder: 1 },
         },
       },
       {
