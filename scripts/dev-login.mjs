@@ -1,8 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+import { parseEnv, promisify } from "node:util";
 
 import { createClerkClient } from "@clerk/backend";
+
+import { assertWorktreeConvex } from "./lib/worktree-convex.mjs";
+import {
+  MAIN_APP_PORT,
+  MAIN_CONVEX_PORT,
+  readWorktree,
+  worktreeEnvironment,
+} from "./lib/worktree.mjs";
 
 const execFileAsync = promisify(execFile);
 const ROOT = new URL("..", import.meta.url);
@@ -10,24 +19,7 @@ const ENV_PATH = new URL(".env.local", ROOT);
 const EXPECTED_EMAIL = "local.tester@example.com";
 const EXPECTED_ORGANIZATION_ID = "org_3JXrDUraQjTRO3hcIzMGC9CvIXV";
 const EXPECTED_USER_ID = "user_3JXrAsAOLBWzV5TTHPQjOX5WaQd";
-const DESTINATION = "http://localhost:3100/th/master-data/storage-layouts";
-
-function parseEnv(text) {
-  const result = {};
-  for (const line of text.split(/\r?\n/u)) {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/u);
-    if (!match) continue;
-    let value = match[2];
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    result[match[1]] = value;
-  }
-  return result;
-}
+const DESTINATION_PATH = "/th/master-data/storage-layouts";
 
 function requireValue(env, name) {
   const value = env[name]?.trim();
@@ -51,7 +43,7 @@ function loopbackUrl(value, name) {
   return parsed;
 }
 
-function checkLocalEnvironment(env) {
+function checkLocalEnvironment(env, appPort, cloudPort) {
   if (
     !/^(?:anonymous:|local:)[^:]+$/u.test(
       requireValue(env, "CONVEX_DEPLOYMENT"),
@@ -63,14 +55,16 @@ function checkLocalEnvironment(env) {
     requireValue(env, "NEXT_PUBLIC_CONVEX_URL"),
     "NEXT_PUBLIC_CONVEX_URL",
   );
-  if (convexUrl.port !== "3320")
-    throw new Error("NEXT_PUBLIC_CONVEX_URL must use local Convex port 3320");
+  if (convexUrl.port !== String(cloudPort))
+    throw new Error(
+      `NEXT_PUBLIC_CONVEX_URL must use local Convex port ${cloudPort}`,
+    );
   const appUrl = loopbackUrl(
     requireValue(env, "NEXT_PUBLIC_APP_URL"),
     "NEXT_PUBLIC_APP_URL",
   );
-  if (appUrl.port !== "3100")
-    throw new Error("NEXT_PUBLIC_APP_URL must use local app port 3100");
+  if (appUrl.port !== String(appPort))
+    throw new Error(`NEXT_PUBLIC_APP_URL must use local app port ${appPort}`);
   if (
     !/^sk_test_[A-Za-z0-9_-]+$/u.test(requireValue(env, "CLERK_SECRET_KEY"))
   ) {
@@ -100,8 +94,16 @@ async function main() {
   } catch {
     throw new Error(".env.local is required");
   }
-  checkLocalEnvironment(env);
+  const worktree = readWorktree(fileURLToPath(ROOT));
+  if (worktree) Object.assign(env, worktreeEnvironment(worktree));
+  checkLocalEnvironment(
+    env,
+    worktree?.ports.app ?? MAIN_APP_PORT,
+    worktree?.ports.cloud ?? MAIN_CONVEX_PORT,
+  );
+  if (worktree) await assertWorktreeConvex(worktree);
   const appUrl = new URL(env.NEXT_PUBLIC_APP_URL.trim());
+  const destination = new URL(DESTINATION_PATH, appUrl).toString();
 
   const client = createClerkClient({ secretKey: env.CLERK_SECRET_KEY });
   const users = await client.users.getUserList({
@@ -128,7 +130,7 @@ async function main() {
   const url = new URL("/th/sign-in", appUrl);
   url.searchParams.set("__clerk_ticket", token.token);
   url.searchParams.set("__clerk_status", "sign_in");
-  url.searchParams.set("redirect_url", DESTINATION);
+  url.searchParams.set("redirect_url", destination);
   try {
     await execFileAsync("open", [url.toString()]);
   } catch {
@@ -137,7 +139,7 @@ async function main() {
     );
   }
   console.log(
-    `Opened local development login for ${EXPECTED_EMAIL}: ${DESTINATION}`,
+    `Opened local development login for ${EXPECTED_EMAIL}: ${destination}`,
   );
 }
 

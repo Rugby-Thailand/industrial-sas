@@ -5,9 +5,19 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { readWorktree, worktreeEnvironment } from "./lib/worktree.mjs";
+import {
+  assertWorktreeConvex,
+  convexCli,
+  convexCliEnvironment,
+  worktreeSeedSelector,
+} from "./lib/worktree-convex.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
 process.loadEnvFile(".env.local");
+const worktree = readWorktree(root);
+if (worktree) Object.assign(process.env, worktreeEnvironment(worktree));
 
 const deployment = process.env.CONVEX_DEPLOYMENT?.trim() ?? "";
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL?.trim() ?? "";
@@ -27,6 +37,9 @@ if (process.env.ALLOW_LOCAL_TEST_SEED !== "true") {
   );
 }
 
+const selector = worktree ? worktreeSeedSelector(root, worktree) : null;
+if (worktree) await assertWorktreeConvex(worktree);
+
 const paginationProfile = process.argv.includes("--pagination");
 const storageUiProfile = process.argv.includes("--storage-ui");
 const hrProfile = process.argv.includes("--hr");
@@ -38,11 +51,17 @@ const clerkOrganizationId =
 const email = process.env.LOCAL_TEST_CLERK_EMAIL ?? "local.tester@example.com";
 
 function run(functionName, args) {
-  const raw = execFileSync(
-    "pnpm",
-    ["exec", "convex", "run", functionName, JSON.stringify(args)],
-    { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-  ).trim();
+  const runArgs = ["run", functionName, JSON.stringify(args)];
+  const command = worktree ? process.execPath : "pnpm";
+  const commandArgs = worktree
+    ? [convexCli(root), ...runArgs, "--env-file", selector]
+    : ["exec", "convex", ...runArgs];
+  const raw = execFileSync(command, commandArgs, {
+    cwd: root,
+    env: worktree ? convexCliEnvironment() : process.env,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
   try {
     return JSON.parse(raw);
   } catch {

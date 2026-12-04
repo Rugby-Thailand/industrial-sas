@@ -61,6 +61,7 @@
     ".next/dev/types/**/*.ts",
     // The Playwright preview dev server builds here; see `playwright.config.ts`.
     // Listed so Next does not rewrite this file the first time that server runs.
+    ".next-loop/types/**/*.ts",
     ".next-preview/types/**/*.ts",
     ".next-preview/dev/types/**/*.ts",
     ".next-e2e/types/**/*.ts",

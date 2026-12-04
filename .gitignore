@@ -52,6 +52,7 @@ dist/
 # use the server's inferred function contracts without hand-maintained mirrors.
 # ---------------------------------------------------------------------------
 .convex/
+/.worktree.json
 
 # ---------------------------------------------------------------------------
 # Environment files — never commit real values

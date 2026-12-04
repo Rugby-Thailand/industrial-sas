@@ -64,7 +64,7 @@ function changedPaths(before, after) {
 }
 
 // Bump together with the `convex` npm package (monthly toolchain review).
-const LOCAL_BACKEND_VERSION = "precompiled-2026-10-06-a3538c6";
+export const LOCAL_BACKEND_VERSION = "precompiled-2026-10-06-a3538c6";
 // GitHub's SHA256 digests for this exact release, independently read on
 // 2026-10-10 from /repos/get-convex/convex-backend/releases/tags/<version>.
 // Never resolve "latest" or reuse a caller cache. Update with the Convex pin.

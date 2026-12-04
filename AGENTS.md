@@ -31,25 +31,30 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Parallel agents
 
 - Full test, build, Playwright and `pnpm check` commands queue automatically in `~/.cache/agent-heavy` (three slots, with `HEAVY_DIR` and `HEAVY_SLOTS` overrides). CI bypasses the queue.
+- Run the app from your own worktree. Each worktree has its own Next, Convex cloud, Convex site, and capture ports, plus persistent local Convex data. All worktrees use the shared Clerk test user.
 - Vitest uses two workers locally by default (`VITEST_MAX_WORKERS` overrides the cap). The `guards` project runs one file at a time.
-- For Convex API/type conflicts in `convex/_generated`, take either side and regenerate with `pnpm codegen` against your local deployment. For `pnpm-lock.yaml`, resolve the manifest first, take either lockfile side and regenerate with `pnpm install --lockfile-only`. Avoid hand-merging either generated output.
+- For Convex API/type conflicts in `convex/_generated`, take either side and let the Convex watcher in `pnpm dev` regenerate them against your local deployment. For `pnpm-lock.yaml`, resolve the manifest first, take either lockfile side and regenerate with `pnpm install --lockfile-only`. Avoid hand-merging either generated output.
 - Coordinate so only one agent changes dependencies at a time.
 - Treat `docs/plans` and `docs/reviews` as dated history. Start with the maintained guides above.
 
 ## New worktrees
 
-- Fetch `origin` and branch from `origin/main`, then run `pnpm install --frozen-lockfile` in the worktree.
-- Link missing env files from the main checkout.
-
-  ```sh
-  main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"; for f in "$main"/.env*; do b="$(basename "$f")"; [ -e "$b" ] || ln -s "$f" "$b"; done
-  ```
+- Fetch `origin` and branch from `origin/main`. In the worktree, run `pnpm worktree:setup`, which links env files from the main checkout, installs the pinned dependencies and Bun, and saves that worktree's ports. Rerun it safely to reuse the same ports.
+- Run `pnpm dev` and wait for `[dev] Ready: http://localhost:<port>`. In another terminal in the same worktree, run `pnpm dev:seed`, then `pnpm dev:login`. Stop your stack with Ctrl+C in its dev terminal.
 
 - `pnpm typecheck` resolves pinned Bun. For a direct Bun command, run `node scripts/ci/install-bun-checker.mjs` and add the binary to `PATH`.
 
   ```sh
   export PATH="$PWD/.cache/bun-checker/bun-v1.4.3-bun-darwin-aarch64:$PATH"
   ```
+
+## Which preview proves what
+
+| Preview                                                                                                                                                                                                                                                      | Data                | Sign-in                | Use for                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- | ---------------------- | ----------------------------------------------- |
+| Storage workspace (`pnpm preview:storage-workspace`), AI usage (`pnpm preview:ai-usage`), barcode (`pnpm exec vite --config scripts/barcode-preview/vite.config.mjs`), system audit (`pnpm exec vite --config scripts/system-audit-preview/vite.config.mjs`) | Synthetic fixtures  | None                   | Layout and component behaviour                  |
+| [Navigation guard](scripts/navigation-guard-preview/README.md) (`pnpm build:navigation`, then `pnpm test:e2e:navigation`)                                                                                                                                    | Synthetic Convex    | Synthetic Clerk        | Back, Close and completion in real Next routing |
+| Local app in this worktree (`pnpm dev`, `pnpm dev:seed`, `pnpm dev:login`)                                                                                                                                                                                   | Seeded local Convex | Shared Clerk test user | Full workflows and permission checks            |
 
 ## Agent tools
 
