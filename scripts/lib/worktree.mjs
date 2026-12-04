@@ -60,6 +60,15 @@ export function linkWorktreeEnv(root, main) {
   }
 }
 
+/** Outside Git (an exported copy), behave as the main checkout. */
+function isMainCheckout(root) {
+  try {
+    return realpathSync(root) === realpathSync(mainCheckout(root));
+  } catch {
+    return true;
+  }
+}
+
 export function readWorktree(root, { required = true } = {}) {
   const path = join(root, WORKTREE_FILE);
   let config;
@@ -67,8 +76,7 @@ export function readWorktree(root, { required = true } = {}) {
     config = JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
-    if (!required || realpathSync(root) === realpathSync(mainCheckout(root)))
-      return null;
+    if (!required || isMainCheckout(root)) return null;
     throw new Error("Run pnpm worktree:setup from this worktree first.");
   }
   const ports = portNames.map((name) => config?.ports?.[name]);
