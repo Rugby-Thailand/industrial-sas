@@ -54,7 +54,7 @@ for (const locale of ["en", "th"] as const) {
     const locationCode = "FG-CI-L01";
     await page.goto(
       `/${locale}${finishedGoodsAtLocationPath("other-warehouse", {
-        locationId: "fixture-location",
+        locationId: "fixturelocation",
         code: locationCode,
       })}`,
     );
