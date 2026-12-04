@@ -1178,6 +1178,7 @@ describe("customer workspace reads", () => {
     const reviewer = await world.member("badge_reviewer", grants, [
       world.alpha,
       world.bravo,
+      world.warehouses.deltaA,
     ]);
     const emptyWarehouse = await world.t.run(async (ctx) => {
       const membership = await ctx.db
@@ -1207,6 +1208,7 @@ describe("customer workspace reads", () => {
       "malformed",
       "",
       world.charlie,
+      world.warehouses.deltaA,
       world.warehouses.alphaB,
     ]) {
       expect(

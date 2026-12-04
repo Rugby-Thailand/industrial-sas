@@ -3848,6 +3848,14 @@ describe("customer workspace navigation", () => {
       assertRollup();
     }
 
+    mocks.queries.set(WORKSPACE_REVIEW, {
+      ok: true,
+      value: { names: 1, scans: 2, complete: true },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.getByText("1 name · 2 tickets")).toBeVisible();
+    assertRollup();
+
     mocks.queries.delete(WORKSPACE_REVIEW);
     fireEvent.click(sectionTab("Job tickets"));
     expect(screen.queryByText("Pending name count unavailable")).toBeNull();

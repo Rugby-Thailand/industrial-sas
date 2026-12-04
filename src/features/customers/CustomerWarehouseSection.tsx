@@ -207,14 +207,26 @@ function WarehouseAttention({
   readonly unmapped: ReactNode;
 }) {
   const t = useTranslations("Customers.workspace");
+  const [retry, setRetry] = useState(0);
   if (!canReview) return <AttentionCard unmapped={unmapped} />;
   return (
     <QueryErrorBoundary
-      resetKey={JSON.stringify(args)}
+      resetKey={JSON.stringify([args, retry])}
       fallback={() => (
         <AttentionCard
           unmapped={unmapped}
-          review={<p className={ROW}>{t("reviewCountUnavailable")}</p>}
+          review={
+            <div className={ROW}>
+              <p className="flex-1">{t("reviewCountUnavailable")}</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setRetry((attempt) => attempt + 1)}
+              >
+                {t("retry")}
+              </Button>
+            </div>
+          }
         />
       )}
     >
