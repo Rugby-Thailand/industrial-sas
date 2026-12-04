@@ -207,6 +207,7 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
     api.procurement.orders.listQueue,
     view === "orders"
       ? {
+          includeSuppliers: false,
           ordersFilter: orderPage.filter,
           ...(orderPage.cursor ? { ordersCursor: orderPage.cursor } : {}),
           demandFilter: demandPage.filter,

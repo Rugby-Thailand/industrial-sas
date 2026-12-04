@@ -833,6 +833,8 @@ export const listEligibleSuppliers = queryWithOrg({
     selectedId: v.optional(v.string()),
     cursor: v.optional(v.string()),
     limit: v.optional(v.number()),
+    // A different key retries the same read after a subscription error.
+    retryKey: v.optional(v.number()),
   },
   returns: v.object({
     items: v.array(
@@ -854,37 +856,39 @@ export const listEligibleSuppliers = queryWithOrg({
   }),
   handler: async (ctx, { currency, namePrefix, cursor, limit, selectedId }) => {
     const prefix = routingKey(namePrefix ?? "");
-    if (prefix.length > 200) return { items: [], isDone: true };
     const pageSize = Math.max(
       1,
       Math.min(Math.floor(limit ?? SUPPLIER_PAGE_DEFAULT), 50),
     );
-    const result = await ctx.tenantDb
-      .byIndex<Doc<"procurementSuppliers">>(
-        "procurementSuppliers",
-        "by_orgId_status_currency_normalizedName",
-        [
-          { field: "status", value: "ACTIVE" },
-          { field: "currency", value: currency },
-        ],
-        prefix
-          ? {
-              field: "normalizedName",
-              lower: { value: prefix, inclusive: true },
-              upper: { value: prefix + "\uffff", inclusive: true },
-            }
-          : undefined,
-      )
-      .page({ limit: pageSize, cursor });
-    const { page, isDone, continueCursor } = result;
-    const selected = selectedId
-      ? await ctx.tenantDb.get<Doc<"procurementSuppliers">>(
-          "procurementSuppliers",
-          selectedId,
-        )
-      : null;
-    return {
-      ...(selected?.status === "ACTIVE" && selected.currency === currency
+    const [result, selected] = await Promise.all([
+      prefix.length > 200
+        ? null
+        : ctx.tenantDb
+            .byIndex<Doc<"procurementSuppliers">>(
+              "procurementSuppliers",
+              "by_orgId_status_currency_normalizedName",
+              [
+                { field: "status", value: "ACTIVE" },
+                { field: "currency", value: currency },
+              ],
+              prefix
+                ? {
+                    field: "normalizedName",
+                    lower: { value: prefix, inclusive: true },
+                    upper: { value: prefix + "\uffff", inclusive: true },
+                  }
+                : undefined,
+            )
+            .page({ limit: pageSize, cursor }),
+      selectedId
+        ? ctx.tenantDb.get<Doc<"procurementSuppliers">>(
+            "procurementSuppliers",
+            selectedId,
+          )
+        : null,
+    ]);
+    const selection =
+      selected?.status === "ACTIVE" && selected.currency === currency
         ? {
             selected: {
               supplierId: selected._id,
@@ -892,7 +896,11 @@ export const listEligibleSuppliers = queryWithOrg({
               currency,
             },
           }
-        : {}),
+        : {};
+    if (result === null) return { ...selection, items: [], isDone: true };
+    const { page, isDone, continueCursor } = result;
+    return {
+      ...selection,
       items: page.map((row) => ({
         supplierId: row._id,
         name: row.name,
@@ -914,6 +922,7 @@ export const listQueue = queryWithOrg({
     demandFilter: v.optional(demandFilterValidator),
     demandCursor: v.optional(v.string()),
     demandLimit: v.optional(v.number()),
+    includeSuppliers: v.optional(v.boolean()),
   },
   returns: v.object({
     demand: v.array(
@@ -960,18 +969,21 @@ export const listQueue = queryWithOrg({
       demandFilter = "ORDERABLE",
       demandCursor,
       demandLimit = DEMAND_LIMIT,
+      includeSuppliers = true,
     },
   ) => {
     const [settings, activeCurrencies, suppliersRaw] = await Promise.all([
       loadSettings(ctx.tenantDb),
       activeSupplierCurrencies(ctx),
-      ctx.tenantDb
-        .byIndex<Doc<"procurementSuppliers">>(
-          "procurementSuppliers",
-          "by_orgId_status_normalizedName",
-          [{ field: "status", value: "ACTIVE" }],
-        )
-        .take(SUPPLIER_LIMIT + 1),
+      includeSuppliers
+        ? ctx.tenantDb
+            .byIndex<Doc<"procurementSuppliers">>(
+              "procurementSuppliers",
+              "by_orgId_status_normalizedName",
+              [{ field: "status", value: "ACTIVE" }],
+            )
+            .take(SUPPLIER_LIMIT + 1)
+        : [],
     ]);
     const [demandPage, ordersPage] = await Promise.all([
       listDemandPage(
