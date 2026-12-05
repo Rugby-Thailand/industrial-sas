@@ -21,6 +21,21 @@ export const graphEntryPoints = [
   "src/app/[locale]/(desktop)/hr/employees/page.tsx",
 ];
 
+// Root files are entry points for the deployment. Subfolders own a feature
+// unless they are an existing shared or generated root.
+const convexFeature = "^convex/(?!_generated/|lib/|model/)([^/]+)/";
+
+/** @satisfies {NonNullable<import("dependency-cruiser").IConfiguration["forbidden"]>[number]} */
+export const backendSeamRule = {
+  name: "no-convex-feature-internals",
+  severity: "error",
+  from: { path: convexFeature },
+  to: {
+    path: convexFeature,
+    pathNot: ["^convex/$1/", "^convex/[^/]+/index\\.ts$"],
+  },
+};
+
 /** @type {import("dependency-cruiser").IConfiguration} */
 const config = {
   forbidden: [

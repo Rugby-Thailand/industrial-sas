@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 
-import graphConfig from "../../dependency-cruiser.config.mjs";
+import graphConfig, {
+  backendSeamRule,
+} from "../../dependency-cruiser.config.mjs";
 import cyclesConfig from "../../dependency-cruiser.cycles.mjs";
 
 const map = readFileSync(
@@ -10,7 +12,11 @@ const map = readFileSync(
 const documentedRules = new Set(
   Array.from(map.matchAll(/^- `([^`]+)`(?=\s|$)/gm), ([, name]) => name),
 );
-const missingRules = [graphConfig, cyclesConfig]
+const missingRules = [
+  graphConfig,
+  cyclesConfig,
+  { forbidden: [backendSeamRule] },
+]
   .flatMap(({ forbidden, required }) => [
     ...(forbidden ?? []),
     ...(required ?? []),

@@ -54,7 +54,9 @@
     "test:navigation": "node --test scripts/eslint/navigation-tests.mjs scripts/ci/check-navigation-contract-tests.mjs",
     "check:navigation": "pnpm test:navigation && pnpm ci:navigation",
     "check:graph": "node scripts/ci/check-graph.mjs",
-    "check:cycles": "depcruise --config dependency-cruiser.cycles.mjs src convex shared"
+    "check:cycles": "depcruise --config dependency-cruiser.cycles.mjs src convex shared",
+    "arch:score": "node scripts/ci/arch-score.mjs",
+    "report:unused": "node scripts/ci/report-unused.mjs"
   },
   "dependencies": {
     "@clerk/backend": "3.16.4",
@@ -119,6 +121,7 @@
     "fast-check": "4.9.0",
     "jest-axe": "11.0.0",
     "jsdom": "30.0.1",
+    "knip": "6.46.1",
     "lefthook": "2.2.4",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",

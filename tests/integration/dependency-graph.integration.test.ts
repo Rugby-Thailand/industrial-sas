@@ -16,6 +16,7 @@ import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
 import { describe, expect, it } from "vitest";
 
 import graphConfig from "../../dependency-cruiser.config.mjs";
+import { scanBackendSeams } from "../../scripts/ci/backend-seams.mjs";
 
 async function cruiseWithPilotConfig(
   baseDir: string,
@@ -75,12 +76,41 @@ function withFixtureWorkspace(
 }
 
 describe("scoped dependency-cruiser pilot", () => {
+  it("allows a Convex feature entry and reports each private cross-feature edge", async () => {
+    await withFixtureWorkspace(
+      {
+        "convex/customers/index.ts": 'export { value } from "./private";',
+        "convex/customers/private.ts":
+          "export const value = 1; export type Arg = string;",
+        "convex/customers/dynamic.ts": "export const value = 2;",
+        "convex/model/customer.ts": "export const value = 3;",
+        "convex/finishedGoods/allowed.ts":
+          'export { value } from "../customers"; export { value as model } from "../model/customer";',
+        "convex/finishedGoods/blocked.ts":
+          'import type { Arg } from "../customers/private"; export type T = Arg; export const load = () => import("../customers/dynamic");',
+        "convex/newFeature/blocked.ts":
+          'export { value } from "../customers/private";',
+        "convex/staging/blocked.ts":
+          'export { value } from "../customers/private";',
+      },
+      async (dir) => {
+        expect(await scanBackendSeams(dir)).toEqual([
+          "convex/finishedGoods/blocked.ts → convex/customers/dynamic.ts",
+          "convex/finishedGoods/blocked.ts → convex/customers/private.ts",
+          "convex/newFeature/blocked.ts → convex/customers/private.ts",
+          "convex/staging/blocked.ts → convex/customers/private.ts",
+        ]);
+      },
+    );
+  });
+
   it("fails when a configured rule is mentioned but not listed in the module map", async () => {
     const checker = "scripts/ci/check-graph-rule-docs.mjs";
     await withFixtureWorkspace(
       {
         [checker]: readFileSync(checker, "utf8"),
-        "dependency-cruiser.config.mjs": `export default {
+        "dependency-cruiser.config.mjs": `export const backendSeamRule = { name: "documented" };
+        export default {
           forbidden: [{ name: "documented" }, { name: "missing-from-map" }],
         };`,
         "dependency-cruiser.cycles.mjs": "export default { forbidden: [] };",

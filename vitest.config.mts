@@ -26,6 +26,7 @@ const guardTests = [
   "module-boundaries",
   "prepare-browser-suite",
   "production-operator",
+  "public-function-contract",
   "release-env-contract",
   "ui-loop-ledger",
   "vercel-ignore-build",
@@ -34,6 +35,7 @@ const guardTests = [
 ].map((name) => `tests/integration/${name}.integration.test.ts`);
 guardTests.push(
   "tests/integration/tech-radar-ledger.test.ts",
+  "scripts/ci/arch-score.test.mjs",
   "scripts/worktree-setup.test.mjs",
   "scripts/git-hooks/install.test.mjs",
   "scripts/git-hooks/check-pushed-navigation.test.mjs",

@@ -10,11 +10,14 @@ const scriptFile = /\.[cm]?[jt]sx?$/;
 const relatedInput = /\.(?:[cm]?[jt]sx?|css|json)$/;
 const graphInputs = [
   ...graphEntryPoints,
+  "convex",
   "dependency-cruiser.config.mjs",
   "dependency-cruiser.cycles.mjs",
   "docs/architecture/module-map.md",
   "scripts/ci/check-graph.mjs",
   "scripts/ci/check-graph-rule-docs.mjs",
+  "scripts/ci/backend-seams.mjs",
+  "scripts/ci/architecture-baseline.json",
   "tsconfig.json",
 ];
 const navigationInputs = [

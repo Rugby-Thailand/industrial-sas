@@ -99,7 +99,7 @@ balance, units, actor and reason. Existing allocations remain on their orders.
 After reviewing every changed validator and its runtime behavior, refresh the snapshot with:
 
 ```sh
-UPDATE_PUBLIC_CONTRACT=1 pnpm exec vitest run --project integration tests/integration/public-function-contract.integration.test.ts
+UPDATE_PUBLIC_CONTRACT=1 pnpm exec vitest run --project guards tests/integration/public-function-contract.integration.test.ts
 ```
 
 A removed function, narrowed argument, newly required argument, or incompatible result shape needs an explicit expand/migrate/contract plan before accepting a breaking snapshot. Do not set `ACCEPT_BREAKING_PUBLIC_CONTRACT` just to make the test pass. Keep old callers supported until their migration is complete, or document a deliberate fail-closed runtime policy and the recovery path as above.
