@@ -4,7 +4,6 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { ChevronRight, MessageSquare, Settings2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
@@ -30,6 +29,7 @@ import {
   GroupStateBadge,
   InviteInstructions,
   ProviderDepartureBadge,
+  useLinePages,
   useLineViewer,
 } from "./lineShared";
 
@@ -208,8 +208,8 @@ function CustomerLineInboxContent({
   readonly customerId?: string;
 }) {
   const t = useTranslations("CustomerLine");
-  const [cursors, setCursors] = useState<string[]>([]);
-  const activeCursor = cursors.at(-1);
+  const pages = useLinePages();
+  const activeCursor = pages.cursor;
 
   const connectionOutcome = useQuery(
     customerLineRefs.getPrimaryConnectionSummary,
@@ -239,7 +239,6 @@ function CustomerLineInboxContent({
   const groupsDenied = groupsOutcome !== undefined && !groupsOutcome.ok;
   const groupsPage = groupsOutcome?.ok ? groupsOutcome.value : null;
   const groups = groupsPage?.page ?? [];
-  const hasPrevious = cursors.length > 0;
 
   const title = customerId ? t("inboxFilteredTitle") : t("inboxTitle");
   const summary = customerId ? t("inboxFilteredSummary") : t("inboxSummary");
@@ -354,18 +353,8 @@ function CustomerLineInboxContent({
       )}
 
       <CursorPagination
-        label={t("inboxTitle")}
-        page={cursors.length + 1}
-        loading={loadingGroups}
-        canPrevious={hasPrevious}
-        canNext={Boolean(groupsPage?.continueCursor)}
-        onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={() => {
-          const next = groupsPage?.continueCursor;
-          if (next) setCursors((current) => [...current, next]);
-        }}
-        separated={false}
-        hideOnSinglePage
+        {...pages.controls(groupsPage?.continueCursor, loadingGroups)}
+        label={title}
         testIdPrefix="line-groups"
       />
     </div>
@@ -374,14 +363,13 @@ function CustomerLineInboxContent({
 
 function PendingJoins({ customerId }: { readonly customerId: string }) {
   const t = useTranslations("CustomerLine");
-  const [cursors, setCursors] = useState<string[]>([]);
-  const cursor = cursors.at(-1);
+  const pages = useLinePages();
+  const cursor = pages.cursor;
   const outcome = useQuery(
     customerLineRefs.listPendingGroups,
     cursor ? { cursor } : {},
   );
   const page = outcome?.ok ? outcome.value : null;
-  const next = page?.continueCursor;
 
   return (
     <section
@@ -407,17 +395,8 @@ function PendingJoins({ customerId }: { readonly customerId: string }) {
         <p className="text-sm text-muted">{t("pendingJoinsEmpty")}</p>
       )}
       <CursorPagination
+        {...pages.controls(page?.continueCursor, outcome === undefined)}
         label={t("pendingJoinsTitle")}
-        page={cursors.length + 1}
-        loading={outcome === undefined}
-        canPrevious={cursors.length > 0}
-        canNext={Boolean(next)}
-        onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={() => {
-          if (next) setCursors((current) => [...current, next]);
-        }}
-        separated={false}
-        hideOnSinglePage
         testIdPrefix="line-pending-joins"
       />
     </section>

@@ -22,7 +22,7 @@
     "src/components/shell/search/SearchResults.tsx": 1007,
     "src/components/storageLayouts/FloorMap.tsx": 1260,
     "src/components/storageLayouts/FloorMapDrawing.tsx": 1198,
-    "src/features/customerLine/CustomerLineGroup.tsx": 1318,
+    "src/features/customerLine/CustomerLineGroup.tsx": 1305,
     "src/features/finishedGoods/MoveScreen.tsx": 1105,
     "src/features/finishedGoods/PackingScreen.tsx": 1684,
     "src/features/finishedGoods/PalletScene.tsx": 1189,

@@ -18,6 +18,33 @@ import {
   type LineViewer,
 } from "./lineApi";
 
+/**
+ * Cursor history of one LINE list. `controls` gives `CursorPagination` the
+ * props for the current answer: a fixed size, hidden on a single page.
+ */
+export function useLinePages() {
+  const [cursors, setCursors] = useState<readonly string[]>([]);
+  return {
+    cursor: cursors.at(-1),
+    controls: (
+      continueCursor: string | null | undefined,
+      loading: boolean,
+    ) => ({
+      page: cursors.length + 1,
+      loading,
+      canPrevious: cursors.length > 0,
+      canNext: Boolean(continueCursor),
+      onPrevious: () => setCursors((current) => current.slice(0, -1)),
+      onNext: () => {
+        if (continueCursor)
+          setCursors((current) => [...current, continueCursor]);
+      },
+      separated: false,
+      hideOnSinglePage: true,
+    }),
+  };
+}
+
 export function useLineViewer(): {
   readonly loading: boolean;
   readonly deniedRequestId: string | null;

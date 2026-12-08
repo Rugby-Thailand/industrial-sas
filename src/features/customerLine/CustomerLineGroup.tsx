@@ -50,6 +50,7 @@ import {
   GroupStateBadge,
   ProviderDepartureBadge,
   QuestionStateBadge,
+  useLinePages,
   useLineViewer,
 } from "./lineShared";
 
@@ -827,8 +828,8 @@ function GroupQuestionsSection({
     navigation: "write",
   });
 
-  const [cursors, setCursors] = useState<string[]>([]);
-  const activeCursor = cursors.at(-1);
+  const pages = useLinePages();
+  const activeCursor = pages.cursor;
   const questionsOutcome = useQuery(customerLineRefs.listQuestions, {
     groupId: group._id,
     ...(activeCursor ? { cursor: activeCursor } : {}),
@@ -920,7 +921,6 @@ function GroupQuestionsSection({
   const displayedReplyError = replyError ?? (replyOperation.error || null);
   const canCompose =
     group.state === "active" && oaReady && canSend && activeQuestion !== null;
-  const hasPrevious = cursors.length > 0;
 
   return (
     <Panel as="section" className="space-y-4">
@@ -1017,18 +1017,8 @@ function GroupQuestionsSection({
       )}
 
       <CursorPagination
+        {...pages.controls(page?.continueCursor, loading)}
         label={t("questionsTitle")}
-        page={cursors.length + 1}
-        loading={loading}
-        canPrevious={hasPrevious}
-        canNext={Boolean(page?.continueCursor)}
-        onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={() => {
-          const next = page?.continueCursor;
-          if (next) setCursors((current) => [...current, next]);
-        }}
-        separated={false}
-        hideOnSinglePage
         testIdPrefix="line-questions"
       />
 
@@ -1127,8 +1117,8 @@ function GroupContactsSection({
     navigation: "write",
   });
 
-  const [cursors, setCursors] = useState<string[]>([]);
-  const activeCursor = cursors.at(-1);
+  const pages = useLinePages();
+  const activeCursor = pages.cursor;
   const contactsOutcome = useQuery(customerLineRefs.listContacts, {
     groupId,
     ...(activeCursor ? { cursor: activeCursor } : {}),
@@ -1147,7 +1137,6 @@ function GroupContactsSection({
   const denied = contactsOutcome !== undefined && !contactsOutcome.ok;
   const page = contactsOutcome?.ok ? contactsOutcome.value : null;
   const contacts = page?.page ?? [];
-  const hasPrevious = cursors.length > 0;
 
   function openContactDialog(contact: LineContact, nextVerified: boolean) {
     setContactError(null);
@@ -1255,18 +1244,8 @@ function GroupContactsSection({
       )}
 
       <CursorPagination
+        {...pages.controls(page?.continueCursor, loading)}
         label={t("contactsTitle")}
-        page={cursors.length + 1}
-        loading={loading}
-        canPrevious={hasPrevious}
-        canNext={Boolean(page?.continueCursor)}
-        onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={() => {
-          const next = page?.continueCursor;
-          if (next) setCursors((current) => [...current, next]);
-        }}
-        separated={false}
-        hideOnSinglePage
         testIdPrefix="line-contacts"
       />
 
