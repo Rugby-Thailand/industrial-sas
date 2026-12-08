@@ -8,7 +8,7 @@ const modules = {
   decoder: `/@fs${resolve("src/features/finishedGoods/barcodeDecoder.ts")}`,
 };
 
-test("real encoders preserve the full fallback AI JPEG, dispatch before WebP, and keep barcode readability", async ({
+test("real encoders preserve the full fallback AI JPEG, dispatch before the stored JPEG, and keep barcode readability", async ({
   page,
 }) => {
   await page.goto(url);
@@ -26,14 +26,15 @@ test("real encoders preserve the full fallback AI JPEG, dispatch before WebP, an
     const baselineBytes = new Uint8Array(await aiBaseline.arrayBuffer());
     let identicalAI = false;
     let aiDispatched = false;
-    let webpAfterAI = false;
+    let uploadAfterAI = false;
     let selectedJPEG = false;
     const original = HTMLCanvasElement.prototype.toBlob;
     HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
-      if (type === "image/webp") webpAfterAI = aiDispatched;
+      if (Math.max(this.width, this.height) === 1600)
+        uploadAfterAI = aiDispatched;
       original.call(this, callback, type, quality);
     };
-    let stored: File;
+    let stored: File | undefined;
     try {
       stored = await prepareJobTicketPhoto(source, {
         signal: new AbortController().signal,
@@ -50,6 +51,7 @@ test("real encoders preserve the full fallback AI JPEG, dispatch before WebP, an
     } finally {
       HTMLCanvasElement.prototype.toBlob = original;
     }
+    if (!stored) throw new Error("Stored JPEG unavailable");
     const before = await decodeBarcodeImage(baseline);
     const after = await decodeBarcodeImage(stored);
     const image = await createImageBitmap(stored);
@@ -57,7 +59,7 @@ test("real encoders preserve the full fallback AI JPEG, dispatch before WebP, an
     image.close();
     return {
       identicalAI,
-      webpAfterAI,
+      uploadAfterAI,
       selectedJPEG,
       type: stored.type,
       name: stored.name,
@@ -69,16 +71,16 @@ test("real encoders preserve the full fallback AI JPEG, dispatch before WebP, an
     };
   }, modules);
   expect(result.identicalAI).toBe(true);
-  expect(result.webpAfterAI).toBe(true);
+  expect(result.uploadAfterAI).toBe(true);
   expect(result.selectedJPEG).toBe(true);
   expect(result.bytes).toBeLessThanOrEqual(result.baselineBytes);
-  expect(result.type).toBe("image/webp");
-  expect(result.name).toBe("label.webp");
+  expect(result.type).toBe("image/jpeg");
+  expect(result.name).toBe("label.jpg");
   expect(result.before).toContain("F1-L3-11");
   expect(result.after).toEqual(result.before);
   expect(
     Math.max(result.dimensions.width, result.dimensions.height),
-  ).toBeLessThanOrEqual(2000);
+  ).toBeLessThanOrEqual(1600);
 });
 
 test("a real canvas preserves transparency appearance and rejects corrupt images", async ({
@@ -104,6 +106,7 @@ test("a real canvas preserves transparency appearance and rejects corrupt images
       signal: new AbortController().signal,
       onAiReady: async () => {},
     });
+    if (!stored) throw new Error("Stored JPEG unavailable");
     const pixels = async (file: File) => {
       const bitmap = await createImageBitmap(file);
       context.clearRect(0, 0, 300, 400);
@@ -176,6 +179,7 @@ test("EXIF orientation stays identical to the existing JPEG pipeline", async ({
         ai = file;
       },
     });
+    if (!stored) throw new Error("Stored JPEG unavailable");
     const a = new Uint8Array(await baseline.arrayBuffer());
     const b = new Uint8Array(await ai!.arrayBuffer());
     const bitmap = await createImageBitmap(stored);
