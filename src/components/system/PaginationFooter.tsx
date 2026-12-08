@@ -15,11 +15,13 @@ import { cn } from "@/lib/utils";
 /**
  * Shared presentation; callers retain cursor or numbered-page state.
  *
- * Keyboard focus never falls to the page body. An unavailable control is
- * natively disabled only while it is not focused; the focused one stays
- * focusable with `aria-disabled` (and `aria-busy` while a page loads). When
- * the focused control becomes unavailable, focus moves to the other one, and
- * after First it lands on Next (or Previous).
+ * Keyboard focus stays in the footer. An unavailable control is natively
+ * disabled only while it is not focused; the focused one stays focusable with
+ * `aria-disabled` (and `aria-busy` while a page loads). When the focused
+ * control becomes unavailable, focus moves to the other one. First unmounts
+ * once used, so focus waits on the page status until Next or Previous can
+ * take it. With `hideOnSinglePage`, the footer still disappears when a list
+ * shrinks to one complete page.
  */
 export function PaginationFooter({
   label,
@@ -64,22 +66,46 @@ export function PaginationFooter({
   const firstRef = useRef<HTMLButtonElement>(null);
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
   const afterFirst = useRef(false);
+  // Hidden while the first page loads; kept while a page the user asked for loads.
+  const [navigated, setNavigated] = useState(false);
   const previousAvailable = canPrevious && !disabled;
   const nextAvailable = canNext && !disabled;
 
   useEffect(() => {
-    if (loading) return;
     const active = document.activeElement;
+    // First keeps focus until the caller swaps the page.
+    if (afterFirst.current && active && active === firstRef.current) return;
+    const lost = active === null || active === document.body;
+    if (loading) {
+      if (afterFirst.current && lost) statusRef.current?.focus();
+      return;
+    }
     const stranded =
       (active === nextRef.current && !nextAvailable) ||
       (active === previousRef.current && !previousAvailable) ||
-      (afterFirst.current && (active === null || active === document.body));
+      (afterFirst.current && (lost || active === statusRef.current));
     afterFirst.current = false;
-    if (stranded) (nextAvailable ? nextRef : previousRef).current?.focus();
+    if (!stranded) return;
+    // With neither step available, a focused control keeps focus (aria-disabled).
+    const target = nextAvailable
+      ? nextRef
+      : previousAvailable
+        ? previousRef
+        : lost
+          ? statusRef
+          : null;
+    target?.current?.focus();
   });
 
-  if (hideOnSinglePage && !canPrevious && !canNext && !loading && !first)
+  if (
+    hideOnSinglePage &&
+    !canPrevious &&
+    !canNext &&
+    !(loading && navigated) &&
+    !first
+  )
     return null;
 
   return (
@@ -99,6 +125,7 @@ export function PaginationFooter({
             loading={loading}
             data-testid={testIdPrefix && `${testIdPrefix}-first`}
             onActivate={() => {
+              setNavigated(true);
               afterFirst.current = document.activeElement === firstRef.current;
               first.onClick();
             }}
@@ -107,9 +134,11 @@ export function PaginationFooter({
           </StepButton>
         ) : null}
         <span
+          ref={statusRef}
+          tabIndex={-1}
           aria-live="polite"
           aria-atomic="true"
-          className="text-sm text-muted tabular-nums"
+          className="rounded-sm text-sm text-muted tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
           data-testid={testIdPrefix && `${testIdPrefix}-pager-status`}
         >
           {status}
@@ -122,7 +151,10 @@ export function PaginationFooter({
           aria-label={previousLabel}
           title={previousLabel}
           data-testid={testIdPrefix && `${testIdPrefix}-previous`}
-          onActivate={onPrevious}
+          onActivate={() => {
+            setNavigated(true);
+            onPrevious();
+          }}
         >
           <ChevronLeft aria-hidden="true" />
         </StepButton>
@@ -134,7 +166,10 @@ export function PaginationFooter({
           aria-label={nextLabel}
           title={nextLabel}
           data-testid={testIdPrefix && `${testIdPrefix}-next`}
-          onActivate={onNext}
+          onActivate={() => {
+            setNavigated(true);
+            onNext();
+          }}
         >
           <ChevronRight aria-hidden="true" />
         </StepButton>

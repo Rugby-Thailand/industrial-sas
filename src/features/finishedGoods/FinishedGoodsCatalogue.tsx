@@ -679,7 +679,6 @@ function Catalogue({
         canPrevious={paging.canPrevious}
         canNext={!!ready && !outcome.value.isDone}
         loading={loading}
-        locale={locale}
       />
     </>
   );

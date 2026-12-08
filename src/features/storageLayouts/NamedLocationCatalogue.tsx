@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { api } from "../../../convex/_generated/api";
 import { clientRef } from "@/lib/convex/clientRef";
 import { useCursorPagination } from "@/hooks/useCursorPagination";
@@ -36,7 +36,6 @@ export function NamedLocationCatalogue({
   building: string;
   floor: string;
 }) {
-  const locale = useLocale();
   const t = useTranslations("JobScan");
   const tl = useTranslations("StorageLayouts.layoutActions.named");
   const canManage = useCan("masterData.storageLayout.manage");
@@ -179,7 +178,6 @@ export function NamedLocationCatalogue({
                 </p>
               )}
               <CursorPagination
-                locale={locale}
                 label={t("registeredLocationPagination")}
                 page={paging.page}
                 pageSize={paging.pageSize}

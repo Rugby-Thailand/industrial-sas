@@ -51,8 +51,6 @@ export function CursorPagination<Size extends PageSize = PageSize>({
   /** Render nothing on page 1 when it is the only page. */
   readonly hideOnSinglePage?: boolean;
   readonly testIdPrefix?: string | undefined;
-  /** @deprecated Labels come from next-intl. */
-  readonly locale?: string;
 }) {
   const t = useTranslations("Pagination");
   return (

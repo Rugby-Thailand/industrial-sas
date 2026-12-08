@@ -105,12 +105,16 @@ describe("PaginationFooter", () => {
   });
 
   it("keeps the focused control when navigation is blocked", () => {
-    const props = { ...base, canPrevious: true };
+    const next = vi.fn();
+    const props = { ...base, canPrevious: true, onNext: next };
     const view = render(<PaginationFooter {...props} />);
     act(() => button("Next").focus());
     view.rerender(<PaginationFooter {...props} disabled />);
     expect(button("Next")).toHaveFocus();
+    expect(button("Next")).not.toBeDisabled();
     expect(button("Next")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(button("Next"));
+    expect(next).not.toHaveBeenCalled();
     expect(button("Previous")).toBeDisabled();
     expectFocusKept();
   });
@@ -129,9 +133,28 @@ describe("PaginationFooter", () => {
     act(() => screen.getByTestId("list-first").focus());
     fireEvent.click(screen.getByTestId("list-first"));
     expect(first).toHaveBeenCalledTimes(1);
+    // First unmounts at once; focus waits on the status while page 1 loads.
     view.rerender(<PaginationFooter {...props} loading testIdPrefix="list" />);
+    expect(screen.getByTestId("list-pager-status")).toHaveFocus();
     view.rerender(<PaginationFooter {...props} testIdPrefix="list" />);
     expect(screen.getByTestId("list-next")).toHaveFocus();
+  });
+
+  it("keeps focus on the status when First returns to a single page", () => {
+    const props = { ...base, canPrevious: false, canNext: false };
+    const view = render(
+      <PaginationFooter
+        {...props}
+        status="Page 8"
+        first={{ label: "First page", onClick: () => {} }}
+        testIdPrefix="list"
+      />,
+    );
+    act(() => screen.getByTestId("list-first").focus());
+    fireEvent.click(screen.getByTestId("list-first"));
+    view.rerender(<PaginationFooter {...props} testIdPrefix="list" />);
+    expect(screen.getByTestId("list-pager-status")).toHaveFocus();
+    expectFocusKept();
   });
 
   it("announces the page through one live region and can hide a single page", () => {
@@ -149,9 +172,29 @@ describe("PaginationFooter", () => {
       <PaginationFooter {...base} canNext={false} hideOnSinglePage />,
     );
     expect(screen.queryByRole("navigation")).toBeNull();
+    // The first load of a list that may be a single page shows nothing.
     view.rerender(
       <PaginationFooter {...base} canNext={false} hideOnSinglePage loading />,
     );
-    expect(screen.getByRole("navigation", { name: "Pages" })).toBeVisible();
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("stays visible while a page the user asked for loads", () => {
+    const props = { ...base, canPrevious: true, hideOnSinglePage: true };
+    const view = render(<PaginationFooter {...props} />);
+    act(() => button("Previous").focus());
+    fireEvent.click(button("Previous"));
+    // Back on page 1, the next cursor is not known until the page arrives.
+    view.rerender(
+      <PaginationFooter
+        {...props}
+        canPrevious={false}
+        canNext={false}
+        loading
+      />,
+    );
+    expect(button("Previous")).toHaveFocus();
+    view.rerender(<PaginationFooter {...props} canPrevious={false} />);
+    expect(button("Next")).toHaveFocus();
   });
 });

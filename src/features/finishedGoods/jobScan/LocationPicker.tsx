@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useConvex, useQuery } from "convex/react";
 import { Popover } from "radix-ui";
 import { Building2, Camera, MapPin, Plus, Search, X } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { FormField } from "@/components/ui/FormField";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
@@ -698,7 +698,6 @@ function LocationChoices({
   onAdd: (() => void) | undefined;
 }) {
   const t = useTranslations("JobScan");
-  const locale = useLocale();
   const trimmed = text.trim();
   const typing = text !== settledText;
   const criteria = {
@@ -976,7 +975,6 @@ function LocationChoices({
       {typedCanCreate && <MissingLocation code={trimmed} onAdd={onAdd} />}
       {showPagination && (
         <CursorPagination
-          locale={locale}
           onFirst={paging.reset}
           historyTruncated={paging.historyTruncated}
           page={paging.page}

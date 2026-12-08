@@ -19,12 +19,14 @@ export function useQueuePage<T extends string>(initial: T) {
     filter: page.filter,
     cursor: page.cursors.at(-1),
     setFilter: (filter: T) => setPage({ filter, cursors: [] }),
-    previous,
-    next,
-    number,
     /** `CursorPagination` props for the queue's current answer. */
-    paginationProps: (nextCursor: string | undefined, complete: boolean) => ({
+    paginationProps: (
+      nextCursor: string | undefined,
+      complete: boolean,
+      loading = false,
+    ) => ({
       page: number,
+      loading,
       canPrevious: number > 1,
       canNext: Boolean(nextCursor),
       onPrevious: previous,

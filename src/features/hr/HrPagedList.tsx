@@ -540,15 +540,8 @@ export function useHrLocalPage(scope: string, count: number) {
   const next = () => save({ ...value, page: Math.min(pages - 1, page + 1) });
   const setPageSize = (size: HrPageSize) => save({ page: 0, size });
   return {
-    page,
-    pages,
-    pageSize: value.size,
     start: page * value.size,
     end: Math.min(count, (page + 1) * value.size),
-    count,
-    previous,
-    next,
-    setPageSize,
     /** `LocalPagination` props: exact counts are known, so they are shown. */
     controls: {
       page: page + 1,

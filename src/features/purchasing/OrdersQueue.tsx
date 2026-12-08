@@ -506,6 +506,7 @@ function CreateOrderDraft({
               {...supplierPage.paginationProps(
                 paged?.ok ? paged.value.continueCursor : undefined,
                 paged?.ok ? paged.value.isDone : true,
+                supplierRead.status === "pending",
               )}
             />
             {supplierRead.status === "error" ? (
