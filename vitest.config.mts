@@ -20,6 +20,7 @@ const guardTests = [
   "lint-inputs",
   "module-boundaries",
   "prepare-browser-suite",
+  "ui-reuse-lint",
   "vercel-ignore-build",
 ].map((name) => `tests/integration/${name}.integration.test.ts`);
 guardTests.push(

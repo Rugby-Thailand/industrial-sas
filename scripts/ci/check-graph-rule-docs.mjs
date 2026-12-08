@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import graphConfig, {
   backendSeamRule,
+  frontendSeamRules,
 } from "../../dependency-cruiser.config.mjs";
 import cyclesConfig from "../../dependency-cruiser.cycles.mjs";
 
@@ -15,7 +16,7 @@ const documentedRules = new Set(
 const missingRules = [
   graphConfig,
   cyclesConfig,
-  { forbidden: [backendSeamRule] },
+  { forbidden: [backendSeamRule, ...frontendSeamRules] },
 ]
   .flatMap(({ forbidden, required }) => [
     ...(forbidden ?? []),

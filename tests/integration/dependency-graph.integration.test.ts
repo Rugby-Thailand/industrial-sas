@@ -16,7 +16,11 @@ import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
 import { describe, expect, it } from "vitest";
 
 import graphConfig from "../../dependency-cruiser.config.mjs";
-import { scanBackendSeams } from "../../scripts/ci/backend-seams.mjs";
+import {
+  frontendSeamRule,
+  scanBackendSeams,
+  scanFrontendSeams,
+} from "../../scripts/ci/feature-seams.mjs";
 
 async function cruiseWithPilotConfig(
   baseDir: string,
@@ -104,12 +108,80 @@ describe("scoped dependency-cruiser pilot", () => {
     );
   });
 
+  it("allows feature entries and shared layers but reports each frontend seam bypass", async () => {
+    const shared = {
+      "src/features/customers/index.ts":
+        'export { CustomerPicker } from "./CustomerPicker";',
+      "src/features/customers/CustomerPicker.tsx":
+        "export function CustomerPicker() { return null; } export type PickerProps = { id: string };",
+      "src/features/storageKit/index.tsx": 'export { QrCode } from "./QrCode";',
+      "src/features/storageKit/QrCode.tsx":
+        "export function QrCode() { return null; }",
+      "src/components/ui/Panel.tsx": "export function Panel() { return null; }",
+      "src/lib/format.ts": "export const format = (v: string) => v;",
+    };
+    await withFixtureWorkspace(
+      {
+        ...shared,
+        "src/features/finishedGoods/ProductForm.tsx":
+          'import { CustomerPicker } from "@/features/customers"; import { QrCode } from "../storageKit"; import { Panel } from "@/components/ui/Panel"; import { format } from "@/lib/format"; import { local } from "./local"; export const parts = [CustomerPicker, QrCode, Panel, format, local];',
+        "src/features/finishedGoods/local.ts": "export const local = 1;",
+        "src/app/[locale]/page.tsx":
+          'export { CustomerPicker as default } from "@/features/customers/CustomerPicker";',
+        "src/features/finishedGoods/ProductForm.test.tsx":
+          'export { QrCode } from "@/features/storageKit/QrCode";',
+      },
+      async (dir) => {
+        expect(await scanFrontendSeams(dir)).toEqual([]);
+      },
+    );
+    await withFixtureWorkspace(
+      {
+        ...shared,
+        "src/features/finishedGoods/ProductForm.tsx":
+          'import { CustomerPicker } from "@/features/customers/CustomerPicker"; export const picker = CustomerPicker;',
+        "src/features/customerLine/CustomerLineGroup.tsx":
+          'import type { PickerProps } from "../customers/CustomerPicker"; export type Props = PickerProps; export const load = () => import("@/features/storageKit/QrCode");',
+        "src/components/storageLayouts/FloorMap.tsx":
+          'export { QrCode } from "@/features/storageKit";',
+        "src/lib/gate.ts":
+          'import { CustomerPicker } from "@/features/customers"; export const gate = CustomerPicker;',
+        "src/hooks/usePicker.ts":
+          'export { CustomerPicker } from "../features/customers/CustomerPicker";',
+        "src/i18n/labels.ts":
+          'import { QrCode } from "@/features/storageKit/QrCode"; export const qr = QrCode;',
+      },
+      async (dir) => {
+        const edges = await scanFrontendSeams(dir);
+        expect(edges).toEqual([
+          "src/components/storageLayouts/FloorMap.tsx → src/features/storageKit/index.tsx",
+          "src/features/customerLine/CustomerLineGroup.tsx → src/features/customers/CustomerPicker.tsx",
+          "src/features/customerLine/CustomerLineGroup.tsx → src/features/storageKit/QrCode.tsx",
+          "src/features/finishedGoods/ProductForm.tsx → src/features/customers/CustomerPicker.tsx",
+          "src/hooks/usePicker.ts → src/features/customers/CustomerPicker.tsx",
+          "src/i18n/labels.ts → src/features/storageKit/QrCode.tsx",
+          "src/lib/gate.ts → src/features/customers/index.ts",
+        ]);
+        expect(edges.map(frontendSeamRule)).toEqual([
+          "no-shared-layers-importing-features",
+          "no-frontend-feature-internals",
+          "no-frontend-feature-internals",
+          "no-frontend-feature-internals",
+          "no-shared-layers-importing-features",
+          "no-shared-layers-importing-features",
+          "no-shared-layers-importing-features",
+        ]);
+      },
+    );
+  });
+
   it("fails when a configured rule is mentioned but not listed in the module map", async () => {
     const checker = "scripts/ci/check-graph-rule-docs.mjs";
     await withFixtureWorkspace(
       {
         [checker]: readFileSync(checker, "utf8"),
         "dependency-cruiser.config.mjs": `export const backendSeamRule = { name: "documented" };
+        export const frontendSeamRules = [{ name: "documented" }, { name: "frontend-missing" }];
         export default {
           forbidden: [{ name: "documented" }, { name: "missing-from-map" }],
         };`,
@@ -123,7 +195,7 @@ describe("scoped dependency-cruiser pilot", () => {
         ).rejects.toMatchObject({
           code: 1,
           stderr:
-            "List these dependency-cruiser rules in docs/architecture/module-map.md: missing-from-map\n",
+            "List these dependency-cruiser rules in docs/architecture/module-map.md: missing-from-map, frontend-missing\n",
         });
       },
     );

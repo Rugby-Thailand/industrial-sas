@@ -2,9 +2,11 @@ import { spawnSync } from "node:child_process";
 
 import { graphEntryPoints } from "../../dependency-cruiser.config.mjs";
 import {
+  frontendSeamRule,
   readArchitectureBaseline,
   scanBackendSeams,
-} from "./backend-seams.mjs";
+  scanFrontendSeams,
+} from "./feature-seams.mjs";
 import "./check-graph-rule-docs.mjs";
 
 if (!process.exitCode) {
@@ -20,10 +22,21 @@ if (!process.exitCode) {
   );
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
-  const allowed = new Set(readArchitectureBaseline().backendImports);
-  for (const edge of await scanBackendSeams()) {
-    if (allowed.has(edge)) continue;
-    console.error(`error no-convex-feature-internals: ${edge}`);
+  const baseline = readArchitectureBaseline();
+  const [backend, frontend] = await Promise.all([
+    scanBackendSeams(),
+    scanFrontendSeams(),
+  ]);
+  const unlisted = [
+    ...backend
+      .filter((edge) => !baseline.backendImports.includes(edge))
+      .map((edge) => `no-convex-feature-internals: ${edge}`),
+    ...frontend
+      .filter((edge) => !baseline.frontendImports.includes(edge))
+      .map((edge) => `${frontendSeamRule(edge)}: ${edge}`),
+  ];
+  for (const violation of unlisted) {
+    console.error(`error ${violation}`);
     process.exitCode = 1;
   }
 }

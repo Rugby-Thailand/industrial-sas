@@ -23,32 +23,47 @@ describe("architecture ceilings", () => {
       "src/drops.ts": 1200,
     },
     backendImports: ["edge A", "edge B"],
+    frontendImports: ["ui A", "ui B"],
   };
   const files = {
     "src/shrinks.ts": 1100,
     "convex/grows.ts": 1301,
     "convex/new.ts": 1001,
   };
-  const edges = ["edge A", "edge C"];
+  const seams = {
+    backendImports: ["edge A", "edge C"],
+    frontendImports: ["ui B", "ui C"],
+  };
 
   it("flags new files, file growth and unlisted edges despite stable totals", () => {
-    expect(evaluateArchitecture(baseline, files, edges)).toEqual({
+    expect(evaluateArchitecture(baseline, files, seams)).toEqual({
       fileRegressions: [
         ["convex/grows.ts", 1301],
         ["convex/new.ts", 1001],
       ],
-      seamRegressions: ["edge C"],
+      seamRegressions: {
+        backendImports: ["edge C"],
+        frontendImports: ["ui C"],
+      },
     });
   });
 
   it("lowers or removes only existing entries", () => {
-    expect(lowerArchitecture(baseline, files, edges)).toEqual({
+    expect(lowerArchitecture(baseline, files, seams)).toEqual({
       longFiles: { "src/shrinks.ts": 1100, "convex/grows.ts": 1300 },
       backendImports: ["edge A"],
+      frontendImports: ["ui B"],
     });
     expect(
-      evaluateArchitecture(baseline, { "src/shrinks.ts": 1199 }, ["edge A"]),
-    ).toEqual({ fileRegressions: [], seamRegressions: [] });
+      evaluateArchitecture(
+        baseline,
+        { "src/shrinks.ts": 1199 },
+        { backendImports: ["edge A"], frontendImports: [] },
+      ),
+    ).toEqual({
+      fileRegressions: [],
+      seamRegressions: { backendImports: [], frontendImports: [] },
+    });
   });
 
   it("counts physical production source lines and ignores tracked deletions", ({
