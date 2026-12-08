@@ -68,9 +68,10 @@ describe("registered Convex functions", () => {
     expect(
       current["lib/identityMirrorConvex:applyClerkIdentityEvent"],
     ).toMatchObject({ visibility: "internal", kind: "mutation" });
-    expect(
-      current["finishedGoods/totalsBackfill:run"],
-    ).toMatchObject({ visibility: "internal", kind: "mutation" });
+    expect(current["finishedGoods/totalsBackfill:run"]).toMatchObject({
+      visibility: "internal",
+      kind: "mutation",
+    });
   });
 
   it("has a reviewed inventory that matches the registered functions", () => {
