@@ -2,7 +2,7 @@
 
 import { useMutation } from "convex/react";
 import { useHrQuery } from "@/hooks/useHrQuery";
-import { ArrowRight, Check, MessageSquarePlus, Undo2 } from "lucide-react";
+import { Check, MessageSquarePlus, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   useCallback,
@@ -45,6 +45,7 @@ import {
 } from "./HrShared";
 import { HrPagedState, HrPager, useHrPagedQuery } from "./HrPagedList";
 import { HrDisclosure } from "./HrUi";
+import { ReviewComparisonTable } from "./ReviewComparisonTable";
 import {
   TimeSideField,
   sideFromInstant,
@@ -500,82 +501,17 @@ function CorrectionDecision({
     setReturning(true);
     setFocusField((count) => count + 1);
   };
-  const changedTimes = {
-    start: correction.proposedStartAt !== detail.originalStartAt,
-    end: correction.proposedEndAt !== detail.originalEndAt,
-  };
 
   return (
     <section aria-labelledby="hr-decision-title" className="space-y-4">
       <h3 id="hr-decision-title" className="sr-only">
         {t("decisionTitle")}
       </h3>
-      <div className="overflow-hidden rounded-lg border border-border">
-        <table className="w-full table-fixed text-sm">
-          <caption className="border-b border-border bg-raised px-3 py-2 text-left text-sm text-muted">
-            {t("planned")}:{" "}
-            <span className="font-medium text-text">
-              <PlanText plan={detail.plan} />
-            </span>
-          </caption>
-          <thead>
-            <tr className="text-left text-xs text-muted">
-              <td className="w-[30%] px-3 pt-2" />
-              <th scope="col" className="px-2 pt-2 font-medium">
-                {t("original")}
-              </th>
-              <th scope="col" className="px-2 pt-2 font-semibold text-link">
-                <span className="inline-flex items-center gap-1">
-                  <ArrowRight aria-hidden="true" className="size-3.5" />
-                  {t("proposed")}
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {(
-              [
-                [
-                  "clockIn",
-                  detail.originalStartAt,
-                  correction.proposedStartAt,
-                  changedTimes.start,
-                ],
-                [
-                  "clockOut",
-                  detail.originalEndAt,
-                  correction.proposedEndAt,
-                  changedTimes.end,
-                ],
-              ] as const
-            ).map(([key, original, proposed, differs]) => (
-              <tr key={key} data-testid={`hr-compare-${key}`}>
-                <th
-                  scope="row"
-                  className="px-3 py-2 text-left font-normal break-words text-muted"
-                >
-                  {t(key)}
-                </th>
-                <td className="px-2 py-2 font-medium break-words text-text">
-                  <TimeText at={original} timeZone={timezone} />
-                </td>
-                <td
-                  className={`px-2 py-2 break-words ${
-                    differs
-                      ? "bg-selected/40 font-semibold text-link"
-                      : "font-medium text-text"
-                  }`}
-                >
-                  <TimeText at={proposed} timeZone={timezone} />
-                  {differs ? (
-                    <span className="sr-only"> ({t("changed")})</span>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ReviewComparisonTable
+        detail={detail}
+        correction={correction}
+        timezone={timezone}
+      />
       <div>
         <p className="text-xs text-muted">{t("employeeReason")}</p>
         <p className="mt-1 rounded-lg bg-raised p-3 text-sm break-words text-text">
