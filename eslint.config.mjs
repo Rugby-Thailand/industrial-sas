@@ -105,7 +105,7 @@ const nativeSelect = {
 };
 const rawTable = {
   selector: "JSXOpeningElement[name.name='table']",
-  message: `Use Table from @/components/ui/table, inside TableScroller when it can overflow. ${guide}`,
+  message: `Use Table from @/components/ui/table; wrap a wide one in TableScroller with <Table scroll={false}>. ${guide}`,
 };
 const pagerName = "/^[A-Z]\\w*(?:Pager|Pagination)$/";
 const pagerMessage = `Use CursorPagination, or PaginationFooter with PageSizeSelect, from @/components/system instead of a feature pager. ${guide}`;
