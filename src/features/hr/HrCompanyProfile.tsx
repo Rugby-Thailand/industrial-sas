@@ -630,7 +630,7 @@ function CompanyLogoEditor({ id }: { readonly id: string }) {
           {preview === null ? null : (
             <div className="flex flex-wrap items-center gap-3">
               {/* A data URL from the stored bytes; no image optimisation applies. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* oxlint-disable-next-line nextjs/no-img-element */}
               <img
                 src={preview}
                 alt={t("logoCurrent")}

@@ -10,6 +10,9 @@ pre-commit:
         else
           echo "Gitleaks is missing. Install it with brew install gitleaks."
         fi
+    oxlint:
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+      run: node_modules/.bin/oxlint --deny-warnings --report-unused-disable-directives --no-error-on-unmatched-pattern -- {staged_files}
     eslint:
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
       run: node_modules/.bin/eslint --cache --cache-location node_modules/.cache/eslint --max-warnings 0 --no-warn-ignored -- {staged_files}

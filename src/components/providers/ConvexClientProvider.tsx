@@ -129,7 +129,7 @@ function SessionClient({
       },
     }),
     // Changing the Clerk role must re-register the token fetcher.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [
       isLoaded,
       isSignedIn,

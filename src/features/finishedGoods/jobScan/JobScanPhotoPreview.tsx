@@ -32,7 +32,7 @@ export function JobScanPhotoPreview({
             triggerClassName,
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- local blob or remote upload preview */}
+          {/* oxlint-disable-next-line nextjs/no-img-element -- local blob or remote upload preview */}
           <img src={src} alt="" className={cn(thumbnailClassName)} />
         </button>
       </DialogTrigger>
@@ -43,7 +43,7 @@ export function JobScanPhotoPreview({
         className="p-3 sm:p-4"
       >
         <DialogTitle className="sr-only">{t("openPhoto")}</DialogTitle>
-        {/* eslint-disable-next-line @next/next/no-img-element -- preserve original uploaded resolution */}
+        {/* oxlint-disable-next-line nextjs/no-img-element -- preserve original uploaded resolution */}
         <img
           src={src}
           alt={t("openPhoto")}

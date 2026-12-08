@@ -198,7 +198,7 @@ export function JobScanRecordPhotoSearch({
   useEffect(() => {
     const url = photo ? URL.createObjectURL(photo) : undefined;
     const source = url?.startsWith("blob:") ? encodeURI(url) : undefined;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the preview URL follows the selected photo lifetime
+    // oxlint-disable-next-line react/set-state-in-effect -- the preview URL follows the selected photo lifetime
     setPreviewUrl(source);
     return () => {
       if (url) URL.revokeObjectURL(url);
@@ -299,7 +299,7 @@ export function JobScanRecordPhotoSearch({
       ) : (
         <>
           <div className="flex shrink-0 items-center justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element -- temporary local preview, never uploaded */}
+            {/* oxlint-disable-next-line nextjs/no-img-element -- temporary local preview, never uploaded */}
             <img
               src={previewUrl}
               alt={t("recordTools.photoPreview")}

@@ -1,5 +1,3 @@
-import next from "eslint-config-next";
-import prettier from "eslint-config-prettier/flat";
 import tseslint from "typescript-eslint";
 
 const publicBuilders = [
@@ -63,11 +61,11 @@ const frontendImports = (entry, dropdown = true) => [
 ];
 
 /**
- * Flat ESLint configuration.
+ * Slim flat ESLint configuration for project-specific custom rules.
  *
- * `eslint-config-next` already bundles the Next.js, React, React Hooks,
- * jsx-a11y, import, and typescript-eslint recommended layers. `prettier` is
- * applied last so formatting is owned exclusively by Prettier.
+ * Standard JS/TS/React/React-Hooks/JSX-A11y/Import/Next.js lint rules are
+ * enforced by Oxlint (`.oxlintrc.json`). ESLint owns only the custom
+ * architecture and boundary rules that Oxlint cannot replace.
  */
 export default tseslint.config(
   {
@@ -96,19 +94,23 @@ export default tseslint.config(
       "convex/_generated/**",
     ],
   },
-  ...next,
   {
-    files: ["**/*.{ts,tsx}"],
-    rules: {
-      "@typescript-eslint/consistent-type-imports": [
-        "error",
-        { prefer: "type-imports", fixStyle: "inline-type-imports" },
-      ],
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
-      ],
+    files: ["**/*.{js,jsx,mjs,cjs}"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      parserOptions: { ecmaFeatures: { jsx: true } },
     },
+  },
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    plugins: { "@typescript-eslint": tseslint.plugin },
+  },
+  {
   },
   {
     files: ["src/**/*.{ts,tsx}"],
@@ -208,5 +210,4 @@ export default tseslint.config(
       "@typescript-eslint/no-restricted-imports": frontendImports(entry),
     },
   })),
-  prettier,
 );
