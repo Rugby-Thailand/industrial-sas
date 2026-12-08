@@ -1,15 +1,13 @@
 import { fetchAction } from "convex/nextjs";
 
-import { createAiApp } from "@/lib/ai/app";
+import { createAiSearchHandler } from "@/lib/ai/app";
 import { authenticateAiRequest } from "@/lib/ai/authenticate";
 import { hrRefs } from "@/lib/convex/hrApi";
 
 export const runtime = "nodejs";
 
-const app = createAiApp({
+export const POST = createAiSearchHandler({
   authenticate: authenticateAiRequest,
   interpret: (args, token) =>
     fetchAction(hrRefs.interpretSearch, args, { token }),
 });
-
-export const POST = app.fetch;

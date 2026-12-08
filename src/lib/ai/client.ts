@@ -1,30 +1,33 @@
-import { treaty } from "@elysiajs/eden";
+import type { SearchOutcome, SearchRequest } from "./app";
 
-import type { AiApp, SearchRequest } from "./app";
-
-/** Only the app type is imported: server code and credentials never enter this bundle. */
+/** Only types are imported: server code and credentials never enter this bundle. */
 export async function interpretAiSearch(
   args: SearchRequest,
   tokens: { readonly session: string; readonly convex: string },
 ) {
-  const api = treaty<AiApp>(window.location.origin, { parseDate: false });
-  const { data, error } = await api.api.ai.search.post(args, {
-    headers: {
-      authorization: `Bearer ${tokens.session}`,
-      "x-convex-token": tokens.convex,
+  const response = await fetch(
+    new URL("/api/ai/search", window.location.origin),
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${tokens.session}`,
+        "x-convex-token": tokens.convex,
+      },
+      body: JSON.stringify(args),
+      credentials: "same-origin",
+      cache: "no-store",
     },
-    fetch: { credentials: "same-origin", cache: "no-store" },
-  });
-  if (error) {
-    if (error.status === 401 || error.status === 403)
-      return { ok: false as const };
-    if (error.status === 422)
-      return {
-        ok: true as const,
-        value: { ok: false as const, code: "QUERY_INVALID" as const },
-      };
-    throw new Error("AI search request failed.");
-  }
+  );
+  if (response.status === 401 || response.status === 403)
+    return { ok: false as const };
+  if (response.status === 422)
+    return {
+      ok: true as const,
+      value: { ok: false as const, code: "QUERY_INVALID" as const },
+    };
+  if (!response.ok) throw new Error("AI search request failed.");
+  const data = (await response.json()) as SearchOutcome | null;
   if (!data) throw new Error("AI search response missing.");
-  return data;
+  return data as Extract<SearchOutcome, { ok: true }>;
 }
