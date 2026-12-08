@@ -3,8 +3,8 @@ name: Workspace matrix
 # × Thai/English × light/dark against the deterministic Vite harness, plus
 # informational full-suite Vitest coverage (T12) in a parallel job. No
 # backend, no authentication, no secrets; fixtures are synthetic. It never
-# deploys anything and is not part of the merge gate (PRs run a subset and
-# collect no coverage).
+# deploys anything and is not part of the merge gate (PRs run smoke and
+# navigation suites without coverage).
 on:
   schedule:
     - cron: "40 20 * * 1"

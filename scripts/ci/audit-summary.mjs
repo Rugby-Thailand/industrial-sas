@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Informative all-severity dependency audit for the scheduled Security audit
-// workflow (S12). High/critical findings are enforced separately by the
-// root-owned exact-chain wrapper (scripts/ci/audit-dependencies.mjs); this
-// step reports every advisory as a warning while the dev/tool baseline is
-// established. It exits 1 only on an audit outage — never a silent pass.
+// workflow (S12). Production high/critical findings are enforced separately by
+// `pnpm audit:prod`; this step reports every advisory across app and release
+// dependencies as a warning. It exits 1 only on an audit outage — never a
+// silent pass.
 //
 //   node scripts/ci/audit-summary.mjs --dir=.|tools/release
 import { spawnSync } from "node:child_process";

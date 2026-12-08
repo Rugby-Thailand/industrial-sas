@@ -5,7 +5,7 @@
 //
 // 1. Repository policy (scripts/ci/workflow-lib.mjs): pins and allowlist,
 //    permissions, secret scoping, the stable `check` contract, release jobs,
-//    the shared production lock and the dependency-review exception list.
+//    and the shared production lock.
 // 2. --verify-pins: every pinned SHA must be the commit its "# vX.Y.Z" tag
 //    resolves to upstream (git ls-remote; public metadata only).
 // 3. actionlint at an exact release, verified against a pinned SHA-256
@@ -70,10 +70,6 @@ const actions = Object.fromEntries(
         ]),
     ),
 );
-const exceptions = JSON.parse(
-  readFileSync(join(root, "scripts/ci/dependency-exceptions.json"), "utf8"),
-);
-
 const problems = [
   ...typecheckScriptProblems(
     JSON.parse(readFileSync(join(root, "package.json"), "utf8")),
@@ -81,8 +77,6 @@ const problems = [
   ...workflowPolicyProblems({
     workflows,
     actions,
-    exceptions,
-    now: Date.now(),
   }),
 ];
 

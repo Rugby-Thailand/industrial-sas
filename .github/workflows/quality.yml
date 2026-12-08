@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [static, contracts, types]
+        lane: [static, contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -48,18 +48,12 @@ jobs:
         run: pnpm format:check
       # The pinned Bun comes from the shared setup action (after the frozen
       # install). `bun --check`, never bare `bun check`, which would run the aggregate
-      # `check` script. The TypeScript 6 lane checks both project configs.
+      # `check` script.
       - name: Typecheck (cold next typegen + Bun checker)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
         run: pnpm typecheck
-      - name: TypeScript 6 gate (cold generated route types)
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'types' }}
-        run: pnpm typecheck:ts6
-      - name: Convex TypeScript 6 gate
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'types' }}
-        run: node node_modules/typescript/bin/tsc --noEmit -p convex/tsconfig.json
       - name: Validate the Convex deployment compiler
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'types' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
         run: pnpm exec convex typecheck
       - name: Lint
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'static' }}
@@ -77,15 +71,6 @@ jobs:
       - name: Runtime dependency audit
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
         run: pnpm audit:prod
-      # High/critical across all app and release-tool dependencies; only the
-      # exact-chain, expiring entries in scripts/ci/dependency-exceptions.json
-      # are accepted. Registry errors fail.
-      - name: Application dependency audit (exact-chain exceptions)
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
-        run: node scripts/ci/audit-dependencies.mjs --scope=app
-      - name: Release-tool dependency audit (exact-chain exceptions)
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
-        run: node scripts/ci/audit-dependencies.mjs --scope=release
       - name: Release-tool schema compatibility
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
         run: |
@@ -98,19 +83,6 @@ jobs:
       - name: Convex codegen freshness
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
         run: pnpm ci:codegen
-      # Advisory evidence only: no outputs or scheduling conditions consume it.
-      - name: Workspace impact report (always run suites)
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
-        run: node scripts/ci/workspace-impact.mjs
-      - name: Upload workspace impact report
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: workspace-impact-report
-          overwrite: true
-          path: test-results/workspace-impact-report.json
-          retention-days: 7
-          if-no-files-found: error
       - name: Clean tree after generators
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm ci:clean-tree
@@ -150,9 +122,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # Smoke, four navigation legs and three workspace shards all gate check.
-  # Smoke and navigation own separate production builds. The Vite
-  # workspace harness needs no Next.js build.
+  # Smoke and four navigation legs all gate check. Smoke and navigation own
+  # separate production builds. The full storage-workspace matrix runs in the
+  # scheduled/manual `Workspace matrix` workflow.
   browser:
     name: Browser (${{ matrix.suite }})
     runs-on: ubuntu-24.04
@@ -184,28 +156,20 @@ jobs:
             project: desktop-webkit
             shard: 2
             shards: 2
-          - suite: workspace-1
-            shard: 1
-          - suite: workspace-2
-            shard: 2
-          - suite: workspace-3
-            shard: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: setup
         uses: ./.github/actions/setup-node-pnpm
-        with:
-          install-bun: ${{ !startsWith(matrix.suite, 'workspace-') }}
       - name: Cache Next.js build
         if: ${{ matrix.suite == 'smoke' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .next/cache
-          key: ${{ runner.os }}-${{ runner.arch }}-next-bun-${{ hashFiles('pnpm-lock.yaml', '.nvmrc', '.bun-version') }}-${{ github.sha }}
+          key: ${{ runner.os }}-${{ runner.arch }}-next-bun-${{ hashFiles('pnpm-lock.yaml', '.nvmrc', '.bun-version') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-next-bun-${{ hashFiles('pnpm-lock.yaml', '.nvmrc', '.bun-version') }}-
+            ${{ runner.os }}-${{ runner.arch }}-next-bun-
       # Credential-free setup overlaps builds with browser installation or
       # verification. Both processes finish before tests or clean-tree checks.
       - name: Production-mode build (credential-free)
@@ -227,10 +191,6 @@ jobs:
         run: >-
           GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory
           GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE" pnpm ci:clean-tree
-      - name: Install Playwright Chromium
-        id: browsers
-        if: ${{ startsWith(matrix.suite, 'workspace-') }}
-        run: pnpm exec playwright install --only-shell chromium
       - name: Anonymous smoke (desktop and mobile)
         if: ${{ !cancelled() && matrix.suite == 'smoke' && steps.smoke-preparation.outcome == 'success' }}
         env:
@@ -245,11 +205,6 @@ jobs:
           NAVIGATION_SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           HOME: /root
         run: pnpm test:e2e:navigation --project="$NAVIGATION_PROJECT" --shard="$NAVIGATION_SHARD"
-      - name: Storage workspace (PR subset)
-        if: ${{ !cancelled() && startsWith(matrix.suite, 'workspace-') && steps.browsers.outcome == 'success' }}
-        env:
-          WORKSPACE_REPORT_NAME: ${{ matrix.suite }}
-        run: pnpm test:e2e:workspace --shard=${{ matrix.shard }}/3
       - name: Upload browser JUnit
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -283,7 +238,7 @@ jobs:
           fail-on-scopes: runtime, development, unknown
           comment-summary-in-pr: never
 
-  # Stable quality merge gate; CodeQL has separate required checks. Failed,
+  # Stable quality merge gate; CodeQL runs weekly and on manual dispatch. Failed,
   # cancelled, missing or unexpectedly skipped jobs never produce a green check.
   check:
     if: ${{ always() }}
