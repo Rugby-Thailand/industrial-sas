@@ -241,7 +241,7 @@ export function LocationImageReader({
     const url = photo ? URL.createObjectURL(photo.file) : undefined;
     // Only bind the browser-generated blob scheme, with URI-encoded characters.
     const source = url?.startsWith("blob:") ? encodeURI(url) : undefined;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser resource allocation and automatic extraction follow the selected photo lifetime
+    // oxlint-disable-next-line react/set-state-in-effect -- browser resource allocation and automatic extraction follow the selected photo lifetime
     setPreviewUrl(source);
     pending.current = false;
     if (photo) void read();
@@ -333,7 +333,7 @@ export function LocationImageReader({
               >
                 {/* Crop and reread stay aligned to the media when a short frame grows for its controls. */}
                 <div className="relative w-fit max-w-full min-w-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- local photo preview and normalized crop share the same geometry */}
+                  {/* oxlint-disable-next-line nextjs/no-img-element -- local photo preview and normalized crop share the same geometry */}
                   <img
                     src={previewUrl}
                     alt={t("locationAiPhoto")}

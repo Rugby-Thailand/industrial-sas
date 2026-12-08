@@ -1,6 +1,12 @@
 import next from "eslint-config-next";
-import prettier from "eslint-config-prettier/flat";
 import tseslint from "typescript-eslint";
+
+// Plugins bundled by eslint-config-next, reused for the few rules Oxlint lacks.
+const nextPlugins = Object.assign({}, ...next.map((c) => c.plugins ?? {}));
+const nextGlobals = Object.assign(
+  {},
+  ...next.map((c) => c.languageOptions?.globals ?? {}),
+);
 
 const publicBuilders = [
   "query",
@@ -63,11 +69,11 @@ const frontendImports = (entry, dropdown = true) => [
 ];
 
 /**
- * Flat ESLint configuration.
+ * Slim flat ESLint configuration for project-specific custom rules.
  *
- * `eslint-config-next` already bundles the Next.js, React, React Hooks,
- * jsx-a11y, import, and typescript-eslint recommended layers. `prettier` is
- * applied last so formatting is owned exclusively by Prettier.
+ * Standard JS/TS/React/React-Hooks/JSX-A11y/Import/Next.js lint rules are
+ * enforced by Oxlint (`.oxlintrc.json`). ESLint owns only the custom
+ * architecture and boundary rules that Oxlint cannot replace.
  */
 export default tseslint.config(
   {
@@ -96,14 +102,43 @@ export default tseslint.config(
       "convex/_generated/**",
     ],
   },
-  ...next,
   {
-    files: ["**/*.{ts,tsx}"],
+    files: ["**/*.{js,jsx,mjs,cjs}"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    plugins: { "@typescript-eslint": tseslint.plugin },
+  },
+  {
+    // Oxlint has no equivalent for these (oxc unsupported-rules inventory),
+    // nor for typeof-only usage in @typescript-eslint/no-unused-vars.
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    plugins: {
+      react: nextPlugins.react,
+      "react-hooks": nextPlugins["react-hooks"],
+      "@next/next": nextPlugins["@next/next"],
+    },
+    languageOptions: { globals: nextGlobals },
+    settings: { react: { version: "detect" } },
     rules: {
-      "@typescript-eslint/consistent-type-imports": [
-        "error",
-        { prefer: "type-imports", fixStyle: "inline-type-imports" },
-      ],
+      "react/no-deprecated": "error",
+      "react-hooks/config": "error",
+      "react-hooks/gating": "error",
+      "@next/next/no-location-assign-relative-destination": "error",
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
@@ -208,5 +243,4 @@ export default tseslint.config(
       "@typescript-eslint/no-restricted-imports": frontendImports(entry),
     },
   })),
-  prettier,
 );

@@ -21,7 +21,7 @@ vi.mock("@clerk/nextjs", () => ({
   // Like Clerk's trigger: a localized button around an English-named avatar.
   UserButton: () => (
     <button type="button" aria-label="เปิดเมนูบัญชี">
-      {/* eslint-disable-next-line @next/next/no-img-element -- Clerk's own markup */}
+      {/* oxlint-disable-next-line nextjs/no-img-element -- Clerk's own markup */}
       <img src="data:," alt="Local Tester's logo" title="Local Tester" />
     </button>
   ),

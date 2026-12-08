@@ -22,7 +22,7 @@
     "build:node": "node scripts/heavy.mjs next build",
     "start": "BUN_OPTIONS=--no-env-file bun run --bun --no-env-file next start --port 3100",
     "start:node": "next start --port 3100",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives && eslint src convex --concurrency=auto --max-warnings=0",
     "lint:promises": "node scripts/ci/lint-promises.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

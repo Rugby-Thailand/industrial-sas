@@ -238,7 +238,7 @@ export function DashboardLiveContent() {
     }
     if (snapshotOwner && activeClerk) {
       // Keep the committed actor through transport retries without reusing a prior Clerk identity.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // oxlint-disable-next-line react/set-state-in-effect
       setVisit((priorVisit) =>
         priorVisit?.owner === snapshotOwner
           ? priorVisit

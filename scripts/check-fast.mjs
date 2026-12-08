@@ -200,25 +200,55 @@ async function main() {
     }
   }
 
-  await step("ESLint", async () => {
-    if (!scripts.length) return { skip: "no changed script files" };
+  let unignoredScripts = [];
+  if (scripts.length) {
     const { ESLint } = await import("eslint");
     const eslint = new ESLint({ cwd });
-    const files = (
+    unignoredScripts = (
       await Promise.all(
         scripts.map(async (file) =>
           (await eslint.isPathIgnored(file)) ? null : file,
         ),
       )
     ).filter(Boolean);
-    if (!files.length)
+  }
+  await step("Oxlint", () => {
+    if (!scripts.length) return { skip: "no changed script files" };
+    if (!unignoredScripts.length)
+      return { skip: "no changed files matched the lint config" };
+    run(
+      "pnpm",
+      [
+        "exec",
+        "oxlint",
+        "--deny-warnings",
+        "--report-unused-disable-directives",
+        "--no-error-on-unmatched-pattern",
+        "--",
+        ...unignoredScripts,
+      ],
+      cwd,
+    );
+    return { covers: coverage(unignoredScripts) };
+  });
+  await step("ESLint", () => {
+    if (!scripts.length) return { skip: "no changed script files" };
+    if (!unignoredScripts.length)
       return { skip: "no changed files matched the ESLint config" };
     run(
       "pnpm",
-      ["exec", "eslint", "--cache", "--max-warnings", "0", "--", ...files],
+      [
+        "exec",
+        "eslint",
+        "--cache",
+        "--max-warnings",
+        "0",
+        "--",
+        ...unignoredScripts,
+      ],
       cwd,
     );
-    return { covers: coverage(files) };
+    return { covers: coverage(unignoredScripts) };
   });
   await step("Prettier", async () => {
     if (!existing.length) return { skip: "no changed files on disk" };

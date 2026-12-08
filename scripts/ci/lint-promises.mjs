@@ -66,13 +66,11 @@ export async function scanFloatingPromises() {
   const result = spawnSync(
     "node_modules/.bin/oxlint",
     [
+      "-c",
+      "scripts/ci/oxlint-promises.json",
       "--type-aware",
       "--threads",
       "2",
-      "-A",
-      "all",
-      "-D",
-      "typescript/no-floating-promises",
       "--format",
       "json",
       "--no-ignore",
