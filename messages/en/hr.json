@@ -1408,15 +1408,9 @@
       "employerAddress": "Address"
     },
     "pager": {
-      "perPage": "Records per page",
-      "page": "Page {page}",
-      "pageLoading": "Page {page} …",
-      "previous": "Previous page",
-      "next": "Next page",
       "first": "First page",
       "loading": "Loading records…",
       "searching": "Searching all records…",
-      "range": "{from}–{to} of {count, number}",
       "pageInterrupted": "Page {page} stopped",
       "keepSearching": "Keep searching",
       "startOver": "Start again from page 1",
