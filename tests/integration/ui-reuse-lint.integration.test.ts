@@ -1,0 +1,179 @@
+import { readFileSync } from "node:fs";
+
+import { ESLint } from "eslint";
+import { describe, expect, it } from "vitest";
+
+import {
+  allowlistOverride,
+  legacyFeaturePagers,
+  legacyRawTables,
+} from "../../eslint.config.mjs";
+
+const eslint = new ESLint();
+
+type Guard = "select" | "table" | "pager" | "pagination";
+
+// Each guard's message is distinct, so a finding names its rule.
+const guardOf = ({
+  ruleId,
+  message,
+}: {
+  ruleId: string | null;
+  message: string;
+}) =>
+  ruleId === "no-restricted-syntax"
+    ? message.includes("<select>")
+      ? "select"
+      : message.includes("@/components/ui/table")
+        ? "table"
+        : message.includes("feature pager")
+          ? "pager"
+          : `unknown: ${message}`
+    : ruleId === "@typescript-eslint/no-restricted-imports" &&
+        message.includes("PaginationFooter")
+      ? "pagination"
+      : null;
+
+async function guards(text: string, filePath: string): Promise<Guard[]> {
+  const [result] = await eslint.lintText(text, { filePath });
+  expect(result!.fatalErrorCount, filePath).toBe(0);
+  return result!.messages
+    .map(guardOf)
+    .filter((guard): guard is Guard => guard !== null);
+}
+
+// A sibling path outside every allowlist, so the probe sees the full rules.
+const probePath = (file: string) => file.replace(/\.tsx$/, "Probe.tsx");
+
+const feature = "src/features/purchasing/Probe.tsx";
+const component = "src/components/system/Probe.tsx";
+const route = "src/app/[locale]/(desktop)/probe/page.tsx";
+const rawTable = "export const View = () => <table><tbody /></table>;";
+const nativeSelect = "export const Pick = () => <select />;";
+
+describe("UI reuse lint guardrails", () => {
+  it("rejects a raw <table> anywhere in src except the Table primitive and legacy files", async () => {
+    for (const file of [feature, component, route]) {
+      expect(await guards(rawTable, file), file).toEqual(["table"]);
+    }
+    expect(await guards(rawTable, "src/components/ui/table.tsx")).toEqual([]);
+    expect(
+      await guards(
+        `import { Table, TableBody } from "@/components/ui/table";
+        import { TableScroller } from "@/components/ui/TableScroller";
+        export const View = () => (
+          <TableScroller label="Orders"><Table><TableBody /></Table></TableScroller>
+        );`,
+        feature,
+      ),
+    ).toEqual([]);
+
+    // Allowlisted files keep the other selectors that apply to them.
+    const legacyFeature = "src/features/hr/ReviewDetail.tsx";
+    const legacyComponent =
+      "src/components/storageLayouts/FloorLocationTable.tsx";
+    const all = `${rawTable}\n${nativeSelect}\nexport function ReviewPager() { return null; }`;
+    expect(await guards(all, legacyFeature)).toEqual(["select", "pager"]);
+    expect(await guards(all, legacyComponent)).toEqual(["select"]);
+  });
+
+  it("drops an allowlist override once its list is empty", () => {
+    // ESLint rejects `files: []` at startup, which would break the last migration.
+    expect(allowlistOverride([], [])).toEqual([]);
+    expect(allowlistOverride(["src/features/a.tsx"], [])).toHaveLength(1);
+  });
+
+  it("rejects feature-local pager components but not hooks, types or shared components", async () => {
+    for (const text of [
+      "export function OrdersPager() { return null; }",
+      "export default function OrdersPagination() { return null; }",
+      "export const OrdersPagination = () => null;",
+      "const OrdersPager = function () { return null; }; export { OrdersPager };",
+      'import { memo } from "react"; export const OrdersPager = memo(() => null);',
+      'import React from "react"; export const OrdersPager = React.forwardRef(() => null);',
+      "export function Pager() { return null; }",
+      "export const Pagination = () => null;",
+    ]) {
+      expect(await guards(text, feature), text).toEqual(["pager"]);
+    }
+    for (const text of [
+      "export function useOrdersPagination() { return null; }",
+      "export type OrdersPagination = { page: number };",
+      "export const ORDERS_PAGINATION = { size: 20 };",
+      "export const OrdersPagination = Object.freeze({ size: 20 });",
+      'import { CursorPagination } from "@/components/system/CursorPagination"; export const View = () => <CursorPagination />;',
+    ]) {
+      expect(await guards(text, feature), text).toEqual([]);
+    }
+    expect(
+      await guards("export function OrdersPager() { return null; }", component),
+    ).toEqual([]);
+
+    // Allowlisted pagers still reject raw tables and native selects.
+    expect(
+      await guards(
+        `export function HrPager() { return null; }\n${rawTable}\n${nativeSelect}`,
+        "src/features/hr/HrPagedList.tsx",
+      ),
+    ).toEqual(["table", "select"]);
+  });
+
+  it("bans the raw pagination primitive in feature code and keeps the other import rules", async () => {
+    const primitive =
+      'import { Pagination } from "@/components/ui/pagination";';
+    const relative =
+      'import { Pagination } from "../../components/ui/pagination";';
+    for (const file of [
+      feature,
+      "src/features/finishedGoods/jobScan/Probe.tsx",
+      "src/features/finishedGoods/FinishedGoodsCatalogue.tsx",
+    ]) {
+      expect(await guards(primitive, file), file).toEqual(["pagination"]);
+      expect(await guards(relative, file), file).toEqual(["pagination"]);
+    }
+    expect(
+      await guards(primitive, "src/components/system/PaginationFooter.tsx"),
+    ).toEqual([]);
+    expect(
+      await guards(
+        `import { PaginationFooter } from "@/components/system/PaginationFooter";
+        import { PageSizeSelect } from "@/components/system/PageSizeSelect";
+        export const parts = [PaginationFooter, PageSizeSelect];`,
+        feature,
+      ),
+    ).toEqual([]);
+
+    // The feature override still carries the dropdown and job-scan bans and
+    // the catalogue's WarehouseLocationLookup entry.
+    const [result] = await eslint.lintText(
+      `import { Select } from "radix-ui";
+      import { newTicket } from "@/features/finishedGoods/jobScan/ticketDraft";
+      import { WarehouseLocationLookup } from "@/features/finishedGoods/jobScan/WarehouseLocationLookup";
+      export const parts = [Select, newTicket, WarehouseLocationLookup];`,
+      { filePath: "src/features/finishedGoods/FinishedGoodsCatalogue.tsx" },
+    );
+    expect(
+      result!.messages
+        .filter(
+          ({ ruleId }) => ruleId === "@typescript-eslint/no-restricted-imports",
+        )
+        .map(({ line }) => line),
+    ).toEqual([1, 2]);
+  });
+
+  it("allowlists exactly the files that still contain each legacy pattern", async () => {
+    for (const [list, guard] of [
+      [legacyRawTables, "table"],
+      [legacyFeaturePagers, "pager"],
+    ] as const) {
+      expect(list).toEqual([...new Set(list)].sort());
+      for (const file of list) {
+        const found = await guards(readFileSync(file, "utf8"), probePath(file));
+        expect(
+          found,
+          `${file} no longer has a legacy ${guard}; remove it from eslint.config.mjs`,
+        ).toContain(guard);
+      }
+    }
+  });
+});

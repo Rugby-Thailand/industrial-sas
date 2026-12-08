@@ -106,7 +106,9 @@ describe("check:fast guard selection", () => {
   it("matches graph roots, literal route paths, and policy inputs", () => {
     const graph = [
       "src/features/purchasing/OrderReceiving.tsx",
+      "src/features/hr/HrShared.tsx",
       "src/components/shell/search/SearchDialog.tsx",
+      "src/lib/navigation.ts",
       "src/app/[locale]/(desktop)/master-data/storage-layouts/new/page.tsx",
       "src/app/[locale]/(desktop)/finished-goods/new/page.tsx",
       "src/app/[locale]/(desktop)/hr/employees/page.tsx",
@@ -116,7 +118,8 @@ describe("check:fast guard selection", () => {
     expect(
       selectGates([
         ...graph,
-        "src/features/purchasing-old/file.ts",
+        "src/features-old/file.ts",
+        "src/app/[locale]/(desktop)/hr/page.tsx",
         "README.md",
       ]).graph,
     ).toEqual(graph);

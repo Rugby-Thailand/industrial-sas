@@ -55,5 +55,24 @@
     "convex/finishedGoods/workflow.ts → convex/customers/validators.ts",
     "convex/finishedGoods/workflow.ts → convex/customers/warehouseScope.ts",
     "convex/staging/hrDemo.ts → convex/hr/shared.ts"
+  ],
+  "frontendImports": [
+    "src/components/shell/useVisibleNavigation.ts → src/features/purchasing/PurchasingGate.tsx",
+    "src/components/storageLayouts/FloorMap.tsx → src/features/storageKit/PlacementStatusBadge.tsx",
+    "src/components/storageLayouts/FloorMap.tsx → src/features/storageKit/QrCode.tsx",
+    "src/components/storageLayouts/StorageZoneDraftPreview.tsx → src/features/storageLayouts/measure.ts",
+    "src/features/customerLine/CustomerLineGroup.tsx → src/features/customers/CustomerPicker.tsx",
+    "src/features/customerLine/CustomerLineGroup.tsx → src/features/customers/customerAccess.tsx",
+    "src/features/customerLine/CustomerLineInbox.tsx → src/features/customers/customerAccess.tsx",
+    "src/features/customerLine/CustomerLineSettings.tsx → src/features/customers/customerAccess.tsx",
+    "src/features/dashboard/DashboardWorkQueue.tsx → src/features/finishedGoods/catalogueFilters.ts",
+    "src/features/finishedGoods/ProductForm.tsx → src/features/customers/CustomerPicker.tsx",
+    "src/features/finishedGoods/jobScan/JobScanRecordEditor.tsx → src/features/customers/CustomerPicker.tsx",
+    "src/features/finishedGoods/shared.tsx → src/features/storageKit/QrCode.tsx",
+    "src/features/storageLayouts/BuildingAreaDetails.tsx → src/features/storageKit/PlacementStatusBadge.tsx",
+    "src/features/storageLayouts/StorageLocationCatalogue.tsx → src/features/finishedGoods/jobScan/WarehouseLocationLookup.tsx",
+    "src/features/storageLayouts/StorageLocationCatalogue.tsx → src/features/storageKit/QrDialog.tsx",
+    "src/features/storageLayouts/StorageZonesPanel.tsx → src/features/storageKit/PlacementStatusBadge.tsx",
+    "src/features/storageLayouts/StorageZonesPanel.tsx → src/features/storageKit/QrCode.tsx"
   ]
 }

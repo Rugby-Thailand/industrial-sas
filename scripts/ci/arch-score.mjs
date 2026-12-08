@@ -6,9 +6,11 @@ import { promisify } from "node:util";
 
 import {
   architectureBaseline,
+  frontendSeamRule,
   readArchitectureBaseline,
   scanBackendSeams,
-} from "./backend-seams.mjs";
+  scanFrontendSeams,
+} from "./feature-seams.mjs";
 import {
   floatingPromisesBaseline,
   scanFloatingPromises,
@@ -68,25 +70,36 @@ function orderedCounts(counts) {
   );
 }
 
-export function evaluateArchitecture(baseline, longFiles, backendImports) {
-  const allowed = new Set(baseline.backendImports);
+// Each seam baseline lists exact legacy `from → to` edges.
+const seamKeys = ["backendImports", "frontendImports"];
+
+export function evaluateArchitecture(baseline, longFiles, seams) {
   return {
     fileRegressions: orderedCounts(longFiles).filter(
       ([file, count]) => count > (baseline.longFiles[file] ?? threshold),
     ),
-    seamRegressions: backendImports.filter((edge) => !allowed.has(edge)),
+    seamRegressions: Object.fromEntries(
+      seamKeys.map((key) => {
+        const allowed = new Set(baseline[key]);
+        return [key, seams[key].filter((edge) => !allowed.has(edge))];
+      }),
+    ),
   };
 }
 
-export function lowerArchitecture(baseline, longFiles, backendImports) {
-  const present = new Set(backendImports);
+export function lowerArchitecture(baseline, longFiles, seams) {
   return {
     longFiles: Object.fromEntries(
       Object.entries(baseline.longFiles)
         .filter(([file]) => (longFiles[file] ?? 0) > threshold)
         .map(([file, limit]) => [file, Math.min(longFiles[file], limit)]),
     ),
-    backendImports: baseline.backendImports.filter((edge) => present.has(edge)),
+    ...Object.fromEntries(
+      seamKeys.map((key) => {
+        const present = new Set(seams[key]);
+        return [key, baseline[key].filter((edge) => present.has(edge))];
+      }),
+    ),
   };
 }
 
@@ -120,11 +133,15 @@ async function main() {
   const operators = JSON.parse(readFileSync(publicOperatorFunctions, "utf8"));
   const sources = maintainedSources();
   const longFiles = longSourceFiles(sources);
-  const [seams, cycles, promises] = await Promise.all([
-    scanBackendSeams(),
-    scanCycles(),
-    scanFloatingPromises(),
-  ]);
+  const [backendImports, frontendImports, cycles, promises] = await Promise.all(
+    [
+      scanBackendSeams(),
+      scanFrontendSeams(),
+      scanCycles(),
+      scanFloatingPromises(),
+    ],
+  );
+  const seams = { backendImports, frontendImports };
   const callers = scanPublicCallers(sources, operators);
 
   const { fileRegressions, seamRegressions } = evaluateArchitecture(
@@ -146,9 +163,15 @@ async function main() {
   );
   printCount(
     "Convex feature seam bypasses",
-    seams.length,
+    backendImports.length,
     baseline.backendImports.length,
-    seams[0],
+    backendImports[0],
+  );
+  printCount(
+    "Frontend feature seam bypasses",
+    frontendImports.length,
+    baseline.frontendImports.length,
+    frontendImports[0],
   );
   printCount(
     "Runtime import cycles",
@@ -177,7 +200,12 @@ async function main() {
       ([file, count]) =>
         `${file}: ${count} lines (ceiling ${baseline.longFiles[file] ?? threshold})`,
     ),
-    ...seamRegressions.map((edge) => `no-convex-feature-internals: ${edge}`),
+    ...seamRegressions.backendImports.map(
+      (edge) => `no-convex-feature-internals: ${edge}`,
+    ),
+    ...seamRegressions.frontendImports.map(
+      (edge) => `${frontendSeamRule(edge)}: ${edge}`,
+    ),
     ...cycles.map(({ from, to }) => `no-circular: ${from} → ${to}`),
     ...promises.increased.map(
       ({ file, count, limit }) =>
