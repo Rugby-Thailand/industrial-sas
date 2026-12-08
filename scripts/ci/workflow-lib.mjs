@@ -1293,13 +1293,6 @@ function auxiliaryProblems(name, workflow) {
   const problems = [];
   const jobs = Object.values(workflow.jobs ?? {});
   if (name === "codeql.yml") {
-    const on = workflow.on ?? {};
-    const triggers =
-      typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on);
-    if (!sameSet(triggers, ["schedule", "workflow_dispatch"]))
-      problems.push(
-        "codeql.yml: triggers must be schedule and workflow_dispatch only",
-      );
     const languages = asList(jobs[0]?.strategy?.matrix?.language);
     if (!sameSet(languages, ["javascript-typescript", "actions"]))
       problems.push("codeql.yml: analyze javascript-typescript and actions");

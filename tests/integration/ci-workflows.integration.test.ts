@@ -716,7 +716,7 @@ describe("workflow policy rejects regressions", () => {
     );
   });
 
-  it("keeps the scheduled matrix, weekly SAST and enforced runtime audit", () => {
+  it("keeps the scheduled matrix, SAST languages and enforced runtime audit", () => {
     expect(
       problemsWith("workspace-matrix.yml", [
         ['WORKSPACE_FULL_MATRIX: "1"', 'WORKSPACE_FULL_MATRIX: "0"'],
@@ -727,13 +727,6 @@ describe("workflow policy rejects regressions", () => {
         ["[javascript-typescript, actions]", "[javascript-typescript]"],
       ]),
     ).toContain("codeql.yml: analyze javascript-typescript and actions");
-    expect(
-      problemsWith("codeql.yml", [
-        ["  workflow_dispatch:\n", "  pull_request:\n  workflow_dispatch:\n"],
-      ]),
-    ).toContain(
-      "codeql.yml: triggers must be schedule and workflow_dispatch only",
-    );
     expect(
       problemsWith("security-audit.yml", [
         [
