@@ -55,7 +55,6 @@ export default defineConfig({
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "",
       CLERK_SECRET_KEY: "",
       CONVEX_DEPLOY_KEY: "",
-      UPLOADTHING_TOKEN: "",
     },
   },
 });

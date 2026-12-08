@@ -20,7 +20,7 @@ export const fgRefs = Object.freeze({
     api.finishedGoods.jobScanLocations.searchPage,
   ),
   beginTicketUpload: clientRef(api.finishedGoods.attachments.beginUpload),
-  resolveTicketUpload: clientRef(api.finishedGoods.attachments.resolveUpload),
+  finishTicketUpload: clientRef(api.finishedGoods.attachments.finishUpload),
   extractJobTicket: typedClientRef(api.finishedGoods.jobScans.extractJobTicket),
   readJobTicketForSearch: typedClientRef(
     api.finishedGoods.jobScans.readJobTicketForSearch,

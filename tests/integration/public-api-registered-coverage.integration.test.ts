@@ -48,16 +48,6 @@ const current = snapshotOf(
 const transport = vi.fn<typeof fetch>();
 
 beforeEach(() => {
-  vi.stubEnv(
-    "UPLOADTHING_TOKEN",
-    btoa(
-      JSON.stringify({
-        apiKey: "sk_synthetic_boundary",
-        appId: "boundary-app",
-        regions: ["sea1"],
-      }),
-    ),
-  );
   transport.mockReset().mockImplementation(async () => {
     throw new Error("Unexpected provider transport in a boundary test.");
   });
@@ -281,7 +271,11 @@ describe("representative registered payloads and safe HR capability gates", () =
       // A missing (or foreign) customer is null, not an error.
       "customers/workspace:getCustomerWorkspace": null,
       "customers/workspace:getCustomerPendingReview": null,
-      "finishedGoods/attachments:createIntent": { assetId: expect.any(String) },
+      "finishedGoods/attachments:beginUpload": {
+        status: "pending",
+        assetId: expect.any(String),
+        uploadUrl: expect.any(String),
+      },
       "aiUsage/reports:summary": {
         complete: true,
         byFeature: {

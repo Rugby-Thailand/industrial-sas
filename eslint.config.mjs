@@ -192,12 +192,6 @@ export default tseslint.config(
     },
   },
   {
-    files: ["convex/finishedGoods/attachments.ts"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": rawBuilders(["mutation"]),
-    },
-  },
-  {
     files: ["src/**/*.{ts,tsx}"],
     rules: { "@typescript-eslint/no-restricted-imports": ["error", dropdowns] },
   },

@@ -70,9 +70,6 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/hooks/useDraftKey", () => ({ useDraftKey: () => "actor-a" }));
 vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
-vi.mock("@/lib/uploadthing", () => ({
-  useUploadThing: () => ({ startUpload: vi.fn() }),
-}));
 vi.mock("./playShutterSound", () => ({
   createShutterSound: () => ({
     prepare: vi.fn(),

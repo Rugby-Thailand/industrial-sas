@@ -41,9 +41,6 @@ vi.mock("@/components/system/QueryGate", () => ({
 }));
 vi.mock("@/hooks/useDraftKey", () => ({ useDraftKey: () => "actor-a" }));
 vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
-vi.mock("@/lib/uploadthing", () => ({
-  useUploadThing: () => ({ startUpload: vi.fn() }),
-}));
 vi.mock("./LocationPicker", () => ({
   LocationPicker: ({
     onPick,

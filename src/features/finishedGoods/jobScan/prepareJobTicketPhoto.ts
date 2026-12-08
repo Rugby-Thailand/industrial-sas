@@ -193,7 +193,7 @@ export type JobTicketPhotoEvidence = {
 /**
  * Dispatch the AI JPEG and any barcode-anchored detail before encoding the upload.
  * onAiReady resolves after dispatch, not after the AI response. The returned
- * file is the one stored by UploadThing. Canvas lifetime stays inside here.
+ * file is the one kept in Convex Storage. Canvas lifetime stays inside here.
  */
 export async function prepareJobTicketPhoto(
   file: File,

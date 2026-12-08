@@ -68,9 +68,6 @@ vi.mock("@/hooks/useDraftKey", () => ({
   useDraftKey: () => "inventory-actor",
 }));
 vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
-vi.mock("@/lib/uploadthing", () => ({
-  useUploadThing: () => ({ startUpload: vi.fn() }),
-}));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ mutation: vi.fn(), query: vi.fn() }),
   useQuery: () => undefined,

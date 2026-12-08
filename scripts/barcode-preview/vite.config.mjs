@@ -16,7 +16,6 @@ const aliases = [
   "@/components/providers/WorkspaceProvider",
   "@/hooks/useDraftKey",
   "@/hooks/useCanManage",
-  "@/lib/uploadthing",
   "@/i18n/navigation",
   "next/image",
   "next/navigation",
