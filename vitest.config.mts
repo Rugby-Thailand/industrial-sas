@@ -26,7 +26,6 @@ guardTests.push(
   "scripts/ci/arch-score.test.mjs",
   "scripts/worktree-setup.test.mjs",
   "scripts/git-hooks/install.test.mjs",
-  "scripts/git-hooks/check-pushed-navigation.test.mjs",
 );
 
 const a11yTests = "src/**/*.a11y.test.{ts,tsx}";

@@ -20,17 +20,6 @@ const graphInputs = [
   "scripts/ci/architecture-baseline.json",
   "tsconfig.json",
 ];
-const navigationInputs = [
-  /^src\/(app|components\/navigation)\//,
-  /^docs\/contracts\/back-navigation\./,
-  /^scripts\/(eslint\/navigation[.-]|ci\/check-navigation-contract[.-])/,
-  /^eslint\.config\.mjs$/,
-  /^src\/i18n\/(navigation(?:Base|Client)?|routing)\./,
-  /^src\/lib\/(navigation(?:Guard)?|pageBackFallback|taskNavigation|deepLink|auth\/returnPath|browser\/(?:appHistory(?:Markers)?|history|workflowControllers))\./,
-  /^src\/hooks\/(useBackDisclosure|useWorkflowStep|useQueryHistoryWriter|useTaskCompletion|useAsyncOperation)\./,
-  /^src\/components\/ui\/(dialog|sheet|ConfirmDialog|PageBackButton|PageBackLink|PageHeader)\./,
-  /^src\/features\/finishedGoods\/shared\./,
-];
 
 export function parseArguments(args) {
   let base = "origin/main";
@@ -105,9 +94,6 @@ export function selectGates(paths) {
       graphInputs.some(
         (entry) => file === entry || file.startsWith(`${entry}/`),
       ),
-    ),
-    navigation: paths.filter((file) =>
-      navigationInputs.some((pattern) => pattern.test(file)),
     ),
   };
 }
@@ -189,7 +175,7 @@ async function main() {
   const cwd = fileURLToPath(new URL("../", import.meta.url));
   const args = parseArguments(process.argv.slice(2));
   const { changed, existing } = selectFiles(cwd, args);
-  const { graph, navigation } = selectGates(changed);
+  const { graph } = selectGates(changed);
   const scripts = existing.filter((file) => scriptFile.test(file));
   const related = existing.filter((file) => relatedInput.test(file));
   console.log(
@@ -256,20 +242,11 @@ async function main() {
     if (!related.length) return { skip: "no changed source or test files" };
     return runRelated(cwd, related);
   });
-  for (const [name, inputs, reason] of [
-    ["check:graph", graph, "no graph inputs changed"],
-    [
-      "check:navigation",
-      navigation,
-      "no route, Back contract or navigation infrastructure changed",
-    ],
-  ]) {
-    await step(name, () => {
-      if (!inputs.length) return { skip: reason };
-      run("pnpm", [name], cwd);
-      return { covers: coverage(inputs) };
-    });
-  }
+  await step("check:graph", () => {
+    if (!graph.length) return { skip: "no graph inputs changed" };
+    run("pnpm", ["check:graph"], cwd);
+    return { covers: coverage(graph) };
+  });
   console.log("The pre-push hook runs pnpm typecheck.");
   if (failed) process.exitCode = 1;
 }

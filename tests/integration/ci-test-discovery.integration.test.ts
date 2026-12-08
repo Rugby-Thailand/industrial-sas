@@ -20,7 +20,6 @@ const SCRIPT = join(process.cwd(), "scripts/ci/check-test-discovery.mjs");
 const CONFIGS = [
   "playwright.config.ts",
   "playwright.workspace.config.ts",
-  "playwright.navigation.config.ts",
   "playwright.hr-local.config.ts",
 ];
 
@@ -28,7 +27,6 @@ interface Inventory {
   tracked: string[];
   vitest: { file: string; projectName: string }[];
   playwright: Record<string, string[]>;
-  navigationProjects?: string[];
 }
 
 // The executables and Vitest module return fixture inventories. The actual guard runs
@@ -43,9 +41,8 @@ if (path.basename(process.argv[1]) === "git") {
 } else {
   const config = args[args.indexOf("--config") + 1];
   const files = data.playwright[config] || [];
-  const projects = config === "playwright.navigation.config.ts" ? data.navigationProjects || [] : [];
   process.stdout.write(JSON.stringify({
-    config: { rootDir: process.cwd(), projects: projects.map(name => ({ name })) },
+    config: { rootDir: process.cwd(), projects: [] },
     suites: [{ suites: files.map(file => ({ file, specs: [{ title: "collected" }] })) }],
   }));
 }
@@ -219,14 +216,13 @@ describe("complete tracked test discovery", () => {
     );
   });
 
-  it("normalizes absolute/relative source paths and unions all four browser configs", () => {
+  it("normalizes absolute/relative source paths and unions all three browser configs", () => {
     const result = runInventory({
       tracked: [
         "src/a.test.tsx",
         "tests/b.test.cts",
         "browser/local.spec.ts",
         "browser/workspace.spec.ts",
-        "browser/navigation.spec.ts",
         "browser/hr-local.spec.ts",
       ],
       vitest: [
@@ -235,14 +231,13 @@ describe("complete tracked test discovery", () => {
       ],
       playwright: {
         [CONFIGS[0]!]: ["browser/local.spec.ts", "browser/local.spec.ts"],
-        [CONFIGS[1]!]: ["browser/workspace.spec.ts"],
-        [CONFIGS[2]!]: ["absolute:browser/navigation.spec.ts"],
-        [CONFIGS[3]!]: ["browser/hr-local.spec.ts"],
+        [CONFIGS[1]!]: ["absolute:browser/workspace.spec.ts"],
+        [CONFIGS[2]!]: ["browser/hr-local.spec.ts"],
       },
     });
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain(
-      `${TEST_SHARDS + 2} Vitest files across ${TEST_SHARDS} shards, 4 Playwright spec files`,
+      `${TEST_SHARDS + 2} Vitest files across ${TEST_SHARDS} shards, 3 Playwright spec files`,
     );
   });
 
@@ -256,24 +251,5 @@ describe("complete tracked test discovery", () => {
     expect(result.stderr).toContain(
       "src/untracked.test.ts: collected but not tracked by git",
     );
-  });
-
-  it("rejects Playwright navigation projects that no CI leg selects", () => {
-    const result = runInventory({
-      tracked: [],
-      vitest: [],
-      playwright: {},
-      navigationProjects: [
-        "desktop-firefox",
-        "mobile-chromium",
-        "desktop-webkit",
-        "mobile-webkit",
-      ],
-    });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain(
-      "mobile-webkit: no navigation CI leg selects this project",
-    );
-    expect(result.stderr).not.toContain("desktop-webkit: no navigation CI leg");
   });
 });

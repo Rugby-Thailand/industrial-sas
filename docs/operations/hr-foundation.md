@@ -53,7 +53,7 @@ not scope HR, so the shell hides it on `/hr` routes.
 - New tables are additive; no existing field is removed. Legacy employees
   without lifecycle fields keep their stored status and stay editable, and
   callers that omit new fields never erase them (only an explicit empty value
-  clears). See `docs/operations/backend-compatibility.md`.
+  clears).
 - HR admin functions require `hr.admin.manage` and the actor's site scope;
   other tenants and out-of-scope sites read as not found. Payment details
   never reach registry lists or audit payloads.
@@ -78,7 +78,7 @@ is an open product decision; today approval records the captured plan.
 pnpm exec vitest run --project integration tests/integration/hr-parity \
   tests/integration/hr-work-rules-policy.integration.test.ts
 pnpm exec vitest run --project unit --project a11y src/features/hr src/components/shell
-pnpm check:navigation && pnpm lint && pnpm typecheck:ts6
+pnpm lint && pnpm typecheck:ts6
 ```
 
 `pnpm test:e2e:hr:local` runs the opt-in real-browser suite against a local

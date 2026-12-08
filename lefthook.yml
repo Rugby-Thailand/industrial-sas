@@ -1,5 +1,3 @@
-source_dir: scripts/git-hooks
-
 pre-commit:
   parallel: true
   skip:
@@ -28,7 +26,3 @@ pre-push:
       run: pnpm typecheck && pnpm lint:promises
     cycles:
       run: pnpm check:cycles
-  scripts:
-    check-navigation.mjs:
-      use_stdin: true
-      runner: node

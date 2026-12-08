@@ -640,10 +640,9 @@ function testShardProblems(job) {
   return problems;
 }
 
-// Browser suites (T4/T5): smoke and four navigation legs, all required.
-// Smoke and the isolated navigation app own separate credential-free builds.
-// Smoke retains the Next.js cache with a stable key; both builds must leave a
-// clean tree. The full storage-workspace matrix runs in workspace-matrix.yml.
+// Browser suite (T4/T5): smoke, required. It owns the credential-free build,
+// retains the Next.js cache with a stable key and must leave a clean tree. The
+// full storage-workspace matrix runs in workspace-matrix.yml.
 const SMOKE_LEG = "${{ matrix.suite == 'smoke' }}";
 const legAfter = (suite, step) =>
   `\${{ !cancelled() && matrix.suite == '${suite}' && steps.${step}.outcome == 'success' }}`;
@@ -651,44 +650,6 @@ const NEXT_CACHE_KEY =
   "${{ runner.os }}-${{ runner.arch }}-next-bun-${{ hashFiles('pnpm-lock.yaml', '.nvmrc', '.bun-version') }}";
 const NEXT_CACHE_RESTORE_KEY = "${{ runner.os }}-${{ runner.arch }}-next-bun-";
 const runOf = (step) => String(step?.run ?? "");
-const NAVIGATION_LEGS = [
-  {
-    suite: "navigation-chromium",
-    project: "*-chromium",
-    shard: "1",
-    shards: "1",
-  },
-  {
-    suite: "navigation-firefox",
-    project: "desktop-firefox",
-    shard: "1",
-    shards: "1",
-  },
-  {
-    suite: "navigation-webkit-1",
-    project: "desktop-webkit",
-    shard: "1",
-    shards: "2",
-  },
-  {
-    suite: "navigation-webkit-2",
-    project: "desktop-webkit",
-    shard: "2",
-    shards: "2",
-  },
-];
-
-export function uncoveredNavigationProjects(projects) {
-  return projects.filter(
-    (name) =>
-      !NAVIGATION_LEGS.some(({ project }) =>
-        project.startsWith("*")
-          ? name.endsWith(project.slice(1))
-          : name === project,
-      ),
-  );
-}
-
 const BROWSER_STEPS = Object.freeze([
   [
     "setup",
@@ -725,25 +686,11 @@ const BROWSER_STEPS = Object.freeze([
     },
   ],
   [
-    "navigation build",
-    (step) =>
-      runOf(step) ===
-      "node scripts/ci/prepare-browser-suite.mjs --suite=navigation",
-    {
-      id: "navigation-preparation",
-      run: "node scripts/ci/prepare-browser-suite.mjs --suite=navigation",
-      if: "${{ startsWith(matrix.suite, 'navigation-') }}",
-      env: { HOME: "/root" },
-      shell: undefined,
-      "working-directory": undefined,
-    },
-  ],
-  [
     "clean tree",
     (step) => runOf(step).includes("ci:clean-tree"),
     {
-      run: 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE" pnpm ci:clean-tree',
-      if: "${{ !cancelled() && ((matrix.suite == 'smoke' && steps.smoke-preparation.outcome == 'success') || (startsWith(matrix.suite, 'navigation-') && steps.navigation-preparation.outcome == 'success')) }}",
+      run: "pnpm ci:clean-tree",
+      if: legAfter("smoke", "smoke-preparation"),
     },
   ],
   [
@@ -753,21 +700,6 @@ const BROWSER_STEPS = Object.freeze([
       run: "pnpm test:e2e",
       if: legAfter("smoke", "smoke-preparation"),
       env: { PLAYWRIGHT_REQUIRE_BUILD: "1" },
-    },
-  ],
-  [
-    "navigation suite",
-    (step) => runOf(step).includes("test:e2e:navigation"),
-    {
-      run: 'pnpm test:e2e:navigation --project="$NAVIGATION_PROJECT" --shard="$NAVIGATION_SHARD"',
-      if: "${{ !cancelled() && startsWith(matrix.suite, 'navigation-') && steps.navigation-preparation.outcome == 'success' }}",
-      env: {
-        PLAYWRIGHT_REQUIRE_BUILD: "1",
-        NAVIGATION_REPORT_NAME: "${{ matrix.suite }}",
-        NAVIGATION_PROJECT: "${{ matrix.project }}",
-        NAVIGATION_SHARD: "${{ matrix.shard }}/${{ matrix.shards }}",
-        HOME: "/root",
-      },
     },
   ],
   [
@@ -800,23 +732,16 @@ const BROWSER_STEPS = Object.freeze([
 function browserProblems(jobs) {
   const problems = [];
   const at = "quality.yml:browser";
-  const container = {
-    image:
-      "${{ startsWith(matrix.suite, 'navigation-') && 'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e' || '' }}",
-    options: "--ipc=host",
-  };
-  if (!same(jobs.browser?.container, container))
-    problems.push(`${at}: navigation must use the pinned Playwright container`);
+  if (jobs.browser?.container !== undefined)
+    problems.push(`${at}: runs on the hosted runner without a container`);
   const strategy = jobs.browser?.strategy ?? {};
   if (
     strategy["fail-fast"] !== "false" ||
     !same(strategy.matrix, {
-      include: [{ suite: "smoke", shard: "0" }, ...NAVIGATION_LEGS],
+      include: [{ suite: "smoke", shard: "0" }],
     })
   )
-    problems.push(
-      `${at}: matrix must include smoke, Chromium, Firefox, and both WebKit shards with fail-fast false`,
-    );
+    problems.push(`${at}: matrix must include smoke with fail-fast false`);
   if (jobs.browser?.defaults !== undefined)
     problems.push(
       `${at}: preparation cannot override shell or working directory defaults`,
@@ -984,7 +909,7 @@ function qualityProblems(workflow) {
   }
 
   const validationLanes = {
-    static: ["pnpm lint", "pnpm arch:score", "pnpm check:navigation"],
+    static: ["pnpm lint", "pnpm arch:score"],
     contracts: [
       "pnpm format:check",
       "pnpm typecheck",

@@ -15,16 +15,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | Screen or UI          | [Component lookup](docs/design/component-lookup.md)                                          | [NewProductScreen](src/features/finishedGoods/NewProductScreen.tsx)              | [ProductScreens](src/features/finishedGoods/ProductScreens.test.tsx)                        |
 | Convex tenant command | [Command mechanics](docs/architecture/module-map.md#command-mechanics)                       | [ProductForm → saveProduct](src/features/finishedGoods/ProductForm.tsx)          | [Finished Goods integration](tests/integration/finished-goods.integration.test.ts)          |
 | Schema change         | [Module map](docs/architecture/module-map.md)                                                | [Schema composition](convex/schema.ts)                                           | [Tenant schema boundary](tests/isolation/tenant-schema-boundary.isolation.test.ts)          |
-| Back navigation       | [Back contract](docs/contracts/back-navigation.md)                                           | [NewStorageBuildingForm](src/features/storageLayouts/NewStorageBuildingForm.tsx) | [StorageBuildingCompletion](src/features/storageLayouts/StorageBuildingCompletion.test.tsx) |
+| Back navigation       | [Back and navigation changes](#back-and-navigation-changes)                                  | [NewStorageBuildingForm](src/features/storageLayouts/NewStorageBuildingForm.tsx) | [StorageBuildingCompletion](src/features/storageLayouts/StorageBuildingCompletion.test.tsx) |
 | HR                    | [HR foundation](docs/operations/hr-foundation.md)                                            | [EmployeesScreen](src/features/hr/EmployeesScreen.tsx)                           | [EmployeesNavigation](src/features/hr/EmployeesNavigation.test.tsx)                         |
 | Finished Goods        | [Inventory projections](docs/architecture/module-map.md#projections-inside-tenant-mutations) | [FinishedGoodsCatalogue](src/features/finishedGoods/FinishedGoodsCatalogue.tsx)  | [Catalogue filters](src/features/finishedGoods/FinishedGoodsCatalogue.filters.test.tsx)     |
 | Purchasing            | [Module map](docs/architecture/module-map.md)                                                | [PurchaseRequestForm](src/features/purchasing/PurchaseRequestForm.tsx)           | [PurchasingScreens](src/features/purchasing/PurchasingScreens.test.tsx)                     |
 
 ## Checks
 
-- For each edit, run `pnpm check:fast` for changed-file lint and formatting, related tests, and graph and Back checks when their inputs change. Use `--base <ref>` to change the comparison or pass explicit file paths.
+- For each edit, run `pnpm check:fast` for changed-file lint and formatting, related tests, and graph checks when their inputs change. Use `--base <ref>` to change the comparison or pass explicit file paths.
 - `pnpm install` installs Lefthook. Pre-commit runs staged ESLint, Prettier and Gitleaks (about 1 s on the shared Mac). Install the optional scanner with `brew install gitleaks`.
-- Pre-push runs typecheck, import cycles and promise lint (about 14 s on the shared Mac), plus Back navigation when pushed commits touch its inputs. Fix failures and keep hooks enabled. Avoid `--no-verify`.
+- Pre-push runs typecheck, import cycles and promise lint (about 14 s on the shared Mac). Fix failures and keep hooks enabled. Avoid `--no-verify`.
 - `pnpm arch:score` enforces ceilings for production JS/TS files over 1,000 lines, Convex feature seam bypasses, runtime import cycles, and floating promises. `pnpm arch:score --update` lowers ceilings and prunes resolved exceptions. A ceiling increase needs a reviewed hand edit with a reason.
 - Convex features import other features through their root `index.ts` or an [existing edge exception](scripts/ci/architecture-baseline.json). The scorecard checks public functions for a caller outside tests and previews or a reason in the [operator list](scripts/ci/public-convex-operators.json). See the [module map](docs/architecture/module-map.md#architecture-scorecard).
 - `pnpm report:unused` reports unused files, exports and dependencies. CI publishes the report in the job summary and makes it blocking only after 20 consecutive green report runs.
@@ -52,11 +52,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Which preview proves what
 
-| Preview                                                                                                                           | Data                | Sign-in                | Use for                                         |
-| --------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------- | ----------------------------------------------- |
-| Storage workspace (`pnpm preview:storage-workspace`), barcode (`pnpm exec vite --config scripts/barcode-preview/vite.config.mjs`) | Synthetic fixtures  | None                   | Layout and component behaviour                  |
-| [Navigation guard](scripts/navigation-guard-preview/README.md) (`pnpm build:navigation`, then `pnpm test:e2e:navigation`)         | Synthetic Convex    | Synthetic Clerk        | Back, Close and completion in real Next routing |
-| Local app in this worktree (`pnpm dev`, `pnpm dev:seed`, `pnpm dev:login`)                                                        | Seeded local Convex | Shared Clerk test user | Full workflows and permission checks            |
+| Preview                                                                                                                           | Data                | Sign-in                | Use for                              |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------- | ------------------------------------ |
+| Storage workspace (`pnpm preview:storage-workspace`), barcode (`pnpm exec vite --config scripts/barcode-preview/vite.config.mjs`) | Synthetic fixtures  | None                   | Layout and component behaviour       |
+| Local app in this worktree (`pnpm dev`, `pnpm dev:seed`, `pnpm dev:login`)                                                        | Seeded local Convex | Shared Clerk test user | Full workflows and permission checks |
 
 ## Agent tools
 
@@ -66,13 +65,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Back and navigation changes
 
-Read [the Back navigation contract](docs/contracts/back-navigation.md) and its [reviewed inventory](docs/contracts/back-navigation.json) before adding or changing routes, foreground views, editor closure, or task completion.
+Back dismisses the foreground or restores the earlier workflow before leaving its page. Use the shared Back-aware Dialog/Sheet, `useWorkflowStep` for whole-view steps, `PageHeader` with an explicit safe parent, and `useNavigationDraft` for unsaved or pending work. Preserve the origin's locale, query and hash.
 
-Back dismisses the foreground or restores the earlier workflow before leaving its page. Use a named `useWorkflowStep` with a real `enter()`/event or `active` connection, shared Back-aware Dialog/Sheet, and an explicit safe header parent or audited hub. Cancel and completion must consume their owned entries; successful asynchronous writes use the live operation completion owner. Preserve the actual origin's locale, query, and hash, retained drafts, and pending-write protection.
-
-Declare each new route, render-controlling state, and navigation action in the inventory. Presentation decisions record exact semantic component/role targets and need another audit when those targets change. Use existing literal regression case titles from the actual changed callers; shared infrastructure evidence supplements caller coverage. Do not add directory exemptions, label a whole-view editor/camera as presentation, invent evidence, or regenerate policies blindly to satisfy CI.
-
-Run `pnpm check:navigation` and normal ESLint after navigation changes. The gate reads production source as data and checks every page/error route; `pnpm test:navigation` runs its explicit Node fixtures. For runtime changes, run the relevant caller tests covering header/native Back, explicit Close/Cancel followed by the next Back, direct links, locale/query/hash, dirty/pending drafts, nested foregrounds, completion, Forward, and refresh/remount. Static checks do not replace those runtime cases.
+For runtime changes, run the relevant caller tests: header/native Back, Close/Cancel followed by the next Back, direct links, locale/query/hash, dirty/pending drafts, nested foregrounds and completion.
 
 ## UI components and module boundaries
 

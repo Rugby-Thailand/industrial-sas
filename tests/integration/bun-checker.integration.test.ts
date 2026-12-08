@@ -100,7 +100,7 @@ describe("pinned Bun checker", () => {
       expect(command).not.toMatch(/\bbun check\b/);
     const heavy = "node scripts/heavy.mjs";
     expect(scripts.check).toBe(
-      `${heavy} sh -c 'pnpm check:navigation && pnpm format:check && pnpm typecheck && pnpm lint && pnpm test "$@"' check`,
+      `${heavy} sh -c 'pnpm format:check && pnpm typecheck && pnpm lint && pnpm test "$@"' check`,
     );
     // Next runs under Bun with Bun's dotenv preload off (also for workers
     // Next re-spawns, via BUN_OPTIONS); framework flags are unchanged and

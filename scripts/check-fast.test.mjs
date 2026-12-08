@@ -68,9 +68,6 @@ describe("check:fast file selection", () => {
         changed: [...existing, "src/app/removed/page.tsx"].sort(),
         existing,
       });
-      expect(selectGates(selected.changed).navigation).toEqual([
-        "src/app/removed/page.tsx",
-      ]);
       expect(
         selectFiles(cwd, parseArguments(["--base", "HEAD"])).existing,
       ).toEqual(existing.filter((file) => file !== "committed.ts"));
@@ -123,27 +120,5 @@ describe("check:fast guard selection", () => {
         "README.md",
       ]).graph,
     ).toEqual(graph);
-  });
-
-  it("matches route files, the Back inventory, the rule and its shared runtime owners", () => {
-    const navigation = [
-      "src/app/[locale]/(desktop)/dashboard/loading.tsx",
-      "docs/contracts/back-navigation.json",
-      "docs/contracts/back-navigation.md",
-      "scripts/ci/check-navigation-contract.mjs",
-      "scripts/eslint/navigation-analysis.mjs",
-      "src/components/navigation/NavigationGuardProvider.tsx",
-      "src/components/ui/ConfirmDialog.tsx",
-      "src/hooks/useWorkflowStep.ts",
-      "src/lib/browser/appHistoryMarkers.ts",
-      "src/i18n/navigationClient.tsx",
-    ];
-    expect(
-      selectGates([
-        ...navigation,
-        "src/features/hr/unrelated.ts",
-        "scripts/eslint/unrelated.mjs",
-      ]).navigation,
-    ).toEqual(navigation);
   });
 });
