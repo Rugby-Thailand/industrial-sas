@@ -267,7 +267,7 @@ export function FinanceRevision({ item }: { readonly item: ReceivingDetail }) {
         </p>
       ) : null}
       <Table scroll={false} className="text-left text-xs tabular-nums">
-        <TableHeader className="bg-transparent text-muted [&_tr]:border-b-0">
+        <TableHeader className="bg-transparent text-muted">
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col" className={`${HEAD} pr-2`}>
               {t("colLine")}
@@ -282,10 +282,7 @@ export function FinanceRevision({ item }: { readonly item: ReceivingDetail }) {
         </TableHeader>
         <TableBody>
           {item.lines.map((line) => (
-            <TableRow
-              key={line.lineKey}
-              className="border-t border-b-0 hover:bg-transparent"
-            >
+            <TableRow key={line.lineKey} className="hover:bg-transparent">
               <TableCell wrap className={`${CELL} pr-2 text-text`}>
                 {line.lineKey} · {line.description}
               </TableCell>

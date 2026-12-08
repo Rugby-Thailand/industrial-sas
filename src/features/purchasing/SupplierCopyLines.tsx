@@ -27,7 +27,10 @@ export function SupplierCopyLines({
   }[];
 }) {
   return (
-    <Table scroll={false} className="table-fixed text-left tabular-nums">
+    <Table
+      scroll={false}
+      className="table-fixed border-b border-border text-left tabular-nums"
+    >
       <TableCaption className="sr-only">{caption}</TableCaption>
       <colgroup>
         <col className="w-[12%]" />

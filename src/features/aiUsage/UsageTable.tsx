@@ -77,6 +77,7 @@ export function UsageTable({
             <TableRow className="hover:bg-transparent">
               <TableCell
                 colSpan={columns.length}
+                wrap
                 className="h-auto px-4 py-8 text-center text-sm text-muted"
               >
                 <span role="status">{status}</span>
@@ -84,7 +85,11 @@ export function UsageTable({
             </TableRow>
           ) : empty !== undefined ? (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columns.length} className="h-auto px-4 py-8">
+              <TableCell
+                colSpan={columns.length}
+                wrap
+                className="h-auto px-4 py-8"
+              >
                 <EmptyMessage>{empty}</EmptyMessage>
               </TableCell>
             </TableRow>

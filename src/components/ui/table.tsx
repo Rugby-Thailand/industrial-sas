@@ -11,7 +11,7 @@ function Table({
 }: React.ComponentProps<"table"> & {
   scroll?: boolean;
   /** Extra classes for the scroll wrapper, such as a max height. */
-  containerClassName?: string;
+  containerClassName?: string | undefined;
 }) {
   const table = (
     <table

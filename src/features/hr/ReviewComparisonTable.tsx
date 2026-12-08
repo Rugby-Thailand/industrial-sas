@@ -46,12 +46,14 @@ export function ReviewComparisonTable({
             <TableCell className="h-auto w-[30%] px-3 pt-2 pb-0" />
             <TableHead
               scope="col"
+              wrap
               className="h-auto px-2 pt-2 pb-0 font-medium text-muted"
             >
               {t("original")}
             </TableHead>
             <TableHead
               scope="col"
+              wrap
               className="h-auto px-2 pt-2 pb-0 font-semibold text-link"
             >
               <span className="inline-flex items-center gap-1">

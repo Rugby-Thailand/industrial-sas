@@ -15,9 +15,9 @@ export function TableScroller({
   readonly label: string;
   readonly focusable?: boolean;
   /** Show the localized "scroll sideways" hint in narrow containers. */
-  readonly scrollHint?: boolean;
+  readonly scrollHint?: boolean | undefined;
   /** Extra classes for the scroll region, such as a max height. */
-  readonly className?: string;
+  readonly className?: string | undefined;
   readonly testId?: string;
   readonly children: ReactNode;
 }) {

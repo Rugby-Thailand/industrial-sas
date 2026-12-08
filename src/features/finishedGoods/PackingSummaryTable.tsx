@@ -48,7 +48,7 @@ export function PackingSummaryTable({
       </TableHeader>
       <TableBody>
         {rows.map((r, i) => (
-          <TableRow key={r.id} className="border-t border-b-0">
+          <TableRow key={r.id}>
             <TableCell className="h-auto py-3 pr-3 pl-0">
               <Button
                 type="button"

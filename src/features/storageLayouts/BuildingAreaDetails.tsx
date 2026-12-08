@@ -317,10 +317,7 @@ export function BuildingUsageContent({
           </TableHeader>
           <TableBody>
             {visible.map(({ floor, zone, placement: p }) => (
-              <TableRow
-                key={p.placementId}
-                className="border-t border-b-0 align-top"
-              >
+              <TableRow key={p.placementId} className="align-top">
                 <TableCell wrap className={CELL}>
                   <Link
                     className="text-accent underline"
