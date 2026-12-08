@@ -107,22 +107,30 @@ const rawTable = {
   selector: "JSXOpeningElement[name.name='table']",
   message: `Use Table from @/components/ui/table; wrap a wide one in TableScroller with <Table scroll={false}>. ${guide}`,
 };
-const pagerName = "/^[A-Z]\\w*(?:Pager|Pagination)$/";
+const pagerName = "/^(?:[A-Z]\\w*)?(?:Pager|Pagination)$/";
 const pagerMessage = `Use CursorPagination, or PaginationFooter with PageSizeSelect, from @/components/system instead of a feature pager. ${guide}`;
+// Components only: plain functions, or memo()/forwardRef() wrappers.
+const componentWrapper = "/^(?:memo|forwardRef)$/";
 const featurePager = [
-  {
-    selector: `FunctionDeclaration[id.name=${pagerName}]`,
-    message: pagerMessage,
-  },
-  {
-    selector: `VariableDeclarator[id.name=${pagerName}][init.type=/^(?:ArrowFunctionExpression|FunctionExpression|CallExpression)$/]`,
-    message: pagerMessage,
-  },
-];
+  `FunctionDeclaration[id.name=${pagerName}]`,
+  `VariableDeclarator[id.name=${pagerName}][init.type=/^(?:ArrowFunctionExpression|FunctionExpression)$/]`,
+  `VariableDeclarator[id.name=${pagerName}][init.callee.name=${componentWrapper}]`,
+  `VariableDeclarator[id.name=${pagerName}][init.callee.property.name=${componentWrapper}]`,
+].map((selector) => ({ selector, message: pagerMessage }));
 // Flat config replaces the whole option list, so every override restates
 // the selectors that still apply to its files.
 const restrictedSyntax = (...selectors) => ["error", ...selectors.flat()];
 const isFeature = (file) => file.startsWith("src/features/");
+// ESLint rejects `files: []`, so an override disappears once its allowlist empties.
+export const allowlistOverride = (files, selectors) =>
+  files.length
+    ? [
+        {
+          files,
+          rules: { "no-restricted-syntax": restrictedSyntax(...selectors) },
+        },
+      ]
+    : [];
 
 /**
  * Slim flat ESLint configuration for project-specific custom rules.
@@ -222,18 +230,11 @@ export default tseslint.config(
     ],
     rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect) },
   },
-  {
-    files: legacyRawTables.filter(isFeature),
-    rules: {
-      "no-restricted-syntax": restrictedSyntax(nativeSelect, featurePager),
-    },
-  },
-  {
-    files: legacyFeaturePagers,
-    rules: {
-      "no-restricted-syntax": restrictedSyntax(nativeSelect, rawTable),
-    },
-  },
+  ...allowlistOverride(legacyRawTables.filter(isFeature), [
+    nativeSelect,
+    featurePager,
+  ]),
+  ...allowlistOverride(legacyFeaturePagers, [nativeSelect, rawTable]),
   {
     files: ["convex/**/*.ts"],
     rules: { "@typescript-eslint/no-restricted-imports": rawBuilders() },

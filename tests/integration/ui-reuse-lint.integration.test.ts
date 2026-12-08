@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-import { legacyFeaturePagers, legacyRawTables } from "../../eslint.config.mjs";
+import {
+  allowlistOverride,
+  legacyFeaturePagers,
+  legacyRawTables,
+} from "../../eslint.config.mjs";
 
 const eslint = new ESLint();
 
@@ -73,6 +77,12 @@ describe("UI reuse lint guardrails", () => {
     expect(await guards(all, legacyComponent)).toEqual(["select"]);
   });
 
+  it("drops an allowlist override once its list is empty", () => {
+    // ESLint rejects `files: []` at startup, which would break the last migration.
+    expect(allowlistOverride([], [])).toEqual([]);
+    expect(allowlistOverride(["src/features/a.tsx"], [])).toHaveLength(1);
+  });
+
   it("rejects feature-local pager components but not hooks, types or shared components", async () => {
     for (const text of [
       "export function OrdersPager() { return null; }",
@@ -80,6 +90,9 @@ describe("UI reuse lint guardrails", () => {
       "export const OrdersPagination = () => null;",
       "const OrdersPager = function () { return null; }; export { OrdersPager };",
       'import { memo } from "react"; export const OrdersPager = memo(() => null);',
+      'import React from "react"; export const OrdersPager = React.forwardRef(() => null);',
+      "export function Pager() { return null; }",
+      "export const Pagination = () => null;",
     ]) {
       expect(await guards(text, feature), text).toEqual(["pager"]);
     }
@@ -87,6 +100,7 @@ describe("UI reuse lint guardrails", () => {
       "export function useOrdersPagination() { return null; }",
       "export type OrdersPagination = { page: number };",
       "export const ORDERS_PAGINATION = { size: 20 };",
+      "export const OrdersPagination = Object.freeze({ size: 20 });",
       'import { CursorPagination } from "@/components/system/CursorPagination"; export const View = () => <CursorPagination />;',
     ]) {
       expect(await guards(text, feature), text).toEqual([]);

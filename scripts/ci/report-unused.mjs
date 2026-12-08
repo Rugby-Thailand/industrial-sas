@@ -27,14 +27,15 @@ if (args.length !== 0 && !markdown) {
     "files,dependencies,exports,nsExports,types,nsTypes",
   ]);
   // Report-only: `!` entries in knip.js define shipped code, so this pass
-  // lists files and exports that only tests keep alive. It never fails.
+  // lists everything shipped code doesn't use, including code only tests
+  // keep alive. It never fails.
   // Namespace sections are left out: the generated Convex API imports every
   // module as a type-only namespace, which this pass reports export by export.
   writeSync(
     1,
     markdown
       ? "\n# Production pass (report-only)\n\n"
-      : "\nProduction pass (report-only): code that only tests keep alive\n",
+      : "\nProduction pass (report-only): unused in shipped code, including code only tests use\n",
   );
   knip(["--production", "--include", "files,dependencies,exports,types"]);
 }
