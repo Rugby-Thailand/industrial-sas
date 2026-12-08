@@ -1,4 +1,12 @@
+import next from "eslint-config-next";
 import tseslint from "typescript-eslint";
+
+// Plugins bundled by eslint-config-next, reused for the few rules Oxlint lacks.
+const nextPlugins = Object.assign({}, ...next.map((c) => c.plugins ?? {}));
+const nextGlobals = Object.assign(
+  {},
+  ...next.map((c) => c.languageOptions?.globals ?? {}),
+);
 
 const publicBuilders = [
   "query",
@@ -111,6 +119,31 @@ export default tseslint.config(
     plugins: { "@typescript-eslint": tseslint.plugin },
   },
   {
+    // Oxlint has no equivalent for these (oxc unsupported-rules inventory),
+    // nor for typeof-only usage in @typescript-eslint/no-unused-vars.
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    plugins: {
+      react: nextPlugins.react,
+      "react-hooks": nextPlugins["react-hooks"],
+      "@next/next": nextPlugins["@next/next"],
+    },
+    languageOptions: { globals: nextGlobals },
+    settings: { react: { version: "detect" } },
+    rules: {
+      "react/no-deprecated": "error",
+      "react-hooks/config": "error",
+      "react-hooks/gating": "error",
+      "@next/next/no-location-assign-relative-destination": "error",
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
+    },
   },
   {
     files: ["src/**/*.{ts,tsx}"],
