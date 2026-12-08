@@ -156,12 +156,11 @@ describe("public Convex callers", () => {
   });
 
   it("fails only unexempted public gaps and prunes obsolete reasons", () => {
-    const publicFn = { visibility: "public" };
-    const snapshot = {
-      "my/module:called": publicFn,
-      "my/module:missing": publicFn,
-      "my/module:operator": publicFn,
-      "my/module:internal": { visibility: "internal" },
+    const inventory = {
+      "my/module:called": "public",
+      "my/module:missing": "public",
+      "my/module:operator": "public",
+      "my/module:internal": "internal",
     };
     const operators = {
       "my/module:operator": "Reviewed manual operation.",
@@ -177,7 +176,7 @@ describe("public Convex callers", () => {
           ],
         ],
         operators,
-        snapshot,
+        inventory,
       ),
     ).toEqual({
       uncalled: ["my/module:missing", "my/module:operator"],

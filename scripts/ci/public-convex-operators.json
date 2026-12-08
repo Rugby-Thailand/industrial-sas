@@ -15,6 +15,6 @@
   "storageLayouts/fg1Import:rollback": "Operator rollback for the FG1 production layout import.",
   "storageLayouts/pdImport:apply": "Applies reviewed PD layout data from the production import script.",
   "storageLayouts/pdImport:preflight": "Checks the PD import in the production script before any write.",
-  "storageLayouts/pdImport:rollback": "Operator rollback documented in docs/pd-production-import.md.",
+  "storageLayouts/pdImport:rollback": "Operator rollback for the PD production layout import.",
   "storageLayouts/writes:approveF1F2Schematic": "no caller on 2026-12-05; review"
 }

@@ -5,7 +5,7 @@ callback finalization in the existing UploadThing store. New saves attach by
 asset ID; historical URL-only rows stay readable. Detached uploads have a
 seven-day recovery grace and bounded hourly cleanup. Both Next and Convex need
 the same environment-specific server `UPLOADTHING_TOKEN`. Follow the
-[coordinated A09 release and cutover](../reviews/architecture-current-2026-11-09/ai-attachments.md#releasecutover-required-not-executed-here)
+[coordinated A09 release and cutover](https://github.com/Rugby-Thailand/industrial-sas/blob/c62834f568d244288f51e650105f4298094641bc/docs/reviews/architecture-current-2026-11-09/ai-attachments.md#releasecutover-required-not-executed-here)
 before promotion. The historical inventories below do not authorize deletion.
 
 The 2026-10-13 read-only inventory found no historical Convex files to migrate.

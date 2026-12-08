@@ -2,7 +2,7 @@
 
 Search by **task** here and inspect the listed production caller before building a new UI primitive or copying an upstream registry block.
 
-The application uses shadcn's `radix-nova` style, Tailwind CSS 4, Lucide icons, and a configured `@reui` registry ([components.json](../../components.json)). Shared wrappers own focus, accessibility, localization, pending-write protection, and Back-navigation behavior that a visually similar upstream block can drop. The [design sheet](../design-sheet/README.md) is a historical visual reference with preview-only adaptations; production imports are the source of truth.
+The application uses shadcn's `radix-nova` style, Tailwind CSS 4, Lucide icons, and a configured `@reui` registry ([components.json](../../components.json)). Shared wrappers own focus, accessibility, localization, pending-write protection, and Back-navigation behavior that a visually similar upstream block can drop. The [design sheet](https://github.com/Rugby-Thailand/industrial-sas/blob/c62834f568d244288f51e650105f4298094641bc/docs/design-sheet/README.md) is a historical visual reference with preview-only adaptations; production imports are the source of truth.
 
 ## Task → exact import → real caller → behavior
 

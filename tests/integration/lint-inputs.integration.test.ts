@@ -4,14 +4,12 @@ import { describe, expect, it } from "vitest";
 const eslint = new ESLint();
 
 describe("root lint inputs", () => {
-  it("ignores local scratch files, nested checkouts and archived review probes", async () => {
+  it("ignores local scratch files and nested checkouts", async () => {
     for (const path of [
       ".claude/worktrees/agent-fixture/src/app/page.tsx",
       ".claude-worktrees/fixture/convex/_generated/api.js",
       "tmp/bug-audit/fixture.ts",
       "temp/fixture.ts",
-      "docs/reviews/fixture/probes/kiro/src/probe.tsx",
-      "docs/reviews/fixture/kiro-limits.probe.ts",
     ]) {
       expect(await eslint.isPathIgnored(path), path).toBe(true);
     }
@@ -23,7 +21,7 @@ describe("root lint inputs", () => {
       "convex/lib/lint-input-fixture.ts",
       "tests/integration/lint-input-fixture.test.ts",
       "scripts/ci/lint-input-fixture.mjs",
-      "docs/reviews/fixture/capture.mjs",
+      "docs/operations/lint-input-fixture.mjs",
     ]) {
       expect(await eslint.isPathIgnored(filePath), filePath).toBe(false);
       const typescript = filePath.endsWith(".ts");

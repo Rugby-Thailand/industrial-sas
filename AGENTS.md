@@ -38,7 +38,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Vitest uses two workers locally by default (`VITEST_MAX_WORKERS` overrides the cap). The `guards` project runs one file at a time.
 - For Convex API/type conflicts in `convex/_generated`, take either side and let the Convex watcher in `pnpm dev` regenerate them against your local deployment. For `pnpm-lock.yaml`, resolve the manifest first, take either lockfile side and regenerate with `pnpm install --lockfile-only`. Avoid hand-merging either generated output.
 - Coordinate so only one agent changes dependencies at a time.
-- Treat `docs/plans` and `docs/reviews` as dated history. Start with the maintained guides above.
 
 ## New worktrees
 
@@ -53,15 +52,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Which preview proves what
 
-| Preview                                                                                                                                                                                                                                                      | Data                | Sign-in                | Use for                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- | ---------------------- | ----------------------------------------------- |
-| Storage workspace (`pnpm preview:storage-workspace`), AI usage (`pnpm preview:ai-usage`), barcode (`pnpm exec vite --config scripts/barcode-preview/vite.config.mjs`), system audit (`pnpm exec vite --config scripts/system-audit-preview/vite.config.mjs`) | Synthetic fixtures  | None                   | Layout and component behaviour                  |
-| [Navigation guard](scripts/navigation-guard-preview/README.md) (`pnpm build:navigation`, then `pnpm test:e2e:navigation`)                                                                                                                                    | Synthetic Convex    | Synthetic Clerk        | Back, Close and completion in real Next routing |
-| Local app in this worktree (`pnpm dev`, `pnpm dev:seed`, `pnpm dev:login`)                                                                                                                                                                                   | Seeded local Convex | Shared Clerk test user | Full workflows and permission checks            |
+| Preview                                                                                                                           | Data                | Sign-in                | Use for                                         |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------- | ----------------------------------------------- |
+| Storage workspace (`pnpm preview:storage-workspace`), barcode (`pnpm exec vite --config scripts/barcode-preview/vite.config.mjs`) | Synthetic fixtures  | None                   | Layout and component behaviour                  |
+| [Navigation guard](scripts/navigation-guard-preview/README.md) (`pnpm build:navigation`, then `pnpm test:e2e:navigation`)         | Synthetic Convex    | Synthetic Clerk        | Back, Close and completion in real Next routing |
+| Local app in this worktree (`pnpm dev`, `pnpm dev:seed`, `pnpm dev:login`)                                                        | Seeded local Convex | Shared Clerk test user | Full workflows and permission checks            |
 
 ## Agent tools
 
-- In Codex, use Serena's `find_symbol` and `find_referencing_symbols` for symbol and caller lookups. The shared config lives in [.serena/project.yml](.serena/project.yml).
 - Use Context7 for library docs and Sentry for production errors. [.mcp.json](.mcp.json) lists both hosted servers. Sentry uses OAuth.
 - Use `ast-grep` for structural searches and run `-l ts` and `-l tsx` as separate passes.
 - Before working on Convex code, read the [Convex guidelines](convex/_generated/ai/guidelines.md) and follow the [module map](docs/architecture/module-map.md) for tenant registrations and test locations. Use the [performance audit](.agents/skills/convex-performance-audit/SKILL.md) or [migration helper](.agents/skills/convex-migration-helper/SKILL.md) as applicable. Both skills are pinned in [skills-lock.json](skills-lock.json). Use `pnpm dev` when a skill calls for `npx convex dev`.

@@ -8,8 +8,7 @@ export interface ObservabilityPort {
 
 // Destinations remain opt-in. Console is a development aid; Sentry activation
 // also requires its reviewed account/configuration and a delivery check.
-// Neither a configured sink nor a successful local test proves remote delivery
-// (docs/operations/release-runbook.md).
+// Neither a configured sink nor a successful local test proves remote delivery.
 export const OBSERVABILITY_SINKS = ["none", "console", "sentry"] as const;
 export type ObservabilitySink = (typeof OBSERVABILITY_SINKS)[number];
 

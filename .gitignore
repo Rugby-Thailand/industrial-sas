@@ -105,13 +105,11 @@ playwright/.cache/
 # Playwright authentication state (Clerk session cookies) — never commit/upload.
 playwright/.auth/
 .auth/
-# Release manifests written by scripts/release/*.mjs during a run.
-release-output/
 .vitest/
 junit.xml
 lighthouse-report.*
 # Local visual-review captures and detector output.
-.impeccable/review/
+.impeccable/
 
 # ---------------------------------------------------------------------------
 # Logs and process artifacts
@@ -179,5 +177,4 @@ __pycache__/
 .next-build/
 
 # Serena keeps its cache, memories and local overrides per checkout.
-/.serena/*
-!/.serena/project.yml
+/.serena/

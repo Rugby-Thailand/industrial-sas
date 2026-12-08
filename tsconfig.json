@@ -37,8 +37,8 @@
       }
     ]
   },
-  // Maintained inputs only. Archived review probes under `docs/reviews/` and
-  // local captures under `output/` are not part of this project.
+  // Maintained inputs only. Local captures under `output/` are not part of
+  // this project.
   "include": [
     "next-env.d.ts",
     "types/**/*.d.ts",
@@ -54,9 +54,6 @@
     "playwright*.config.ts",
     "vitest.config.mts",
     "vitest.setup.ts",
-    // Built by `pnpm exec vite build --config docs/design-sheet/vite.config.mjs`.
-    "docs/design-sheet/**/*.ts",
-    "docs/design-sheet/**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     // The Playwright preview dev server builds here; see `playwright.config.ts`.

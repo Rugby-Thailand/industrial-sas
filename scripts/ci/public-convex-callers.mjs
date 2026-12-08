@@ -5,16 +5,14 @@ export const publicOperatorFunctions = new URL(
   "./public-convex-operators.json",
   import.meta.url,
 );
-const contract = new URL(
-  "../../tests/fixtures/public-function-contract.json",
+const registrations = new URL(
+  "../../tests/fixtures/convex-registrations.json",
   import.meta.url,
 );
 
 const generatedApi = /(?:^|\/)_generated\/api(?:\.[jt]s)?$/;
 const convexCli = /\bconvex[ \t]+run[ \t]+["']?([\w/-]+:[\w$]+)(?=[\s"']|$)/g;
 const scriptMethods = new Set(["query", "mutation", "action"]);
-const productionScripts =
-  /^scripts\/(?:correct-fg1-|expand-fg1-|import-(?:fg1|pd)-).*production\.mjs$/;
 
 function literal(node) {
   return node && ts.isStringLiteralLike(node) ? node.text : undefined;
@@ -78,9 +76,6 @@ function scriptArgument(file, node, factories) {
     (file === "scripts/seed-local-test.mjs" && parts.join(".") === "run")
   ) {
     return literal(node.arguments[0]);
-  }
-  if (productionScripts.test(file) && parts.join(".") === "call") {
-    return literal(node.arguments[1]);
   }
   const [command, args] = node.arguments;
   if (
@@ -155,13 +150,11 @@ export function convexReferences(file, text, publicNames) {
   return references;
 }
 
-export function publicCallerStatus(files, operators, snapshot) {
-  // The public-function-contract integration suite compares this inventory
+export function publicCallerStatus(files, operators, inventory) {
+  // The convex-registrations integration suite compares this inventory
   // with the registered functions and prevents a new registration escaping it.
   const publicNames = new Set(
-    Object.keys(snapshot).filter(
-      (name) => snapshot[name].visibility === "public",
-    ),
+    Object.keys(inventory).filter((name) => inventory[name] === "public"),
   );
   const called = new Set();
   const applicationCalls = new Set();
@@ -187,12 +180,12 @@ export function publicCallerStatus(files, operators, snapshot) {
 export function scanPublicCallers(
   files,
   operators,
-  snapshot = JSON.parse(readFileSync(contract, "utf8")),
+  inventory = JSON.parse(readFileSync(registrations, "utf8")),
 ) {
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
   const source = files
     .filter((file) => !/^scripts\/[^/]+-preview\//.test(file))
     .map((file) => [file, readFileSync(file, "utf8")]);
   source.push(["scripts/package.json.sh", Object.values(scripts).join("\n")]);
-  return publicCallerStatus(source, operators, snapshot);
+  return publicCallerStatus(source, operators, inventory);
 }

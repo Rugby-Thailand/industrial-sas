@@ -2,24 +2,10 @@
 useDefault = true
 
 [[allowlists]]
-description = "Public GHSA identifier quoted in the tooling baseline"
-targetRules = ["generic-api-key"]
-condition = "AND"
-paths = [
-  '''^docs/reviews/architecture-current-2026-11-09/tooling-baseline\.md$''',
-]
-regexTarget = "secret"
-regexes = [
-  '''^GHSA-mrhx-c7xc-m3w5$''',
-]
-
-[[allowlists]]
 description = "Synthetic Clerk publishable keys for offline previews and tests"
 targetRules = ["generic-api-key"]
 condition = "AND"
 paths = [
-  '''^scripts/ai-usage-preview/main\.tsx$''',
-  '''^scripts/system-audit-preview/main\.tsx$''',
   '''^src/components/shell/AccountButton\.test\.tsx$''',
   '''^src/components/system/SetupChecklist\.test\.tsx$''',
   '''^src/lib/convex/ledgerState\.test\.ts$''',

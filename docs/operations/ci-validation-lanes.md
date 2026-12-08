@@ -11,8 +11,7 @@ as a separate required check.
 | lint                    | static    | `pnpm lint`, `pnpm check:navigation`                                                                                        |
 | types                   | contracts | `pnpm typecheck`                                                                                                            |
 | types                   | types     | `pnpm typecheck:ts6`, `node node_modules/typescript/bin/tsc --noEmit -p convex/tsconfig.json`, `pnpm exec convex typecheck` |
-| audit                   | contracts | workflow lint/pins, production audit, app and release exact-chain audits                                                    |
-| audit                   | contracts | `pnpm -C tools/release install --frozen-lockfile`, `node tools/release/check-compatibility.mjs`, `pnpm ci:test-discovery`   |
+| audit                   | contracts | workflow lint/pins, production audit, `pnpm ci:test-discovery`                                                              |
 | codegen                 | contracts | `pnpm ci:codegen`                                                                                                           |
 | every validation runner | all lanes | final `pnpm ci:clean-tree`                                                                                                  |
 
@@ -103,25 +102,24 @@ audits/discovery → codegen → PR report → cleanup sequentially. No hosted
 checkout/setup/upload costs are included. The report used a local base object;
 network fetch cost remains unmeasured.
 
-| Lane      | Command                                                                                       |   Seconds |
-| --------- | --------------------------------------------------------------------------------------------- | --------: |
-| static    | `pnpm format:check`                                                                           |     24.27 |
-| static    | `pnpm lint`                                                                                   |     34.21 |
-| static    | `pnpm check:navigation`                                                                       |      4.58 |
-| static    | `pnpm ci:clean-tree`                                                                          |      0.69 |
-| static    | **Total**                                                                                     | **63.75** |
-| contracts | `pnpm typecheck`                                                                              |      2.81 |
-| contracts | `pnpm typecheck:ts6`                                                                          |      5.07 |
-| contracts | `node scripts/ci/validate-workflows.mjs --verify-pins`                                        |      5.43 |
-| contracts | `pnpm audit:prod`                                                                             |      1.20 |
-| contracts | `node scripts/ci/audit-dependencies.mjs --scope=app`                                          |      1.17 |
-| contracts | `node scripts/ci/audit-dependencies.mjs --scope=release`                                      |      0.96 |
-| contracts | `pnpm -C tools/release install --frozen-lockfile; node tools/release/check-compatibility.mjs` |      0.96 |
-| contracts | `pnpm ci:test-discovery`                                                                      |      5.07 |
-| contracts | `pnpm ci:codegen`                                                                             |     11.65 |
-| contracts | `node scripts/ci/workspace-impact.mjs (PR event)`                                             |      1.15 |
-| contracts | `pnpm ci:clean-tree`                                                                          |      0.67 |
-| contracts | **Total**                                                                                     | **36.14** |
+| Lane      | Command                                                  |   Seconds |
+| --------- | -------------------------------------------------------- | --------: |
+| static    | `pnpm format:check`                                      |     24.27 |
+| static    | `pnpm lint`                                              |     34.21 |
+| static    | `pnpm check:navigation`                                  |      4.58 |
+| static    | `pnpm ci:clean-tree`                                     |      0.69 |
+| static    | **Total**                                                | **63.75** |
+| contracts | `pnpm typecheck`                                         |      2.81 |
+| contracts | `pnpm typecheck:ts6`                                     |      5.07 |
+| contracts | `node scripts/ci/validate-workflows.mjs --verify-pins`   |      5.43 |
+| contracts | `pnpm audit:prod`                                        |      1.20 |
+| contracts | `node scripts/ci/audit-dependencies.mjs --scope=app`     |      1.17 |
+| contracts | `node scripts/ci/audit-dependencies.mjs --scope=release` |      0.96 |
+| contracts | `pnpm ci:test-discovery`                                 |      5.07 |
+| contracts | `pnpm ci:codegen`                                        |     11.65 |
+| contracts | `node scripts/ci/workspace-impact.mjs (PR event)`        |      1.15 |
+| contracts | `pnpm ci:clean-tree`                                     |      0.67 |
+| contracts | **Total**                                                | **36.14** |
 
 The report's internal analysis duration was 825 ms; whole-process time was 1.15 s.
 It observed 203 dependencies and zero unknown imports in this snapshot. The saved
