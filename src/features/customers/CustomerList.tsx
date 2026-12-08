@@ -288,7 +288,7 @@ function CatalogueContent() {
         <>
           <div className="hidden md:block">
             <TableScroller label={t("tableLabel")} testId="customer-table">
-              <Table className="table-fixed">
+              <Table scroll={false} className="table-fixed">
                 <TableHeader>
                   <TableRow>
                     <TableHead

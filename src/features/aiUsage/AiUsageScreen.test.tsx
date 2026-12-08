@@ -569,6 +569,12 @@ describe("AiUsageScreen statement and feature strip", () => {
         breakdown().getByRole("columnheader", { name }),
       ).toBeInTheDocument();
     expect(breakdown().getByText("No usage in this period.")).toBeVisible();
+    // Keyboard users can scroll the labelled table region.
+    expect(
+      screen.getByRole("region", {
+        name: "Usage breakdown (scrollable table)",
+      }),
+    ).toHaveAttribute("tabindex", "0");
     const recent = within(
       screen.getByRole("region", {
         name: "Recent activity (scrollable table)",

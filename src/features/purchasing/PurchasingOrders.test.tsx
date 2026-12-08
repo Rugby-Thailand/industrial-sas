@@ -1223,6 +1223,13 @@ describe("purchase order detail", () => {
     expect(
       screen.getByTestId("purchase-order-supplier-copy"),
     ).toHaveTextContent("Purchase order PO-000001 · revision 1");
+    // The printed copy names its lines table and has no scroll chrome.
+    const copy = screen.getByTestId("purchase-order-supplier-copy");
+    expect(
+      within(copy).getByRole("table", { name: "Order lines" }),
+    ).toHaveClass("table-fixed");
+    expect(within(copy).queryByRole("region")).toBeNull();
+    expect(copy.querySelector("[data-slot=table-container]")).toBeNull();
     expect(
       screen.getByRole("link", { name: "PR-000001 · L1: 50 box" }),
     ).toHaveAttribute("href", "/purchasing/requests/pr-1");

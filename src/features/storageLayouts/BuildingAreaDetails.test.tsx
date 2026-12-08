@@ -157,6 +157,9 @@ describe("building space drilldown", () => {
       );
       const table = screen.getByRole("table");
       expect(within(table).getAllByRole("row")).toHaveLength(3);
+      // The header stays pinned while the dialog list scrolls.
+      expect(table.querySelector("thead")).toHaveClass("sticky", "top-0");
+      expect(table.parentElement).toHaveClass("max-h-80", "overflow-auto");
       expect(within(table).getByText("BOX · 10 PCS")).toBeVisible();
       chooseOption(
         locale === "th" ? "สถานะ" : "Status",

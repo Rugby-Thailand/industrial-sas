@@ -256,6 +256,14 @@ it("switches to all locations, opens coordinates and QR, and exposes exact plann
   expect(results).toBeVisible();
   const firstRow = within(results).getByRole("row", { name: /FG-1/ });
   expect(within(firstRow).getAllByRole("cell")).toHaveLength(5);
+  // Explicit roles keep table semantics while narrow containers stack rows.
+  expect(results).toHaveAttribute("role", "table");
+  expect(firstRow).toHaveAttribute("role", "row");
+  expect(firstRow).toHaveClass("grid", "@3xl:table-row");
+  expect(within(results).getAllByRole("rowgroup")).toHaveLength(2);
+  expect(within(results).getAllByRole("columnheader")).toHaveLength(5);
+  for (const cell of within(firstRow).getAllByRole("cell"))
+    expect(cell).not.toHaveClass("whitespace-nowrap");
   expect(within(firstRow).getByText("Main storage")).toBeVisible();
   expect(within(firstRow).getByText("2 × 2 × 3 m")).toBeVisible();
   expect(screen.getByRole("link", { name: "FG-1" })).toHaveAttribute(

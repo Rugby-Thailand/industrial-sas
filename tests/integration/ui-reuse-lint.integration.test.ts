@@ -62,16 +62,16 @@ describe("UI reuse lint guardrails", () => {
         `import { Table, TableBody } from "@/components/ui/table";
         import { TableScroller } from "@/components/ui/TableScroller";
         export const View = () => (
-          <TableScroller label="Orders"><Table><TableBody /></Table></TableScroller>
+          <TableScroller label="Orders"><Table scroll={false}><TableBody /></Table></TableScroller>
         );`,
         feature,
       ),
     ).toEqual([]);
 
     // Allowlisted files keep the other selectors that apply to them.
-    const legacyFeature = "src/features/hr/ReviewDetail.tsx";
+    const legacyFeature = "src/features/hr/ShiftsRoster.tsx";
     const legacyComponent =
-      "src/components/storageLayouts/FloorLocationTable.tsx";
+      "src/components/storageLayouts/FloorWorkspaceLocationList.tsx";
     const all = `${rawTable}\n${nativeSelect}\nexport function ReviewPager() { return null; }`;
     expect(await guards(all, legacyFeature)).toEqual(["select", "pager"]);
     expect(await guards(all, legacyComponent)).toEqual(["select"]);

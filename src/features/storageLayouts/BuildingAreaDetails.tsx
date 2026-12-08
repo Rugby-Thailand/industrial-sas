@@ -16,6 +16,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { SelectControl } from "@/components/ui/SelectControl";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { sceneColors } from "@/components/storageScene/sceneColors";
 import {
   type StorageBuildingRow,
@@ -281,103 +289,107 @@ export function BuildingUsageContent({
           {th ? "ไม่มีรายการสินค้าในสถานะนี้" : "No inventory in this status"}
         </p>
       ) : (
-        <div className="max-h-80 overflow-auto rounded-lg border border-border">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">
-              {th
-                ? "สินค้าแยกตามชั้นและจุดจัดเก็บ"
-                : "Inventory by floor and storage area"}
-            </caption>
-            <thead className="sticky top-0 bg-popover">
-              <tr>
-                {[
-                  th ? "สินค้า / พาเลต" : "Product / pallet",
-                  th ? "จัดเก็บที่" : "Location",
-                  th ? "วิธีวาง / สถานะ" : "Placement / status",
-                ].map((label) => (
-                  <th key={label} scope="col" className="p-3">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map(({ floor, zone, placement: p }) => (
-                <tr
-                  key={p.placementId}
-                  className="border-t border-border align-top"
+        <Table
+          className="text-left"
+          containerClassName="max-h-80 overflow-auto rounded-lg border border-border"
+        >
+          <caption className="sr-only">
+            {th
+              ? "สินค้าแยกตามชั้นและจุดจัดเก็บ"
+              : "Inventory by floor and storage area"}
+          </caption>
+          <TableHeader sticky className="bg-popover">
+            <TableRow className="hover:bg-transparent">
+              {[
+                th ? "สินค้า / พาเลต" : "Product / pallet",
+                th ? "จัดเก็บที่" : "Location",
+                th ? "วิธีวาง / สถานะ" : "Placement / status",
+              ].map((label) => (
+                <TableHead
+                  key={label}
+                  scope="col"
+                  className="h-auto p-3 text-sm"
                 >
-                  <td className="min-w-40 p-3">
-                    <Link
-                      className="text-accent underline"
-                      href={palletPath(p.handlingUnitId)}
-                    >
-                      {p.lpn}
-                    </Link>
-                    <p className="mt-1">
-                      {p.productName ??
-                        (th ? "ไม่พบข้อมูลสินค้า" : "Product unavailable")}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {p.productSku}
-                      {p.quantity !== undefined
-                        ? ` · ${format.format(p.quantity)} ${p.unit ?? ""}`
-                        : ""}
-                    </p>
-                  </td>
-                  <td className="min-w-40 p-3">
-                    <Link
-                      className="text-accent underline"
-                      href={`/master-data/storage-layouts/${building.buildingId}/floors/${floor.floorNumber}`}
-                    >
-                      {th ? "ชั้น" : "Floor"} {floor.floorNumber} · {zone.label}
-                    </Link>
-                    <p className="mt-1 text-xs text-muted">
-                      {zone.code} · {p.positionCode ?? "—"}
-                    </p>
-                    <p className="text-xs text-muted">
-                      X {format.format((p.xMm ?? 0) / 1000)} · Y{" "}
-                      {format.format((p.yMm ?? 0) / 1000)} m
-                    </p>
-                  </td>
-                  <td className="min-w-36 p-3">
-                    <PlacementStatusBadge
-                      placement={p}
-                      label={storageText(placementStatusKey(p))}
-                    />
-                    <p className="mt-1 text-xs">
-                      {zone.mode === "RACK"
-                        ? th
-                          ? "ชั้นวาง"
-                          : "Rack"
-                        : zone.mode === "PLATFORM"
-                          ? th
-                            ? "แท่นวาง"
-                            : "Platform"
-                          : th
-                            ? "พื้นที่จัดเก็บ"
-                            : "Floor storage"}{" "}
-                      · {th ? "ระดับฐาน" : "Base height"}{" "}
-                      {format.format((p.zMm ?? 0) / 1000)} m
-                    </p>
-                    {p.moveRole && (
-                      <p className="text-xs text-muted">
-                        {p.moveRole === "SOURCE"
-                          ? th
-                            ? "ต้นทางการย้าย"
-                            : "Move source"
-                          : th
-                            ? "ปลายทางการย้าย"
-                            : "Move destination"}
-                      </p>
-                    )}
-                  </td>
-                </tr>
+                  {label}
+                </TableHead>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visible.map(({ floor, zone, placement: p }) => (
+              <TableRow key={p.placementId} className="align-top">
+                <TableCell wrap className={CELL}>
+                  <Link
+                    className="text-accent underline"
+                    href={palletPath(p.handlingUnitId)}
+                  >
+                    {p.lpn}
+                  </Link>
+                  <p className="mt-1">
+                    {p.productName ??
+                      (th ? "ไม่พบข้อมูลสินค้า" : "Product unavailable")}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {p.productSku}
+                    {p.quantity !== undefined
+                      ? ` · ${format.format(p.quantity)} ${p.unit ?? ""}`
+                      : ""}
+                  </p>
+                </TableCell>
+                <TableCell wrap className={CELL}>
+                  <Link
+                    className="text-accent underline"
+                    href={`/master-data/storage-layouts/${building.buildingId}/floors/${floor.floorNumber}`}
+                  >
+                    {th ? "ชั้น" : "Floor"} {floor.floorNumber} · {zone.label}
+                  </Link>
+                  <p className="mt-1 text-xs text-muted">
+                    {zone.code} · {p.positionCode ?? "—"}
+                  </p>
+                  <p className="text-xs text-muted">
+                    X {format.format((p.xMm ?? 0) / 1000)} · Y{" "}
+                    {format.format((p.yMm ?? 0) / 1000)} m
+                  </p>
+                </TableCell>
+                <TableCell wrap className={`${CELL} min-w-36`}>
+                  <PlacementStatusBadge
+                    placement={p}
+                    label={storageText(placementStatusKey(p))}
+                  />
+                  <p className="mt-1 text-xs">
+                    {zone.mode === "RACK"
+                      ? th
+                        ? "ชั้นวาง"
+                        : "Rack"
+                      : zone.mode === "PLATFORM"
+                        ? th
+                          ? "แท่นวาง"
+                          : "Platform"
+                        : th
+                          ? "พื้นที่จัดเก็บ"
+                          : "Floor storage"}{" "}
+                    · {th ? "ระดับฐาน" : "Base height"}{" "}
+                    {format.format((p.zMm ?? 0) / 1000)} m
+                  </p>
+                  {p.moveRole && (
+                    <p className="text-xs text-muted">
+                      {p.moveRole === "SOURCE"
+                        ? th
+                          ? "ต้นทางการย้าย"
+                          : "Move source"
+                        : th
+                          ? "ปลายทางการย้าย"
+                          : "Move destination"}
+                    </p>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </div>
   );
 }
+
+const CELL = "h-auto min-w-40 p-3 align-top";

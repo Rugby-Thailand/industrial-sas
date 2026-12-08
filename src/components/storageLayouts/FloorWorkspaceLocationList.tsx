@@ -209,6 +209,8 @@ export function FloorWorkspaceLocationList({
           </div>
         ) : (
           <table className={styles.table}>
+            {/* Raw on purpose (eslint legacyRawTables): the CSS module styles
+                this table for the storage workspace preview. */}
             <caption className="sr-only">{labels.title}</caption>
             <thead>
               <tr>
