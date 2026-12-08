@@ -40,7 +40,7 @@ function TableHeader({
   ...props
 }: React.ComponentProps<"thead"> & {
   /** Pin the header to the top of a vertically scrolling container. */
-  sticky?: boolean;
+  sticky?: boolean | undefined;
 }) {
   return (
     <thead
@@ -93,9 +93,9 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 
 type CellOptions = {
   /** Right-align with tabular figures for numbers. */
-  numeric?: boolean;
+  numeric?: boolean | undefined;
   /** Let long text, such as Thai descriptions, wrap. */
-  wrap?: boolean;
+  wrap?: boolean | undefined;
 };
 
 function cellOptions({ numeric, wrap }: CellOptions) {
