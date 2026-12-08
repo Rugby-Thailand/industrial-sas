@@ -48,7 +48,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## New worktrees
 
-- Fetch `origin` and branch from `origin/main`. In the worktree, run `pnpm worktree:setup`, which links env files from the main checkout, installs the pinned dependencies and Bun, and saves that worktree's ports. Rerun it safely to reuse the same ports.
+- Fetch `origin` and branch from `origin/main`. In the worktree, run `pnpm worktree:setup`, which links env files from the main checkout, installs the pinned dependencies and Bun, and saves that worktree's ports. Rerun it safely to reuse the same ports. It refuses a worktree behind `origin/main`; set `ALLOW_STALE_WORKTREE=1` only to work on an older base on purpose.
 - Run `pnpm dev` and wait for `[dev] Ready: http://localhost:<port>`. In another terminal in the same worktree, run `pnpm dev:seed`, then `pnpm dev:login`. Stop your stack with Ctrl+C in its dev terminal.
 
 - `pnpm typecheck` resolves pinned Bun. For a direct Bun command, run `node scripts/ci/install-bun-checker.mjs` and add the binary to `PATH`.

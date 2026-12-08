@@ -133,3 +133,139 @@ export function assignedPorts(root) {
   }
   return assigned;
 }
+
+/**
+ * @typedef {object} WorktreeFreshness
+ * @property {"fresh" | "stale" | "skipped"} status
+ * @property {string | null} baseRef Remote default ref, e.g. `origin/main`.
+ * @property {string} branch Current branch, or `(detached)`.
+ * @property {string} headSha
+ * @property {string | null} baseSha
+ * @property {number} behind Commits on `baseRef` missing from `HEAD`.
+ * @property {string} [warning]
+ */
+
+/**
+ * Compares `HEAD` with the remote default branch. Fetch failures fall back to
+ * the cached remote ref so offline worktrees still work.
+ *
+ * @param {string} root
+ * @param {{ remote?: string, fetch?: boolean, timeoutMs?: number }} [options]
+ * @returns {WorktreeFreshness}
+ */
+export function checkWorktreeFreshness(
+  root,
+  { remote = "origin", fetch = true, timeoutMs = 8000 } = {},
+) {
+  const run = (args, options) =>
+    execFileSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+      ...options,
+    }).trimEnd();
+  const attempt = (args) => {
+    try {
+      return run(args);
+    } catch {
+      return null;
+    }
+  };
+  const result = {
+    status: "skipped",
+    baseRef: null,
+    branch:
+      attempt(["symbolic-ref", "--quiet", "--short", "HEAD"]) ?? "(detached)",
+    headSha: run(["rev-parse", "HEAD"]),
+    baseSha: null,
+    behind: 0,
+  };
+  if (attempt(["remote", "get-url", remote]) === null)
+    return {
+      ...result,
+      warning: `No ${remote} remote; skipped the freshness check.`,
+    };
+
+  let warning;
+  if (fetch) {
+    try {
+      run(["fetch", remote, "--quiet"], { timeout: timeoutMs });
+    } catch {
+      warning = `Could not fetch ${remote}; compared against the cached ref.`;
+    }
+  }
+  const defaultRef = attempt([
+    "symbolic-ref",
+    "--quiet",
+    "--short",
+    `refs/remotes/${remote}/HEAD`,
+  ]);
+  for (const baseRef of [defaultRef, `${remote}/main`]) {
+    if (!baseRef) continue;
+    const baseSha = attempt([
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `${baseRef}^{commit}`,
+    ]);
+    if (!baseSha) continue;
+    const behind = Number(run(["rev-list", "--count", `HEAD..${baseSha}`]));
+    return {
+      ...result,
+      status: behind > 0 ? "stale" : "fresh",
+      baseRef,
+      baseSha,
+      behind,
+      ...(warning && { warning }),
+    };
+  }
+  return {
+    ...result,
+    warning:
+      `${warning ?? ""} No ${remote}/main ref; skipped the freshness check.`.trim(),
+  };
+}
+
+/**
+ * Throws when `HEAD` is behind the remote default branch, unless
+ * `ALLOW_STALE_WORKTREE=1` or `allowStale` is set.
+ *
+ * @param {string} root
+ * @param {Parameters<typeof checkWorktreeFreshness>[1] & {
+ *   allowStale?: boolean,
+ *   warn?: (message: string) => void,
+ * }} [options]
+ * @returns {WorktreeFreshness}
+ */
+export function assertWorktreeFresh(
+  root,
+  {
+    allowStale = process.env.ALLOW_STALE_WORKTREE === "1",
+    warn = console.warn,
+    ...options
+  } = {},
+) {
+  const freshness = checkWorktreeFreshness(root, options);
+  const { status, baseRef, branch, headSha, baseSha, behind } = freshness;
+  if (freshness.warning) warn(`[worktree] Warning: ${freshness.warning}`);
+  if (status !== "stale") return freshness;
+  const commits = `${behind} commit${behind === 1 ? "" : "s"}`;
+  if (allowStale) {
+    warn(
+      `[worktree] Warning: ${branch} is ${commits} behind ${baseRef}; continuing because ALLOW_STALE_WORKTREE=1.`,
+    );
+    return freshness;
+  }
+  throw new Error(
+    [
+      `[worktree] ${branch} is ${commits} behind ${baseRef}.`,
+      `  HEAD:       ${headSha.slice(0, 12)}`,
+      `  ${baseRef}: ${baseSha.slice(0, 12)}`,
+      "Fix it with one of:",
+      `  git fetch ${options.remote ?? "origin"} && git rebase ${baseRef}`,
+      `  recreate the worktree from ${baseRef}`,
+      "  ALLOW_STALE_WORKTREE=1 pnpm worktree:setup  (only for intentional work on an older base)",
+    ].join("\n"),
+  );
+}

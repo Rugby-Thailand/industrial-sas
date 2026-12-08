@@ -8,6 +8,7 @@ import { ensurePinnedBun } from "./ci/install-bun-checker.mjs";
 import { tryAcquire } from "./heavy.mjs";
 import { findLoopbackPort } from "./lib/loopback-ports.mjs";
 import {
+  assertWorktreeFresh,
   assignedPorts,
   git,
   linkWorktreeEnv,
@@ -21,6 +22,7 @@ const root = git(process.cwd(), ["rev-parse", "--show-toplevel"]);
 const main = mainCheckout(root);
 if (main === root)
   throw new Error("Run pnpm worktree:setup in a linked Git worktree.");
+assertWorktreeFresh(root);
 
 linkWorktreeEnv(root, main);
 readAppEnv(root);
