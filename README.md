@@ -92,8 +92,8 @@ Functions use `bunVersion: "1.4.x"`, and `GET /api/runtime` reports the serving
 runtime. See [Bun runtime](docs/operations/bun-runtime.md) for exceptions,
 setup, rollback and deferred work.
 
-AI Search uses the Elysia `POST /api/ai/search` route inside Next.js, with an
-Eden client and validated request/response contracts in `src/lib/ai`.
+AI Search uses the Next.js `POST /api/ai/search` route handler, with a small
+`fetch` client and validated request/response contracts in `src/lib/ai`.
 The browser obtains cached Clerk session/Convex tokens for its active organization.
 Clerk middleware authenticates the session bearer token; the route verifies the
 Convex JWT's signature, time validity, audience, issuer, origin, user and
@@ -103,8 +103,6 @@ and OpenRouter credentials. `Server-Timing` reports route authentication and
 Convex-call durations; it excludes Clerk proxy time. The SDK caches signing keys;
 optional `CLERK_JWT_KEY` accepts the Clerk PEM public key to avoid the initial
 JWKS request. Maintain that configuration when Clerk rotates its signing key.
-Eden date parsing is disabled so calendar dates remain strings. Elysia 1.4's
-TypeBox and `exact-mirror` 0.2 peers are explicitly pinned together.
 
 ## Production
 

@@ -1,13 +1,12 @@
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
-import { Elysia } from "elysia";
 
 import type { hrRefs } from "@/lib/convex/hrApi";
 
 import {
-  searchDenied,
-  searchHttpError,
-  searchRequest,
-  searchResponse,
+  isSearchDenied,
+  isSearchRequest,
+  isSearchResponse,
+  type SearchHttpError,
 } from "./searchContract";
 
 export type SearchRequest = FunctionArgs<typeof hrRefs.interpretSearch>;
@@ -21,52 +20,57 @@ export interface AiDependencies {
   ) => Promise<SearchOutcome>;
 }
 
-/** HTTP handling only. Convex owns authorization, quotas, grounding and provider calls. */
-export function createAiApp(dependencies: AiDependencies) {
-  return new Elysia({ prefix: "/api/ai" })
-    .onRequest(({ set }) => {
-      set.headers["cache-control"] = "no-store";
-    })
-    .onError(({ code, error, status }) => {
-      // Elysia's default validation errors can include the submitted query.
-      if (
-        code === "PARSE" ||
-        (code === "VALIDATION" && error.type !== "response")
-      )
-        return status(422, { code: "QUERY_INVALID" as const });
-      return status(code === "NOT_FOUND" ? 404 : 500, {
-        code: "FAILED" as const,
-      });
-    })
-    .post(
-      "/search",
-      async ({ body, request, set, status }) => {
-        const started = performance.now();
-        const token = await dependencies.authenticate(request);
-        const authenticated = performance.now();
-        set.headers["server-timing"] =
-          `auth;dur=${(authenticated - started).toFixed(2)}`;
-        if (token === null) return status(401, { code: "DENIED" as const });
-        try {
-          const outcome = await dependencies.interpret(body, token);
-          return outcome.ok ? outcome : status(403, outcome);
-        } finally {
-          // Durations only: never expose the token, query, tenant or provider text.
-          set.headers["server-timing"] =
-            `${set.headers["server-timing"]}, convex;dur=${(performance.now() - authenticated).toFixed(2)}`;
-        }
-      },
-      {
-        body: searchRequest,
-        response: {
-          200: searchResponse,
-          401: searchHttpError,
-          403: searchDenied,
-          422: searchHttpError,
-          500: searchHttpError,
-        },
-      },
-    );
-}
+const elapsed = (from: number) => (performance.now() - from).toFixed(2);
 
-export type AiApp = ReturnType<typeof createAiApp>;
+/** HTTP handling only. Convex owns authorization, quotas, grounding and provider calls. */
+export function createAiSearchHandler(dependencies: AiDependencies) {
+  return async (request: Request): Promise<Response> => {
+    // Error bodies are fixed codes: never the submitted query, token or provider text.
+    const reply = (
+      status: number,
+      body: SearchOutcome | SearchHttpError,
+      timing?: string,
+    ) =>
+      Response.json(body, {
+        status,
+        headers: {
+          "cache-control": "no-store",
+          ...(timing ? { "server-timing": timing } : {}),
+        },
+      });
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return reply(422, { code: "QUERY_INVALID" });
+    }
+    // The contract refuses unknown keys, so only declared fields reach Convex.
+    if (!isSearchRequest(body)) return reply(422, { code: "QUERY_INVALID" });
+
+    const started = performance.now();
+    let token: string | null;
+    try {
+      token = await dependencies.authenticate(request);
+    } catch {
+      return reply(500, { code: "FAILED" });
+    }
+    const authenticated = performance.now();
+    // Durations only: never expose the token, query, tenant or provider text.
+    const auth = `auth;dur=${elapsed(started)}`;
+    if (token === null) return reply(401, { code: "DENIED" }, auth);
+
+    let outcome: SearchOutcome | undefined;
+    try {
+      outcome = await dependencies.interpret(body as SearchRequest, token);
+    } catch {
+      // Reported below as FAILED.
+    }
+    const timing = `${auth}, convex;dur=${elapsed(authenticated)}`;
+    if (outcome?.ok === true && isSearchResponse(outcome))
+      return reply(200, outcome, timing);
+    if (outcome?.ok === false && isSearchDenied(outcome))
+      return reply(403, outcome, timing);
+    return reply(500, { code: "FAILED" }, timing);
+  };
+}

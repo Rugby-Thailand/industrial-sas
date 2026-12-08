@@ -2,7 +2,7 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  createAiApp,
+  createAiSearchHandler,
   type AiDependencies,
   type SearchOutcome,
 } from "../../src/lib/ai/app";
@@ -58,16 +58,16 @@ function fixture() {
   const interpret = vi
     .fn<AiDependencies["interpret"]>()
     .mockResolvedValue(success());
-  const app = createAiApp({ authenticate, interpret });
+  const handle = createAiSearchHandler({ authenticate, interpret });
   const post = (body: unknown = REQUEST) =>
-    app.fetch(
+    handle(
       new Request("https://app.example/api/ai/search", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       }),
     );
-  return { app, post, authenticate, interpret };
+  return { handle, post, authenticate, interpret };
 }
 
 afterEach(() => {
@@ -75,7 +75,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("Elysia AI search interface", () => {
+describe("AI search route handler", () => {
   it("forwards validated input and the current actor's token, returning a grounded answer", async () => {
     const { post, interpret } = fixture();
     const response = await post();
@@ -111,6 +111,7 @@ describe("Elysia AI search interface", () => {
       context: { ...NO_CONTEXT, page: "https://untrusted.example" },
     },
     { ...REQUEST, context: { ...NO_CONTEXT, employee: "yes" } },
+    { ...REQUEST, unexpected: "SENTINEL" },
   ])("rejects invalid input before calling the action", async (body) => {
     const { post, interpret } = fixture();
     const response = await post(body);
@@ -154,12 +155,12 @@ describe("Elysia AI search interface", () => {
   );
 
   it("does not return provider exceptions or submitted text in error responses", async () => {
-    const { app, post, interpret } = fixture();
+    const { handle, post, interpret } = fixture();
     interpret.mockRejectedValue(new Error("SENTINEL provider body and token"));
     const failed = await post();
     expect(failed.status).toBe(500);
     expect(await failed.json()).toEqual({ code: "FAILED" });
-    const malformed = await app.fetch(
+    const malformed = await handle(
       new Request("https://app.example/api/ai/search", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -181,14 +182,14 @@ describe("Elysia AI search interface", () => {
     expect(await response.json()).toEqual({ code: "FAILED" });
   });
 
-  it("uses the real Eden client against the HTTP interface, including error mapping", async () => {
-    const { app, authenticate } = fixture();
+  it("uses the real fetch client against the HTTP interface, including error mapping", async () => {
+    const { handle, authenticate } = fixture();
     const requests: Request[] = [];
     vi.stubGlobal("window", { location: { origin: "https://app.example" } });
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
       requests.push(request);
-      return app.fetch(request);
+      return handle(request);
     });
     expect(await interpretAiSearch(REQUEST, BROWSER_TOKENS)).toEqual(success());
     expect(requests[0]?.headers.get("x-convex-token")).toBe(
@@ -242,7 +243,7 @@ function signedToken(overrides: Record<string, unknown> = {}) {
 }
 
 async function postWithToken(token: string, origin = "https://app.example") {
-  const { POST } = await import("../../src/app/api/ai/[[...slugs]]/route");
+  const { POST } = await import("../../src/app/api/ai/search/route");
   return POST(
     new Request("https://app.example/api/ai/search", {
       method: "POST",
@@ -271,7 +272,7 @@ describe("Next.js AI route authentication adapter", () => {
       getToken,
     });
     server.fetchAction.mockResolvedValue(success());
-    const { POST } = await import("../../src/app/api/ai/[[...slugs]]/route");
+    const { POST } = await import("../../src/app/api/ai/search/route");
     const response = await POST(
       new Request("https://app.example/api/ai/search", {
         method: "POST",
@@ -294,7 +295,7 @@ describe("Next.js AI route authentication adapter", () => {
   ])("refuses missing identity or active organization", async (session) => {
     const getToken = vi.fn();
     server.auth.mockResolvedValue({ ...session, getToken });
-    const { POST } = await import("../../src/app/api/ai/[[...slugs]]/route");
+    const { POST } = await import("../../src/app/api/ai/search/route");
     const response = await POST(
       new Request("https://app.example/api/ai/search", {
         method: "POST",

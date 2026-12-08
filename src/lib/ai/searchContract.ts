@@ -1,6 +1,3 @@
-import type { Static, TSchema } from "@sinclair/typebox";
-import { t } from "elysia";
-
 import {
   CLARIFY_NEEDS,
   CONTEXT_PAGES,
@@ -12,106 +9,137 @@ import {
 } from "../../../convex/model/search/intent";
 import { MAX_SEARCH_TEXT } from "../../../convex/model/search/text";
 
-const literals = t.UnionEnum;
-// Keep the domain's readonly arrays in Eden's types; retain the Array validator.
-const array = <Schema extends TSchema>(schema: Schema) =>
-  t.Unsafe<readonly Static<Schema>[]>(t.Array(schema));
-const nullable = <Schema extends Parameters<typeof t.Nullable>[0]>(
-  schema: Schema,
-) => t.Nullable(schema);
-const contextReference = t.Object({ ref: t.Literal("CONTEXT") });
-const date = t.String({ pattern: "^\\d{4}-\\d{2}-\\d{2}$" });
+type Check = (value: unknown) => boolean;
 
-export const searchRequest = t.Object({
-  query: t.String({ minLength: 1, maxLength: MAX_SEARCH_TEXT }),
-  context: t.Object({
-    page: nullable(literals(CONTEXT_PAGES)),
-    employee: t.Boolean(),
-    date: t.Boolean(),
-    period: t.Boolean(),
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const string: Check = (value) => typeof value === "string";
+const boolean: Check = (value) => typeof value === "boolean";
+const literal =
+  (...values: readonly unknown[]): Check =>
+  (value) =>
+    values.includes(value);
+const nullable =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+const array =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
+const union =
+  (...checks: readonly Check[]): Check =>
+  (value) =>
+    checks.some((check) => check(value));
+/** Exactly these keys, each valid: unknown keys are refused, never passed on. */
+const object =
+  (shape: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    record(value) &&
+    Object.keys(value).every((key) => key in shape) &&
+    Object.entries(shape).every(([key, check]) => check(value[key]));
+
+const date: Check = (value) =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const contextReference = object({ ref: literal("CONTEXT") });
+
+const searchRequest = object({
+  query: (value) =>
+    typeof value === "string" &&
+    value.length >= 1 &&
+    value.length <= MAX_SEARCH_TEXT,
+  context: object({
+    page: nullable(literal(...CONTEXT_PAGES)),
+    employee: boolean,
+    date: boolean,
+    period: boolean,
   }),
 });
 
-const groundedIntent = t.Object({
-  kind: literals(INTENT_KINDS),
-  page: nullable(literals(PAGE_KEYS)),
-  settingsSection: nullable(literals(SETTINGS_SECTIONS)),
-  employeeFocus: nullable(literals(EMPLOYEE_FOCUS)),
+const groundedIntent = object({
+  kind: literal(...INTENT_KINDS),
+  page: nullable(literal(...PAGE_KEYS)),
+  settingsSection: nullable(literal(...SETTINGS_SECTIONS)),
+  employeeFocus: nullable(literal(...EMPLOYEE_FOCUS)),
   employee: nullable(
-    t.Union([
-      t.Object({
-        ref: t.Literal("CODE"),
-        code: t.String(),
-        codes: array(t.String()),
-      }),
-      t.Object({ ref: t.Literal("NAME"), name: t.String() }),
+    union(
+      object({ ref: literal("CODE"), code: string, codes: array(string) }),
+      object({ ref: literal("NAME"), name: string }),
       contextReference,
-    ]),
+    ),
   ),
   date: nullable(
-    t.Union([
-      t.Object({ ref: t.Literal("DATE"), date, inferredYear: t.Boolean() }),
-      t.Object({
-        ref: t.Literal("RANGE"),
+    union(
+      object({ ref: literal("DATE"), date, inferredYear: boolean }),
+      object({
+        ref: literal("RANGE"),
         from: date,
         to: date,
-        inferredYear: t.Boolean(),
+        inferredYear: boolean,
       }),
       contextReference,
-    ]),
+    ),
   ),
   period: nullable(contextReference),
   dateProblem: nullable(
-    literals(["AMBIGUOUS", "INVALID", "UNSUPPORTED", "CONFLICT", "NO_CLOCK"]),
+    literal("AMBIGUOUS", "INVALID", "UNSUPPORTED", "CONFLICT", "NO_CLOCK"),
   ),
-  version: t.Union([
-    t.Object({ kind: t.Literal("NONE") }),
-    t.Object({ kind: t.Literal("ONE"), version: t.Integer({ minimum: 1 }) }),
-    t.Object({ kind: t.Literal("INVALID") }),
-  ]),
-  queryCodes: array(t.String()),
-  dropped: array(literals(["CODE", "NAME", "DATE", "CONTEXT"])),
-  clarify: nullable(literals(CLARIFY_NEEDS)),
-  unsupportedTopic: nullable(literals(UNSUPPORTED_TOPICS)),
+  version: union(
+    object({ kind: literal("NONE") }),
+    object({
+      kind: literal("ONE"),
+      version: (value) => Number.isInteger(value) && (value as number) >= 1,
+    }),
+    object({ kind: literal("INVALID") }),
+  ),
+  queryCodes: array(string),
+  dropped: array(literal("CODE", "NAME", "DATE", "CONTEXT")),
+  clarify: nullable(literal(...CLARIFY_NEEDS)),
+  unsupportedTopic: nullable(literal(...UNSUPPORTED_TOPICS)),
 });
 
-export const searchResponse = t.Object({
-  ok: t.Literal(true),
-  requestId: t.String(),
-  value: t.Union([
-    t.Object({
-      ok: t.Literal(true),
+const searchResponse = object({
+  ok: literal(true),
+  requestId: string,
+  value: union(
+    object({
+      ok: literal(true),
       today: nullable(date),
       intent: groundedIntent,
     }),
-    t.Object({
-      ok: t.Literal(false),
-      code: literals([
+    object({
+      ok: literal(false),
+      code: literal(
         "AI_UNAVAILABLE",
         "AI_TIMEOUT",
         "AI_UNREADABLE",
         "QUERY_INVALID",
-      ]),
+      ),
     }),
-    t.Object({
-      ok: t.Literal(false),
-      code: t.Literal("RATE_LIMITED"),
-      retryAfterMs: t.Number({ minimum: 0 }),
+    object({
+      ok: literal(false),
+      code: literal("RATE_LIMITED"),
+      retryAfterMs: (value) =>
+        typeof value === "number" && Number.isFinite(value) && value >= 0,
     }),
-  ]),
+  ),
 });
 
-export const searchDenied = t.Object({
-  ok: t.Literal(false),
-  requestId: t.String(),
-  denial: t.Object({
-    kind: t.Literal("AUTHORIZATION_DENIED"),
-    code: t.Literal("AUTHORIZATION_DENIED"),
-    requestId: t.String(),
-    message: t.String(),
+const searchDenied = object({
+  ok: literal(false),
+  requestId: string,
+  denial: object({
+    kind: literal("AUTHORIZATION_DENIED"),
+    code: literal("AUTHORIZATION_DENIED"),
+    requestId: string,
+    message: string,
   }),
 });
 
-export const searchHttpError = t.Object({
-  code: literals(["DENIED", "QUERY_INVALID", "FAILED"]),
-});
+export const isSearchRequest = searchRequest;
+export const isSearchResponse = searchResponse;
+export const isSearchDenied = searchDenied;
+
+export type SearchHttpError = {
+  readonly code: "DENIED" | "QUERY_INVALID" | "FAILED";
+};
