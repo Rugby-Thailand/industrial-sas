@@ -74,7 +74,7 @@ Exact Convex registration-owner checks (`module-boundaries`) and ESLint import r
 
 The scorecard also requires a caller for every public Convex query, mutation and action. Generated API references in `src`, `convex` and `scripts` and literal operator calls such as `convex run module:fn` qualify. Test and preview references do not count. The [operator list](../../scripts/ci/public-convex-operators.json) names manual operations and legacy functions awaiting review. The registered-function contract test checks the function inventory against Convex exports.
 
-Run `pnpm arch:score --update` after a reduction to lower ceilings and prune resolved exceptions. Any ceiling increase requires a reviewed hand edit with a reason. New modules and feature work within the ceilings need no scorecard changes. `pnpm report:unused` prints Knip's files, exports and dependencies report. CI posts it in the job summary and keeps it advisory until 20 consecutive green report runs.
+Run `pnpm arch:score --update` after a reduction to lower ceilings and prune resolved exceptions. Any ceiling increase requires a reviewed hand edit with a reason. New modules and feature work within the ceilings need no scorecard changes. `pnpm report:unused` prints Knip's files, exports and dependencies report. CI posts it in the job summary and keeps it advisory until 20 consecutive green report runs. A second, report-only production pass (`knip --production`) treats only the `!` patterns in [knip.js](../../knip.js) as shipped code, so it lists files and exports that only tests keep alive.
 
 ## Where common changes go
 

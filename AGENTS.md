@@ -34,7 +34,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Pre-push runs typecheck, import cycles and promise lint (about 14 s on the shared Mac). Fix failures and keep hooks enabled. Avoid `--no-verify`.
 - `pnpm arch:score` enforces ceilings for production JS/TS files over 1,000 lines, Convex feature seam bypasses, runtime import cycles, and floating promises. `pnpm arch:score --update` lowers ceilings and prunes resolved exceptions. A ceiling increase needs a reviewed hand edit with a reason.
 - Convex and `src/features` features import other features through their root `index.ts` or an [existing edge exception](scripts/ci/architecture-baseline.json). `src/components`, `src/lib`, `src/hooks` and `src/i18n` never import `src/features`. The scorecard checks public functions for a caller outside tests and previews or a reason in the [operator list](scripts/ci/public-convex-operators.json). See the [module map](docs/architecture/module-map.md#architecture-scorecard).
-- `pnpm report:unused` reports unused files, exports and dependencies. CI publishes the report in the job summary and makes it blocking only after 20 consecutive green report runs.
+- `pnpm report:unused` reports unused files, exports and dependencies, then a report-only production pass for code that only tests use. CI publishes the report in the job summary and makes it blocking only after 20 consecutive green report runs.
 - Leave full `pnpm test`, builds and Playwright to CI. Validate locally before pushing and batch review fixes into one push.
 - Start new CI audit jobs in report-only mode. Make a job required after 20 consecutive green runs.
 

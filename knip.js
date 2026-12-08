@@ -5,7 +5,7 @@ const appFiles =
   "{page,layout,route,template,default,loading,error,global-error,not-found,global-not-found,forbidden,unauthorized,middleware,proxy,instrumentation,instrumentation-client,manifest,robots,sitemap,icon,apple-icon,opengraph-image,twitter-image}";
 const registrations = [
   ...new Set(Object.keys(registered).map((name) => name.split(":")[0])),
-].map((module) => `convex/${module}.ts`);
+].map((module) => `convex/${module}.ts!`);
 
 /** @type {import("knip").KnipConfig} */
 const config = {
@@ -19,11 +19,15 @@ const config = {
   },
   // These dependencies are loaded from CSS or through the native checker.
   ignoreDependencies: ["tw-animate-css", "shadcn", "@typescript/native"],
+  // A trailing `!` marks shipped code for the production pass
+  // (`knip --production`), which then reports code that only tests keep alive.
   entry: [
     ...registrations,
-    "convex/{http,crons,schema,auth.config,convex.config}.ts",
-    `src/app/**/${appFiles}.${js}`,
-    `{,src/}{middleware,proxy,instrumentation,instrumentation-client}.${js}`,
+    "convex/{http,crons,schema,auth.config,convex.config}.ts!",
+    `src/app/**/${appFiles}.${js}!`,
+    `{,src/}{middleware,proxy,instrumentation,instrumentation-client}.${js}!`,
+    // next.config.ts imports it; the production pass skips plugin configs.
+    "src/lib/securityHeaders.ts!",
     `scripts/*.${js}`,
     `scripts/{ci,git-hooks}/*.${js}`,
     `scripts/*-preview/{main,capture,vite.config,adapters,synthetic,*Stub}.${js}`,
@@ -33,10 +37,14 @@ const config = {
     "tests/fixtures/job-ticket-jpeg-baseline.ts",
   ],
   project: [
-    `{src,convex,shared,scripts,tests}/**/*.${js}`,
-    "src/**/*.css",
+    `{src,convex,shared}/**/*.${js}!`,
+    `{scripts,tests}/**/*.${js}`,
+    "src/**/*.css!",
     `*.${js}`,
+    // `!…!` negations apply only to the production pass.
     "!convex/_generated/**",
+    "!convex/_generated/**!",
+    `!{src,convex,shared}/**/*.{test,spec}.${js}!`,
   ],
 };
 
