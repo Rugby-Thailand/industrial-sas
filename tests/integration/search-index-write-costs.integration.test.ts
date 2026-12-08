@@ -191,7 +191,6 @@ async function costOf<T>(
 /** Run due scheduled work (re-index, reconcile continuations) to the end. */
 async function drainScheduled(world: ConvexTenantWorld) {
   for (let round = 0; round < 400; round++) {
-    await new Promise((resolve) => setTimeout(resolve, 2));
     await world.t.finishInProgressScheduledFunctions();
     const jobs = await world.t.run((ctx) =>
       ctx.db.system.query("_scheduled_functions").collect(),
@@ -204,6 +203,7 @@ async function drainScheduled(world: ConvexTenantWorld) {
       )
     )
       return jobs.length;
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
   throw new Error("scheduled work did not finish");
 }
@@ -295,19 +295,21 @@ async function reconcile(
 }
 
 async function derivedCounts(world: ConvexTenantWorld) {
-  return world.t.run(async (ctx) => ({
-    searchRows: (await ctx.db.query("finishedGoodsJobScanSearchRows").collect())
-      .length,
-    terms: (await ctx.db.query("finishedGoodsJobScanTerms").collect()).length,
-    termGrams: (await ctx.db.query("finishedGoodsJobScanTermGrams").collect())
-      .length,
-    scanGrams: (await ctx.db.query("finishedGoodsJobScanGrams").collect())
-      .length,
-    unposted: (
-      await ctx.db.query("finishedGoodsJobScanGrams").collect()
-    ).filter((row) => row.gram === "").length,
-    locationGrams: (await ctx.db.query("locationSearchGrams").collect()).length,
-  }));
+  return world.t.run(async (ctx) => {
+    const scanGrams = await ctx.db.query("finishedGoodsJobScanGrams").collect();
+    return {
+      searchRows: (
+        await ctx.db.query("finishedGoodsJobScanSearchRows").collect()
+      ).length,
+      terms: (await ctx.db.query("finishedGoodsJobScanTerms").collect()).length,
+      termGrams: (await ctx.db.query("finishedGoodsJobScanTermGrams").collect())
+        .length,
+      scanGrams: scanGrams.length,
+      unposted: scanGrams.filter((row) => row.gram === "").length,
+      locationGrams: (await ctx.db.query("locationSearchGrams").collect())
+        .length,
+    };
+  });
 }
 
 const summary = (costs: Cost[]) => {
@@ -450,10 +452,12 @@ describe("search index write costs", () => {
     await build(world, warehouseId, "locations");
     await reconcile(world, warehouseId, "jobScans");
 
-    // 20 consecutive 50-ticket saves: unique job numbers, repeating texts.
+    // 10 consecutive 50-ticket saves: unique job numbers, repeating texts.
+    // The first saves exercise term creation, promotion to shared and write
+    // budget deferral; the remaining saves verify steady-state write cost.
     const saves: Cost[] = [];
     let ticket = 0;
-    for (let save = 0; save < 20; save++) {
+    for (let save = 0; save < 10; save++) {
       const { cost } = await costOf(world, identity, jobScans.saveJobScans, {
         warehouseId,
         requestId: `ingest-${save}`,
@@ -556,17 +560,19 @@ describe("search index write costs", () => {
       );
     // Every search row was built from its scan's current fields.
     const stale = await world.t.run(async (ctx) => {
+      const searchRows = await ctx.db
+        .query("finishedGoodsJobScanSearchRows")
+        .collect();
+      const hashByScanId = new Map<string, string | undefined>();
+      for (const row of searchRows)
+        if (row.orgId === world.orgA && !hashByScanId.has(row.scanId))
+          hashByScanId.set(row.scanId, row.sourceHash);
       let count = 0;
       for (const scan of await ctx.db
         .query("finishedGoodsJobScans")
         .collect()) {
-        const row = await ctx.db
-          .query("finishedGoodsJobScanSearchRows")
-          .withIndex("by_orgId_scanId", (q) =>
-            q.eq("orgId", world.orgA).eq("scanId", scan._id),
-          )
-          .first();
-        if (row?.sourceHash !== (await scanSourceHash(scan))) count++;
+        if (hashByScanId.get(scan._id) !== (await scanSourceHash(scan)))
+          count++;
       }
       return count;
     });

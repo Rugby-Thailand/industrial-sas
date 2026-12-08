@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
@@ -108,7 +108,7 @@ const type = async (text: string) => {
   fireEvent.change(input(), { target: { value: text } });
   // Debounced record search; menu results render after the pause too.
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await vi.advanceTimersByTimeAsync(300);
   });
 };
 
@@ -128,6 +128,10 @@ const grounded = (fields: Record<string, unknown>) => ({
 });
 
 beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout"],
+    shouldAdvanceTime: true,
+  });
   // Recent destinations are remembered per member; each test starts fresh.
   window.localStorage.clear();
   state.customerGrants = [];
@@ -155,6 +159,10 @@ beforeEach(() => {
     denied: true,
     failed: false,
   };
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("global search dialog", () => {
@@ -813,9 +821,7 @@ describe("AI Search", () => {
     expect(
       await screen.findByTestId("global-search-ai-error"),
     ).toHaveTextContent("Normal search still works");
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-    });
+    await flush(300);
     expect(
       screen.getByRole("option", { name: /Holidays/ }),
     ).toBeInTheDocument();
@@ -884,7 +890,7 @@ const found = (...items: Record<string, unknown>[]) => ({
 });
 const flush = async (ms = 0) => {
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, ms));
+    await vi.advanceTimersByTimeAsync(ms);
   });
 };
 

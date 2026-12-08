@@ -133,15 +133,24 @@ function ticketRows() {
 }
 // Limit role-name work to the three acquisition controls, not 50 ticket forms.
 function modeButton(name: string) {
-  return within(
-    screen.getByRole("group", { name: "Add job tickets by" }),
-  ).getByRole("button", { name });
+  const group = document.querySelector<HTMLElement>(
+    '[role="group"][aria-label="Add job tickets by"]',
+  );
+  if (!group) throw new Error("Add job tickets by group not found");
+  return within(group).getByRole("button", { name });
+}
+function buttonNamed(name: string) {
+  const match = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("button"),
+  ).find((button) => (button.textContent ?? "").trim() === name);
+  if (!match) throw new Error(`Button "${name}" not found`);
+  return match;
 }
 function scanPairs(count: number) {
   fireEvent.click(modeButton("Scan code"));
   act(() => {
     for (let i = 0; i < count; i++)
-      mocks.imageCodes?.([`FO${String(i).padStart(5, "0")}`, `PRODUCT-${i}`]);
+      mocks.imageCodes?.([`FO${String(i).padStart(5, "0")}`, `PRD-${i % 3}`]);
   });
 }
 
@@ -169,7 +178,7 @@ it("INV-09 rejects the 51st ticket before save and persists the accepted 50 thro
   expect(
     screen.queryByText("Save 51 tickets", { selector: "button" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  fireEvent.click(buttonNamed("Done"));
   expect(
     screen.getByText("Save 50 tickets", { selector: "button" }),
   ).toBeEnabled();
@@ -204,7 +213,7 @@ it("caps manual additions and permits completing an existing 50th ticket with a 
     }),
   ).toHaveValue("LAST-PRODUCT");
   expect(screen.getByText(/This group holds up to 50 tickets/)).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  fireEvent.click(buttonNamed("Done"));
   expect(modeButton("Manual")).toBeDisabled();
   expect(ticketRows()).toHaveLength(50);
   expect(
