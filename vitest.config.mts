@@ -5,17 +5,12 @@ import { TimingBalancedSequencer } from "./scripts/ci/vitest-sequencer.mjs";
 
 const resolve = { tsconfigPaths: true } as const;
 
-const convexRuntimeTests = [
-  "tests/integration/annex-demo-seed.integration.test.ts",
-] as const;
-
 // These tests start CLI processes or run ESLint in-process. Keep the list
 // shared by the two projects so each file still belongs to one CI shard.
 const guardTests = [
   "bun-checker",
   "ci-actionlint-cache",
   "ci-codegen-isolation",
-  "ci-release-policy",
   "ci-test-discovery",
   "ci-workflows",
   "dependency-graph",
@@ -24,12 +19,9 @@ const guardTests = [
   "lint-inputs",
   "module-boundaries",
   "prepare-browser-suite",
-  "production-operator",
   "public-function-contract",
-  "release-env-contract",
   "ui-loop-ledger",
   "vercel-ignore-build",
-  "vercel-source-upload",
 ].map((name) => `tests/integration/${name}.integration.test.ts`);
 guardTests.push(
   "tests/integration/tech-radar-ledger.test.ts",
@@ -70,7 +62,6 @@ export default defineConfig({
         "src/lib/**/*.ts",
         "src/proxy.ts",
         "scripts/ci/**/*.mjs",
-        "scripts/release/**/*.mjs",
       ],
       exclude: ["convex/_generated/**", "**/*.test.ts", "**/*.d.ts"],
     },
@@ -122,18 +113,10 @@ export default defineConfig({
       {
         resolve,
         test: {
-          name: "convex-runtime",
-          environment: "edge-runtime",
-          include: [...convexRuntimeTests],
-        },
-      },
-      {
-        resolve,
-        test: {
           name: "integration",
           environment: "node",
           include: ["tests/integration/**/*.test.ts"],
-          exclude: [...convexRuntimeTests, ...guardTests],
+          exclude: [...guardTests],
         },
       },
       {

@@ -1,20 +1,12 @@
 name: Planner quality
-# One workflow owns the merge gate and the automatic release. PRs (including
+# One workflow owns the merge gate and the production deploy. PRs (including
 # forks and Dependabot) run only the secret-free quality jobs and the stable
-# `check`. Main pushes and production dispatches run full CI before releasing
-# that exact commit. A staging dispatch runs full CI and stops after staging.
-# STAGING_ENABLED=false skips staging for production releases only.
+# `check`. Main pushes run full CI, then deploy that exact commit.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      release_target:
-        description: Deployment target after quality checks
-        type: choice
-        options: [production, staging]
-        default: production
 permissions:
   contents: read
 # PRs: one group per PR, superseded runs cancelled. Every other run gets its own
@@ -71,11 +63,6 @@ jobs:
       - name: Runtime dependency audit
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
         run: pnpm audit:prod
-      - name: Release-tool schema compatibility
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
-        run: |
-          pnpm -C tools/release install --frozen-lockfile
-          node tools/release/check-compatibility.mjs
       - name: Test discovery
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}
         run: pnpm ci:test-discovery
@@ -245,8 +232,6 @@ jobs:
     needs: [validate, test, browser, dependency-review]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
-    outputs:
-      staging_enabled: ${{ steps.release-policy.outputs.staging_enabled }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -263,94 +248,23 @@ jobs:
           REQUIRED_JOBS: validate,test,browser,dependency-review
           PULL_REQUEST_ONLY: dependency-review
         run: node scripts/ci/aggregate.mjs
-      - name: Capture staging policy
-        id: release-policy
-        env:
-          STAGING_ENABLED: ${{ vars.STAGING_ENABLED }}
-          STAGING_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.release_target == 'staging' }}
-        run: node scripts/ci/release-policy.mjs
 
-  # Trusted stable staging for this exact commit. Fork/PR code never reaches
-  # it: the job runs only for main push/dispatch after `check` succeeded and
-  # only when staging is enabled by the policy captured in that check.
-  staging:
-    name: Staging release
+  # Production deploy of the exact commit after full CI passes on main. The
+  # Vercel remote build runs `convex deploy` (vercel.json buildCommand) with the
+  # production Convex key stored in the Vercel project; the staged deployment
+  # is then promoted to the production domains. Native Git builds stay off.
+  deploy:
+    name: Deploy production
     needs: [check]
-    if: ${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.staging_enabled == 'true' && github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.release_target == 'production' || inputs.release_target == 'staging'))) }}
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    environment:
-      name: staging
-      url: https://industrial-sas-staging.vercel.app
-    concurrency:
-      group: industrial-sas-staging-release
-      cancel-in-progress: false
-      queue: max
-    permissions:
-      contents: read
-      # Vercel Trusted Sources: the controller requests the configured
-      # audience and hands browsers only a refreshed private token file.
-      id-token: write
-    outputs:
-      outcome: ${{ steps.release.outputs.outcome }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup-node-pnpm
-        with:
-          cache: "false"
-          install-bun: "false"
-      # Standalone locked workspace: no --ignore-workspace, which would drop
-      # its security overrides.
-      - name: Install release tools
-        run: pnpm -C tools/release install --frozen-lockfile
-      - name: Install Playwright Chromium
-        run: |
-          pnpm exec playwright install --only-shell chromium
-          node scripts/ci/verify-playwright-browsers.mjs chromium
-      - name: Deploy and verify staging
-        id: release
-        env:
-          RELEASE_ENVIRONMENT: staging
-          RELEASE_DISPATCH_TARGET: ${{ inputs.release_target }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
-          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
-          # Read-only; the controller's stale-main check.
-          GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_ACKNOWLEDGED_DEPLOYMENTS: ${{ vars.RELEASE_ACKNOWLEDGED_DEPLOYMENTS }}
-        run: node scripts/release/run.mjs --target=staging
-      - name: Upload staging manifest
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: staging-release-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            release-output/manifest.json
-            release-output/smoke-staging.json
-          retention-days: 30
-          if-no-files-found: warn
-
-  # Automatic production release of the same commit. An intentionally skipped
-  # staging job is accepted only when the captured policy disabled it.
-  # One job holds the shared production lock (also used by the daily backup
-  # workflow) across backup,
-  # remote build, candidate smoke, promotion and live checks.
-  release:
-    name: Production release
-    needs: [check, staging]
-    if: ${{ !cancelled() && needs.check.result == 'success' && ((needs.check.outputs.staging_enabled == 'false' && needs.staging.result == 'skipped') || (needs.check.outputs.staging_enabled == 'true' && needs.staging.result == 'success' && needs.staging.outputs.outcome == 'STAGING_PASSED')) && github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_target == 'production')) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 30
     environment:
       name: production-release
       url: https://app.thaipropertyai.com
     concurrency:
-      group: industrial-sas-production-release
+      group: industrial-sas-deploy
       cancel-in-progress: false
-      queue: max
     permissions:
       contents: read
     steps:
@@ -358,42 +272,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-node-pnpm
-        with:
-          cache: "false"
-          install-dependencies: "false"
-          install-bun: "false"
-      - name: Install release tools
-        run: pnpm -C tools/release install --frozen-lockfile
-      # Resolve smoke and backup imports from the isolated frozen install.
-      - name: Install Playwright Chromium
-        run: |
-          mkdir -p node_modules/@playwright
-          ln -sT ../../tools/release/node_modules/@playwright/test node_modules/@playwright/test
-          ln -sT ../tools/release/node_modules/convex node_modules/convex
-          tools/release/node_modules/.bin/playwright install --only-shell chromium
-          node scripts/ci/verify-playwright-browsers.mjs chromium
-      # Production Convex/Clerk deploy credentials stay in Vercel. The
-      # controller takes the mandatory backup before any deployment.
-      - name: Release production
-        id: release
+      - name: Deploy and promote
         env:
-          RELEASE_ENVIRONMENT: production
-          RELEASE_DISPATCH_TARGET: ${{ inputs.release_target }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          CONVEX_BACKUP_ADMIN_KEY: ${{ secrets.CONVEX_BACKUP_ADMIN_KEY }}
-          GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_ACKNOWLEDGED_DEPLOYMENTS: ${{ vars.RELEASE_ACKNOWLEDGED_DEPLOYMENTS }}
-        run: node scripts/release/run.mjs --target=production
-      - name: Upload release manifest
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: production-release-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            release-output/manifest.json
-            release-output/backup-metadata.json
-            release-output/smoke-candidate.json
-            release-output/smoke-live.json
-          retention-days: 30
-          if-no-files-found: warn
+          VERCEL_ORG_ID: team_HIg4nXozZ4oXYYhIMETF8E6r
+          VERCEL_PROJECT_ID: prj_XQbt4f38BNrAvf593UstPk76rRik
+          VERCEL_TELEMETRY_DISABLED: "1"
+        run: |
+          url=$(npx --yes vercel@63.1.0 deploy --prod --skip-domain --yes --build-env RELEASE_SHA="$GITHUB_SHA")
+          npx --yes vercel@63.1.0 promote "$url" --yes

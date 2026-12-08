@@ -29,7 +29,7 @@ await withLocalConvex(
   },
   async ({ admin, url }) => {
     const fixture = await admin.mutation(
-      "staging/annexDemo:bootstrapLocalDemo",
+      "staging/localBootstrap:bootstrapLocalDemo",
       {
         clerkUserId: userId,
         clerkOrganizationId: orgId,

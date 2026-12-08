@@ -34,8 +34,6 @@
     "test:coverage": "node scripts/heavy.mjs vitest run --coverage",
     "test:e2e": "node scripts/heavy.mjs playwright test --config playwright.config.ts",
     "test:e2e:workspace": "node scripts/heavy.mjs playwright test --config playwright.workspace.config.ts",
-    "test:e2e:staging": "node scripts/heavy.mjs playwright test --config playwright.staging.config.ts",
-    "test:e2e:production": "node scripts/heavy.mjs playwright test --config playwright.production.config.ts",
     "test:e2e:hr:local": "node scripts/heavy.mjs node scripts/hr-e2e.mjs",
     "check": "node scripts/heavy.mjs sh -c 'pnpm check:navigation && pnpm format:check && pnpm typecheck && pnpm lint && pnpm test \"$@\"' check",
     "check:fast": "node scripts/check-fast.mjs",

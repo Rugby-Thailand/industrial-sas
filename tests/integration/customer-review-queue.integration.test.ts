@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { api, internal } from "../../convex/_generated/api";
+import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
   createConvexTenantWorld,
@@ -11,8 +11,6 @@ async function setup() {
   const world = await createConvexTenantWorld({
     "../convex/customers/linking.ts": () =>
       import("../../convex/customers/linking"),
-    "../convex/customers/backfill.ts": () =>
-      import("../../convex/customers/backfill"),
     "../convex/customers/writes.ts": () =>
       import("../../convex/customers/writes"),
     "../convex/finishedGoods/jobScans.ts": () =>
@@ -107,28 +105,6 @@ async function setup() {
     return result.value;
   }
 
-  async function legacyRemaining() {
-    const page = await world.t.query(
-      internal.customers.backfill.listCustomerBackfillWarehouses,
-      {},
-    );
-    return page.warehouses.find(
-      (row) => row.warehouseId === world.warehouses.alphaA,
-    )?.legacyRemaining;
-  }
-
-  async function backfill(warehouseId: Id<"warehouses">) {
-    let cursor: string | undefined;
-    for (;;) {
-      const step = await world.t.mutation(
-        internal.customers.backfill.backfillJobScanCustomers,
-        { warehouseId, dryRun: false, ...(cursor ? { cursor } : {}) },
-      );
-      if (step.isDone) return;
-      cursor = step.continueCursor;
-    }
-  }
-
   return {
     world,
     auth,
@@ -137,8 +113,6 @@ async function setup() {
     drainQueue,
     saveBatch,
     firstPage,
-    legacyRemaining,
-    backfill,
   };
 }
 
@@ -193,8 +167,7 @@ it.each(["ORG_WIDE", "WAREHOUSE_SCOPED"] as const)(
 );
 
 it("keeps 150 newly saved blank tickets out of the review banner and queue", async () => {
-  const { actor, saveBatch, firstPage, legacyRemaining, drainQueue } =
-    await setup();
+  const { actor, saveBatch, firstPage, drainQueue } = await setup();
   await saveBatch("named", ["Unknown Buyer"]);
   for (let batch = 0; batch < 3; batch += 1) {
     await saveBatch(
@@ -215,48 +188,6 @@ it("keeps 150 newly saved blank tickets out of the review banner and queue", asy
     "Unknown Buyer",
   ]);
   expect(await drainQueue()).toHaveLength(1);
-  expect(await legacyRemaining()).toBe(false);
-});
-
-it("drains historical blank, voided and named tickets after backfill", async () => {
-  const { world, actor, insertScan, firstPage, legacyRemaining, backfill } =
-    await setup();
-  const warehouse = world.warehouses.alphaA;
-  const named = await insertScan(warehouse, 1, "Historic Buyer");
-  const voided = await insertScan(warehouse, 2, "Voided Buyer");
-  await world.t.run((ctx) => ctx.db.patch(voided, { voided: true }));
-  for (let i = 3; i < 153; i += 1) {
-    await insertScan(warehouse, i, i % 2 ? undefined : " ");
-  }
-
-  // Before backfill the legacy stream is still read so nothing is hidden.
-  expect(await legacyRemaining()).toBe(true);
-  expect((await firstPage()).hasMore).toBe(true);
-
-  await backfill(warehouse);
-
-  expect(await legacyRemaining()).toBe(false);
-  const page = await firstPage();
-  expect(page.hasMore).toBe(false);
-  expect(
-    page.groups.flatMap((group) => group.scans.map((s) => s.jobScanId)),
-  ).toEqual([named]);
-  expect(
-    await actor.query(api.customers.linking.reviewSummary, {}),
-  ).toMatchObject({
-    ok: true,
-    value: { unresolvedNameCount: 1, unresolvedScanCount: 1, hasMore: false },
-  });
-  const [namedDoc, voidedDoc] = await world.t.run(async (ctx) => [
-    await ctx.db.get(named),
-    await ctx.db.get(voided),
-  ]);
-  expect(namedDoc).toMatchObject({ customerReviewPending: true, version: 1 });
-  expect(voidedDoc).toMatchObject({
-    customer: "Voided Buyer",
-    customerReviewPending: false,
-    version: 1,
-  });
 });
 
 it("lets a retired blank ticket be named later and auto-linked or reviewed", async () => {

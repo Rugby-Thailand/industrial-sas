@@ -20,8 +20,8 @@ const SCRIPT = join(process.cwd(), "scripts/ci/check-test-discovery.mjs");
 const CONFIGS = [
   "playwright.config.ts",
   "playwright.workspace.config.ts",
-  "playwright.staging.config.ts",
-  "playwright.production.config.ts",
+  "playwright.navigation.config.ts",
+  "playwright.hr-local.config.ts",
 ];
 
 interface Inventory {
@@ -226,8 +226,8 @@ describe("complete tracked test discovery", () => {
         "tests/b.test.cts",
         "browser/local.spec.ts",
         "browser/workspace.spec.ts",
-        "browser/staging.spec.ts",
-        "browser/prod.spec.ts",
+        "browser/navigation.spec.ts",
+        "browser/hr-local.spec.ts",
       ],
       vitest: [
         { file: "absolute:src/a.test.tsx", projectName: "unit" },
@@ -236,8 +236,8 @@ describe("complete tracked test discovery", () => {
       playwright: {
         [CONFIGS[0]!]: ["browser/local.spec.ts", "browser/local.spec.ts"],
         [CONFIGS[1]!]: ["browser/workspace.spec.ts"],
-        [CONFIGS[2]!]: ["absolute:browser/staging.spec.ts"],
-        [CONFIGS[3]!]: ["browser/prod.spec.ts"],
+        [CONFIGS[2]!]: ["absolute:browser/navigation.spec.ts"],
+        [CONFIGS[3]!]: ["browser/hr-local.spec.ts"],
       },
     });
     expect(result.status, result.stderr).toBe(0);

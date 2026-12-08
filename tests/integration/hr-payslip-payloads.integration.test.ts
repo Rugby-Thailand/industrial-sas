@@ -8,9 +8,8 @@ import { payslipPdf } from "../fixtures/payslip-pdf";
 import type { GenericMutationCtx } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { api, internal } from "../../convex/_generated/api";
-import * as migration from "../../convex/hr/payslipMigration";
+import type { Id } from "../../convex/_generated/dataModel";
+import { api } from "../../convex/_generated/api";
 import * as payslips from "../../convex/hr/payslips";
 import {
   MAX_PDF_BYTES,
@@ -46,16 +45,6 @@ type Identity = {
   sid?: string;
   iat?: number;
   fva?: number[];
-};
-type Report = {
-  scanned: number;
-  migrated: number;
-  alreadyMigrated: number;
-  inline: number;
-  missingPayload: number;
-  integrityFailures: string[];
-  isDone: boolean;
-  continueCursor: string;
 };
 
 const now = Date.UTC(2026, 9, 12, 3);
@@ -94,17 +83,6 @@ function written(outcome: Outcome) {
   expect(result.written, JSON.stringify(result).slice(0, 400)).toBe(true);
   return result;
 }
-const migrate = (
-  world: ConvexTenantWorld,
-  args: { cursor?: string | null; batchSize?: number; dryRun?: boolean },
-) =>
-  world.t.run(
-    async (ctx) =>
-      (await (migration.migrateInlinePayloads as unknown as Handler)._handler(
-        ctx as GenericMutationCtx<DataModel>,
-        args,
-      )) as Report,
-  );
 
 /** A valid PDF of exactly `size` bytes whose content varies by `label`. */
 function pdf(label: string, size = MAX_PDF_BYTES) {
@@ -116,8 +94,6 @@ async function fixture(transactionLimits = false) {
   const world = await createConvexTenantWorld(
     {
       "../convex/hr/payslips.ts": () => import("../../convex/hr/payslips"),
-      "../convex/hr/payslipMigration.ts": () =>
-        import("../../convex/hr/payslipMigration"),
     },
     { transactionLimits },
   );
@@ -474,259 +450,7 @@ describe("legacy inline payload migration", () => {
       }
       expect(new Set(seen)).toEqual(new Set(importIds));
       expect(seen).toHaveLength(importIds.length);
-
-      // The already-shipped backfill must also fit its budget for these genuine
-      // maximum-size sources, and a verification pass must be idempotent.
-      for (const dryRun of [false, true]) {
-        let migrationCursor: string | null = null;
-        let migrated = 0;
-        let scanned = 0;
-        for (let pageNumber = 0; pageNumber < 10; pageNumber++) {
-          const report: Report = await world.t.mutation(
-            internal.hr.payslipMigration.migrateInlinePayloads,
-            { cursor: migrationCursor, dryRun },
-          );
-          expect(report.integrityFailures).toEqual([]);
-          expect(report.inline).toBe(0);
-          expect(report.missingPayload).toBe(0);
-          migrated += report.migrated;
-          scanned += report.scanned;
-          if (report.isDone) break;
-          migrationCursor = report.continueCursor;
-        }
-        expect(scanned).toBe(48);
-        expect(migrated).toBe(dryRun ? 0 : 48);
-      }
     },
     60_000,
   );
-
-  /** Rows written before the split: bytes inline, no payload record. */
-  async function legacy(world: ConvexTenantWorld) {
-    return await world.t.run(async (ctx) => {
-      const seeded: {
-        rowId: Id<"hrPayslipRows">;
-        base64: string;
-        orgId: Id<"organizations">;
-      }[] = [];
-      const employees = await ctx.db.query("hrEmployees").collect();
-      for (const [index, employee] of employees.entries()) {
-        const importId = await ctx.db.insert("hrPayslipImports", {
-          orgId: employee.orgId,
-          from: "2026-09-01",
-          to: "2026-09-30",
-          sourceName: "legacy.csv",
-          sourceCsv: "legacy",
-          sourceHash: "legacy",
-          policyVersionId: (await ctx.db
-            .query("hrPolicyVersions")
-            .filter((q) => q.eq(q.field("orgId"), employee.orgId))
-            .first())!._id,
-          status: "PUBLISHED",
-          rowCount: 1,
-          createdAt: 1,
-          createdByUserId: employee.createdByUserId,
-          publishedAt: 2,
-          publishedByUserId: employee.createdByUserId,
-        });
-        const file = pdf(`legacy:${index}`, index === 0 ? MAX_PDF_BYTES : 900);
-        const rowId = await ctx.db.insert("hrPayslipRows", {
-          orgId: employee.orgId,
-          importId,
-          employeeId: employee._id,
-          warehouseId: employee.warehouseId,
-          employeeCode: employee.code,
-          employeeName: employee.displayName,
-          from: "2026-09-01",
-          to: "2026-09-30",
-          paymentDate: "2026-09-30",
-          gross: 100,
-          deductions: 0,
-          net: 100,
-          sourceBase64: file.base64,
-          sourceHash: await pdfHash(new TextEncoder().encode(file.text)),
-          version: 1,
-          publishedAt: 2,
-        });
-        seeded.push({ rowId, base64: file.base64, orgId: employee.orgId });
-      }
-      return seeded;
-    });
-  }
-  async function pass(world: ConvexTenantWorld, dryRun: boolean) {
-    const total: Omit<Report, "isDone" | "continueCursor"> = {
-      scanned: 0,
-      migrated: 0,
-      alreadyMigrated: 0,
-      inline: 0,
-      missingPayload: 0,
-      integrityFailures: [],
-    };
-    let cursor: string | null = null;
-    for (;;) {
-      const report: Report = await migrate(world, {
-        cursor,
-        batchSize: 1,
-        dryRun,
-      });
-      total.scanned += report.scanned;
-      total.migrated += report.migrated;
-      total.alreadyMigrated += report.alreadyMigrated;
-      total.inline += report.inline;
-      total.missingPayload += report.missingPayload;
-      total.integrityFailures.push(...report.integrityFailures);
-      if (report.isDone) return total;
-      cursor = report.continueCursor;
-    }
-  }
-
-  it("moves verified bytes in resumable, idempotent pages and reports completion", async () => {
-    const { world } = await fixture();
-    const seeded = await legacy(world);
-    const [first, second, third] = seeded;
-    // A corrupted legacy original is reported and left untouched.
-    await world.t.run((ctx) =>
-      ctx.db.patch("hrPayslipRows", third!.rowId, {
-        sourceBase64: btoa("%PDF-1.7\ncorrupted\n%%EOF"),
-      }),
-    );
-    // Before migration, delivery fails closed with an explicit reason.
-    expect(await download(world, first!.rowId)).toMatchObject({
-      written: false,
-      error: { code: "PAYSLIP_SOURCE_MIGRATION_PENDING" },
-    });
-
-    const dry = await pass(world, true);
-    expect(dry).toMatchObject({
-      scanned: 3,
-      inline: 2,
-      migrated: 0,
-      integrityFailures: [third!.rowId],
-    });
-    expect(
-      await world.t.run((ctx) => ctx.db.query("hrPayslipPayloads").collect()),
-    ).toHaveLength(0);
-
-    await expect(migrate(world, { batchSize: 9 })).rejects.toThrow(/batchSize/);
-
-    // Interrupted after the first page, then the same page is delivered
-    // twice: the retry changes nothing and creates no duplicate payload.
-    const page = await migrate(world, { cursor: null, batchSize: 1 });
-    expect(page).toMatchObject({ scanned: 1, migrated: 1, isDone: false });
-    const again = await migrate(world, { cursor: null, batchSize: 1 });
-    expect(again).toMatchObject({
-      scanned: 1,
-      migrated: 0,
-      alreadyMigrated: 1,
-    });
-    const resumed = await migrate(world, {
-      cursor: page.continueCursor,
-      batchSize: 8,
-    });
-    expect(resumed).toMatchObject({
-      scanned: 2,
-      migrated: 1,
-      integrityFailures: [third!.rowId],
-      isDone: true,
-    });
-
-    // Completion evidence: a verification pass finds nothing left inline,
-    // and every moved payload keeps its tenant, bytes and immutable hash.
-    expect(await pass(world, true)).toMatchObject({
-      scanned: 3,
-      alreadyMigrated: 2,
-      inline: 0,
-      missingPayload: 0,
-      integrityFailures: [third!.rowId],
-    });
-    const state = await world.t.run(async (ctx) => ({
-      rows: await ctx.db.query("hrPayslipRows").collect(),
-      payloads: await ctx.db.query("hrPayslipPayloads").collect(),
-    }));
-    expect(state.payloads).toHaveLength(2);
-    for (const seed of [first!, second!]) {
-      const row = state.rows.find((r) => r._id === seed.rowId)!;
-      const payload = state.payloads.find((p) => p._id === row.payloadId)!;
-      expect(row.sourceBase64).toBeUndefined();
-      expect(payload).toMatchObject({
-        orgId: seed.orgId,
-        sourceBase64: seed.base64,
-        sourceHash: row.sourceHash,
-        importId: row.importId,
-        employeeId: row.employeeId,
-      });
-    }
-    const corrupt = state.rows.find((r) => r._id === third!.rowId)!;
-    expect(corrupt.payloadId).toBeUndefined();
-    expect(corrupt.sourceBase64).toBe(btoa("%PDF-1.7\ncorrupted\n%%EOF"));
-
-    // The migrated original is delivered byte-for-byte.
-    const delivered = await download(world, first!.rowId);
-    expect(delivered).toMatchObject({ written: true });
-    expect(delivered.base64).toBe(first!.base64);
-  });
-
-  it("finishes a row left with both copies and flags a row with neither", async () => {
-    const { world } = await fixture();
-    const [first, second] = await legacy(world);
-    await world.t.run(async (ctx) => {
-      const row = (await ctx.db.get(first!.rowId))! as Doc<"hrPayslipRows">;
-      const payloadId = await ctx.db.insert("hrPayslipPayloads", {
-        orgId: row.orgId,
-        importId: row.importId,
-        employeeId: row.employeeId,
-        sourceBase64: row.sourceBase64!,
-        sourceHash: row.sourceHash,
-        byteLength: MAX_PDF_BYTES,
-        createdAt: 1,
-      });
-      await ctx.db.patch("hrPayslipRows", row._id, { payloadId });
-      await ctx.db.patch("hrPayslipRows", second!.rowId, {
-        sourceBase64: undefined,
-      });
-    });
-    const report = await pass(world, false);
-    expect(report).toMatchObject({ migrated: 2, missingPayload: 1 });
-    expect(
-      await world.t.run((ctx) => ctx.db.query("hrPayslipPayloads").collect()),
-    ).toHaveLength(2);
-    expect(await pass(world, true)).toMatchObject({
-      inline: 0,
-      alreadyMigrated: 2,
-      missingPayload: 1,
-    });
-  });
-
-  it("does not certify migrated payloads with corrupted bytes, length or statement ownership", async () => {
-    const { world } = await fixture();
-    const seeded = await legacy(world);
-    await pass(world, false);
-    const row = await world.t.run((ctx) => ctx.db.get(seeded[0]!.rowId));
-    const payload = await world.t.run((ctx) => ctx.db.get(row!.payloadId!));
-    const other = await world.t.run((ctx) => ctx.db.get(seeded[1]!.rowId));
-    for (const corrupt of [
-      { sourceBase64: btoa("%PDF-1.7\ncorrupted\n%%EOF") },
-      { byteLength: payload!.byteLength - 1 },
-      { employeeId: other!.employeeId },
-      { importId: other!.importId },
-    ]) {
-      await world.t.run((ctx) => ctx.db.patch(payload!._id, corrupt));
-      expect(await pass(world, true)).toMatchObject({
-        alreadyMigrated: 2,
-        integrityFailures: [row!._id],
-      });
-      await world.t.run((ctx) =>
-        ctx.db.patch(payload!._id, {
-          sourceBase64: payload!.sourceBase64,
-          byteLength: payload!.byteLength,
-          employeeId: payload!.employeeId,
-          importId: payload!.importId,
-        }),
-      );
-    }
-    expect(await pass(world, true)).toMatchObject({
-      alreadyMigrated: 3,
-      integrityFailures: [],
-    });
-  });
 });

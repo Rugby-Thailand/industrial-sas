@@ -149,21 +149,6 @@ describe("owned workflows", () => {
       }),
     ).toEqual([]);
   });
-
-  it("share the production lock with the daily backup workflow", () => {
-    const problems = workflowPolicyProblems({
-      workflows: {
-        ...owned,
-        "production-backup.yml": read(
-          ".github/workflows/production-backup.yml",
-        ),
-      },
-      actions,
-    });
-    expect(
-      problems.filter((problem) => problem.includes("must share")),
-    ).toEqual([]);
-  });
 });
 
 describe("workflow policy rejects regressions", () => {
@@ -399,76 +384,15 @@ describe("workflow policy rejects regressions", () => {
     );
   });
 
-  it("requires the production and staging dispatch choices", () => {
-    for (const edit of [
-      ["type: choice", "type: string"],
-      ["options: [production, staging]", "options: [production]"],
-      ["default: production", "default: staging"],
-    ] as const)
-      expect(problemsWith("quality.yml", [edit])).toContain(
-        "quality.yml: dispatch must offer production (default) and staging targets",
-      );
-  });
-
-  it("captures the staging flag only after successful CI", () => {
-    const policy = namedStep("quality.yml", "Capture staging policy");
-    const aggregate = namedStep(
-      "quality.yml",
-      "Require all quality jobs to pass",
-    );
-    for (const edits of [
-      [[policy, ""]],
-      [[policy, `${policy}\n${policy}`]],
-      [[policy, policy.replace("id: release-policy", "id: other")]],
-      [[policy, policy.replace(/STAGING_ONLY: .+/, "STAGING_ONLY: false")]],
-      [
-        [
-          policy,
-          policy.replace(
-            "STAGING_ENABLED: ${{ vars.STAGING_ENABLED }}",
-            "STAGING_ENABLED: false",
-          ),
-        ],
-      ],
-      [
-        [
-          policy,
-          policy.replace(
-            "id: release-policy",
-            "id: release-policy\n        if: ${{ always() }}",
-          ),
-        ],
-      ],
-      [[`${aggregate}\n${policy}`, `${policy}\n${aggregate}`]],
-      [
-        [
-          "staging_enabled: ${{ steps.release-policy.outputs.staging_enabled }}",
-          "staging_enabled: false",
-        ],
-      ],
-    ] as const)
-      expectJobFailure("quality.yml", "check", edits);
-  });
-
-  it("gates production on successful CI and captured staging policy for main only", () => {
-    // On main, the PR-only dependency review is intentionally skipped. With
-    // no status function GitHub adds an implicit success() over the whole
-    // ancestor chain, so a green `check` would still skip both releases.
-    // `!cancelled()` is the only accepted status function; the trusted
-    // predicates then decide, and nothing may widen them.
+  it("gates the production deploy on successful CI for pushes to main only", () => {
     const guard = "if: ${{ !cancelled() && needs.check.result == 'success' && ";
-    const stagingIf =
-      "${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.staging_enabled == 'true' && github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.release_target == 'production' || inputs.release_target == 'staging'))) }}";
-    const releaseIf =
-      "${{ !cancelled() && needs.check.result == 'success' && ((needs.check.outputs.staging_enabled == 'false' && needs.staging.result == 'skipped') || (needs.check.outputs.staging_enabled == 'true' && needs.staging.result == 'success' && needs.staging.outputs.outcome == 'STAGING_PASSED')) && github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_target == 'production')) }}";
-    const stagingProblem = `quality.yml:staging: if must be exactly ${stagingIf}`;
-    const releaseProblem = `quality.yml:release: if must be exactly ${releaseIf}`;
+    const deployIf =
+      "${{ !cancelled() && needs.check.result == 'success' && github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}";
+    const deployProblem = `quality.yml:deploy: if must be exactly ${deployIf}`;
     const forJob = (problems: string[], job: string) =>
       problems.filter((problem) => problem.startsWith(`quality.yml:${job}:`));
 
-    expect(owned["quality.yml"]).toContain(`    if: ${stagingIf}\n`);
-    expect(owned["quality.yml"]).toContain(`    if: ${releaseIf}\n`);
-    // Whitespace-only reformatting keeps the trusted expression.
+    expect(owned["quality.yml"]).toContain(`    if: ${deployIf}\n`);
     expect(
       forJob(
         problemsWith("quality.yml", [
@@ -477,167 +401,100 @@ describe("workflow policy rejects regressions", () => {
             "if: ${{  !cancelled()  &&  needs.check.result == 'success' && ",
           ],
         ]),
-        "staging",
+        "deploy",
       ),
     ).toEqual([]);
 
-    // Missing guard: the skipped-ancestor bug this test exists for.
     expect(
       problemsWith("quality.yml", [
         [guard, "if: ${{ needs.check.result == 'success' && "],
       ]),
-    ).toContain(stagingProblem);
+    ).toContain(deployProblem);
     for (const status of ["always()", "success()", "failure()", "cancelled()"])
       expect(
         problemsWith("quality.yml", [
           [guard, `if: \${{ ${status} && needs.check.result == 'success' && `],
         ]),
-      ).toContain(stagingProblem);
+      ).toContain(deployProblem);
     for (const predicate of [
       " && github.repository == 'Rugby-Thailand/industrial-sas'",
       " && github.ref == 'refs/heads/main'",
-      " || (github.event_name == 'workflow_dispatch' && (inputs.release_target == 'production' || inputs.release_target == 'staging'))",
+      " && github.event_name == 'push'",
     ])
       expect(problemsWith("quality.yml", [[predicate, ""]])).toContain(
-        stagingProblem,
+        deployProblem,
       );
     expect(
       problemsWith("quality.yml", [
-        [stagingIf, stagingIf.replace(" }}", " || true }}")],
+        [deployIf, deployIf.replace(" }}", " || true }}")],
       ]),
-    ).toContain(stagingProblem);
-
-    for (const [from, to] of [
-      [" && needs.staging.outputs.outcome == 'STAGING_PASSED'", ""],
-      [" && needs.staging.result == 'success'", ""],
-      [
-        "needs.staging.result == 'skipped'",
-        "needs.staging.result != 'failure'",
-      ],
-      ["needs.check.outputs.staging_enabled == 'false' && ", ""],
-      [
-        releaseIf,
-        releaseIf.replace(" && inputs.release_target == 'production'", ""),
-      ],
-      [releaseIf, releaseIf.replace("!cancelled()", "always()")],
-      [releaseIf, releaseIf.replace("!cancelled() && ", "")],
-      [releaseIf, releaseIf.replace(" }}", " || true }}")],
-    ] as const)
-      expect(problemsWith("quality.yml", [[from, to]])).toContain(
-        releaseProblem,
-      );
-    expect(
-      problemsWith("quality.yml", [
-        ["    needs: [check, staging]\n", "    needs: [check]\n"],
-      ]),
-    ).toContain("quality.yml:release: must need staging");
-    expect(
-      problemsWith("quality.yml", [
-        [
-          "RELEASE_DISPATCH_TARGET: ${{ inputs.release_target }}",
-          "RELEASE_DISPATCH_TARGET: production",
-        ],
-      ]),
-    ).toContain(
-      "quality.yml:staging: runner needs the workflow dispatch target",
-    );
+    ).toContain(deployProblem);
   });
 
-  it("scopes release credentials to the runner step", () => {
-    expect(
-      problemsWith("quality.yml", [
-        [
-          "          CONVEX_BACKUP_ADMIN_KEY: ${{ secrets.CONVEX_BACKUP_ADMIN_KEY }}\n",
-          "          CONVEX_BACKUP_ADMIN_KEY: ${{ secrets.CONVEX_BACKUP_ADMIN_KEY }}\n          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}\n",
-        ],
-      ]),
-    ).toEqual(
-      expect.arrayContaining([
-        "quality.yml:release: secret CONVEX_DEPLOY_KEY is not allowlisted",
-        "quality.yml:release: production deploy credentials stay in Vercel",
-      ]),
-    );
+  it("scopes deploy credentials to the deploy step and keeps quality jobs secret-free", () => {
     expect(
       problemsWith("quality.yml", [
         [
           '          CI_EXTERNAL_TYPECHECK: "1"\n',
-          '          CI_EXTERNAL_TYPECHECK: "1"\n          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}\n',
+          '          CI_EXTERNAL_TYPECHECK: "1"\n          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}\n',
         ],
       ]),
     ).toEqual(
       expect.arrayContaining([
-        "quality.yml:browser: secret VERCEL_TOKEN is not allowlisted",
+        "quality.yml:browser: secret CONVEX_DEPLOY_KEY is not allowlisted",
         "quality.yml:browser: quality jobs must stay secret-free",
       ]),
     );
+    const deployJob = owned["quality.yml"].slice(
+      owned["quality.yml"].indexOf("\n  deploy:\n"),
+    );
     expect(
       problemsWith("quality.yml", [
         [
-          "    runs-on: ubuntu-24.04\n    timeout-minutes: 90\n",
-          "    runs-on: ubuntu-24.04\n    timeout-minutes: 90\n    env:\n      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}\n",
+          deployJob,
+          deployJob.replace(
+            "    timeout-minutes: 30\n",
+            "    timeout-minutes: 30\n    env:\n      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}\n",
+          ),
         ],
       ]),
-    ).toContain("quality.yml:release: secrets outside a step env");
+    ).toContain("quality.yml:deploy: secrets outside a step env");
   });
 
-  it("keeps the exact release locks, permissions and checkout", () => {
+  it("keeps deploy concurrency, permissions, checkout and artifact retention", () => {
+    const deployJob = owned["quality.yml"].slice(
+      owned["quality.yml"].indexOf("\n  deploy:\n"),
+    );
     expect(
       problemsWith("quality.yml", [
         [
-          "      group: industrial-sas-production-release\n      cancel-in-progress: false\n      queue: max\n",
-          "      group: industrial-sas-production-release\n      cancel-in-progress: false\n",
+          deployJob,
+          deployJob.replace(
+            "      cancel-in-progress: false\n",
+            "      cancel-in-progress: true\n",
+          ),
         ],
       ]),
     ).toContain(
-      "quality.yml:release: concurrency must be group industrial-sas-production-release, cancel-in-progress false, queue max",
-    );
-    expect(
-      problemsWith("quality.yml", [["      id-token: write\n", ""]]),
-    ).toContain(
-      'quality.yml:staging: permissions must be exactly {"contents":"read","id-token":"write"}',
+      "quality.yml:deploy: concurrency must be group industrial-sas-deploy, cancel-in-progress false",
     );
     expect(
       problemsWith("quality.yml", [
         [
-          "    permissions:\n      contents: read\n    steps:",
-          "    permissions:\n      contents: read\n      id-token: write\n    steps:",
+          deployJob,
+          deployJob
+            .replace("          ref: ${{ github.sha }}\n", "")
+            .replace(
+              "    permissions:\n      contents: read\n",
+              "    permissions:\n      contents: read\n      id-token: write\n",
+            ),
         ],
       ]),
     ).toEqual(
       expect.arrayContaining([
-        "quality.yml:release: id-token: write is not allowlisted",
+        "quality.yml:deploy: checkout must use ref ${{ github.sha }}",
+        "quality.yml:deploy: id-token: write is not allowlisted",
       ]),
-    );
-    const release = owned["quality.yml"].slice(
-      owned["quality.yml"].indexOf("\n  release:\n"),
-    );
-    const regressedRelease = release
-      .replace("          ref: ${{ github.sha }}\n", "")
-      .replace('cache: "false"', 'cache: "true"')
-      .replace(
-        "pnpm -C tools/release install --frozen-lockfile",
-        "$& --ignore-workspace",
-      );
-    expect(problemsWith("quality.yml", [[release, regressedRelease]])).toEqual(
-      expect.arrayContaining([
-        "quality.yml:release: checkout must use ref ${{ github.sha }}",
-        'quality.yml:release: setup must pass cache: "false"',
-        "quality.yml:release: must install the locked release tools",
-        "quality.yml:release: step 3 uses a forbidden flag",
-      ]),
-    );
-  });
-
-  it("limits release artifacts to public metadata", () => {
-    expect(
-      problemsWith("quality.yml", [
-        [
-          "            release-output/smoke-live.json\n",
-          "            release-output/smoke-live.json\n            test-results/\n",
-        ],
-      ]),
-    ).toContain(
-      "quality.yml:release: uploads only release-output/backup-metadata.json, release-output/manifest.json, release-output/smoke-candidate.json, release-output/smoke-live.json",
     );
     expect(
       problemsWith("quality.yml", [
@@ -700,22 +557,6 @@ describe("workflow policy rejects regressions", () => {
     ).toContain("quality.yml:dependency-review: allow-ghsas is not allowed");
   });
 
-  it("rejects a backup workflow that could cancel a pending release", () => {
-    const backup = read(".github/workflows/production-backup.yml");
-    expect(backup).toContain("queue: max");
-    expect(
-      workflowPolicyProblems({
-        workflows: {
-          ...owned,
-          "production-backup.yml": backup.replace("      queue: max\n", ""),
-        },
-        actions,
-      }),
-    ).toContain(
-      "production-backup.yml:backup: must share industrial-sas-production-release with cancel-in-progress false and queue max, or it can cancel a pending release",
-    );
-  });
-
   it("keeps the scheduled matrix, SAST languages and enforced runtime audit", () => {
     expect(
       problemsWith("workspace-matrix.yml", [
@@ -729,13 +570,10 @@ describe("workflow policy rejects regressions", () => {
     ).toContain("codeql.yml: analyze javascript-typescript and actions");
     expect(
       problemsWith("security-audit.yml", [
-        [
-          "run: node scripts/ci/audit-summary.mjs --dir=tools/release",
-          "run: echo skipped",
-        ],
+        ["run: node scripts/ci/audit-summary.mjs --dir=.", "run: echo skipped"],
       ]),
     ).toContain(
-      "security-audit.yml: must run node scripts/ci/audit-summary.mjs --dir=tools/release",
+      "security-audit.yml: must run node scripts/ci/audit-summary.mjs --dir=.",
     );
     expect(
       problemsWith("quality.yml", [
@@ -818,52 +656,6 @@ describe("workflow policy rejects regressions", () => {
           prep.replace("        run:", "        shell: echo {0}\n        run:"),
         ],
       ]);
-    }
-  });
-
-  it("requires browser installation before both release targets", () => {
-    for (const target of ["staging", "production"] as const) {
-      const title =
-        target === "staging"
-          ? "Deploy and verify staging"
-          : "Release production";
-      const runner = namedStep("quality.yml", title);
-      const runnerAt = owned["quality.yml"].indexOf(runner);
-      const installAt = owned["quality.yml"].lastIndexOf(
-        "      - name: Install Playwright Chromium\n",
-        runnerAt,
-      );
-      const install = `${namedStep("quality.yml", "Install Playwright Chromium", installAt)}\n`;
-      const block = owned["quality.yml"].slice(
-        installAt,
-        runnerAt + runner.length,
-      );
-      for (const replacement of [
-        block.replace(install, ""),
-        `${install}${block}`,
-        block.replace(" --only-shell", ""),
-        block.replace(
-          "          node scripts/ci/verify-playwright-browsers.mjs chromium\n",
-          "",
-        ),
-        `${block.replace(install, "")}\n${install}`,
-        block.replace(
-          "        run: |",
-          "        if: ${{ always() }}\n        run: |",
-        ),
-        block.replace(
-          runner,
-          runner.replace(
-            "        id: release",
-            "        id: release\n        if: ${{ always() }}",
-          ),
-        ),
-      ])
-        expectJobFailure(
-          "quality.yml",
-          target === "staging" ? "staging" : "release",
-          [[block, replacement]],
-        );
     }
   });
 
@@ -1002,7 +794,6 @@ describe("workflow policy rejects regressions", () => {
       "Architecture scorecard",
       "Back navigation contract and architecture fixtures",
       "Runtime dependency audit",
-      "Release-tool schema compatibility",
       "Test discovery",
       "Convex codegen freshness",
     ]) {

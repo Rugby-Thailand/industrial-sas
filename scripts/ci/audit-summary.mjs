@@ -5,7 +5,7 @@
 // dependencies as a warning. It exits 1 only on an audit outage — never a
 // silent pass.
 //
-//   node scripts/ci/audit-summary.mjs --dir=.|tools/release
+//   node scripts/ci/audit-summary.mjs --dir=.
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
