@@ -18,7 +18,6 @@ import {
   junitProblems,
 } from "../../scripts/ci/report-lib.mjs";
 import {
-  activeExceptionGhsas,
   actionlintAsset,
   normalizeConcurrencyQueue,
   parseYamlSubset,
@@ -28,20 +27,12 @@ import {
   workflowPolicyProblems,
 } from "../../scripts/ci/workflow-lib.mjs";
 
-const NOW = Date.parse("2026-10-10T00:00:00Z");
 const read = (path: string) => readFileSync(path, "utf8");
-// Root-owned exact-chain exceptions; dependency review may allow only these.
-const exceptions = JSON.parse(read("scripts/ci/dependency-exceptions.json"));
-const exceptionExample = {
-  ghsa: "GHSA-aaaa-bbbb-cccc",
-  expiresAt: "2026-11-09T00:00:00Z",
-};
 const owned = {
   "quality.yml": read(".github/workflows/quality.yml"),
   "codeql.yml": read(".github/workflows/codeql.yml"),
   "security-audit.yml": read(".github/workflows/security-audit.yml"),
   "workspace-matrix.yml": read(".github/workflows/workspace-matrix.yml"),
-  "ci-audit-pilot.yml": read(".github/workflows/ci-audit-pilot.yml"),
 };
 const actions = {
   "actions/setup-node-pnpm/action.yml": read(
@@ -53,7 +44,6 @@ const actions = {
 function problemsWith(
   file: keyof typeof owned,
   edits: ReadonlyArray<readonly [string, string]>,
-  now = NOW,
 ) {
   let text = owned[file];
   for (const [from, to] of edits) {
@@ -63,8 +53,6 @@ function problemsWith(
   return workflowPolicyProblems({
     workflows: { ...owned, [file]: text },
     actions,
-    exceptions,
-    now,
   });
 }
 
@@ -158,8 +146,6 @@ describe("owned workflows", () => {
       workflowPolicyProblems({
         workflows: owned,
         actions,
-        exceptions,
-        now: NOW,
       }),
     ).toEqual([]);
   });
@@ -173,8 +159,6 @@ describe("owned workflows", () => {
         ),
       },
       actions,
-      exceptions,
-      now: NOW,
     });
     expect(
       problems.filter((problem) => problem.includes("must share")),
@@ -246,24 +230,14 @@ describe("workflow policy rejects regressions", () => {
 
   it.each([
     [
-      "omitted browser shard",
-      "          - suite: workspace-3\n            shard: 3\n",
+      "omitted smoke suite",
+      "          - suite: smoke\n            shard: 0\n",
       "",
     ],
     [
-      "duplicate browser shard",
-      "          - suite: workspace-3\n            shard: 3\n",
-      "          - suite: workspace-1\n            shard: 1\n",
-    ],
-    [
-      "wrong shard total",
-      "test:e2e:workspace --shard=${{ matrix.shard }}/3",
-      "test:e2e:workspace --shard=${{ matrix.shard }}/2",
-    ],
-    [
-      "shared shard report",
-      "WORKSPACE_REPORT_NAME: ${{ matrix.suite }}",
-      "WORKSPACE_REPORT_NAME: workspace",
+      "per-commit Next.js cache key",
+      "key: ${{ runner.os }}-${{ runner.arch }}-next-bun-${{ hashFiles('pnpm-lock.yaml', '.nvmrc', '.bun-version') }}",
+      "key: ${{ runner.os }}-${{ runner.arch }}-next-bun-${{ hashFiles('pnpm-lock.yaml', '.nvmrc', '.bun-version') }}-${{ github.sha }}",
     ],
     [
       "wrong report path",
@@ -284,10 +258,8 @@ describe("workflow policy rejects regressions", () => {
       "Production-mode build (credential-free)",
       "Navigation harness build (credential-free)",
       "Clean tree after build",
-      "Install Playwright Chromium",
       "Navigation regressions (desktop engines and mobile Chromium)",
       "Anonymous smoke (desktop and mobile)",
-      "Storage workspace (PR subset)",
       "Upload browser JUnit",
     ]) {
       const step = namedStep("quality.yml", name);
@@ -302,7 +274,6 @@ describe("workflow policy rejects regressions", () => {
       "Navigation harness build (credential-free)",
       "Navigation regressions (desktop engines and mobile Chromium)",
       "Anonymous smoke (desktop and mobile)",
-      "Storage workspace (PR subset)",
     ]) {
       const step = namedStep("quality.yml", name);
       const skipped = step.replace(/if: \$\{\{[^\n]+\}\}/, "if: ${{ false }}");
@@ -315,18 +286,6 @@ describe("workflow policy rejects regressions", () => {
         upload.replace("if-no-files-found: error", "if-no-files-found: warn"),
       ],
     ]);
-  });
-
-  it("requires headless-only Chromium installation without omitting other engines", () => {
-    for (const name of ["Install Playwright Chromium"]) {
-      const step = namedStep("quality.yml", name);
-      expectJobFailure("quality.yml", "browser", [
-        [step, step.replace(" --only-shell", "")],
-      ]);
-      expectJobFailure("quality.yml", "browser", [
-        [step, step.replace("--only-shell", "--no-shell")],
-      ]);
-    }
   });
 
   it("requires all navigation engine legs and both WebKit shards", () => {
@@ -730,23 +689,15 @@ describe("workflow policy rejects regressions", () => {
     );
   });
 
-  it("ties dependency-review allow-ghsas to active, unexpired exceptions", () => {
-    const workflows = {
-      ...owned,
-      "quality.yml": owned["quality.yml"].replace(
-        "          comment-summary-in-pr: never",
-        `          allow-ghsas: ${exceptionExample.ghsa}\n          comment-summary-in-pr: never`,
-      ),
-    };
-    const check = (document: unknown, now = NOW) =>
-      workflowPolicyProblems({ workflows, actions, exceptions: document, now });
-    const fixture = { exceptions: [exceptionExample] };
-    const refusal = `quality.yml:dependency-review: ${exceptionExample.ghsa} lacks an active entry in scripts/ci/dependency-exceptions.json`;
-    expect(check(fixture)).toEqual([]);
-    expect(check({ exceptions: [] })).toContain(refusal);
-    expect(check(fixture, Date.parse(exceptionExample.expiresAt))).toContain(
-      refusal,
-    );
+  it("rejects dependency-review allow-ghsas exemptions", () => {
+    expect(
+      problemsWith("quality.yml", [
+        [
+          "          comment-summary-in-pr: never",
+          "          allow-ghsas: GHSA-aaaa-bbbb-cccc\n          comment-summary-in-pr: never",
+        ],
+      ]),
+    ).toContain("quality.yml:dependency-review: allow-ghsas is not allowed");
   });
 
   it("rejects a backup workflow that could cancel a pending release", () => {
@@ -759,8 +710,6 @@ describe("workflow policy rejects regressions", () => {
           "production-backup.yml": backup.replace("      queue: max\n", ""),
         },
         actions,
-        exceptions,
-        now: NOW,
       }),
     ).toContain(
       "production-backup.yml:backup: must share industrial-sas-production-release with cancel-in-progress false and queue max, or it can cancel a pending release",
@@ -781,23 +730,18 @@ describe("workflow policy rejects regressions", () => {
     expect(
       problemsWith("security-audit.yml", [
         [
-          "run: node scripts/ci/audit-dependencies.mjs --scope=release",
           "run: node scripts/ci/audit-summary.mjs --dir=tools/release",
+          "run: echo skipped",
         ],
       ]),
     ).toContain(
-      "security-audit.yml: must run node scripts/ci/audit-dependencies.mjs --scope=release",
+      "security-audit.yml: must run node scripts/ci/audit-summary.mjs --dir=tools/release",
     );
     expect(
       problemsWith("quality.yml", [
-        [
-          "        run: node scripts/ci/audit-dependencies.mjs --scope=app\n",
-          "        run: echo skipped\n",
-        ],
+        ["        run: pnpm audit:prod\n", "        run: echo skipped\n"],
       ]),
-    ).toContain(
-      "quality.yml:validate: must run node scripts/ci/audit-dependencies.mjs --scope=app",
-    );
+    ).toContain("quality.yml:validate: must run pnpm audit:prod");
     expect(
       problemsWith("quality.yml", [
         [
@@ -817,8 +761,6 @@ describe("workflow policy rejects regressions", () => {
       workflowPolicyProblems({
         workflows: owned,
         actions: { "actions/setup-node-pnpm/action.yml": text },
-        exceptions,
-        now: NOW,
       });
     const rule =
       "actions/setup-node-pnpm/action.yml: must run node scripts/ci/install-bun-checker.mjs once, after pnpm install --frozen-lockfile";
@@ -925,19 +867,22 @@ describe("workflow policy rejects regressions", () => {
     }
   });
 
-  it("requires the exact TS6 gate before allowing the external smoke typecheck", () => {
-    const ts6 = namedStep(
+  it("requires Bun typecheck and Convex typecheck before allowing the external smoke typecheck", () => {
+    const typecheck = namedStep(
       "quality.yml",
-      "TypeScript 6 gate (cold generated route types)",
+      "Typecheck (cold next typegen + Bun checker)",
     );
     for (const replacement of [
       "",
-      `${ts6}\n${ts6}`,
-      ts6.replace("matrix.lane == 'types'", "matrix.lane == 'static'"),
-      ts6.replace("!cancelled()", "false"),
+      `${typecheck}\n${typecheck}`,
+      typecheck.replace(
+        "matrix.lane == 'contracts'",
+        "matrix.lane == 'static'",
+      ),
+      typecheck.replace("!cancelled()", "false"),
     ])
-      expect(problemsWith("quality.yml", [[ts6, replacement]])).toContain(
-        "quality.yml:validate: pnpm typecheck:ts6 must run exactly once in types",
+      expect(problemsWith("quality.yml", [[typecheck, replacement]])).toContain(
+        "quality.yml:validate: pnpm typecheck must run exactly once in contracts",
       );
     for (const override of [
       "        shell: echo {0}\n",
@@ -945,10 +890,19 @@ describe("workflow policy rejects regressions", () => {
       "        env:\n          NODE_OPTIONS: --version\n",
     ])
       expect(
-        problemsWith("quality.yml", [[ts6, `${ts6}\n${override.trimEnd()}`]]),
+        problemsWith("quality.yml", [
+          [typecheck, `${typecheck}\n${override.trimEnd()}`],
+        ]),
       ).toContain(
-        "quality.yml:validate: pnpm typecheck:ts6 must run exactly once in types",
+        "quality.yml:validate: pnpm typecheck must run exactly once in contracts",
       );
+    const convexTypecheck = namedStep(
+      "quality.yml",
+      "Validate the Convex deployment compiler",
+    );
+    expect(problemsWith("quality.yml", [[convexTypecheck, ""]])).toContain(
+      "quality.yml:validate: pnpm exec convex typecheck must run exactly once in contracts",
+    );
     for (const [from, to] of [
       [
         "permissions:\n  contents: read",
@@ -1014,7 +968,7 @@ describe("workflow policy rejects regressions", () => {
     for (const lanes of ["[static]", "[static, static]"])
       expect(
         problemsWith("quality.yml", [
-          ["lane: [static, contracts, types]", `lane: ${lanes}`],
+          ["lane: [static, contracts]", `lane: ${lanes}`],
         ]),
       ).toContain(
         "quality.yml:validate: exact complete validation lanes required",
@@ -1043,15 +997,11 @@ describe("workflow policy rejects regressions", () => {
       "Workflow lint and action pins",
       "Formatting",
       "Typecheck (cold next typegen + Bun checker)",
-      "TypeScript 6 gate (cold generated route types)",
-      "Convex TypeScript 6 gate",
       "Validate the Convex deployment compiler",
       "Lint",
       "Architecture scorecard",
       "Back navigation contract and architecture fixtures",
       "Runtime dependency audit",
-      "Application dependency audit (exact-chain exceptions)",
-      "Release-tool dependency audit (exact-chain exceptions)",
       "Release-tool schema compatibility",
       "Test discovery",
       "Convex codegen freshness",
@@ -1108,29 +1058,7 @@ describe("workflow policy rejects regressions", () => {
       );
   });
 
-  it("keeps workspace impact advisory and cannot use its prediction to skip suites", () => {
-    const step = namedStep(
-      "quality.yml",
-      "Workspace impact report (always run suites)",
-    );
-    for (const replacement of [
-      "",
-      step.replace("!cancelled()", "success()"),
-      `${step}\n        continue-on-error: true`,
-    ])
-      expect(problemsWith("quality.yml", [[step, replacement]])).toContain(
-        "quality.yml:validate: node scripts/ci/workspace-impact.mjs must run exactly once in contracts",
-      );
-    const browser = namedStep("quality.yml", "Storage workspace (PR subset)");
-    expectJobFailure("quality.yml", "browser", [
-      [
-        browser,
-        browser.replace(
-          "!cancelled()",
-          "!cancelled() && needs.validate.outputs.workspace == 'true'",
-        ),
-      ],
-    ]);
+  it("prevents validate from skipping required suites via job outputs", () => {
     for (const [from, to] of [
       [
         "  browser:\n",
@@ -1140,10 +1068,6 @@ describe("workflow policy rejects regressions", () => {
       [
         "          REQUIRED_JOBS: validate,test,browser,dependency-review",
         "          REQUIRED_JOBS: validate,test,browser,dependency-review\n          ALLOWED_SKIPS: browser",
-      ],
-      [
-        "          path: test-results/workspace-impact-report.json",
-        "          path: missing.json",
       ],
     ])
       expect(
@@ -1275,19 +1199,6 @@ describe("concurrency queue normalization", () => {
       "x.yml:3: queue is only valid inside a concurrency mapping",
     ]);
     expect(outside.text).toContain("queue: max");
-  });
-});
-
-describe("dependency-review exception list", () => {
-  it("allows only unexpired root-owned exact-chain exceptions", () => {
-    const fixture = { exceptions: [exceptionExample] };
-    expect(activeExceptionGhsas(fixture, NOW)).toEqual([exceptionExample.ghsa]);
-    const expiry = Date.parse(exceptionExample.expiresAt);
-    expect(activeExceptionGhsas(fixture, expiry)).toEqual([]);
-    expect(activeExceptionGhsas({ exceptions: [] }, NOW)).toEqual([]);
-    expect(activeExceptionGhsas({ exceptions: [{ ghsa: "x" }] }, NOW)).toEqual(
-      [],
-    );
   });
 });
 

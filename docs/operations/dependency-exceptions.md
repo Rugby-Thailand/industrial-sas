@@ -21,8 +21,7 @@ entry was removed too. No exception was renewed.
 Reproduce the current evidence:
 
 - `pnpm audit:prod`
-- `node scripts/ci/audit-dependencies.mjs --scope=app`
-- `node scripts/ci/audit-dependencies.mjs --scope=release`
+- `pnpm audit --audit-level high` (all dependencies)
 
 The maintained HR manual generator has a separate Python dependency scope,
 which pnpm does not audit. Its Pillow pin is 13.0.0 (Python 3.11+). Check it with
@@ -38,12 +37,10 @@ the lockfile. Dependency overrides do not necessarily replace bundled code.
 
 ## Machine-readable gating
 
-The single machine source is `scripts/ci/dependency-exceptions.json`, consumed
-by `scripts/ci/audit-dependencies.mjs --scope=app|release`. The scheduled
-`Security audit` workflow invokes that gate for each scope; runtime auditing
-remains mandatory with no exceptions. The helper checks the exact advisory,
-package, version, severity, dependency paths and expiry. An advisory outside an explicitly listed
-chain fails; this document does not broaden the machine policy.
+PR CI runs `pnpm audit:prod` (high and critical, runtime dependencies, no
+exceptions). The scheduled `Security audit` workflow repeats it and reports
+every severity for all dependencies. Fix a high or critical finding with a
+pnpm override in `pnpm-workspace.yaml`; there is no exception list.
 With pinned pnpm 10, the npm quick-audit response counts **findings**, not
 advisory keys, in each severity total. One advisory can contain several
 installed-location findings, including repeated versions on different chains.

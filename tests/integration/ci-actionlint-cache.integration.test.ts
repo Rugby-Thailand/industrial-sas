@@ -38,7 +38,6 @@ function fixture() {
   );
   cpSync(join(process.cwd(), "package.json"), join(root, "package.json"));
   writeFileSync(join(root, ".github/workflows/test.yml"), "name: test\n");
-  writeFileSync(join(root, "scripts/ci/dependency-exceptions.json"), "[]");
   const output = join(root, "executed.json");
   const malicious = join(root, "untrusted-executed");
   writeFileSync(

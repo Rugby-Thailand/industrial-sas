@@ -14,7 +14,6 @@ const convexRuntimeTests = [
 const guardTests = [
   "bun-checker",
   "ci-actionlint-cache",
-  "ci-audit-pilot",
   "ci-codegen-isolation",
   "ci-release-policy",
   "ci-test-discovery",
@@ -31,7 +30,6 @@ const guardTests = [
   "ui-loop-ledger",
   "vercel-ignore-build",
   "vercel-source-upload",
-  "workspace-impact",
 ].map((name) => `tests/integration/${name}.integration.test.ts`);
 guardTests.push(
   "tests/integration/tech-radar-ledger.test.ts",

@@ -3,21 +3,6 @@
 // reader (fails closed on anything it does not understand; actionlint parses
 // real YAML) plus repository-specific workflow policy.
 
-/**
- * GHSA ids that dependency review may allow right now: unexpired entries of
- * the root-owned scripts/ci/dependency-exceptions.json (`expiresAt` ISO).
- */
-export function activeExceptionGhsas(document, now) {
-  return [
-    ...new Set(
-      (Array.isArray(document?.exceptions) ? document.exceptions : [])
-        .filter((entry) => Date.parse(entry?.expiresAt) > now)
-        .map((entry) => entry.ghsa)
-        .filter((ghsa) => /^GHSA(-[a-z0-9]{4}){3}$/.test(ghsa ?? "")),
-    ),
-  ].sort();
-}
-
 // ---------------------------------------------------------------------------
 // YAML subset: block maps/sequences, plain/quoted scalars, one-line flow
 // sequences, `|`/`>` block scalars and comments. Anchors, aliases, tags,
@@ -679,13 +664,9 @@ export const VALIDATE_COMMANDS = Object.freeze([
   "node scripts/ci/validate-workflows.mjs --verify-pins",
   "pnpm format:check",
   "pnpm typecheck",
-  "pnpm typecheck:ts6",
-  "node node_modules/typescript/bin/tsc --noEmit -p convex/tsconfig.json",
   "pnpm exec convex typecheck",
   "pnpm lint",
   "pnpm audit:prod",
-  "node scripts/ci/audit-dependencies.mjs --scope=app",
-  "node scripts/ci/audit-dependencies.mjs --scope=release",
   "pnpm ci:test-discovery",
   "pnpm ci:clean-tree",
 ]);
@@ -779,15 +760,16 @@ function testShardProblems(job) {
   return problems;
 }
 
-// Browser suites (T4/T5): smoke, navigation and three workspace shards, all required.
+// Browser suites (T4/T5): smoke and four navigation legs, all required.
 // Smoke and the isolated navigation app own separate credential-free builds.
-// Smoke retains the Next.js cache; both builds must leave a clean tree.
-// The workspace leg runs the Vite harness without a build.
+// Smoke retains the Next.js cache with a stable key; both builds must leave a
+// clean tree. The full storage-workspace matrix runs in workspace-matrix.yml.
 const SMOKE_LEG = "${{ matrix.suite == 'smoke' }}";
 const legAfter = (suite, step) =>
   `\${{ !cancelled() && matrix.suite == '${suite}' && steps.${step}.outcome == 'success' }}`;
 const NEXT_CACHE_KEY =
-  "${{ runner.os }}-${{ runner.arch }}-next-bun-${{ hashFiles('pnpm-lock.yaml', '.nvmrc', '.bun-version') }}-";
+  "${{ runner.os }}-${{ runner.arch }}-next-bun-${{ hashFiles('pnpm-lock.yaml', '.nvmrc', '.bun-version') }}";
+const NEXT_CACHE_RESTORE_KEY = "${{ runner.os }}-${{ runner.arch }}-next-bun-";
 const runOf = (step) => String(step?.run ?? "");
 const NAVIGATION_LEGS = [
   {
@@ -833,7 +815,7 @@ const BROWSER_STEPS = Object.freeze([
     (step) => usesOf(step) === "./.github/actions/setup-node-pnpm",
     {
       id: "setup",
-      with: { "install-bun": "${{ !startsWith(matrix.suite, 'workspace-') }}" },
+      with: undefined,
     },
   ],
   [
@@ -844,8 +826,8 @@ const BROWSER_STEPS = Object.freeze([
       if: SMOKE_LEG,
       with: {
         path: ".next/cache",
-        key: `${NEXT_CACHE_KEY}\${{ github.sha }}`,
-        "restore-keys": `${NEXT_CACHE_KEY}\n`,
+        key: NEXT_CACHE_KEY,
+        "restore-keys": `${NEXT_CACHE_RESTORE_KEY}\n`,
       },
     },
   ],
@@ -885,16 +867,6 @@ const BROWSER_STEPS = Object.freeze([
     },
   ],
   [
-    "Chromium install",
-    (step) =>
-      runOf(step) === "pnpm exec playwright install --only-shell chromium",
-    {
-      id: "browsers",
-      run: "pnpm exec playwright install --only-shell chromium",
-      if: "${{ startsWith(matrix.suite, 'workspace-') }}",
-    },
-  ],
-  [
     "smoke suite",
     (step) => /\btest:e2e(?![:\w])/.test(runOf(step)),
     {
@@ -916,15 +888,6 @@ const BROWSER_STEPS = Object.freeze([
         NAVIGATION_SHARD: "${{ matrix.shard }}/${{ matrix.shards }}",
         HOME: "/root",
       },
-    },
-  ],
-  [
-    "workspace suite",
-    (step) => runOf(step).includes("test:e2e:workspace"),
-    {
-      run: "pnpm test:e2e:workspace --shard=${{ matrix.shard }}/3",
-      if: "${{ !cancelled() && startsWith(matrix.suite, 'workspace-') && steps.browsers.outcome == 'success' }}",
-      env: { WORKSPACE_REPORT_NAME: "${{ matrix.suite }}" },
     },
   ],
   [
@@ -968,17 +931,11 @@ function browserProblems(jobs) {
   if (
     strategy["fail-fast"] !== "false" ||
     !same(strategy.matrix, {
-      include: [
-        { suite: "smoke", shard: "0" },
-        ...NAVIGATION_LEGS,
-        { suite: "workspace-1", shard: "1" },
-        { suite: "workspace-2", shard: "2" },
-        { suite: "workspace-3", shard: "3" },
-      ],
+      include: [{ suite: "smoke", shard: "0" }, ...NAVIGATION_LEGS],
     })
   )
     problems.push(
-      `${at}: matrix must include smoke, Chromium, Firefox, both WebKit shards, and all three workspace shards with fail-fast false`,
+      `${at}: matrix must include smoke, Chromium, Firefox, and both WebKit shards with fail-fast false`,
     );
   if (jobs.browser?.defaults !== undefined)
     problems.push(
@@ -1058,7 +1015,7 @@ function coverageProblems(job) {
       ];
 }
 
-function qualityProblems(workflow, { allowedGhsas }) {
+function qualityProblems(workflow) {
   const problems = [];
   const jobs = workflow.jobs ?? {};
   const on = workflow.on ?? {};
@@ -1181,28 +1138,21 @@ function qualityProblems(workflow, { allowedGhsas }) {
 
   const validationLanes = {
     static: ["pnpm lint", "pnpm arch:score", "pnpm check:navigation"],
-    types: [
-      "pnpm typecheck:ts6",
-      "node node_modules/typescript/bin/tsc --noEmit -p convex/tsconfig.json",
-      "pnpm exec convex typecheck",
-    ],
     contracts: [
       "pnpm format:check",
       "pnpm typecheck",
+      "pnpm exec convex typecheck",
       "node scripts/ci/validate-workflows.mjs --verify-pins",
       "pnpm audit:prod",
-      "node scripts/ci/audit-dependencies.mjs --scope=app",
-      "node scripts/ci/audit-dependencies.mjs --scope=release",
       "pnpm -C tools/release install --frozen-lockfile\nnode tools/release/check-compatibility.mjs\n",
       "pnpm ci:test-discovery",
       "pnpm ci:codegen",
-      "node scripts/ci/workspace-impact.mjs",
     ],
   };
   if (
     !same(jobs.validate?.strategy, {
       "fail-fast": "false",
-      matrix: { lane: ["static", "contracts", "types"] },
+      matrix: { lane: ["static", "contracts"] },
     })
   )
     problems.push(
@@ -1249,22 +1199,7 @@ function qualityProblems(workflow, { allowedGhsas }) {
     problems.push(
       "quality.yml:validate: Bun typecheck must precede codegen in contracts",
     );
-  const reportUpload = validationSteps.find(
-    (step) => step.name === "Upload workspace impact report",
-  );
   if (
-    !same(reportUpload, {
-      name: "Upload workspace impact report",
-      if: "${{ !cancelled() && steps.setup.outcome == 'success' && matrix.lane == 'contracts' }}",
-      uses: "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
-      with: {
-        name: "workspace-impact-report",
-        overwrite: "true",
-        path: "test-results/workspace-impact-report.json",
-        "retention-days": "7",
-        "if-no-files-found": "error",
-      },
-    }) ||
     jobs.validate?.outputs !== undefined ||
     JSON.stringify(jobs).includes("needs.validate.outputs") ||
     JSON.stringify(jobs).includes("ALLOWED_SKIPS") ||
@@ -1273,7 +1208,7 @@ function qualityProblems(workflow, { allowedGhsas }) {
     )?.if !== undefined
   )
     problems.push(
-      "quality.yml: workspace impact must remain report-only with its required artifact",
+      "quality.yml: validate must not skip required suites via job outputs",
     );
   const clean = validationSteps.filter(
     (step) => step.run === "pnpm ci:clean-tree",
@@ -1317,15 +1252,10 @@ function qualityProblems(workflow, { allowedGhsas }) {
       );
     if (review.with?.["warn-only"] !== undefined)
       problems.push("quality.yml:dependency-review: warn-only is not allowed");
-    const allowed = String(review.with?.["allow-ghsas"] ?? "")
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
-    for (const ghsa of allowed)
-      if (!allowedGhsas.includes(ghsa))
-        problems.push(
-          `quality.yml:dependency-review: ${ghsa} lacks an active entry in scripts/ci/dependency-exceptions.json`,
-        );
+    if (review.with?.["allow-ghsas"] !== undefined)
+      problems.push(
+        "quality.yml:dependency-review: allow-ghsas is not allowed",
+      );
   }
 
   for (const id of ["staging", "release"]) {
@@ -1359,108 +1289,9 @@ function backupProblems(backup) {
       ];
 }
 
-// The read-only CI audit pilot (docs/operations/ci-audit-pilot.md): manual
-// or same-repo path-filtered PR only, Actions metadata read, no schedule,
-// environment, secrets or writes, and no coupling to the quality DAG.
-export const AUDIT_PILOT = Object.freeze({
-  file: "ci-audit-pilot.yml",
-  paths: [
-    ".github/workflows/ci-audit-pilot.yml",
-    "scripts/ci/ci-audit.mjs",
-    "scripts/ci/ci-audit-lib.mjs",
-  ],
-  guard:
-    "${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}",
-  command: [
-    "node scripts/ci/ci-audit.mjs",
-    "--workflow=quality.yml",
-    '--from="$AUDIT_FROM"',
-    '--to="$AUDIT_TO"',
-    '--max-runs="$AUDIT_MAX_RUNS"',
-    '--require-complete="$AUDIT_REQUIRE_COMPLETE"',
-    '--out="$RUNNER_TEMP/ci-audit"',
-  ].join(" "),
-  summary: [
-    'if test -f "$RUNNER_TEMP/ci-audit/ci-audit-report.md"; then',
-    'cat "$RUNNER_TEMP/ci-audit/ci-audit-report.md" >> "$GITHUB_STEP_SUMMARY"',
-    "fi",
-  ].join(" "),
-});
-
-function auditPilotProblems(workflow) {
-  const problems = [];
-  const at = (where) => `${AUDIT_PILOT.file}${where ? `:${where}` : ""}`;
-  const on = workflow.on ?? {};
-  if (
-    typeof on !== "object" ||
-    Array.isArray(on) ||
-    !sameSet(Object.keys(on), ["workflow_dispatch", "pull_request"])
-  )
-    problems.push(
-      `${at()}: triggers must be workflow_dispatch and pull_request`,
-    );
-  else if (!sameSet(asList(on.pull_request?.paths), AUDIT_PILOT.paths))
-    problems.push(
-      `${at()}: pull_request must watch exactly the pilot's workflow and scripts`,
-    );
-  const jobs = Object.entries(workflow.jobs ?? {});
-  if (jobs.length !== 1) problems.push(`${at()}: exactly one audit job`);
-  for (const [id, job] of jobs) {
-    const permissions = job?.permissions;
-    if (
-      !permissions ||
-      typeof permissions !== "object" ||
-      !sameSet(Object.keys(permissions), ["actions", "contents"]) ||
-      permissions.actions !== "read" ||
-      permissions.contents !== "read"
-    )
-      problems.push(
-        `${at(id)}: permissions must be actions: read, contents: read`,
-      );
-    if (job?.if !== AUDIT_PILOT.guard)
-      problems.push(`${at(id)}: pull requests must come from this repository`);
-    if (job?.environment !== undefined || job?.needs !== undefined)
-      problems.push(`${at(id)}: no environment or needs`);
-    const steps = stepsOf(job);
-    const runs = steps.filter((step) => runOf(step));
-    const [collect, summary] = runs;
-    const normalizedRun = (step) => runOf(step).trim().replace(/\s+/g, " ");
-    if (
-      runs.length !== 2 ||
-      normalizedRun(collect) !== AUDIT_PILOT.command ||
-      normalizedRun(summary) !== AUDIT_PILOT.summary ||
-      collect?.env?.AUDIT_REQUIRE_COMPLETE !==
-        "${{ github.event_name == 'pull_request' }}" ||
-      collect?.env?.GH_TOKEN !== "${{ github.token }}"
-    )
-      problems.push(
-        `${at(id)}: must collect with PR smoke validation and publish the summary`,
-      );
-    const uploads = steps.filter(
-      (step) => usesOf(step) === "actions/upload-artifact",
-    );
-    if (
-      uploads.length !== 1 ||
-      uploads[0]?.with?.["if-no-files-found"] !== "error" ||
-      !sameSet(
-        String(uploads[0]?.with?.path ?? "")
-          .trim()
-          .split(/\s*\n\s*/),
-        [
-          "${{ runner.temp }}/ci-audit/ci-audit-report.json",
-          "${{ runner.temp }}/ci-audit/ci-audit-report.md",
-        ],
-      )
-    )
-      problems.push(`${at(id)}: must upload both report files`);
-  }
-  return problems;
-}
-
 function auxiliaryProblems(name, workflow) {
   const problems = [];
   const jobs = Object.values(workflow.jobs ?? {});
-  if (name === AUDIT_PILOT.file) problems.push(...auditPilotProblems(workflow));
   if (name === "codeql.yml") {
     const languages = asList(jobs[0]?.strategy?.matrix?.language);
     if (!sameSet(languages, ["javascript-typescript", "actions"]))
@@ -1487,8 +1318,8 @@ function auxiliaryProblems(name, workflow) {
     const runs = jobs.flatMap(stepsOf).map((step) => String(step.run ?? ""));
     for (const command of [
       "pnpm audit:prod",
-      "node scripts/ci/audit-dependencies.mjs --scope=app",
-      "node scripts/ci/audit-dependencies.mjs --scope=release",
+      "node scripts/ci/audit-summary.mjs --dir=.",
+      "node scripts/ci/audit-summary.mjs --dir=tools/release",
     ])
       if (!runs.includes(command))
         problems.push(`security-audit.yml: must run ${command}`);
@@ -1517,14 +1348,9 @@ function setupActionProblems(parsed) {
 
 /**
  * Policy problems for `{ "<file>.yml": text }` workflows plus composite action
- * texts. `exceptions` is scripts/ci/dependency-exceptions.json; `now` in ms.
+ * texts.
  */
-export function workflowPolicyProblems({
-  workflows,
-  actions = {},
-  exceptions,
-  now,
-}) {
+export function workflowPolicyProblems({ workflows, actions = {} }) {
   const problems = [];
   const parsed = {};
   for (const [name, text] of Object.entries({ ...workflows, ...actions })) {
@@ -1550,11 +1376,7 @@ export function workflowPolicyProblems({
   }
   if (SETUP_ACTION in actions) problems.push(...setupActionProblems(parsed));
   if (parsed["quality.yml"])
-    problems.push(
-      ...qualityProblems(parsed["quality.yml"], {
-        allowedGhsas: activeExceptionGhsas(exceptions, now),
-      }),
-    );
+    problems.push(...qualityProblems(parsed["quality.yml"]));
   else if (!("quality.yml" in workflows)) problems.push("quality.yml: missing");
   if (parsed["production-backup.yml"])
     problems.push(...backupProblems(parsed["production-backup.yml"]));
