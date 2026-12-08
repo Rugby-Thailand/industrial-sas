@@ -213,10 +213,10 @@ function queryButton(name: string, root: HTMLElement) {
   return within(root).queryByRole("button", { name });
 }
 function queryDialog(name?: string) {
-  return screen.queryByRole("dialog", { name });
+  return screen.queryByRole("dialog", name === undefined ? {} : { name });
 }
 function getDialog(name?: string) {
-  return screen.getByRole("dialog", { name });
+  return screen.getByRole("dialog", name === undefined ? {} : { name });
 }
 function findDialog(name: string) {
   return screen.findByRole("dialog", { name });
