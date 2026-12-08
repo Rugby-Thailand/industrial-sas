@@ -195,7 +195,12 @@ describe("AI usage ledger through authorized actions", () => {
     expect(await auth().query(api.aiUsage.reports.summary, {})).toMatchObject({
       value: {
         byFeature: {
-          JOB_TICKET_SCAN: { knownCostUsdNano: 80_000, unknownAttemptCount: 1 },
+          JOB_TICKET_SCAN: {
+            knownCostUsdNano: 80_000,
+            estimatedCostUsdNano: 80_000,
+            reportedCostUsdNano: 0,
+            unknownAttemptCount: 1,
+          },
         },
       },
     });
@@ -208,6 +213,20 @@ describe("AI usage ledger through authorized actions", () => {
             hasEstimatedCost: true,
           },
         ],
+      },
+    });
+    vi.stubEnv("OPENAI_API_KEY", "");
+    fetcher.mockResolvedValueOnce(envelope(0.0001));
+    expect(await extract()).toMatchObject({ value: { ok: true } });
+    expect(await auth().query(api.aiUsage.reports.summary, {})).toMatchObject({
+      value: {
+        byFeature: {
+          JOB_TICKET_SCAN: {
+            knownCostUsdNano: 180_000,
+            estimatedCostUsdNano: 80_000,
+            reportedCostUsdNano: 100_000,
+          },
+        },
       },
     });
   });

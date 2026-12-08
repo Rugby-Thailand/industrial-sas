@@ -315,6 +315,8 @@ describe("operation projection shared by live finalization and rebuild", () => {
         attemptCount: 2,
         status: "SUCCEEDED",
         knownCostUsdNano: 300_000,
+        reportedCostUsdNano: 100_000,
+        estimatedCostUsdNano: 200_000,
         unknownAttemptCount: 0,
         durationMs: 1_500,
       },

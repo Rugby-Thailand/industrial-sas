@@ -268,6 +268,64 @@ describe("organization-scoped AI usage access", () => {
     ).toBe(false);
   });
 
+  it("preserves unclassified historical spend alongside classified daily and partial-day amounts", async () => {
+    const world = await worldWith("USAGE_READER");
+    const actor = world.t.withIdentity(identity);
+    const day = Math.floor(NOW / DAY);
+    await world.t.run(async (ctx) => {
+      const {
+        reportedCostUsdNano: _reported,
+        estimatedCostUsdNano: _estimated,
+        ...oldMetrics
+      } = EMPTY_METRICS;
+      const row = {
+        ...oldMetrics,
+        orgId: world.orgA,
+        actorUserId: world.userA,
+        utcDay: day,
+        feature: "AI_SEARCH" as const,
+        environment: "fixture",
+        requestedModel: "model",
+        operationCount: 1,
+        attemptCount: 1,
+      };
+      await ctx.db.insert("aiUsageDailySummaries", {
+        ...row,
+        summaryKey: "legacy",
+        knownCostUsdNano: 7,
+      });
+      await ctx.db.insert("aiUsageDailySummaries", {
+        ...row,
+        summaryKey: "classified",
+        knownCostUsdNano: 30,
+        reportedCostUsdNano: 20,
+        estimatedCostUsdNano: 10,
+      });
+      await ctx.db.insert(
+        "aiUsageOperations",
+        operation(world, 1, {
+          feature: "AI_SEARCH",
+          startedAt: (day - 1) * DAY + 20 * 3_600_000,
+          knownCostUsdNano: 9,
+        }),
+      );
+    });
+    const report = value(
+      await actor.query(api.aiUsage.reports.summary, {
+        from: "2026-10-15",
+        to: "2026-10-16",
+      }),
+    );
+    if ("error" in report) throw new Error("REPORT");
+    expect(report.complete).toBe(true);
+    expect(report.byFeature.AI_SEARCH).toMatchObject({
+      operationCount: 3,
+      knownCostUsdNano: 46,
+      reportedCostUsdNano: 20,
+      estimatedCostUsdNano: 10,
+    });
+  });
+
   it("reports configure capability independently of read", async () => {
     const settings = { usdThbRate: 33.53, feePercent: 5.5, source: "fixture" };
     const admin = (await worldWith("USAGE_ADMIN")).t.withIdentity(identity);

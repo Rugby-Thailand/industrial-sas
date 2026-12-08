@@ -27,7 +27,7 @@ import {
   type UsageStatus,
 } from "./usage";
 
-export const METRIC_KEYS = Object.freeze([
+export const BASE_METRIC_KEYS = Object.freeze([
   "operationCount",
   "attemptCount",
   "successCount",
@@ -39,6 +39,11 @@ export const METRIC_KEYS = Object.freeze([
   "completeCostUsdNano",
   "totalDurationMs",
   "finishedOperationCount",
+] as const);
+export const METRIC_KEYS = Object.freeze([
+  ...BASE_METRIC_KEYS,
+  "reportedCostUsdNano",
+  "estimatedCostUsdNano",
 ] as const);
 export type MetricKey = (typeof METRIC_KEYS)[number];
 export type Metrics = Readonly<Record<MetricKey, number>>;
@@ -68,6 +73,17 @@ export const EMPTY_METRICS: Metrics = freezeMetrics(
   >,
 );
 
+/** Older projections carry the total only. Its unclassified remainder stays visible. */
+function readCostSources(value: Record<string, unknown>, known: number) {
+  const reported =
+    value.reportedCostUsdNano === undefined ? 0 : value.reportedCostUsdNano;
+  const estimated =
+    value.estimatedCostUsdNano === undefined ? 0 : value.estimatedCostUsdNano;
+  if (!isCount(reported) || !isCount(estimated) || reported > known - estimated)
+    return aggregateInvalid("costSources");
+  return ok({ reportedCostUsdNano: reported, estimatedCostUsdNano: estimated });
+}
+
 /**
  * The metric fields of `value` (a summary document, for example) as a new
  * frozen record; every field must be a nonnegative safe integer.
@@ -76,8 +92,12 @@ export function readMetrics(
   value: unknown,
 ): Result<Metrics, UsageAggregateError> {
   if (!isRecord(value)) return aggregateInvalid("metrics");
-  const out = {} as Record<MetricKey, number>;
-  for (const key of METRIC_KEYS) {
+  if (!isCount(value.knownCostUsdNano))
+    return aggregateInvalid("knownCostUsdNano");
+  const sources = readCostSources(value, value.knownCostUsdNano);
+  if (!sources.ok) return sources;
+  const out = { ...sources.value } as Record<MetricKey, number>;
+  for (const key of BASE_METRIC_KEYS) {
     const entry = value[key];
     if (!isCount(entry)) return aggregateInvalid(key);
     out[key] = entry;
@@ -89,6 +109,8 @@ export function readMetrics(
 export interface OperationFacts {
   readonly attemptCount: number;
   readonly knownCostUsdNano: number;
+  readonly reportedCostUsdNano: number;
+  readonly estimatedCostUsdNano: number;
   readonly unknownAttemptCount: number;
   readonly status: UsageStatus;
   readonly durationMs: number;
@@ -103,6 +125,8 @@ function readOperation(
   if (!isCount(attemptCount) || attemptCount < 1 || attemptCount > MAX_ATTEMPTS)
     return aggregateInvalid("attemptCount");
   if (!isCount(knownCostUsdNano)) return aggregateInvalid("knownCostUsdNano");
+  const sources = readCostSources(value, knownCostUsdNano);
+  if (!sources.ok) return sources;
   if (!isCount(unknownAttemptCount) || unknownAttemptCount > attemptCount)
     return aggregateInvalid("unknownAttemptCount");
   if (!isUsageStatus(status)) return aggregateInvalid("status");
@@ -110,6 +134,7 @@ function readOperation(
   return ok({
     attemptCount,
     knownCostUsdNano,
+    ...sources.value,
     unknownAttemptCount,
     status,
     durationMs,
@@ -136,6 +161,8 @@ export function contribution(
       successCount: Number(op.status === "SUCCEEDED"),
       pendingCount: Number(pending),
       knownCostUsdNano: op.knownCostUsdNano,
+      reportedCostUsdNano: op.reportedCostUsdNano,
+      estimatedCostUsdNano: op.estimatedCostUsdNano,
       unknownAttemptCount: op.unknownAttemptCount,
       incompleteOperationCount: Number(!complete),
       completeOperationCount: Number(complete),
@@ -156,6 +183,8 @@ function combine(
     if (!isCount(total)) return aggregateInvalid(key);
     out[key] = total;
   }
+  if (out.reportedCostUsdNano > out.knownCostUsdNano - out.estimatedCostUsdNano)
+    return aggregateInvalid("costSources");
   return ok(freezeMetrics(out));
 }
 
@@ -225,7 +254,9 @@ export function projectOperation(
     attempts.length > MAX_ATTEMPTS
   )
     return ledgerInvalid("attempts");
-  let knownCostUsdNano = 0,
+  let reportedCostUsdNano = 0,
+    estimatedCostUsdNano = 0,
+    knownCostUsdNano = 0,
     unknownAttemptCount = 0;
   const read: AttemptFacts[] = [];
   for (const [index, attempt] of attempts.entries()) {
@@ -239,6 +270,8 @@ export function projectOperation(
     if (!isUsageStatus(status)) return ledgerInvalid("status");
     if (billingStatus === "REPORTED" || billingStatus === "ESTIMATED") {
       if (!isCount(cost)) return ledgerInvalid("costUsdNano");
+      if (billingStatus === "REPORTED") reportedCostUsdNano += cost;
+      else estimatedCostUsdNano += cost;
       knownCostUsdNano += cost;
       if (!isCount(knownCostUsdNano)) return ledgerInvalid("costUsdNano");
     } else if (billingStatus === "UNKNOWN") {
@@ -261,6 +294,8 @@ export function projectOperation(
       attemptCount: read.length,
       status: last.status,
       knownCostUsdNano,
+      reportedCostUsdNano,
+      estimatedCostUsdNano,
       unknownAttemptCount,
       durationMs:
         last.status === "PENDING"
