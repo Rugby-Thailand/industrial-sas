@@ -28,6 +28,7 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { Link } from "@/i18n/navigation";
 import { purchaseRequestPath, ROUTES } from "@/lib/navigation";
+import { SupplierCopyLines } from "./SupplierCopyLines";
 import { OrderCommand } from "./OrderCommand";
 import { OrderDelivery, ReleaseAction } from "./OrderDelivery";
 import { OrderReceiving, ReceivingBadge } from "./OrderReceiving";
@@ -620,37 +621,20 @@ function SupplierCopy({
       <p className="wrap-anywhere text-text">
         {t("deliverTo", { destination: revision.destination })}
       </p>
-      <table className="w-full table-fixed text-left tabular-nums">
-        <colgroup>
-          <col className="w-[12%]" />
-          <col className="w-[32%]" />
-          <col className="w-[28%]" />
-          <col className="w-[28%]" />
-        </colgroup>
-        <tbody>
-          {revision.lines.map((line) => (
-            <tr key={line.lineKey} className="border-b border-border">
-              <td className="py-1 pr-2 align-top wrap-anywhere">
-                {line.lineKey}
-              </td>
-              <td className="py-1 pr-2 align-top wrap-anywhere">
-                {line.description}
-              </td>
-              <td className="py-1 pr-2 align-top wrap-anywhere">
-                {t("priceTerms", {
-                  quantity: `${qty(line)} ${line.unit}`,
-                  price: money(line.unitPriceMinor),
-                  discount: percent(line.discountBasisPoints),
-                  tax: percent(line.taxRateBasisPoints),
-                })}
-              </td>
-              <td className="py-1 text-right align-top wrap-anywhere">
-                {money(line.amountMinor)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <SupplierCopyLines
+        caption={t("linesTitle")}
+        lines={revision.lines.map((line) => ({
+          key: line.lineKey,
+          description: line.description,
+          terms: t("priceTerms", {
+            quantity: `${qty(line)} ${line.unit}`,
+            price: money(line.unitPriceMinor),
+            discount: percent(line.discountBasisPoints),
+            tax: percent(line.taxRateBasisPoints),
+          }),
+          amount: money(line.amountMinor),
+        }))}
+      />
       <Totals revision={revision} money={money} />
       {(["paymentTerms", "deliveryDate", "supplierNote"] as const).map((key) =>
         terms[key] ? (
