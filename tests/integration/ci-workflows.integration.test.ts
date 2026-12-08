@@ -384,11 +384,11 @@ describe("workflow policy rejects regressions", () => {
     );
   });
 
-  it("gates Convex deploy on successful CI for pushes to main only", () => {
+  it("gates the production deploy on successful CI for pushes to main only", () => {
     const guard = "if: ${{ !cancelled() && needs.check.result == 'success' && ";
     const deployIf =
       "${{ !cancelled() && needs.check.result == 'success' && github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}";
-    const deployProblem = `quality.yml:deploy-convex: if must be exactly ${deployIf}`;
+    const deployProblem = `quality.yml:deploy: if must be exactly ${deployIf}`;
     const forJob = (problems: string[], job: string) =>
       problems.filter((problem) => problem.startsWith(`quality.yml:${job}:`));
 
@@ -401,7 +401,7 @@ describe("workflow policy rejects regressions", () => {
             "if: ${{  !cancelled()  &&  needs.check.result == 'success' && ",
           ],
         ]),
-        "deploy-convex",
+        "deploy",
       ),
     ).toEqual([]);
 
@@ -446,24 +446,24 @@ describe("workflow policy rejects regressions", () => {
       ]),
     );
     const deployJob = owned["quality.yml"].slice(
-      owned["quality.yml"].indexOf("\n  deploy-convex:\n"),
+      owned["quality.yml"].indexOf("\n  deploy:\n"),
     );
     expect(
       problemsWith("quality.yml", [
         [
           deployJob,
           deployJob.replace(
-            "    timeout-minutes: 15\n",
-            "    timeout-minutes: 15\n    env:\n      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}\n",
+            "    timeout-minutes: 30\n",
+            "    timeout-minutes: 30\n    env:\n      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}\n",
           ),
         ],
       ]),
-    ).toContain("quality.yml:deploy-convex: secrets outside a step env");
+    ).toContain("quality.yml:deploy: secrets outside a step env");
   });
 
   it("keeps deploy concurrency, permissions, checkout and artifact retention", () => {
     const deployJob = owned["quality.yml"].slice(
-      owned["quality.yml"].indexOf("\n  deploy-convex:\n"),
+      owned["quality.yml"].indexOf("\n  deploy:\n"),
     );
     expect(
       problemsWith("quality.yml", [
@@ -476,7 +476,7 @@ describe("workflow policy rejects regressions", () => {
         ],
       ]),
     ).toContain(
-      "quality.yml:deploy-convex: concurrency must be group industrial-sas-deploy-convex, cancel-in-progress false",
+      "quality.yml:deploy: concurrency must be group industrial-sas-deploy, cancel-in-progress false",
     );
     expect(
       problemsWith("quality.yml", [
@@ -492,8 +492,8 @@ describe("workflow policy rejects regressions", () => {
       ]),
     ).toEqual(
       expect.arrayContaining([
-        "quality.yml:deploy-convex: checkout must use ref ${{ github.sha }}",
-        "quality.yml:deploy-convex: id-token: write is not allowlisted",
+        "quality.yml:deploy: checkout must use ref ${{ github.sha }}",
+        "quality.yml:deploy: id-token: write is not allowlisted",
       ]),
     );
     expect(
@@ -570,10 +570,7 @@ describe("workflow policy rejects regressions", () => {
     ).toContain("codeql.yml: analyze javascript-typescript and actions");
     expect(
       problemsWith("security-audit.yml", [
-        [
-          "run: node scripts/ci/audit-summary.mjs --dir=.",
-          "run: echo skipped",
-        ],
+        ["run: node scripts/ci/audit-summary.mjs --dir=.", "run: echo skipped"],
       ]),
     ).toContain(
       "security-audit.yml: must run node scripts/ci/audit-summary.mjs --dir=.",

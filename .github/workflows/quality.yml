@@ -1,8 +1,7 @@
 name: Planner quality
-# One workflow owns the merge gate and Convex backend deployment. PRs
-# (including forks and Dependabot) run only the secret-free quality jobs and
-# the stable `check`. Main pushes run full CI before deploying Convex functions
-# when CONVEX_DEPLOY_KEY is configured; Vercel Git integration deploys Next.js.
+# One workflow owns the merge gate and the production deploy. PRs (including
+# forks and Dependabot) run only the secret-free quality jobs and the stable
+# `check`. Main pushes run full CI, then deploy that exact commit.
 on:
   push:
     branches: [main]
@@ -250,16 +249,21 @@ jobs:
           PULL_REQUEST_ONLY: dependency-review
         run: node scripts/ci/aggregate.mjs
 
-  # Deploys Convex backend functions on push to main once quality checks pass,
-  # when CONVEX_DEPLOY_KEY is configured. Vercel Git integration deploys Next.js.
-  deploy-convex:
-    name: Deploy Convex
+  # Production deploy of the exact commit after full CI passes on main. The
+  # Vercel remote build runs `convex deploy` (vercel.json buildCommand) with the
+  # production Convex key stored in the Vercel project; the staged deployment
+  # is then promoted to the production domains. Native Git builds stay off.
+  deploy:
+    name: Deploy production
     needs: [check]
     if: ${{ !cancelled() && needs.check.result == 'success' && github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
+    environment:
+      name: production-release
+      url: https://app.thaipropertyai.com
     concurrency:
-      group: industrial-sas-deploy-convex
+      group: industrial-sas-deploy
       cancel-in-progress: false
     permissions:
       contents: read
@@ -268,15 +272,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-node-pnpm
-        with:
-          install-bun: "false"
-      - name: Deploy Convex functions
+      - name: Deploy and promote
         env:
-          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_HIg4nXozZ4oXYYhIMETF8E6r
+          VERCEL_PROJECT_ID: prj_XQbt4f38BNrAvf593UstPk76rRik
+          VERCEL_TELEMETRY_DISABLED: "1"
         run: |
-          if [ -z "$CONVEX_DEPLOY_KEY" ]; then
-            echo "CONVEX_DEPLOY_KEY is not configured; skipping Convex deploy."
-            exit 0
-          fi
-          pnpm exec convex deploy
+          url=$(npx --yes vercel@63.1.0 deploy --prod --skip-domain --yes --build-env RELEASE_SHA="$GITHUB_SHA")
+          npx --yes vercel@63.1.0 promote "$url" --yes

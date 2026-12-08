@@ -148,11 +148,11 @@ The build also caches `.next/cache`, scoped by runner platform, lockfile and
 Node version, with a fresh entry per commit. Action versions are pinned by SHA
 and maintained by Dependabot.
 
-Vercel Git integration handles Next.js preview and production builds using
-`vercel.json` (`buildCommand: "CI_EXTERNAL_TYPECHECK=1 pnpm build"`,
-`bunVersion: "1.4.x"`). On pushes to `main`, `Planner quality` runs all quality
-checks and then deploys Convex functions via `deploy-convex` when
-`CONVEX_DEPLOY_KEY` is configured.
+Native Vercel Git builds are off (`vercel.json`). On pushes to `main`,
+`Planner quality` runs all quality checks and then its `deploy` job builds that
+commit on Vercel and promotes it. The Vercel build command runs
+`convex deploy` first, using the production Convex key stored in the Vercel
+project.
 
 ### Merging changes
 
@@ -165,9 +165,9 @@ and blocks force pushes and deletion. There is no second-person approval wait.
 ### Deployment
 
 When a pull request merges to `main`, `Planner quality` runs the full CI check
-suite and then triggers the `deploy-convex` job to run `pnpm exec convex deploy`
-if `CONVEX_DEPLOY_KEY` is configured. Vercel Git integration builds and deploys
-the Next.js frontend. Never commit credentials or set developer
+suite and then the `deploy` job (GitHub environment `production-release`,
+secret `VERCEL_TOKEN`) deploys Convex and Next.js together through one Vercel
+production build, then promotes it. Never commit credentials or set developer
 `CONVEX_DEPLOYMENT` or admin keys in Vercel.
 
 Telemetry is opt-in. `NEXT_PUBLIC_OBSERVABILITY_SINK` accepts `none`, `console`

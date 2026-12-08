@@ -347,10 +347,11 @@ export function actionlintAsset(platform, arch) {
 // Repository workflow policy.
 // ---------------------------------------------------------------------------
 
-export const DEPLOY_CONVEX = Object.freeze({
-  group: "industrial-sas-deploy-convex",
+export const DEPLOY = Object.freeze({
+  group: "industrial-sas-deploy",
+  environment: "production-release",
   permissions: { contents: "read" },
-  secrets: ["CONVEX_DEPLOY_KEY"],
+  secrets: ["VERCEL_TOKEN"],
 });
 
 // Jobs allowed to hold write-scoped token permissions, and which ones.
@@ -359,9 +360,11 @@ const WRITE_PERMISSIONS = Object.freeze({
 });
 // Jobs allowed to reference secrets, and only from a step-level `env`.
 const SECRET_JOBS = Object.freeze({
-  "quality.yml:deploy-convex": DEPLOY_CONVEX.secrets,
+  "quality.yml:deploy": DEPLOY.secrets,
 });
-const ENVIRONMENT_JOBS = Object.freeze({});
+const ENVIRONMENT_JOBS = Object.freeze({
+  "quality.yml:deploy": DEPLOY.environment,
+});
 const FORBIDDEN_TRIGGERS = ["pull_request_target", "workflow_run"];
 const MAX_RETENTION_DAYS = 30;
 
@@ -479,51 +482,48 @@ function generalProblems(name, workflow) {
 // is required because PR-only dependency-review is skipped on main pushes.
 const TRUSTED_MAIN =
   "github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main'";
-export const DEPLOY_CONVEX_CONDITION = `\${{ !cancelled() && needs.check.result == 'success' && ${TRUSTED_MAIN} && github.event_name == 'push' }}`;
+export const DEPLOY_CONDITION = `\${{ !cancelled() && needs.check.result == 'success' && ${TRUSTED_MAIN} && github.event_name == 'push' }}`;
 const normalizeSpace = (value) => String(value ?? "").replace(/\s+/g, " ");
 
-function deployConvexProblems(job) {
+function deployProblems(job) {
   const problems = [];
-  const at = "quality.yml:deploy-convex";
-  if (normalizeSpace(job?.if).trim() !== DEPLOY_CONVEX_CONDITION)
-    problems.push(`${at}: if must be exactly ${DEPLOY_CONVEX_CONDITION}`);
+  const at = "quality.yml:deploy";
+  if (normalizeSpace(job?.if).trim() !== DEPLOY_CONDITION)
+    problems.push(`${at}: if must be exactly ${DEPLOY_CONDITION}`);
   if (!sameSet(asList(job?.needs), ["check"]))
     problems.push(`${at}: must need check`);
   const concurrency = job?.concurrency ?? {};
   if (
-    concurrency.group !== DEPLOY_CONVEX.group ||
+    concurrency.group !== DEPLOY.group ||
     concurrency["cancel-in-progress"] !== "false"
   )
     problems.push(
-      `${at}: concurrency must be group ${DEPLOY_CONVEX.group}, cancel-in-progress false`,
+      `${at}: concurrency must be group ${DEPLOY.group}, cancel-in-progress false`,
     );
   if (
     typeof job?.permissions !== "object" ||
-    !sameSet(
-      Object.keys(job.permissions),
-      Object.keys(DEPLOY_CONVEX.permissions),
-    ) ||
-    Object.entries(DEPLOY_CONVEX.permissions).some(
+    !sameSet(Object.keys(job.permissions), Object.keys(DEPLOY.permissions)) ||
+    Object.entries(DEPLOY.permissions).some(
       ([scope, level]) => job.permissions[scope] !== level,
     )
   )
     problems.push(
-      `${at}: permissions must be exactly ${JSON.stringify(DEPLOY_CONVEX.permissions)}`,
+      `${at}: permissions must be exactly ${JSON.stringify(DEPLOY.permissions)}`,
     );
   const steps = stepsOf(job);
   const checkout = steps.find((step) => usesOf(step) === "actions/checkout");
   if (checkout?.with?.ref !== "${{ github.sha }}")
     problems.push(`${at}: checkout must use ref \${{ github.sha }}`);
   const deploySteps = steps.filter((step) =>
-    runOf(step).includes("pnpm exec convex deploy"),
+    runOf(step).includes("vercel@63.1.0 deploy --prod"),
   );
   if (deploySteps.length !== 1 || deploySteps[0]?.if !== undefined)
-    problems.push(`${at}: must have one unconditional convex deploy step`);
+    problems.push(`${at}: must have one unconditional vercel deploy step`);
   else {
     const secrets = secretNames(deploySteps[0].env ?? {});
-    if (!sameSet(secrets, DEPLOY_CONVEX.secrets))
+    if (!sameSet(secrets, DEPLOY.secrets))
       problems.push(
-        `${at}: deploy step secrets must be exactly ${DEPLOY_CONVEX.secrets.join(", ")}`,
+        `${at}: deploy step secrets must be exactly ${DEPLOY.secrets.join(", ")}`,
       );
   }
   for (const step of steps) {
@@ -924,13 +924,13 @@ function qualityProblems(workflow) {
       "browser",
       "dependency-review",
       "check",
-      "deploy-convex",
+      "deploy",
     ])
   )
     problems.push("quality.yml: exact quality and deploy job set required");
   const check = jobs.check;
   const gated = Object.keys(jobs).filter(
-    (id) => !["check", "deploy-convex"].includes(id),
+    (id) => !["check", "deploy"].includes(id),
   );
   if (!check) {
     problems.push("quality.yml: stable check job is missing");
@@ -1104,9 +1104,8 @@ function qualityProblems(workflow) {
       );
   }
 
-  if (!jobs["deploy-convex"])
-    problems.push("quality.yml: deploy-convex job is missing");
-  else problems.push(...deployConvexProblems(jobs["deploy-convex"]));
+  if (!jobs.deploy) problems.push("quality.yml: deploy job is missing");
+  else problems.push(...deployProblems(jobs.deploy));
   return problems;
 }
 

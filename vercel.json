@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "CI_EXTERNAL_TYPECHECK=1 pnpm build",
-  "bunVersion": "1.4.x"
+  "buildCommand": "pnpm exec convex deploy --typecheck=enable --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --cmd 'CI_EXTERNAL_TYPECHECK=1 pnpm build'",
+  "bunVersion": "1.4.x",
+  "git": {
+    "deploymentEnabled": false
+  }
 }
