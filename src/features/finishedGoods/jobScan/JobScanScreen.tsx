@@ -34,6 +34,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
+import { uploadTicketPhoto } from "./uploadTicketPhoto";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
@@ -327,15 +328,11 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         if (intent.value.status === "limited")
           throw new UploadLimitError(intent.value.retryAt);
         attempt.assetId = intent.value.assetId;
-        const response = await fetch(intent.value.uploadUrl, {
-          method: "POST",
-          headers: { "Content-Type": image.type },
-          body: image,
-        });
-        if (!response.ok)
-          throw new Error(`Photo upload failed (${response.status})`);
-        const { storageId } = (await response.json()) as { storageId: string };
-        attempt.storageId = storageId;
+        attempt.storageId = await uploadTicketPhoto(
+          intent.value.uploadUrl,
+          image,
+          attempt.signal,
+        );
       }
       if (!attempt.assetId || !attempt.storageId || attempt.signal.aborted)
         return;
@@ -687,6 +684,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   } | null {
     if (photos.photos.length) return { text: t("sendPhotosFirst") };
     if (reading) return { text: t("waitReading") };
+    // AI fields arrive before the photo is stored; uploading needs no decision.
+    if (tickets.some((ticket) => ticket.uploadState === "uploading"))
+      return { text: t("waitPhotoUpload") };
     const named = (
       message:
         "saveBlockedTickets" | "invalidFieldTickets" | "photoDecisionRequired",

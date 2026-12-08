@@ -76,6 +76,7 @@
     "saving": "กำลังบันทึก…",
     "saveBlocked": "ทุกใบต้องมี Job No. และบาร์โค้ดสินค้า",
     "waitReading": "รอให้ AI อ่านเสร็จก่อน",
+    "waitPhotoUpload": "รอให้อัปโหลดรูปเสร็จก่อน",
     "savedAtLocation": "บันทึก {count} ใบงานที่ {location} แล้ว",
     "scannedFinishedGoods": "สินค้าสำเร็จรูปจากใบงานที่สแกน",
     "spotTicketCount": "{count} ใบงาน",

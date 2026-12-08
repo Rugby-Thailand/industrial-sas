@@ -13,7 +13,6 @@ import { prepareLocationImage } from "./prepareLocationImage";
 
 const jpeg = new Blob([new Uint8Array(100)], { type: "image/jpeg" });
 const aiJpeg = new Blob([new Uint8Array(40)], { type: "image/jpeg" });
-const webp = new Blob([new Uint8Array(60)], { type: "image/webp" });
 const file = () => new File(["photo"], "ticket.png", { type: "image/png" });
 const close = vi.fn();
 const drawImage = vi.fn();
@@ -21,7 +20,13 @@ const onAiReady = vi.fn(
   async (_image: File, _evidence?: JobTicketPhotoEvidence) => {},
 );
 let bitmap: { width: number; height: number; close: typeof close };
-let encodings: { canvas: HTMLCanvasElement; type: string | undefined }[];
+let encodings: {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+  type: string | undefined;
+  quality: number | undefined;
+}[];
 
 beforeEach(() => {
   close.mockReset();
@@ -49,9 +54,16 @@ beforeEach(() => {
     this: HTMLCanvasElement,
     callback,
     type,
+    quality,
   ) {
-    encodings.push({ canvas: this, type });
-    callback(type === "image/jpeg" ? jpeg : webp);
+    encodings.push({
+      canvas: this,
+      width: this.width,
+      height: this.height,
+      type,
+      quality,
+    });
+    callback(jpeg);
   });
 });
 afterEach(() => {
@@ -59,11 +71,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function encodingSizes() {
+  return encodings.map(({ type, width, height, quality }) => [
+    type,
+    width,
+    height,
+    quality,
+  ]);
+}
+
 function prepare(signal = new AbortController().signal) {
   return prepareJobTicketPhoto(file(), { signal, onAiReady });
 }
 
-it("dispatches a 1280 px JPEG and a barcode-anchored close-up before encoding the 2000 px upload", async () => {
+it("dispatches a 1280 px JPEG and a barcode-anchored close-up before encoding the 1600 px upload JPEG", async () => {
   vi.mocked(readBarcodeImage).mockResolvedValue({
     codes: ["FO12345", "BOX-A"],
     detailCrop: { x: 0, y: 0.2, width: 1, height: 0.5 },
@@ -71,31 +92,30 @@ it("dispatches a 1280 px JPEG and a barcode-anchored close-up before encoding th
     attempts: 1,
     elapsedMs: 60,
   });
-  let finishWebp!: BlobCallback;
-  const sizes: [string | undefined, number, number][] = [];
+  let finishUpload!: BlobCallback;
   vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(function (
     this: HTMLCanvasElement,
     callback,
     type,
     quality,
   ) {
-    encodings.push({ canvas: this, type });
-    sizes.push([type, this.width, this.height]);
-    if (type === "image/jpeg") {
-      expect(quality).toBe(0.85);
-      if (this.width === 1280 || this.width === 1600) callback(aiJpeg);
-      else {
-        expect(onAiReady).toHaveBeenCalledOnce();
-        callback(jpeg);
-      }
-    } else {
+    encodings.push({
+      canvas: this,
+      width: this.width,
+      height: this.height,
+      type,
+      quality,
+    });
+    if (this.width === 1600 && this.height === 1200) {
       expect(onAiReady).toHaveBeenCalledOnce();
       expect(close).toHaveBeenCalledOnce();
-      finishWebp = callback;
+      finishUpload = callback;
+    } else {
+      callback(aiJpeg);
     }
   });
   const preparing = prepare();
-  await waitFor(() => expect(finishWebp).toBeTypeOf("function"));
+  await waitFor(() => expect(finishUpload).toBeTypeOf("function"));
   const ai = onAiReady.mock.calls[0]![0];
   expect(ai.name).toBe("ticket.jpg");
   expect(ai.type).toBe("image/jpeg");
@@ -104,20 +124,21 @@ it("dispatches a 1280 px JPEG and a barcode-anchored close-up before encoding th
     codes: ["FO12345", "BOX-A"],
     detailImage: { type: "image/jpeg" },
   });
-  expect(sizes).toEqual([
-    ["image/jpeg", 1280, 960],
-    ["image/jpeg", 1600, 600],
-    ["image/jpeg", 2000, 1500],
-    ["image/webp", 2000, 1500],
+  expect(encodingSizes()).toEqual([
+    ["image/jpeg", 1280, 960, 0.85],
+    ["image/jpeg", 1600, 600, 0.85],
+    ["image/jpeg", 1600, 1200, 0.85],
   ]);
   expect(drawImage).toHaveBeenNthCalledWith(1, bitmap, 0, 0, 1280, 960);
-  expect(drawImage).toHaveBeenNthCalledWith(2, bitmap, 0, 0, 2000, 1500);
+  expect(drawImage).toHaveBeenNthCalledWith(2, bitmap, 0, 0, 1600, 1200);
   expect(createImageBitmap).toHaveBeenCalledOnce();
-  finishWebp(webp);
+  finishUpload(jpeg);
   const stored = await preparing;
-  expect(stored.name).toBe("ticket.webp");
-  expect(stored.type).toBe("image/webp");
-  expect(stored.size).toBe(60);
+  expect(stored).toMatchObject({
+    name: "ticket.jpg",
+    type: "image/jpeg",
+    size: 100,
+  });
   expect(encodings.every(({ canvas }) => !canvas.width && !canvas.height)).toBe(
     true,
   );
@@ -126,57 +147,37 @@ it("dispatches a 1280 px JPEG and a barcode-anchored close-up before encoding th
 it("does not enlarge small photos and preserves portrait geometry", async () => {
   bitmap.width = 300;
   bitmap.height = 400;
-  await prepare();
-  expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 300, 400);
+  const stored = await prepare();
+  expect(drawImage).toHaveBeenCalledExactlyOnceWith(bitmap, 0, 0, 300, 400);
+  expect(encodingSizes()).toEqual([["image/jpeg", 300, 400, 0.85]]);
+  expect(stored).toBe(onAiReady.mock.calls[0]![0]);
 });
 
-it.each([
-  ["larger", new Blob([new Uint8Array(101)], { type: "image/webp" })],
-  ["equal", new Blob([new Uint8Array(100)], { type: "image/webp" })],
-  ["marginal saving", new Blob([new Uint8Array(86)], { type: "image/webp" })],
-  ["unsupported MIME", new Blob(["png fallback"], { type: "image/png" })],
-  ["null blob", null],
-] as const)(
-  "keeps the original JPEG on a %s WebP result",
-  async (_label, blob) => {
+it.each([true, false])(
+  "reuses the AI JPEG after a failed stored encode only when it fits the upload cap (%s)",
+  async (withDetailCrop) => {
+    if (withDetailCrop) {
+      vi.mocked(readBarcodeImage).mockResolvedValue({
+        codes: ["FO12345", "BOX-A"],
+        detailCrop: { x: 0, y: 0.2, width: 1, height: 0.5 },
+        reviewRequired: false,
+        attempts: 1,
+        elapsedMs: 60,
+      });
+    }
     vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(function (
       this: HTMLCanvasElement,
       callback,
-      type,
     ) {
-      callback(
-        type === "image/jpeg" ? (this.width === 2300 ? aiJpeg : jpeg) : blob,
-      );
+      callback(this.width === 1600 && this.height === 1200 ? null : aiJpeg);
     });
     const stored = await prepare();
-    expect(stored.size).toBe(jpeg.size);
-    expect(onAiReady.mock.calls[0]![0].size).toBe(aiJpeg.size);
-    expect(stored.type).toBe("image/jpeg");
+    expect(onAiReady).toHaveBeenCalledOnce();
+    expect(stored).toBe(
+      withDetailCrop ? onAiReady.mock.calls[0]![0] : undefined,
+    );
   },
 );
-
-it("keeps JPEG when the optional encoder throws", async () => {
-  vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(
-    (callback, type) => {
-      if (type === "image/webp") throw new Error("Encoder unavailable");
-      callback(jpeg);
-    },
-  );
-  expect((await prepare()).type).toBe("image/jpeg");
-});
-
-it("stores the AI JPEG when the larger upload encode fails after dispatch", async () => {
-  let jpegCalls = 0;
-  vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(
-    (callback, type) => {
-      if (type === "image/jpeg" && ++jpegCalls === 2) return callback(null);
-      callback(type === "image/jpeg" ? aiJpeg : webp);
-    },
-  );
-  const stored = await prepare();
-  expect(onAiReady).toHaveBeenCalledOnce();
-  expect(stored).toBe(onAiReady.mock.calls[0]![0]);
-});
 
 it("crops location photos before limiting the AI JPEG to 1280 px", async () => {
   bitmap.width = 4000;
@@ -249,7 +250,7 @@ it("continues to downscale valid 48 MP gallery photos", async () => {
   bitmap.width = 8064;
   bitmap.height = 6048;
   await prepare();
-  expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 2000, 1500);
+  expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 1600, 1200);
   expect(onAiReady).toHaveBeenCalledOnce();
 });
 
@@ -270,54 +271,23 @@ it("does no work for a photo already discarded", async () => {
   expect(createImageBitmap).not.toHaveBeenCalled();
 });
 
-it("dispatches AI for the whole batch without waiting for encoder slots and cancels queued uploads", async () => {
-  const pending: BlobCallback[] = [];
+it("does not return an upload after cancellation during encoding", async () => {
+  let finishUpload!: BlobCallback;
   vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(function (
     this: HTMLCanvasElement,
     callback,
-    type,
   ) {
-    encodings.push({ canvas: this, type });
-    if (type === "image/jpeg") callback(jpeg);
-    else pending.push(callback);
+    if (this.width === 1600) finishUpload = callback;
+    else callback(jpeg);
   });
-  const controllers = Array.from({ length: 20 }, () => new AbortController());
-  const tasks = controllers.map((controller) => prepare(controller.signal));
-  // Attach rejection handlers before aborting to verify cancellation, not a leak.
-  const settled = Promise.allSettled(tasks);
-  await waitFor(() => expect(onAiReady).toHaveBeenCalledTimes(20));
-  expect(pending).toHaveLength(2);
-  controllers.slice(2).forEach((controller) => controller.abort());
-  pending.forEach((callback) => callback(webp));
-  const outcomes = await settled;
-  expect(
-    outcomes.filter((result) => result.status === "fulfilled"),
-  ).toHaveLength(2);
-  expect(
-    outcomes.filter((result) => result.status === "rejected"),
-  ).toHaveLength(18);
-  expect(pending).toHaveLength(2);
-  expect(encodings.every(({ canvas }) => !canvas.width && !canvas.height)).toBe(
-    true,
-  );
-});
-
-it("does not return an upload after cancellation during encoding", async () => {
-  let finishWebp!: BlobCallback;
-  vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(
-    (callback, type) => {
-      if (type === "image/jpeg") callback(jpeg);
-      else finishWebp = callback;
-    },
-  );
   const controller = new AbortController();
   const preparing = prepare(controller.signal);
   const rejected = expect(preparing).rejects.toMatchObject({
     name: "AbortError",
   });
-  await waitFor(() => expect(finishWebp).toBeTypeOf("function"));
+  await waitFor(() => expect(finishUpload).toBeTypeOf("function"));
   controller.abort();
-  finishWebp(webp);
+  finishUpload(jpeg);
   await rejected;
 });
 
@@ -325,9 +295,44 @@ it("keeps a larger whole-ticket AI image when barcode inspection is unavailable"
   vi.mocked(readBarcodeImage).mockRejectedValue(new Error("Unavailable"));
   await prepare();
   expect(drawImage).toHaveBeenNthCalledWith(1, bitmap, 0, 0, 2300, 1725);
-  expect(drawImage).toHaveBeenNthCalledWith(2, bitmap, 0, 0, 2000, 1500);
+  expect(drawImage).toHaveBeenNthCalledWith(2, bitmap, 0, 0, 1600, 1200);
+  expect(encodingSizes()).toEqual([
+    ["image/jpeg", 2300, 1725, 0.85],
+    ["image/jpeg", 1800, 1087, 0.85],
+    ["image/jpeg", 1600, 1200, 0.85],
+  ]);
   expect(onAiReady.mock.calls[0]?.[1]).toMatchObject({
     codes: [],
     datesImage: { type: "image/jpeg" },
+  });
+});
+
+it("keeps the AI detail, manufacturing-date, and delivery JPEG crops", async () => {
+  vi.mocked(readBarcodeImage).mockResolvedValue({
+    codes: ["FO12345"],
+    detailCrop: { x: 0, y: 0.2, width: 1, height: 0.5 },
+    deliveryCrop: { x: 0.5, y: 0.5, width: 0.5, height: 0.5 },
+    reviewRequired: false,
+    attempts: 1,
+    elapsedMs: 60,
+  });
+  await prepare();
+  expect(encodingSizes()).toEqual([
+    ["image/jpeg", 1280, 960, 0.85],
+    ["image/jpeg", 1600, 600, 0.85],
+    ["image/jpeg", 1800, 1248, 0.85],
+    ["image/jpeg", 1550, 1163, 0.85],
+    ["image/jpeg", 1600, 1200, 0.85],
+  ]);
+  expect(drawImage.mock.calls.slice(2)).toEqual([
+    [bitmap, 0, 605, 4032, 1512, 0, 0, 1600, 600],
+    [bitmap, 101, 333, 2399, 1663, 0, 0, 1800, 1248],
+    [bitmap, 2016, 1512, 2016, 1512, 0, 0, 1550, 1163],
+  ]);
+  expect(onAiReady.mock.calls[0]?.[1]).toMatchObject({
+    codes: ["FO12345"],
+    detailImage: { type: "image/jpeg" },
+    datesImage: { type: "image/jpeg" },
+    deliveryImage: { type: "image/jpeg" },
   });
 });
