@@ -589,10 +589,7 @@ function AllVersionsList({
           </ul>
         )}
       </HrPagedState>
-      <CursorPagination
-        {...paging.controls}
-        label={t("allVersionsPagination")}
-      />
+      <CursorPagination {...paging} label={t("allVersionsPagination")} />
     </>
   );
 }
@@ -1089,7 +1086,7 @@ function DraftEmployees({ periodId }: { readonly periodId: string }) {
           </TableScroller>
         )}
       </HrPagedState>
-      <CursorPagination {...paging.controls} label={t("employeePagination")} />
+      <CursorPagination {...paging} label={t("employeePagination")} />
     </section>
   );
 }
@@ -1157,10 +1154,7 @@ function FrozenRows({
           </TableScroller>
         )}
       </HrPagedState>
-      <CursorPagination
-        {...paging.controls}
-        label={t("frozenRowsPagination")}
-      />
+      <CursorPagination {...paging} label={t("frozenRowsPagination")} />
     </section>
   );
 }

@@ -42,7 +42,7 @@ export function CorrectionAlerts() {
           ) : null
         }
       </HrPagedState>
-      <CursorPagination {...paging.controls} label={t("reviewCorrections")} />
+      <CursorPagination {...paging} label={t("reviewCorrections")} />
     </section>
   );
 }

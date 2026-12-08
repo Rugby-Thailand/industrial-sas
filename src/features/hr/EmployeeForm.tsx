@@ -1038,7 +1038,7 @@ function MemberPickerField({
         </p>
       ) : null}
       <CursorPagination
-        {...paging.controls}
+        {...paging}
         label={t("memberPagination", { field: label })}
       />
     </div>
@@ -1248,7 +1248,7 @@ function EmployeeHistory({ employeeId }: { readonly employeeId: string }) {
           )
         }
       </HrPagedState>
-      <CursorPagination {...paging.controls} label={t("historyPagination")} />
+      <CursorPagination {...paging} label={t("historyPagination")} />
     </section>
   );
 }

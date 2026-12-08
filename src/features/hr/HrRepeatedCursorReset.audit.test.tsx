@@ -32,7 +32,7 @@ function Registry() {
       <HrPagedState view={view} refused={() => null}>
         {() => <p>Employee records ready</p>}
       </HrPagedState>
-      <CursorPagination {...paging.controls} label="Employee pages" />
+      <CursorPagination {...paging} label="Employee pages" />
     </>
   );
 }

@@ -814,7 +814,7 @@ function RosterView() {
             )}
           </HrPagedState>
           <CursorPagination
-            {...paging.controls}
+            {...paging}
             label={t("rosterPagination")}
             disabled={pending}
             pageSizeDisabled={assigning}

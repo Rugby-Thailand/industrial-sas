@@ -346,7 +346,7 @@ function ReviewContent() {
               </div>
             )}
           </HrPagedState>
-          <CursorPagination {...paging.controls} label={t("pagination")} />
+          <CursorPagination {...paging} label={t("pagination")} />
         </div>
         <div className="min-w-0 @3xl:sticky @3xl:top-0 @3xl:max-h-[calc(100dvh-9rem)] @3xl:overflow-y-auto @3xl:pr-1">
           {selected === undefined && url.invalid ? (

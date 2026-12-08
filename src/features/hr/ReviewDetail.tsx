@@ -1057,10 +1057,7 @@ function AllDayCorrectionsList({
           )
         }
       </HrPagedState>
-      <CursorPagination
-        {...paging.controls}
-        label={t("allRequestsPagination")}
-      />
+      <CursorPagination {...paging} label={t("allRequestsPagination")} />
     </>
   );
 }

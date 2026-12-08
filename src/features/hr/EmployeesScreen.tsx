@@ -467,7 +467,7 @@ function EmployeesContent({
               );
             }}
           </HrPagedState>
-          <CursorPagination {...paging.controls} label={t("pagination")} />
+          <CursorPagination {...paging} label={t("pagination")} />
         </section>
       )}
     </div>

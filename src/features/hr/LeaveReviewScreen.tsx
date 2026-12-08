@@ -84,7 +84,7 @@ function ReviewContent() {
           )
         }
       </HrPagedState>
-      <CursorPagination {...paging.controls} label={t("queuePagination")} />
+      <CursorPagination {...paging} label={t("queuePagination")} />
     </section>
   );
 }

@@ -93,27 +93,13 @@ export type HrPagedView<Ref extends PageQuery> =
       readonly updating: boolean;
     };
 
-export interface HrPaging {
-  readonly page: number;
-  readonly pageSize: HrPageSize;
-  readonly canPrevious: boolean;
-  readonly canNext: boolean;
-  readonly loading: boolean;
-  /** The page is interrupted; First and the page size stay usable. */
-  readonly interrupted: boolean;
-  readonly historyTruncated: boolean;
-  readonly previous: () => void;
-  readonly next: () => void;
-  /** Page 1 with a fresh request (also the recovery of an interruption). */
-  readonly first: () => void;
-  readonly setPageSize: (size: HrPageSize) => void;
-  /**
-   * `CursorPagination` props: HR page sizes, First when Previous cannot reach
-   * page 1 or the page is interrupted (First and the size stay usable then),
-   * and nothing on a single complete page.
-   */
-  readonly controls: Controls<typeof CursorPagination<HrPageSize>>;
-}
+/**
+ * `CursorPagination` props for an HR list; callers add `label`. HR page
+ * sizes, First when Previous cannot reach page 1 or the page is interrupted
+ * (First and the page size stay usable then), and nothing on a single
+ * complete page.
+ */
+export type HrPaging = Controls<typeof CursorPagination<HrPageSize>>;
 
 /**
  * Run a paged HR query. `args` are the criteria (without paging fields);
@@ -283,45 +269,29 @@ export function useHrPagedQuery<Ref extends PageQuery>(
     };
 
   const interrupted = interruption !== null;
-  const loading = current === null && !interrupted;
-  const canNext = current !== null && !current.isDone;
-  const next = () => {
-    if (current !== null && !current.isDone)
-      paging.next(current.continueCursor);
-  };
   return {
     view,
     paging: {
       page: paging.page,
       pageSize,
+      pageSizes: HR_PAGE_SIZES,
+      onPageSizeChange: paging.setPageSize,
       canPrevious: paging.canPrevious,
-      canNext,
-      loading,
-      interrupted,
-      historyTruncated: paging.historyTruncated,
-      previous: paging.previous,
-      next,
-      first: recover,
-      setPageSize: paging.setPageSize,
-      controls: {
-        page: paging.page,
-        pageSize,
-        pageSizes: HR_PAGE_SIZES,
-        onPageSizeChange: paging.setPageSize,
-        canPrevious: paging.canPrevious,
-        canNext,
-        loading,
-        onPrevious: paging.previous,
-        onNext: next,
-        onFirst: recover,
-        historyTruncated:
-          paging.page > 1 && (paging.historyTruncated || interrupted),
-        status: interrupted
-          ? t("pageInterrupted", { page: paging.page })
-          : undefined,
-        separated: false,
-        hideOnSinglePage: true,
+      canNext: current !== null && !current.isDone,
+      loading: current === null && !interrupted,
+      onPrevious: paging.previous,
+      onNext: () => {
+        if (current !== null && !current.isDone)
+          paging.next(current.continueCursor);
       },
+      onFirst: recover,
+      historyTruncated:
+        paging.page > 1 && (paging.historyTruncated || interrupted),
+      status: interrupted
+        ? t("pageInterrupted", { page: paging.page })
+        : undefined,
+      separated: false,
+      hideOnSinglePage: true,
     },
   };
 }

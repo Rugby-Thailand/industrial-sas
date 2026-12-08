@@ -203,7 +203,7 @@ function PagedSiteSelect({
       {view.kind === "interrupted" ? (
         <HrInterrupted view={view} compact />
       ) : null}
-      <CursorPagination {...paging.controls} label={t("pagination")} />
+      <CursorPagination {...paging} label={t("pagination")} />
     </div>
   );
 }
@@ -348,7 +348,7 @@ function PagedSiteChecklist({
           ) : null}
         </div>
       )}
-      <CursorPagination {...paging.controls} label={t("pagination")} />
+      <CursorPagination {...paging} label={t("pagination")} />
     </div>
   );
 }

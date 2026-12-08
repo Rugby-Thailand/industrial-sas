@@ -598,7 +598,7 @@ function ManagerPickerField({
           {t("noManagerMatches")}
         </p>
       ) : null}
-      <CursorPagination {...paging.controls} label={t("managerPagination")} />
+      <CursorPagination {...paging} label={t("managerPagination")} />
     </div>
   );
 }

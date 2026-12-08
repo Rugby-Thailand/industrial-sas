@@ -349,10 +349,7 @@ function SiteHolidays({
                 )
               }
             </HrPagedState>
-            <CursorPagination
-              {...paging.controls}
-              label={t("holidayPagination")}
-            />
+            <CursorPagination {...paging} label={t("holidayPagination")} />
           </>
         ) : null}
       </div>
@@ -461,7 +458,7 @@ function AccessPanel() {
           )
         }
       </HrPagedState>
-      <CursorPagination {...paging.controls} label={t("memberPagination")} />
+      <CursorPagination {...paging} label={t("memberPagination")} />
     </Panel>
   );
 }
