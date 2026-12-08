@@ -8,7 +8,8 @@
  * are well-formed and internally consistent. It deliberately has no
  * defaults: an omitted value means "not configured", never a demo or
  * statutory number. See docs/plans/hr-parity/02-rules-calendar-roles/
- * work-rules-foundation.md for the open business decisions.
+ * work-rules-foundation.md at c62834f568d2 (archived) for the open business
+ * decisions.
  */
 /** Upper bound for every minute field: one calendar day. */
 export const WORK_RULE_MAX_MINUTES = 1440;

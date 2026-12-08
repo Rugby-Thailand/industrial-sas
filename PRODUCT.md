@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 
 web
@@ -38,4 +36,4 @@ Scan job tickets and location labels from phone photos and review reports on des
 
 ## Evidence on Hand
 
-The accepted feature plan is docs/plans/ai-usage-tracking-2026-10-10.md. Existing source and components are the visual authority.
+Existing source and components are the visual authority.

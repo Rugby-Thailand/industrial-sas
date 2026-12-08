@@ -27,8 +27,8 @@ import {
 } from "./warehouseScope";
 
 /**
- * Customer workspace reads (docs/plans/customer-module-2026-11-18/
- * workspace-contract.md). Every read is organization-scoped by `queryWithOrg`
+ * Customer workspace reads (archived plan: docs/plans/customer-module-2026-11-18/
+ * workspace-contract.md at c62834f568d2). Every read is organization-scoped by `queryWithOrg`
  * and limited to warehouses the member may access with storage-layout read.
  */
 const readCustomers = {

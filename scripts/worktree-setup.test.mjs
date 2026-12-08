@@ -27,7 +27,6 @@ import {
   WORKTREE_FILE,
 } from "./lib/worktree.mjs";
 
-const serveLoop = resolve("scripts/ui-loop/serve-loop.mjs");
 const scratch = [];
 const temporary = () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "worktree-setup-test-")));
@@ -138,55 +137,5 @@ test("the shared port probe rejects a wildcard listener and skips assigned ports
     expect(second).not.toBe(first);
   } finally {
     await new Promise((done) => server.close(done));
-  }
-});
-
-test("capture stop ignores a stale PID record for an unrelated live process", async () => {
-  const root = temporary();
-  const output = join(root, "output", "ui-loop");
-  mkdirSync(output, { recursive: true });
-  const pidFile = join(output, "serve-loop.pid");
-  const other = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"]);
-  const closed = once(other, "close");
-  await once(other, "spawn");
-  try {
-    writeFileSync(
-      pidFile,
-      JSON.stringify({
-        pid: other.pid,
-        token: "12345678-1234-1234-1234-123456789abc",
-      }),
-    );
-    execFileSync(process.execPath, [serveLoop, "--stop"], { cwd: root });
-    expect(() => process.kill(other.pid, 0)).not.toThrow();
-    expect(() => readFileSync(pidFile)).toThrow(/ENOENT/u);
-  } finally {
-    other.kill();
-    await closed;
-  }
-});
-
-test("capture stop signals the supervisor recorded by this checkout", async () => {
-  const root = temporary();
-  const scripts = join(root, "scripts", "ui-loop");
-  const script = join(scripts, "serve-loop.mjs");
-  const output = join(root, "output", "ui-loop");
-  mkdirSync(scripts, { recursive: true });
-  mkdirSync(output, { recursive: true });
-  writeFileSync(script, "console.log('ready'); setInterval(() => {}, 1000);");
-  const token = "abcdef12-1234-1234-1234-123456789abc";
-  const owner = spawn(process.execPath, [script, "--serve", token]);
-  const closed = once(owner, "close", { signal: AbortSignal.timeout(3_000) });
-  try {
-    await once(owner.stdout, "data");
-    writeFileSync(
-      join(output, "serve-loop.pid"),
-      JSON.stringify({ pid: owner.pid, token }),
-    );
-    execFileSync(process.execPath, [serveLoop, "--stop"], { cwd: root });
-    expect(await closed).toEqual([null, "SIGTERM"]);
-  } finally {
-    owner.kill();
-    await closed;
   }
 });

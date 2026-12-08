@@ -1,9 +1,6 @@
 {
-  "docs/previews/line-hr-onboarding-2026-10-13/assets/html-to-image.js": 1,
-  "scripts/ai-search-auth-benchmark.mjs": 1,
   "scripts/ci/check-navigation-contract-tests.mjs": 14,
   "scripts/eslint/navigation-tests.mjs": 40,
-  "scripts/topgold-scan-benchmark/mobile/device-model-tests.mjs": 6,
   "src/app/[locale]/(desktop)/error.test.tsx": 2,
   "src/components/providers/ConvexClientProvider.test.tsx": 2,
   "src/components/system/NavigationProgress.test.tsx": 2,

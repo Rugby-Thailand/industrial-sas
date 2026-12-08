@@ -5,7 +5,6 @@ const url = `http://127.0.0.1:${process.env.BARCODE_PORT ?? 3199}`;
 const fixtures = [
   { name: "location-1.webp", code: "F2-L28-1" },
   { name: "location-18.webp", code: "F2-L28-18" },
-  { name: "location-18.png", code: "F2-L28-18" },
   { name: "location-4-2.png", code: "F1-L4-2" },
   { name: "location-3-11.png", code: "F1-L3-11" },
   { name: "location-22-2.webp", code: "F1-L22-2" },

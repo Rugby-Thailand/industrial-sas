@@ -30,7 +30,7 @@ The final Next comparison uses the same 129 synthetic products in both runs
 (126 seed products plus three earlier verification records). Later behavior
 verification creates a separate fourth record after this measurement pair.
 
-The scripts in [scripts/performance](../../scripts/performance/README.md)
+The scripts in [scripts/performance](https://github.com/Rugby-Thailand/industrial-sas/blob/c62834f568d244288f51e650105f4298094641bc/scripts/performance/README.md)
 record numeric JSON, never tokens, browser auth state or business row contents.
 Raw candidate/baseline/control JSON is in ignored `output/performance` and the
 scheduled job's evidence copy. Usable content means actual catalogue rows,
@@ -174,7 +174,7 @@ available configuration. No account, plan or credentials were invented. The
 real SDK's local fake transport verifies privacy, but remote delivery, uploaded
 source-map matching/symbolication, private artifact access and alert routing
 remain unconfigured/unverified. Convex centralized log delivery is also outside
-this client/Next integration. See the [activation runbook](release-runbook.md).
+this client/Next integration.
 
 PR URL and normal release outcome are persisted in the scheduled job's final
 report. T3 `link_pull_request`/`list_thread_pull_requests` tools were unavailable

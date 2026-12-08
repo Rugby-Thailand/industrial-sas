@@ -15,7 +15,7 @@ import {
 
 // Real registered Convex handlers against the convex-test backend; nothing is
 // mocked. HRZoft's exact save/validation wording was not observed: codes and
-// rules here are this app's contract (see docs/plans/hr-parity/03-employee-offboard).
+// rules here are this app's contract (see docs/plans/hr-parity/03-employee-offboard at c62834f568d2).
 // S03-08 (bulk actions), S03-22 (leave settlement) and S03-23 (login disable)
 // have no implementation; S03-23 is asserted only as "offboarding leaves the
 // linked account and roles untouched".

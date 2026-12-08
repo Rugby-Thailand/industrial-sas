@@ -52,7 +52,6 @@
 /tests/integration/tenant-*.ts              @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/integration/authorization-*.ts       @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/integration/permissions.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-/tests/integration/public-function-contract.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/integration/public-api-*.ts          @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/integration/registered-boundaries.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/integration/schema-contracts.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
@@ -64,7 +63,6 @@
 /tests/integration/vercel-ignore-build.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/properties/                          @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 # Critical snapshots and shared security fixtures.
-/tests/fixtures/public-function-contract.json @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/fixtures/production-schema-*.json    @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/fixtures/public-contract.ts          @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/fixtures/public-api-examples.ts      @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator

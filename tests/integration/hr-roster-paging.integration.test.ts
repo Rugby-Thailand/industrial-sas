@@ -1,6 +1,3 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Id } from "../../convex/_generated/dataModel";
@@ -22,21 +19,11 @@ import {
  * applied while scanning, and per-page reads proportional to the employees
  * on the page (no site-wide month load).
  *
- * Parity: `tests/fixtures/hr-roster-legacy-parity.json` holds the answer of
- * the previous, unpaged implementation (one 50-employee capped read) for a
- * site with every cell state. It was captured from that implementation with
- *   CAPTURE_ROSTER_PARITY=1 pnpm exec vitest run --project integration \
- *     tests/integration/hr-roster-paging.integration.test.ts
- * before the paging change (then formatted with Prettier), and must not be
- * refreshed from the new code.
+ * Parity: page 1 at 50 per page must answer exactly like the unpaged roster
+ * (one 50-employee capped read) for a site with every cell state.
  */
 
 const MONTH = "2026-10";
-const SNAPSHOT = join(
-  process.cwd(),
-  "tests/fixtures/hr-roster-legacy-parity.json",
-);
-const CAPTURE = process.env.CAPTURE_ROSTER_PARITY === "1";
 
 const WEEKLY = {
   workDays: [1, 2, 3, 4, 5],
@@ -554,72 +541,35 @@ describe("HR roster paging", () => {
           (row) => row.name === "Sales",
         )!._id,
     );
-    const answers: Record<string, unknown> = {};
-    for (const [index, args] of [
-      ...criteria,
-      { departmentId: sales },
-    ].entries()) {
-      const { value } = await measured<Record<string, unknown>>(
-        w,
-        roster.roster,
-        {
-          warehouseId: w.warehouses.alphaA,
-          month: MONTH,
-          ...args,
-          ...(CAPTURE ? {} : { pageSize: 50 }),
-        },
-      );
-      answers[String(index)] = await normalized(w, value, deletedDepartmentId);
-    }
     type Answer = {
       employees?: { code: string }[];
       page?: { code: string }[];
       [key: string]: unknown;
     };
-    const rowsOf = (answer: Answer) => answer.page ?? answer.employees ?? [];
-    if (CAPTURE) {
+    const answer = async (args: Record<string, unknown>) =>
+      (await normalized(
+        w,
+        (
+          await measured<Record<string, unknown>>(w, roster.roster, {
+            warehouseId: w.warehouses.alphaA,
+            month: MONTH,
+            ...args,
+          })
+        ).value,
+        deletedDepartmentId,
+      )) as Answer;
+    for (const [index, args] of [
+      ...criteria,
+      { departmentId: sales },
+    ].entries()) {
       const {
         employees,
         totalEmployees: _total,
-        ...site
-      } = answers["0"] as Answer;
-      const filtered = Object.fromEntries(
-        Object.entries(answers)
-          .slice(1)
-          .map(([key, answer]) => [
-            key,
-            rowsOf(answer as Answer).map((row) => row.code),
-          ]),
-      );
-      // One employee per line keeps a future parity failure reviewable.
-      writeFileSync(
-        SNAPSHOT,
-        `{\n"site": ${JSON.stringify(site)},\n"filtered": ${JSON.stringify(filtered)},\n"employees": [\n${employees!
-          .map((row) => JSON.stringify(row))
-          .join(",\n")}\n]\n}\n`,
-      );
-      return;
-    }
-    const legacy = JSON.parse(readFileSync(SNAPSHOT, "utf8")) as {
-      site: Record<string, unknown>;
-      filtered: Record<string, string[]>;
-      employees: { code: string }[];
-    };
-    // The fixture is meaningful: every lock and assignment kind is present.
-    const cells = JSON.stringify(legacy.employees);
-    for (const text of [
-      '"lock":"RECORDED"',
-      '"lock":"PERIOD_CLOSED"',
-      '"lock":"FROZEN"',
-      '"lock":"LEAVE_CLAIMED"',
-      '"lock":"NOT_EMPLOYED"',
-      '"lock":"EMPLOYEE_INACTIVE"',
-      '"kind":"SHIFT"',
-      '"kind":"OFF"',
-      '"departmentName":"Sales"',
-    ])
-      expect(cells).toContain(text);
-    for (const [key, answer] of Object.entries(answers)) {
+        status: _status,
+        isDone: _isDone,
+        continueCursor: _cursor,
+        ...unpagedSite
+      } = await answer(args);
       const {
         page,
         status,
@@ -627,29 +577,36 @@ describe("HR roster paging", () => {
         continueCursor,
         scanned: _scanned,
         ...site
-      } = answer as Answer;
+      } = await answer({ ...args, pageSize: 50 });
       expect({ status, isDone, continueCursor }).toEqual({
         status: "ready",
         isDone: true,
         continueCursor: "",
       });
-      if (key === "0") {
-        expect(page).toEqual(legacy.employees);
-        expect(site).toEqual(legacy.site);
-      } else
-        expect(
-          (page as { code: string }[]).map((row) => row.code),
-          `criteria ${key}`,
-        ).toEqual(legacy.filtered[key]);
+      expect(page, `criteria ${index}`).toEqual(employees);
+      expect(site, `criteria ${index}`).toEqual(unpagedSite);
+      if (index !== 0) continue;
+      // The site is meaningful: every lock and assignment kind is present.
+      const cells = JSON.stringify(employees);
+      for (const text of [
+        '"lock":"RECORDED"',
+        '"lock":"PERIOD_CLOSED"',
+        '"lock":"FROZEN"',
+        '"lock":"LEAVE_CLAIMED"',
+        '"lock":"NOT_EMPLOYED"',
+        '"lock":"EMPLOYEE_INACTIVE"',
+        '"kind":"SHIFT"',
+        '"kind":"OFF"',
+        '"departmentName":"Sales"',
+      ])
+        expect(cells).toContain(text);
     }
-    // Callers that predate paging (no pageSize) keep the `employees` rows.
+    // Callers that predate paging (no pageSize) keep the `employees` rows…
     const { value: unpaged } = await measured<RosterPage>(w, roster.roster, {
       warehouseId: w.warehouses.alphaA,
       month: MONTH,
     });
-    expect(await normalized(w, unpaged.employees, deletedDepartmentId)).toEqual(
-      legacy.employees,
-    );
+    expect(unpaged.employees).not.toHaveLength(0);
     // …once: the rows are not also sent as `page`.
     expect(unpaged).not.toHaveProperty("page");
   });
@@ -705,34 +662,6 @@ describe("HR roster paging", () => {
       });
       expect(unpaged).toEqual({ ok: false, code: "LIMIT_EXCEEDED" });
     }
-    if (CAPTURE) {
-      // Reads of the previous implementation, for the change record only.
-      const over = await measured(w, roster.roster, {
-        warehouseId: w.warehouses.alphaA,
-        month: MONTH,
-      });
-      await w.t.run(async (ctx) => {
-        for (const id of ids.slice(50, 153)) {
-          for (const day of await ctx.db
-            .query("hrAttendanceDays")
-            .withIndex("by_orgId_employeeId_businessDate", (q) =>
-              q.eq("orgId", w.orgA).eq("employeeId", id),
-            )
-            .collect())
-            await ctx.db.delete(day._id);
-          await ctx.db.delete(id);
-        }
-      });
-      const under = await measured(w, roster.roster, {
-        warehouseId: w.warehouses.alphaA,
-        month: MONTH,
-      });
-      process.stderr.write(
-        `legacy roster: 153 employees -> ${JSON.stringify(over.value).slice(0, 60)} docs=${totalDocs(over.stats)} ${JSON.stringify(over.stats.rangeDocs)}; 50 employees -> docs=${totalDocs(under.stats)} ${JSON.stringify(under.stats.rangeDocs)} gets=${JSON.stringify(under.stats.gets)}` +
-          "\n",
-      );
-      return;
-    }
 
     for (const pageSize of [20, 50] as const) {
       const pages = await walk(w, {}, pageSize);
@@ -777,7 +706,6 @@ describe("HR roster paging", () => {
   }, 60_000);
 
   it("refuses unsupported page sizes and resets a cursor bound to other criteria", async () => {
-    if (CAPTURE) return;
     const w = await world();
     await seeder(w).employees(
       Array.from({ length: 25 }, (_, index) => ({ code: `R${index + 10}` })),

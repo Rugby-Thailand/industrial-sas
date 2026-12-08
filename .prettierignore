@@ -1,5 +1,4 @@
 # Generated / vendored output — never formatted.
-.agents/skills/impeccable/
 .agents/skills/convex-migration-helper/
 .agents/skills/convex-performance-audit/
 node_modules/
@@ -29,28 +28,7 @@ PROJECT_PLAN.md
 # reformatting HTML can change rendered whitespace.
 public/f1-f2-reference/
 
-# Generated contract snapshot (written by the public-function contract test).
-tests/fixtures/public-function-contract.json
 playwright/.auth/
 release-output/
 
 .next-build/
-
-# Approved design-sheet specimen remains a reference artifact.
-docs/design-sheet/
-
-# Frozen generated HR guide output; original bytes are recorded by the generator.
-/docs/manuals/hr-user-guide-th/captures.json
-/docs/manuals/hr-user-guide-th/final-copy.json
-/docs/manuals/hr-user-guide-th/index.html
-/docs/manuals/hr-user-guide-th/pages.json
-/docs/manuals/hr-user-guide-th/pages.pending.json
-
-# Vendored browser bundles used only by the standalone onboarding preview.
-/docs/previews/line-hr-onboarding-2026-10-13/assets/html-to-image.js
-/docs/previews/line-hr-onboarding-2026-10-13/assets/qrcode.js
-
-# Immutable generated Stage4 audit/runtime receipts; byte hashes remain authoritative.
-/docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/**/*.json
-# Preserve byte-exact browser ARIA captures and their frozen artifact hashes.
-/docs/plans/ui-improvement-loop-2026-11-04/stages/s4/evidence/loop-3/frozen-runtime/*.aria.yml

@@ -26,7 +26,6 @@ import "../../src/app/globals.css";
 const fixtures = [
   { path: "/location-1.webp", expected: "F2-L28-1" },
   { path: "/location-18.webp", expected: "F2-L28-18" },
-  { path: "/location-18.png", expected: "F2-L28-18" },
   { path: "/location-4-2.png", expected: "F1-L4-2" },
   { path: "/location-3-11.png", expected: "F1-L3-11" },
   { path: "/location-22-2.webp", expected: "F1-L22-2" },

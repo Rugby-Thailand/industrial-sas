@@ -45,7 +45,6 @@
     "worktree:setup": "node scripts/worktree-setup.mjs",
     "dev:seed": "node scripts/seed-local-test.mjs",
     "preview:storage-workspace": "vite --config scripts/storage-workspace-preview/vite.config.mjs",
-    "preview:ai-usage": "vite --config scripts/ai-usage-preview/vite.config.mjs",
     "build:navigation": "BUN_OPTIONS=--no-env-file node scripts/heavy.mjs bun run --bun --no-env-file next build scripts/navigation-guard-preview",
     "test:e2e:navigation": "node scripts/heavy.mjs playwright test --config playwright.navigation.config.ts",
     "ci:navigation": "node scripts/ci/check-navigation-contract.mjs",

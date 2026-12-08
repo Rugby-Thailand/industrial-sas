@@ -2,7 +2,7 @@
 
 This page describes the HR foundation: what it implements, what it defers, how it
 stays compatible with existing data, how to test it, and its known limits.
-The research specs remain in `docs/plans/hr-parity/0{1,2,3}-*/`.
+The research specs are archived in [`docs/plans/hr-parity/`](https://github.com/Rugby-Thailand/industrial-sas/tree/c62834f568d244288f51e650105f4298094641bc/docs/plans/hr-parity).
 
 ## Implemented
 
@@ -15,7 +15,7 @@ The research specs remain in `docs/plans/hr-parity/0{1,2,3}-*/`.
 - **Inactive work rules (S02).** Work-condition and OT settings are stored and
   validated on the LEAVE policy only. They change no attendance, leave, OT or
   payroll behavior (`WORK_RULES_EXECUTION`). See
-  `docs/plans/hr-parity/02-rules-calendar-roles/work-rules-foundation.md`.
+  [the archived work-rules foundation](https://github.com/Rugby-Thailand/industrial-sas/blob/c62834f568d244288f51e650105f4298094641bc/docs/plans/hr-parity/02-rules-calendar-roles/work-rules-foundation.md).
 - **Employee profile, payment and lifecycle (S03).** Personal, contact and
   emergency details; private payment details (masked outside the authorized
   editor; audit stores no values); probation confirmation, offboarding

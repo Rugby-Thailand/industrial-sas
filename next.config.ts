@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
       // Preserve Next's existing node_modules/.git/.next exclusions.
       const previous = config.watchOptions?.ignored;
       const root = process.cwd().replaceAll(path.sep, "/");
-      const folders = ["artifacts", ".cache", "docs/plans"];
+      const folders = ["artifacts", ".cache"];
       const ignored =
         previous instanceof RegExp
           ? new RegExp(

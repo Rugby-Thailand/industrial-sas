@@ -56,9 +56,7 @@ requires Bun 1.4.x on staging, the production candidate, and the live domain.
   Revisit this exception when those error and process-isolation behaviors pass
   under Bun; no tests or assertions are removed to accommodate the runtime.
 - The Convex CLI (`convex dev`, `convex deploy`) and the Convex hosted runtime.
-- The release controller, `tools/release` Vercel CLI, backup, staging,
-  candidate, promotion and live checks, and the `scripts/*-production.mjs`
-  operator scripts.
+- The Vercel CLI used by the `deploy` job.
 
 ## Setup
 
@@ -86,22 +84,6 @@ it, including the build and browser jobs. `scripts/ci/workflow-lib.mjs`
 requires exactly one installer run there, after the frozen install, and none in
 the validate job. Next's CI build cache is separated from previous Node builds
 and includes `.bun-version` in its key.
-
-## Release guard
-
-`cutoverState` (`scripts/release/lib/vercel-config.mjs`) requires
-`bunVersion: "1.4.x"` in the committed `vercel.json`. A missing or different
-value returns `NOT_READY` before any mutation, so a release cannot silently go
-back to Node. The release writes the same `gatedVercelConfig()` content it
-checks. The build command, environment guards, same-SHA checks, backup, staging,
-candidate, promotion and live checks are unchanged.
-
-Vercel's Bun runtime is in Beta. The automatic release checks that functions
-report Bun 1.4.x: the production runtime smoke is included in staging, candidate
-and live verification. Staging stays enabled for this runtime cutover.
-`convex deploy` runs its `--cmd` build before pushing the backend, so a missing
-`bun` fails the build before the backend changes. A candidate that reports Node
-fails before promotion.
 
 ## Rollback
 

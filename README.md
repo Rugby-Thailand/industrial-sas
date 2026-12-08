@@ -32,10 +32,7 @@ From a linked Git worktree:
 3. In another terminal in the same worktree, run `pnpm dev:seed`, then
    `pnpm dev:login` to open the signed-in app for the shared Clerk test user.
 
-Use Ctrl+C in the worktree's dev terminal to stop its stack. To build and serve
-a production capture locally, run `scripts/ui-loop/serve-loop.sh` and use the
-printed `UI_LOOP_BASE_URL` with `node scripts/ui-loop/capture.mjs`. Stop the
-capture server with `scripts/ui-loop/serve-loop.sh --stop`.
+Use Ctrl+C in the worktree's dev terminal to stop its stack.
 
 `ALLOW_LOCAL_TEST_SEED=true pnpm dev:seed --storage-ui` adds the local UI B
 review profile without replacing existing records. `UI-B-DEMO` has four floors,
@@ -62,8 +59,7 @@ Put new throwaway previews, raw captures, recordings, and generated review
 reports under the ignored `output/` directory. Keep maintained source,
 selected design evidence, and concise decisions in the repository. When
 retiring a preview, update its documentation links and remove only its own
-tests; preserve coverage for shared or maintained tools. See the
-[cleanup audit](docs/reviews/repository-cleanup-2026-11-03.md) for the first pass.
+tests; preserve coverage for shared or maintained tools.
 
 `pnpm typecheck` generates Next route types and then runs Bun's standalone
 TypeScript checker (`bun --check`, TypeScript 7.0.2 semantics) with the exact
@@ -83,7 +79,6 @@ type validation to the required contracts lane through the guarded
 `CI_EXTERNAL_TYPECHECK` contract; the aggregate gate waits for both checkers.
 Production builds use that contract only after the aggregate quality gate
 passes. The navigation harness keeps its own build typecheck.
-`node scripts/benchmark-typecheck.mjs` compares the two checkers serially.
 
 Next.js runs on Bun: `pnpm dev` runs its Next half directly with the cached
 pin (Convex stays on Node); `pnpm dev:web`, `pnpm build` and `pnpm start` use
@@ -110,19 +105,6 @@ optional `CLERK_JWT_KEY` accepts the Clerk PEM public key to avoid the initial
 JWKS request. Maintain that configuration when Clerk rotates its signing key.
 Eden date parsing is disabled so calendar dates remain strings. Elysia 1.4's
 TypeBox and `exact-mirror` 0.2 peers are explicitly pinned together.
-
-Run `node scripts/ai-search-http-benchmark.mjs` to measure warm, in-process
-Elysia handling with synthetic auth/action results. This excludes Next.js
-hosting, network calls, real authentication and model latency; it does not
-compare against the former direct Convex path.
-
-Paste `scripts/ai-search-auth-benchmark.mjs` into the browser console of a
-signed-in local app to compare server token generation with browser token reuse.
-It uses real Clerk and normal Convex authorization/quota preflight, with a
-whitespace query that avoids OpenRouter. Results include one excluded warmup
-per path and five samples per path. The
-[Clerk authentication measurements](docs/reviews/ai-search-clerk-performance-2026-10-11.md)
-record the local result and its limits.
 
 ## Production
 
@@ -173,8 +155,8 @@ production build, then promotes it. Never commit credentials or set developer
 Telemetry is opt-in. `NEXT_PUBLIC_OBSERVABILITY_SINK` accepts `none`, `console`
 or the gated `sentry` sink. Speed Insights uses the same route allowlist and a
 same-origin relay that removes DOM attribution, identifiers and URL queries.
-See the [performance harness](scripts/performance/README.md) for reproducible
-lab comparisons.
+Sentry account credentials and alerting remain unconfigured; its local transport
+test does not prove production delivery.
 
 ### Local development seed
 
@@ -197,5 +179,3 @@ occupancy is a separate per-building query; location placements load only when
 the row is expanded. Occupancy retains the geometric-union calculation and
 fails explicitly at scoped capacity limits rather than displaying a partial
 footprint. Scene reads remain independent of list pagination.
-
-Current architecture audit and implementation roadmap: [HTML report](docs/reviews/architecture-current-2026-11-09/report.html). Verified findings and remaining measurements are linked from the report.

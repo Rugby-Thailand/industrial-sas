@@ -278,6 +278,12 @@ jobs:
           VERCEL_ORG_ID: team_HIg4nXozZ4oXYYhIMETF8E6r
           VERCEL_PROJECT_ID: prj_XQbt4f38BNrAvf593UstPk76rRik
           VERCEL_TELEMETRY_DISABLED: "1"
+        # Promote through the REST API: `vercel promote` needs a user-scoped
+        # token, and the CI token is restricted to this project.
         run: |
-          url=$(npx --yes vercel@63.1.0 deploy --prod --skip-domain --yes --build-env RELEASE_SHA="$GITHUB_SHA")
-          npx --yes vercel@63.1.0 promote "$url" --yes
+          url=$(npx --yes vercel@63.1.0 deploy --prod --skip-domain --yes --build-env RELEASE_SHA="$GITHUB_SHA" --env RELEASE_SHA="$GITHUB_SHA")
+          api() { curl -fsS --retry 3 -H "Authorization: Bearer $VERCEL_TOKEN" "$@"; }
+          id=$(api "https://api.vercel.com/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID" | jq -r .id)
+          api -X POST -H "content-type: application/json" -d '{}' \
+            "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/promote/$id?teamId=$VERCEL_ORG_ID"
+          echo "Promoted $id ($url)"
