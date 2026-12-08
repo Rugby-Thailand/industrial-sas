@@ -40,7 +40,7 @@ const WORKFLOWS = {
   },
   requests: {
     hr: ["requests", "day", ...calendar, ...timeFacts],
-    shared: ["FilterCalendar"],
+    shared: ["FilterCalendar", "Pagination"],
   },
   review: {
     hr: [
