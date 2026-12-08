@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useCursorStack } from "@/hooks/useCursorStack";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { customerPath, ROUTES } from "@/lib/navigation";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
@@ -22,7 +23,6 @@ import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
 import { CustomerEditor } from "./CustomerForm";
 import { CustomerDetailCard } from "./CustomerDetailCard";
 import type { CustomerDetailRow } from "./customerTypes";
-import { useCursorStack } from "./useCursorStack";
 
 export function EditCustomerForm({
   customerId,

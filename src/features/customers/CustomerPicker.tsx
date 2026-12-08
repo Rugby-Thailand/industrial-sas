@@ -10,7 +10,7 @@ import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { Input } from "@/components/ui/input";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { useCursorStack } from "./useCursorStack";
+import { useCursorStack } from "@/hooks/useCursorStack";
 
 export interface CustomerPickerProps {
   readonly label: string;
@@ -107,7 +107,12 @@ export function CustomerPicker({
           {t("pickerEmptyPage")}
         </p>
       ) : null}
-      <CursorPagination {...paging} disabled={disabled} testIdPrefix={testId} />
+      <CursorPagination
+        {...paging}
+        label={label}
+        disabled={disabled}
+        testIdPrefix={testId}
+      />
     </div>
   );
 }

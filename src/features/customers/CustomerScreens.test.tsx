@@ -3220,7 +3220,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
     );
     const view = render(picker());
     const next = screen.getByTestId("focus-picker-next");
-    next.focus();
+    act(() => next.focus());
 
     // Page 2 is still loading after Next.
     mocks.queries.delete(OPTIONS);
@@ -3228,6 +3228,8 @@ describe("customer v2 linking, detail activity and review queue", () => {
     expect(mocks.queryArgs.get(OPTIONS)).toEqual({ scanCursor: "cursor-2" });
     expect(screen.getByTestId("focus-picker-next")).toBe(next);
     expect(document.activeElement).toBe(next);
+    // jsdom keeps focus on a natively disabled button; browsers do not.
+    expect(next).not.toBeDisabled();
     expect(next).toHaveAttribute("aria-busy", "true");
     expect(next).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("focus-picker-pager-status")).toHaveTextContent(
@@ -3236,6 +3238,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
 
     mocks.queries.set(OPTIONS, optionsPage("Page Two Co", "cursor-3"));
     view.rerender(<DraftGuardProvider>{picker()}</DraftGuardProvider>);
+    expect(screen.getByTestId("focus-picker-next")).toBe(next);
     expect(document.activeElement).toBe(next);
     expect(document.activeElement).not.toBe(document.body);
     expect(next).not.toHaveAttribute("aria-busy");

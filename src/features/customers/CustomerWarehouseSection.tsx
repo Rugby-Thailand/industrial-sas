@@ -29,8 +29,8 @@ import {
   type CustomerWorkspaceJobFilter,
   type CustomerWorkspaceSection,
 } from "@/lib/navigation";
+import { useCursorStack } from "@/hooks/useCursorStack";
 import { CustomerDetailCard } from "./CustomerDetailCard";
-import { useCursorStack } from "./useCursorStack";
 
 type SuccessValue<T> = T extends { ok: true; value: infer Value }
   ? Value

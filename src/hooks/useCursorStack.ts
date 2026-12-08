@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 /**
- * A cursor stack for a fixed-size customer list. `controls` returns
+ * Cursor history of one fixed-size list held in component state (not in the
+ * URL; see `useCursorPagination` for that). `controls` returns
  * `CursorPagination` props for the current answer; the pager hides on a
  * single complete page but stays while a requested page loads.
  */

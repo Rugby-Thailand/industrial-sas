@@ -28,12 +28,12 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useCursorStack } from "@/hooks/useCursorStack";
 import { useRouter } from "@/i18n/navigation";
 import { customerNewPath, ROUTES } from "@/lib/navigation";
 import { returnFromTask } from "@/lib/taskNavigation";
 import { CustomerGate } from "./customerAccess";
 import { reviewPrefillScope, saveReviewPrefillName } from "./reviewPrefill";
-import { useCursorStack } from "./useCursorStack";
 
 interface ReviewCandidate {
   readonly customerId: Id<"customers">;
