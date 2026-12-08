@@ -12,8 +12,7 @@ export async function prepareBrowserSuite({
   signalSource = process,
   exit = (code) => process.exit(code),
 }) {
-  if (!["smoke", "navigation"].includes(suite))
-    throw new Error("Browser preparation requires smoke or navigation.");
+  if (suite !== "smoke") throw new Error("Browser preparation requires smoke.");
   const environment = Object.fromEntries(
     ["PATH", "HOME", "TMPDIR"]
       .filter((name) => env[name])
@@ -23,23 +22,6 @@ export async function prepareBrowserSuite({
     throw new Error("Browser preparation requires runner PATH and HOME.");
   environment.CI = "1";
   environment.NEXT_TELEMETRY_DISABLED = "1";
-  const buildArgs = [suite === "smoke" ? "build" : "build:navigation"];
-  const browsers =
-    suite === "navigation"
-      ? {
-          command: "node",
-          args: [
-            "scripts/ci/verify-playwright-browsers.mjs",
-            "chromium",
-            "firefox",
-            "webkit",
-          ],
-          env: { PLAYWRIGHT_BROWSERS_PATH: "/ms-playwright" },
-        }
-      : {
-          command: "pnpm",
-          args: ["exec", "playwright", "install", "--only-shell", "chromium"],
-        };
   const owned = new Set();
   let canceled = false;
   const kill = (child) => {
@@ -120,18 +102,14 @@ export async function prepareBrowserSuite({
     // Do not short-circuit either child failure: both independent outcomes
     // finish before clean-tree checks or browser tests can start.
     const results = await Promise.all([
-      start(
-        "build",
-        "pnpm",
-        buildArgs,
-        suite === "smoke" ? { CI_EXTERNAL_TYPECHECK: "1" } : {},
-      ),
-      start(
-        suite === "navigation" ? "verify" : "install",
-        browsers.command,
-        browsers.args,
-        browsers.env,
-      ),
+      start("build", "pnpm", ["build"], { CI_EXTERNAL_TYPECHECK: "1" }),
+      start("install", "pnpm", [
+        "exec",
+        "playwright",
+        "install",
+        "--only-shell",
+        "chromium",
+      ]),
     ]);
     return !canceled && results.every(Boolean);
   } finally {
@@ -145,12 +123,9 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  if (
-    process.argv.length !== 3 ||
-    !/^--suite=(smoke|navigation)$/.test(process.argv[2])
-  ) {
+  if (process.argv.length !== 3 || process.argv[2] !== "--suite=smoke") {
     console.error(
-      "Usage: node scripts/ci/prepare-browser-suite.mjs --suite=smoke|navigation",
+      "Usage: node scripts/ci/prepare-browser-suite.mjs --suite=smoke",
     );
     process.exit(1);
   }

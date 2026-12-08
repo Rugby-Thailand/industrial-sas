@@ -238,12 +238,10 @@ describe("workflow policy rejects regressions", () => {
     expectJobFailure("quality.yml", "browser", [[from, to]]);
   });
 
-  it("requires both builds, clean-tree check and each browser suite", () => {
+  it("requires the build, clean-tree check and smoke suite", () => {
     for (const name of [
       "Production-mode build (credential-free)",
-      "Navigation harness build (credential-free)",
       "Clean tree after build",
-      "Navigation regressions (desktop engines and mobile Chromium)",
       "Anonymous smoke (desktop and mobile)",
       "Upload browser JUnit",
     ]) {
@@ -256,8 +254,6 @@ describe("workflow policy rejects regressions", () => {
   it("rejects skipped builds and browser suites or missing-report warnings", () => {
     for (const name of [
       "Production-mode build (credential-free)",
-      "Navigation harness build (credential-free)",
-      "Navigation regressions (desktop engines and mobile Chromium)",
       "Anonymous smoke (desktop and mobile)",
     ]) {
       const step = namedStep("quality.yml", name);
@@ -273,39 +269,17 @@ describe("workflow policy rejects regressions", () => {
     ]);
   });
 
-  it("requires all navigation engine legs and both WebKit shards", () => {
+  it("keeps the browser job on the hosted runner with only the smoke leg", () => {
     expectJobFailure("quality.yml", "browser", [
       [
-        "          - suite: navigation-webkit-2\n            project: desktop-webkit\n            shard: 2\n            shards: 2\n",
-        "",
-      ],
-    ]);
-    expectJobFailure("quality.yml", "browser", [
-      ['project: "*-chromium"', "project: desktop-chromium"],
-    ]);
-    expectJobFailure("quality.yml", "browser", [
-      [
-        "node scripts/ci/prepare-browser-suite.mjs --suite=navigation",
-        "node scripts/ci/prepare-browser-suite.mjs --suite=smoke",
+        "          - suite: smoke\n            shard: 0\n",
+        "          - suite: smoke\n            shard: 0\n          - suite: extra\n            shard: 1\n",
       ],
     ]);
     expectJobFailure("quality.yml", "browser", [
       [
-        "@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e",
-        "",
-      ],
-    ]);
-    const navigation = namedStep(
-      "quality.yml",
-      "Navigation regressions (desktop engines and mobile Chromium)",
-    );
-    expectJobFailure("quality.yml", "browser", [
-      [
-        navigation,
-        navigation.replace(
-          "test:e2e:navigation",
-          "test:e2e:navigation --project=desktop-chromium",
-        ),
+        "    name: Browser (${{ matrix.suite }})\n",
+        "    name: Browser (${{ matrix.suite }})\n    container:\n      image: ubuntu\n",
       ],
     ]);
   });
@@ -625,7 +599,7 @@ describe("workflow policy rejects regressions", () => {
     ).toContain(rule);
   });
 
-  it("joins smoke and navigation preparation before clean-tree and test execution", () => {
+  it("joins smoke preparation before clean-tree and test execution", () => {
     const clean = namedStep("quality.yml", "Clean tree after build");
     expectJobFailure("quality.yml", "browser", [
       [
@@ -638,11 +612,6 @@ describe("workflow policy rejects regressions", () => {
         "Production-mode build (credential-free)",
         "Anonymous smoke (desktop and mobile)",
         "smoke-preparation",
-      ],
-      [
-        "Navigation harness build (credential-free)",
-        "Navigation regressions (desktop engines and mobile Chromium)",
-        "navigation-preparation",
       ],
     ]) {
       const prep = namedStep("quality.yml", preparation!);
@@ -792,7 +761,6 @@ describe("workflow policy rejects regressions", () => {
       "Validate the Convex deployment compiler",
       "Lint",
       "Architecture scorecard",
-      "Back navigation contract and architecture fixtures",
       "Runtime dependency audit",
       "Test discovery",
       "Convex codegen freshness",

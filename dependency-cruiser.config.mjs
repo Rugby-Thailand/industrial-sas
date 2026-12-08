@@ -9,8 +9,8 @@
  * - Excludes test files and dynamic `import()` edges so reachability checks
  *   target synchronous module graphs only.
  *
- * Convex registration ownership, ESLint import rules, and Back navigation remain
- * owned by `module-boundaries`, ESLint, and `pnpm check:navigation`.
+ * Convex registration ownership and ESLint import rules remain owned by
+ * `module-boundaries` and ESLint.
  */
 
 export const graphEntryPoints = [

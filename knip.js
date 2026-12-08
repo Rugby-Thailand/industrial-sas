@@ -12,7 +12,6 @@ const config = {
   // The stock plugin treats every Convex helper as an entry. This inventory
   // is checked against real registrations by the convex-registrations suite.
   convex: false,
-  next: { config: ["next.config.ts", "scripts/*-preview/next.config.ts"] },
   // The HR local config needs an active sandbox at import time. Its files
   // are explicit entries below, so the report needs no local deployment.
   playwright: {
@@ -27,8 +26,7 @@ const config = {
     `{,src/}{middleware,proxy,instrumentation,instrumentation-client}.${js}`,
     `scripts/*.${js}`,
     `scripts/{ci,git-hooks}/*.${js}`,
-    `scripts/*-preview/{main,capture,vite.config,next.config,postcss.config,adapters,synthetic,*Stub}.${js}`,
-    `scripts/*-preview/app/**/${appFiles}.${js}`,
+    `scripts/*-preview/{main,capture,vite.config,adapters,synthetic,*Stub}.${js}`,
     `{src,convex,scripts,tests}/**/*.{test,spec}.${js}`,
     `{vitest,playwright,playwright.*}.config.${js}`,
     "tests/e2e/hr-local/{setup,reporter}.ts",

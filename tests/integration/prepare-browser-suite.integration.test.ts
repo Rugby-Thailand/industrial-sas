@@ -115,7 +115,8 @@ describe.skipIf(process.platform === "win32")(
       for (const args of [
         ["smoke"],
         ["--suite=other"],
-        ["--suite=smoke", "--suite=navigation"],
+        ["--suite=navigation"],
+        ["--suite=smoke", "--suite=smoke"],
       ]) {
         const result = spawnSync(
           process.execPath,
@@ -170,22 +171,6 @@ describe.skipIf(process.platform === "win32")(
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(world.child.exitCode).toBeNull();
       await world.complete("install");
-      expect(await world.closed, world.stderr()).toBe(0);
-    });
-
-    it("keeps navigation build checking and verifies the three preinstalled engines", async () => {
-      const world = await fixture("navigation");
-      const [build, verify] = await Promise.all([
-        world.started("build"),
-        world.started("verify"),
-      ]);
-      expect(build.args).toEqual(["build:navigation"]);
-      expect(build.flag).toBeUndefined();
-      expect(build.browserPath).toBeUndefined();
-      expect(verify.args).toEqual(["chromium", "firefox", "webkit"]);
-      expect(verify.browserPath).toBe("/ms-playwright");
-      expect(verify.secret).toBeUndefined();
-      await Promise.all([world.complete("build"), world.complete("verify")]);
       expect(await world.closed, world.stderr()).toBe(0);
     });
 

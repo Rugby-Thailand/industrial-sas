@@ -8,7 +8,7 @@ as a separate required check.
 | Previous owner          | New owner | Preserved commands                                                                                                          |
 | ----------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
 | style                   | contracts | `pnpm format:check`                                                                                                         |
-| lint                    | static    | `pnpm lint`, `pnpm check:navigation`                                                                                        |
+| lint                    | static    | `pnpm lint`, `pnpm arch:score`                                                                                              |
 | types                   | contracts | `pnpm typecheck`                                                                                                            |
 | types                   | types     | `pnpm typecheck:ts6`, `node node_modules/typescript/bin/tsc --noEmit -p convex/tsconfig.json`, `pnpm exec convex typecheck` |
 | audit                   | contracts | workflow lint/pins, production audit, `pnpm ci:test-discovery`                                                              |
@@ -35,9 +35,9 @@ and live smoke remain required release steps.
 
 The quality workflow uses six Vitest shards balanced with hosted JUnit timings.
 The test discovery gate checks that each tracked test file appears once.
-The workspace suite runs across three Playwright shards. Navigation uses four
-legs covering desktop and mobile Chromium together, Firefox, and two WebKit
-shards. Applying the new assignments to hosted JUnit timings gives these
+The workspace suite runs across three Playwright shards. (The four navigation
+legs measured below were removed on December 8, 2026 with the Back-navigation
+harness.) Applying the new assignments to hosted JUnit timings gives these
 summed test times for the busiest runner. These figures exclude runner
 setup and do not account for tests running in parallel on each machine.
 
@@ -106,7 +106,6 @@ network fetch cost remains unmeasured.
 | --------- | -------------------------------------------------------- | --------: |
 | static    | `pnpm format:check`                                      |     24.27 |
 | static    | `pnpm lint`                                              |     34.21 |
-| static    | `pnpm check:navigation`                                  |      4.58 |
 | static    | `pnpm ci:clean-tree`                                     |      0.69 |
 | static    | **Total**                                                | **63.75** |
 | contracts | `pnpm typecheck`                                         |      2.81 |
