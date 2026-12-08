@@ -58,6 +58,11 @@ export const fgRefs = Object.freeze({
   saveBatchDraft: clientRef(api.finishedGoods.batches.saveBatchDraft),
   commitBatch: clientRef(api.finishedGoods.batches.commitBatch),
   getBatch: clientRef(api.finishedGoods.batches.getBatch),
+  getManagedBatch: clientRef(api.finishedGoods.batchManagement.get),
+  replacementLabels: clientRef(
+    api.finishedGoods.batchManagement.replacementLabels,
+  ),
+  repackAvailable: clientRef(api.finishedGoods.batchManagement.repackAvailable),
   pageBatchRevisions: clientRef(api.finishedGoods.batches.pageBatchRevisions),
   cancelLegacyUnit: clientRef(api.finishedGoods.batches.cancelLegacyUnit),
   stackPreview: clientRef(api.finishedGoods.workflow.stackPreview),
@@ -124,3 +129,5 @@ export interface FinishedGoodsRows {
 
 export type BatchDetail = NonNullable<RefValue<typeof fgRefs.getBatch>>;
 export type PreparationBatch = BatchDetail["batch"];
+
+export type ManagedBatch = NonNullable<RefValue<typeof fgRefs.getManagedBatch>>;

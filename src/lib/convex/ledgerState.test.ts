@@ -6,11 +6,19 @@ import {
   resolveLedgerGate,
   toLedgerPanelState,
   UNKNOWN_FAILURE_CODE,
+  type LedgerPage,
+  type TenantOutcome,
 } from "./ledgerState";
 
 import { resolveAppEnvironment, type AppEnvironment } from "../environment";
 
-import type { BalanceRow, LedgerPage, TenantOutcome } from "./ledgerApi";
+interface BalanceRow {
+  readonly bucketKey: string;
+  readonly stockStatus: string;
+  readonly uom: string;
+  readonly minorUnits: number;
+  readonly locationBreadcrumb?: string;
+}
 
 const configured: AppEnvironment = resolveAppEnvironment({
   convexUrl: "https://example.convex.cloud",

@@ -2,7 +2,9 @@ import { expect, it } from "vitest";
 import type { GenericMutationCtx } from "convex/server";
 import type { DataModel } from "../../convex/schema";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
-import en from "../../messages/en.json";
+import { messagesFor } from "../../src/i18n/messages";
+
+const en = messagesFor("en");
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,

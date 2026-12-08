@@ -1,10 +1,37 @@
-import type {
-  LedgerErrorPayload,
-  LedgerPage,
-  TenantOutcome,
-} from "./ledgerApi";
-
 import type { AppEnvironment } from "../environment";
+
+interface PublicDenial {
+  readonly kind: "AUTHORIZATION_DENIED";
+  readonly code: string;
+  readonly requestId: string;
+  readonly message: string;
+}
+
+export type TenantOutcome<Value> =
+  | { readonly ok: true; readonly requestId: string; readonly value: Value }
+  | {
+      readonly ok: false;
+      readonly requestId: string;
+      readonly denial: PublicDenial;
+    };
+
+interface LedgerErrorPayload {
+  readonly code: string;
+  readonly field?: string;
+  readonly reason?: string;
+  readonly bucketKey?: string;
+  readonly expected?: string;
+  readonly received?: string;
+}
+
+export type LedgerPage<Row> =
+  | {
+      readonly ok: true;
+      readonly items: readonly Row[];
+      readonly nextCursor: string | null;
+      readonly complete: boolean;
+    }
+  | { readonly ok: false; readonly error: LedgerErrorPayload };
 
 export type ReadScope = "ORG" | "WAREHOUSE";
 

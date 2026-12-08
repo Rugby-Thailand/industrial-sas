@@ -1,0 +1,743 @@
+import { defineTable } from "convex/server";
+import { v } from "convex/values";
+
+import {
+  batchFields,
+  batchFormat,
+  geometricPlacementFields,
+  locationOnlyPlacementFields,
+  palletStatus,
+} from "../lib/inventorySchemaValidators";
+import { byOrg, tenantFields } from "../lib/tenantTable";
+import {
+  customerLinkSource,
+  locationType,
+  masterDataStatus,
+} from "../lib/validators";
+
+export const finishedGoodsTables = {
+  locations: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+
+      code: v.string(),
+      locationType,
+      label: v.optional(v.string()),
+      buildingId: v.optional(v.id("storageBuildings")),
+      floorId: v.optional(v.id("storageFloors")),
+      version: v.optional(v.number()),
+      createdAt: v.optional(v.number()),
+      createdByUserId: v.optional(v.id("users")),
+      updatedAt: v.optional(v.number()),
+      updatedByUserId: v.optional(v.id("users")),
+      status: masterDataStatus,
+    }),
+  )
+    .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
+    .index("by_orgId_floorId", byOrg("floorId"))
+    .index(
+      "by_orgId_buildingId_status_locationType_code",
+      byOrg("buildingId", "status", "locationType", "code"),
+    )
+    .index(
+      "by_orgId_warehouseId_status_code",
+      byOrg("warehouseId", "status", "code"),
+    )
+    /**
+     * Active locations of one type, in code order.
+     *
+     * Receiving needs "the docks and staging lanes at this site" and nothing
+     * else. Without the type in the prefix that question is a scan of every
+     * active location filtered afterwards — and a warehouse with a thousand
+     * racks would hide its own dock behind them, which reads to an operator
+     * standing on that dock as "this site has no receiving location".
+     */
+    .index(
+      "by_orgId_warehouseId_status_locationType_code",
+      byOrg("warehouseId", "status", "locationType", "code"),
+    )
+    /**
+     * Location choices of one building, in code order. Physical rows written
+     * before `buildingId` was maintained sort under a missing building; the
+     * picker reads that legacy range too, so an unmigrated row is never hidden
+     * by a building filter (see `staging/locationBuildingBackfill`).
+     */
+    .index(
+      "by_orgId_warehouseId_status_buildingId_code",
+      byOrg("warehouseId", "status", "buildingId", "code"),
+    )
+    /** Locations created since the picker index's watermark (any writer). */
+    .index("by_orgId_warehouseId", byOrg("warehouseId")),
+  finishedGoodsUnitContributions: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      palletId: v.id("finishedGoodsPallets"),
+      productId: v.id("finishedGoodsProducts"),
+      count: v.number(),
+      quantityMinor: v.number(),
+      format: v.union(
+        v.literal("PALLET"),
+        v.literal("BOX"),
+        v.literal("OTHER"),
+        v.literal("INHERITED"),
+      ),
+      stored: v.number(),
+      awaitingMeasurement: v.number(),
+      awaitingStorage: v.number(),
+      moving: v.number(),
+    }),
+  ).index("by_orgId_palletId", byOrg("palletId")),
+  finishedGoodsSummaryReadiness: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      version: v.number(),
+      ready: v.boolean(),
+      cursor: v.optional(v.string()),
+      generation: v.optional(v.number()),
+      continuationKey: v.optional(v.string()),
+      /** WAREHOUSE_TOTALS_VERSION once finishedGoodsWarehouseTotals is built. */
+      totalsVersion: v.optional(v.number()),
+      /** The legacy generation when totals were built (rollback guard). */
+      totalsGeneration: v.optional(v.number()),
+      /** When a build refused (too many products); the sweep retries daily. */
+      totalsRefusedAt: v.optional(v.number()),
+      /**
+       * A resumable totals build. Products are counted in creation order;
+       * writes apply deltas only to products already counted (lib/warehouseTotals).
+       */
+      totalsBuild: v.optional(
+        v.object({
+          runId: v.string(),
+          startedAt: v.number(),
+          /** Creation time of the last counted product; absent: none yet. */
+          after: v.optional(v.number()),
+          /** Counted products created exactly at `after`. */
+          afterIds: v.array(v.id("finishedGoodsProducts")),
+          /** Invalidated, or a write could not tell whether it was counted. */
+          poisoned: v.optional(v.boolean()),
+          /** The legacy writer generation when the build started. */
+          generation: v.optional(v.number()),
+        }),
+      ),
+    }),
+  ).index("by_orgId_warehouseId", byOrg("warehouseId")),
+  /** Exact catalogue totals, sharded by product (lib/warehouseTotals). */
+  finishedGoodsWarehouseTotals: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      shard: v.number(),
+      products: v.number(),
+      awaitingMeasurement: v.number(),
+      awaitingStorage: v.number(),
+      stored: v.number(),
+      moving: v.number(),
+      units: v.array(v.object({ unit: v.string(), count: v.number() })),
+    }),
+  ).index("by_orgId_warehouseId_shard", byOrg("warehouseId", "shard")),
+  /**
+   * Sharded change counter for finished-goods writes: each write increments
+   * one random shard, readers sum them. Any committed write changes the sum
+   * (a late commit included), while concurrent writers rarely share a shard.
+   */
+  finishedGoodsChangeShards: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      shard: v.number(),
+      count: v.number(),
+    }),
+  ).index("by_orgId_warehouseId_shard", byOrg("warehouseId", "shard")),
+  finishedGoodsProductSummaries: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      productId: v.id("finishedGoodsProducts"),
+      count: v.number(),
+      quantityMinor: v.number(),
+      formatCounts: v.object({
+        PALLET: v.number(),
+        BOX: v.number(),
+        OTHER: v.number(),
+        INHERITED: v.number(),
+      }),
+      stored: v.number(),
+      awaitingMeasurement: v.number(),
+      awaitingStorage: v.number(),
+      moving: v.number(),
+      version: v.number(),
+    }),
+  )
+    .index("by_orgId_productId", byOrg("productId"))
+    .index("by_orgId_warehouseId", byOrg("warehouseId")),
+  finishedGoodsBatches: defineTable(tenantFields(batchFields))
+    .index("by_orgId_productId", byOrg("productId"))
+    .index(
+      "by_orgId_warehouseId_productId_updatedAt",
+      byOrg("warehouseId", "productId", "updatedAt"),
+    ),
+  finishedGoodsBatchRevisions: defineTable(
+    tenantFields({
+      ...batchFields,
+      batchId: v.id("finishedGoodsBatches"),
+      requestId: v.string(),
+      palletIds: v.array(v.id("finishedGoodsPallets")),
+    }),
+  ).index("by_orgId_batchId_revision", byOrg("batchId", "revision")),
+  finishedGoodsProducts: defineTable(
+    tenantFields({
+      archivedAt: v.optional(v.number()),
+      archivedByUserId: v.optional(v.id("users")),
+      warehouseId: v.id("warehouses"),
+      sku: v.string(),
+      name: v.string(),
+      unit: v.string(),
+      storageFormat: v.union(
+        v.literal("PALLET"),
+        v.literal("BOX"),
+        v.literal("OTHER"),
+      ),
+      defaultQuantity: v.optional(v.number()),
+      storageCondition: v.string(),
+      notes: v.optional(v.string()),
+      customerReference: v.optional(v.string()),
+      customerId: v.optional(v.id("customers")),
+      customerLinkSource: v.optional(customerLinkSource),
+      productReference: v.optional(v.string()),
+      status: v.union(
+        v.literal("DRAFT"),
+        v.literal("ACTIVE"),
+        v.literal("ARCHIVED"),
+      ),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+      updatedAt: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  )
+    .index("by_orgId_warehouseId_sku", byOrg("warehouseId", "sku"))
+    .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
+    // Creation order: the resumable totals build's immutable scan position.
+    .index("by_orgId_warehouseId", byOrg("warehouseId"))
+    .index(
+      "by_orgId_warehouseId_customerId",
+      byOrg("warehouseId", "customerId"),
+    )
+    .index("by_orgId_customerId", byOrg("customerId")),
+  finishedGoodsPallets: defineTable(
+    tenantFields({
+      legacyRecovery: v.optional(
+        v.object({
+          assignmentId: v.id("finishedGoodsScanAssignments"),
+          completedAt: v.number(),
+          completedByUserId: v.id("users"),
+          heightMm: v.number(),
+          lengthMm: v.number(),
+          measuredAt: v.number(),
+          measuredByUserId: v.id("users"),
+          moveId: v.id("finishedGoodsMoves"),
+          previous: v.object({
+            heightMm: v.optional(v.number()),
+            lengthMm: v.optional(v.number()),
+            weightKg: v.optional(v.number()),
+            widthMm: v.optional(v.number()),
+          }),
+          sequence: v.number(),
+          sourcePlacementId: v.id("finishedGoodsPlacements"),
+          weightKg: v.optional(v.number()),
+          widthMm: v.number(),
+        }),
+      ),
+      warehouseId: v.id("warehouses"),
+      productId: v.id("finishedGoodsProducts"),
+      code: v.string(),
+      quantity: v.number(),
+      packingBatchId: v.optional(v.string()),
+      sameSize: v.optional(v.boolean()),
+      fillPercent: v.optional(v.number()),
+      preparationBatchId: v.optional(v.id("finishedGoodsBatches")),
+      batchRevision: v.optional(v.number()),
+      storageFormat: v.optional(batchFormat),
+      retiredAt: v.optional(v.number()),
+      retirementReason: v.optional(v.string()),
+      lot: v.optional(v.string()),
+      lengthMm: v.optional(v.number()),
+      widthMm: v.optional(v.number()),
+      heightMm: v.optional(v.number()),
+      weightKg: v.optional(v.number()),
+      stackable: v.optional(v.boolean()),
+      maxStackLevels: v.optional(v.number()),
+      status: palletStatus,
+      placementId: v.optional(v.id("finishedGoodsPlacements")),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+      updatedAt: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  )
+    .index("by_orgId_warehouseId_code", byOrg("warehouseId", "code"))
+    .index("by_orgId_productId", byOrg("productId"))
+    .index("by_orgId_productId_status", byOrg("productId", "status"))
+    .index("by_orgId_packingBatchId", byOrg("packingBatchId"))
+    .index("by_orgId_preparationBatchId", byOrg("preparationBatchId"))
+    .index(
+      "by_orgId_preparationBatchId_retiredAt",
+      byOrg("preparationBatchId", "retiredAt"),
+    )
+    .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
+    .index(
+      "by_orgId_warehouseId_productId_updatedAt",
+      byOrg("warehouseId", "productId", "updatedAt"),
+    ),
+  finishedGoodsPlacements: defineTable(
+    v.union(
+      v.object(tenantFields(geometricPlacementFields)),
+      v.object(tenantFields(locationOnlyPlacementFields)),
+    ),
+  )
+    .index("by_orgId_supportPalletId", byOrg("supportPalletId"))
+    .index(
+      "by_orgId_supportPalletId_status",
+      byOrg("supportPalletId", "status"),
+    )
+    .index("by_orgId_palletId_status", byOrg("palletId", "status"))
+    .index("by_orgId_zoneId_status", byOrg("zoneId", "status"))
+    .index(
+      "by_orgId_zoneId_supportPositionId_status_locationId",
+      byOrg("zoneId", "supportPositionId", "status", "locationId"),
+    )
+    .index("by_orgId_buildingId_status", byOrg("buildingId", "status"))
+    .index("by_orgId_palletId", byOrg("palletId"))
+    .index("by_orgId_assignmentId_sequence", byOrg("assignmentId", "sequence"))
+    .index(
+      "by_orgId_warehouseId_positionCode",
+      byOrg("warehouseId", "positionCode"),
+    ),
+  finishedGoodsScanAssignments: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      requestId: v.string(),
+      orderedUnitIds: v.array(v.id("finishedGoodsPallets")),
+      placementIds: v.array(v.id("finishedGoodsPlacements")),
+      sameSize: v.boolean(),
+      fillPercents: v.array(v.number()),
+      zoneId: v.id("storageZones"),
+      locationId: v.id("locations"),
+      buildingId: v.id("storageBuildings"),
+      floorId: v.id("storageFloors"),
+      supportPositionId: v.optional(v.id("storagePositions")),
+      locationCode: v.string(),
+      locationName: v.string(),
+      locationVersion: v.string(),
+      verificationMethod: v.union(v.literal("SCAN"), v.literal("MANUAL")),
+      verifiedCode: v.string(),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+    }),
+  )
+    .index("by_orgId_warehouseId", byOrg("warehouseId"))
+    .index("by_orgId_warehouseId_requestId", byOrg("warehouseId", "requestId")),
+  /** Job tickets captured by the scan page. Location stays free text until mapped to a zone. */
+  jobTicketAssets: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      createdByUserId: v.id("users"),
+      // UploadThing's DELETING state, fileKey, and awaitingRegistration are legacy and never written.
+      state: v.union(
+        v.literal("PENDING"),
+        v.literal("READY"),
+        v.literal("ATTACHED"),
+        v.literal("DELETING"),
+      ),
+      fileKey: v.optional(v.string()),
+      awaitingRegistration: v.optional(v.boolean()),
+      expiresAt: v.number(),
+      storageId: v.optional(v.id("_storage")),
+      url: v.optional(v.string()),
+      size: v.optional(v.number()),
+      mimeType: v.optional(v.string()),
+      jobScanId: v.optional(v.id("finishedGoodsJobScans")),
+    }),
+  )
+    .index("by_orgId_state_expiresAt", byOrg("state", "expiresAt"))
+    .index("by_storageId", ["storageId"]),
+  jobTicketStorageSweep: defineTable({
+    cutoff: v.number(),
+    cursor: v.string(),
+  }),
+  finishedGoodsJobScans: defineTable(
+    tenantFields({
+      version: v.optional(v.number()),
+      correctedAt: v.optional(v.number()),
+      correctedByUserId: v.optional(v.id("users")),
+      voided: v.optional(v.literal(true)),
+      voidReason: v.optional(v.string()),
+      voidedAt: v.optional(v.number()),
+      voidedByUserId: v.optional(v.id("users")),
+      warehouseId: v.id("warehouses"),
+      factoryOrder: v.string(),
+      productBarcodeText: v.string(),
+      deliveryDate: v.optional(v.string()),
+      partName: v.optional(v.string()),
+      customer: v.optional(v.string()),
+      customerId: v.optional(v.id("customers")),
+      customerLinkSource: v.optional(customerLinkSource),
+      /**
+       * v2 review classification of an undecided ticket: `true` = named and
+       * waiting in "Names to review"; `false` = nothing to review (blank or
+       * voided). Missing on decided rows and on legacy rows v2 never saw.
+       */
+      customerReviewPending: v.optional(v.boolean()),
+      manufacturingDate: v.optional(v.string()),
+      quantity: v.optional(v.number()),
+      factoryQuantity: v.optional(v.number()),
+      customerQuantity: v.optional(v.number()),
+      source: v.union(
+        v.literal("AI"),
+        v.literal("BARCODE"),
+        v.literal("MANUAL"),
+      ),
+      imageAssetId: v.optional(v.id("jobTicketAssets")),
+      imageUrl: v.optional(v.string()),
+      aiRaw: v.optional(v.string()),
+      aiUsageOperationId: v.optional(v.string()),
+      locationText: v.string(),
+      locationId: v.optional(v.id("locations")),
+      buildingId: v.optional(v.id("storageBuildings")),
+      floorId: v.optional(v.id("storageFloors")),
+      storageFormat: v.optional(batchFormat),
+      mapped: v.boolean(),
+      zoneId: v.optional(v.id("storageZones")),
+      supportPositionId: v.optional(v.id("storagePositions")),
+      locationCode: v.optional(v.string()),
+      locationName: v.optional(v.string()),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+      updatedAt: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  )
+    .index("by_orgId_warehouseId_createdAt", byOrg("warehouseId", "createdAt"))
+    .index(
+      "by_orgId_warehouseId_mapped_createdAt",
+      byOrg("warehouseId", "mapped", "createdAt"),
+    )
+    /**
+     * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed
+     * or created since the search watermark, whoever wrote them.
+     */
+    .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
+    .index("by_orgId_warehouseId", byOrg("warehouseId"))
+    /**
+     * Customer activity reads only live scans: `voided` is fixed as missing so
+     * voided rows never consume a bounded read. Legacy scans omit `voided`.
+     */
+    .index(
+      "by_orgId_customerId_voided_createdAt",
+      byOrg("customerId", "voided", "createdAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_customerId_voided_createdAt",
+      byOrg("warehouseId", "customerId", "voided", "createdAt"),
+    )
+    /** Customer workspace jobs filter: live scans with or without a mapped location. */
+    .index(
+      "by_orgId_warehouseId_customerId_voided_mapped_createdAt",
+      byOrg("warehouseId", "customerId", "voided", "mapped", "createdAt"),
+    )
+    /**
+     * Legacy review stream: rows with neither a link decision nor a v2 review
+     * classification. Backfill drains it; live saves never enter it.
+     */
+    .index(
+      "by_orgId_warehouseId_linkSource_reviewPending_createdAt",
+      byOrg(
+        "warehouseId",
+        "customerLinkSource",
+        "customerReviewPending",
+        "createdAt",
+      ),
+    )
+    .index(
+      "by_orgId_warehouseId_customerReviewPending_createdAt",
+      byOrg("warehouseId", "customerReviewPending", "createdAt"),
+    ),
+  /**
+   * Derived substring-search index for saved job scans
+   * (`convex/lib/jobScanSearch.ts`). One row per scan: its newest-first key,
+   * effective building and the dictionary term of every searchable field.
+   * Maintained in the writing transaction; never authorizes anything.
+   */
+  finishedGoodsJobScanSearchRows: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      scanId: v.id("finishedGoodsJobScans"),
+      createdAt: v.number(),
+      scanCreationTime: v.number(),
+      mapped: v.boolean(),
+      buildingId: v.optional(v.id("storageBuildings")),
+      t0: v.optional(v.id("finishedGoodsJobScanTerms")),
+      t1: v.optional(v.id("finishedGoodsJobScanTerms")),
+      t2: v.optional(v.id("finishedGoodsJobScanTerms")),
+      t3: v.optional(v.id("finishedGoodsJobScanTerms")),
+      t4: v.optional(v.id("finishedGoodsJobScanTerms")),
+      t5: v.optional(v.id("finishedGoodsJobScanTerms")),
+      t6: v.optional(v.id("finishedGoodsJobScanTerms")),
+      /** Digest of the scan fields these rows were built from. */
+      sourceHash: v.optional(v.string()),
+    }),
+  )
+    .index("by_orgId_scanId", byOrg("scanId"))
+    .index(
+      "by_orgId_warehouseId_buildingId_createdAt",
+      byOrg("warehouseId", "buildingId", "createdAt", "scanCreationTime"),
+    )
+    .index(
+      "by_orgId_warehouseId_t0_createdAt",
+      byOrg("warehouseId", "t0", "createdAt", "scanCreationTime"),
+    )
+    .index(
+      "by_orgId_warehouseId_t1_createdAt",
+      byOrg("warehouseId", "t1", "createdAt", "scanCreationTime"),
+    )
+    .index(
+      "by_orgId_warehouseId_t2_createdAt",
+      byOrg("warehouseId", "t2", "createdAt", "scanCreationTime"),
+    )
+    .index(
+      "by_orgId_warehouseId_t3_createdAt",
+      byOrg("warehouseId", "t3", "createdAt", "scanCreationTime"),
+    )
+    .index(
+      "by_orgId_warehouseId_t4_createdAt",
+      byOrg("warehouseId", "t4", "createdAt", "scanCreationTime"),
+    )
+    .index(
+      "by_orgId_warehouseId_t5_createdAt",
+      byOrg("warehouseId", "t5", "createdAt", "scanCreationTime"),
+    )
+    .index(
+      "by_orgId_warehouseId_t6_createdAt",
+      byOrg("warehouseId", "t6", "createdAt", "scanCreationTime"),
+    ),
+  /**
+   * Distinct normalized field values ("terms") of job scans, per field, plus
+   * one term per building name (field 7, key = building ID). A term is
+   * `shared` once more than a few scans link it; only shared terms have
+   * term-level gram postings, the others are posted per scan.
+   */
+  finishedGoodsJobScanTerms: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      field: v.number(),
+      key: v.string(),
+      text: v.string(),
+      shared: v.boolean(),
+    }),
+  ).index(
+    "by_orgId_warehouseId_field_key",
+    byOrg("warehouseId", "field", "key"),
+  ),
+  /** Trigram postings of shared terms; gram "" holds terms too long to post. */
+  finishedGoodsJobScanTermGrams: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      gram: v.string(),
+      termId: v.id("finishedGoodsJobScanTerms"),
+      field: v.number(),
+      key: v.string(),
+      text: v.string(),
+    }),
+  )
+    .index("by_orgId_warehouseId_gram", byOrg("warehouseId", "gram"))
+    .index("by_orgId_termId", byOrg("termId")),
+  /**
+   * Trigram postings of one scan's unshared terms in newest-first key order,
+   * with the posted texts inline. Gram "" lists texts not posted gram by gram
+   * (too long, or over a transaction's write budget until re-indexed).
+   */
+  finishedGoodsJobScanGrams: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      gram: v.string(),
+      createdAt: v.number(),
+      scanCreationTime: v.number(),
+      scanId: v.id("finishedGoodsJobScans"),
+      texts: v.array(v.string()),
+    }),
+  )
+    .index(
+      "by_orgId_warehouseId_gram_createdAt",
+      byOrg("warehouseId", "gram", "createdAt", "scanCreationTime"),
+    )
+    .index("by_orgId_scanId_gram", byOrg("scanId", "gram")),
+  /**
+   * Bigram postings of each location's picker match texts, in location-code
+   * order (`convex/lib/locationSearch.ts`). Gram "" holds locations whose
+   * postings did not fit a transaction's write budget yet.
+   */
+  locationSearchGrams: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      gram: v.string(),
+      code: v.string(),
+      locationId: v.id("locations"),
+      texts: v.array(v.string()),
+    }),
+  )
+    .index(
+      "by_orgId_warehouseId_gram_code",
+      byOrg("warehouseId", "gram", "code"),
+    )
+    .index("by_orgId_locationId_gram", byOrg("locationId", "gram")),
+  /** Per warehouse and index: ready once a backfill run covered every source row. */
+  searchIndexReadiness: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      kind: v.union(v.literal("jobScans"), v.literal("locations")),
+      version: v.number(),
+      ready: v.boolean(),
+      /** Raw writers invalidated the rows; only a restarted run may finish. */
+      stale: v.optional(v.boolean()),
+      /** The current backfill run; continuations of any other run are refused. */
+      runId: v.optional(v.string()),
+      /**
+       * The warehouse's `storageCatalogueSignals.generation` this index
+       * accounts for; only maintained layout writes move it along.
+       */
+      layoutGeneration: v.optional(v.number()),
+    }),
+  ).index("by_orgId_warehouseId_kind", byOrg("warehouseId", "kind")),
+  /**
+   * Reconcile progress of one search index (lib/searchReadiness.ts). Kept
+   * apart from the readiness row on purpose: readers never read it, so
+   * advancing the watermark re-runs no search subscription.
+   */
+  searchIndexReconcile: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      kind: v.union(v.literal("jobScans"), v.literal("locations")),
+      /** Rows written at or after this time may be unindexed (see reconcile). */
+      watermark: v.number(),
+      /** An unfinished reconcile pass over [watermark, upper). */
+      reconcile: v.optional(
+        v.object({
+          upper: v.number(),
+          phase: v.union(v.literal("updated"), v.literal("created")),
+          cursor: v.union(v.string(), v.null()),
+          at: v.number(),
+        }),
+      ),
+    }),
+  ).index("by_orgId_warehouseId_kind", byOrg("warehouseId", "kind")),
+  finishedGoodsMoves: defineTable(
+    tenantFields({
+      version: v.optional(v.number()),
+      kind: v.optional(v.literal("LOCATION_ONLY_RECOVERY")),
+      verifiedLayoutVersion: v.optional(v.string()),
+      legacySource: v.optional(
+        v.object({
+          assignmentId: v.id("finishedGoodsScanAssignments"),
+          groupSize: v.number(),
+          sequence: v.number(),
+        }),
+      ),
+      recovery: v.optional(
+        v.object({
+          actorUserId: v.id("users"),
+          at: v.number(),
+          kind: v.union(
+            v.literal("CANCEL_RESERVATION"),
+            v.literal("RETURN_TO_SOURCE"),
+          ),
+          previousStatus: v.union(
+            v.literal("RESERVED"),
+            v.literal("IN_TRANSIT"),
+          ),
+          previousVersion: v.number(),
+          reason: v.string(),
+          sourceVerificationMethod: v.optional(
+            v.union(v.literal("SCAN"), v.literal("MANUAL")),
+          ),
+        }),
+      ),
+      recoveryMeasurement: v.optional(
+        v.object({
+          heightMm: v.number(),
+          lengthMm: v.number(),
+          measuredAt: v.number(),
+          measuredByUserId: v.id("users"),
+          weightKg: v.optional(v.number()),
+          widthMm: v.number(),
+        }),
+      ),
+      warehouseId: v.id("warehouses"),
+      palletId: v.id("finishedGoodsPallets"),
+      sourcePlacementId: v.id("finishedGoodsPlacements"),
+      targetPlacementId: v.id("finishedGoodsPlacements"),
+      // Optional for rolling deployment; version is set only with both trusted
+      // placement building identities. See moveBuildingMigration.
+      sourceBuildingId: v.optional(v.id("storageBuildings")),
+      targetBuildingId: v.optional(v.id("storageBuildings")),
+      buildingIndexVersion: v.optional(v.literal(1)),
+      sourceUpdatedAt: v.number(),
+      palletUpdatedAt: v.number(),
+      targetUpdatedAt: v.number(),
+      ownerUserId: v.id("users"),
+      status: v.union(
+        v.literal("RESERVED"),
+        v.literal("IN_TRANSIT"),
+        v.literal("COMPLETED"),
+        v.literal("CANCELLED"),
+        v.literal("RETURNED"),
+      ),
+      reason: v.optional(v.string()),
+      issue: v.optional(v.string()),
+      verifiedAt: v.optional(v.number()),
+      verifiedByUserId: v.optional(v.id("users")),
+      verifiedTargetUpdatedAt: v.optional(v.number()),
+      verificationMethod: v.optional(
+        v.union(v.literal("SCAN"), v.literal("MANUAL")),
+      ),
+      pickupConfirmationMethod: v.optional(
+        v.union(
+          v.literal("ACKNOWLEDGEMENT"),
+          v.literal("SCAN"),
+          v.literal("MANUAL"),
+        ),
+      ),
+      completionConfirmationMethod: v.optional(
+        v.union(
+          v.literal("ACKNOWLEDGEMENT"),
+          v.literal("SCAN"),
+          v.literal("MANUAL"),
+        ),
+      ),
+      pickedUpAt: v.optional(v.number()),
+      completedAt: v.optional(v.number()),
+      createdAt: v.number(),
+      createdByUserId: v.id("users"),
+      updatedAt: v.number(),
+      updatedByUserId: v.id("users"),
+    }),
+  )
+    .index("by_orgId_palletId", byOrg("palletId"))
+    .index("by_orgId_warehouseId_status", byOrg("warehouseId", "status"))
+    .index("by_orgId_palletId_status", byOrg("palletId", "status"))
+    .index(
+      "by_orgId_sourceBuildingId_status",
+      byOrg("sourceBuildingId", "status"),
+    )
+    .index(
+      "by_orgId_targetBuildingId_status",
+      byOrg("targetBuildingId", "status"),
+    )
+    .index(
+      "by_orgId_warehouseId_buildingIndexVersion_status",
+      byOrg("warehouseId", "buildingIndexVersion", "status"),
+    ),
+  finishedGoodsCounters: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      palletSequence: v.number(),
+      positionSequence: v.number(),
+    }),
+  ).index("by_orgId_warehouseId", byOrg("warehouseId")),
+};

@@ -18,8 +18,7 @@ import { getFunctionName } from "convex/server";
 import { NextIntlClientProvider } from "next-intl";
 import { pickFinishedGoodsRouteMessages } from "@/i18n/finishedGoodsClientMessages";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { PalletDetail } from "@/lib/convex/finishedGoodsApi";
-import type { ManagedBatch } from "@/lib/convex/batchManagementApi";
+import type { ManagedBatch, PalletDetail } from "@/lib/convex/finishedGoodsApi";
 import type { writeSuccess } from "@tests/fixtures/finished-goods-ui";
 
 const mocks = vi.hoisted(() => ({

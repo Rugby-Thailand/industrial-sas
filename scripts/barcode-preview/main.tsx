@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
-import en from "../../messages/en.json";
-import th from "../../messages/th.json";
+import { messagesFor } from "@/i18n/messages";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { JobScanRecordsScreen } from "@/features/finishedGoods/jobScan/JobScanRecords";
 import { JobScanScreen } from "@/features/finishedGoods/jobScan/JobScanScreen";
@@ -33,7 +32,7 @@ function App() {
   return (
     <NextIntlClientProvider
       locale={locale}
-      messages={locale === "en" ? en : th}
+      messages={messagesFor(locale)}
       timeZone="Asia/Bangkok"
     >
       <div className="border-b border-border bg-surface p-3 text-sm">

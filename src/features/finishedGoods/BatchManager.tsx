@@ -34,11 +34,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { StatusReason } from "@/components/ui/StatusReason";
 import { Link, useRouter } from "@/i18n/navigation";
-import {
-  batchManagementRefs,
-  type ManagedBatch,
-} from "@/lib/convex/batchManagementApi";
-import { fgRefs } from "@/lib/convex/finishedGoodsApi";
+import { fgRefs, type ManagedBatch } from "@/lib/convex/finishedGoodsApi";
 import {
   splitPackages,
   quantityToMinor,
@@ -147,7 +143,7 @@ export function BatchManager({
     setPendingHref(href);
     setDiscardOpen(true);
   };
-  const result = useQuery(batchManagementRefs.get, { warehouseId, batchId });
+  const result = useQuery(fgRefs.getManagedBatch, { warehouseId, batchId });
   return (
     <Dialog
       open
@@ -569,7 +565,7 @@ function AvailableEditor({
   const [undoRows, setUndoRows] = useState<EditRow[] | null>(null);
   const [receiptId, setReceiptId] = useState<string>();
   const labels = useQuery(
-    batchManagementRefs.replacementLabels,
+    fgRefs.replacementLabels,
     receiptId ? { warehouseId, receiptId } : "skip",
   );
   const op = useOperation(`batch-available:${warehouseId}:${data.batch._id}`);
@@ -586,7 +582,7 @@ function AvailableEditor({
     else reviewStep.back();
   };
   const writeError = useTranslations("WriteError");
-  const save = useMutation(batchManagementRefs.repackAvailable);
+  const save = useMutation(fgRefs.repackAvailable);
   const dirty =
     !done && (JSON.stringify(rows) !== originalRows || capacity !== "");
   // The modal's Close action must observe the same clean/pending state as the

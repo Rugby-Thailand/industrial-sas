@@ -1,7 +1,51 @@
-import en from "../../messages/en.json";
-import th from "../../messages/th.json";
+import enAiUsage from "../../messages/en/aiUsage.json";
+import enCommon from "../../messages/en/common.json";
+import enCustomerLine from "../../messages/en/customerLine.json";
+import enCustomers from "../../messages/en/customers.json";
+import enDashboard from "../../messages/en/dashboard.json";
+import enFinishedGoods from "../../messages/en/finishedGoods.json";
+import enHr from "../../messages/en/hr.json";
+import enJobScan from "../../messages/en/jobScan.json";
+import enPurchasing from "../../messages/en/purchasing.json";
+import enStorageLayouts from "../../messages/en/storageLayouts.json";
+import thAiUsage from "../../messages/th/aiUsage.json";
+import thCommon from "../../messages/th/common.json";
+import thCustomerLine from "../../messages/th/customerLine.json";
+import thCustomers from "../../messages/th/customers.json";
+import thDashboard from "../../messages/th/dashboard.json";
+import thFinishedGoods from "../../messages/th/finishedGoods.json";
+import thHr from "../../messages/th/hr.json";
+import thJobScan from "../../messages/th/jobScan.json";
+import thPurchasing from "../../messages/th/purchasing.json";
+import thStorageLayouts from "../../messages/th/storageLayouts.json";
 
 import { DEFAULT_LOCALE, type AppLocale } from "./routing";
+
+const th = {
+  ...thCommon,
+  ...thDashboard,
+  ...thStorageLayouts,
+  ...thCustomers,
+  ...thCustomerLine,
+  ...thFinishedGoods,
+  ...thJobScan,
+  ...thHr,
+  ...thAiUsage,
+  ...thPurchasing,
+};
+
+const en = {
+  ...enCommon,
+  ...enDashboard,
+  ...enStorageLayouts,
+  ...enCustomers,
+  ...enCustomerLine,
+  ...enFinishedGoods,
+  ...enJobScan,
+  ...enHr,
+  ...enAiUsage,
+  ...enPurchasing,
+};
 
 export type MessageCatalogue = typeof th;
 

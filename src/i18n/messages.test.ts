@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import {
   parse,
   TYPE,
@@ -167,6 +170,32 @@ describe("message catalogues", () => {
     for (const locale of LOCALES) {
       expect(FLATTENED.get(locale)?.size ?? 0).toBeGreaterThan(0);
     }
+  });
+
+  it("loads every split domain message file from messages/<locale>/ with matching filenames", () => {
+    const fileSets = new Map<string, readonly string[]>();
+    for (const locale of LOCALES) {
+      const dir = join(process.cwd(), "messages", locale);
+      const files = readdirSync(dir)
+        .filter((name) => name.endsWith(".json"))
+        .sort();
+      fileSets.set(locale, files);
+      const mergedFromDisk: Record<string, unknown> = {};
+      for (const file of files) {
+        const parsed = JSON.parse(
+          readFileSync(join(dir, file), "utf8"),
+        ) as Json;
+        for (const [namespace, value] of Object.entries(parsed)) {
+          expect(
+            mergedFromDisk,
+            `Duplicate namespace "${namespace}" across ${locale} files`,
+          ).not.toHaveProperty(namespace);
+          mergedFromDisk[namespace] = value;
+        }
+      }
+      expect(ALL_CATALOGUES[locale]).toEqual(mergedFromDisk);
+    }
+    expect(fileSets.get("en")).toEqual(fileSets.get("th"));
   });
 
   it("has the same key set in every locale", () => {

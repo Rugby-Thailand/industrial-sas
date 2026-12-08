@@ -1,0 +1,144 @@
+import { v } from "convex/values";
+
+import { tenantFields } from "./tenantTable";
+
+export const batchFormat = v.union(
+  v.literal("PALLET"),
+  v.literal("BOX"),
+  v.literal("OTHER"),
+);
+
+const batchPackage = v.object({
+  fillPercent: v.optional(v.number()),
+  quantity: v.optional(v.number()),
+  lengthMm: v.optional(v.number()),
+  widthMm: v.optional(v.number()),
+  heightMm: v.optional(v.number()),
+  weightKg: v.optional(v.number()),
+  dimensionsChecked: v.boolean(),
+});
+
+export const batchFields = {
+  sameSize: v.optional(v.boolean()),
+  simplePacking: v.optional(v.boolean()),
+  warehouseId: v.id("warehouses"),
+  productId: v.id("finishedGoodsProducts"),
+  revision: v.number(),
+  status: v.union(v.literal("DRAFT"), v.literal("CREATED")),
+  totalQuantity: v.optional(v.number()),
+  storageFormat: batchFormat,
+  lot: v.optional(v.string()),
+  splitMode: v.optional(
+    v.union(v.literal("CAPACITY"), v.literal("EQUAL"), v.literal("MANUAL")),
+  ),
+  capacity: v.optional(v.number()),
+  unitCount: v.optional(v.number()),
+  packages: v.array(batchPackage),
+  createdAt: v.number(),
+  createdByUserId: v.id("users"),
+  updatedAt: v.number(),
+  updatedByUserId: v.id("users"),
+};
+
+const placementFields = {
+  warehouseId: v.id("warehouses"),
+  palletId: v.id("finishedGoodsPallets"),
+  buildingId: v.id("storageBuildings"),
+  floorId: v.id("storageFloors"),
+  zoneId: v.id("storageZones"),
+  locationId: v.id("locations"),
+  supportPositionId: v.optional(v.id("storagePositions")),
+  positionCode: v.string(),
+  qrValue: v.string(),
+  status: v.union(
+    v.literal("RESERVED"),
+    v.literal("STORED"),
+    v.literal("RELEASED"),
+  ),
+  verifiedAt: v.optional(v.number()),
+  verifiedByUserId: v.optional(v.id("users")),
+  verificationMethod: v.optional(
+    v.union(v.literal("SCAN"), v.literal("MANUAL")),
+  ),
+  createdAt: v.number(),
+  createdByUserId: v.id("users"),
+  updatedAt: v.number(),
+  updatedByUserId: v.id("users"),
+};
+
+export const geometricPlacementFields = {
+  ...placementFields,
+  mode: v.optional(v.literal("GEOMETRIC")),
+  supportPalletId: v.optional(v.id("finishedGoodsPallets")),
+  xMm: v.number(),
+  yMm: v.number(),
+  zMm: v.number(),
+  widthMm: v.number(),
+  depthMm: v.number(),
+  heightMm: v.number(),
+  rotation: v.union(v.literal(0), v.literal(90)),
+};
+
+export const locationOnlyPlacementFields = {
+  ...placementFields,
+  mode: v.literal("LOCATION_ONLY"),
+  assignmentId: v.id("finishedGoodsScanAssignments"),
+  sequence: v.number(),
+  supportPalletId: v.optional(v.null()),
+};
+
+/** An exact copy of a held placement document, system fields included. */
+export const placementCopy = (
+  fields: typeof geometricPlacementFields | typeof locationOnlyPlacementFields,
+) =>
+  v.object({
+    _id: v.id("finishedGoodsPlacements"),
+    _creationTime: v.number(),
+    ...tenantFields(fields),
+  });
+
+/**
+ * A held placement as derived occupancy stores it (version 2): the fields
+ * readers use. The zone, and the warehouse and building unless they differ
+ * from the zone's, come from the entries row.
+ */
+const heldEntryFields = {
+  _id: v.id("finishedGoodsPlacements"),
+  _creationTime: v.number(),
+  warehouseId: v.optional(v.id("warehouses")),
+  buildingId: v.optional(v.id("storageBuildings")),
+  palletId: v.id("finishedGoodsPallets"),
+  status: placementFields.status,
+  positionCode: v.string(),
+  updatedAt: v.number(),
+  supportPositionId: v.optional(v.id("storagePositions")),
+};
+
+export const heldEntry = v.union(
+  v.object({
+    ...heldEntryFields,
+    mode: v.optional(v.literal("GEOMETRIC")),
+    supportPalletId: v.optional(v.id("finishedGoodsPallets")),
+    xMm: v.number(),
+    yMm: v.number(),
+    zMm: v.number(),
+    widthMm: v.number(),
+    depthMm: v.number(),
+    heightMm: v.number(),
+    rotation: v.union(v.literal(0), v.literal(90)),
+  }),
+  v.object({
+    ...heldEntryFields,
+    mode: v.literal("LOCATION_ONLY"),
+    assignmentId: v.id("finishedGoodsScanAssignments"),
+    sequence: v.number(),
+    supportPalletId: v.optional(v.null()),
+  }),
+);
+
+export const palletStatus = v.union(
+  v.literal("AWAITING_MEASUREMENT"),
+  v.literal("AWAITING_PLACEMENT"),
+  v.literal("RESERVED"),
+  v.literal("STORED"),
+);

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { hrRefs } from "@/lib/convex/hrApi";
-import type { TenantOutcome } from "@/lib/convex/ledgerApi";
+import type { TenantOutcome } from "@/lib/convex/ledgerState";
 
 const state = vi.hoisted(() => ({
   queries: new Map<string, unknown>(),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import en from "../../../messages/en.json";
-import th from "../../../messages/th.json";
+import en from "../../../messages/en/purchasing.json";
+import th from "../../../messages/th/purchasing.json";
 import { readCommand } from "./purchaseDraft";
 
 const refusal = (code: string) =>

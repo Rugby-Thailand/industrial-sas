@@ -1,13 +1,16 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readCurrentWorkspaceRef } from "@/lib/convex/workspaceApi";
 import {
   WAREHOUSE_STORAGE_KEY,
   writeStoredWarehouse,
 } from "@/lib/workspace/warehouseStore";
 
-import { useWorkspace, WorkspaceProvider } from "./WorkspaceProvider";
+import {
+  readCurrentWorkspaceRef,
+  useWorkspace,
+  WorkspaceProvider,
+} from "./WorkspaceProvider";
 
 const { useConvexAuthMock, useQueryExperimentalMock } = vi.hoisted(() => ({
   useConvexAuthMock: vi.fn(),

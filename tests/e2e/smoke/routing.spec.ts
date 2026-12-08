@@ -2,7 +2,7 @@ import { expect, expectNoAxeViolations, test } from "../support/fixtures";
 
 /**
  * Signed-out routing on the unconfigured production build. Messages come from
- * messages/{th,en}.json; the private routes are current planner routes.
+ * messages/{th,en}/*.json; the private routes are current planner routes.
  */
 
 const PRIVATE_ROUTES = [

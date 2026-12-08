@@ -27,7 +27,6 @@ import {
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
 import { Link, useRouter } from "@/i18n/navigation";
-import { batchManagementRefs } from "@/lib/convex/batchManagementApi";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import {
@@ -478,7 +477,7 @@ function PackingForm({
   const [copyTargets, setCopyTargets] = useState<string[]>([]);
   const [undoDraft, setUndoDraft] = useState<Draft | null>(null);
   const replacementLabels = useQuery(
-    batchManagementRefs.replacementLabels,
+    fgRefs.replacementLabels,
     draft.completed && draft.batchId && draft.revision && draft.revision > 1
       ? { warehouseId, batchId: draft.batchId, revision: draft.revision }
       : "skip",
