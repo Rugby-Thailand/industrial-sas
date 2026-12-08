@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import type { TenantOutcome } from "@/lib/convex/ledgerApi";
+import type { TenantOutcome } from "@/lib/convex/ledgerState";
 
 import { LedgerPanelStatus } from "./LedgerPanelStatus";
 

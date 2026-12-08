@@ -112,3 +112,5 @@ export const locationType = literalUnion(
   "QUARANTINE",
   "OVERFLOW",
 );
+
+export const customerLinkSource = literalUnion("AUTO", "MANUAL", "UNLINKED");

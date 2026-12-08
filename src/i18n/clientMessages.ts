@@ -67,7 +67,7 @@ export function pickMessages<K extends MessageNamespace>(
     if (value === undefined) {
       throw new Error(
         `Message namespace "${namespace}" is not in the catalogue. ` +
-          "Update src/i18n/clientMessages.ts or messages/*.json.",
+          "Update src/i18n/clientMessages.ts or messages/*/*.json.",
       );
     }
     picked[namespace] = value;

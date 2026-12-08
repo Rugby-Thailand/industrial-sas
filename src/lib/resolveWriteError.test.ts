@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import enMessages from "../../messages/en.json";
-import thMessages from "../../messages/th.json";
+import enMessages from "../../messages/en/common.json";
+import thMessages from "../../messages/th/common.json";
 import { unitCopy } from "@/features/finishedGoods/storageUnitLabels";
 import { resolveWriteError } from "./resolveWriteError";
 

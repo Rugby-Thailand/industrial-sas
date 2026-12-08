@@ -15,10 +15,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | Screen or UI          | [Component lookup](docs/design/component-lookup.md)                                          | [NewProductScreen](src/features/finishedGoods/NewProductScreen.tsx)              | [ProductScreens](src/features/finishedGoods/ProductScreens.test.tsx)                        |
 | Convex tenant command | [Command mechanics](docs/architecture/module-map.md#command-mechanics)                       | [ProductForm → saveProduct](src/features/finishedGoods/ProductForm.tsx)          | [Finished Goods integration](tests/integration/finished-goods.integration.test.ts)          |
 | Schema change         | [Module map](docs/architecture/module-map.md)                                                | [Schema composition](convex/schema.ts)                                           | [Tenant schema boundary](tests/isolation/tenant-schema-boundary.isolation.test.ts)          |
+| Copy / i18n           | [Message composition](src/i18n/messages.ts) (`messages/{th,en}/*.json`)                      | [RouteMessages](src/i18n/RouteMessages.tsx)                                      | [Message parity](src/i18n/messages.test.ts)                                                 |
 | Back navigation       | [Back and navigation changes](#back-and-navigation-changes)                                  | [NewStorageBuildingForm](src/features/storageLayouts/NewStorageBuildingForm.tsx) | [StorageBuildingCompletion](src/features/storageLayouts/StorageBuildingCompletion.test.tsx) |
 | HR                    | [HR foundation](docs/operations/hr-foundation.md)                                            | [EmployeesScreen](src/features/hr/EmployeesScreen.tsx)                           | [EmployeesNavigation](src/features/hr/EmployeesNavigation.test.tsx)                         |
 | Finished Goods        | [Inventory projections](docs/architecture/module-map.md#projections-inside-tenant-mutations) | [FinishedGoodsCatalogue](src/features/finishedGoods/FinishedGoodsCatalogue.tsx)  | [Catalogue filters](src/features/finishedGoods/FinishedGoodsCatalogue.filters.test.tsx)     |
 | Purchasing            | [Module map](docs/architecture/module-map.md)                                                | [PurchaseRequestForm](src/features/purchasing/PurchaseRequestForm.tsx)           | [PurchasingScreens](src/features/purchasing/PurchasingScreens.test.tsx)                     |
+
+## Domain layout
+
+- **Convex schema**: [convex/schema.ts](convex/schema.ts) composes domain table modules — `convex/lib/coreSchema.ts`, `convex/hr/schema/`, `convex/finishedGoods/schema.ts`, `convex/storageLayouts/schema.ts`, `convex/customers/schema.ts`, `convex/customerLine/schema.ts`, `convex/procurement/schema.ts`, and `convex/aiUsage/schema.ts`. Edit only the relevant domain schema file and register new tables in [schemaPolicy.ts](convex/lib/schemaPolicy.ts).
+- **Translations**: `messages/th/*.json` and `messages/en/*.json` are split by domain namespace (`common`, `dashboard`, `finishedGoods`, `jobScan`, `storageLayouts`, `customers`, `customerLine`, `purchasing`, `aiUsage`, `hr`) and composed in [src/i18n/messages.ts](src/i18n/messages.ts). Keep both locales in sync and verify with [src/i18n/messages.test.ts](src/i18n/messages.test.ts).
+- **Convex client refs**: derive client references and types directly from `convex/_generated/api` via `clientRef` / `typedClientRef` in [src/lib/convex/clientRef.ts](src/lib/convex/clientRef.ts) instead of hand-written `makeFunctionReference` wrappers.
 
 ## Checks
 
@@ -31,7 +38,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Leave full `pnpm test`, builds and Playwright to CI. Validate locally before pushing and batch review fixes into one push.
 - Start new CI audit jobs in report-only mode. Make a job required after 20 consecutive green runs.
 
-## Parallel agents
+## Worktrees & parallel agents
 
 - Full test, build, Playwright and `pnpm check` commands queue automatically in `~/.cache/agent-heavy` (three slots, with `HEAVY_DIR` and `HEAVY_SLOTS` overrides). CI bypasses the queue.
 - Run the app from your own worktree. Each worktree has its own Next, Convex cloud, Convex site, and capture ports, plus persistent local Convex data. All worktrees use the shared Clerk test user.

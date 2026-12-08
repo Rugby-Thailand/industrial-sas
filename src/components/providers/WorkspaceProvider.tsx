@@ -11,8 +11,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { readCurrentWorkspaceRef } from "@/lib/convex/workspaceApi";
+import { api } from "../../../convex/_generated/api";
+import { clientRef } from "@/lib/convex/clientRef";
 import { failureCodeOf, type LedgerPanelState } from "@/lib/convex/ledgerState";
+
+export const readCurrentWorkspaceRef = clientRef(
+  api.workspace.current.readCurrent,
+);
 import {
   readStoredWarehouse,
   serverWarehouseSnapshot,

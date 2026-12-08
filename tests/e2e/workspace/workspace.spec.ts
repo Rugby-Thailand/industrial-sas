@@ -14,7 +14,8 @@ import { expect, expectNoAxeViolations, test } from "../support/fixtures";
 
 type Locale = "en" | "th";
 const messages = (locale: Locale) =>
-  JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")).StorageLayouts;
+  JSON.parse(readFileSync(`messages/${locale}/storageLayouts.json`, "utf8"))
+    .StorageLayouts;
 
 const matrix: { locale: Locale; theme: "dark" | "light" }[] =
   process.env.WORKSPACE_FULL_MATRIX === "1"
