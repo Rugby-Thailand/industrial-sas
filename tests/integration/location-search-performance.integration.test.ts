@@ -10,7 +10,6 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { DataModel } from "../../convex/schema";
 import * as locations from "../../convex/finishedGoods/jobScanLocations";
 import { page as cataloguePage } from "../../convex/storageLayouts/locationCatalogue";
-import { run as backfill } from "../../convex/staging/locationBuildingBackfill";
 import { createStorageBuilding } from "../../convex/storageLayouts/writes";
 import { createStorageZone } from "../../convex/storageLayouts/zones";
 import {
@@ -580,57 +579,6 @@ describe("location picker search", () => {
       (searched.page as unknown as Options).page.map((row) => row.code),
     ).toEqual(["Z-59"]);
   });
-
-  it("backfills legacy building metadata in bounded, idempotent batches", async () => {
-    const world = await setup(130, { legacy: true });
-    await world.t.run(async (ctx) => {
-      await ctx.db.insert("locations", {
-        orgId: world.orgA,
-        warehouseId: world.warehouseId,
-        code: "DOCK-1",
-        status: "ACTIVE",
-        locationType: "DOCK",
-      });
-    });
-    const runBackfill = (cursor?: string) =>
-      world.t.run((ctx) =>
-        (backfill as unknown as Runtime)._handler(
-          ctx as GenericMutationCtx<DataModel>,
-          { warehouseId: world.warehouseId, ...(cursor ? { cursor } : {}) },
-        ),
-      ) as Promise<{
-        done: boolean;
-        updated: number;
-        skipped: number;
-        cursor?: string;
-      }>;
-    let cursor: string | undefined;
-    let updated = 0;
-    for (let calls = 0; calls < 10; calls += 1) {
-      const result = await runBackfill(cursor);
-      updated += result.updated;
-      if (result.done) break;
-      cursor = result.cursor;
-    }
-    expect(updated).toBe(130);
-    expect((await runBackfill()).updated).toBe(0);
-    const rows = await world.t.run((ctx) =>
-      ctx.db.query("locations").collect(),
-    );
-    expect(
-      rows
-        .filter((row) => row.locationType !== "DOCK")
-        .every(
-          (row) =>
-            row.buildingId === world.buildingA && row.floorId === world.floorA,
-        ),
-    ).toBe(true);
-    const filtered = await finish(world, {
-      text: "",
-      buildingId: world.buildingA,
-    });
-    expect(filtered.page.items).toHaveLength(20);
-  });
 });
 
 describe("location building metadata writers", () => {
@@ -818,79 +766,64 @@ async function plannerWorld() {
 }
 
 describe("review regressions: cursor stability and bounded descendants", () => {
-  it.each(["patch", "backfill"] as const)(
-    "keeps a legacy physical row reachable when building metadata is filled between pages (%s)",
-    async (mode) => {
-      const world = await plannerWorld();
-      await world.makeZone(0);
-      const legacy = await world.t.run(async (ctx) => {
-        const zone = (await ctx.db.query("storageZones").collect())[0]!;
-        await ctx.db.patch(zone.locationId!, {
-          buildingId: undefined,
-          floorId: undefined,
+  it("keeps a legacy physical row reachable when building metadata is filled between pages", async () => {
+    const world = await plannerWorld();
+    await world.makeZone(0);
+    const legacy = await world.t.run(async (ctx) => {
+      const zone = (await ctx.db.query("storageZones").collect())[0]!;
+      await ctx.db.patch(zone.locationId!, {
+        buildingId: undefined,
+        floorId: undefined,
+        status: "ACTIVE",
+      });
+      // 20 earlier and 5 later named rows around the legacy area's code.
+      for (const code of [
+        ...Array.from(
+          { length: 20 },
+          (_, n) => `AA-${String(n).padStart(2, "0")}`,
+        ),
+        ...Array.from({ length: 5 }, (_, n) => `ZZ-0${n}`),
+      ])
+        await ctx.db.insert("locations", {
+          orgId: world.orgA,
+          warehouseId: world.warehouseId,
+          buildingId: world.buildingId,
+          code,
+          label: `Named ${code}`,
+          locationType: "NAMED_STORAGE",
           status: "ACTIVE",
         });
-        // 20 earlier and 5 later named rows around the legacy area's code.
-        for (const code of [
-          ...Array.from(
-            { length: 20 },
-            (_, n) => `AA-${String(n).padStart(2, "0")}`,
-          ),
-          ...Array.from({ length: 5 }, (_, n) => `ZZ-0${n}`),
-        ])
-          await ctx.db.insert("locations", {
-            orgId: world.orgA,
-            warehouseId: world.warehouseId,
-            buildingId: world.buildingId,
-            code,
-            label: `Named ${code}`,
-            locationType: "NAMED_STORAGE",
-            status: "ACTIVE",
-          });
-        return zone;
-      });
-      const args = {
-        warehouseId: world.warehouseId,
+      return zone;
+    });
+    const args = {
+      warehouseId: world.warehouseId,
+      buildingId: world.buildingId,
+      text: "",
+      pageSize: 20,
+    };
+    const first = await invoke<Page>(world, locations.searchPage, args);
+    expect(first.value.status).toBe("ready");
+    expect(first.value.items.map((row) => row.code)).not.toContain(legacy.code);
+    await world.t.run((ctx) =>
+      ctx.db.patch(legacy.locationId!, {
         buildingId: world.buildingId,
-        text: "",
-        pageSize: 20,
-      };
-      const first = await invoke<Page>(world, locations.searchPage, args);
-      expect(first.value.status).toBe("ready");
-      expect(first.value.items.map((row) => row.code)).not.toContain(
-        legacy.code,
-      );
-      if (mode === "patch")
-        await world.t.run((ctx) =>
-          ctx.db.patch(legacy.locationId!, {
-            buildingId: world.buildingId,
-            floorId: legacy.floorId,
-          }),
-        );
-      else
-        await world.t.run((ctx) =>
-          (backfill as unknown as Runtime)._handler(
-            ctx as GenericMutationCtx<DataModel>,
-            { warehouseId: world.warehouseId },
-          ),
-        );
-      const migrated = await world.t.run((ctx) =>
-        ctx.db.get(legacy.locationId!),
-      );
-      expect(migrated?.buildingId).toBe(world.buildingId);
-      const next = await finish(world, {
-        ...args,
-        cursor: first.value.continueCursor,
-      });
-      const codes = next.page.items.map((row) => row.code);
-      // Merged in code order: the area sorts between AA-* and ZZ-*.
-      expect(codes).toEqual([legacy.code, ...codes.slice(1)]);
-      expect(codes.slice(1)).toEqual(
-        Array.from({ length: 5 }, (_, n) => `ZZ-0${n}`),
-      );
-      expect(next.page.isDone).toBe(true);
-    },
-  );
+        floorId: legacy.floorId,
+      }),
+    );
+    const migrated = await world.t.run((ctx) => ctx.db.get(legacy.locationId!));
+    expect(migrated?.buildingId).toBe(world.buildingId);
+    const next = await finish(world, {
+      ...args,
+      cursor: first.value.continueCursor,
+    });
+    const codes = next.page.items.map((row) => row.code);
+    // Merged in code order: the area sorts between AA-* and ZZ-*.
+    expect(codes).toEqual([legacy.code, ...codes.slice(1)]);
+    expect(codes.slice(1)).toEqual(
+      Array.from({ length: 5 }, (_, n) => `ZZ-0${n}`),
+    );
+    expect(next.page.isDone).toBe(true);
+  });
 
   it("keeps blank browse in global code order while legacy rows remain", async () => {
     const world = await setup(30, { kind: "mixed", legacy: true });

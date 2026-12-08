@@ -347,47 +347,21 @@ export function actionlintAsset(platform, arch) {
 // Repository workflow policy.
 // ---------------------------------------------------------------------------
 
-export const RELEASE = Object.freeze({
-  staging: {
-    environment: "staging",
-    group: "industrial-sas-staging-release",
-    permissions: { contents: "read", "id-token": "write" },
-    secrets: ["CLERK_SECRET_KEY", "CONVEX_DEPLOY_KEY", "VERCEL_TOKEN"],
-    uploads: [
-      "release-output/manifest.json",
-      "release-output/smoke-staging.json",
-    ],
-  },
-  release: {
-    environment: "production-release",
-    group: "industrial-sas-production-release",
-    permissions: { contents: "read" },
-    secrets: ["CONVEX_BACKUP_ADMIN_KEY", "VERCEL_TOKEN"],
-    uploads: [
-      "release-output/backup-metadata.json",
-      "release-output/manifest.json",
-      "release-output/smoke-candidate.json",
-      "release-output/smoke-live.json",
-    ],
-  },
+export const DEPLOY_CONVEX = Object.freeze({
+  group: "industrial-sas-deploy-convex",
+  permissions: { contents: "read" },
+  secrets: ["CONVEX_DEPLOY_KEY"],
 });
 
 // Jobs allowed to hold write-scoped token permissions, and which ones.
 const WRITE_PERMISSIONS = Object.freeze({
-  "quality.yml:staging": ["id-token"],
   "codeql.yml:analyze": ["security-events"],
 });
 // Jobs allowed to reference secrets, and only from a step-level `env`.
 const SECRET_JOBS = Object.freeze({
-  "quality.yml:staging": RELEASE.staging.secrets,
-  "quality.yml:release": RELEASE.release.secrets,
-  "production-backup.yml:backup": ["CONVEX_BACKUP_ADMIN_KEY"],
+  "quality.yml:deploy-convex": DEPLOY_CONVEX.secrets,
 });
-const ENVIRONMENT_JOBS = Object.freeze({
-  "quality.yml:staging": "staging",
-  "quality.yml:release": "production-release",
-  "production-backup.yml:backup": "production-release",
-});
+const ENVIRONMENT_JOBS = Object.freeze({});
 const FORBIDDEN_TRIGGERS = ["pull_request_target", "workflow_run"];
 const MAX_RETENTION_DAYS = 30;
 
@@ -501,155 +475,61 @@ function generalProblems(name, workflow) {
   return problems;
 }
 
-// Exact trusted release conditions (whitespace-normalized). `!cancelled()`
-// is required: on main the PR-only dependency review is skipped, and without
-// an explicit status function GitHub's implicit success() over the ancestor
-// chain would skip both jobs even after `check` succeeded. The explicit
-// result predicates refuse failed/cancelled prerequisites. Staging may be
-// skipped only when check captured an explicitly disabled staging policy.
+// Exact trusted deploy condition (whitespace-normalized). `!cancelled()`
+// is required because PR-only dependency-review is skipped on main pushes.
 const TRUSTED_MAIN =
   "github.repository == 'Rugby-Thailand/industrial-sas' && github.ref == 'refs/heads/main'";
-export const RELEASE_CONDITIONS = Object.freeze({
-  staging: `\${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.staging_enabled == 'true' && ${TRUSTED_MAIN} && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.release_target == 'production' || inputs.release_target == 'staging'))) }}`,
-  release: `\${{ !cancelled() && needs.check.result == 'success' && ((needs.check.outputs.staging_enabled == 'false' && needs.staging.result == 'skipped') || (needs.check.outputs.staging_enabled == 'true' && needs.staging.result == 'success' && needs.staging.outputs.outcome == 'STAGING_PASSED')) && ${TRUSTED_MAIN} && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_target == 'production')) }}`,
-});
+export const DEPLOY_CONVEX_CONDITION = `\${{ !cancelled() && needs.check.result == 'success' && ${TRUSTED_MAIN} && github.event_name == 'push' }}`;
 const normalizeSpace = (value) => String(value ?? "").replace(/\s+/g, " ");
 
-function releaseJobProblems(id, job, spec) {
+function deployConvexProblems(job) {
   const problems = [];
-  const at = `quality.yml:${id}`;
-  if (normalizeSpace(job?.if).trim() !== RELEASE_CONDITIONS[id])
-    problems.push(`${at}: if must be exactly ${RELEASE_CONDITIONS[id]}`);
-  if (!asList(job?.needs).includes("check"))
+  const at = "quality.yml:deploy-convex";
+  if (normalizeSpace(job?.if).trim() !== DEPLOY_CONVEX_CONDITION)
+    problems.push(`${at}: if must be exactly ${DEPLOY_CONVEX_CONDITION}`);
+  if (!sameSet(asList(job?.needs), ["check"]))
     problems.push(`${at}: must need check`);
-  const environment =
-    typeof job?.environment === "object"
-      ? job.environment?.name
-      : job?.environment;
-  if (environment !== spec.environment)
-    problems.push(`${at}: environment must be ${spec.environment}`);
   const concurrency = job?.concurrency ?? {};
   if (
-    concurrency.group !== spec.group ||
-    concurrency["cancel-in-progress"] !== "false" ||
-    concurrency.queue !== "max"
+    concurrency.group !== DEPLOY_CONVEX.group ||
+    concurrency["cancel-in-progress"] !== "false"
   )
     problems.push(
-      `${at}: concurrency must be group ${spec.group}, cancel-in-progress false, queue max`,
+      `${at}: concurrency must be group ${DEPLOY_CONVEX.group}, cancel-in-progress false`,
     );
   if (
     typeof job?.permissions !== "object" ||
-    !sameSet(Object.keys(job.permissions), Object.keys(spec.permissions)) ||
-    Object.entries(spec.permissions).some(
+    !sameSet(
+      Object.keys(job.permissions),
+      Object.keys(DEPLOY_CONVEX.permissions),
+    ) ||
+    Object.entries(DEPLOY_CONVEX.permissions).some(
       ([scope, level]) => job.permissions[scope] !== level,
     )
   )
     problems.push(
-      `${at}: permissions must be exactly ${JSON.stringify(spec.permissions)}`,
+      `${at}: permissions must be exactly ${JSON.stringify(DEPLOY_CONVEX.permissions)}`,
     );
-
   const steps = stepsOf(job);
   const checkout = steps.find((step) => usesOf(step) === "actions/checkout");
   if (checkout?.with?.ref !== "${{ github.sha }}")
     problems.push(`${at}: checkout must use ref \${{ github.sha }}`);
-  for (const step of steps) {
-    const uses = usesOf(step);
-    if (uses === "actions/cache" || uses.startsWith("actions/cache/"))
-      problems.push(`${at}: release jobs must not use GitHub caches`);
-    if (
-      uses === "./.github/actions/setup-node-pnpm" &&
-      step.with?.cache !== "false"
-    )
-      problems.push(`${at}: setup must pass cache: "false"`);
-  }
-  if (
-    !steps.some(
-      (step) => step.run === "pnpm -C tools/release install --frozen-lockfile",
-    )
-  )
-    problems.push(`${at}: must install the locked release tools`);
-  const target = id === "staging" ? "staging" : "production";
-  if (target === "production") {
-    const setup = steps.filter(
-      (step) => usesOf(step) === "./.github/actions/setup-node-pnpm",
-    );
-    if (
-      setup.length !== 1 ||
-      setup[0].with?.["install-dependencies"] !== "false"
-    )
-      problems.push(`${at}: production must use only the locked release tools`);
-  }
-  const browserCommand = [
-    ...(target === "production"
-      ? [
-          "mkdir -p node_modules/@playwright",
-          "ln -sT ../../tools/release/node_modules/@playwright/test node_modules/@playwright/test",
-          "ln -sT ../tools/release/node_modules/convex node_modules/convex",
-          "tools/release/node_modules/.bin/playwright install --only-shell chromium",
-        ]
-      : ["pnpm exec playwright install --only-shell chromium"]),
-    "node scripts/ci/verify-playwright-browsers.mjs chromium",
-    "",
-  ].join("\n");
-  const browserInstalls = steps.filter((step) =>
-    /\bplaywright\s+install\b/.test(runOf(step)),
+  const deploySteps = steps.filter((step) =>
+    runOf(step).includes("pnpm exec convex deploy"),
   );
-  const install = browserInstalls[0];
-  if (
-    job?.defaults !== undefined ||
-    browserInstalls.length !== 1 ||
-    install?.run !== browserCommand ||
-    install?.if !== undefined ||
-    install?.env !== undefined ||
-    install?.shell !== undefined ||
-    install?.["working-directory"] !== undefined ||
-    steps.indexOf(install) <=
-      steps.findIndex(
-        (step) =>
-          step.run === "pnpm -C tools/release install --frozen-lockfile",
-      ) ||
-    steps.indexOf(install) >=
-      steps.findIndex((step) =>
-        String(step.run ?? "").includes("scripts/release/run.mjs"),
-      )
-  )
-    problems.push(
-      `${at}: exact headless Chromium installation and launch must pass before the release controller`,
-    );
-  const runner = steps.filter((step) =>
-    String(step.run ?? "").includes("scripts/release/run.mjs"),
-  );
-  if (
-    runner.length !== 1 ||
-    runner[0]?.if !== undefined ||
-    runner[0].run !== `node scripts/release/run.mjs --target=${target}`
-  ) {
-    problems.push(`${at}: exactly one run.mjs --target=${target} step`);
-  } else {
-    const env = runner[0].env ?? {};
-    if (env.RELEASE_ENVIRONMENT !== target)
-      problems.push(`${at}: runner env RELEASE_ENVIRONMENT must be ${target}`);
-    if (env.RELEASE_DISPATCH_TARGET !== "${{ inputs.release_target }}")
-      problems.push(`${at}: runner needs the workflow dispatch target`);
-    const secrets = secretNames(env);
-    if (!sameSet(secrets, spec.secrets))
+  if (deploySteps.length !== 1 || deploySteps[0]?.if !== undefined)
+    problems.push(`${at}: must have one unconditional convex deploy step`);
+  else {
+    const secrets = secretNames(deploySteps[0].env ?? {});
+    if (!sameSet(secrets, DEPLOY_CONVEX.secrets))
       problems.push(
-        `${at}: runner secrets must be exactly ${spec.secrets.join(", ")}`,
+        `${at}: deploy step secrets must be exactly ${DEPLOY_CONVEX.secrets.join(", ")}`,
       );
-    if (env.GITHUB_TOKEN !== "${{ github.token }}")
-      problems.push(`${at}: runner needs the read-only GITHUB_TOKEN`);
   }
   for (const step of steps) {
-    if (step === runner[0] || step.env === undefined) continue;
+    if (step === deploySteps[0] || step.env === undefined) continue;
     if (secretNames(step.env).length > 0)
-      problems.push(`${at}: secrets only in the runner step`);
-  }
-  for (const step of steps.filter(
-    (candidate) => usesOf(candidate) === "actions/upload-artifact",
-  )) {
-    const paths = lines(step.with?.path);
-    if (paths.some((path) => !spec.uploads.includes(path)))
-      problems.push(`${at}: uploads only ${spec.uploads.join(", ")}`);
+      problems.push(`${at}: secrets only in the deploy step`);
   }
   return problems;
 }
@@ -1026,15 +906,6 @@ function qualityProblems(workflow) {
     problems.push(
       "quality.yml: triggers must be push(main), pull_request, workflow_dispatch",
     );
-  const dispatchTarget = on.workflow_dispatch?.inputs?.release_target;
-  if (
-    dispatchTarget?.type !== "choice" ||
-    dispatchTarget?.default !== "production" ||
-    !sameSet(asList(dispatchTarget?.options), ["production", "staging"])
-  )
-    problems.push(
-      "quality.yml: dispatch must offer production (default) and staging targets",
-    );
   const group = String(workflow.concurrency?.group ?? "");
   if (
     !group.includes("github.event.pull_request.number") ||
@@ -1053,14 +924,13 @@ function qualityProblems(workflow) {
       "browser",
       "dependency-review",
       "check",
-      "staging",
-      "release",
+      "deploy-convex",
     ])
   )
-    problems.push("quality.yml: exact quality and release job set required");
+    problems.push("quality.yml: exact quality and deploy job set required");
   const check = jobs.check;
   const gated = Object.keys(jobs).filter(
-    (id) => !["check", "staging", "release"].includes(id),
+    (id) => !["check", "deploy-convex"].includes(id),
   );
   if (!check) {
     problems.push("quality.yml: stable check job is missing");
@@ -1087,29 +957,6 @@ function qualityProblems(workflow) {
       problems.push("quality.yml:check: aggregate.mjs needs EVENT_NAME");
     if (!sameSet(required, needs))
       problems.push("quality.yml:check: REQUIRED_JOBS must equal needs");
-    const policySteps = stepsOf(check).filter((candidate) =>
-      runOf(candidate).includes("scripts/ci/release-policy.mjs"),
-    );
-    const policy = policySteps[0];
-    if (
-      policySteps.length !== 1 ||
-      policy.id !== "release-policy" ||
-      policy.run !== "node scripts/ci/release-policy.mjs" ||
-      policy.if !== undefined ||
-      !same(policy.env, {
-        STAGING_ENABLED: "${{ vars.STAGING_ENABLED }}",
-        STAGING_ONLY:
-          "${{ github.event_name == 'workflow_dispatch' && inputs.release_target == 'staging' }}",
-      }) ||
-      !step ||
-      stepsOf(check).indexOf(policy) <= stepsOf(check).indexOf(step) ||
-      !same(check.outputs, {
-        staging_enabled: "${{ steps.release-policy.outputs.staging_enabled }}",
-      })
-    )
-      problems.push(
-        "quality.yml:check: must capture staging policy once after aggregate success and export staging_enabled",
-      );
     for (const id of prOnly)
       if (jobs[id]?.if !== "${{ github.event_name == 'pull_request' }}")
         problems.push(
@@ -1144,7 +991,6 @@ function qualityProblems(workflow) {
       "pnpm exec convex typecheck",
       "node scripts/ci/validate-workflows.mjs --verify-pins",
       "pnpm audit:prod",
-      "pnpm -C tools/release install --frozen-lockfile\nnode tools/release/check-compatibility.mjs\n",
       "pnpm ci:test-discovery",
       "pnpm ci:codegen",
     ],
@@ -1258,35 +1104,10 @@ function qualityProblems(workflow) {
       );
   }
 
-  for (const id of ["staging", "release"]) {
-    if (!jobs[id]) problems.push(`quality.yml: ${id} job is missing`);
-    else problems.push(...releaseJobProblems(id, jobs[id], RELEASE[id]));
-  }
-  const release = jobs.release;
-  if (release) {
-    if (!asList(release.needs).includes("staging"))
-      problems.push("quality.yml:release: must need staging");
-    if (/CONVEX_DEPLOY_KEY|CLERK_SECRET_KEY/.test(JSON.stringify(release)))
-      problems.push(
-        "quality.yml:release: production deploy credentials stay in Vercel",
-      );
-  }
-  if (jobs.staging?.outputs?.outcome !== "${{ steps.release.outputs.outcome }}")
-    problems.push("quality.yml:staging: must output the controller outcome");
+  if (!jobs["deploy-convex"])
+    problems.push("quality.yml: deploy-convex job is missing");
+  else problems.push(...deployConvexProblems(jobs["deploy-convex"]));
   return problems;
-}
-
-function backupProblems(backup) {
-  const job = backup?.jobs?.backup;
-  if (!job) return ["production-backup.yml: backup job is missing"];
-  const concurrency = job.concurrency ?? {};
-  return concurrency.group === RELEASE.release.group &&
-    concurrency["cancel-in-progress"] === "false" &&
-    concurrency.queue === "max"
-    ? []
-    : [
-        `production-backup.yml:backup: must share ${RELEASE.release.group} with cancel-in-progress false and queue max, or it can cancel a pending release`,
-      ];
 }
 
 function auxiliaryProblems(name, workflow) {
@@ -1319,7 +1140,6 @@ function auxiliaryProblems(name, workflow) {
     for (const command of [
       "pnpm audit:prod",
       "node scripts/ci/audit-summary.mjs --dir=.",
-      "node scripts/ci/audit-summary.mjs --dir=tools/release",
     ])
       if (!runs.includes(command))
         problems.push(`security-audit.yml: must run ${command}`);
@@ -1378,7 +1198,5 @@ export function workflowPolicyProblems({ workflows, actions = {} }) {
   if (parsed["quality.yml"])
     problems.push(...qualityProblems(parsed["quality.yml"]));
   else if (!("quality.yml" in workflows)) problems.push("quality.yml: missing");
-  if (parsed["production-backup.yml"])
-    problems.push(...backupProblems(parsed["production-backup.yml"]));
   return problems;
 }

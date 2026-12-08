@@ -13,7 +13,6 @@
 /pnpm-workspace.yaml                        @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /.npmrc                                     @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /.nvmrc                                     @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-/tools/release/                             @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 
 # Deployment configuration, release and operator scripts.
 /vercel.json                                @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
@@ -60,15 +59,9 @@
 /tests/integration/production-schema-compatibility.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/integration/generated-artifacts.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/integration/workspace-current.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-# CI gate, release, backup, privacy and fixture guards.
+# CI gate and fixture guards.
 /tests/integration/ci-*.ts                  @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-/tests/integration/release-*.ts             @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-/tests/integration/convex-backup-*.ts       @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-/tests/integration/browser-release-safety.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-/tests/integration/staging-*.ts             @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-/tests/integration/production-operator.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/integration/vercel-ignore-build.integration.test.ts @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
-/tests/integration/vercel-*.ts               @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /tests/properties/                          @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 # Critical snapshots and shared security fixtures.
 /tests/fixtures/public-function-contract.json @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator

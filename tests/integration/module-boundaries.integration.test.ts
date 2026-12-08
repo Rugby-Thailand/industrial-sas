@@ -668,29 +668,15 @@ describe("module import boundaries", () => {
     // Internal mutations that write through `ctx.db` or their own tenant
     // database skip `mutationWithOrg`'s writer. Each one is reviewed here.
     const reviewed: Readonly<Record<string, string>> = {
-      "convex/customers/backfill.ts":
-        "applies customer-link and pending-index changes through inventoryWriter and flushes per warehouse page",
-      "convex/finishedGoods/moveBuildingMigration.ts":
-        "patches only move building-index fields; no projection reads them",
       "convex/finishedGoods/searchIndexBackfill.ts":
         "reads sources and rebuilds the search projection",
       "convex/finishedGoods/totalsBackfill.ts":
         "reads sources and rebuilds warehouse totals",
       "convex/operations/duplicateAudit.ts": "reads only",
+      "convex/staging/localBootstrap.ts":
+        "local bootstrap seed; scripts/seed-local-test.mjs rebuilds derived projections after it",
       "convex/storageLayouts/zoneOccupancyBackfill.ts":
         "reads sources and rebuilds zone occupancy",
-      "convex/staging/annexDemo.ts":
-        "local/staging seed; scripts/seed-local-test.mjs runs the backfills after it",
-      "convex/staging/storageLayoutUiDemo.ts":
-        "local/staging seed; scripts/seed-local-test.mjs runs the backfills after it",
-      "convex/staging/e2eFixture.ts":
-        "staging fixture; writes its own readiness rows",
-      "convex/staging/jobScanDemo.ts":
-        "local demo job scans; search readiness rebuilds them",
-      "convex/staging/paginationDemo.ts":
-        "local pagination seed; marks readiness incomplete for rebuild",
-      "convex/staging/locationBuildingBackfill.ts":
-        "operational migration of location parent IDs",
     };
     const source = new RegExp(`"(${[...PROJECTED_SOURCE_TABLES].join("|")})"`);
     const rawWrite =

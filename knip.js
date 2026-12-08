@@ -27,7 +27,6 @@ const config = {
     `{,src/}{middleware,proxy,instrumentation,instrumentation-client}.${js}`,
     `scripts/*.${js}`,
     `scripts/{ci,git-hooks,operations,performance,product-barcode-benchmark,tech-radar,topgold-scan-benchmark,ui-loop}/*.${js}`,
-    `scripts/release/*.${js}`,
     `scripts/*-preview/{main,capture,vite.config,next.config,postcss.config,adapters,synthetic,*Stub}.${js}`,
     `scripts/*-preview/app/**/${appFiles}.${js}`,
     // Preview alias targets and browser scripts loaded through HTML or URLs.

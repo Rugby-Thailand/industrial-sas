@@ -9,12 +9,11 @@ import type {
  * - Required runs start with zero retries. `PLAYWRIGHT_DIAGNOSTIC_RETRIES`
  *   enables retries for diagnosis only, and `failOnFlakyTests` then turns a
  *   pass-on-retry into a failure so a flake can never read as green.
- * - Credential-free suites may keep failure-only traces/screenshots of
- *   synthetic fixtures. Credentialed suites (`sensitive`) record nothing that
- *   could contain a session, cookie, token or business data.
+ * - Credential-free suites keep failure-only traces/screenshots of synthetic
+ *   fixtures.
  */
 export function runPolicy(options: {
-  readonly sensitive: boolean;
+  readonly sensitive?: false;
   readonly outputName: string;
 }): Pick<
   PlaywrightTestConfig,
@@ -25,14 +24,6 @@ export function runPolicy(options: {
   | "outputDir"
   | "preserveOutput"
 > & { readonly use: NonNullable<PlaywrightTestConfig["use"]> } {
-  if (options.sensitive) {
-    if (process.env.PW_TEST_REPORTER)
-      throw new Error("SENSITIVE_SMOKE_REPORTER_OVERRIDE_REFUSED");
-    // Pinned Playwright 1.62 consults this before automatic DOM snapshots.
-    // preserveOutput also deletes failure context/attachments after the test;
-    // only our sanitized reports outside the per-test output survive.
-    process.env.PLAYWRIGHT_NO_COPY_PROMPT = "1";
-  }
   const ci = Boolean(process.env.CI);
   const diagnosticRetries = Number(
     process.env.PLAYWRIGHT_DIAGNOSTIC_RETRIES ?? 0,
@@ -42,40 +33,23 @@ export function runPolicy(options: {
       ? Math.min(diagnosticRetries, 2)
       : 0;
 
-  const reporter: ReporterDescription[] = options.sensitive
-    ? [
-        [
-          "./tests/e2e/support/sensitive-reporter.ts",
-          {
-            outputFile:
-              process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ??
-              `test-results/${options.outputName}-safe.json`,
-            junitFile: `test-results/${options.outputName}-junit.xml`,
-          },
-        ],
-      ]
-    : [
-        [ci ? "github" : "list"],
-        [
-          "junit",
-          { outputFile: `test-results/${options.outputName}-junit.xml` },
-        ],
-      ];
-  if (!options.sensitive && process.env.PLAYWRIGHT_JSON_OUTPUT_FILE) {
+  const reporter: ReporterDescription[] = [
+    [ci ? "github" : "list"],
+    ["junit", { outputFile: `test-results/${options.outputName}-junit.xml` }],
+  ];
+  if (process.env.PLAYWRIGHT_JSON_OUTPUT_FILE) {
     reporter.push([
       "json",
       { outputFile: process.env.PLAYWRIGHT_JSON_OUTPUT_FILE },
     ]);
   }
-  if (!options.sensitive) {
-    reporter.push([
-      "html",
-      {
-        open: "never",
-        outputFolder: `playwright-report/${options.outputName}`,
-      },
-    ]);
-  }
+  reporter.push([
+    "html",
+    {
+      open: "never",
+      outputFolder: `playwright-report/${options.outputName}`,
+    },
+  ]);
 
   return {
     forbidOnly: ci,
@@ -83,18 +57,11 @@ export function runPolicy(options: {
     failOnFlakyTests: retries > 0,
     reporter,
     outputDir: `test-results/${options.outputName}`,
-    preserveOutput: options.sensitive ? "never" : "failures-only",
-    use: options.sensitive
-      ? {
-          trace: "off",
-          screenshot: "off",
-          video: "off",
-          serviceWorkers: "block",
-        }
-      : {
-          trace: "retain-on-failure",
-          screenshot: "only-on-failure",
-          video: "off",
-        },
+    preserveOutput: "failures-only",
+    use: {
+      trace: "retain-on-failure",
+      screenshot: "only-on-failure",
+      video: "off",
+    },
   };
 }

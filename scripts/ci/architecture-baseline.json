@@ -17,7 +17,6 @@
     "convex/procurement/orders.ts": 2335,
     "convex/procurement/receipts.ts": 1056,
     "convex/schema.ts": 2022,
-    "convex/staging/annexDemo.ts": 1447,
     "convex/storageLayouts/writes.ts": 1390,
     "convex/storageLayouts/zones.ts": 1940,
     "src/components/navigation/NavigationGuardProvider.tsx": 1357,
@@ -56,13 +55,6 @@
     "convex/finishedGoods/workflow.ts → convex/customers/matching.ts",
     "convex/finishedGoods/workflow.ts → convex/customers/validators.ts",
     "convex/finishedGoods/workflow.ts → convex/customers/warehouseScope.ts",
-    "convex/staging/annexDemo.ts → convex/finishedGoods/searchIndexBackfill.ts",
-    "convex/staging/annexDemo.ts → convex/storageLayouts/zoneOccupancyBackfill.ts",
-    "convex/staging/hrDemo.ts → convex/hr/shared.ts",
-    "convex/staging/jobScanDemo.ts → convex/finishedGoods/searchIndexBackfill.ts",
-    "convex/staging/paginationDemo.ts → convex/finishedGoods/searchIndexBackfill.ts",
-    "convex/staging/paginationDemo.ts → convex/storageLayouts/zoneOccupancyBackfill.ts",
-    "convex/staging/storageLayoutUiDemo.ts → convex/finishedGoods/searchIndexBackfill.ts",
-    "convex/staging/storageLayoutUiDemo.ts → convex/storageLayouts/zoneOccupancyBackfill.ts"
+    "convex/staging/hrDemo.ts → convex/hr/shared.ts"
   ]
 }

@@ -14,7 +14,7 @@ export const fixturePath = "playwright/.auth/hr-local-fixture.json";
 export function localRun(name: string, args: Record<string, unknown>) {
   // Never permit arbitrary CLI functions, identity overrides, or remote targets.
   if (
-    !/^staging\/(annexDemo:bootstrapLocalDemo|hrDemo:(seed|setLocalTestRoles|createLocalTestSite))$/.test(
+    !/^staging\/(localBootstrap:bootstrapLocalDemo|hrDemo:(seed|setLocalTestRoles|createLocalTestSite))$/.test(
       name,
     )
   )
@@ -96,7 +96,7 @@ export default async function setup() {
   } catch {
     throw new Error("HR_E2E_DESIGNATED_CLERK_TEST_IDENTITY_UNVERIFIED");
   }
-  const bootstrap = localRun("staging/annexDemo:bootstrapLocalDemo", {
+  const bootstrap = localRun("staging/localBootstrap:bootstrapLocalDemo", {
     clerkUserId: HR_TEST_IDENTITY.userId,
     clerkOrganizationId: HR_TEST_IDENTITY.organizationId,
     displayName: HR_TEST_IDENTITY.email,
@@ -111,7 +111,7 @@ export default async function setup() {
   });
   // Deliberately inaccessible local records. No fabricated Clerk session is
   // issued for this fixture actor; only the verified real account signs in.
-  const other = localRun("staging/annexDemo:bootstrapLocalDemo", {
+  const other = localRun("staging/localBootstrap:bootstrapLocalDemo", {
     clerkUserId: "local_hr_e2e_foreign",
     clerkOrganizationId: "local_hr_e2e_foreign_org",
     displayName: "Local HR foreign fixture",

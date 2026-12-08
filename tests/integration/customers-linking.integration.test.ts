@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { api, internal } from "../../convex/_generated/api";
-import type { Doc, Id } from "../../convex/_generated/dataModel";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { listCustomersPage } from "../../convex/customers/catalogue";
 import { listCustomerActivitySummaries } from "../../convex/customers/linking";
 import { compactCustomerStem } from "../../convex/model/customers/customers";
@@ -13,8 +13,6 @@ import {
 import { measured } from "../fixtures/query-read-stats";
 
 const MODULES: ConvexTestModuleMap = {
-  "../convex/customers/backfill.ts": () =>
-    import("../../convex/customers/backfill"),
   "../convex/customers/catalogue.ts": () =>
     import("../../convex/customers/catalogue"),
   "../convex/customers/linking.ts": () =>
@@ -898,160 +896,6 @@ describe("customer v2 linking model and backend", () => {
     expect(newDoc?.customerId).toBeUndefined();
   });
 
-  it("runs dry-run and resumable backfill per warehouse, skipping voided and already-decided scans", async () => {
-    const { t, actorA, warehouses, createCustomer, saveScan } = await setup();
-    const alpha = warehouses.alphaA;
-
-    // Create historical scans BEFORE customers exist so none are auto-linked yet.
-    const scanMatch1 = await saveScan(
-      actorA,
-      alpha,
-      "bf-1",
-      "FO-301",
-      "Siam Packaging",
-    );
-    const scanMatch2 = await saveScan(
-      actorA,
-      alpha,
-      "bf-2",
-      "FO-302",
-      "siam packaging",
-    );
-    const scanAmbig = await saveScan(
-      actorA,
-      alpha,
-      "bf-3",
-      "FO-303",
-      "Twin Name",
-    );
-    const scanUnmatched = await saveScan(
-      actorA,
-      alpha,
-      "bf-4",
-      "FO-304",
-      "Unknown Corp",
-    );
-    const scanVoided = await saveScan(
-      actorA,
-      alpha,
-      "bf-5",
-      "FO-305",
-      "Siam Packaging",
-    );
-    const scanDecided = await saveScan(
-      actorA,
-      alpha,
-      "bf-6",
-      "FO-306",
-      "Siam Packaging",
-    );
-    const scanBlank = await saveScan(actorA, alpha, "bf-7", "FO-307");
-
-    // Mark scanVoided as voided and scanDecided as explicitly UNLINKED.
-    await t.run(async (ctx) => {
-      for (const id of [scanMatch1, scanMatch2, scanAmbig, scanUnmatched])
-        await ctx.db.patch(id, { customerReviewPending: undefined });
-      await ctx.db.patch(scanVoided, { voided: true });
-      await ctx.db.patch(scanDecided, { customerLinkSource: "UNLINKED" });
-    });
-
-    // Now create customers.
-    const siamId = await createCustomer(actorA, "Siam Packaging", "bf-c1");
-    await createCustomer(actorA, "Twin Name", "bf-c2");
-    await createCustomer(actorA, "Twin Name", "bf-c3");
-
-    // Dry run first: reports exact counts and mutates nothing.
-    const dry = await t.mutation(
-      internal.customers.backfill.backfillJobScanCustomers,
-      { warehouseId: alpha, dryRun: true, batchSize: 50 },
-    );
-    expect(dry).toMatchObject({
-      dryRun: true,
-      matched: 2,
-      ambiguous: 1,
-      archived: 0,
-      unmatched: 1,
-      skippedVoided: 1,
-      skippedDecided: 1,
-      skippedBlank: 1,
-      updated: 0,
-      isDone: true,
-    });
-    expect(
-      (await t.run((ctx) => ctx.db.get(scanMatch1)))?.customerId,
-    ).toBeUndefined();
-
-    // Real resumable run with small batchSize=2 pages until isDone.
-    let cursor: string | undefined;
-    let totalUpdated = 0;
-    let batches = 0;
-    for (;;) {
-      const step = await t.mutation(
-        internal.customers.backfill.backfillJobScanCustomers,
-        {
-          warehouseId: alpha,
-          dryRun: false,
-          batchSize: 2,
-          ...(cursor ? { cursor } : {}),
-        },
-      );
-      totalUpdated += step.updated;
-      batches += 1;
-      if (step.isDone) break;
-      cursor = step.continueCursor;
-    }
-    expect(batches).toBeGreaterThanOrEqual(4);
-    // Two links, two pending stamps, and the voided ticket retired.
-    expect(totalUpdated).toBe(5);
-
-    const [m1, m2, amb, unm, voi, dec, blk, audits] = await t.run(
-      async (ctx) => [
-        await ctx.db.get(scanMatch1),
-        await ctx.db.get(scanMatch2),
-        await ctx.db.get(scanAmbig),
-        await ctx.db.get(scanUnmatched),
-        await ctx.db.get(scanVoided),
-        await ctx.db.get(scanDecided),
-        await ctx.db.get(scanBlank),
-        await ctx.db
-          .query("auditEvents")
-          .filter((q) => q.eq(q.field("action"), "customer.backfill.link"))
-          .collect(),
-      ],
-    );
-    expect(m1).toMatchObject({
-      customerId: siamId,
-      customerLinkSource: "AUTO",
-    });
-    expect(m2).toMatchObject({
-      customerId: siamId,
-      customerLinkSource: "AUTO",
-    });
-    expect(amb?.customerId).toBeUndefined();
-    expect(unm?.customerId).toBeUndefined();
-    expect(voi?.customerId).toBeUndefined();
-    expect(voi?.customerReviewPending).toBe(false);
-    expect(voi?.version ?? 1).toBe(1);
-    expect(dec).toMatchObject({ customerLinkSource: "UNLINKED" });
-    expect(dec?.customerId).toBeUndefined();
-    expect(blk?.customerId).toBeUndefined();
-    expect(blk?.customerReviewPending).toBe(false);
-    expect(audits).toHaveLength(2);
-    expect((audits[0] as Doc<"auditEvents">).actorKind).toBe("SYSTEM");
-
-    // Rerun is idempotent: skips already-linked rows and updates 0.
-    const rerun = await t.mutation(
-      internal.customers.backfill.backfillJobScanCustomers,
-      { warehouseId: alpha, dryRun: false, batchSize: 50 },
-    );
-    expect(rerun).toMatchObject({
-      matched: 0,
-      updated: 0,
-      skippedDecided: 3,
-      isDone: true,
-    });
-  });
-
   it("hides warehouse activity for customer-only readers and denies unauthorized warehouse resolution", async () => {
     const { t, orgA, actorA, warehouses, createCustomer, saveScan } =
       await setup();
@@ -1789,12 +1633,6 @@ describe("customer v2 linking model and backend", () => {
         }),
       );
       expect(removed.written).toBe(true);
-      await expect(
-        t.mutation(internal.customers.backfill.backfillJobScanCustomers, {
-          warehouseId,
-          dryRun: false,
-        }),
-      ).rejects.toThrow("CUSTOMER_AUTO_LINK_PAUSED");
       const activity = allowed(
         await actorA.query(linking.listCustomerActivitySummaries, {
           customerIds: [customerId],
@@ -2110,37 +1948,6 @@ describe("customer v2 linking model and backend", () => {
     expect(summary20.stats.rangeDocs.customerWarehouseActivity ?? 0).toBe(0);
     expect(summary20.stats.rangeDocs.finishedGoodsProducts ?? 0).toBe(0);
     expect(summary20.stats.rangeDocs.finishedGoodsJobScans ?? 0).toBe(0);
-  });
-
-  it("resumes legacy customer match stems per tenant and safely repeats completed batches", async () => {
-    const { t, orgA, actorA, actorB, createCustomer } = await setup();
-    const ids = await Promise.all([
-      createCustomer(actorA, "Alpha Ltd.", "legacy-a"),
-      createCustomer(actorA, "Beta Ltd.", "legacy-b"),
-      createCustomer(actorB, "Gamma Ltd.", "other-tenant"),
-    ]);
-    await t.run(async (ctx) => {
-      for (const id of ids) await ctx.db.patch(id, { nameStem: undefined });
-    });
-    const run = internal.customers.backfill.backfillCustomerMatchStems;
-    const first = await t.mutation(run, { orgId: orgA, batchSize: 1 });
-    expect(first).toMatchObject({ scanned: 1, updated: 1, isDone: false });
-    const rest = await t.mutation(run, {
-      orgId: orgA,
-      cursor: first.continueCursor,
-    });
-    expect(rest).toMatchObject({ updated: 1, isDone: true });
-    expect(await t.mutation(run, { orgId: orgA })).toMatchObject({
-      updated: 0,
-      isDone: true,
-    });
-    expect(
-      await t.run(async (ctx) =>
-        Promise.all(
-          ids.map(async (id) => (await ctx.db.get(id))?.nameStem ?? null),
-        ),
-      ),
-    ).toEqual(["alpha", "beta", null]);
   });
 
   it("finds similar Thai and English customer suggestions past 100 earlier alphabetical entries (CUST-03)", async () => {

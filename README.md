@@ -148,14 +148,11 @@ The build also caches `.next/cache`, scoped by runner platform, lockfile and
 Node version, with a fresh entry per commit. Action versions are pinned by SHA
 and maintained by Dependabot.
 
-Native Vercel Git builds are disabled for both previews and `main`
-(`vercel.json`: `git.deploymentEnabled=false`, no ignored-build-step shortcut,
-`bunVersion: "1.4.x"`; the release refuses a missing or different value).
-A secret-bearing build couples a Convex backend push to the frontend build, so
-it must wait for trusted CI. Pull requests run credential-free local browser
-checks instead of native previews. The disabled Git trigger takes effect only
-when this configuration reaches `main` as part of the coordinated cutover in the
-[release runbook](docs/operations/release-runbook.md).
+Vercel Git integration handles Next.js preview and production builds using
+`vercel.json` (`buildCommand: "CI_EXTERNAL_TYPECHECK=1 pnpm build"`,
+`bunVersion: "1.4.x"`). On pushes to `main`, `Planner quality` runs all quality
+checks and then deploys Convex functions via `deploy-convex` when
+`CONVEX_DEPLOY_KEY` is configured.
 
 ### Merging changes
 
@@ -165,92 +162,32 @@ CodeQL analyses and native `CodeQL` result pass. Human reviews are optional;
 requires pull requests, current automated checks and resolved conversations,
 and blocks force pushes and deletion. There is no second-person approval wait.
 
-### Automatic production release
+### Deployment
 
-Production releases automatically, with no manual approval, after `Planner
-quality` passes on the exact `main` commit. The gated release jobs then:
-
-1. deploy that commit to the isolated staging project/backend and run its
-   authenticated browser checks with per-run synthetic identities;
-2. take the shared `industrial-sas-production-release` lock (also used by the
-   daily `Production backup` workflow), reject a stale `main` SHA, an
-   in-flight or unreconciled production build, and refuse without a fresh,
-   completed native Convex snapshot that includes storage and expires at least
-   24 hours later;
-3. build the exact commit with the pinned Vercel CLI (`tools/release`) as a
-   production-target deployment without domain assignment. The build command
-   validates its environment before `convex deploy` pushes the backend;
-4. check that deployment on the candidate host, promote the same deployment ID,
-   and verify the live domain.
-
-Re-run a release with a `workflow_dispatch` of `Planner quality` on `main`: it
-runs fresh CI for the current `main` commit before any release step and cannot
-release another SHA. Dispatching on any other branch runs CI only. A passing
-staging check is verification, not a production release. Never run
-`vercel --prod`, `vercel deploy`, a dashboard **Redeploy** or a deploy hook for
-production: they bypass the lock and can push Convex code outside CI.
-
-Recovery is not symmetric. `vercel rollback` restores a previously serving
-frontend artifact only, and only when it is compatible with the current
-backend. It does not revert Convex functions, schema or data. A backend defect
-gets a reviewed forward fix through the same pipeline. Data restore from a
-snapshot is a separate, deliberate operator decision. The runbook's failure
-table maps each release outcome to its action.
-
-### Deployment configuration
-
-Vercel project: `rugbykritsakorn-9882s-projects/industrial-sas`.
-Convex project: `trustera/industrial-sas`; production deployment:
-`greedy-cardinal-537`. Staging uses the separate `industrial-sas-staging`
-project and `preview/ci-staging` backend. Reviewed public identifiers are in
-`scripts/release/targets.json` and
-[platform evidence](docs/operations/ci-cd-platform-evidence.md).
-
-The committed build command runs `scripts/release/assert-deploy-env.mjs`
-before and inside `convex deploy`. A build that lacks the release SHA/run, runs
-in the wrong project or target, or has a mismatched Convex, Clerk or app URL
-fails before the backend push. Only variable names are printed. The
-[release runbook](docs/operations/release-runbook.md) lists every frontend
-and backend variable and where it belongs, including the backend-only
-`OPENROUTER_API_KEY` and the external UploadThing file store. Never set the
-developer `CONVEX_DEPLOYMENT`, an admin key or a backup key in Vercel, and
-never commit credentials.
-
-After each release, the live checks are read-only. Do not seed or edit
-production business records for verification.
-
-Production data repairs (`scripts/*-production.mjs`) are separate operator
-actions and never part of a release. They read only `CONVEX_ADMIN_KEY` from a
-private `--env-file`, refuse if the deploy-key slot is present, default to
-read-only preflight, and never retry a mutation. See the runbook's operator
-section before running one.
+When a pull request merges to `main`, `Planner quality` runs the full CI check
+suite and then triggers the `deploy-convex` job to run `pnpm exec convex deploy`
+if `CONVEX_DEPLOY_KEY` is configured. Vercel Git integration builds and deploys
+the Next.js frontend. Never commit credentials or set developer
+`CONVEX_DEPLOYMENT` or admin keys in Vercel.
 
 Telemetry is opt-in. `NEXT_PUBLIC_OBSERVABILITY_SINK` accepts `none`, `console`
 or the gated `sentry` sink. Speed Insights uses the same route allowlist and a
 same-origin relay that removes DOM attribution, identifiers and URL queries.
-Sentry account credentials and alerting remain unconfigured; its local transport
-test does not prove production delivery. See the [release runbook](docs/operations/release-runbook.md)
-for activation and privacy controls, and the [performance harness](scripts/performance/README.md)
-for reproducible lab comparisons.
+See the [performance harness](scripts/performance/README.md) for reproducible
+lab comparisons.
 
-### Local pagination fixtures and summary migration
+### Local development seed
 
-`pnpm dev:seed --pagination` adds an optional idempotent pagination profile to
-our local demo warehouse: 121 products, 121 buildings, 363 locations, 360 storage
-units, and 121 draft batches on `PAGINATION-0000`. The last records include Thai
-names, searchable codes and a lot containing `NEEDLE`; repeated timestamps
-exercise equal sort values. Each internal seed call processes at most 25 fixture
-records. The existing local deployment, loopback URL and `ALLOW_LOCAL_TEST_SEED`
-guards still apply. The default `pnpm dev:seed` retains its original sample data.
-Both profiles invalidate and rebuild product summaries after raw seed writes.
+`pnpm dev:seed` bootstraps a local demo tenant, warehouse, and baseline building
+against an anonymous/local Convex backend (requires `ALLOW_LOCAL_TEST_SEED=true`
+and a loopback `NEXT_PUBLIC_CONVEX_URL`). Pass `--hr` to also seed local HR
+fixtures.
 
-For an existing deployment, an operator can resume the internal migration with
-`pnpm exec convex run staging/summaryBackfill:run '{"warehouseId":"<id>"}'`
-until `ready` is true. The authenticated application also exposes bounded
-summary preparation to storage-layout managers. A missing projection is shown
-as unavailable while preparation runs, never as a zero warehouse total.
-Backfill and normal mutations reconcile an idempotent per-unit ledger, so
-retries and concurrent edits do not double-count quantities.
+The authenticated application exposes bounded summary preparation to
+storage-layout managers. A missing projection is shown as unavailable while
+preparation runs, never as a zero warehouse total. Normal mutations reconcile an
+idempotent per-unit ledger, so retries and concurrent edits do not double-count
+quantities.
 
 Catalogue pages contain 20, 50 or 100 records. Indexed pages use cursor
 boundaries; residual substring matching and complex sorting can require several

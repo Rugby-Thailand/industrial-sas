@@ -17,7 +17,7 @@ async function verifyGrowth({ admin, key, url }) {
     org_id: "workspace_org",
   };
   const { warehouseId: sourceWarehouseId } = await admin.mutation(
-    "staging/annexDemo:bootstrapLocalDemo",
+    "staging/localBootstrap:bootstrapLocalDemo",
     {
       clerkUserId: identity.subject,
       clerkOrganizationId: identity.org_id,
