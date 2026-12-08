@@ -12,13 +12,15 @@ import {
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { requireHrPortFree } from "./lib/hr-e2e-ports.mjs";
 import { findLoopbackPort, isLoopbackPortFree } from "./lib/loopback-ports.mjs";
 import { worktreeSeedSelector } from "./lib/worktree-convex.mjs";
 import {
+  assertWorktreeFresh,
   assignedPorts,
+  checkWorktreeFreshness,
   git,
   linkWorktreeEnv,
   mainCheckout,
@@ -34,6 +36,7 @@ const temporary = () => {
   return dir;
 };
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const dir of scratch.splice(0))
     rmSync(dir, { recursive: true, force: true });
 });
@@ -138,4 +141,123 @@ test("the shared port probe rejects a wildcard listener and skips assigned ports
   } finally {
     await new Promise((done) => server.close(done));
   }
+});
+
+const commit = (dir, message) =>
+  git(dir, [
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.test",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "commit",
+    "--allow-empty",
+    "--quiet",
+    "-m",
+    message,
+  ]);
+
+/** A bare origin, a clone with a linked worktree, and a second pusher. */
+function originFixture() {
+  const dir = temporary();
+  const origin = join(dir, "origin.git");
+  const main = join(dir, "main");
+  const pusher = join(dir, "pusher");
+  const peer = join(dir, "peer");
+  git(dir, ["init", "--quiet", "--bare", "--initial-branch=main", origin]);
+  git(dir, ["init", "--quiet", main]);
+  git(main, ["remote", "add", "origin", origin]);
+  commit(main, "base");
+  git(main, ["push", "--quiet", "origin", "HEAD:main"]);
+  git(main, ["fetch", "--quiet", "origin"]);
+  git(main, [
+    "worktree",
+    "add",
+    "--quiet",
+    "-b",
+    "feature",
+    peer,
+    "origin/main",
+  ]);
+  git(dir, ["clone", "--quiet", origin, pusher]);
+  const advanceOrigin = () => {
+    commit(pusher, "upstream");
+    git(pusher, ["push", "--quiet", "origin", "HEAD:main"]);
+  };
+  return { main, peer, advanceOrigin };
+}
+
+test("a worktree at or ahead of origin/main is fresh", () => {
+  const { peer } = originFixture();
+  expect(assertWorktreeFresh(peer, { warn: () => {} })).toMatchObject({
+    status: "fresh",
+    baseRef: "origin/main",
+    branch: "feature",
+    behind: 0,
+  });
+  commit(peer, "local work");
+  expect(checkWorktreeFreshness(peer).status).toBe("fresh");
+});
+
+test("a worktree behind origin/main fails with the count and the override", () => {
+  const { peer, advanceOrigin } = originFixture();
+  advanceOrigin();
+  advanceOrigin();
+  const state = checkWorktreeFreshness(peer);
+  expect(state).toMatchObject({
+    status: "stale",
+    behind: 2,
+    branch: "feature",
+  });
+  expect(() => assertWorktreeFresh(peer, { allowStale: false })).toThrow(
+    /feature is 2 commits behind origin\/main[\s\S]*git rebase origin\/main[\s\S]*ALLOW_STALE_WORKTREE=1/u,
+  );
+  expect(() => assertWorktreeFresh(peer, { allowStale: false })).toThrow(
+    state.baseSha.slice(0, 12),
+  );
+});
+
+test("ALLOW_STALE_WORKTREE=1 continues with a warning", () => {
+  const { peer, advanceOrigin } = originFixture();
+  advanceOrigin();
+  vi.stubEnv("ALLOW_STALE_WORKTREE", "1");
+  const warn = vi.fn();
+  expect(assertWorktreeFresh(peer, { warn }).status).toBe("stale");
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringMatching(
+      /feature is 1 commit behind origin\/main.*ALLOW_STALE_WORKTREE=1/u,
+    ),
+  );
+});
+
+test("a repo without an origin remote skips the check", () => {
+  const main = temporary();
+  git(main, ["init", "--quiet"]);
+  commit(main, "fixture");
+  const warn = vi.fn();
+  expect(assertWorktreeFresh(main, { warn }).status).toBe("skipped");
+  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/No origin remote/u));
+});
+
+test("a failed fetch falls back to the cached origin/main or skips without one", () => {
+  const { main, peer, advanceOrigin } = originFixture();
+  advanceOrigin();
+  git(peer, ["fetch", "--quiet", "origin"]);
+  git(main, ["remote", "set-url", "origin", join(main, "missing.git")]);
+  expect(checkWorktreeFreshness(peer)).toMatchObject({
+    status: "stale",
+    behind: 1,
+    warning: expect.stringMatching(/Could not fetch origin/u),
+  });
+
+  const offline = temporary();
+  git(offline, ["init", "--quiet"]);
+  commit(offline, "fixture");
+  git(offline, ["remote", "add", "origin", join(offline, "missing.git")]);
+  const warn = vi.fn();
+  expect(assertWorktreeFresh(offline, { warn }).status).toBe("skipped");
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringMatching(/Could not fetch origin.*No origin\/main ref/u),
+  );
 });
