@@ -2,7 +2,7 @@
 # remove an override when the parent dependency ships the fixed version.
 overrides:
   "ws@>=8.0.0 <8.23.0": 8.23.0
-  "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
   effect: 3.22.1
   next>postcss: 8.5.25
   postcss>nanoid: 3.3.18
