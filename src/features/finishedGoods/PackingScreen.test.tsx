@@ -118,56 +118,49 @@ import {
 import { chooseOption } from "@tests/fixtures/select-control";
 import { PackingScreen } from "./PackingScreen";
 const key = "fg-batch-packing:user-a:warehouse-a:new:product-a";
+let packingPage: HTMLElement;
+function renderPacking(...args: Parameters<typeof renderWithIntl>) {
+  const view = renderWithIntl(...args);
+  packingPage = view.container;
+  return view;
+}
+type ButtonScope = { pressed?: boolean; root?: HTMLElement };
 function findButton(
   name: string | RegExp,
-  options?: { pressed?: boolean; root?: ParentNode },
-): HTMLButtonElement | null {
-  const root = options?.root ?? document;
-  const matches = Array.from(
-    root.querySelectorAll<HTMLButtonElement>("button"),
-  ).filter((button) => {
-    if (
-      options?.pressed !== undefined &&
-      button.getAttribute("aria-pressed") !== String(options.pressed)
-    )
-      return false;
-    const text = (
-      button.getAttribute("aria-label") ??
-      button.textContent ??
-      ""
-    ).trim();
-    return typeof name === "string" ? text === name : name.test(text);
-  });
-  if (matches.length > 1)
-    throw new Error(`Found multiple buttons matching ${String(name)}`);
-  return matches[0] ?? null;
+  { root = packingPage, ...options }: ButtonScope = {},
+) {
+  return within(root).queryByRole("button", { name, ...options });
 }
 function getButton(
   name: string | RegExp,
-  options?: { pressed?: boolean; root?: ParentNode },
-): HTMLButtonElement {
-  const match = findButton(name, options);
-  if (!match) throw new Error(`Unable to find button matching ${String(name)}`);
-  return match;
+  { root = packingPage, ...options }: ButtonScope = {},
+) {
+  return within(root).getByRole("button", { name, ...options });
 }
 const show = (batchId?: string, locale: "en" | "th" = "en", simple = false) => {
-  const view = renderWithIntl(
+  const view = renderPacking(
     <PackingScreen {...(batchId ? { batchId } : { productId: "product-a" })} />,
     { finishedGoodsWorkflow: "packing", locale, workspace: false },
   );
   if (!simple) {
-    const advanced = findButton(
-      locale === "th"
-        ? "วัดขนาดละเอียด (ไม่บังคับ)"
-        : "Exact measurements (optional)",
-    );
-    if (advanced) fireEvent.click(advanced);
+    const root = within(packingPage).queryByRole("group", {
+      name: locale === "th" ? "รูปแบบการจัดเตรียม" : "Preparation mode",
+    });
+    if (root) {
+      fireEvent.click(
+        getButton(
+          locale === "th"
+            ? "วัดขนาดละเอียด (ไม่บังคับ)"
+            : "Exact measurements (optional)",
+          { root },
+        ),
+      );
+    }
   }
   return view;
 };
-const inputLabel = (name: string) =>
-  new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s*\\*)?$`);
-const getInput = (name: string) => screen.getByLabelText(inputLabel(name));
+const getInput = (name: string) =>
+  within(packingPage).getByRole("spinbutton", { name });
 const input = (name: string, value: string) =>
   fireEvent.change(getInput(name), {
     target: { value },
@@ -177,12 +170,23 @@ function split(total = "100", capacity = "50") {
   input("Quantity per pallet", capacity);
 }
 function selectUnit(n: number, name = "pallet") {
-  fireEvent.click(getButton(`${name} ${n}`, { pressed: false }));
+  const picker = packingPage.querySelector<HTMLElement>(
+    '[aria-label="Select storage unit"]',
+  );
+  if (!picker) throw new Error("Storage unit picker not found");
+  fireEvent.click(getButton(`${name} ${n}`, { root: picker, pressed: false }));
 }
+const selectedUnit = () =>
+  within(packingPage).getByRole("region", { name: "Selected storage unit" });
 const check = () =>
-  fireEvent.click(screen.getByLabelText(/I checked this unit/));
+  fireEvent.click(
+    within(selectedUnit()).getByRole("checkbox", {
+      name: /I checked this unit/,
+    }),
+  );
 function measure() {
   const advanced = findButton("Exact measurements (optional)", {
+    root: within(packingPage).getByRole("group", { name: "Preparation mode" }),
     pressed: false,
   });
   if (advanced) fireEvent.click(advanced);
@@ -200,8 +204,16 @@ function prepare() {
 function review() {
   fireEvent.click(getButton("Review and create"));
 }
+const createReview = () =>
+  screen.getByRole("dialog", { name: "Review storage units" });
 function confirm() {
-  fireEvent.click(getButton("Confirm create 2 pallets"));
+  fireEvent.click(
+    getButton("Confirm create 2 pallets", { root: createReview() }),
+  );
+}
+function confirmRepacking() {
+  const dialog = screen.getByRole("dialog", { name: "Review batch changes" });
+  fireEvent.click(getButton("Confirm repacking", { root: dialog }));
 }
 const packageValue = {
   quantity: 50,
@@ -382,10 +394,10 @@ describe("batch packing", () => {
     show();
     split();
     measure();
-    fireEvent.click(getButton("Centimetres"));
+    fireEvent.click(getButton("Centimetres", { root: selectedUnit() }));
     expect(getInput("Length (cm)")).toHaveValue(100.1);
     expect(screen.getByLabelText(/I checked/)).toBeChecked();
-    fireEvent.click(getButton("Metres"));
+    fireEvent.click(getButton("Metres", { root: selectedUnit() }));
     expect(getInput("Length (m)")).toHaveValue(1.001);
     expect(screen.getByLabelText(/I checked/)).toBeChecked();
   });
@@ -401,7 +413,9 @@ describe("batch packing", () => {
     split("150", "50");
     measure();
     fireEvent.click(screen.getByLabelText("pallet 2"));
-    fireEvent.click(getButton("Copy selected dimensions"));
+    fireEvent.click(
+      getButton("Copy selected dimensions", { root: selectedUnit() }),
+    );
     selectUnit(2);
     expect(getInput("Length (m)")).toHaveValue(1.001);
     expect(screen.getByLabelText(/I checked/)).not.toBeChecked();
@@ -469,7 +483,11 @@ describe("batch packing", () => {
     await waitFor(() =>
       expect(screen.getByText("Checking the previous save")).toBeVisible(),
     );
-    await waitFor(() => expect(getButton("Retry saved request")).toBeEnabled());
+    await waitFor(() =>
+      expect(
+        getButton("Retry saved request", { root: createReview() }),
+      ).toBeEnabled(),
+    );
     const sent = mocks.commit.mock.calls[0]?.[0];
     view.unmount();
     show();
@@ -518,7 +536,7 @@ describe("batch packing", () => {
         "Before: 4 pallets → After: 2 pallets",
       ),
     ).toBeVisible();
-    fireEvent.click(getButton("Confirm repacking"));
+    confirmRepacking();
     await waitFor(() => expect(mocks.commit).toHaveBeenCalledOnce());
     expect(mocks.commit.mock.calls[0]?.[0]).toMatchObject({
       batchId: "batch-a",
@@ -598,7 +616,7 @@ describe("batch packing", () => {
     mocks.batch = serverBatch("CREATED", 1);
     const view = show("batch-a");
     fireEvent.click(getButton("Review repacking"));
-    fireEvent.click(getButton("Confirm repacking"));
+    confirmRepacking();
     await waitFor(() =>
       expect(
         screen.getByRole("heading", { name: "Storage units created" }),
@@ -613,7 +631,7 @@ describe("batch packing", () => {
       screen.queryByText("This batch changed in another session."),
     ).not.toBeInTheDocument();
     fireEvent.click(getButton("Review repacking"));
-    fireEvent.click(getButton("Confirm repacking"));
+    confirmRepacking();
     await waitFor(() => expect(mocks.commit).toHaveBeenCalledTimes(2));
     expect(mocks.commit.mock.calls[1]?.[0]).toMatchObject({
       batchId: "batch-a",
@@ -649,7 +667,9 @@ describe("batch packing", () => {
       review();
       confirm();
       await waitFor(() =>
-        expect(getButton("Retry saved request")).toBeEnabled(),
+        expect(
+          getButton("Retry saved request", { root: createReview() }),
+        ).toBeEnabled(),
       );
       view.unmount();
       const value = JSON.parse(localStorage.getItem(key) ?? "{}");
@@ -666,7 +686,7 @@ describe("batch packing", () => {
     const tokenA = crypto.randomUUID(),
       tokenB = crypto.randomUUID();
     const renderToken = (draftToken: string) =>
-      renderWithIntl(
+      renderPacking(
         <PackingScreen productId="product-a" draftToken={draftToken} />,
         { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
       );
@@ -688,7 +708,7 @@ describe("batch packing", () => {
   it("preserves the pending request when refreshing an explicit new-batch token", async () => {
     const draftToken = crypto.randomUUID();
     const renderToken = () =>
-      renderWithIntl(
+      renderPacking(
         <PackingScreen productId="product-a" draftToken={draftToken} />,
         { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
       );
@@ -697,7 +717,11 @@ describe("batch packing", () => {
     prepare();
     review();
     confirm();
-    await waitFor(() => expect(getButton("Retry saved request")).toBeEnabled());
+    await waitFor(() =>
+      expect(
+        getButton("Retry saved request", { root: createReview() }),
+      ).toBeEnabled(),
+    );
     const sent = mocks.commit.mock.calls[0]?.[0];
     first.unmount();
     renderToken();
@@ -804,7 +828,11 @@ it("clears stale measured weight and confirmation when a unit quantity changes",
   input("Weight (kg, optional)", "25");
   input("Unit quantity", "40");
   expect(getInput("Weight (kg, optional)")).toHaveValue(null);
-  expect(screen.getByLabelText(/I checked this unit/)).not.toBeChecked();
+  expect(
+    within(selectedUnit()).getByRole("checkbox", {
+      name: /I checked this unit/,
+    }),
+  ).not.toBeChecked();
   expect(getButton("Review and create")).toBeDisabled();
 });
 
@@ -812,7 +840,7 @@ it("creates simple packages with fullness presets without requiring measurements
   show(undefined, "en", true);
   split();
   expect(
-    screen.queryByLabelText(inputLabel("Length (m)")),
+    within(packingPage).queryByRole("spinbutton", { name: "Length (m)" }),
   ).not.toBeInTheDocument();
   fireEvent.click(getButton("Half (50%)"));
   input("Fullness (%) · pallet 2", "75");
@@ -957,7 +985,9 @@ it("copies dimensions without copying the source weight", () => {
   const summary = screen.getByText("Copy dimensions to selected units");
   fireEvent.click(summary);
   fireEvent.click(screen.getByLabelText("pallet 2"));
-  fireEvent.click(getButton("Copy selected dimensions"));
+  fireEvent.click(
+    getButton("Copy selected dimensions", { root: selectedUnit() }),
+  );
   selectUnit(2);
   expect(getInput("Length (m)")).toHaveValue(1.001);
   expect(getInput("Weight (kg, optional)")).toHaveValue(null);
@@ -974,7 +1004,7 @@ it("undo restores measurements after applying a replacement split", () => {
 });
 
 it("guards an unsent packing draft when browser storage cannot retain it", () => {
-  renderWithIntl(
+  renderPacking(
     <NavigationGuardProvider>
       <PackingScreen productId="product-a" />
     </NavigationGuardProvider>,
@@ -988,10 +1018,9 @@ it("guards an unsent packing draft when browser storage cannot retain it", () =>
   input("Batch total quantity", "100");
   const leave = vi.fn();
   act(() => guardedNavigate(leave));
-  expect(
-    screen.getByRole("dialog", { name: "Discard changes?" }),
-  ).toBeVisible();
-  fireEvent.click(getButton("Keep editing"));
+  const dialog = screen.getByRole("dialog", { name: "Discard changes?" });
+  expect(dialog).toBeVisible();
+  fireEvent.click(getButton("Keep editing", { root: dialog }));
   expect(getInput("Batch total quantity")).toHaveValue(100);
   expect(leave).not.toHaveBeenCalled();
   storage.mockRestore();
@@ -1002,7 +1031,7 @@ describe("cross-warehouse packing context", () => {
     mocks.extraWarehouses = [
       { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
     ];
-    const first = renderWithIntl(
+    const first = renderPacking(
       <PackingScreen
         productId="product-a"
         requestedWarehouseId="warehouse-b"
@@ -1038,7 +1067,7 @@ describe("cross-warehouse packing context", () => {
 
     // Commit from product packing in cross-warehouse context preserves warehouseId on review & product links.
     localStorage.clear();
-    const committed = renderWithIntl(
+    const committed = renderPacking(
       <PackingScreen
         productId="product-a"
         requestedWarehouseId="warehouse-b"
@@ -1072,12 +1101,12 @@ describe("cross-warehouse packing context", () => {
     localStorage.clear();
     mocks.push.mockReset();
     mocks.batch = serverBatch("CREATED", 1);
-    renderWithIntl(
+    renderPacking(
       <PackingScreen batchId="batch-a" requestedWarehouseId="warehouse-b" />,
       { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
     );
     fireEvent.click(getButton("Review repacking"));
-    fireEvent.click(getButton("Confirm repacking"));
+    confirmRepacking();
     expect(
       await screen.findByRole("heading", { name: "Storage units created" }),
     ).toBeVisible();
@@ -1102,7 +1131,7 @@ describe("cross-warehouse packing context", () => {
     mocks.extraWarehouses = [
       { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
     ];
-    const view = renderWithIntl(
+    const view = renderPacking(
       <PackingScreen
         productId="product-a"
         requestedWarehouseId="warehouse-b"

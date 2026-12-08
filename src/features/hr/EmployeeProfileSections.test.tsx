@@ -202,79 +202,36 @@ function screenAt(url = LIST) {
     tree,
   };
 }
-function buttonText(button: HTMLButtonElement): string {
-  return (button.getAttribute("aria-label") ?? button.textContent ?? "").trim();
+const profile = () => screen.getByTestId("hr-employee-profile");
+function getButton(name: string, root = profile()) {
+  return within(root).getByRole("button", { name });
 }
-function findButtons(
-  name: string | RegExp,
-  root: ParentNode = document,
-): HTMLButtonElement[] {
-  return Array.from(root.querySelectorAll<HTMLButtonElement>("button")).filter(
-    (button) => {
-      if (root === document && button.closest('[aria-hidden="true"]'))
-        return false;
-      const text = buttonText(button);
-      return typeof name === "string" ? text === name : name.test(text);
-    },
-  );
+function findButton(name: string) {
+  return waitFor(() => getButton(name));
 }
-function queryButton(
-  name: string | RegExp,
-  root: ParentNode = document,
-): HTMLButtonElement | null {
-  const matches = findButtons(name, root);
-  if (matches.length > 1)
-    throw new Error(`Found multiple buttons matching ${String(name)}`);
-  return matches[0] ?? null;
+function queryButton(name: string, root: HTMLElement) {
+  return within(root).queryByRole("button", { name });
 }
-function getButton(
-  name: string | RegExp,
-  root: ParentNode = document,
-): HTMLButtonElement {
-  const match = queryButton(name, root);
-  if (!match) throw new Error(`Unable to find button matching ${String(name)}`);
-  return match;
+function queryDialog(name?: string) {
+  return screen.queryByRole("dialog", { name });
 }
-function findButton(
-  name: string | RegExp,
-  root: ParentNode = document,
-): Promise<HTMLButtonElement> {
-  return waitFor(() => getButton(name, root));
+function getDialog(name?: string) {
+  return screen.getByRole("dialog", { name });
 }
-function dialogTitle(el: Element): string {
-  const ariaLabel = el.getAttribute("aria-label");
-  if (ariaLabel) return ariaLabel.trim();
-  const labelledBy = el.getAttribute("aria-labelledby");
-  if (labelledBy) {
-    return labelledBy
-      .split(/\s+/)
-      .map((id) => document.getElementById(id)?.textContent ?? "")
-      .join(" ")
-      .trim();
-  }
-  return "";
+function findDialog(name: string) {
+  return screen.findByRole("dialog", { name });
 }
-function queryDialog(name?: string | RegExp): HTMLElement | null {
-  const dialogs = Array.from(
-    document.querySelectorAll<HTMLElement>('[role="dialog"]'),
-  ).filter((el) => {
-    if (el.getAttribute("aria-hidden") === "true") return false;
-    if (name === undefined) return true;
-    const title = dialogTitle(el);
-    return typeof name === "string" ? title === name : name.test(title);
+function pageBack() {
+  const header = screen.getByRole("main").querySelector("header");
+  if (!header) throw new Error("Employee page header not found");
+  return getButton("Back", header);
+}
+function registryEdit(name: string) {
+  const table = screen.getByRole("table");
+  const row = within(table).getByRole("row", {
+    name: (label) => label.includes(name),
   });
-  if (dialogs.length > 1)
-    throw new Error(`Found multiple dialogs matching ${String(name)}`);
-  return dialogs[0] ?? null;
-}
-function getDialog(name?: string | RegExp): HTMLElement {
-  const dialog = queryDialog(name);
-  if (!dialog)
-    throw new Error(`Unable to find dialog matching ${String(name)}`);
-  return dialog;
-}
-function findDialog(name?: string | RegExp): Promise<HTMLElement> {
-  return waitFor(() => getDialog(name));
+  return getButton(`Edit ${name}`, row);
 }
 
 async function traverse(delta: "back" | "forward") {
@@ -295,7 +252,7 @@ async function traverse(delta: "back" | "forward") {
   });
 }
 async function openEditor() {
-  fireEvent.click(findButtons(/Edit.*Somsak/)[0]!);
+  fireEvent.click(registryEdit("Somsak"));
   await screen.findByTestId("hr-employee-profile");
 }
 const leavePrompt = () => findDialog("Discard changes?");
@@ -333,13 +290,11 @@ it("a dirty personal-details draft asks before Cancel or native Back discard it,
     target: { value: "Sak" },
   });
   await traverse("back");
-  await leavePrompt();
-  fireEvent.click(getButton("Keep editing"));
+  fireEvent.click(getButton("Keep editing", await leavePrompt()));
   await waitFor(() => expect(queryDialog("Discard changes?")).toBeNull());
   expect(screen.getByLabelText("Nickname")).toHaveValue("Sak");
   fireEvent.click(getButton("Cancel", getDialog("Personal details")));
-  await leavePrompt();
-  fireEvent.click(getButton("Discard changes"));
+  fireEvent.click(getButton("Discard changes", await leavePrompt()));
   await waitFor(() => expect(queryDialog()).toBeNull());
   // The employment editor underneath is retained.
   await waitFor(() => expect(here()).toBe(editorUrl));
@@ -474,7 +429,7 @@ it("an offboarded employee shows its history, offers reinstatement and cannot be
   screenAt();
   expect((await screen.findAllByText("Resigned")).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Last day/).length).toBeGreaterThan(0);
-  fireEvent.click(findButtons(/Edit.*Malee/)[0]!);
+  fireEvent.click(registryEdit("Malee"));
   const section = await screen.findByTestId("hr-employee-lifecycle");
   expect(
     within(screen.getByTestId("hr-lifecycle-history")).getByText("Moved away"),
@@ -499,11 +454,15 @@ it("the registry defaults to current employees and filters former employees thro
   expect(
     state.args.get(getFunctionName(hrRefs.employeesPage)),
   ).not.toHaveProperty("status");
-  fireEvent.click(getButton("Employee filters"));
+  const toolbar = screen.getByRole("group", { name: "Employee filters" });
+  fireEvent.click(getButton("Employee filters", toolbar));
+  const dialog = await findDialog("Employee filters");
   fireEvent.click(
-    screen.getByRole("radio", { name: "Former (resigned or terminated)" }),
+    within(dialog).getByRole("radio", {
+      name: "Former (resigned or terminated)",
+    }),
   );
-  fireEvent.click(getButton("Apply filters"));
+  fireEvent.click(getButton("Apply filters", dialog));
   await waitFor(() =>
     expect(state.args.get(getFunctionName(hrRefs.employeesPage))).toMatchObject(
       { status: "FORMER" },
@@ -646,7 +605,7 @@ it.each(editors)(
     await openEditor();
     const origin = here();
     // Capture the actual page-header control before the modal hides its underlay.
-    const headerBack = getButton("Back");
+    const headerBack = pageBack();
     fireEvent.click(getButton(editor.action));
     const dialog = await findDialog(editor.title);
     fireEvent.change(
@@ -714,7 +673,7 @@ it("a refreshed dirty personal session survives loading and header Back, then ex
   const { view, tree } = screenAt();
   await openEditor();
   const origin = here();
-  const headerBack = getButton("Back");
+  const headerBack = pageBack();
   fireEvent.click(getButton("Edit personal details"));
   fireEvent.change(screen.getByLabelText("Nickname"), {
     target: { value: "Keep this draft" },
@@ -728,13 +687,11 @@ it("a refreshed dirty personal session survives loading and header Back, then ex
   );
   view.rerender(tree());
   fireEvent.click(headerBack);
-  await leavePrompt();
-  fireEvent.click(getButton("Keep editing"));
+  fireEvent.click(getButton("Keep editing", await leavePrompt()));
   await waitFor(() => expect(queryDialog("Discard changes?")).toBeNull());
   expect(screen.getByLabelText("Nickname")).toHaveValue("Keep this draft");
   fireEvent.click(getButton("Cancel", getDialog("Personal details")));
-  await leavePrompt();
-  fireEvent.click(getButton("Discard changes"));
+  fireEvent.click(getButton("Discard changes", await leavePrompt()));
   await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(origin));
   await traverse("back");
@@ -1052,15 +1009,13 @@ it("independent successful personal foreground completion preserves a dirty empl
     "Unsaved employment name",
   );
   await traverse("back");
-  await leavePrompt();
-  fireEvent.click(getButton("Keep editing"));
+  fireEvent.click(getButton("Keep editing", await leavePrompt()));
   await waitFor(() => expect(queryDialog("Discard changes?")).toBeNull());
   expect(screen.getByLabelText(/^Display name/)).toHaveValue(
     "Unsaved employment name",
   );
   await traverse("back");
-  await leavePrompt();
-  fireEvent.click(getButton("Discard changes"));
+  fireEvent.click(getButton("Discard changes", await leavePrompt()));
   await waitFor(() => expect(here()).toBe(LIST));
 });
 

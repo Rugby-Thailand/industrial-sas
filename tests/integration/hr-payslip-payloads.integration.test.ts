@@ -271,6 +271,17 @@ afterEach(() => {
 });
 
 const VERSIONS = 30;
+it("pads the PDF fixture to the requested byte length across decimal boundaries", () => {
+  const minimum = payslipPdf("x").length;
+  expect(() => payslipPdf("x", minimum - 1)).toThrow(RangeError);
+  expect(Buffer.byteLength(payslipPdf("x", minimum))).toBe(minimum);
+  for (const boundary of [643, 1_183, 1_546]) {
+    for (let size = boundary - 2; size <= boundary + 2; size++) {
+      expect(Buffer.byteLength(payslipPdf("x", size))).toBe(size);
+    }
+  }
+});
+
 const PAYLOAD_BYTES = Math.ceil(MAX_PDF_BYTES / 3) * 4;
 
 describe("payslip metadata never carries original bytes", () => {

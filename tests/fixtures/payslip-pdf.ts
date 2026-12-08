@@ -1,9 +1,9 @@
 /** Printable ASCII fixture with byte-accurate object offsets and optional padding. */
 export function payslipPdf(label: string, size?: number) {
+  const baseStream = `BT /F1 14 Tf 28 90 Td (${label}) Tj ET\n`;
   const build = (padBytes: number) => {
     let content = "%PDF-1.7\n";
     const offsets = [0];
-    const baseStream = `BT /F1 14 Tf 28 90 Td (${label}) Tj ET\n`;
     const stream =
       padBytes >= 2
         ? `${baseStream}%${" ".repeat(padBytes - 2)}\n`
@@ -26,15 +26,23 @@ export function payslipPdf(label: string, size?: number) {
     for (const position of offsets.slice(1))
       content += `${String(position).padStart(10, "0")} 00000 n \n`;
     const trailer = `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-    return content + trailer;
+    return { pdf: content + trailer, xref };
   };
-  if (size === undefined) return build(0);
   const base = build(0);
-  let pad = Math.max(0, size - base.length);
-  let out = build(pad);
-  while (out.length !== size && pad >= 0) {
-    pad += size - out.length;
-    out = build(pad);
-  }
-  return out;
+  if (size === undefined || size === base.pdf.length) return base.pdf;
+  if (!Number.isSafeInteger(size) || size < base.pdf.length)
+    throw new RangeError(
+      `PDF size must be an integer of at least ${base.pdf.length} bytes`,
+    );
+
+  const budget = size - base.pdf.length;
+  const digits = (value: number) => String(value).length;
+  // Reserve room for decimal widths using the maximum possible stream length
+  // and xref offset. A byte left over at a boundary is just PDF whitespace.
+  const lengthGrowth =
+    digits(baseStream.length + budget) - digits(baseStream.length);
+  const xrefGrowth =
+    digits(base.xref + budget + lengthGrowth) - digits(base.xref);
+  const { pdf } = build(Math.max(0, budget - lengthGrowth - xrefGrowth));
+  return pdf + " ".repeat(size - pdf.length);
 }

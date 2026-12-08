@@ -692,12 +692,13 @@ describe("index-backed job-scan search", () => {
   );
 
   it("reads in proportion to matches for rare needles, not to history", async () => {
-    const fixture = await setup(900);
+    const corpusSize = 900;
+    const fixture = await setup(corpusSize);
     await runBackfill(fixture);
     const report: Record<string, unknown> = {};
     const cases = [
       ["rare (one job number)", fixture.factoryOrders[450]!],
-      ["medium fragment", "FO69100"],
+      ["medium fragment", "FBN-BXVMI0"],
       ["rare Thai (lot)", "ล็อต 77"],
       ["common customer", "บริษัท"],
       ["common stem", "box-0"],
@@ -708,6 +709,10 @@ describe("index-backed job-scan search", () => {
     const data = await snapshot(fixture);
     for (const [label, search] of cases) {
       const truth = truthOf(data, normalizeJobScanSearch(search), "ALL");
+      if (label === "medium fragment") {
+        expect(truth.length).toBeGreaterThanOrEqual(50);
+        expect(truth.length).toBeLessThanOrEqual(corpusSize * 0.08);
+      }
       const first = (async () => {
         const pages: Page[] = [];
         const stats = emptyStats();
@@ -768,7 +773,7 @@ describe("index-backed job-scan search", () => {
       (report[label] as { indexed: { docs: number; requests: number } })
         .indexed;
     // Rare needles: matches plus a constant set by the probe sizes, where
-    // the scan reads all 2,200 records over 22 requests. The constant is at
+    // the scan reads the whole corpus in 100-row chunks. The constant is at
     // most 6 term-gram probes of 17 rows, 6 scan-gram probes of 8 rows, the
     // unposted rows, readiness and ~15 authorization reads.
     const scanned = (label: string) =>
@@ -1099,7 +1104,7 @@ describe("index-backed job-scan search", () => {
       });
     await drainScheduled(world);
     expect(await terms()).toEqual({ terms: [], grams: 0 });
-    // A search for the dead values reads postings, not history.
+    // Range reads on the scan table would expose a history fallback.
     const dead = await traverse(
       fixture,
       {
@@ -1111,6 +1116,7 @@ describe("index-backed job-scan search", () => {
     );
     expect(filled(dead.pages)).toEqual([]);
     expect(dead.requests).toBe(1);
+    expect(dead.stats.ranges["finishedGoodsJobScans"] ?? 0).toBe(0);
     expect(docsRead(dead.stats)).toBeLessThan(200);
 
     // An edit that moves every scan off a shared value releases it too.
