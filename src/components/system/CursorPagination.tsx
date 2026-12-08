@@ -1,79 +1,90 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { PaginationFooter } from "./PaginationFooter";
-import { Button } from "@/components/ui/button";
 import { PageSizeSelect, CURSOR_PAGE_SIZES } from "./PageSizeSelect";
 import type { PageSize } from "@/hooks/useCursorPagination";
 
 // Adapted from ReUI c-pagination-15: cursor navigation has no last-page total.
-export function CursorPagination({
+export function CursorPagination<Size extends PageSize = PageSize>({
   page,
   pageSize,
-  pageSizes = CURSOR_PAGE_SIZES,
+  pageSizes = CURSOR_PAGE_SIZES as readonly PageSize[] as readonly Size[],
   onPageSizeChange,
+  pageSizeDisabled = false,
   onPrevious,
   onNext,
   canPrevious,
   canNext,
   loading = false,
-  locale,
+  disabled = false,
   onFirst,
   historyTruncated = false,
   label,
+  status,
+  separated = true,
+  hideOnSinglePage = false,
+  testIdPrefix,
 }: {
-  page: number;
-  pageSize: PageSize;
+  readonly page: number;
+  /** With `onPageSizeChange`, shows the size select; omit both for a fixed size. */
+  readonly pageSize?: Size;
   /** Restrict choices to sizes accepted by this endpoint. */
-  pageSizes?: readonly PageSize[];
-  onPageSizeChange: (size: PageSize) => void;
-  onPrevious: () => void;
-  onNext: () => void;
-  canPrevious: boolean;
-  canNext: boolean;
-  loading?: boolean;
-  locale: string;
-  onFirst?: () => void;
-  historyTruncated?: boolean;
-  label?: string;
+  readonly pageSizes?: readonly Size[];
+  readonly onPageSizeChange?: (size: Size) => void;
+  readonly pageSizeDisabled?: boolean;
+  readonly onPrevious: () => void;
+  readonly onNext: () => void;
+  readonly canPrevious: boolean;
+  readonly canNext: boolean;
+  readonly loading?: boolean;
+  /** Blocks navigation (e.g. a pending save) without hiding the controls. */
+  readonly disabled?: boolean;
+  readonly onFirst?: () => void;
+  /** Previous cannot reach page 1 (bounded history, interrupted page): offer First. */
+  readonly historyTruncated?: boolean;
+  readonly label?: string;
+  /** Replaces the default “Page n” status. */
+  readonly status?: ReactNode;
+  readonly separated?: boolean;
+  /** Render nothing on page 1 when it is the only page. */
+  readonly hideOnSinglePage?: boolean;
+  readonly testIdPrefix?: string | undefined;
+  /** @deprecated Labels come from next-intl. */
+  readonly locale?: string;
 }) {
-  const th = locale === "th";
+  const t = useTranslations("Pagination");
   return (
     <PaginationFooter
-      label={label ?? (th ? "การแบ่งหน้า" : "Pagination")}
-      separated
+      label={label ?? t("pagination")}
+      separated={separated}
+      hideOnSinglePage={hideOnSinglePage}
+      testIdPrefix={testIdPrefix}
       pageSizeControl={
-        <PageSizeSelect
-          label={th ? "รายการต่อหน้า" : "Records per page"}
-          value={pageSize}
-          sizes={pageSizes}
-          onValueChange={onPageSizeChange}
-          disabled={loading}
-        />
+        pageSize !== undefined && onPageSizeChange ? (
+          <PageSizeSelect
+            label={t("perPage")}
+            value={pageSize}
+            sizes={pageSizes}
+            onValueChange={onPageSizeChange}
+            disabled={loading || disabled || pageSizeDisabled}
+          />
+        ) : null
       }
-      status={
-        <span role="status">
-          {th ? "หน้า" : "Page"} {page}
-          {loading ? " …" : ""}
-        </span>
-      }
-      previousLabel={th ? "หน้าก่อนหน้า" : "Previous page"}
-      nextLabel={th ? "หน้าถัดไป" : "Next page"}
+      status={status ?? t(loading ? "pageLoading" : "page", { page })}
+      previousLabel={t("previousPage")}
+      nextLabel={t("nextPage")}
       canPrevious={canPrevious}
       canNext={canNext}
       loading={loading}
+      disabled={disabled}
       onPrevious={onPrevious}
       onNext={onNext}
-      firstAction={
-        historyTruncated && onFirst ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={loading}
-            onClick={onFirst}
-          >
-            {th ? "หน้าแรก" : "First page"}
-          </Button>
-        ) : null
+      first={
+        historyTruncated && onFirst
+          ? { label: t("firstPage"), onClick: onFirst }
+          : undefined
       }
     />
   );

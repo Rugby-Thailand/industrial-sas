@@ -159,7 +159,13 @@
   "Pagination": {
     "complete": "แสดงครบทุกรายการแล้ว",
     "pagination": "การแบ่งหน้า",
-    "nextPage": "หน้าถัดไป"
+    "nextPage": "หน้าถัดไป",
+    "previousPage": "หน้าก่อนหน้า",
+    "firstPage": "หน้าแรก",
+    "perPage": "รายการต่อหน้า",
+    "page": "หน้า {page}",
+    "pageLoading": "หน้า {page} …",
+    "range": "{from}–{to} จาก {count, number}"
   },
   "Table": {
     "scrollHint": "เลื่อนตารางไปทางซ้าย-ขวาเพื่อดูคอลัมน์ที่เหลือ"
