@@ -28,6 +28,7 @@ import {
 } from "convex/values";
 
 import type { DataModel } from "../schema";
+import { mutationPorts, type MutationPorts } from "./tenantMutationPorts";
 import {
   AUTHORIZATION_DENIAL_CODE,
   AUTHORIZATION_DENIAL_MESSAGE,
@@ -101,7 +102,7 @@ type RegisteredReturn<ReturnsValidator extends FunctionValidator, ReturnValue> =
       ? Infer<ReturnsValidator>
       : Awaited<ReturnValueForOptionalValidator<ReturnsValidator>>;
 
-export interface TenantFunctionContext {
+export interface TenantFunctionContext extends Partial<MutationPorts> {
   readonly requestId: string;
   readonly identity: UserIdentity;
   readonly tenant: ActiveTenantContext;
@@ -114,8 +115,6 @@ export interface TenantFunctionContext {
   readonly members: MemberDirectoryPort;
 
   readonly permission: PermissionDefinition;
-  /** Available only in an authenticated mutation; queries cannot schedule writes. */
-  readonly scheduler?: GenericMutationCtx<DataModel>["scheduler"];
 }
 
 export interface TenantActionFunctionContext {
@@ -708,7 +707,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
         !audit,
       ),
       permission: granted,
-      ...("scheduler" in rawContext ? { scheduler: rawContext.scheduler } : {}),
+      ...("scheduler" in rawContext ? mutationPorts(rawContext) : {}),
     });
 
     const value = (await handler(narrowed, ...args)) as Awaited<ReturnValue>;

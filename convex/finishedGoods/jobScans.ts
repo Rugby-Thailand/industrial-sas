@@ -825,6 +825,7 @@ export const saveJobScans = mutationWithOrg({
           asset.createdByUserId !== ctx.tenant.actor._id ||
           asset.state !== "READY" ||
           asset.expiresAt <= Date.now() ||
+          !asset.storageId ||
           !asset.url ||
           assets.has(asset._id) ||
           (item.imageUrl && item.imageUrl !== asset.url)
@@ -1554,11 +1555,15 @@ export const listJobScans = queryWithOrg({
           }
         : undefined;
     const allowCustomerRead = await canReadCustomers(ctx);
-    // Parents are shared by many records: read each once per request.
+    // Reuse lookups shared by records in the same response.
     const cached = new Map<string, Promise<unknown>>();
     const parent = <T>(
       table:
-        "storageZones" | "storageBuildings" | "storageFloors" | "customers",
+        | "storageZones"
+        | "storageBuildings"
+        | "storageFloors"
+        | "customers"
+        | "jobTicketAssets",
       id: string | undefined,
     ): Promise<T | null> => {
       if (!id) return Promise.resolve(null);
@@ -1677,11 +1682,8 @@ export const listJobScans = queryWithOrg({
     };
     const hydrate = (records: Doc<"finishedGoodsJobScans">[]) =>
       Promise.all(records.map(view));
-    // Needles of 3+ code points: trigram postings propose candidates in
-    // newest-first order; each is re-read and matched by `accept`, exactly as
-    // the scan below would. Unready warehouses and short needles keep it.
-    // An alias like maß can map to MASS. Barcode/order matching still uses
-    // the scan itself, so a single index needle cannot propose both sets.
+    // Trigram candidates are rechecked by `accept`. Fall back to the scan below
+    // for short needles, unready indexes or aliases with distinct code and name matches.
     const singleSearchNeedle =
       !exact || !registeredSearchNeedle || registeredSearchNeedle === needle;
     const index =
@@ -1729,22 +1731,17 @@ export const listJobScans = queryWithOrg({
           ...(range.raw ? { cursor: range.raw } : {}),
           ...(range.end ? { endCursor: range.end } : {}),
         }),
-      get: async (id) => {
-        const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-          TABLE,
-          id,
-        );
-        return scan ?? null;
-      },
+      get: (id) => ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(TABLE, id),
       accept,
       hydrate,
     });
     async function view(scan: Doc<"finishedGoodsJobScans">) {
-      const [{ building, floor }, linkedCustomer] = await Promise.all([
+      const [{ building, floor }, linkedCustomer, asset] = await Promise.all([
         parents(scan),
         allowCustomerRead && scan.customerId
           ? parent<Doc<"customers">>("customers", scan.customerId)
-          : Promise.resolve(null),
+          : null,
+        parent<Doc<"jobTicketAssets">>("jobTicketAssets", scan.imageAssetId),
       ]);
       return {
         id: scan._id,
@@ -1770,7 +1767,8 @@ export const listJobScans = queryWithOrg({
         factoryQuantity: scan.factoryQuantity,
         customerQuantity: scan.customerQuantity,
         source: scan.source,
-        imageUrl: scan.imageUrl,
+        imageUrl:
+          !scan.imageAssetId || asset?.storageId ? scan.imageUrl : undefined,
         locationText: scan.locationText,
         mapped: scan.mapped,
         storageFormat: scan.storageFormat,

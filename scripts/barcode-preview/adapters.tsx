@@ -25,13 +25,6 @@ export function useDraftKey() {
 export function useCanManage() {
   return true;
 }
-export function useUploadThing() {
-  return {
-    startUpload: async () => {
-      throw new Error("Uploads disabled in preview");
-    },
-  };
-}
 export function useSearchParams() {
   return new URLSearchParams(window.location.search);
 }
@@ -102,8 +95,11 @@ export function useAction() {
     throw new Error("AI disabled in barcode preview");
   };
 }
-export function useMutation() {
+export function useMutation(reference: Parameters<typeof getFunctionName>[0]) {
   return async (args: unknown) => {
+    // Photo uploads are disabled in the preview.
+    if (getFunctionName(reference) === "finishedGoods/attachments:beginUpload")
+      return { ok: false, requestId: "preview-upload" };
     previewCalls.push({ kind: "save", args });
     return {
       ok: true,

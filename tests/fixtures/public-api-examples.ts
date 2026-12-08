@@ -325,7 +325,7 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     palletId: w.palletId,
     pageSize: 20,
   })),
-  example("finishedGoods/attachments:createIntent", "mutation", (w) => ({
+  example("finishedGoods/attachments:beginUpload", "mutation", (w) => ({
     warehouseId: w.warehouses.alphaA,
   })),
   example("finishedGoods/batchManagement:get", "query", (w) => ({

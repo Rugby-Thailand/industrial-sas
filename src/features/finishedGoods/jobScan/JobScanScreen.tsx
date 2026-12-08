@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useAction, useConvex, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import {
   Camera,
   CheckCircle2,
@@ -47,7 +47,6 @@ import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import { UploadLimitError } from "./acquisition";
-import { useUploadThing } from "@/lib/uploadthing";
 import {
   ErrorNotice,
   Heading,
@@ -262,11 +261,10 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     useScanCustomer();
   // Tickets are not persisted, so neither are their save IDs (see module map).
   const operation = useOperation();
-  const convex = useConvex();
   const beginUpload = useMutation(fgRefs.beginTicketUpload);
   const extract = useAction(fgRefs.extractJobTicket);
   const save = useMutation(fgRefs.saveJobScans);
-  const { startUpload } = useUploadThing("jobTicketImage");
+  const finishUpload = useMutation(fgRefs.finishTicketUpload);
   const [location, setLocation] = useState<PickedLocation>();
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);
   const [savedCount, setSavedCount] = useState(0);
@@ -322,36 +320,37 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
     extract: (imageUrl, images) =>
       extract({ warehouseId, imageUrl, ...images }),
     upload: async (image, attempt) => {
-      const recover = async () => {
-        if (!attempt.assetId || attempt.signal.aborted) return;
-        const result = await convex.query(fgRefs.resolveTicketUpload, {
-          warehouseId,
-          assetId: attempt.assetId,
+      if (!attempt.storageId) {
+        if (attempt.signal.aborted) return;
+        const intent = await beginUpload({ warehouseId });
+        if (!intent.ok || attempt.signal.aborted) return;
+        if (intent.value.status === "limited")
+          throw new UploadLimitError(intent.value.retryAt);
+        attempt.assetId = intent.value.assetId;
+        const response = await fetch(intent.value.uploadUrl, {
+          method: "POST",
+          headers: { "Content-Type": image.type },
+          body: image,
         });
-        if (!result.ok) throw new Error("Photo recovery unavailable");
-        return result.value ?? undefined;
-      };
-      const committed = await recover();
-      if (committed || attempt.signal.aborted) return committed;
-      const intent = await beginUpload({
-        warehouseId,
-      });
-      if (!intent.ok || attempt.signal.aborted) return;
-      if (intent.value.status === "limited")
-        throw new UploadLimitError(intent.value.retryAt);
-      if (intent.value.status !== "pending") return;
-      attempt.assetId = intent.value.assetId;
-      try {
-        const data = (
-          await startUpload([image], { warehouseId, intentId: attempt.assetId })
-        )?.[0]?.serverData;
-        if (data?.assetId === attempt.assetId && data.url) return data;
-      } catch (error) {
-        const found = await recover();
-        if (found) return found;
-        throw error;
+        if (!response.ok)
+          throw new Error(`Photo upload failed (${response.status})`);
+        const { storageId } = (await response.json()) as { storageId: string };
+        attempt.storageId = storageId;
       }
-      return recover();
+      if (!attempt.assetId || !attempt.storageId || attempt.signal.aborted)
+        return;
+      // Idempotent: a retry after a lost answer binds the same stored file.
+      const result = await finishUpload({
+        warehouseId,
+        assetId: attempt.assetId,
+        storageId: attempt.storageId,
+      });
+      if (!result.ok) throw new Error("Photo upload unavailable");
+      if (result.value === null) {
+        delete attempt.assetId;
+        delete attempt.storageId;
+      }
+      return result.value ?? undefined;
     },
     createObjectURL: (file) => URL.createObjectURL(file),
     revokeObjectURL: (url) => URL.revokeObjectURL(url),

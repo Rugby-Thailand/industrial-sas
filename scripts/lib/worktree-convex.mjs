@@ -22,7 +22,6 @@ import { readAppEnv, worktreeEnvironment } from "./worktree.mjs";
 const backendSettings = [
   "CLERK_JWT_ISSUER_DOMAIN",
   "CLERK_WEBHOOK_SIGNING_SECRET",
-  "UPLOADTHING_TOKEN",
   "OPENROUTER_API_KEY",
   "OPENROUTER_MODEL",
   "OPENROUTER_SEARCH_MODEL",

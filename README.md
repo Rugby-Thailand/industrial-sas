@@ -147,7 +147,7 @@ and blocks force pushes and deletion. There is no second-person approval wait.
 When a pull request merges to `main`, `Planner quality` runs the full CI check
 suite and then the `deploy` job (GitHub environment `production-release`,
 secret `VERCEL_TOKEN`) deploys Convex and Next.js together through one Vercel
-production build, then promotes it. Never commit credentials or set developer
+production build, then promotes it. Job ticket photos live in Convex Storage. Never commit credentials or set developer
 `CONVEX_DEPLOYMENT` or admin keys in Vercel.
 
 Telemetry is opt-in. `NEXT_PUBLIC_OBSERVABILITY_SINK` accepts `none`, `console`

@@ -1403,26 +1403,33 @@ const schema = defineSchema({
   )
     .index("by_orgId_warehouseId", byOrg("warehouseId"))
     .index("by_orgId_warehouseId_requestId", byOrg("warehouseId", "requestId")),
-  /** Job tickets captured by the scan page. Location stays free text until mapped to a zone. */
   jobTicketAssets: defineTable(
     tenantFields({
       warehouseId: v.id("warehouses"),
       createdByUserId: v.id("users"),
+      // UploadThing's DELETING state, fileKey, and awaitingRegistration are legacy and never written.
       state: v.union(
         v.literal("PENDING"),
         v.literal("READY"),
         v.literal("ATTACHED"),
         v.literal("DELETING"),
       ),
+      fileKey: v.optional(v.string()),
       awaitingRegistration: v.optional(v.boolean()),
       expiresAt: v.number(),
-      fileKey: v.optional(v.string()),
+      storageId: v.optional(v.id("_storage")),
       url: v.optional(v.string()),
       size: v.optional(v.number()),
       mimeType: v.optional(v.string()),
       jobScanId: v.optional(v.id("finishedGoodsJobScans")),
     }),
-  ).index("by_orgId_state_expiresAt", byOrg("state", "expiresAt")),
+  )
+    .index("by_orgId_state_expiresAt", byOrg("state", "expiresAt"))
+    .index("by_storageId", ["storageId"]),
+  jobTicketStorageSweep: defineTable({
+    cutoff: v.number(),
+    cursor: v.string(),
+  }),
   finishedGoodsJobScans: defineTable(
     tenantFields({
       version: v.optional(v.number()),
@@ -1440,11 +1447,7 @@ const schema = defineSchema({
       customer: v.optional(v.string()),
       customerId: v.optional(v.id("customers")),
       customerLinkSource: v.optional(customerLinkSource),
-      /**
-       * v2 review classification of an undecided ticket: `true` = named and
-       * waiting in "Names to review"; `false` = nothing to review (blank or
-       * voided). Missing on decided rows and on legacy rows v2 never saw.
-       */
+      /** Undecided tickets: true = needs review, false = blank or voided. Decided and unclassified legacy rows omit it. */
       customerReviewPending: v.optional(v.boolean()),
       manufacturingDate: v.optional(v.string()),
       quantity: v.optional(v.number()),
@@ -1480,10 +1483,7 @@ const schema = defineSchema({
       "by_orgId_warehouseId_mapped_createdAt",
       byOrg("warehouseId", "mapped", "createdAt"),
     )
-    /**
-     * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed
-     * or created since the search watermark, whoever wrote them.
-     */
+    /** Search reconciliation finds scans written since the watermark, regardless of writer. */
     .index("by_orgId_warehouseId_updatedAt", byOrg("warehouseId", "updatedAt"))
     .index("by_orgId_warehouseId", byOrg("warehouseId"))
     /**

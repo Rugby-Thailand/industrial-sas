@@ -2,6 +2,7 @@ import schema from "../schema";
 import {
   TENANT_TABLES,
   describeSchema,
+  isJobTicketStorageIndex,
   type TableFacts,
   type TenantTableName,
 } from "./schemaPolicy";
@@ -128,7 +129,11 @@ export function tenantIndexMetadataDrift(
 
     const accepted = metadata.get(facts.name);
     for (const index of facts.indexes) {
-      if (accepted?.has(index.name) === true) continue;
+      if (
+        accepted?.has(index.name) ||
+        isJobTicketStorageIndex(facts.name, index)
+      )
+        continue;
       problems.push(
         `${facts.name}.${index.name}: index [${index.fields.join(", ")}] is not a ` +
           `usable tenant index; it must begin with "${TENANT_DISCRIMINATOR}" and ` +

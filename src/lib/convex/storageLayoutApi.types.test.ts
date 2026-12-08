@@ -50,7 +50,7 @@ it("retains table identity at the validated feature interface and persistence re
   >().toEqualTypeOf<Doc<"storageBuildings"> | null>();
   expectTypeOf<Id<"warehouses">>().not.toExtend<Parameters<BuildingRead>[2]>();
   const _attachment = typedClientRef(
-    api.finishedGoods.attachments.createIntent,
+    api.finishedGoods.attachments.finishUpload,
   );
   type Outcome = FunctionReturnType<typeof _attachment>;
   type Value = Extract<Outcome, { ok: true }>["value"];
