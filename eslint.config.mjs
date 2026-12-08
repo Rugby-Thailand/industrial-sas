@@ -85,7 +85,6 @@ export const legacyRawTables = [
   "src/components/storageLayouts/FloorLocationTable.tsx",
   "src/components/storageLayouts/FloorWorkspaceLocationList.tsx",
   "src/features/hr/ShiftsRoster.tsx",
-  "src/features/storageLayouts/StorageLocationCatalogue.tsx",
 ];
 export const legacyFeaturePagers = [
   "src/features/customerLine/lineShared.tsx",
