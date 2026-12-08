@@ -835,6 +835,7 @@ describe("registered extractJobTicket provider selection", () => {
       store: false,
       service_tier: "default",
       reasoning: { effort: "none" },
+      prompt_cache_options: { mode: "explicit" },
       input: [
         {
           role: "developer",
@@ -949,7 +950,64 @@ describe("registered extractJobTicket provider selection", () => {
       ]),
       response_format: { json_schema: { name: "job_ticket", strict: true } },
     });
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty(
+      "prompt_cache_options",
+    );
   });
+
+  it.each(["openai", "openrouter"])(
+    "records %s cache-write tokens in the ledger for a Luna ticket scan",
+    async (provider) => {
+      vi.stubEnv("AI_IMAGE_PROVIDER", provider);
+      vi.stubEnv("OPENAI_API_KEY", "fixture-openai-key");
+      vi.stubEnv("OPENROUTER_MODEL", "openai/gpt-6-luna");
+      transport.mockResolvedValue(
+        Response.json(
+          provider === "openai"
+            ? {
+                id: "response-cache-write",
+                model: "gpt-6-luna",
+                status: "completed",
+                output: [message(outputText(modelText))],
+                usage: {
+                  input_tokens: 1200,
+                  output_tokens: 30,
+                  input_tokens_details: { cache_write_tokens: 1024 },
+                },
+              }
+            : {
+                id: "generation-cache-write",
+                model: "openai/gpt-6-luna",
+                choices: [{ message: { content: modelText } }],
+                usage: {
+                  prompt_tokens: 1200,
+                  completion_tokens: 30,
+                  prompt_tokens_details: { cache_write_tokens: 1024 },
+                  cost: 0.0001606,
+                },
+              },
+        ),
+      );
+      const world = await createPublicApiWorld(MODULES);
+      const result = await world.t
+        .withIdentity(PUBLIC_API_ACTOR)
+        .action(api.finishedGoods.jobScans.extractJobTicket, {
+          warehouseId: world.warehouses.alphaA,
+          imageUrl: IMAGE_SENTINEL,
+        });
+      expect(result).toMatchObject({ value: { ok: true } });
+      expect(transport).toHaveBeenCalledOnce();
+      expect(
+        JSON.parse(String(transport.mock.calls[0]?.[1]?.body)),
+      ).toMatchObject({
+        prompt_cache_options: { mode: "explicit" },
+      });
+      const events = await world.t.run((ctx) =>
+        ctx.db.query("aiUsageEvents").collect(),
+      );
+      expect(events).toMatchObject([{ cacheWriteUnitCount: 1024 }]);
+    },
+  );
 
   it("requires the selected provider's key and preserves the opt-in job demo", async () => {
     vi.stubEnv("AI_IMAGE_PROVIDER", "openai");

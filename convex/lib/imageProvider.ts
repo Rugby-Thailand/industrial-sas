@@ -219,6 +219,7 @@ export function imageProviderRequest({
   supplements = [],
   openAiImageDetail,
   openAiLunaPromptSuffix,
+  disableImplicitPromptCache,
   name,
   schema,
 }: {
@@ -228,6 +229,7 @@ export function imageProviderRequest({
   readonly supplements?: readonly { url: string; instruction: string }[];
   readonly openAiImageDetail?: "original";
   readonly openAiLunaPromptSuffix?: string;
+  readonly disableImplicitPromptCache?: boolean;
   readonly name: string;
   readonly schema: object;
 }) {
@@ -248,6 +250,11 @@ export function imageProviderRequest({
   const reasoning = { effort: "none" };
   const jsonSchema = { name, strict: true, schema };
   const openAiLuna = useOpenAi && model === "gpt-6-luna";
+  const promptCacheOptions =
+    disableImplicitPromptCache &&
+    (openAiLuna || (!useOpenAi && model === "openai/gpt-6-luna"))
+      ? { prompt_cache_options: { mode: "explicit" } }
+      : {};
   const openAiDetail =
     openAiLuna && openAiImageDetail ? { detail: openAiImageDetail } : {};
 
@@ -307,7 +314,7 @@ export function imageProviderRequest({
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, ...promptCacheOptions }),
     });
   return { adapter, model, send };
 }

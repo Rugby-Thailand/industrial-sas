@@ -120,24 +120,24 @@ export function openAiResponseUsage(body: unknown): ProviderUsage {
   const output = count(usage.output_tokens);
   const details = record(usage.input_tokens_details);
   const rawCached = details.cached_tokens;
-  const cacheWrites = count(
-    details.cache_write_tokens === undefined ? 0 : details.cache_write_tokens,
-  );
+  const rawCacheWrites = details.cache_write_tokens;
+  const cacheWrites = count(rawCacheWrites);
   const cached = count(rawCached);
   const price =
     actualModel === undefined
       ? undefined
       : OPENAI_STANDARD_PRICES.get(actualModel);
   const cachedForCost = rawCached === undefined ? 0 : cached;
+  const writesForCost = rawCacheWrites === undefined ? 0 : cacheWrites;
   const cost =
     price &&
     input !== undefined &&
     output !== undefined &&
     cachedForCost !== undefined &&
-    cacheWrites !== undefined &&
-    cachedForCost + cacheWrites <= input
-      ? ((input - cachedForCost - cacheWrites) * price.input +
-          cacheWrites * price.cacheWrite +
+    writesForCost !== undefined &&
+    cachedForCost + writesForCost <= input
+      ? ((input - cachedForCost - writesForCost) * price.input +
+          writesForCost * price.cacheWrite +
           cachedForCost * price.cachedInput +
           output * price.output) /
         1_000_000
@@ -154,6 +154,7 @@ export function openAiResponseUsage(body: unknown): ProviderUsage {
       record(usage.output_tokens_details).reasoning_tokens,
     ),
     cachedInputUnitCount: cached,
+    cacheWriteUnitCount: cacheWrites,
     costUsd: costUsdNano === undefined ? undefined : cost,
     costUsdNano,
     billingStatus: costUsdNano === undefined ? "UNKNOWN" : "ESTIMATED",

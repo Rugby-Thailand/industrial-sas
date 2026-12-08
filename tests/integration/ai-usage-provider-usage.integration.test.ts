@@ -193,13 +193,14 @@ describe("OpenAI Responses usage", () => {
   });
 
   it.each([
-    [200, "ESTIMATED", 153_000],
-    [401, "UNKNOWN", undefined],
-    [-1, "UNKNOWN", undefined],
-    [null, "UNKNOWN", undefined],
+    [200, "ESTIMATED", 153_000, 200],
+    [0, "ESTIMATED", 148_000, 0],
+    [401, "UNKNOWN", undefined, 401],
+    [-1, "UNKNOWN", undefined, undefined],
+    [null, "UNKNOWN", undefined, undefined],
   ] as const)(
     "prices cache writes %s separately from hits",
-    (writes, status, nano) => {
+    (writes, status, nano, count) => {
       const result = openAiResponseUsage({
         ...body,
         usage: {
@@ -212,6 +213,7 @@ describe("OpenAI Responses usage", () => {
       });
       expect(result.billingStatus).toBe(status);
       expect(result.costUsdNano).toBe(nano);
+      expect(result.cacheWriteUnitCount).toBe(count);
     },
   );
 

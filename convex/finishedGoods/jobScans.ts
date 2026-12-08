@@ -568,6 +568,7 @@ export const extractJobTicket = actionWithOrg({
       supplements,
       openAiImageDetail: "original",
       openAiLunaPromptSuffix: LUNA_JOB_TICKET_DATE_PROMPT,
+      disableImplicitPromptCache: true,
       name: "job_ticket",
       schema: JOB_TICKET_JSON_SCHEMA,
     });
