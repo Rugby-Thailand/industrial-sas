@@ -3,9 +3,9 @@ import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import type { hrRefs } from "@/lib/convex/hrApi";
 
 import {
-  isSearchDenied,
-  isSearchRequest,
-  isSearchResponse,
+  parseSearchDenied,
+  parseSearchRequest,
+  parseSearchResponse,
   type SearchHttpError,
 } from "./searchContract";
 
@@ -39,14 +39,22 @@ export function createAiSearchHandler(dependencies: AiDependencies) {
         },
       });
 
-    let body: unknown;
+    const mediaType = request.headers
+      .get("content-type")
+      ?.split(";")[0]
+      ?.trim()
+      .toLowerCase();
+    if (mediaType !== "application/json")
+      return reply(422, { code: "QUERY_INVALID" });
+    let json: unknown;
     try {
-      body = await request.json();
+      json = await request.json();
     } catch {
       return reply(422, { code: "QUERY_INVALID" });
     }
     // The contract refuses unknown keys, so only declared fields reach Convex.
-    if (!isSearchRequest(body)) return reply(422, { code: "QUERY_INVALID" });
+    const body = parseSearchRequest<SearchRequest>(json);
+    if (body === undefined) return reply(422, { code: "QUERY_INVALID" });
 
     const started = performance.now();
     let token: string | null;
@@ -62,15 +70,16 @@ export function createAiSearchHandler(dependencies: AiDependencies) {
 
     let outcome: SearchOutcome | undefined;
     try {
-      outcome = await dependencies.interpret(body as SearchRequest, token);
+      outcome = await dependencies.interpret(body, token);
     } catch {
       // Reported below as FAILED.
     }
     const timing = `${auth}, convex;dur=${elapsed(authenticated)}`;
-    if (outcome?.ok === true && isSearchResponse(outcome))
-      return reply(200, outcome, timing);
-    if (outcome?.ok === false && isSearchDenied(outcome))
-      return reply(403, outcome, timing);
+    // Responses are projected onto their declared fields before leaving.
+    const success = parseSearchResponse<SearchOutcome>(outcome);
+    if (success !== undefined) return reply(200, success, timing);
+    const denied = parseSearchDenied<SearchOutcome>(outcome);
+    if (denied !== undefined) return reply(403, denied, timing);
     return reply(500, { code: "FAILED" }, timing);
   };
 }

@@ -9,46 +9,76 @@ import {
 } from "../../../convex/model/search/intent";
 import { MAX_SEARCH_TEXT } from "../../../convex/model/search/text";
 
-type Check = (value: unknown) => boolean;
+/** Returns the cleaned value, or INVALID. */
+const INVALID = Symbol("invalid");
+type Check = (value: unknown) => unknown;
 
+const is =
+  (test: (value: unknown) => boolean): Check =>
+  (value) =>
+    test(value) ? value : INVALID;
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-const string: Check = (value) => typeof value === "string";
-const boolean: Check = (value) => typeof value === "boolean";
-const literal =
-  (...values: readonly unknown[]): Check =>
-  (value) =>
-    values.includes(value);
+const string = is((value) => typeof value === "string");
+const boolean = is((value) => typeof value === "boolean");
+const literal = (...values: readonly unknown[]): Check =>
+  is((value) => values.includes(value));
 const nullable =
   (check: Check): Check =>
   (value) =>
-    value === null || check(value);
+    value === null ? null : check(value);
 const array =
   (check: Check): Check =>
-  (value) =>
-    Array.isArray(value) && value.every(check);
+  (value) => {
+    if (!Array.isArray(value)) return INVALID;
+    const items = value.map(check);
+    return items.includes(INVALID) ? INVALID : items;
+  };
 const union =
   (...checks: readonly Check[]): Check =>
-  (value) =>
-    checks.some((check) => check(value));
-/** Exactly these keys, each valid: unknown keys are refused, never passed on. */
-const object =
+  (value) => {
+    for (const check of checks) {
+      const result = check(value);
+      if (result !== INVALID) return result;
+    }
+    return INVALID;
+  };
+/**
+ * Exactly the declared keys, each valid. Requests are strict (unknown keys are
+ * refused); responses drop undeclared keys so additive backend fields never
+ * break search or leak to the browser.
+ */
+const shapeOf =
+  (strict: boolean) =>
   (shape: Readonly<Record<string, Check>>): Check =>
-  (value) =>
-    record(value) &&
-    Object.keys(value).every((key) => key in shape) &&
-    Object.entries(shape).every(([key, check]) => check(value[key]));
+  (value) => {
+    if (!record(value)) return INVALID;
+    if (strict && Object.keys(value).some((key) => !Object.hasOwn(shape, key)))
+      return INVALID;
+    const out: Record<string, unknown> = {};
+    for (const [key, check] of Object.entries(shape)) {
+      const result = check(Object.hasOwn(value, key) ? value[key] : undefined);
+      if (result === INVALID) return INVALID;
+      out[key] = result;
+    }
+    return out;
+  };
+const strictObject = shapeOf(true);
+const object = shapeOf(false);
 
-const date: Check = (value) =>
-  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const date = is(
+  (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value),
+);
 const contextReference = object({ ref: literal("CONTEXT") });
 
-const searchRequest = object({
-  query: (value) =>
-    typeof value === "string" &&
-    value.length >= 1 &&
-    value.length <= MAX_SEARCH_TEXT,
-  context: object({
+const searchRequest = strictObject({
+  query: is(
+    (value) =>
+      typeof value === "string" &&
+      value.length >= 1 &&
+      value.length <= MAX_SEARCH_TEXT,
+  ),
+  context: strictObject({
     page: nullable(literal(...CONTEXT_PAGES)),
     employee: boolean,
     date: boolean,
@@ -88,7 +118,7 @@ const groundedIntent = object({
     object({ kind: literal("NONE") }),
     object({
       kind: literal("ONE"),
-      version: (value) => Number.isInteger(value) && (value as number) >= 1,
+      version: is((value) => Number.isInteger(value) && (value as number) >= 1),
     }),
     object({ kind: literal("INVALID") }),
   ),
@@ -119,8 +149,10 @@ const searchResponse = object({
     object({
       ok: literal(false),
       code: literal("RATE_LIMITED"),
-      retryAfterMs: (value) =>
-        typeof value === "number" && Number.isFinite(value) && value >= 0,
+      retryAfterMs: is(
+        (value) =>
+          typeof value === "number" && Number.isFinite(value) && value >= 0,
+      ),
     }),
   ),
 });
@@ -136,9 +168,17 @@ const searchDenied = object({
   }),
 });
 
-export const isSearchRequest = searchRequest;
-export const isSearchResponse = searchResponse;
-export const isSearchDenied = searchDenied;
+const parse = <T>(check: Check, value: unknown): T | undefined => {
+  const result = check(value);
+  return result === INVALID ? undefined : (result as T);
+};
+
+export const parseSearchRequest = <T>(value: unknown) =>
+  parse<T>(searchRequest, value);
+export const parseSearchResponse = <T>(value: unknown) =>
+  parse<T>(searchResponse, value);
+export const parseSearchDenied = <T>(value: unknown) =>
+  parse<T>(searchDenied, value);
 
 export type SearchHttpError = {
   readonly code: "DENIED" | "QUERY_INVALID" | "FAILED";
