@@ -236,7 +236,11 @@ beforeEach(() => {
   );
   mocks.upload.mockReset().mockResolvedValue("storage-owned");
   mocks.finishUpload.mockReset().mockResolvedValue(querySuccess(null));
-  mocks.extract.mockReset().mockResolvedValue(querySuccess({ ok: false }));
+  mocks.extract
+    .mockReset()
+    .mockResolvedValue(
+      querySuccess({ ok: false, error: { code: "AI_UNREADABLE" } }),
+    );
   mocks.toDataUrl.mockReset().mockResolvedValue("data:image/jpeg;base64,AA");
   mocks.save.mockReset().mockResolvedValue(writeSuccess("scan-a"));
   mocks.replace.mockReset();
@@ -1250,9 +1254,9 @@ it("uploads one resized image, extracts independently, and saves its owned asset
   expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:demo");
 });
 
-it("starts AI before WebP compression finishes and uploads WebP without waiting for the AI response", async () => {
+it("starts AI before the stored JPEG is ready and uploads it without waiting for the AI response", async () => {
   const jpeg = new File(["jpeg"], "ticket.jpg", { type: "image/jpeg" });
-  const webp = new File(["webp"], "ticket.webp", { type: "image/webp" });
+  const stored = new File(["stored"], "ticket.jpg", { type: "image/jpeg" });
   mocks.resize.mockResolvedValue(jpeg);
   let compressed!: (image: File) => void;
   mocks.prepareUpload.mockImplementation(
@@ -1270,13 +1274,62 @@ it("starts AI before WebP compression finishes and uploads WebP without waiting 
   await waitFor(() => expect(mocks.extract).toHaveBeenCalledOnce());
   expect(mocks.toDataUrl).toHaveBeenCalledExactlyOnceWith(jpeg);
   expect(mocks.upload).not.toHaveBeenCalled();
-  await act(async () => compressed(webp));
-  expect(mocks.upload).toHaveBeenCalledExactlyOnceWith(webp);
+  await act(async () => compressed(stored));
+  expect(mocks.upload).toHaveBeenCalledExactlyOnceWith(stored);
   expect(screen.getByRole("button", { name: /Save 1/ })).toBeDisabled();
   await act(async () => extracted(successfulExtraction()));
   await waitFor(() =>
     expect(screen.getByRole("button", { name: /Save 1/ })).toBeEnabled(),
   );
+});
+
+it("shows editable AI fields during upload and enables Save only after a timed-out upload is retried and stored", async () => {
+  const image = new File(["jpeg"], "ticket.jpg", { type: "image/jpeg" });
+  mocks.resize.mockResolvedValue(image);
+  mocks.extract.mockResolvedValue(successfulExtraction());
+  mocks.finishUpload.mockResolvedValue(
+    querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
+  );
+  const uploadError = vi.spyOn(console, "error").mockImplementation(() => {});
+  let uploadSignal: AbortSignal | null | undefined;
+  vi.mocked(fetch).mockImplementationOnce(async (_url, init) => {
+    uploadSignal = init?.signal;
+    return new Promise<Response>((_resolve, reject) => {
+      uploadSignal?.addEventListener("abort", () =>
+        reject(uploadSignal?.reason),
+      );
+    });
+  });
+  start();
+  vi.useFakeTimers();
+  try {
+    submitPhoto();
+    await act(() => vi.advanceTimersByTimeAsync(29_999));
+    expect(uploadSignal?.aborted).toBe(false);
+    const jobNumber = screen.getByRole("textbox", { name: /Job No\./ });
+    expect(jobNumber).toHaveValue("FO69070073");
+    expect(jobNumber).toBeEnabled();
+    expect(screen.getByText("Uploading photo")).toBeVisible();
+    const save = screen.getByRole("button", { name: /Save 1/ });
+    expect(save).toBeDisabled();
+
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(uploadSignal?.reason).toMatchObject({ name: "TimeoutError" });
+    expect(uploadError).toHaveBeenCalledWith(
+      "Job ticket upload failed",
+      uploadSignal?.reason,
+    );
+    expect(save).toBeDisabled();
+    expect(mocks.finishUpload).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Retry photo upload" }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText("Photo stored")).toBeVisible();
+    expect(save).toBeEnabled();
+    expect(mocks.beginUpload).toHaveBeenCalledTimes(2);
+    expect(mocks.extract).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it.each(["remove", "unmount"])(
@@ -1300,7 +1353,7 @@ it.each(["remove", "unmount"])(
   },
 );
 
-it("does not upload a discarded ticket when WebP finishes late", async () => {
+it("does not upload a discarded ticket when the stored JPEG finishes late", async () => {
   mocks.resize.mockResolvedValue(
     new File(["jpeg"], "ticket.jpg", { type: "image/jpeg" }),
   );
@@ -1308,12 +1361,14 @@ it("does not upload a discarded ticket when WebP finishes late", async () => {
   mocks.prepareUpload.mockImplementation(
     () => new Promise<File>((resolve) => (compressed = resolve)),
   );
+  mocks.extract.mockResolvedValue(successfulExtraction());
   start();
   submitPhoto();
-  await waitFor(() => expect(mocks.extract).toHaveBeenCalledOnce());
+  expect(await screen.findByDisplayValue("FO69070073")).toBeEnabled();
+  expect(mocks.upload).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Remove #1" }));
   await act(async () =>
-    compressed(new File(["webp"], "ticket.webp", { type: "image/webp" })),
+    compressed(new File(["stored"], "ticket.jpg", { type: "image/jpeg" })),
   );
   expect(mocks.upload).not.toHaveBeenCalled();
   expect(
@@ -1447,9 +1502,12 @@ it.each(["remove", "unmount"])(
     const { unmount } = start();
     submitPhoto();
     await waitFor(() => expect(mocks.upload).toHaveBeenCalledOnce());
+    const signal = vi.mocked(fetch).mock.calls[0]?.[1]?.signal;
+    expect(signal?.aborted).toBe(false);
     if (action === "remove")
       fireEvent.click(screen.getByRole("button", { name: "Remove #1" }));
     else unmount();
+    expect(signal?.aborted).toBe(true);
     await act(async () => resolveUpload("storage-owned"));
     expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:demo");
     expect(

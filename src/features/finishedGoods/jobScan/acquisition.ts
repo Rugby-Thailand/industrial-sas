@@ -17,6 +17,7 @@ type TicketImages = {
   datesImageUrl?: string;
   deliveryImageUrl?: string;
 };
+type Extraction = FunctionReturnType<typeof fgRefs.extractJobTicket>;
 
 export class UploadLimitError extends Error {
   constructor(readonly retryAt: number) {
@@ -41,10 +42,7 @@ type Photo = {
 export type AcquisitionPorts = {
   prepare: typeof prepareJobTicketPhoto;
   toDataUrl: (file: File) => Promise<string>;
-  extract: (
-    imageUrl: string,
-    images?: TicketImages,
-  ) => Promise<FunctionReturnType<typeof fgRefs.extractJobTicket>>;
+  extract: (imageUrl: string, images?: TicketImages) => Promise<Extraction>;
   upload: (
     file: File,
     attempt: UploadAttempt,
@@ -90,18 +88,50 @@ export class JobScanAcquisition {
     this.photos.set(ticket.key, photo);
     // release() and dispose() remove the entry, so membership is the only check.
     const current = () => this.photos.get(ticket.key) === photo;
-    let reading: Promise<
-      Awaited<ReturnType<AcquisitionPorts["extract"]>> | undefined
-    > = Promise.resolve(undefined);
-    let codes: readonly string[] = [];
+    let reading: Promise<void> | undefined;
+    const applyReading = (
+      outcome: Extraction | undefined,
+      codes: readonly string[] = [],
+    ) => {
+      if (!current()) return;
+      const result = outcome?.ok ? outcome.value : undefined;
+      const barcodeFields = Object.fromEntries(
+        codes.map((code) => [classifyTicketBarcode(code), code]),
+      );
+      this.ports.updateTicket(ticket.key, (row) => {
+        if (row.notice === "photoProcessingFailed") return row;
+        return {
+          ...mergeExtracted(
+            codes.length ? mergeExtracted(row, barcodeFields) : row,
+            result?.ok ? result.fields : {},
+          ),
+          status: "ready",
+          ...(result?.ok
+            ? {
+                aiRaw: result.raw,
+                ...(result.mock
+                  ? {}
+                  : { aiUsageOperationId: result.aiUsageOperationId }),
+              }
+            : {}),
+          notice: !result?.ok
+            ? result?.error.code === "RATE_LIMITED"
+              ? "aiRateLimited"
+              : "aiFailed"
+            : result.mock
+              ? "aiMock"
+              : "aiFilled",
+        };
+      });
+    };
     try {
       this.ports.addTicket(ticket);
       const image = await this.ports.prepare(file, {
         signal: photo.controller.signal,
         onAiReady: async (aiFile, evidence) => {
           if (!current()) return;
-          codes = evidence?.codes ?? [];
-          // Dispatch before optional WebP encoding, without awaiting the action.
+          let extraction = Promise.resolve<Extraction | undefined>(undefined);
+          // Dispatch before encoding the stored JPEG, without awaiting the action.
           try {
             const imageUrl = await this.ports.toDataUrl(aiFile);
             if (!current() || imageUrl.length > MAX_JOB_TICKET_AI_DATA_URL)
@@ -123,49 +153,25 @@ export class JobScanAcquisition {
               images[output] = url;
               imageBytes += url.length;
             }
-            reading = (
+            extraction = (
               Object.keys(images).length
                 ? this.ports.extract(imageUrl, images)
                 : this.ports.extract(imageUrl)
             ).catch(() => undefined);
           } catch {
             // AI input failure must not prevent storing the photo.
+          } finally {
+            reading = extraction.then((result) =>
+              applyReading(result, evidence?.codes),
+            );
           }
         },
       });
       if (!current()) return;
-      if (image.size <= MAX_JOB_TICKET_UPLOAD_BYTES) photo.image = image;
-      const [, outcome] = await Promise.all([
-        this.storePhoto(ticket.key, photo),
-        reading,
-      ]);
-      if (!current()) return;
-      const result = outcome?.ok ? outcome.value : undefined;
-      const barcodeFields = Object.fromEntries(
-        codes.map((code) => [classifyTicketBarcode(code), code]),
-      );
-      this.ports.updateTicket(ticket.key, (row) => ({
-        ...mergeExtracted(
-          codes.length ? mergeExtracted(row, barcodeFields) : row,
-          result?.ok ? result.fields : {},
-        ),
-        status: "ready",
-        ...(result?.ok
-          ? {
-              aiRaw: result.raw,
-              ...(result.mock
-                ? {}
-                : { aiUsageOperationId: result.aiUsageOperationId }),
-            }
-          : {}),
-        notice: !result?.ok
-          ? result?.error.code === "RATE_LIMITED"
-            ? "aiRateLimited"
-            : "aiFailed"
-          : result.mock
-            ? "aiMock"
-            : "aiFilled",
-      }));
+      if (image && image.size <= MAX_JOB_TICKET_UPLOAD_BYTES)
+        photo.image = image;
+      if (!reading) applyReading(undefined);
+      await Promise.all([this.storePhoto(ticket.key, photo), reading]);
     } catch {
       if (current())
         this.ports.updateTicket(ticket.key, (row) => ({
@@ -185,7 +191,8 @@ export class JobScanAcquisition {
         attachment = await this.ports.upload(photo.image, photo.attempt);
     } catch (error) {
       if (error instanceof UploadLimitError) photo.retryAt = error.retryAt;
-      else this.ports.onUploadError(error);
+      else if (!photo.controller.signal.aborted)
+        this.ports.onUploadError(error);
     } finally {
       photo.busy = false;
     }

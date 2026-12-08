@@ -93,6 +93,42 @@ function pendingTransports(h: ReturnType<typeof harness>) {
   return { extraction, upload };
 }
 
+it("shows AI fields at 2 seconds while the 4-second upload is still pending", async () => {
+  vi.useFakeTimers();
+  const h = harness();
+  try {
+    h.ports.extract.mockImplementation(
+      () =>
+        new Promise((resolve) => setTimeout(() => resolve(extracted), 2000)),
+    );
+    h.ports.upload.mockImplementation(
+      () =>
+        new Promise((resolve) => setTimeout(() => resolve(attachment), 4000)),
+    );
+    const work = h.controller.acquire(file);
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(h.first().status).toBe("reading");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(h.first()).toMatchObject({
+      status: "ready",
+      values: { factoryOrder: "FO12345", productBarcodeText: "PRODUCT-A" },
+      uploadState: "uploading",
+    });
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(h.first().uploadState).toBe("uploading");
+    await vi.advanceTimersByTimeAsync(1);
+    await work;
+    expect(h.first()).toMatchObject({
+      status: "ready",
+      values: { factoryOrder: "FO12345", productBarcodeText: "PRODUCT-A" },
+      uploadState: "stored",
+    });
+  } finally {
+    h.controller.dispose();
+    vi.useRealTimers();
+  }
+});
+
 it("removing a ticket during preparation aborts local work and ignores late preparation", async () => {
   const h = harness();
   const prepared = deferred<File>();
