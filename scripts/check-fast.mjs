@@ -4,19 +4,23 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
-import { graphEntryPoints } from "../dependency-cruiser.config.mjs";
+import {
+  frontendSeamRoots,
+  graphEntryPoints,
+} from "../dependency-cruiser.config.mjs";
 
 const scriptFile = /\.[cm]?[jt]sx?$/;
 const relatedInput = /\.(?:[cm]?[jt]sx?|css|json)$/;
 const graphInputs = [
   ...graphEntryPoints,
+  ...frontendSeamRoots,
   "convex",
   "dependency-cruiser.config.mjs",
   "dependency-cruiser.cycles.mjs",
   "docs/architecture/module-map.md",
   "scripts/ci/check-graph.mjs",
   "scripts/ci/check-graph-rule-docs.mjs",
-  "scripts/ci/backend-seams.mjs",
+  "scripts/ci/feature-seams.mjs",
   "scripts/ci/architecture-baseline.json",
   "tsconfig.json",
 ];

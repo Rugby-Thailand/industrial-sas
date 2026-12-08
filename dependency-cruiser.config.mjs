@@ -36,6 +36,36 @@ export const backendSeamRule = {
   },
 };
 
+const sharedLayers = ["components", "lib", "hooks", "i18n"];
+/** Frontend roots scanned for seam bypasses, with the backend's edge handling. */
+export const frontendSeamRoots = [
+  "src/features",
+  ...sharedLayers.map((layer) => `src/${layer}`),
+];
+
+/** @satisfies {NonNullable<import("dependency-cruiser").IConfiguration["forbidden"]>} */
+export const frontendSeamRules = [
+  {
+    name: "no-frontend-feature-internals",
+    comment:
+      "A frontend feature imports another feature only through its root index; move shared UI to src/components.",
+    severity: "error",
+    from: { path: "^src/features/([^/]+)/" },
+    to: {
+      path: "^src/features/",
+      pathNot: ["^src/features/$1/", "^src/features/[^/]+/index\\.tsx?$"],
+    },
+  },
+  {
+    name: "no-shared-layers-importing-features",
+    comment:
+      "src/components, src/lib, src/hooks and src/i18n are shared by features and must not import them.",
+    severity: "error",
+    from: { path: `^src/(?:${sharedLayers.join("|")})/` },
+    to: { path: "^src/features/" },
+  },
+];
+
 /** @type {import("dependency-cruiser").IConfiguration} */
 const config = {
   forbidden: [
