@@ -184,16 +184,18 @@ export function pdfBytes(base64: string): Uint8Array | null {
   if (
     !base64 ||
     base64.length > Math.ceil(MAX_PDF_BYTES / 3) * 4 ||
-    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
-      base64,
-    )
+    base64.length % 4 !== 0 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)
   )
     return null;
   try {
     const binary = atob(base64);
     if (!binary.startsWith("%PDF-") || binary.length > MAX_PDF_BYTES)
       return null;
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1)
+      bytes[index] = binary.charCodeAt(index);
+    return bytes;
   } catch {
     return null;
   }

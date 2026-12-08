@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
 import type * as ClerkModule from "@clerk/nextjs";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
+import type * as PalletSceneModule from "./PalletScene";
 const mocks = vi.hoisted(() => ({
   canManage: true,
   actor: "user-a",
@@ -29,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   batch: null as unknown,
   batchEditable: true,
   deniedRead: undefined as string | undefined,
+  realScene: false,
 }));
 vi.mock("@clerk/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof ClerkModule>()),
@@ -93,6 +95,18 @@ vi.mock("@/i18n/navigation", () => ({
   ),
   useRouter: () => ({ replace: mocks.replace, push: mocks.push }),
 }));
+vi.mock("./PalletScene", async (importOriginal) => {
+  const actual = await importOriginal<typeof PalletSceneModule>();
+  return {
+    ...actual,
+    PalletScene: (props: ComponentProps<typeof actual.PalletScene>) =>
+      mocks.realScene ? (
+        <actual.PalletScene {...props} />
+      ) : (
+        <div data-testid="pallet-scene-stub" />
+      ),
+  };
+});
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
   finishedGoodsWorkspace,
@@ -104,24 +118,51 @@ import {
 import { chooseOption } from "@tests/fixtures/select-control";
 import { PackingScreen } from "./PackingScreen";
 const key = "fg-batch-packing:user-a:warehouse-a:new:product-a";
+let packingPage: HTMLElement;
+function renderPacking(...args: Parameters<typeof renderWithIntl>) {
+  const view = renderWithIntl(...args);
+  packingPage = view.container;
+  return view;
+}
+type ButtonScope = { pressed?: boolean; root?: HTMLElement };
+function findButton(
+  name: string | RegExp,
+  { root = packingPage, ...options }: ButtonScope = {},
+) {
+  return within(root).queryByRole("button", { name, ...options });
+}
+function getButton(
+  name: string | RegExp,
+  { root = packingPage, ...options }: ButtonScope = {},
+) {
+  return within(root).getByRole("button", { name, ...options });
+}
 const show = (batchId?: string, locale: "en" | "th" = "en", simple = false) => {
-  const view = renderWithIntl(
+  const view = renderPacking(
     <PackingScreen {...(batchId ? { batchId } : { productId: "product-a" })} />,
-    { locale, workspace: false },
+    { finishedGoodsWorkflow: "packing", locale, workspace: false },
   );
   if (!simple) {
-    const advanced = screen.queryByRole("button", {
-      name:
-        locale === "th"
-          ? "วัดขนาดละเอียด (ไม่บังคับ)"
-          : "Exact measurements (optional)",
+    const root = within(packingPage).queryByRole("group", {
+      name: locale === "th" ? "รูปแบบการจัดเตรียม" : "Preparation mode",
     });
-    if (advanced) fireEvent.click(advanced);
+    if (root) {
+      fireEvent.click(
+        getButton(
+          locale === "th"
+            ? "วัดขนาดละเอียด (ไม่บังคับ)"
+            : "Exact measurements (optional)",
+          { root },
+        ),
+      );
+    }
   }
   return view;
 };
+const getInput = (name: string) =>
+  within(packingPage).getByRole("spinbutton", { name });
 const input = (name: string, value: string) =>
-  fireEvent.change(screen.getByRole("spinbutton", { name }), {
+  fireEvent.change(getInput(name), {
     target: { value },
   });
 function split(total = "100", capacity = "50") {
@@ -129,17 +170,23 @@ function split(total = "100", capacity = "50") {
   input("Quantity per pallet", capacity);
 }
 function selectUnit(n: number, name = "pallet") {
-  fireEvent.click(
-    screen.getByRole("button", { name: `${name} ${n}`, pressed: false }),
+  const picker = packingPage.querySelector<HTMLElement>(
+    '[aria-label="Select storage unit"]',
   );
+  if (!picker) throw new Error("Storage unit picker not found");
+  fireEvent.click(getButton(`${name} ${n}`, { root: picker, pressed: false }));
 }
+const selectedUnit = () =>
+  within(packingPage).getByRole("region", { name: "Selected storage unit" });
 const check = () =>
   fireEvent.click(
-    screen.getByRole("checkbox", { name: /I checked this unit/ }),
+    within(selectedUnit()).getByRole("checkbox", {
+      name: /I checked this unit/,
+    }),
   );
 function measure() {
-  const advanced = screen.queryByRole("button", {
-    name: "Exact measurements (optional)",
+  const advanced = findButton("Exact measurements (optional)", {
+    root: within(packingPage).getByRole("group", { name: "Preparation mode" }),
     pressed: false,
   });
   if (advanced) fireEvent.click(advanced);
@@ -155,12 +202,18 @@ function prepare() {
   measure();
 }
 function review() {
-  fireEvent.click(screen.getByRole("button", { name: "Review and create" }));
+  fireEvent.click(getButton("Review and create"));
 }
+const createReview = () =>
+  screen.getByRole("dialog", { name: "Review storage units" });
 function confirm() {
   fireEvent.click(
-    screen.getByRole("button", { name: "Confirm create 2 pallets" }),
+    getButton("Confirm create 2 pallets", { root: createReview() }),
   );
+}
+function confirmRepacking() {
+  const dialog = screen.getByRole("dialog", { name: "Review batch changes" });
+  fireEvent.click(getButton("Confirm repacking", { root: dialog }));
 }
 const packageValue = {
   quantity: 50,
@@ -205,6 +258,7 @@ beforeEach(() => {
   mocks.batch = null;
   mocks.batchEditable = true;
   mocks.deniedRead = undefined;
+  mocks.realScene = false;
   mocks.save.mockReset().mockResolvedValue(success());
   mocks.commit.mockReset().mockResolvedValue(success(["unit-a", "unit-b"]));
   mocks.push.mockReset();
@@ -231,12 +285,8 @@ describe("packing read denial", () => {
 describe("batch packing", () => {
   it("starts without inventing a batch total from the product default", () => {
     show();
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toHaveValue(null);
-    expect(
-      screen.getByRole("button", { name: "Review and create" }),
-    ).toBeDisabled();
+    expect(getInput("Batch total quantity")).toHaveValue(null);
+    expect(getButton("Review and create")).toBeDisabled();
   });
   it("automatically previews pristine 100 / 50 as two actual rows and 110 / 50 as 50 + 50 + 10", () => {
     show();
@@ -244,9 +294,7 @@ describe("batch packing", () => {
     expect(
       screen.getByText("Packing preview: 100 pieces → 2 pallets (50 + 50)"),
     ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "pallet 2", pressed: false }),
-    ).toBeVisible();
+    expect(getButton("pallet 2", { pressed: false })).toBeVisible();
     input("Batch total quantity", "110");
     expect(
       screen.getByText(
@@ -254,28 +302,18 @@ describe("batch packing", () => {
       ),
     ).toBeVisible();
     selectUnit(3);
-    expect(
-      screen.getByRole("spinbutton", { name: "Unit quantity" }),
-    ).toHaveValue(10);
+    expect(getInput("Unit quantity")).toHaveValue(10);
   });
   it("requires applying a changed split after measurement and clears sizes without appending units", () => {
     show();
     split("100", "25");
     measure();
     input("Quantity per pallet", "50");
-    expect(
-      screen.getByRole("button", { name: "pallet 4", pressed: false }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Review and create" }),
-    ).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Apply this split" }));
-    expect(
-      screen.queryByRole("button", { name: "pallet 3", pressed: false }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
-      null,
-    );
+    expect(getButton("pallet 4", { pressed: false })).toBeVisible();
+    expect(getButton("Review and create")).toBeDisabled();
+    fireEvent.click(getButton("Apply this split"));
+    expect(findButton("pallet 3", { pressed: false })).not.toBeInTheDocument();
+    expect(getInput("Length (m)")).toHaveValue(null);
     expect(
       screen.getByText("Packing preview: 100 pieces → 2 pallets (50 + 50)"),
     ).toBeVisible();
@@ -286,20 +324,16 @@ describe("batch packing", () => {
     input("Unit quantity", "45");
     chooseOption("Split method", "By quantity per unit");
     input("Quantity per pallet", "25");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Keep current entries" }),
-    );
+    fireEvent.click(getButton("Keep current entries"));
     expect(
       screen.getByRole("combobox", { name: "Split method" }),
     ).toHaveTextContent("Manual");
-    expect(
-      screen.getByRole("spinbutton", { name: "Unit quantity" }),
-    ).toHaveValue(45);
+    expect(getInput("Unit quantity")).toHaveValue(45);
   });
   it("saves incomplete dimensions as a server draft and navigates to the same batch", async () => {
     show();
     split();
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    fireEvent.click(getButton("Save draft"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     expect(mocks.save.mock.calls[0]?.[0]).toMatchObject({
       totalQuantity: 100,
@@ -320,7 +354,7 @@ describe("batch packing", () => {
     mocks.batch = serverBatch();
     show("batch-a");
     input("Unit quantity", "40");
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    fireEvent.click(getButton("Save draft"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     expect(mocks.save.mock.calls[0]?.[0]).toMatchObject({
       batchId: "batch-a",
@@ -360,45 +394,33 @@ describe("batch packing", () => {
     show();
     split();
     measure();
-    fireEvent.click(screen.getByRole("button", { name: "Centimetres" }));
-    expect(screen.getByRole("spinbutton", { name: "Length (cm)" })).toHaveValue(
-      100.1,
-    );
-    expect(screen.getByRole("checkbox", { name: /I checked/ })).toBeChecked();
-    fireEvent.click(screen.getByRole("button", { name: "Metres" }));
-    expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
-      1.001,
-    );
-    expect(screen.getByRole("checkbox", { name: /I checked/ })).toBeChecked();
+    fireEvent.click(getButton("Centimetres", { root: selectedUnit() }));
+    expect(getInput("Length (cm)")).toHaveValue(100.1);
+    expect(screen.getByLabelText(/I checked/)).toBeChecked();
+    fireEvent.click(getButton("Metres", { root: selectedUnit() }));
+    expect(getInput("Length (m)")).toHaveValue(1.001);
+    expect(screen.getByLabelText(/I checked/)).toBeChecked();
   });
   it("invalidates measurement acknowledgement when quantity changes", () => {
     show();
     split();
     measure();
     input("Unit quantity", "40");
-    expect(
-      screen.getByRole("checkbox", { name: /I checked/ }),
-    ).not.toBeChecked();
+    expect(screen.getByLabelText(/I checked/)).not.toBeChecked();
   });
   it("copies only selected targets and requires their own acknowledgement", () => {
     show();
     split("150", "50");
     measure();
-    fireEvent.click(screen.getByRole("checkbox", { name: "pallet 2" }));
+    fireEvent.click(screen.getByLabelText("pallet 2"));
     fireEvent.click(
-      screen.getByRole("button", { name: "Copy selected dimensions" }),
+      getButton("Copy selected dimensions", { root: selectedUnit() }),
     );
     selectUnit(2);
-    expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
-      1.001,
-    );
-    expect(
-      screen.getByRole("checkbox", { name: /I checked/ }),
-    ).not.toBeChecked();
+    expect(getInput("Length (m)")).toHaveValue(1.001);
+    expect(screen.getByLabelText(/I checked/)).not.toBeChecked();
     selectUnit(3);
-    expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
-      null,
-    );
+    expect(getInput("Length (m)")).toHaveValue(null);
   });
   it.each(["0", "-1", "", "0.5"])(
     "rejects invalid piece quantity %s",
@@ -406,9 +428,7 @@ describe("batch packing", () => {
       show();
       split();
       input("Unit quantity", value);
-      expect(
-        screen.getByRole("button", { name: "Review and create" }),
-      ).toBeDisabled();
+      expect(getButton("Review and create")).toBeDisabled();
     },
   );
   it("keeps decimal totals exact and adds only the remainder", () => {
@@ -418,25 +438,17 @@ describe("batch packing", () => {
     input("Batch total quantity", "0.3");
     input("Unit quantity", "0.1");
     expect(screen.getByText("Remaining: 0.2 kg")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /Add unit/ }));
-    expect(
-      screen.getByRole("spinbutton", { name: "Unit quantity" }),
-    ).toHaveValue(0.2);
+    fireEvent.click(getButton(/Add unit/));
+    expect(getInput("Unit quantity")).toHaveValue(0.2);
     expect(screen.getByText("0.3 / 0.3")).toBeVisible();
   });
   it("uses box and other storage-unit nouns and never raw OTHER", () => {
     show();
     chooseOption("Packing format", "Box");
-    expect(
-      screen.getByRole("spinbutton", { name: "Quantity per box" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "box 1", pressed: true }),
-    ).toBeVisible();
+    expect(getInput("Quantity per box")).toBeVisible();
+    expect(getButton("box 1", { pressed: true })).toBeVisible();
     chooseOption("Packing format", "Other storage unit");
-    expect(
-      screen.getByRole("spinbutton", { name: "Quantity per storage unit" }),
-    ).toBeVisible();
+    expect(getInput("Quantity per storage unit")).toBeVisible();
     expect(screen.queryByText("OTHER")).not.toBeInTheDocument();
   });
   it("keeps an uncertain commit visible in review and retries the same command", async () => {
@@ -447,17 +459,13 @@ describe("batch packing", () => {
     confirm();
     const dialog = screen.getByRole("dialog");
     await waitFor(() =>
-      expect(
-        within(dialog).getByRole("button", { name: "Retry saved request" }),
-      ).toBeEnabled(),
+      expect(getButton("Retry saved request", { root: dialog })).toBeEnabled(),
     );
     expect(
       within(dialog).getByText("Checking the previous save"),
     ).toBeVisible();
     const first = mocks.commit.mock.calls[0]?.[0];
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Retry saved request" }),
-    );
+    fireEvent.click(getButton("Retry saved request", { root: dialog }));
     await waitFor(() => expect(mocks.commit).toHaveBeenCalledTimes(2));
     expect(mocks.commit.mock.calls[1]?.[0]).toEqual(first);
     await waitFor(() =>
@@ -477,15 +485,13 @@ describe("batch packing", () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Retry saved request" }),
+        getButton("Retry saved request", { root: createReview() }),
       ).toBeEnabled(),
     );
     const sent = mocks.commit.mock.calls[0]?.[0];
     view.unmount();
     show();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retry saved request" }),
-    );
+    fireEvent.click(getButton("Retry saved request"));
     await waitFor(() => expect(mocks.commit).toHaveBeenCalledTimes(2));
     expect(mocks.commit.mock.calls[1]?.[0]).toEqual(sent);
     await waitFor(() =>
@@ -498,18 +504,12 @@ describe("batch packing", () => {
     mocks.save.mockRejectedValueOnce(new Error("offline"));
     const view = show();
     split();
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Retry saved request" }),
-      ).toBeEnabled(),
-    );
+    fireEvent.click(getButton("Save draft"));
+    await waitFor(() => expect(getButton("Retry saved request")).toBeEnabled());
     const sent = mocks.save.mock.calls[0]?.[0];
     view.unmount();
     show();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retry saved request" }),
-    );
+    fireEvent.click(getButton("Retry saved request"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
     expect(mocks.save.mock.calls[1]?.[0]).toEqual(sent);
   });
@@ -523,24 +523,20 @@ describe("batch packing", () => {
       })),
     };
     show("batch-a");
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toBeDisabled();
-    expect(
-      screen.queryByRole("button", { name: "Save draft" }),
-    ).not.toBeInTheDocument();
+    expect(getInput("Batch total quantity")).toBeDisabled();
+    expect(findButton("Save draft")).not.toBeInTheDocument();
     input("Quantity per pallet", "50");
-    fireEvent.click(screen.getByRole("button", { name: "Apply this split" }));
+    fireEvent.click(getButton("Apply this split"));
     measure();
     selectUnit(2);
     measure();
-    fireEvent.click(screen.getByRole("button", { name: "Review repacking" }));
+    fireEvent.click(getButton("Review repacking"));
     expect(
       within(screen.getByRole("dialog")).getByText(
         "Before: 4 pallets → After: 2 pallets",
       ),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
+    confirmRepacking();
     await waitFor(() => expect(mocks.commit).toHaveBeenCalledOnce());
     expect(mocks.commit.mock.calls[0]?.[0]).toMatchObject({
       batchId: "batch-a",
@@ -558,19 +554,15 @@ describe("batch packing", () => {
     expect(
       screen.getByText("This batch changed in another session."),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Load latest batch" }));
-    expect(
-      screen.getByRole("spinbutton", { name: "Unit quantity" }),
-    ).toHaveValue(50);
+    expect(getButton("Save draft")).toBeDisabled();
+    fireEvent.click(getButton("Load latest batch"));
+    expect(getInput("Unit quantity")).toHaveValue(50);
   });
   it("blocks repacking reserved, moving or stored batches", () => {
     mocks.batch = serverBatch("CREATED");
     mocks.batchEditable = false;
     show("batch-a");
-    expect(
-      screen.getByRole("button", { name: "Review repacking" }),
-    ).toBeDisabled();
+    expect(getButton("Review repacking")).toBeDisabled();
     expect(
       screen.getByText(
         "This batch cannot be repacked while its units are reserved, moving or stored.",
@@ -583,9 +575,7 @@ describe("batch packing", () => {
     view.unmount();
     mocks.actor = "user-b";
     show();
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toHaveValue(null);
+    expect(getInput("Batch total quantity")).toHaveValue(null);
   });
   it("stops on damaged local recovery data", () => {
     localStorage.setItem(key, '{"pending":true}');
@@ -596,6 +586,7 @@ describe("batch packing", () => {
     expect(mocks.commit).not.toHaveBeenCalled();
   });
   it("has accessible empty, measured, review and completed states", async () => {
+    mocks.realScene = true;
     const { container } = show();
     expect(await axe(container)).toHaveNoViolations();
     prepare();
@@ -612,28 +603,20 @@ describe("batch packing", () => {
   });
   it("renders Thai labels for the batch and unit flow", () => {
     show(undefined, "th");
-    expect(
-      screen.getByRole("spinbutton", { name: "จำนวนสินค้ารวมของชุดนี้" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "บันทึกฉบับร่าง" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "ตรวจสอบและสร้าง" }),
-    ).toBeDisabled();
+    expect(getInput("จำนวนสินค้ารวมของชุดนี้")).toBeVisible();
+    expect(getButton("บันทึกฉบับร่าง")).toBeVisible();
+    expect(getButton("ตรวจสอบและสร้าง")).toBeDisabled();
   });
   it("does not offer mutation controls to read-only users", () => {
     mocks.canManage = false;
     show();
-    expect(
-      screen.queryByRole("button", { name: "Save draft" }),
-    ).not.toBeInTheDocument();
+    expect(findButton("Save draft")).not.toBeInTheDocument();
   });
   it("can explicitly reopen a completed batch using the latest server revision", async () => {
     mocks.batch = serverBatch("CREATED", 1);
     const view = show("batch-a");
-    fireEvent.click(screen.getByRole("button", { name: "Review repacking" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
+    fireEvent.click(getButton("Review repacking"));
+    confirmRepacking();
     await waitFor(() =>
       expect(
         screen.getByRole("heading", { name: "Storage units created" }),
@@ -642,15 +625,13 @@ describe("batch packing", () => {
     view.unmount();
     mocks.batch = serverBatch("CREATED", 2);
     show("batch-a");
-    fireEvent.click(screen.getByRole("button", { name: "Load latest batch" }));
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toHaveValue(100);
+    fireEvent.click(getButton("Load latest batch"));
+    expect(getInput("Batch total quantity")).toHaveValue(100);
     expect(
       screen.queryByText("This batch changed in another session."),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Review repacking" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
+    fireEvent.click(getButton("Review repacking"));
+    confirmRepacking();
     await waitFor(() => expect(mocks.commit).toHaveBeenCalledTimes(2));
     expect(mocks.commit.mock.calls[1]?.[0]).toMatchObject({
       batchId: "batch-a",
@@ -668,12 +649,8 @@ describe("batch packing", () => {
       ).toBeVisible(),
     );
     const firstRequest = mocks.commit.mock.calls[0]?.[0].requestId;
-    fireEvent.click(
-      screen.getByRole("button", { name: "Prepare another batch" }),
-    );
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toHaveValue(null);
+    fireEvent.click(getButton("Prepare another batch"));
+    expect(getInput("Batch total quantity")).toHaveValue(null);
     prepare();
     review();
     confirm();
@@ -691,7 +668,7 @@ describe("batch packing", () => {
       confirm();
       await waitFor(() =>
         expect(
-          screen.getByRole("button", { name: "Retry saved request" }),
+          getButton("Retry saved request", { root: createReview() }),
         ).toBeEnabled(),
       );
       view.unmount();
@@ -709,7 +686,7 @@ describe("batch packing", () => {
     const tokenA = crypto.randomUUID(),
       tokenB = crypto.randomUUID();
     const renderToken = (draftToken: string) =>
-      renderWithIntl(
+      renderPacking(
         <PackingScreen productId="product-a" draftToken={draftToken} />,
         { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
       );
@@ -717,15 +694,11 @@ describe("batch packing", () => {
     split("110", "50");
     first.unmount();
     const second = renderToken(tokenB);
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toHaveValue(null);
+    expect(getInput("Batch total quantity")).toHaveValue(null);
     split("200", "50");
     second.unmount();
     renderToken(tokenA);
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toHaveValue(110);
+    expect(getInput("Batch total quantity")).toHaveValue(110);
     expect(
       screen.getByText(
         "Packing preview: 110 pieces → 3 pallets (50 + 50 + 10)",
@@ -735,7 +708,7 @@ describe("batch packing", () => {
   it("preserves the pending request when refreshing an explicit new-batch token", async () => {
     const draftToken = crypto.randomUUID();
     const renderToken = () =>
-      renderWithIntl(
+      renderPacking(
         <PackingScreen productId="product-a" draftToken={draftToken} />,
         { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
       );
@@ -746,15 +719,13 @@ describe("batch packing", () => {
     confirm();
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Retry saved request" }),
+        getButton("Retry saved request", { root: createReview() }),
       ).toBeEnabled(),
     );
     const sent = mocks.commit.mock.calls[0]?.[0];
     first.unmount();
     renderToken();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retry saved request" }),
-    );
+    fireEvent.click(getButton("Retry saved request"));
     await waitFor(() => expect(mocks.commit).toHaveBeenCalledTimes(2));
     expect(mocks.commit.mock.calls[1]?.[0]).toEqual(sent);
   });
@@ -766,35 +737,21 @@ describe("batch packing", () => {
     expect(
       screen.getByText("Packing preview: 110 pieces → 3 boxes (50 + 50 + 10)"),
     ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "box 3", pressed: false }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "Apply this split" }),
-    ).not.toBeInTheDocument();
+    expect(getButton("box 3", { pressed: false })).toBeVisible();
+    expect(findButton("Apply this split")).not.toBeInTheDocument();
     selectUnit(3, "box");
-    expect(
-      screen.getByRole("spinbutton", { name: "Unit quantity" }),
-    ).toHaveValue(10);
+    expect(getInput("Unit quantity")).toHaveValue(10);
   });
   it("preserves measured entries and asks to apply a new split after a format change", () => {
     show();
     split("100", "25");
     measure();
     chooseOption("Packing format", "Box");
-    expect(
-      screen.getByRole("checkbox", { name: /I checked/ }),
-    ).not.toBeChecked();
-    expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
-      1.001,
-    );
+    expect(screen.getByLabelText(/I checked/)).not.toBeChecked();
+    expect(getInput("Length (m)")).toHaveValue(1.001);
     input("Quantity per box", "50");
-    expect(
-      screen.getByRole("button", { name: "box 4", pressed: false }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Apply this split" }),
-    ).toBeVisible();
+    expect(getButton("box 4", { pressed: false })).toBeVisible();
+    expect(getButton("Apply this split")).toBeVisible();
   });
   it("hides retired completion links when a canonical batch has a newer revision", () => {
     mocks.batch = serverBatch("CREATED", 2);
@@ -837,13 +794,9 @@ describe("batch packing", () => {
     expect(
       screen.queryByText("100 pieces · 4 pallets"),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Load latest batch" }));
-    expect(
-      screen.getByRole("button", { name: "pallet 2", pressed: false }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "pallet 3", pressed: false }),
-    ).not.toBeInTheDocument();
+    fireEvent.click(getButton("Load latest batch"));
+    expect(getButton("pallet 2", { pressed: false })).toBeVisible();
+    expect(findButton("pallet 3", { pressed: false })).not.toBeInTheDocument();
   });
   it("checks the current server revision before showing a product-route completion receipt", async () => {
     const view = show();
@@ -864,7 +817,7 @@ describe("batch packing", () => {
     expect(
       screen.queryByRole("link", { name: /Find storage/ }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Load latest batch" }));
+    fireEvent.click(getButton("Load latest batch"));
     expect(mocks.push).toHaveBeenCalledWith("/finished-goods/batches/batch-a");
   });
 });
@@ -874,24 +827,22 @@ it("clears stale measured weight and confirmation when a unit quantity changes",
   prepare();
   input("Weight (kg, optional)", "25");
   input("Unit quantity", "40");
+  expect(getInput("Weight (kg, optional)")).toHaveValue(null);
   expect(
-    screen.getByRole("spinbutton", { name: "Weight (kg, optional)" }),
-  ).toHaveValue(null);
-  expect(
-    screen.getByRole("checkbox", { name: /I checked this unit/ }),
+    within(selectedUnit()).getByRole("checkbox", {
+      name: /I checked this unit/,
+    }),
   ).not.toBeChecked();
-  expect(
-    screen.getByRole("button", { name: "Review and create" }),
-  ).toBeDisabled();
+  expect(getButton("Review and create")).toBeDisabled();
 });
 
 it("creates simple packages with fullness presets without requiring measurements", async () => {
   show(undefined, "en", true);
   split();
   expect(
-    screen.queryByRole("spinbutton", { name: "Length (m)" }),
+    within(packingPage).queryByRole("spinbutton", { name: "Length (m)" }),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Half (50%)" }));
+  fireEvent.click(getButton("Half (50%)"));
   input("Fullness (%) · pallet 2", "75");
   review();
   confirm();
@@ -925,15 +876,11 @@ it("creates simple packages with fullness presets without requiring measurements
 it("blocks invalid fullness without demanding dimensions for mixed sizes", () => {
   show(undefined, "en", true);
   split();
-  fireEvent.click(screen.getByRole("button", { name: "No" }));
+  fireEvent.click(getButton("No"));
   input("Fullness (%) · pallet 1", "101");
-  expect(
-    screen.getByRole("button", { name: "Review and create" }),
-  ).toBeDisabled();
+  expect(getButton("Review and create")).toBeDisabled();
   input("Fullness (%) · pallet 1", "25");
-  expect(
-    screen.getByRole("button", { name: "Review and create" }),
-  ).toBeEnabled();
+  expect(getButton("Review and create")).toBeEnabled();
 });
 
 describe("stale batch save lifecycle", () => {
@@ -948,7 +895,7 @@ describe("stale batch save lifecycle", () => {
     );
     const view = show();
     split();
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    fireEvent.click(getButton("Save draft"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     expect(localStorage.getItem(key)).not.toBeNull();
     view.unmount();
@@ -965,25 +912,21 @@ describe("stale batch save lifecycle", () => {
     mocks.save.mockResolvedValueOnce({ ok: false, requestId: "denied" });
     show();
     split();
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    fireEvent.click(getButton("Save draft"));
     expect(
       await screen.findByText(
         "You do not have permission to change this record.",
       ),
     ).toBeVisible();
     // A denial is not a definite answer to this command: keep its retry.
-    expect(
-      screen.getByRole("button", { name: "Retry saved request" }),
-    ).toBeEnabled();
+    expect(getButton("Retry saved request")).toBeEnabled();
     const sent = mocks.save.mock.calls[0]?.[0];
     expect(JSON.parse(localStorage.getItem(key)!).pending).toBeDefined();
 
     mocks.save.mockResolvedValueOnce(
       writeFailure("FIELD_INVALID", "totalQuantity"),
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retry saved request" }),
-    );
+    fireEvent.click(getButton("Retry saved request"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
     expect(mocks.save.mock.calls[1]?.[0]).toEqual(sent);
     expect(
@@ -991,9 +934,7 @@ describe("stale batch save lifecycle", () => {
         "Enter valid values: required text and positive numbers within the allowed limits.",
       ),
     ).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "Retry saved request" }),
-    ).not.toBeInTheDocument();
+    expect(findButton("Retry saved request")).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(key)!).pending).toBeUndefined();
     expect(mocks.replace).not.toHaveBeenCalled();
   });
@@ -1011,7 +952,7 @@ describe("stale batch save lifecycle", () => {
       .mockResolvedValueOnce(refusal);
     const first = show();
     split();
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    fireEvent.click(getButton("Save draft"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     const originalRequest = mocks.save.mock.calls[0]?.[0];
     first.unmount();
@@ -1019,27 +960,19 @@ describe("stale batch save lifecycle", () => {
     // The remounted editor retries the saved request and learns the refusal
     // before the original owner receives that same delayed server answer.
     const current = show();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Retry saved request" }),
-    );
+    fireEvent.click(getButton("Retry saved request"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
     expect(mocks.save.mock.calls[1]?.[0]).toEqual(originalRequest);
     await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Retry saved request" }),
-      ).not.toBeInTheDocument(),
+      expect(findButton("Retry saved request")).not.toBeInTheDocument(),
     );
     input("Batch total quantity", "200");
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toHaveValue(200);
+    expect(getInput("Batch total quantity")).toHaveValue(200);
 
     await act(async () => resolveOldSave(refusal));
     current.unmount();
     show();
-    expect(
-      screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-    ).toHaveValue(200);
+    expect(getInput("Batch total quantity")).toHaveValue(200);
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 });
@@ -1051,35 +984,27 @@ it("copies dimensions without copying the source weight", () => {
   input("Weight (kg, optional)", "900");
   const summary = screen.getByText("Copy dimensions to selected units");
   fireEvent.click(summary);
-  fireEvent.click(screen.getByRole("checkbox", { name: "pallet 2" }));
+  fireEvent.click(screen.getByLabelText("pallet 2"));
   fireEvent.click(
-    screen.getByRole("button", { name: "Copy selected dimensions" }),
+    getButton("Copy selected dimensions", { root: selectedUnit() }),
   );
   selectUnit(2);
-  expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
-    1.001,
-  );
-  expect(
-    screen.getByRole("spinbutton", { name: "Weight (kg, optional)" }),
-  ).toHaveValue(null);
+  expect(getInput("Length (m)")).toHaveValue(1.001);
+  expect(getInput("Weight (kg, optional)")).toHaveValue(null);
 });
 it("undo restores measurements after applying a replacement split", () => {
   show();
   split("100", "25");
   measure();
   input("Quantity per pallet", "50");
-  fireEvent.click(screen.getByRole("button", { name: "Apply this split" }));
-  fireEvent.click(screen.getByRole("button", { name: "Undo row change" }));
-  expect(screen.getByRole("spinbutton", { name: "Length (m)" })).toHaveValue(
-    1.001,
-  );
-  expect(
-    screen.getByRole("button", { name: "pallet 4", pressed: false }),
-  ).toBeVisible();
+  fireEvent.click(getButton("Apply this split"));
+  fireEvent.click(getButton("Undo row change"));
+  expect(getInput("Length (m)")).toHaveValue(1.001);
+  expect(getButton("pallet 4", { pressed: false })).toBeVisible();
 });
 
 it("guards an unsent packing draft when browser storage cannot retain it", () => {
-  renderWithIntl(
+  renderPacking(
     <NavigationGuardProvider>
       <PackingScreen productId="product-a" />
     </NavigationGuardProvider>,
@@ -1093,13 +1018,10 @@ it("guards an unsent packing draft when browser storage cannot retain it", () =>
   input("Batch total quantity", "100");
   const leave = vi.fn();
   act(() => guardedNavigate(leave));
-  expect(
-    screen.getByRole("dialog", { name: "Discard changes?" }),
-  ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-  expect(
-    screen.getByRole("spinbutton", { name: "Batch total quantity" }),
-  ).toHaveValue(100);
+  const dialog = screen.getByRole("dialog", { name: "Discard changes?" });
+  expect(dialog).toBeVisible();
+  fireEvent.click(getButton("Keep editing", { root: dialog }));
+  expect(getInput("Batch total quantity")).toHaveValue(100);
   expect(leave).not.toHaveBeenCalled();
   storage.mockRestore();
 });
@@ -1109,7 +1031,7 @@ describe("cross-warehouse packing context", () => {
     mocks.extraWarehouses = [
       { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
     ];
-    const first = renderWithIntl(
+    const first = renderPacking(
       <PackingScreen
         productId="product-a"
         requestedWarehouseId="warehouse-b"
@@ -1131,7 +1053,7 @@ describe("cross-warehouse packing context", () => {
     );
 
     split();
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    fireEvent.click(getButton("Save draft"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     expect(mocks.save.mock.calls[0]?.[0]).toMatchObject({
       warehouseId: "warehouse-b",
@@ -1145,7 +1067,7 @@ describe("cross-warehouse packing context", () => {
 
     // Commit from product packing in cross-warehouse context preserves warehouseId on review & product links.
     localStorage.clear();
-    const committed = renderWithIntl(
+    const committed = renderPacking(
       <PackingScreen
         productId="product-a"
         requestedWarehouseId="warehouse-b"
@@ -1169,9 +1091,7 @@ describe("cross-warehouse packing context", () => {
       "href",
       "/finished-goods/products/product-a?warehouseId=warehouse-b",
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Review or edit this batch" }),
-    );
+    fireEvent.click(getButton("Review or edit this batch"));
     expect(mocks.push).toHaveBeenCalledWith(
       "/finished-goods/batches/batch-a?warehouseId=warehouse-b",
     );
@@ -1181,12 +1101,12 @@ describe("cross-warehouse packing context", () => {
     localStorage.clear();
     mocks.push.mockReset();
     mocks.batch = serverBatch("CREATED", 1);
-    renderWithIntl(
+    renderPacking(
       <PackingScreen batchId="batch-a" requestedWarehouseId="warehouse-b" />,
       { finishedGoodsWorkflow: "packing", locale: "en", workspace: false },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Review repacking" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm repacking" }));
+    fireEvent.click(getButton("Review repacking"));
+    confirmRepacking();
     expect(
       await screen.findByRole("heading", { name: "Storage units created" }),
     ).toBeVisible();
@@ -1196,9 +1116,7 @@ describe("cross-warehouse packing context", () => {
         warehouseId: "warehouse-b",
       }),
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Prepare another batch" }),
-    );
+    fireEvent.click(getButton("Prepare another batch"));
     expect(mocks.push).toHaveBeenCalledWith(
       "/finished-goods/products/product-a/packing?warehouseId=warehouse-b",
     );
@@ -1213,7 +1131,7 @@ describe("cross-warehouse packing context", () => {
     mocks.extraWarehouses = [
       { id: "warehouse-b", code: "WH-B", name: "Warehouse B" },
     ];
-    const view = renderWithIntl(
+    const view = renderPacking(
       <PackingScreen
         productId="product-a"
         requestedWarehouseId="warehouse-b"
@@ -1260,7 +1178,7 @@ describe("cross-warehouse packing context", () => {
     ).toHaveAttribute("href", "/finished-goods/products/product-a");
 
     split();
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    fireEvent.click(getButton("Save draft"));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
     expect(mocks.save.mock.calls[0]?.[0]).toMatchObject({
       warehouseId: "warehouse-a",

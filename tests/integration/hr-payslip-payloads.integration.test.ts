@@ -85,9 +85,27 @@ function written(outcome: Outcome) {
 }
 
 /** A valid PDF of exactly `size` bytes whose content varies by `label`. */
+const pdfCache = new Map<
+  string,
+  { text: string; base64: string; hashPromise?: Promise<string> }
+>();
 function pdf(label: string, size = MAX_PDF_BYTES) {
-  const text = payslipPdf(label, size);
-  return { text, base64: btoa(text) };
+  const key = `${label}\0${size}`;
+  let entry = pdfCache.get(key);
+  if (!entry) {
+    const text = payslipPdf(label, size);
+    entry = { text, base64: btoa(text) };
+    pdfCache.set(key, entry);
+  }
+  return entry;
+}
+function cachedPdfHash(entry: {
+  text: string;
+  base64: string;
+  hashPromise?: Promise<string>;
+}) {
+  entry.hashPromise ??= pdfHash(new TextEncoder().encode(entry.text));
+  return entry.hashPromise;
 }
 
 async function fixture(transactionLimits = false) {
@@ -160,15 +178,16 @@ async function fixture(transactionLimits = false) {
 }
 
 async function stageArgs(codes: readonly string[], label: string) {
-  const documents = [];
-  for (const code of codes) {
-    const file = pdf(`${label}:${code}`);
-    documents.push({
-      employeeCode: code,
-      base64: file.base64,
-      expectedHash: await pdfHash(new TextEncoder().encode(file.text)),
-    });
-  }
+  const documents = await Promise.all(
+    codes.map(async (code) => {
+      const file = pdf(`${label}:${code}`);
+      return {
+        employeeCode: code,
+        base64: file.base64,
+        expectedHash: await cachedPdfHash(file),
+      };
+    }),
+  );
   return {
     requestId: rid(),
     from: "2026-10-01",
@@ -252,6 +271,17 @@ afterEach(() => {
 });
 
 const VERSIONS = 30;
+it("pads the PDF fixture to the requested byte length across decimal boundaries", () => {
+  const minimum = payslipPdf("x").length;
+  expect(() => payslipPdf("x", minimum - 1)).toThrow(RangeError);
+  expect(Buffer.byteLength(payslipPdf("x", minimum))).toBe(minimum);
+  for (const boundary of [643, 1_183, 1_546]) {
+    for (let size = boundary - 2; size <= boundary + 2; size++) {
+      expect(Buffer.byteLength(payslipPdf("x", size))).toBe(size);
+    }
+  }
+});
+
 const PAYLOAD_BYTES = Math.ceil(MAX_PDF_BYTES / 3) * 4;
 
 describe("payslip metadata never carries original bytes", () => {

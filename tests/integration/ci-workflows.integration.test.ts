@@ -153,20 +153,16 @@ describe("owned workflows", () => {
 
 describe("workflow policy rejects regressions", () => {
   it.each([
-    ["missing shard", "shard: [1, 2, 3, 4, 5, 6]", "shard: [1, 2, 3, 4, 5]"],
-    [
-      "duplicate shard",
-      "shard: [1, 2, 3, 4, 5, 6]",
-      "shard: [1, 2, 3, 4, 5, 5]",
-    ],
+    ["missing shard", "shard: [1, 2, 3]", "shard: [1, 2]"],
+    ["duplicate shard", "shard: [1, 2, 3]", "shard: [1, 2, 2]"],
     [
       "fail-fast cancellation",
-      "      fail-fast: false\n      matrix:\n        shard: [1, 2, 3, 4, 5, 6]",
-      "      fail-fast: true\n      matrix:\n        shard: [1, 2, 3, 4, 5, 6]",
+      "      fail-fast: false\n      matrix:\n        shard: [1, 2, 3]",
+      "      fail-fast: true\n      matrix:\n        shard: [1, 2, 3]",
     ],
     [
       "mismatched total",
-      "--shard=${{ matrix.shard }}/6",
+      "--shard=${{ matrix.shard }}/3",
       "--shard=${{ matrix.shard }}/2",
     ],
     [
@@ -193,7 +189,7 @@ describe("workflow policy rejects regressions", () => {
     ],
     [
       "wrong report path",
-      "path: test-results/vitest-junit/shard-${{ matrix.shard }}-6.xml",
+      "path: test-results/vitest-junit/shard-${{ matrix.shard }}-3.xml",
       "path: test-results/vitest-junit/shard-${{ matrix.shard }}-2.xml",
     ],
   ])("rejects %s in native test shards", (_reason, from, to) => {

@@ -588,7 +588,7 @@ const isBuild = (step) =>
 
 // Vitest shards (T11): every project in timing-balanced shards. Each shard
 // is gated by its own exit status and uploads only its own native JUnit file.
-export const TEST_SHARDS = 6;
+export const TEST_SHARDS = 3;
 const SHARD_JUNIT = `test-results/vitest-junit/shard-\${{ matrix.shard }}-${TEST_SHARDS}.xml`;
 export const VITEST_SHARD_COMMAND = [
   "pnpm exec vitest run",

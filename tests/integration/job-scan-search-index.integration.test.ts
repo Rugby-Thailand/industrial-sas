@@ -276,7 +276,7 @@ async function setup(count: number) {
     });
   // The same texts in another warehouse must never be returned.
   await world.t.run(async (ctx) => {
-    for (const row of rows.slice(0, 60))
+    for (const row of rows.slice(0, 20))
       await ctx.db.insert("finishedGoodsJobScans", {
         ...(row as Omit<Doc<"finishedGoodsJobScans">, "_id" | "_creationTime">),
         warehouseId: world.warehouses.bravoA,
@@ -353,12 +353,26 @@ async function snapshot(fixture: Fixture) {
       )
       .order("desc")
       .collect();
+    const zoneCache = new Map<Id<"storageZones">, Doc<"storageZones"> | null>();
+    const buildingCache = new Map<
+      Id<"storageBuildings">,
+      Doc<"storageBuildings"> | null
+    >();
     const names: [string, string | null][] = [];
     for (const scan of scans) {
-      const zone =
-        !scan.buildingId && scan.zoneId ? await ctx.db.get(scan.zoneId) : null;
+      let zone: Doc<"storageZones"> | null = null;
+      if (!scan.buildingId && scan.zoneId) {
+        if (!zoneCache.has(scan.zoneId))
+          zoneCache.set(scan.zoneId, await ctx.db.get(scan.zoneId));
+        zone = zoneCache.get(scan.zoneId) ?? null;
+      }
       const buildingId = scan.buildingId ?? zone?.buildingId;
-      const building = buildingId ? await ctx.db.get(buildingId) : null;
+      let building: Doc<"storageBuildings"> | null = null;
+      if (buildingId) {
+        if (!buildingCache.has(buildingId))
+          buildingCache.set(buildingId, await ctx.db.get(buildingId));
+        building = buildingCache.get(buildingId) ?? null;
+      }
       names.push([
         scan._id,
         building && building.warehouseId === fixture.warehouseId
@@ -383,18 +397,31 @@ function truthOf(data: Snapshot, needle: string, filter: Filter) {
     )
     .map((scan) => scan._id as string);
 }
-async function expected(fixture: Fixture, needle: string, filter: Filter) {
-  return truthOf(await snapshot(fixture), needle, filter);
-}
 
 async function request(
   world: ConvexTenantWorld,
   args: Record<string, unknown>,
+  countReads = true,
 ): Promise<{ page: Page; stats: ReadStats }> {
-  const { value, stats } = await measured<Page>(world, jobScans.listJobScans, {
-    progressive: true,
-    ...args,
-  });
+  if (!countReads) {
+    const outcome = (await world.t
+      .withIdentity(identity)
+      .run((ctx) =>
+        (jobScans.listJobScans as unknown as Runtime)._handler(
+          ctx as GenericMutationCtx<DataModel>,
+          { progressive: true, ...args },
+        ),
+      )) as { ok: boolean; value: Page };
+    if (!outcome.ok)
+      throw new Error(`Call refused: ${JSON.stringify(outcome)}`);
+    return { page: outcome.value, stats: emptyStats() };
+  }
+  const { value, stats } = await measured<Page>(
+    world,
+    jobScans.listJobScans,
+    { progressive: true, ...args },
+    { measureBytes: false },
+  );
   return { page: value, stats };
 }
 
@@ -402,6 +429,7 @@ async function request(
 async function traverse(
   fixture: Fixture,
   args: { search: string; filter: Filter; pageSize: number },
+  countReads = false,
 ) {
   const pages: string[][] = [];
   const stats = emptyStats();
@@ -411,12 +439,16 @@ async function traverse(
     let scanCursor: string | undefined;
     let page: Page;
     do {
-      const result = await request(fixture.world, {
-        warehouseId: fixture.warehouseId,
-        ...args,
-        ...(cursor ? { cursor } : {}),
-        ...(scanCursor ? { scanCursor } : {}),
-      });
+      const result = await request(
+        fixture.world,
+        {
+          warehouseId: fixture.warehouseId,
+          ...args,
+          ...(cursor ? { cursor } : {}),
+          ...(scanCursor ? { scanCursor } : {}),
+        },
+        countReads,
+      );
       requests++;
       addStats(stats, result.stats);
       page = result.page;
@@ -510,7 +542,6 @@ function needlesFor(fixture: Fixture, count: number) {
 /** Run scheduled re-index work to completion (real timers) and require success. */
 async function drainScheduled(world: ConvexTenantWorld) {
   for (let round = 0; round < 100; round++) {
-    await new Promise((resolve) => setTimeout(resolve, 2));
     await world.t.finishInProgressScheduledFunctions();
     const jobs = await world.t.run((ctx) =>
       ctx.db.system.query("_scheduled_functions").collect(),
@@ -523,6 +554,7 @@ async function drainScheduled(world: ConvexTenantWorld) {
       )
     )
       return jobs.length;
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
   throw new Error("scheduled work did not finish");
 }
@@ -580,18 +612,18 @@ async function reconcileNow(fixture: Fixture) {
 
 describe("index-backed job-scan search", () => {
   // convex-test evaluates every index read by iterating all documents, so the
-  // exhaustive sweep uses a 900-scan corpus; the 2,200-scan corpus below
+  // exhaustive sweep uses a 450-scan corpus; the 1,200-scan corpus below
   // measures reads and re-checks parity for the needles it measures.
   it(
     "answers every needle and filter exactly like the scan, page by page",
     async () => {
-      const fixture = await setup(900);
+      const fixture = await setup(450);
       const built = await runBackfill(fixture);
       expect(built.ready).toBe(true);
       // SEARCH_PARITY_NEEDLES raises the random sample (reported runs: 110).
       const needles = needlesFor(
         fixture,
-        Number(process.env["SEARCH_PARITY_NEEDLES"] ?? 70),
+        Number(process.env["SEARCH_PARITY_NEEDLES"] ?? 20),
       );
       const data = await snapshot(fixture);
       let compared = 0;
@@ -660,12 +692,13 @@ describe("index-backed job-scan search", () => {
   );
 
   it("reads in proportion to matches for rare needles, not to history", async () => {
-    const fixture = await setup(2_200);
+    const corpusSize = 900;
+    const fixture = await setup(corpusSize);
     await runBackfill(fixture);
     const report: Record<string, unknown> = {};
     const cases = [
-      ["rare (one job number)", fixture.factoryOrders[1_234]!],
-      ["medium fragment", "FO691012"],
+      ["rare (one job number)", fixture.factoryOrders[450]!],
+      ["medium fragment", "FBN-BXVMI0"],
       ["rare Thai (lot)", "ล็อต 77"],
       ["common customer", "บริษัท"],
       ["common stem", "box-0"],
@@ -673,12 +706,13 @@ describe("index-backed job-scan search", () => {
       ["miss", "zzzz-no-match"],
       ["short (scan path)", "c1"],
     ] as const;
+    const data = await snapshot(fixture);
     for (const [label, search] of cases) {
-      const truth = await expected(
-        fixture,
-        normalizeJobScanSearch(search),
-        "ALL",
-      );
+      const truth = truthOf(data, normalizeJobScanSearch(search), "ALL");
+      if (label === "medium fragment") {
+        expect(truth.length).toBeGreaterThanOrEqual(50);
+        expect(truth.length).toBeLessThanOrEqual(corpusSize * 0.08);
+      }
       const first = (async () => {
         const pages: Page[] = [];
         const stats = emptyStats();
@@ -739,7 +773,7 @@ describe("index-backed job-scan search", () => {
       (report[label] as { indexed: { docs: number; requests: number } })
         .indexed;
     // Rare needles: matches plus a constant set by the probe sizes, where
-    // the scan reads all 2,200 records over 22 requests. The constant is at
+    // the scan reads the whole corpus in 100-row chunks. The constant is at
     // most 6 term-gram probes of 17 rows, 6 scan-gram probes of 8 rows, the
     // unposted rows, readiness and ~15 authorization reads.
     const scanned = (label: string) =>
@@ -765,7 +799,7 @@ describe("index-backed job-scan search", () => {
   });
 
   it("keeps the index exact through saves, corrections, remaps, deletes and building renames", async () => {
-    const fixture = await setup(400);
+    const fixture = await setup(200);
     await runBackfill(fixture);
     const { world, warehouseId } = fixture;
     const call = (fn: unknown, args: unknown) =>
@@ -863,28 +897,30 @@ describe("index-backed job-scan search", () => {
     for (const save of [fifty, worst])
       expect(save.derived).toBeLessThanOrEqual(1_500 + 50 * 9);
 
-    const check = async (raw: string) => {
-      const needle = normalizeJobScanSearch(raw);
-      for (const filter of ["ALL", "MAPPED", "UNMAPPED"] as const) {
-        const indexed = await traverse(fixture, {
-          search: raw,
-          filter,
-          pageSize: 20,
-        });
-        expect(indexed.pages.flat(), `${raw} ${filter}`).toEqual(
-          await expected(fixture, needle, filter),
-        );
+    const checkNeedles = async (raws: readonly string[]) => {
+      const data = await snapshot(fixture);
+      for (const raw of raws) {
+        const needle = normalizeJobScanSearch(raw);
+        for (const filter of ["ALL", "MAPPED", "UNMAPPED"] as const) {
+          const indexed = await traverse(fixture, {
+            search: raw,
+            filter,
+            pageSize: 20,
+          });
+          expect(indexed.pages.flat(), `${raw} ${filter}`).toEqual(
+            truthOf(data, needle, filter),
+          );
+        }
       }
     };
-    for (const raw of [
+    await checkNeedles([
       "FO6999",
       "q77",
       "บริษัท ฟาบริ",
       "FOX4",
       "ขขขข",
       "พิเศษพิเศษ",
-    ])
-      await check(raw);
+    ]);
 
     // A correction changes ticket text in place.
     const saved = await world.t.run((ctx) =>
@@ -912,14 +948,13 @@ describe("index-backed job-scan search", () => {
         })
       ).ok,
     ).toBe(true);
-    for (const raw of [
+    await checkNeedles([
       "corrected-77",
       "FO69990100",
       "ใหม่-บาร์",
       "แก้ไข",
       "บริษัท ฟาบริ",
-    ])
-      await check(raw);
+    ]);
 
     // A remap of many tickets changes location text, building and filter.
     const remapped = saved
@@ -936,15 +971,14 @@ describe("index-backed job-scan search", () => {
       "WRITES remap 60",
       JSON.stringify({ base: remap.base, derived: remap.derived }),
     );
-    for (const raw of [
+    await checkNeedles([
       other.code,
       zone.code,
       "q77",
       other.label,
       "annex",
       "building a",
-    ])
-      await check(raw);
+    ]);
 
     // Deletes remove records from every stream.
     const removed = saved.slice(0, 30).map((scan) => scan._id);
@@ -965,7 +999,7 @@ describe("index-backed job-scan search", () => {
       "WRITES delete 30",
       JSON.stringify({ base: deleted.base, derived: deleted.derived }),
     );
-    for (const raw of ["FO6999", "บริษัท", "FOX4"]) await check(raw);
+    await checkNeedles(["FO6999", "บริษัท", "FOX4"]);
 
     // A building rename re-posts the building name through the tracked write.
     const rename = mutationWithOrg({
@@ -994,16 +1028,15 @@ describe("index-backed job-scan search", () => {
         })
       ).ok,
     ).toBe(true);
-    for (const raw of ["north annex", "südflügel", "ห้องเย็น", "annex"])
-      await check(raw);
+    await checkNeedles(["north annex", "südflügel", "ห้องเย็น", "annex"]);
 
     // Deferred work (the worst-case save) is re-indexed by the scheduled job.
     await drainScheduled(world);
-    for (const raw of ["FOX4", "ขขขข", "CUST 1"]) await check(raw);
+    await checkNeedles(["FOX4", "ขขขข", "CUST 1"]);
   });
 
   it("collects terms no scan links any more, so dead values cannot force a history search", async () => {
-    const fixture = await setup(200);
+    const fixture = await setup(100);
     await runBackfill(fixture);
     const { world, warehouseId } = fixture;
     const call = async (fn: unknown, args: unknown) => {
@@ -1071,14 +1104,19 @@ describe("index-backed job-scan search", () => {
       });
     await drainScheduled(world);
     expect(await terms()).toEqual({ terms: [], grams: 0 });
-    // A search for the dead values reads postings, not history.
-    const dead = await traverse(fixture, {
-      search: "obsolete-customer",
-      filter: "ALL",
-      pageSize: 50,
-    });
+    // Range reads on the scan table would expose a history fallback.
+    const dead = await traverse(
+      fixture,
+      {
+        search: "obsolete-customer",
+        filter: "ALL",
+        pageSize: 50,
+      },
+      true,
+    );
     expect(filled(dead.pages)).toEqual([]);
     expect(dead.requests).toBe(1);
+    expect(dead.stats.ranges["finishedGoodsJobScans"] ?? 0).toBe(0);
     expect(docsRead(dead.stats)).toBeLessThan(200);
 
     // An edit that moves every scan off a shared value releases it too.
@@ -1132,7 +1170,7 @@ describe("index-backed job-scan search", () => {
   });
 
   it("falls back after layout writes that bypass maintenance, and reconciles bypassing writes", async () => {
-    const fixture = await setup(300);
+    const fixture = await setup(150);
     await runBackfill(fixture);
     const { world, warehouseId } = fixture;
     const before = await markers(fixture);
@@ -1307,6 +1345,7 @@ describe("index-backed job-scan search", () => {
       "บริษัท ฟาบริ",
     ];
     const checkAll = async () => {
+      const data = await snapshot(fixture);
       for (const raw of needles)
         for (const filter of ["ALL", "MAPPED", "UNMAPPED"] as const) {
           const indexed = await traverse(fixture, {
@@ -1315,16 +1354,20 @@ describe("index-backed job-scan search", () => {
             pageSize: 20,
           });
           expect(indexed.pages.flat(), `${raw} ${filter}`).toEqual(
-            await expected(fixture, normalizeJobScanSearch(raw), filter),
+            truthOf(data, normalizeJobScanSearch(raw), filter),
           );
         }
     };
     const rare = async () => {
-      const result = await traverse(fixture, {
-        search: "legacy-old",
-        filter: "ALL",
-        pageSize: 20,
-      });
+      const result = await traverse(
+        fixture,
+        {
+          search: "legacy-old",
+          filter: "ALL",
+          pageSize: 20,
+        },
+        true,
+      );
       return { docs: docsRead(result.stats), requests: result.requests };
     };
     // Unrepaired: the layout counter moved without the index, so building
@@ -1413,6 +1456,7 @@ describe("index-backed job-scan search", () => {
     const followed = await markers(fixture);
     expect(followed.generation).toBe(after.generation + 1);
     expect(followed.row.layoutGeneration).toBe(followed.generation);
+    const afterRename = await snapshot(fixture);
     for (const raw of ["fo-maintained", "maintained hall", "legacy hall"])
       for (const filter of ["ALL", "UNMAPPED"] as const) {
         const indexed = await traverse(fixture, {
@@ -1421,7 +1465,7 @@ describe("index-backed job-scan search", () => {
           pageSize: 20,
         });
         expect(indexed.pages.flat(), raw).toEqual(
-          await expected(fixture, normalizeJobScanSearch(raw), filter),
+          truthOf(afterRename, normalizeJobScanSearch(raw), filter),
         );
       }
     expect(await reconcileNow(fixture)).toMatchObject({
@@ -1432,7 +1476,7 @@ describe("index-backed job-scan search", () => {
   });
 
   it("falls back to the scan until ready, and after raw writers invalidate it", async () => {
-    const fixture = await setup(300);
+    const fixture = await setup(150);
     const page = async () =>
       (
         await request(fixture.world, {

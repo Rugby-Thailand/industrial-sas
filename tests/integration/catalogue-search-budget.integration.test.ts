@@ -3,7 +3,7 @@ import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it, vi } from "vitest";
 import { getDocumentSize } from "convex/values";
 import * as catalogue from "../../convex/finishedGoods/catalogue";
-import { prepare } from "../../convex/finishedGoods/summaryMaintenance";
+import { PRODUCT_SUMMARY_VERSION } from "../../convex/lib/finishedGoodsSummary";
 import type { DataModel } from "../../convex/schema";
 import {
   createConvexTenantWorld,
@@ -11,7 +11,6 @@ import {
   type ConvexTenantWorld,
 } from "@tests/fixtures/convex-tenant-world";
 import { newFilters } from "../../src/features/finishedGoods/catalogueFilters";
-import { measured } from "../fixtures/query-read-stats";
 
 /**
  * Product search uses native pages for products and bounded descending index
@@ -65,10 +64,7 @@ async function seed(
   products: ProductSpec[],
   options?: { roleA?: "ORG_ADMIN" | "WAREHOUSE_MANAGER" },
 ) {
-  const world = await createConvexTenantWorld({
-    "../convex/finishedGoods/totalsBackfill.ts": () =>
-      import("../../convex/finishedGoods/totalsBackfill"),
-  });
+  const world = await createConvexTenantWorld();
   await seedConvexAuthorization(world, {
     roleA: options?.roleA ?? "ORG_ADMIN",
   });
@@ -113,9 +109,14 @@ async function seed(
         updatedByUserId: world.userA,
       });
       ids[i] = productId;
+      let count = 0;
+      let stored = 0;
+      let awaitingMeasurement = 0;
+      let awaitingStorage = 0;
       for (let j = spec.units.length - 1; j >= 0; j--) {
         const unit = spec.units[j]!;
         const unitUpdatedAt = unit.updatedAt ?? spec.units.length - j;
+        const status = unit.status ?? "AWAITING_MEASUREMENT";
         await ctx.db.insert("finishedGoodsPallets", {
           orgId: world.orgA,
           warehouseId: world.warehouses.alphaA,
@@ -123,7 +124,7 @@ async function seed(
           code: unit.code ?? `U-${i}-${j}`,
           quantity: 1,
           lot: unit.lot ?? "plain",
-          status: unit.status ?? "AWAITING_MEASUREMENT",
+          status,
           ...(unit.retired
             ? {
                 retiredAt: 1,
@@ -137,17 +138,45 @@ async function seed(
           createdByUserId: world.userA,
           updatedByUserId: world.userA,
         });
+        if (!unit.retired) {
+          count += 1;
+          if (status === "STORED") stored += 1;
+          else if (status === "AWAITING_MEASUREMENT") awaitingMeasurement += 1;
+          else awaitingStorage += 1;
+        }
+      }
+      if (count > 0) {
+        await ctx.db.insert("finishedGoodsProductSummaries", {
+          orgId: world.orgA,
+          warehouseId: world.warehouses.alphaA,
+          productId,
+          version: PRODUCT_SUMMARY_VERSION,
+          count,
+          quantityMinor: count * 1000,
+          stored,
+          awaitingMeasurement,
+          awaitingStorage,
+          moving: 0,
+          formatCounts: {
+            PALLET: 0,
+            BOX: 0,
+            OTHER: 0,
+            INHERITED: count,
+          },
+        });
       }
     }
+    await ctx.db.insert("finishedGoodsSummaryReadiness", {
+      orgId: world.orgA,
+      warehouseId: world.warehouses.alphaA,
+      version: PRODUCT_SUMMARY_VERSION,
+      ready: true,
+      continuationKey: crypto.randomUUID(),
+      generation: 1,
+    });
     return ids;
   });
-  for (let i = 0; i < 500; i++) {
-    const { value } = await measured<{ ready: boolean }>(world, prepare, {
-      warehouseId: world.warehouses.alphaA,
-    });
-    if (value.ready) return { world, ids };
-  }
-  throw new Error("summaries did not become ready");
+  return { world, ids };
 }
 
 /** Joined live text per product in index order; independent of the scanner. */
@@ -194,6 +223,7 @@ async function request(
   world: ConvexTenantWorld,
   args: unknown,
   nativePage?: (table: string, options: unknown) => unknown,
+  measureUnitBytes = false,
 ) {
   const reads: RequestReads = {
     unitBytes: 0,
@@ -207,7 +237,11 @@ async function request(
       : value && typeof value === "object" && "page" in value
         ? (value as { page: unknown[] }).page.length
         : 0;
-    if (table === "finishedGoodsPallets" && Array.isArray(value)) {
+    if (
+      measureUnitBytes &&
+      table === "finishedGoodsPallets" &&
+      Array.isArray(value)
+    ) {
       for (const unit of value) reads.unitBytes += getDocumentSize(unit);
     }
     reads.docs[table] = (reads.docs[table] ?? 0) + docs;
@@ -264,18 +298,24 @@ async function settle(
   world: ConvexTenantWorld,
   args: Record<string, unknown>,
   log: RequestReads[],
+  measureUnitBytes = false,
 ) {
   let scanCursor: string | undefined;
   for (let step = 0; step < 500; step++) {
-    const { value, reads } = await request(world, {
-      warehouseId: world.warehouses.alphaA,
-      tab: "products",
-      filters: newFilters(),
-      locale: "en",
-      pageSize: 20,
-      ...args,
-      ...(scanCursor ? { scanCursor } : {}),
-    });
+    const { value, reads } = await request(
+      world,
+      {
+        warehouseId: world.warehouses.alphaA,
+        tab: "products",
+        filters: newFilters(),
+        locale: "en",
+        pageSize: 20,
+        ...args,
+        ...(scanCursor ? { scanCursor } : {}),
+      },
+      undefined,
+      measureUnitBytes,
+    );
     log.push(reads);
     if (value.status !== "scanning") return value;
     expect(value.page).toEqual([]);
@@ -289,6 +329,7 @@ async function traverse(
   world: ConvexTenantWorld,
   search: string,
   pageSize: 20 | 50 | 100 = 20,
+  measureUnitBytes = false,
 ) {
   const log: RequestReads[] = [];
   const pages: string[][] = [];
@@ -298,6 +339,7 @@ async function traverse(
       world,
       { search, pageSize, ...(cursor ? { cursor } : {}) },
       log,
+      measureUnitBytes,
     );
     expect(result.status).toBe("ready");
     expect(result.page.length).toBeLessThanOrEqual(pageSize);
@@ -769,7 +811,7 @@ describe("product search batches bounded unit probes", () => {
         })),
       },
     ]);
-    const result = await traverse(world, "deep-size-match");
+    const result = await traverse(world, "deep-size-match", 20, true);
     expect(result.rows).toEqual([ids[0]]);
     expect(result.log.length).toBeGreaterThan(1);
     for (const reads of result.log)

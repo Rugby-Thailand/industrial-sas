@@ -61,6 +61,13 @@ export function addStats(into: ReadStats, from: ReadStats) {
 }
 
 const TERMINAL = new Set(["take", "paginate", "collect", "first", "unique"]);
+const textEncoder = new TextEncoder();
+const jsonByteLength = (value: unknown) => {
+  const serialized = JSON.stringify(value);
+  return typeof Buffer !== "undefined"
+    ? Buffer.byteLength(serialized, "utf8")
+    : textEncoder.encode(serialized).length;
+};
 
 /** Replays a withIndex range callback against a recorder to capture its bounds. */
 function recordBounds(build: unknown): RangeBound[] {
@@ -81,6 +88,7 @@ function wrapQuery(
   stats: ReadStats,
   readSet?: ReadSet,
   bounds: RangeBound[] = [],
+  measureBytes = true,
 ): object {
   return new Proxy(query, {
     get(target, key, receiver) {
@@ -102,23 +110,21 @@ function wrapQuery(
                   ? 1
                   : 0;
             bump(stats.rangeDocs, table, docs);
-            const returned =
-              value && typeof value === "object" && "page" in value
-                ? (value as { page: unknown[] }).page
-                : value;
-            if (returned !== null && returned !== undefined)
-              bump(
-                stats.bytes,
-                table,
-                new TextEncoder().encode(JSON.stringify(returned)).length,
-              );
+            if (measureBytes) {
+              const returned =
+                value && typeof value === "object" && "page" in value
+                  ? (value as { page: unknown[] }).page
+                  : value;
+              if (returned !== null && returned !== undefined)
+                bump(stats.bytes, table, jsonByteLength(returned));
+            }
             return value;
           });
         }
         return result &&
           typeof result === "object" &&
           !(result instanceof Promise)
-          ? wrapQuery(result, table, stats, readSet, nextBounds)
+          ? wrapQuery(result, table, stats, readSet, nextBounds, measureBytes)
           : result;
       };
     },
@@ -133,7 +139,9 @@ export async function measured<T>(
   world: ConvexTenantWorld,
   fn: unknown,
   args: unknown,
+  options?: { readonly measureBytes?: boolean },
 ): Promise<{ value: T; stats: ReadStats; readSet: ReadSet }> {
+  const measureBytes = options?.measureBytes ?? true;
   const stats = emptyStats();
   const readSet: ReadSet = { ranges: [], ids: new Set() };
   const outcome = (await world.t
@@ -149,6 +157,8 @@ export async function measured<T>(
                 table,
                 stats,
                 readSet,
+                [],
+                measureBytes,
               );
           if (key === "get")
             return (...input: unknown[]) => {
@@ -157,17 +167,15 @@ export async function measured<T>(
                 input.length > 1 ? String(input[0]) : "(unknown table)";
               readSet.ids.add(String(input[input.length - 1]));
               bump(stats.gets, table);
-              return Promise.resolve(Reflect.apply(member, target, input)).then(
-                (value) => {
-                  if (value !== null && value !== undefined)
-                    bump(
-                      stats.bytes,
-                      table,
-                      new TextEncoder().encode(JSON.stringify(value)).length,
-                    );
-                  return value;
-                },
+              const pending = Promise.resolve(
+                Reflect.apply(member, target, input),
               );
+              if (!measureBytes) return pending;
+              return pending.then((value) => {
+                if (value !== null && value !== undefined)
+                  bump(stats.bytes, table, jsonByteLength(value));
+                return value;
+              });
             };
           return typeof member === "function" ? member.bind(target) : member;
         },

@@ -202,18 +202,60 @@ function screenAt(url = LIST) {
     tree,
   };
 }
+const profile = () => screen.getByTestId("hr-employee-profile");
+function getButton(name: string, root = profile()) {
+  return within(root).getByRole("button", { name });
+}
+function findButton(name: string) {
+  return waitFor(() => getButton(name));
+}
+function queryButton(name: string, root: HTMLElement) {
+  return within(root).queryByRole("button", { name });
+}
+function queryDialog(name?: string) {
+  return screen.queryByRole("dialog", name === undefined ? {} : { name });
+}
+function getDialog(name?: string) {
+  return screen.getByRole("dialog", name === undefined ? {} : { name });
+}
+function findDialog(name: string) {
+  return screen.findByRole("dialog", { name });
+}
+function pageBack() {
+  const header = screen.getByRole("main").querySelector("header");
+  if (!header) throw new Error("Employee page header not found");
+  return getButton("Back", header);
+}
+function registryEdit(name: string) {
+  const table = screen.getByRole("table");
+  const row = within(table).getByRole("row", {
+    name: (label) => label.includes(name),
+  });
+  return getButton(`Edit ${name}`, row);
+}
+
 async function traverse(delta: "back" | "forward") {
   await act(async () => {
-    window.history[delta]();
-    await new Promise<void>((resolve) => setTimeout(resolve, 30));
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener("popstate", onPop);
+        setTimeout(resolve, 0);
+      };
+      const onPop = () => finish();
+      window.addEventListener("popstate", onPop, { once: true });
+      setTimeout(finish, 20);
+      window.history[delta]();
+    });
   });
 }
 async function openEditor() {
-  fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
+  fireEvent.click(registryEdit("Somsak"));
   await screen.findByTestId("hr-employee-profile");
 }
-const leavePrompt = () =>
-  screen.findByRole("dialog", { name: "Discard changes?" });
+const leavePrompt = () => findDialog("Discard changes?");
 
 it("employee profile Edit -> explicit Cancel -> next Back closes the editor to the filtered list", async () => {
   screenAt();
@@ -223,15 +265,11 @@ it("employee profile Edit -> explicit Cancel -> next Back closes the editor to t
   expect(screen.getByText("•••• 7890")).toBeVisible();
   // The full account number is not shown outside the payment editor.
   expect(screen.queryByText("1234567890")).toBeNull();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Edit personal details" }),
-  );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Personal details",
-  });
+  fireEvent.click(getButton("Edit personal details"));
+  const dialog = await findDialog("Personal details");
   expect(within(dialog).getByLabelText("First name")).toHaveValue("Somsak");
-  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(getButton("Cancel", dialog));
+  await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(editorUrl));
   // The next Back leaves the editor for the list with its query and hash.
   await traverse("back");
@@ -246,33 +284,18 @@ it("a dirty personal-details draft asks before Cancel or native Back discard it,
   screenAt();
   await openEditor();
   const editorUrl = here();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Edit personal details" }),
-  );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Personal details",
-  });
+  fireEvent.click(getButton("Edit personal details"));
+  const dialog = await findDialog("Personal details");
   fireEvent.change(within(dialog).getByLabelText("Nickname"), {
     target: { value: "Sak" },
   });
   await traverse("back");
-  await leavePrompt();
-  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("dialog", { name: "Discard changes?" }),
-    ).toBeNull(),
-  );
+  fireEvent.click(getButton("Keep editing", await leavePrompt()));
+  await waitFor(() => expect(queryDialog("Discard changes?")).toBeNull());
   expect(screen.getByLabelText("Nickname")).toHaveValue("Sak");
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "Personal details" })).getByRole(
-      "button",
-      { name: "Cancel" },
-    ),
-  );
-  await leavePrompt();
-  fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(getButton("Cancel", getDialog("Personal details")));
+  fireEvent.click(getButton("Discard changes", await leavePrompt()));
+  await waitFor(() => expect(queryDialog()).toBeNull());
   // The employment editor underneath is retained.
   await waitFor(() => expect(here()).toBe(editorUrl));
   expect(screen.getByTestId("hr-employee-form")).toBeVisible();
@@ -286,14 +309,12 @@ it("a pending contact save blocks Cancel and native Back, then the saved dialog 
   screenAt();
   await openEditor();
   const editorUrl = here();
-  fireEvent.click(screen.getByRole("button", { name: "Edit contact details" }));
-  const dialog = await screen.findByRole("dialog", {
-    name: "Contact and emergency contact",
-  });
+  fireEvent.click(getButton("Edit contact details"));
+  const dialog = await findDialog("Contact and emergency contact");
   fireEvent.change(within(dialog).getByLabelText("Email"), {
     target: { value: "somsak@example.com" },
   });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  fireEvent.click(getButton("Save", dialog));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   // Only the contact section is sent; empty values clear, others are kept.
   expect(save.mock.calls[0]![0]).toMatchObject({
@@ -304,13 +325,11 @@ it("a pending contact save blocks Cancel and native Back, then the saved dialog 
     emergencyName: "Malee",
   });
   expect(save.mock.calls[0]![0]).not.toHaveProperty("firstName");
-  expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
+  expect(getButton("Cancel", dialog)).toBeDisabled();
   await traverse("back");
-  expect(
-    screen.getByRole("dialog", { name: "Contact and emergency contact" }),
-  ).toBeVisible();
+  expect(getDialog("Contact and emergency contact")).toBeVisible();
   await act(async () => resolve(saved("p1")));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(editorUrl));
   await traverse("back");
   await waitFor(() => expect(here()).toBe(LIST));
@@ -320,27 +339,18 @@ it("native Back closes a clean payment editor and Forward reopens it", async () 
   screenAt();
   await openEditor();
   const editorUrl = here();
-  fireEvent.click(screen.getByRole("button", { name: "Edit payment details" }));
-  const dialog = await screen.findByRole("dialog", {
-    name: "Payment details",
-  });
+  fireEvent.click(getButton("Edit payment details"));
+  const dialog = await findDialog("Payment details");
   expect(within(dialog).getByLabelText("Account number")).toHaveValue(
     "1234567890",
   );
   await traverse("back");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(queryDialog()).toBeNull());
   expect(here()).toBe(editorUrl);
   await traverse("forward");
-  expect(
-    await screen.findByRole("dialog", { name: "Payment details" }),
-  ).toBeVisible();
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "Payment details" })).getByRole(
-      "button",
-      { name: "Cancel" },
-    ),
-  );
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(await findDialog("Payment details")).toBeVisible();
+  fireEvent.click(getButton("Cancel", getDialog("Payment details")));
+  await waitFor(() => expect(queryDialog()).toBeNull());
   await traverse("back");
   await waitFor(() => expect(here()).toBe(LIST));
 });
@@ -353,14 +363,8 @@ it("recording a resignation refuses today, sends a past last working day with a 
   const editorUrl = here();
   const section = screen.getByTestId("hr-employee-lifecycle");
   expect(within(section).getByText("Active")).toBeVisible();
-  fireEvent.click(
-    within(section).getByRole("button", {
-      name: "Record resignation or termination",
-    }),
-  );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Record resignation or termination",
-  });
+  fireEvent.click(getButton("Record resignation or termination", section));
+  const dialog = await findDialog("Record resignation or termination");
   expect(
     within(dialog).getByText(/sign-in and HR roles are not changed/),
   ).toBeVisible();
@@ -370,7 +374,7 @@ it("recording a resignation refuses today, sends a past last working day with a 
   fireEvent.change(within(dialog).getByLabelText(/Reason/), {
     target: { value: "Moved away" },
   });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  fireEvent.click(getButton("Save", dialog));
   expect(
     await within(dialog).findByText(
       "The last working day must be before today.",
@@ -379,7 +383,7 @@ it("recording a resignation refuses today, sends a past last working day with a 
   expect(record).not.toHaveBeenCalled();
   fireEvent.change(date, { target: { value: "2026-10-19" } });
   fireEvent.click(within(dialog).getByRole("radio", { name: "Termination" }));
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  fireEvent.click(getButton("Save", dialog));
   await waitFor(() => expect(record).toHaveBeenCalledOnce());
   expect(record.mock.calls[0]![0]).toMatchObject({
     employeeId: "e7",
@@ -389,7 +393,7 @@ it("recording a resignation refuses today, sends a past last working day with a 
     effectiveDate: "2026-10-19",
     reason: "Moved away",
   });
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(editorUrl));
   await traverse("back");
   await waitFor(() => expect(here()).toBe(LIST));
@@ -425,25 +429,21 @@ it("an offboarded employee shows its history, offers reinstatement and cannot be
   screenAt();
   expect((await screen.findAllByText("Resigned")).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Last day/).length).toBeGreaterThan(0);
-  fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Malee/ })[0]!);
+  fireEvent.click(registryEdit("Malee"));
   const section = await screen.findByTestId("hr-employee-lifecycle");
   expect(
     within(screen.getByTestId("hr-lifecycle-history")).getByText("Moved away"),
   ).toBeVisible();
-  expect(
-    within(section).queryByRole("button", {
-      name: "Record resignation or termination",
-    }),
-  ).toBeNull();
-  fireEvent.click(within(section).getByRole("button", { name: "Reinstate" }));
-  const dialog = await screen.findByRole("dialog", { name: "Reinstate" });
+  expect(queryButton("Record resignation or termination", section)).toBeNull();
+  fireEvent.click(getButton("Reinstate", section));
+  const dialog = await findDialog("Reinstate");
   fireEvent.change(within(dialog).getByLabelText("Reinstatement date"), {
     target: { value: "2026-09-30" },
   });
   fireEvent.change(within(dialog).getByLabelText(/Reason/), {
     target: { value: "Rehired" },
   });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  fireEvent.click(getButton("Save", dialog));
   expect(await within(dialog).findByText(/Choose .* or later/)).toBeVisible();
   expect(mutation(hrRefs.recordEmploymentEvent)).not.toHaveBeenCalled();
 });
@@ -454,11 +454,15 @@ it("the registry defaults to current employees and filters former employees thro
   expect(
     state.args.get(getFunctionName(hrRefs.employeesPage)),
   ).not.toHaveProperty("status");
-  fireEvent.click(screen.getByRole("button", { name: "Employee filters" }));
+  const toolbar = screen.getByRole("group", { name: "Employee filters" });
+  fireEvent.click(getButton("Employee filters", toolbar));
+  const dialog = await findDialog("Employee filters");
   fireEvent.click(
-    screen.getByRole("radio", { name: "Former (resigned or terminated)" }),
+    within(dialog).getByRole("radio", {
+      name: "Former (resigned or terminated)",
+    }),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+  fireEvent.click(getButton("Apply filters", dialog));
   await waitFor(() =>
     expect(state.args.get(getFunctionName(hrRefs.employeesPage))).toMatchObject(
       { status: "FORMER" },
@@ -482,12 +486,8 @@ it("a remounted editor shows the saved profile again from the server", async () 
 it("hardening U1 keeps dirty profile draft when another editor updates server version", async () => {
   const { view, tree } = screenAt();
   await openEditor();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Edit personal details" }),
-  );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Personal details",
-  });
+  fireEvent.click(getButton("Edit personal details"));
+  const dialog = await findDialog("Personal details");
   fireEvent.change(within(dialog).getByLabelText("Nickname"), {
     target: { value: "Unsaved nickname" },
   });
@@ -510,14 +510,12 @@ it("hardening U2 completes original save after live query version refresh", asyn
   const { view, tree } = screenAt();
   await openEditor();
   const editorUrl = here();
-  fireEvent.click(screen.getByRole("button", { name: "Edit contact details" }));
-  const dialog = await screen.findByRole("dialog", {
-    name: "Contact and emergency contact",
-  });
+  fireEvent.click(getButton("Edit contact details"));
+  const dialog = await findDialog("Contact and emergency contact");
   fireEvent.change(within(dialog).getByLabelText("Email"), {
     target: { value: "saved@example.com" },
   });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  fireEvent.click(getButton("Save", dialog));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   state.queries.set(
     getFunctionName(hrRefs.employeeProfile),
@@ -525,7 +523,7 @@ it("hardening U2 completes original save after live query version refresh", asyn
   );
   view.rerender(tree());
   await act(async () => resolve(saved("p1")));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(editorUrl));
   await traverse("back");
   await waitFor(() => expect(here()).toBe(LIST));
@@ -540,13 +538,9 @@ it("hardening U3 loaded ID-only request offers status recovery with no original 
     `hr-request:${state.identityKey}|employee-profile:e7:personal`,
     JSON.stringify({ version: 1, requestId: "reload-request-0001" }),
   );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Edit personal details" }),
-  );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Personal details",
-  });
-  expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+  fireEvent.click(getButton("Edit personal details"));
+  const dialog = await findDialog("Personal details");
+  expect(getButton("Save", dialog)).toBeDisabled();
   expect(
     within(dialog).queryByText(/saved request reference could not be read/i),
   ).toBeNull();
@@ -611,9 +605,9 @@ it.each(editors)(
     await openEditor();
     const origin = here();
     // Capture the actual page-header control before the modal hides its underlay.
-    const headerBack = screen.getByRole("button", { name: "Back" });
-    fireEvent.click(screen.getByRole("button", { name: editor.action }));
-    const dialog = await screen.findByRole("dialog", { name: editor.title });
+    const headerBack = pageBack();
+    fireEvent.click(getButton(editor.action));
+    const dialog = await findDialog(editor.title);
     fireEvent.change(
       within(dialog).getByLabelText(
         editor.field === "Reason" ? /Reason/ : editor.field,
@@ -624,7 +618,7 @@ it.each(editors)(
       fireEvent.change(within(dialog).getByLabelText("Last working day"), {
         target: { value: "2026-10-19" },
       });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    fireEvent.click(getButton("Save", dialog));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     state.queries.set(getFunctionName(editor.queryRef), editor.refresh());
     if (editor.name === "lifecycle")
@@ -649,16 +643,12 @@ it.each(editors)(
       ),
     ).toHaveValue(editor.value);
     expect(within(dialog).getByText(/Your draft is retained/)).toBeVisible();
-    expect(
-      within(dialog).getByRole("button", { name: "Cancel" }),
-    ).toBeDisabled();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(getButton("Cancel", dialog)).toBeDisabled();
+    fireEvent.click(getButton("Cancel", dialog));
     fireEvent.click(headerBack);
     await traverse("back");
-    expect(screen.getByRole("dialog", { name: editor.title })).toBeVisible();
-    expect(
-      screen.queryByRole("dialog", { name: "Discard changes?" }),
-    ).toBeNull();
+    expect(getDialog(editor.title)).toBeVisible();
+    expect(queryDialog("Discard changes?")).toBeNull();
     expect(save.mock.calls[0]![0]).toMatchObject({
       expectedVersion: editor.expectedVersion,
     });
@@ -669,13 +659,13 @@ it.each(editors)(
     expect(stored).not.toContain(editor.value);
     expect(stored).not.toContain("1234567890");
     await act(async () => resolve(saved("e7")));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(queryDialog()).toBeNull());
     await waitFor(() => expect(here()).toBe(origin));
     await traverse("back");
     await waitFor(() => expect(here()).toBe(LIST));
     await traverse("forward");
     await waitFor(() => expect(here()).toBe(origin));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(queryDialog()).toBeNull();
   },
 );
 
@@ -683,10 +673,8 @@ it("a refreshed dirty personal session survives loading and header Back, then ex
   const { view, tree } = screenAt();
   await openEditor();
   const origin = here();
-  const headerBack = screen.getByRole("button", { name: "Back" });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Edit personal details" }),
-  );
+  const headerBack = pageBack();
+  fireEvent.click(getButton("Edit personal details"));
   fireEvent.change(screen.getByLabelText("Nickname"), {
     target: { value: "Keep this draft" },
   });
@@ -699,23 +687,12 @@ it("a refreshed dirty personal session survives loading and header Back, then ex
   );
   view.rerender(tree());
   fireEvent.click(headerBack);
-  await leavePrompt();
-  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("dialog", { name: "Discard changes?" }),
-    ).toBeNull(),
-  );
+  fireEvent.click(getButton("Keep editing", await leavePrompt()));
+  await waitFor(() => expect(queryDialog("Discard changes?")).toBeNull());
   expect(screen.getByLabelText("Nickname")).toHaveValue("Keep this draft");
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "Personal details" })).getByRole(
-      "button",
-      { name: "Cancel" },
-    ),
-  );
-  await leavePrompt();
-  fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(getButton("Cancel", getDialog("Personal details")));
+  fireEvent.click(getButton("Discard changes", await leavePrompt()));
+  await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(origin));
   await traverse("back");
   await waitFor(() => expect(here()).toBe(LIST));
@@ -724,10 +701,10 @@ it("a refreshed dirty personal session survives loading and header Back, then ex
 it("Forward opens a fresh payment session after Back while a remount reads current server values", async () => {
   const { view, tree } = screenAt();
   await openEditor();
-  fireEvent.click(screen.getByRole("button", { name: "Edit payment details" }));
-  await screen.findByRole("dialog", { name: "Payment details" });
+  fireEvent.click(getButton("Edit payment details"));
+  await findDialog("Payment details");
   await traverse("back");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(queryDialog()).toBeNull());
   state.queries.set(
     getFunctionName(hrRefs.employeePayment),
     query({
@@ -742,18 +719,14 @@ it("Forward opens a fresh payment session after Back while a remount reads curre
   );
   view.rerender(tree());
   await traverse("forward");
-  await screen.findByRole("dialog", { name: "Payment details" });
+  await findDialog("Payment details");
   expect(screen.getByLabelText("Bank")).toHaveValue("Current bank");
-  fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }),
-  );
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(getButton("Cancel", getDialog()));
+  await waitFor(() => expect(queryDialog()).toBeNull());
   view.unmount();
   renderWithIntl(tree(), { locale: "en", workspace: false });
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Edit payment details" }),
-  );
-  await screen.findByRole("dialog", { name: "Payment details" });
+  fireEvent.click(await findButton("Edit payment details"));
+  await findDialog("Payment details");
   expect(screen.getByLabelText("Account number")).toHaveValue("9876543210");
 });
 
@@ -766,15 +739,11 @@ it.each(["org-a:other-actor", "org-b:other-actor"])(
     );
     const { view, tree } = screenAt();
     await openEditor();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Edit personal details" }),
-    );
+    fireEvent.click(getButton("Edit personal details"));
     fireEvent.change(screen.getByLabelText("Nickname"), {
       target: { value: "Old actor private draft" },
     });
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }),
-    );
+    fireEvent.click(getButton("Save", getDialog()));
     await waitFor(() =>
       expect(mutation(hrRefs.saveEmployeeProfile)).toHaveBeenCalledOnce(),
     );
@@ -784,22 +753,14 @@ it.each(["org-a:other-actor", "org-b:other-actor"])(
       query({ ok: true, version: 2, profile: { nickname: "New actor data" } }),
     );
     view.rerender(tree());
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    fireEvent.click(
-      screen.getByRole("button", { name: "Edit personal details" }),
-    );
-    await screen.findByRole("dialog", { name: "Personal details" });
+    await waitFor(() => expect(queryDialog()).toBeNull());
+    fireEvent.click(getButton("Edit personal details"));
+    await findDialog("Personal details");
     expect(screen.getByLabelText("Nickname")).toHaveValue("New actor data");
     await act(async () => resolve(saved("e7")));
-    expect(
-      screen.getByRole("dialog", { name: "Personal details" }),
-    ).toBeVisible();
+    expect(getDialog("Personal details")).toBeVisible();
     expect(screen.getByLabelText("Nickname")).toHaveValue("New actor data");
-    expect(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Cancel",
-      }),
-    ).toBeEnabled();
+    expect(getButton("Cancel", getDialog())).toBeEnabled();
   },
 );
 
@@ -843,14 +804,10 @@ for (const status of ["COMMITTED", "FENCED"] as const) {
       );
       screenAt();
       await openEditor();
-      fireEvent.click(screen.getByRole("button", { name: editor.action }));
-      const dialog = await screen.findByRole("dialog", { name: editor.title });
-      expect(
-        within(dialog).getByRole("button", { name: "Save" }),
-      ).toBeDisabled();
-      fireEvent.click(
-        within(dialog).getByRole("button", { name: "Check previous write" }),
-      );
+      fireEvent.click(getButton(editor.action));
+      const dialog = await findDialog(editor.title);
+      expect(getButton("Save", dialog)).toBeDisabled();
+      fireEvent.click(getButton("Check previous write", dialog));
       await waitFor(() =>
         expect(recover).toHaveBeenCalledWith({
           operation: editor.operation,
@@ -864,9 +821,7 @@ for (const status of ["COMMITTED", "FENCED"] as const) {
             : "Unable to confirm whether the previous write was saved",
         ),
       ).toBeVisible();
-      expect(
-        within(dialog).getByRole("button", { name: "Save" }),
-      ).toBeEnabled();
+      expect(getButton("Save", dialog)).toBeEnabled();
       for (const ref of [
         hrRefs.saveEmployeeProfile,
         hrRefs.saveEmployeePayment,
@@ -878,8 +833,8 @@ for (const status of ["COMMITTED", "FENCED"] as const) {
           `hr-request:${state.identityKey}|${editor.intent}`,
         ),
       ).toBeNull();
-      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      fireEvent.click(getButton("Cancel", dialog));
+      await waitFor(() => expect(queryDialog()).toBeNull());
       await traverse("back");
       await waitFor(() => expect(here()).toBe(LIST));
     },
@@ -921,21 +876,19 @@ it.each([
     save.mockReturnValue(new Promise((done) => (resolve = done)));
     const { view, tree } = screenAt();
     await openEditor();
-    fireEvent.click(screen.getByRole("button", { name: editor.action }));
-    const dialog = await screen.findByRole("dialog", { name: editor.title });
+    fireEvent.click(getButton(editor.action));
+    const dialog = await findDialog(editor.title);
     fireEvent.change(within(dialog).getByLabelText(editor.field), {
       target: { value: editor.value },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    fireEvent.click(getButton("Save", dialog));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     state.queries.set(getFunctionName(editor.queryRef), undefined);
     view.rerender(tree());
     expect(within(dialog).getByLabelText(editor.field)).toHaveValue(
       editor.value,
     );
-    expect(
-      within(dialog).getByRole("button", { name: "Cancel" }),
-    ).toBeDisabled();
+    expect(getButton("Cancel", dialog)).toBeDisabled();
     state.queries.set(getFunctionName(editor.queryRef), editor.refresh);
     view.rerender(tree());
     await act(async () =>
@@ -954,9 +907,7 @@ it.each([
       expectedVersion: editor.version,
     });
     expect(save).toHaveBeenCalledOnce();
-    expect(
-      within(dialog).getByRole("button", { name: "Cancel" }),
-    ).toBeEnabled();
+    expect(getButton("Cancel", dialog)).toBeEnabled();
   },
 );
 
@@ -1001,26 +952,22 @@ it("independent reinstatement refusal can return to inactive employment assignme
   screenAt();
   await openEditor();
   const editorUrl = here();
-  fireEvent.click(screen.getByRole("button", { name: "Reinstate" }));
-  const dialog = await screen.findByRole("dialog", { name: "Reinstate" });
+  fireEvent.click(getButton("Reinstate"));
+  const dialog = await findDialog("Reinstate");
   expect(
     within(dialog).getByText(/update the employment fields below/),
   ).toBeVisible();
   fireEvent.change(within(dialog).getByRole("textbox", { name: /Reason/ }), {
     target: { value: "Returning employee" },
   });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  fireEvent.click(getButton("Save", dialog));
   await waitFor(() =>
     expect(within(dialog).getByText("Choose a department")).toBeVisible(),
   );
-  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-  const confirm = await screen.findByRole("dialog", {
-    name: "Discard changes?",
-  });
-  fireEvent.click(
-    within(confirm).getByRole("button", { name: "Discard changes" }),
-  );
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(getButton("Cancel", dialog));
+  const confirm = await findDialog("Discard changes?");
+  fireEvent.click(getButton("Discard changes", confirm));
+  await waitFor(() => expect(queryDialog()).toBeNull());
   await waitFor(() => expect(here()).toBe(editorUrl));
   chooseOption("Department", "Sales");
   chooseOption("Position", "Staff");
@@ -1046,43 +993,29 @@ it("independent successful personal foreground completion preserves a dirty empl
   fireEvent.change(screen.getByLabelText(/^Display name/), {
     target: { value: "Unsaved employment name" },
   });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Edit personal details" }),
-  );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Personal details",
-  });
+  fireEvent.click(getButton("Edit personal details"));
+  const dialog = await findDialog("Personal details");
   fireEvent.change(within(dialog).getByLabelText("Nickname"), {
     target: { value: "Saved personal nickname" },
   });
   mutation(hrRefs.saveEmployeeProfile).mockResolvedValue(saved("e7"));
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  fireEvent.click(getButton("Save", dialog));
   await waitFor(() =>
     expect(mutation(hrRefs.saveEmployeeProfile)).toHaveBeenCalledOnce(),
   );
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("dialog", { name: "Personal details" }),
-    ).toBeNull(),
-  );
-  expect(screen.queryByRole("dialog", { name: "Discard changes?" })).toBeNull();
+  await waitFor(() => expect(queryDialog("Personal details")).toBeNull());
+  expect(queryDialog("Discard changes?")).toBeNull();
   expect(screen.getByLabelText(/^Display name/)).toHaveValue(
     "Unsaved employment name",
   );
   await traverse("back");
-  await leavePrompt();
-  fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("dialog", { name: "Discard changes?" }),
-    ).toBeNull(),
-  );
+  fireEvent.click(getButton("Keep editing", await leavePrompt()));
+  await waitFor(() => expect(queryDialog("Discard changes?")).toBeNull());
   expect(screen.getByLabelText(/^Display name/)).toHaveValue(
     "Unsaved employment name",
   );
   await traverse("back");
-  await leavePrompt();
-  fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+  fireEvent.click(getButton("Discard changes", await leavePrompt()));
   await waitFor(() => expect(here()).toBe(LIST));
 });
 
@@ -1143,8 +1076,8 @@ async function loseFirstResponse(editor: (typeof lostResponseEditors)[number]) {
   const { view } = screenAt();
   await openEditor();
   const origin = here();
-  fireEvent.click(screen.getByRole("button", { name: editor.action }));
-  const dialog = await screen.findByRole("dialog", { name: editor.title });
+  fireEvent.click(getButton(editor.action));
+  const dialog = await findDialog(editor.title);
   const label = editor.field === "Reason" ? /Reason/ : editor.field;
   fireEvent.change(within(dialog).getByLabelText(label), {
     target: { value: editor.value },
@@ -1153,7 +1086,7 @@ async function loseFirstResponse(editor: (typeof lostResponseEditors)[number]) {
     fireEvent.change(within(dialog).getByLabelText("Last working day"), {
       target: { value: "2026-10-19" },
     });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  fireEvent.click(getButton("Save", dialog));
   await within(dialog).findByTestId("hr-write-uncertain");
   expect(save).toHaveBeenCalledOnce();
   const sent = save.mock.calls[0]![0] as {
@@ -1227,14 +1160,10 @@ it.each(
     const recover = mutation(hrRefs.reconcileRequest);
     recover.mockResolvedValue({ ok: true, value: { resolved: true, status } });
     await reloadAt(origin);
-    fireEvent.click(await screen.findByRole("button", { name: editor.reopen }));
-    const dialog = await screen.findByRole("dialog", {
-      name: editor.reopenTitle,
-    });
-    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Check previous write" }),
-    );
+    fireEvent.click(await findButton(editor.reopen));
+    const dialog = await findDialog(editor.reopenTitle);
+    expect(getButton("Save", dialog)).toBeDisabled();
+    fireEvent.click(getButton("Check previous write", dialog));
     await waitFor(() =>
       expect(recover).toHaveBeenCalledWith({
         operation: editor.operation,
@@ -1248,15 +1177,15 @@ it.each(
           : "Unable to confirm whether the previous write was saved",
       ),
     ).toBeVisible();
-    expect(within(dialog).getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(getButton("Save", dialog)).toBeEnabled();
     // The lost command was never resent and no private value was restored.
     expect(save).toHaveBeenCalledOnce();
     expect(storedText()).not.toContain(sent.requestId);
     expect(window.sessionStorage.getItem(unrelated)).toContain(
       "unrelated-request-0001",
     );
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(getButton("Cancel", dialog));
+    await waitFor(() => expect(queryDialog()).toBeNull());
     await waitFor(() => expect(here()).toBe(origin));
   },
 );
@@ -1278,26 +1207,18 @@ it("durable payment recovery is private to its actor: another actor after reload
   });
   state.identityKey = "org-a:someone-else";
   const other = await reloadAt(origin);
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Edit payment details" }),
-  );
-  const dialog = await screen.findByRole("dialog", { name: "Payment details" });
-  expect(
-    within(dialog).queryByRole("button", { name: "Check previous write" }),
-  ).toBeNull();
+  fireEvent.click(await findButton("Edit payment details"));
+  const dialog = await findDialog("Payment details");
+  expect(queryButton("Check previous write", dialog)).toBeNull();
   expect(within(dialog).queryByTestId("hr-write-uncertain")).toBeNull();
-  expect(within(dialog).getByRole("button", { name: "Save" })).toBeEnabled();
+  expect(getButton("Save", dialog)).toBeEnabled();
   expect(recover).not.toHaveBeenCalled();
   other.unmount();
   state.identityKey = owner;
   await reloadAt(origin);
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Edit payment details" }),
-  );
-  const own = await screen.findByRole("dialog", { name: "Payment details" });
-  fireEvent.click(
-    within(own).getByRole("button", { name: "Check previous write" }),
-  );
+  fireEvent.click(await findButton("Edit payment details"));
+  const own = await findDialog("Payment details");
+  fireEvent.click(getButton("Check previous write", own));
   await waitFor(() =>
     expect(recover).toHaveBeenCalledWith({
       operation: "hr.employee.payment.save",
@@ -1323,16 +1244,14 @@ it("a lost payment response retried after query refresh resends its captured rev
   view.rerender(tree());
   save.mockReset();
   save.mockResolvedValue(saved("e7"));
-  const dialog = screen.getByRole("dialog", { name: "Payment details" });
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Try again safely" }),
-  );
+  const dialog = getDialog("Payment details");
+  fireEvent.click(getButton("Try again safely", dialog));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
   expect(save.mock.calls[0]![0]).toMatchObject({
     requestId: sent.requestId,
     expectedVersion: 1,
     accountName: "Private account holder",
   });
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(queryDialog()).toBeNull());
   expect(storedText()).not.toContain(sent.requestId);
 });
