@@ -15,6 +15,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CustomerGate } from "@/features/customers/customerAccess";
 import { Link } from "@/i18n/navigation";
 import { customerPath } from "@/lib/navigation";
+import { useCursorStack } from "@/hooks/useCursorStack";
 import {
   CUSTOMER_LINE_PATH,
   CUSTOMER_LINE_SETTINGS_PATH,
@@ -29,7 +30,6 @@ import {
   GroupStateBadge,
   InviteInstructions,
   ProviderDepartureBadge,
-  useLinePages,
   useLineViewer,
 } from "./lineShared";
 
@@ -208,7 +208,7 @@ function CustomerLineInboxContent({
   readonly customerId?: string;
 }) {
   const t = useTranslations("CustomerLine");
-  const pages = useLinePages();
+  const pages = useCursorStack();
   const activeCursor = pages.cursor;
 
   const connectionOutcome = useQuery(
@@ -363,7 +363,7 @@ function CustomerLineInboxContent({
 
 function PendingJoins({ customerId }: { readonly customerId: string }) {
   const t = useTranslations("CustomerLine");
-  const pages = useLinePages();
+  const pages = useCursorStack();
   const cursor = pages.cursor;
   const outcome = useQuery(
     customerLineRefs.listPendingGroups,

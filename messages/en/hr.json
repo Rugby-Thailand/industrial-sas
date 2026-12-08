@@ -898,7 +898,6 @@
       "clearFilter": "Clear filters",
       "previous": "Newer page",
       "next": "Older page",
-      "page": "Page {page}",
       "detailTitle": "Attendance request",
       "detailSummary": "The saved correction and its full retained timeline.",
       "timeline": "Request timeline",

@@ -5,6 +5,7 @@ import { ChevronRight, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type Ref } from "react";
 import { api } from "../../../convex/_generated/api";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -186,24 +187,24 @@ export function CustomerDirectory({
           ))}
         </ul>
       )}
-      {paging.canPrevious || canNext ? (
-        <div className="flex flex-wrap justify-between gap-1 border-t border-border p-2">
-          {paging.canPrevious ? (
-            <Button size="sm" variant="ghost" onClick={paging.previous}>
-              {t("previousPage")}
-            </Button>
-          ) : null}
-          {canNext ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => paging.next(canNext)}
-            >
-              {t("nextPage")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <div className="border-t border-border p-2 empty:hidden">
+        <CursorPagination
+          page={cursors.length + 1}
+          canPrevious={paging.canPrevious}
+          canNext={Boolean(canNext)}
+          onPrevious={paging.previous}
+          onNext={() => {
+            if (canNext) paging.next(canNext);
+          }}
+          loading={
+            outcome === undefined ||
+            (outcome.ok && outcome.value.status === "scanning")
+          }
+          label={t("title")}
+          separated={false}
+          hideOnSinglePage
+        />
+      </div>
     </aside>
   );
 }

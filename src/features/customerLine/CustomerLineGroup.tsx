@@ -30,6 +30,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { CustomerGate } from "@/features/customers/customerAccess";
 import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useCursorStack } from "@/hooks/useCursorStack";
 import { Link, useRouter } from "@/i18n/navigation";
 import { customerPath } from "@/lib/navigation";
 import { completeTask } from "@/lib/taskNavigation";
@@ -50,7 +51,6 @@ import {
   GroupStateBadge,
   ProviderDepartureBadge,
   QuestionStateBadge,
-  useLinePages,
   useLineViewer,
 } from "./lineShared";
 
@@ -828,7 +828,7 @@ function GroupQuestionsSection({
     navigation: "write",
   });
 
-  const pages = useLinePages();
+  const pages = useCursorStack();
   const activeCursor = pages.cursor;
   const questionsOutcome = useQuery(customerLineRefs.listQuestions, {
     groupId: group._id,
@@ -1117,7 +1117,7 @@ function GroupContactsSection({
     navigation: "write",
   });
 
-  const pages = useLinePages();
+  const pages = useCursorStack();
   const activeCursor = pages.cursor;
   const contactsOutcome = useQuery(customerLineRefs.listContacts, {
     groupId,

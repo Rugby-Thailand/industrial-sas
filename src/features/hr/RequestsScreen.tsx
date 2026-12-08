@@ -2,11 +2,12 @@
 
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useHrQuery } from "@/hooks/useHrQuery";
-import { ArrowLeft, ArrowRight, ClipboardList, Plus } from "lucide-react";
+import { ArrowRight, ClipboardList, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 
 import { OutcomeGate } from "@/components/system/DataGate";
+import { PaginationFooter } from "@/components/system/PaginationFooter";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/input";
@@ -72,6 +73,7 @@ const LIST_DEFAULTS = { status: "", from: "", to: "", text: "" } as const;
 
 function RequestsContent() {
   const t = useTranslations("Hr.requests");
+  const pagerText = useTranslations("Pagination");
   const filterText = useTranslations("Hr.filterControls");
   const locale = useLocale();
   const access = useHrAccess();
@@ -147,6 +149,10 @@ function RequestsContent() {
     },
   ].filter(({ active }) => active);
   const clearFilters = () => setCriteria(LIST_DEFAULTS);
+  const loading = outcome === undefined;
+  const result = outcome?.ok ? outcome.value : undefined;
+  const nextCursor =
+    result?.ok && !result.isDone ? result.continueCursor : undefined;
   return (
     <div className="space-y-group">
       <HrToolbar label={t("filters")} className="items-center justify-between">
@@ -255,13 +261,32 @@ function RequestsContent() {
           <RequestsPage
             result={value}
             status={chips.length === 0 ? "ALL" : "FILTERED"}
-            page={paging.page}
             clear={clearFilters}
-            previous={paging.canPrevious ? paging.previous : undefined}
-            next={(nextCursor) => paging.next(nextCursor)}
           />
         )}
       </OutcomeGate>
+      {/* Outside the gate, so it stays mounted (and focused) while a page loads. */}
+      <PaginationFooter
+        label={pagerText("pagination")}
+        status={pagerText(loading ? "pageLoading" : "page", {
+          page: paging.page,
+        })}
+        previousLabel={t("previous")}
+        nextLabel={t("next")}
+        canPrevious={paging.canPrevious}
+        canNext={nextCursor !== undefined}
+        onPrevious={paging.previous}
+        onNext={() => {
+          if (nextCursor !== undefined) paging.next(nextCursor);
+        }}
+        loading={loading}
+        first={
+          paging.historyTruncated
+            ? { label: pagerText("firstPage"), onClick: paging.reset }
+            : undefined
+        }
+        hideOnSinglePage
+      />
     </div>
   );
 }
@@ -269,17 +294,11 @@ function RequestsContent() {
 function RequestsPage({
   result,
   status,
-  page,
   clear,
-  previous,
-  next,
 }: {
   readonly result: RefValue<typeof hrRefs.requests>;
   readonly status: string;
-  readonly page: number;
   readonly clear: () => void;
-  readonly previous: (() => void) | undefined;
-  readonly next: (cursor: string) => void;
 }) {
   const t = useTranslations("Hr.requests");
   const locale = useLocale();
@@ -329,28 +348,6 @@ function RequestsPage({
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button
-          variant="outline"
-          disabled={previous === undefined}
-          onClick={previous}
-        >
-          <ArrowLeft aria-hidden="true" />
-          {t("previous")}
-        </Button>
-        <p className="text-sm text-muted">{t("page", { page })}</p>
-        <Button
-          variant="outline"
-          disabled={result.isDone || result.continueCursor === undefined}
-          onClick={() => {
-            if (result.continueCursor !== undefined)
-              next(result.continueCursor);
-          }}
-        >
-          {t("next")}
-          <ArrowRight aria-hidden="true" />
-        </Button>
-      </div>
     </div>
   );
 }

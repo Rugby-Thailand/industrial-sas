@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -13,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useCursorStack } from "@/hooks/useCursorStack";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { customerPath, ROUTES } from "@/lib/navigation";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
@@ -111,13 +113,12 @@ export function CustomerAliasesCard({
   });
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [aliasCursors, setAliasCursors] = useState<string[]>([]);
-  const activeAliasCursor = aliasCursors.at(-1);
+  const aliasPages = useCursorStack();
   const aliasPageOutcome = useQuery(
     api.customers.linking.listCustomerAliasesPage,
     {
       customerId,
-      ...(activeAliasCursor ? { cursor: activeAliasCursor } : {}),
+      ...(aliasPages.cursor ? { cursor: aliasPages.cursor } : {}),
     },
   );
   const loadingPage = aliasPageOutcome === undefined;
@@ -125,9 +126,11 @@ export function CustomerAliasesCard({
     aliasPageOutcome !== undefined && !aliasPageOutcome.ok;
   const pagedAliases = aliasPageOutcome?.ok ? aliasPageOutcome.value : null;
   const visibleAliases = pagedAliases?.items ?? [];
-  const hasPrevious = aliasCursors.length > 0;
-  const hasMore = Boolean(
-    pagedAliases && !pagedAliases.isDone && pagedAliases.continueCursor,
+  const aliasPaging = aliasPages.controls(
+    pagedAliases && !pagedAliases.isDone
+      ? pagedAliases.continueCursor
+      : undefined,
+    loadingPage,
   );
 
   useNavigationDraft({
@@ -240,7 +243,7 @@ export function CustomerAliasesCard({
             </li>
           ))}
         </ul>
-      ) : hasPrevious || hasMore ? (
+      ) : aliasPaging.canPrevious || aliasPaging.canNext ? (
         <p
           className="text-sm text-muted"
           data-testid="customer-aliases-empty-page"
@@ -250,39 +253,11 @@ export function CustomerAliasesCard({
       ) : (
         <p className="text-sm text-muted">{t("noAliases")}</p>
       )}
-      {hasPrevious || hasMore ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {hasPrevious ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loadingPage}
-              onClick={() => setAliasCursors((current) => current.slice(0, -1))}
-              data-testid="customer-aliases-previous"
-            >
-              {t("previousPage")}
-            </Button>
-          ) : null}
-          {hasMore && pagedAliases?.continueCursor ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loadingPage}
-              onClick={() =>
-                setAliasCursors((current) => [
-                  ...current,
-                  pagedAliases.continueCursor,
-                ])
-              }
-              data-testid="customer-aliases-next"
-            >
-              {t("nextPage")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <CursorPagination
+        {...aliasPaging}
+        label={t("sectionAliases")}
+        testIdPrefix="customer-aliases"
+      />
       <p className="text-xs text-muted">{t("aliasHint")}</p>
       {displayError ? (
         <Notice tone="danger" role="alert" title={displayError} />
