@@ -289,7 +289,8 @@ test("a reviewer links a captured ticket name and the next ticket uses the saved
   await expect(async () => {
     if (await group.isVisible()) return;
     await page
-      .getByRole("button", { name: "Load more tickets" })
+      .getByRole("navigation", { name: "Names to review" })
+      .getByRole("button", { name: "Next page" })
       .click({ timeout: 1500 });
     await expect(group).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 45000 });

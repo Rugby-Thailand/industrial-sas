@@ -14,6 +14,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryErrorBoundary } from "@/components/system/QueryErrorBoundary";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ import {
   type CustomerWorkspaceSection,
 } from "@/lib/navigation";
 import { CustomerDetailCard } from "./CustomerDetailCard";
+import { useCursorStack } from "./useCursorStack";
 
 type SuccessValue<T> = T extends { ok: true; value: infer Value }
   ? Value
@@ -500,12 +502,11 @@ function WorkspaceJobs({
   readonly onFilter: SectionProps["onFilter"];
 }) {
   const t = useTranslations("Customers.workspace");
-  const [cursors, setCursors] = useState<string[]>([]);
-  const cursor = cursors.at(-1);
+  const pages = useCursorStack();
   const outcome = useQuery(api.customers.workspace.listCustomerWorkspaceJobs, {
     ...args,
     filter,
-    ...(cursor ? { cursor } : {}),
+    ...(pages.cursor ? { cursor: pages.cursor } : {}),
   });
   return (
     <CustomerDetailCard
@@ -527,7 +528,7 @@ function WorkspaceJobs({
         />
       }
     >
-      <PageResults outcome={outcome} cursors={cursors} setCursors={setCursors}>
+      <PageResults outcome={outcome} paging={{ pages, label: t("jobs") }}>
         {(jobs) => <JobRows jobs={jobs} />}
       </PageResults>
     </CustomerDetailCard>
@@ -541,21 +542,20 @@ function WorkspaceProducts({
   readonly args: ScopeArgs;
   readonly mode: "preview" | "products" | "stock";
 }) {
-  const [cursors, setCursors] = useState<string[]>([]);
-  const cursor = cursors.at(-1);
+  const t = useTranslations("Customers.workspace");
+  const pages = useCursorStack();
   const outcome = useQuery(
     api.customers.workspace.listCustomerWorkspaceProducts,
     {
       ...args,
-      ...(cursor ? { cursor } : {}),
+      ...(pages.cursor ? { cursor: pages.cursor } : {}),
       ...(mode === "preview" ? { pageSize: 5, includePallets: false } : {}),
     },
   );
   return (
     <PageResults
       outcome={outcome}
-      cursors={cursors}
-      setCursors={mode === "preview" ? undefined : setCursors}
+      {...(mode === "preview" ? {} : { paging: { pages, label: t(mode) } })}
     >
       {(products) =>
         mode === "stock" ? (
@@ -570,8 +570,7 @@ function WorkspaceProducts({
 
 function PageResults<Item>({
   outcome,
-  cursors,
-  setCursors,
+  paging,
   children,
 }: {
   readonly outcome:
@@ -586,11 +585,13 @@ function PageResults<Item>({
       }
     | { ok: false; denial: { requestId: string } }
     | undefined;
-  readonly cursors: readonly string[];
-  readonly setCursors: ((value: string[]) => void) | undefined;
+  /** Omit for a preview without paging. */
+  readonly paging?: {
+    readonly pages: ReturnType<typeof useCursorStack>;
+    readonly label: string;
+  };
   readonly children: (items: readonly Item[]) => ReactNode;
 }) {
-  const t = useTranslations("Customers");
   const page = outcome?.ok ? outcome.value : undefined;
   return (
     <>
@@ -603,27 +604,16 @@ function PageResults<Item>({
       ) : page?.canViewWarehouseData ? (
         children(page.items)
       ) : null}
-      {setCursors ? (
-        <div className="flex flex-wrap gap-2">
-          {cursors.length > 0 ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setCursors(cursors.slice(0, -1))}
-            >
-              {t("previousPage")}
-            </Button>
-          ) : null}
-          {page?.canViewWarehouseData && !page.isDone && page.continueCursor ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setCursors([...cursors, page.continueCursor])}
-            >
-              {t("nextPage")}
-            </Button>
-          ) : null}
-        </div>
+      {paging ? (
+        <CursorPagination
+          {...paging.pages.controls(
+            page?.canViewWarehouseData && !page.isDone
+              ? page.continueCursor
+              : undefined,
+            outcome === undefined,
+          )}
+          label={paging.label}
+        />
       ) : null}
     </>
   );

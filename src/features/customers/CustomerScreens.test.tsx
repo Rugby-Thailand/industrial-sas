@@ -2417,7 +2417,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(screen.getByText(/revoked-products/)).toBeVisible();
     expect(screen.queryByTestId("customer-linked-products")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   });
 
   it("paginates customer detail aliases, shows alias transport errors, and guards dirty alias drafts", async () => {
@@ -2774,11 +2774,9 @@ describe("customer v2 linking, detail activity and review queue", () => {
     render(<CustomerReviewQueue />);
     expect(screen.queryByText("No names awaiting review")).toBeNull();
     expect(screen.getByTestId("review-empty-batch")).toBeVisible();
-    fireEvent.click(screen.getByTestId("review-load-more"));
+    fireEvent.click(screen.getByTestId("review-next"));
     expect(mocks.queryArgs.get(UNRESOLVED)).toEqual({ scanCursor: '{"w":1}' });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Back to first batch" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "First page" }));
     expect(mocks.queryArgs.get(UNRESOLVED)).toEqual({});
   });
 
@@ -2920,7 +2918,6 @@ describe("customer v2 linking, detail activity and review queue", () => {
         onChange={onChange}
         unlinkedLabel="Not linked"
         searchPlaceholder="Search customer name or code"
-        loadMoreLabel="Load more customers"
         testId="standalone-customer-picker"
       />,
     );
@@ -2928,9 +2925,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
       target: { value: "C-0105" },
     });
     expect(mocks.queryArgs.get(OPTIONS)).toEqual({ search: "C-0105" });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Load more customers" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(mocks.queryArgs.get(OPTIONS)).toEqual({
       search: "C-0105",
       scanCursor: "picker-cursor-2",
@@ -3204,6 +3199,51 @@ describe("customer v2 linking, detail activity and review queue", () => {
     expect(screen.getByTestId("review-skip-button")).toBeEnabled();
   });
 
+  it("keeps keyboard focus on CustomerPicker's Next while the next page loads", () => {
+    const optionsPage = (name: string, scanCursor?: string) => ({
+      ok: true,
+      value: {
+        items: [{ customerId: name, code: name, name, status: "ACTIVE" }],
+        hasMore: scanCursor !== undefined,
+        ...(scanCursor === undefined ? {} : { scanCursor }),
+      },
+    });
+    mocks.queries.set(OPTIONS, optionsPage("Page One Co", "cursor-2"));
+    const picker = () => (
+      <CustomerPicker
+        label="Customer"
+        value=""
+        onChange={vi.fn()}
+        unlinkedLabel="Not linked"
+        testId="focus-picker"
+      />
+    );
+    const view = render(picker());
+    const next = screen.getByTestId("focus-picker-next");
+    next.focus();
+
+    // Page 2 is still loading after Next.
+    mocks.queries.delete(OPTIONS);
+    fireEvent.click(next);
+    expect(mocks.queryArgs.get(OPTIONS)).toEqual({ scanCursor: "cursor-2" });
+    expect(screen.getByTestId("focus-picker-next")).toBe(next);
+    expect(document.activeElement).toBe(next);
+    expect(next).toHaveAttribute("aria-busy", "true");
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("focus-picker-pager-status")).toHaveTextContent(
+      "Page 2 …",
+    );
+
+    mocks.queries.set(OPTIONS, optionsPage("Page Two Co", "cursor-3"));
+    view.rerender(<DraftGuardProvider>{picker()}</DraftGuardProvider>);
+    expect(document.activeElement).toBe(next);
+    expect(document.activeElement).not.toBe(document.body);
+    expect(next).not.toHaveAttribute("aria-busy");
+    expect(screen.getByTestId("focus-picker-pager-status")).toHaveTextContent(
+      "Page 2",
+    );
+  });
+
   it("pages CustomerPicker and CustomerPickerDialog forward and backward across empty intermediate pages and resets on search", async () => {
     mocks.queries.set(OPTIONS, {
       ok: true,
@@ -3230,8 +3270,8 @@ describe("customer v2 linking, detail activity and review queue", () => {
         testId="paged-picker"
       />,
     );
-    expect(screen.queryByTestId("paged-picker-previous")).toBeNull();
-    expect(screen.getByTestId("paged-picker-next")).toHaveTextContent(
+    expect(screen.getByTestId("paged-picker-previous")).toBeDisabled();
+    expect(screen.getByTestId("paged-picker-next")).toHaveAccessibleName(
       "Next page",
     );
 
@@ -3269,7 +3309,7 @@ describe("customer v2 linking, detail activity and review queue", () => {
     });
     fireEvent.click(screen.getByTestId("paged-picker-next"));
     expect(mocks.queryArgs.get(OPTIONS)).toEqual({ scanCursor: "cursor-3" });
-    expect(screen.queryByTestId("paged-picker-next")).toBeNull();
+    expect(screen.getByTestId("paged-picker-next")).toBeDisabled();
     fireEvent.click(screen.getByTestId("paged-picker-previous"));
     expect(mocks.queryArgs.get(OPTIONS)).toEqual({ scanCursor: "cursor-2" });
     fireEvent.change(screen.getByTestId("paged-picker-search"), {
@@ -3440,11 +3480,11 @@ describe("customer v2 linking, detail activity and review queue", () => {
         groups: [],
       },
     });
-    fireEvent.click(screen.getByTestId("review-load-more"));
+    fireEvent.click(screen.getByTestId("review-next"));
     expect(mocks.queryArgs.get(UNRESOLVED)).toEqual({ scanCursor: '{"w":1}' });
-    fireEvent.click(screen.getByTestId("review-load-more"));
+    fireEvent.click(screen.getByTestId("review-next"));
     expect(mocks.queryArgs.get(UNRESOLVED)).toEqual({ scanCursor: '{"w":2}' });
-    fireEvent.click(screen.getByTestId("review-previous-batch"));
+    fireEvent.click(screen.getByTestId("review-previous"));
     expect(mocks.queryArgs.get(UNRESOLVED)).toEqual({ scanCursor: '{"w":1}' });
     queue.unmount();
 

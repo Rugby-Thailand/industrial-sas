@@ -11,6 +11,7 @@ import { useId, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
@@ -32,6 +33,7 @@ import { customerNewPath, ROUTES } from "@/lib/navigation";
 import { returnFromTask } from "@/lib/taskNavigation";
 import { CustomerGate } from "./customerAccess";
 import { reviewPrefillScope, saveReviewPrefillName } from "./reviewPrefill";
+import { useCursorStack } from "./useCursorStack";
 
 interface ReviewCandidate {
   readonly customerId: Id<"customers">;
@@ -110,11 +112,10 @@ function ReviewQueueContent() {
     readonly scope: string | null;
     readonly attempts: ReviewAttempts;
   }>({ scope: memberScope, attempts: NO_ATTEMPTS });
-  const [cursorStack, setCursorStack] = useState<string[]>([]);
-  const activeCursor = cursorStack.at(-1);
+  const pages = useCursorStack();
   const outcome = useQuery(
     api.customers.linking.listUnresolvedNames,
-    activeCursor === undefined ? {} : { scanCursor: activeCursor },
+    pages.cursor === undefined ? {} : { scanCursor: pages.cursor },
   );
   const [pickerTarget, setPickerTarget] = useState<ReviewGroup | null>(null);
   const [selectedByGroup, setSelectedByGroup] = useState<
@@ -154,7 +155,8 @@ function ReviewQueueContent() {
     });
   const retained = Object.entries(attempts);
 
-  if (outcome === undefined && retained.length === 0) {
+  // After a page change the queue stays mounted while the next batch loads.
+  if (outcome === undefined && retained.length === 0 && !pages.navigated) {
     return (
       <LedgerPanelStatus
         state={{ kind: "LOADING" }}
@@ -196,10 +198,11 @@ function ReviewQueueContent() {
       .filter(([key]) => !liveKeys.has(key))
       .map(([, attempt]) => attempt.group),
   ];
+  const paging = pages.controls(hasMore ? scanCursor : undefined, !outcome);
   if (
     displayedGroups.length === 0 &&
     !hasMore &&
-    cursorStack.length === 0 &&
+    !paging.canPrevious &&
     outcome !== undefined
   ) {
     return (
@@ -231,11 +234,13 @@ function ReviewQueueContent() {
         />
       ) : null}
       {displayedGroups.length === 0 ? (
-        <Notice
-          tone="muted"
-          title={t("reviewEmptyBatch")}
-          testId="review-empty-batch"
-        />
+        outcome === undefined ? null : (
+          <Notice
+            tone="muted"
+            title={t("reviewEmptyBatch")}
+            testId="review-empty-batch"
+          />
+        )
       ) : (
         <div className="space-y-4" data-testid="review-queue-list">
           {displayedGroups.map((group) => (
@@ -262,46 +267,13 @@ function ReviewQueueContent() {
           ))}
         </div>
       )}
-      {hasMore || cursorStack.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 pt-2">
-          {cursorStack.length > 0 ? (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setCursorStack((current) => current.slice(0, -1))
-                }
-                data-testid="review-previous-batch"
-              >
-                {t("previousPage")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setCursorStack([])}
-              >
-                {t("reviewBackToFirst")}
-              </Button>
-            </>
-          ) : null}
-          {hasMore && scanCursor ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                setCursorStack((current) => [...current, scanCursor])
-              }
-              data-testid="review-load-more"
-            >
-              {t("reviewLoadMore")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <CursorPagination
+        {...paging}
+        historyTruncated={paging.canPrevious}
+        onFirst={pages.reset}
+        label={t("reviewTitle")}
+        testIdPrefix="review"
+      />
       <CustomerPickerDialog
         group={pickerTarget}
         onClose={() => setPickerTarget(null)}
@@ -682,26 +654,25 @@ function CustomerPickerDialog({
 }) {
   const t = useTranslations("Customers");
   const [search, setSearch] = useState("");
-  const [cursorStack, setCursorStack] = useState<string[]>([]);
-  const activeCursor = cursorStack.at(-1);
+  const pages = useCursorStack();
   const outcome = useQuery(
     api.customers.linking.searchCustomerOptions,
     group
       ? {
           search,
-          ...(activeCursor === undefined ? {} : { scanCursor: activeCursor }),
+          ...(pages.cursor === undefined ? {} : { scanCursor: pages.cursor }),
         }
       : "skip",
   );
   const options = outcome?.ok ? outcome.value.items : [];
-  const hasMore = Boolean(outcome?.ok && outcome.value.hasMore);
-  const nextCursor = outcome?.ok ? outcome.value.scanCursor : undefined;
-  const hasPrevious = cursorStack.length > 0;
-  const canNext = Boolean(hasMore && nextCursor);
+  const paging = pages.controls(
+    outcome?.ok && outcome.value.hasMore ? outcome.value.scanCursor : undefined,
+    outcome === undefined,
+  );
 
   function resetAndClose() {
     setSearch("");
-    setCursorStack([]);
+    pages.reset();
     onClose();
   }
 
@@ -731,7 +702,7 @@ function CustomerPickerDialog({
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
-                setCursorStack([]);
+                pages.reset();
               }}
               placeholder={t("reviewPickerSearch")}
               aria-label={t("reviewPickerSearch")}
@@ -747,84 +718,53 @@ function CustomerPickerDialog({
             <LedgerPanelStatus
               state={{ kind: "DENIED", requestId: outcome.denial.requestId }}
             />
-          ) : options.length === 0 && !canNext && !hasPrevious ? (
+          ) : options.length === 0 && !paging.canNext && !paging.canPrevious ? (
             <p className="py-4 text-center text-sm text-muted">
               {t("reviewPickerEmpty")}
             </p>
+          ) : options.length > 0 ? (
+            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
+              {options.map((customer) => (
+                <li key={customer.customerId}>
+                  <button
+                    type="button"
+                    className="flex min-h-touch w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-link"
+                    onClick={() => {
+                      setSearch("");
+                      pages.reset();
+                      onSelect(customer);
+                    }}
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium wrap-anywhere text-text">
+                        {customer.name}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        <span className="font-mono">{customer.code}</span>
+                        {customer.province ? ` · ${customer.province}` : null}
+                      </span>
+                    </span>
+                    <Check
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <>
-              {options.length > 0 ? (
-                <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
-                  {options.map((customer) => (
-                    <li key={customer.customerId}>
-                      <button
-                        type="button"
-                        className="flex min-h-touch w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-link"
-                        onClick={() => {
-                          setSearch("");
-                          setCursorStack([]);
-                          onSelect(customer);
-                        }}
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium wrap-anywhere text-text">
-                            {customer.name}
-                          </span>
-                          <span className="block text-xs text-muted">
-                            <span className="font-mono">{customer.code}</span>
-                            {customer.province
-                              ? ` · ${customer.province}`
-                              : null}
-                          </span>
-                        </span>
-                        <Check
-                          aria-hidden="true"
-                          className="size-4 shrink-0 text-muted"
-                        />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p
-                  className="py-4 text-center text-sm text-muted"
-                  data-testid="review-picker-empty-page"
-                >
-                  {t("pickerEmptyPage")}
-                </p>
-              )}
-              {hasPrevious || canNext ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  {hasPrevious ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setCursorStack((current) => current.slice(0, -1))
-                      }
-                      data-testid="review-picker-previous"
-                    >
-                      {t("previousPage")}
-                    </Button>
-                  ) : null}
-                  {canNext && nextCursor ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setCursorStack((current) => [...current, nextCursor])
-                      }
-                      data-testid="review-picker-next"
-                    >
-                      {t("nextPage")}
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-            </>
+            <p
+              className="py-4 text-center text-sm text-muted"
+              data-testid="review-picker-empty-page"
+            >
+              {t("pickerEmptyPage")}
+            </p>
           )}
+          <CursorPagination
+            {...paging}
+            label={t("reviewPickerTitle")}
+            testIdPrefix="review-picker"
+          />
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={resetAndClose}>
