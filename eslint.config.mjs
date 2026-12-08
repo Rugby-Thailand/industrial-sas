@@ -96,7 +96,6 @@ export const legacyRawTables = [
 export const legacyFeaturePagers = [
   "src/features/hr/AnnouncementsScreen.tsx",
   "src/features/hr/HrPagedList.tsx",
-  "src/features/purchasing/QueuePagination.tsx",
 ];
 const nativeSelect = {
   selector: "JSXOpeningElement[name.name='select']",

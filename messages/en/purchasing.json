@@ -177,9 +177,6 @@
       "NO_ACTIVE_SUPPLIER": "No active supplier for this currency",
       "DESTINATION_CLOSED": "Destination closed",
       "oldest": "Oldest approved demand first",
-      "previous": "Previous page",
-      "next": "Next page",
-      "page": "Page {number}",
       "more": "Page {number} · More results available",
       "findSupplier": "Find supplier by name",
       "noMatches": "No matching active supplier"
