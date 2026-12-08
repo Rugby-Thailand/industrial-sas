@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
@@ -24,12 +25,7 @@ import {
   useHrBack,
   WriteFeedback,
 } from "./HrShared";
-import {
-  HrPagedState,
-  HrPager,
-  useHrPagedQuery,
-  type HrPageRow,
-} from "./HrPagedList";
+import { HrPagedState, useHrPagedQuery, type HrPageRow } from "./HrPagedList";
 import { LeaveRequestCard, type LeaveRequest } from "./LeaveScreen";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
@@ -88,7 +84,7 @@ function ReviewContent() {
           )
         }
       </HrPagedState>
-      <HrPager paging={paging} label={t("queuePagination")} />
+      <CursorPagination {...paging.controls} label={t("queuePagination")} />
     </section>
   );
 }

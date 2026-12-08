@@ -8,6 +8,7 @@ import { appHistoryIndex } from "@/lib/browser/appHistory";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import { guardedNavigate, traverseBack } from "@/lib/navigationGuard";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -30,7 +31,6 @@ import { DayStatusBadge, HrGate, HrInlineError, useHrBack } from "./HrShared";
 import { useHrListCriteria } from "./HrListCriteria";
 import {
   HrPagedState,
-  HrPager,
   HrSearchField,
   useHrPagedQuery,
   type HrPageRow,
@@ -346,7 +346,7 @@ function ReviewContent() {
               </div>
             )}
           </HrPagedState>
-          <HrPager paging={paging} label={t("pagination")} />
+          <CursorPagination {...paging.controls} label={t("pagination")} />
         </div>
         <div className="min-w-0 @3xl:sticky @3xl:top-0 @3xl:max-h-[calc(100dvh-9rem)] @3xl:overflow-y-auto @3xl:pr-1">
           {selected === undefined && url.invalid ? (

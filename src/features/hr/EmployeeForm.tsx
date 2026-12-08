@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import {
   useHrAccess,
   type HrSite,
@@ -24,7 +25,6 @@ import { formatBusinessDate, formatDateTime, weekdayName } from "./format";
 import {
   HrInterrupted,
   HrPagedState,
-  HrPager,
   HrSearchField,
   useHrPagedQuery,
   type HrPageRow,
@@ -1037,8 +1037,8 @@ function MemberPickerField({
           {t("memberNoMatches")}
         </p>
       ) : null}
-      <HrPager
-        paging={paging}
+      <CursorPagination
+        {...paging.controls}
         label={t("memberPagination", { field: label })}
       />
     </div>
@@ -1248,7 +1248,7 @@ function EmployeeHistory({ employeeId }: { readonly employeeId: string }) {
           )
         }
       </HrPagedState>
-      <HrPager paging={paging} label={t("historyPagination")} />
+      <CursorPagination {...paging.controls} label={t("historyPagination")} />
     </section>
   );
 }

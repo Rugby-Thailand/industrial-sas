@@ -1186,10 +1186,6 @@
       "manage": "Manage announcements",
       "filters": "Announcement filters",
       "pinnedOnly": "Pinned announcements only",
-      "previous": "Previous",
-      "next": "Next",
-      "loadingPage": "Loading page {page}",
-      "page": "Page {page}",
       "status": {
         "DRAFT": "Draft",
         "PUBLISHED": "Published",

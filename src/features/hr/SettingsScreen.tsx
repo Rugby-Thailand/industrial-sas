@@ -5,6 +5,7 @@ import { CalendarDays, ShieldCheck, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import {
   useDraftGuard,
   usePendingGuard,
@@ -47,12 +48,7 @@ import {
   WriteFeedback,
 } from "./HrShared";
 import { useHrListCriteria, navigationKey } from "./HrListCriteria";
-import {
-  HrPagedState,
-  HrPager,
-  HrSearchField,
-  useHrPagedQuery,
-} from "./HrPagedList";
+import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { HrDisclosure } from "./HrUi";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 
@@ -353,7 +349,10 @@ function SiteHolidays({
                 )
               }
             </HrPagedState>
-            <HrPager paging={paging} label={t("holidayPagination")} />
+            <CursorPagination
+              {...paging.controls}
+              label={t("holidayPagination")}
+            />
           </>
         ) : null}
       </div>
@@ -462,7 +461,7 @@ function AccessPanel() {
           )
         }
       </HrPagedState>
-      <HrPager paging={paging} label={t("memberPagination")} />
+      <CursorPagination {...paging.controls} label={t("memberPagination")} />
     </Panel>
   );
 }

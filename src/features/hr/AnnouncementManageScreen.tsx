@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { Megaphone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import {
   useDraftGuard,
@@ -26,7 +27,6 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES } from "@/lib/navigation";
 import {
-  AnnouncementPager,
   AnnouncementState,
   AnnouncementTime,
   type AnnouncementRow,
@@ -241,7 +241,10 @@ function ManagePage({
         />
       )}
       {editor ? null : (
-        <AnnouncementPager nav={nav} nextCursor={result.nextCursor} />
+        <CursorPagination
+          {...nav.controls(result.nextCursor)}
+          label={t("manageTitle")}
+        />
       )}
       {receiptsId ? (
         <AnnouncementReceipts
@@ -716,7 +719,10 @@ function AnnouncementReceipts({
                   </li>
                 ))}
               </ul>
-              <AnnouncementPager nav={nav} nextCursor={value.nextCursor} />
+              <CursorPagination
+                {...nav.controls(value.nextCursor)}
+                label={t("receipts")}
+              />
             </>
           ) : (
             <HrInlineError code={value.code} />

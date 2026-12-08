@@ -3,8 +3,8 @@
 /**
  * Cursor-paged HR lists: one hook binds an HR page query to the shared
  * cursor history (`useCursorPagination`) and scan continuation
- * (`useCatalogueSync`), and one pager presents it with the page sizes the
- * HR endpoints accept (20 or 50; never the generic 100).
+ * (`useCatalogueSync`), and returns `CursorPagination` props with the page
+ * sizes the HR endpoints accept (20 or 50; never the generic 100).
  *
  * Positions live in browser history metadata, scoped to the HR identity,
  * surface and criteria, so detail → Back and browser Back/Forward return to
@@ -23,8 +23,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
-import { PageSizeSelect } from "@/components/system/PageSizeSelect";
-import { PaginationFooter } from "@/components/system/PaginationFooter";
+import type { CursorPagination } from "@/components/system/CursorPagination";
+import type { LocalPagination } from "@/components/system/LocalPagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +39,11 @@ import { useScanRecovery } from "@/hooks/useScanRecovery";
 
 export const HR_PAGE_SIZES = [20, 50] as const;
 export type HrPageSize = (typeof HR_PAGE_SIZES)[number];
+/** Props a paging hook prepares for the shared control; callers add `label`. */
+type Controls<Component extends (props: never) => unknown> = Omit<
+  Parameters<Component>[0],
+  "label"
+>;
 
 type PagingArgs = "pageSize" | "cursor" | "scanCursor";
 type PageQuery = FunctionReference<"query">;
@@ -102,6 +107,12 @@ export interface HrPaging {
   /** Page 1 with a fresh request (also the recovery of an interruption). */
   readonly first: () => void;
   readonly setPageSize: (size: HrPageSize) => void;
+  /**
+   * `CursorPagination` props: HR page sizes, First when Previous cannot reach
+   * page 1 or the page is interrupted (First and the size stay usable then),
+   * and nothing on a single complete page.
+   */
+  readonly controls: Controls<typeof CursorPagination<HrPageSize>>;
 }
 
 /**
@@ -123,6 +134,7 @@ export function useHrPagedQuery<Ref extends PageQuery>(
   entry: string | null = null,
   timeDependent = false,
 ): { readonly view: HrPagedView<Ref>; readonly paging: HrPaging } {
+  const t = useTranslations("Hr.pager");
   const access = useHrAccess();
   const scope = `hr:${surface}:${access.identityKey ?? "anonymous"}`;
   const criteria = args === "skip" ? null : { args, entry };
@@ -272,87 +284,46 @@ export function useHrPagedQuery<Ref extends PageQuery>(
 
   const interrupted = interruption !== null;
   const loading = current === null && !interrupted;
+  const canNext = current !== null && !current.isDone;
+  const next = () => {
+    if (current !== null && !current.isDone)
+      paging.next(current.continueCursor);
+  };
   return {
     view,
     paging: {
       page: paging.page,
       pageSize,
       canPrevious: paging.canPrevious,
-      canNext: current !== null && !current.isDone,
+      canNext,
       loading,
       interrupted,
       historyTruncated: paging.historyTruncated,
       previous: paging.previous,
-      next: () => {
-        if (current !== null && !current.isDone)
-          paging.next(current.continueCursor);
-      },
+      next,
       first: recover,
       setPageSize: paging.setPageSize,
+      controls: {
+        page: paging.page,
+        pageSize,
+        pageSizes: HR_PAGE_SIZES,
+        onPageSizeChange: paging.setPageSize,
+        canPrevious: paging.canPrevious,
+        canNext,
+        loading,
+        onPrevious: paging.previous,
+        onNext: next,
+        onFirst: recover,
+        historyTruncated:
+          paging.page > 1 && (paging.historyTruncated || interrupted),
+        status: interrupted
+          ? t("pageInterrupted", { page: paging.page })
+          : undefined,
+        separated: false,
+        hideOnSinglePage: true,
+      },
     },
   };
-}
-
-/** Shared pager presentation for HR lists (20 or 50 per page). */
-export function HrPager({
-  paging,
-  label,
-  disabled = false,
-  pageSizeDisabled = false,
-}: {
-  readonly paging: HrPaging;
-  readonly label: string;
-  readonly disabled?: boolean;
-  readonly pageSizeDisabled?: boolean;
-}) {
-  const t = useTranslations("Hr.pager");
-  // A single complete page needs no controls.
-  if (paging.page === 1 && !paging.canNext && !paging.loading) return null;
-  // First is offered when Previous cannot reach page 1 (bounded history) or
-  // the page is interrupted.
-  const offerFirst =
-    paging.page > 1 && (paging.historyTruncated || paging.interrupted);
-  return (
-    <PaginationFooter
-      label={label}
-      pageSizeControl={
-        <PageSizeSelect
-          label={t("perPage")}
-          value={paging.pageSize}
-          sizes={HR_PAGE_SIZES}
-          onValueChange={paging.setPageSize}
-          disabled={paging.loading || disabled || pageSizeDisabled}
-        />
-      }
-      status={t(
-        paging.loading
-          ? "pageLoading"
-          : paging.interrupted
-            ? "pageInterrupted"
-            : "page",
-        { page: paging.page },
-      )}
-      previousLabel={t("previous")}
-      nextLabel={t("next")}
-      canPrevious={paging.canPrevious && !disabled}
-      canNext={paging.canNext && !disabled}
-      loading={paging.loading}
-      onPrevious={paging.previous}
-      onNext={paging.next}
-      firstAction={
-        offerFirst ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={paging.loading || disabled}
-            onClick={paging.first}
-          >
-            {t("first")}
-          </Button>
-        ) : null
-      }
-    />
-  );
 }
 
 /** Busy state passed to row renderers: actions must be disabled while true. */
@@ -595,6 +566,9 @@ export function useHrLocalPage(scope: string, count: number) {
   };
   const pages = Math.max(1, Math.ceil(count / value.size));
   const page = Math.min(value.page, pages - 1);
+  const previous = () => save({ ...value, page: Math.max(0, page - 1) });
+  const next = () => save({ ...value, page: Math.min(pages - 1, page + 1) });
+  const setPageSize = (size: HrPageSize) => save({ page: 0, size });
   return {
     page,
     pages,
@@ -602,46 +576,21 @@ export function useHrLocalPage(scope: string, count: number) {
     start: page * value.size,
     end: Math.min(count, (page + 1) * value.size),
     count,
-    previous: () => save({ ...value, page: Math.max(0, page - 1) }),
-    next: () => save({ ...value, page: Math.min(pages - 1, page + 1) }),
-    setPageSize: (size: HrPageSize) => save({ page: 0, size }),
+    previous,
+    next,
+    setPageSize,
+    /** `LocalPagination` props: exact counts are known, so they are shown. */
+    controls: {
+      page: page + 1,
+      pageSize: value.size,
+      pageSizes: HR_PAGE_SIZES,
+      count,
+      onPrevious: previous,
+      onNext: next,
+      onPageSizeChange: setPageSize,
+      hideOnSinglePage: true,
+    } satisfies Controls<typeof LocalPagination<HrPageSize>>,
   };
-}
-
-/** Pager for `useHrLocalPage`: exact counts are known, so they are shown. */
-export function HrLocalPager({
-  local,
-  label,
-}: {
-  readonly local: ReturnType<typeof useHrLocalPage>;
-  readonly label: string;
-}) {
-  const t = useTranslations("Hr.pager");
-  if (local.count <= HR_PAGE_SIZES[0]) return null;
-  return (
-    <PaginationFooter
-      label={label}
-      pageSizeControl={
-        <PageSizeSelect
-          label={t("perPage")}
-          value={local.pageSize}
-          sizes={HR_PAGE_SIZES}
-          onValueChange={local.setPageSize}
-        />
-      }
-      status={t("range", {
-        from: local.start + 1,
-        to: local.end,
-        count: local.count,
-      })}
-      previousLabel={t("previous")}
-      nextLabel={t("next")}
-      canPrevious={local.page > 0}
-      canNext={local.page < local.pages - 1}
-      onPrevious={local.previous}
-      onNext={local.next}
-    />
-  );
 }
 
 const STACK_KEY = "hrCursorStacks";
@@ -697,6 +646,11 @@ export interface HrCursorNav {
   readonly previous: () => void;
   readonly next: (cursor: string) => void;
   readonly first: () => void;
+  /** `CursorPagination` props for the page whose answer gave `nextCursor`. */
+  readonly controls: (
+    nextCursor: string | null | undefined,
+    loading?: boolean,
+  ) => Controls<typeof CursorPagination>;
 }
 
 /**
@@ -773,18 +727,38 @@ export function useHrCursorStack(
     save({ cursors: next.slice(drop), offset: value.offset + drop });
   };
   const floor = value.offset > 0 ? 1 : 0;
+  const page = value.offset + value.cursors.length + 1;
+  const canPrevious = value.cursors.length > floor;
+  const truncated = value.offset > 0;
+  const previous = () => {
+    if (value.cursors.length > floor)
+      save({ ...value, cursors: value.cursors.slice(0, -1) });
+  };
+  const next = (cursor: string) => {
+    if (cursor) set([...value.cursors, cursor]);
+  };
+  const first = () => save(EMPTY_STACK);
   const nav: HrCursorNav = {
-    page: value.offset + value.cursors.length + 1,
-    canPrevious: value.cursors.length > floor,
-    truncated: value.offset > 0,
-    previous: () => {
-      if (value.cursors.length > floor)
-        save({ ...value, cursors: value.cursors.slice(0, -1) });
-    },
-    next: (cursor) => {
-      if (cursor) set([...value.cursors, cursor]);
-    },
-    first: () => save(EMPTY_STACK),
+    page,
+    canPrevious,
+    truncated,
+    previous,
+    next,
+    first,
+    controls: (nextCursor, loading = false) => ({
+      page,
+      canPrevious,
+      canNext: Boolean(nextCursor),
+      loading,
+      onPrevious: previous,
+      onNext: () => {
+        if (nextCursor) next(nextCursor);
+      },
+      onFirst: first,
+      historyTruncated: truncated,
+      separated: false,
+      testIdPrefix: "hr-stack",
+    }),
   };
   return [value.cursors, set, nav] as const;
 }

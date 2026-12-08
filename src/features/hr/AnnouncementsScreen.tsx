@@ -1,11 +1,11 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { ArrowLeft, ArrowRight, Megaphone } from "lucide-react";
+import { Megaphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { usePendingGuard } from "@/components/providers/draftGuard";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
@@ -24,11 +24,7 @@ import { HrActionCard } from "./HrActionCard";
 import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
 import { useHrListCriteria } from "./HrListCriteria";
-import {
-  HrStackFirst,
-  useHrCursorStack,
-  type HrCursorNav,
-} from "./HrPagedList";
+import { useHrCursorStack } from "./HrPagedList";
 
 export interface AnnouncementRow {
   readonly _id: string;
@@ -59,56 +55,6 @@ interface AnnouncementItem {
   readonly announcement: AnnouncementRow;
   readonly receipt: AnnouncementReceipt;
   readonly authorName: string | null;
-}
-export function AnnouncementPager({
-  nav,
-  nextCursor,
-  loading = false,
-}: {
-  readonly nav: HrCursorNav;
-  readonly loading?: boolean;
-  readonly nextCursor: string | null;
-}) {
-  const t = useTranslations("Hr.announcements");
-  const [focused, setFocused] = useState<"previous" | "next" | null>(null);
-  const previousUnavailable = !nav.canPrevious || loading;
-  const nextUnavailable = !nextCursor || loading;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap gap-2">
-        <HrStackFirst nav={nav} />
-        <Button
-          variant="outline"
-          disabled={previousUnavailable && focused !== "previous"}
-          aria-disabled={previousUnavailable}
-          onFocus={() => setFocused("previous")}
-          onBlur={() => setFocused(null)}
-          onClick={() => {
-            if (nav.canPrevious && !loading) nav.previous();
-          }}
-        >
-          <ArrowLeft aria-hidden="true" />
-          {t("previous")}
-        </Button>
-      </div>
-      <p role="status" className="text-sm text-muted">
-        {t(loading ? "loadingPage" : "page", { page: nav.page })}
-      </p>
-      <Button
-        variant="outline"
-        disabled={nextUnavailable && focused !== "next"}
-        aria-disabled={nextUnavailable}
-        onFocus={() => setFocused("next")}
-        onBlur={() => setFocused(null)}
-        onClick={() => {
-          if (nextCursor && !loading) nav.next(nextCursor);
-        }}
-      >
-        {t("next")}
-        <ArrowRight aria-hidden="true" />
-      </Button>
-    </div>
-  );
 }
 export function AnnouncementState({ row }: { readonly row: AnnouncementRow }) {
   const t = useTranslations("Hr.announcements");
@@ -187,12 +133,12 @@ function AnnouncementsFeed() {
         }
       </OutcomeGate>
       {outcome === undefined || (outcome.ok && outcome.value.ok) ? (
-        <AnnouncementPager
-          nav={nav}
-          loading={outcome === undefined}
-          nextCursor={
-            outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null
-          }
+        <CursorPagination
+          {...nav.controls(
+            outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null,
+            outcome === undefined,
+          )}
+          label={t("title")}
         />
       ) : null}
     </div>

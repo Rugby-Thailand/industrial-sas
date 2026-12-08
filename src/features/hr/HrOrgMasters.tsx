@@ -11,6 +11,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
@@ -41,7 +42,6 @@ import {
 } from "./HrOrgShared";
 import {
   HrInterrupted,
-  HrPager,
   HrSearchField,
   useHrPagedQuery,
   type HrPageRow,
@@ -598,7 +598,7 @@ function ManagerPickerField({
           {t("noManagerMatches")}
         </p>
       ) : null}
-      <HrPager paging={paging} label={t("managerPagination")} />
+      <CursorPagination {...paging.controls} label={t("managerPagination")} />
     </div>
   );
 }

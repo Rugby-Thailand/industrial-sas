@@ -455,7 +455,7 @@ describe("filter flags restored with their pages", () => {
     fireEvent.click(pinned());
     expect(window.location.search).toBe("?pinned=1");
     expect(callsOf(FEED).at(-1)).toEqual({ limit: 20, pinnedOnly: true });
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(callsOf(FEED).at(-1)).toEqual({
       limit: 20,
       pinnedOnly: true,
@@ -522,7 +522,11 @@ describe("filter flags restored with their pages", () => {
     window.history.replaceState(null, "", "/en/hr/notifications");
     const first = renderWithIntl(<HrNotificationsScreen />, { locale: "en" });
     fireEvent.click(screen.getByLabelText("Unread notifications only"));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Notifications" }),
+      ).getByRole("button", { name: "Next page" }),
+    );
     expect(callsOf(LIST).at(-1)).toEqual({
       limit: 20,
       unreadOnly: true,
@@ -608,12 +612,14 @@ describe("bounded cursor stack floor", () => {
       cursor: "c7",
     });
     expect(screen.getByText("Page 8")).toBeInTheDocument();
-    const previous = screen.getByRole("button", { name: "Previous" });
+    const previous = within(
+      screen.getByRole("navigation", { name: "Notifications" }),
+    ).getByRole("button", { name: "Previous page" });
     expect(previous).toBeDisabled();
     const readsBeforeClick = callsOf(LIST).length;
     fireEvent.click(previous);
     expect(callsOf(LIST)).toHaveLength(readsBeforeClick);
-    expect(screen.getByText("Page 8")).toHaveAttribute("role", "status");
+    expect(screen.getByText("Page 8")).toHaveAttribute("aria-live", "polite");
     fireEvent.click(screen.getByTestId("hr-stack-first"));
     expect(callsOf(LIST).at(-1)).toEqual({ limit: 20, unreadOnly: false });
     expect(screen.queryByTestId("hr-stack-first")).toBeNull();

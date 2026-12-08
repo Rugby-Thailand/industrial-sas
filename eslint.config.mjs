@@ -93,10 +93,7 @@ export const legacyRawTables = [
   "src/features/storageLayouts/BuildingAreaDetails.tsx",
   "src/features/storageLayouts/StorageLocationCatalogue.tsx",
 ];
-export const legacyFeaturePagers = [
-  "src/features/hr/AnnouncementsScreen.tsx",
-  "src/features/hr/HrPagedList.tsx",
-];
+export const legacyFeaturePagers = [];
 const nativeSelect = {
   selector: "JSXOpeningElement[name.name='select']",
   message: "Use SelectControl instead of a native <select> element.",

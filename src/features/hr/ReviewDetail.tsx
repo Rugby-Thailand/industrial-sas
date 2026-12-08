@@ -13,6 +13,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
@@ -43,7 +44,7 @@ import {
   TimeText,
   WriteFeedback,
 } from "./HrShared";
-import { HrPagedState, HrPager, useHrPagedQuery } from "./HrPagedList";
+import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
 import { HrDisclosure } from "./HrUi";
 import {
   TimeSideField,
@@ -1056,7 +1057,10 @@ function AllDayCorrectionsList({
           )
         }
       </HrPagedState>
-      <HrPager paging={paging} label={t("allRequestsPagination")} />
+      <CursorPagination
+        {...paging.controls}
+        label={t("allRequestsPagination")}
+      />
     </>
   );
 }

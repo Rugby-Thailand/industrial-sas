@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { usePendingGuard } from "@/components/providers/draftGuard";
 import { OutcomeGate } from "@/components/system/DataGate";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { HR_CODES } from "@/lib/navigation";
 import { CorrectionAlerts } from "./CorrectionAlerts";
-import { AnnouncementPager, AnnouncementTime } from "./AnnouncementsScreen";
+import { AnnouncementTime } from "./AnnouncementsScreen";
 import { HrGate, HrInlineError, useHrBack, WriteFeedback } from "./HrShared";
 import { HrToolbar } from "./HrUi";
 import { useHrWrite } from "./useHrWrite";
@@ -102,12 +103,12 @@ function NotificationsContent() {
         }
       </OutcomeGate>
       {outcome === undefined || (outcome.ok && outcome.value.ok) ? (
-        <AnnouncementPager
-          nav={nav}
-          loading={outcome === undefined}
-          nextCursor={
-            outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null
-          }
+        <CursorPagination
+          {...nav.controls(
+            outcome?.ok && outcome.value.ok ? outcome.value.nextCursor : null,
+            outcome === undefined,
+          )}
+          label={t("title")}
         />
       ) : null}
     </div>

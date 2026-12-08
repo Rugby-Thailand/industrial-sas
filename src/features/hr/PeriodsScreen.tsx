@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { useHrAccess, useHrCan } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ import {
   WriteFeedback,
 } from "./HrShared";
 import { useHrListCriteria } from "./HrListCriteria";
-import { HrPagedState, HrPager, useHrPagedQuery } from "./HrPagedList";
+import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrToolbar } from "./HrUi";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
@@ -244,7 +245,7 @@ function PeriodsContent({
             </div>
           )}
         </HrPagedState>
-        <HrPager paging={paging} label={t("pagination")} />
+        <CursorPagination {...paging.controls} label={t("pagination")} />
       </section>
     </div>
   );

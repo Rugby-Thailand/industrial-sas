@@ -18,6 +18,7 @@ import {
   type FormEvent,
 } from "react";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 
 import { useDialogCompletion, useRefusalFields } from "./HrOrgShared";
-import { HrPagedState, HrPager, useHrPagedQuery } from "./HrPagedList";
+import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
 import { SettingsHeading } from "./HrSettingsHeading";
 import {
   HrGate,
@@ -812,8 +813,8 @@ function RosterView() {
               />
             )}
           </HrPagedState>
-          <HrPager
-            paging={paging}
+          <CursorPagination
+            {...paging.controls}
             label={t("rosterPagination")}
             disabled={pending}
             pageSizeDisabled={assigning}

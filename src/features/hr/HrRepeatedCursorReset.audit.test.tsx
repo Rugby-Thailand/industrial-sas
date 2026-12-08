@@ -1,4 +1,5 @@
 import { fireEvent, screen, cleanup } from "@testing-library/react";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { getFunctionName } from "convex/server";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -17,7 +18,7 @@ vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({ identityKey: "org:reviewer:not-linked" }),
 }));
 
-import { HrPagedState, HrPager, useHrPagedQuery } from "./HrPagedList";
+import { HrPagedState, useHrPagedQuery } from "./HrPagedList";
 
 function Registry() {
   const { view, paging } = useHrPagedQuery(
@@ -31,7 +32,7 @@ function Registry() {
       <HrPagedState view={view} refused={() => null}>
         {() => <p>Employee records ready</p>}
       </HrPagedState>
-      <HrPager paging={paging} label="Employee pages" />
+      <CursorPagination {...paging.controls} label="Employee pages" />
     </>
   );
 }
