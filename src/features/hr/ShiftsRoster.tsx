@@ -1007,6 +1007,8 @@ function RosterGrid({
       label={t("rosterTable")}
       focusable={!assigning || !editable.length}
     >
+      {/* Raw on purpose (eslint legacyRawTables): separated borders keep the
+          sticky first column's edge, and cells own roving keyboard focus. */}
       <table className="min-w-max border-separate border-spacing-0 text-xs">
         <caption className="sr-only">
           {t("rosterTable")}
