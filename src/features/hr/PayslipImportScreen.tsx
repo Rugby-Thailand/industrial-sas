@@ -715,7 +715,7 @@ function SourceRows({
   return (
     <div className="space-y-3">
       <TableScroller label={t("review")}>
-        <Table>
+        <Table scroll={false}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("employee")}</TableHead>

@@ -84,7 +84,6 @@ const frontendImports = ({ entry, dropdown = true, feature = false } = {}) => [
 export const legacyRawTables = [
   "src/components/storageLayouts/FloorLocationTable.tsx",
   "src/components/storageLayouts/FloorWorkspaceLocationList.tsx",
-  "src/features/aiUsage/UsageTable.tsx",
   "src/features/finishedGoods/PackingScreen.tsx",
   "src/features/hr/ReviewDetail.tsx",
   "src/features/hr/ShiftsRoster.tsx",
