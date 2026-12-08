@@ -1310,6 +1310,10 @@ it("shows editable AI fields during upload and enables Save only after a timed-o
     expect(jobNumber).toHaveValue("FO69070073");
     expect(jobNumber).toBeEnabled();
     expect(screen.getByText("Uploading photo")).toBeVisible();
+    expect(
+      screen.getByText("Wait for the photo to finish uploading."),
+    ).toBeVisible();
+    expect(screen.queryByText(/Review the photo/)).not.toBeInTheDocument();
     const save = screen.getByRole("button", { name: /Save 1/ });
     expect(save).toBeDisabled();
 
@@ -1488,27 +1492,30 @@ it.each(["remove", "unmount"])(
     mocks.resize.mockResolvedValue(
       new File(["photo"], "photo.jpg", { type: "image/jpeg" }),
     );
-    let resolveUpload!: (storageId: string) => void;
     mocks.finishUpload.mockResolvedValue(
       querySuccess({ url: storedPhotoUrl, assetId: "asset-owned" }),
     );
-    mocks.upload.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveUpload = resolve;
-        }),
-    );
+    const uploadError = vi.spyOn(console, "error").mockImplementation(() => {});
+    // Like a browser, the pending upload rejects with the abort reason.
+    let signal: AbortSignal | null | undefined;
+    vi.mocked(fetch).mockImplementationOnce(async (_url, init) => {
+      signal = init?.signal;
+      return new Promise<Response>((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(signal?.reason));
+      });
+    });
     mocks.extract.mockResolvedValue(successfulExtraction());
     const { unmount } = start();
     submitPhoto();
-    await waitFor(() => expect(mocks.upload).toHaveBeenCalledOnce());
-    const signal = vi.mocked(fetch).mock.calls[0]?.[1]?.signal;
+    await waitFor(() => expect(signal).toBeDefined());
     expect(signal?.aborted).toBe(false);
     if (action === "remove")
       fireEvent.click(screen.getByRole("button", { name: "Remove #1" }));
     else unmount();
     expect(signal?.aborted).toBe(true);
-    await act(async () => resolveUpload("storage-owned"));
+    await act(async () => {});
+    expect(uploadError).not.toHaveBeenCalled();
+    expect(mocks.finishUpload).not.toHaveBeenCalled();
     expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:demo");
     expect(
       screen.queryByRole("textbox", { name: /Job No\./ }),

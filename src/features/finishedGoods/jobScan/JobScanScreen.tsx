@@ -719,6 +719,9 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   } | null {
     if (photos.photos.length) return { text: t("sendPhotosFirst") };
     if (reading) return { text: t("waitReading") };
+    // AI fields arrive before the photo is stored; uploading needs no decision.
+    if (tickets.some((ticket) => ticket.uploadState === "uploading"))
+      return { text: t("waitPhotoUpload") };
     const named = (
       message:
         "saveBlockedTickets" | "invalidFieldTickets" | "photoDecisionRequired",
