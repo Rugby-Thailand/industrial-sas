@@ -109,13 +109,13 @@ describe("UI reuse lint guardrails", () => {
       await guards("export function OrdersPager() { return null; }", component),
     ).toEqual([]);
 
-    // Allowlisted pagers still reject raw tables and native selects.
+    // The pager allowlist is empty: a former entry gets every guard again.
     expect(
       await guards(
         `export function HrPager() { return null; }\n${rawTable}\n${nativeSelect}`,
         "src/features/hr/HrPagedList.tsx",
       ),
-    ).toEqual(["table", "select"]);
+    ).toEqual(["pager", "table", "select"]);
   });
 
   it("bans the raw pagination primitive in feature code and keeps the other import rules", async () => {

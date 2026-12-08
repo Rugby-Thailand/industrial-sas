@@ -161,7 +161,6 @@ export function MoveHistory({ detail }: { detail: PalletDetail }) {
           canPrevious={paging.canPrevious}
           canNext={Boolean(ready && !ready.isDone)}
           loading={!ready}
-          locale={locale}
         />
       )}
     </section>

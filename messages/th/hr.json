@@ -1186,10 +1186,6 @@
       "manage": "จัดการประกาศ",
       "filters": "ตัวกรองประกาศ",
       "pinnedOnly": "แสดงเฉพาะประกาศปักหมุด",
-      "previous": "ก่อนหน้า",
-      "next": "ถัดไป",
-      "loadingPage": "กำลังโหลดหน้า {page}",
-      "page": "หน้า {page}",
       "status": {
         "DRAFT": "ฉบับร่าง",
         "PUBLISHED": "เผยแพร่แล้ว",
@@ -1412,15 +1408,9 @@
       "employerAddress": "ที่อยู่"
     },
     "pager": {
-      "perPage": "รายการต่อหน้า",
-      "page": "หน้า {page}",
-      "pageLoading": "หน้า {page} …",
-      "previous": "หน้าก่อนหน้า",
-      "next": "หน้าถัดไป",
       "first": "หน้าแรก",
       "loading": "กำลังโหลดรายการ…",
       "searching": "กำลังค้นหาในรายการทั้งหมด…",
-      "range": "{from}–{to} จาก {count, number}",
       "pageInterrupted": "หน้า {page} หยุดทำงาน",
       "keepSearching": "ค้นหาต่อ",
       "startOver": "เริ่มใหม่จากหน้า 1",

@@ -146,7 +146,7 @@ it("pinned filtering resets the server cursor and retains loaded notices when th
     }),
   );
   renderWithIntl(<HrAnnouncementsScreen />, { locale: "en" });
-  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next page" }));
   expect(state.query).toHaveBeenLastCalledWith(
     "hr/announcements:self",
     expect.objectContaining({ cursor: "next-page" }),
@@ -684,18 +684,18 @@ it.each([HrAnnouncementsScreen, HrNotificationsScreen])(
       locale: "en",
       preserveProviders: true,
     });
-    const next = screen.getByRole("button", { name: "Next" });
+    const next = screen.getByRole("button", { name: "Next page" });
     act(() => next.focus());
     fireEvent.click(next);
     expect(next).toHaveFocus();
     expect(next).toHaveAttribute("aria-disabled", "true");
     loaded = true;
     view.rerender(<Screen />);
-    expect(next).toHaveFocus();
-    expect(screen.getByText("Page 2")).toHaveAttribute("role", "status");
+    // The last page: focus moves from the unavailable Next to Previous.
+    expect(screen.getByRole("button", { name: "Previous page" })).toHaveFocus();
+    expect(screen.getByText("Page 2")).toHaveAttribute("aria-live", "polite");
     fireEvent.click(next);
     expect(screen.getByText("Page 2")).toBeInTheDocument();
-    act(() => screen.getByRole("button", { name: "Previous" }).focus());
     expect(next).toBeDisabled();
   },
 );

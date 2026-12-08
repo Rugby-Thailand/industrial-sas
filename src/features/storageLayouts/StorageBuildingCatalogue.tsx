@@ -22,7 +22,7 @@ import { storageBuildingPath } from "@/lib/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useQueries, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useId, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { BUILDING_OCCUPANCY_BATCH_SIZE } from "../../../convex/model/storageLayout/storageLayout";
@@ -67,7 +67,6 @@ function CatalogueContent({
   onStatusChange,
 }: { readonly warehouseId: string } & CatalogueFilters) {
   const t = useTranslations("StorageLayouts");
-  const locale = useLocale();
   const { userId, orgId } = useAuth();
   const settled = useDebouncedSearch(search);
   const criteria = { warehouseId, search: settled, status };
@@ -160,7 +159,6 @@ function CatalogueContent({
         canPrevious={paging.canPrevious}
         canNext={Boolean(ready && !outcome.value.isDone)}
         loading={!ready}
-        locale={locale === "th" ? "th" : "en"}
       />
       <Notice
         tone="muted"

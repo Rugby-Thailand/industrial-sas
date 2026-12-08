@@ -3,7 +3,7 @@
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { ChevronRight, Link2, Plus } from "lucide-react";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { CollectionToolbar } from "@/components/system/CollectionToolbar";
@@ -100,7 +100,6 @@ function CustomerReviewLink({
 function CatalogueContent() {
   const t = useTranslations("Customers");
   const format = useFormatter();
-  const locale = useLocale();
   const stalled = useConnectionStall() !== null;
   const { userId, orgId } = useAuth();
   const { canManage } = useCustomerAccess();
@@ -438,7 +437,6 @@ function CatalogueContent() {
           canPrevious={paging.canPrevious}
           canNext={Boolean(ready && !outcome.value.isDone)}
           loading={!ready}
-          locale={locale === "th" ? "th" : "en"}
         />
       )}
     </div>

@@ -159,7 +159,13 @@
   "Pagination": {
     "complete": "All rows shown",
     "pagination": "Pagination",
-    "nextPage": "Next page"
+    "nextPage": "Next page",
+    "previousPage": "Previous page",
+    "firstPage": "First page",
+    "perPage": "Records per page",
+    "page": "Page {page}",
+    "pageLoading": "Page {page} …",
+    "range": "{from}–{to} of {count, number}"
   },
   "Table": {
     "scrollHint": "Scroll the table sideways to see the remaining columns."

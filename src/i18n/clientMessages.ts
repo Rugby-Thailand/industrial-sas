@@ -49,6 +49,7 @@ export const ROUTE_NAMESPACES = {
     "Workspace",
     "Purchasing",
     "Navigation",
+    "Pagination",
     "Panel",
     "Table",
   ],

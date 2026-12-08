@@ -639,7 +639,7 @@ function StackChoiceControls({
   choices: ReturnType<typeof useStackChoices>;
   disabled: boolean;
 }) {
-  const { t, locale } = useFGText();
+  const { t } = useFGText();
   const { ready, paging } = choices;
   return (
     <div className="space-y-3">
@@ -698,7 +698,6 @@ function StackChoiceControls({
           canPrevious={paging.canPrevious && !disabled}
           canNext={Boolean(ready && !ready.isDone) && !disabled}
           loading={!ready}
-          locale={locale}
         />
       )}
     </div>

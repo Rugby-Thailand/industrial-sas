@@ -56,7 +56,14 @@ export const barcodeScannerKeys = [
   "verificationFailed",
 ] as const satisfies readonly (keyof MessageCatalogue["JobScan"])[];
 
-const base = ["App", "Workspace", "Navigation", "Panel", "WriteError"] as const;
+const base = [
+  "App",
+  "Workspace",
+  "Navigation",
+  "Pagination",
+  "Panel",
+  "WriteError",
+] as const;
 const inventory = [...base, "FinishedGoods"] as const;
 const jobScans = [...base, "JobScan"] as const;
 

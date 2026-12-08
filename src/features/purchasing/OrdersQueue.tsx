@@ -12,6 +12,7 @@ import {
   quantityUnitsAt,
 } from "../../../convex/model/procurement/money";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
@@ -25,7 +26,7 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { Link } from "@/i18n/navigation";
 import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { purchaseOrderPath, purchaseRequestPath } from "@/lib/navigation";
-import { QueuePagination, useQueuePage } from "./QueuePagination";
+import { useQueuePage } from "./useQueuePage";
 import { OrderStatusBadges, useOrderNext } from "./OrderStatusBadges";
 import { useMemberScope } from "./PurchasingGate";
 import { moneyText, readCommand } from "./purchaseDraft";
@@ -165,10 +166,12 @@ export function OrdersQueue({
                 ))}
               </ul>
             )}
-            <QueuePagination
-              page={demandPage}
-              complete={queue.demandIsDone ?? queue.isDone}
-              nextCursor={queue.demandContinueCursor}
+            <CursorPagination
+              label={t("orders.toOrder")}
+              {...demandPage.paginationProps(
+                queue.demandContinueCursor,
+                queue.demandIsDone ?? queue.isDone,
+              )}
             />
           </>
         )}
@@ -233,10 +236,12 @@ export function OrdersQueue({
               ))}
             </ul>
           )}
-          <QueuePagination
-            page={orderPage}
-            complete={queue.ordersIsDone ?? queue.isDone}
-            nextCursor={queue.ordersContinueCursor}
+          <CursorPagination
+            label={t("orders.list")}
+            {...orderPage.paginationProps(
+              queue.ordersContinueCursor,
+              queue.ordersIsDone ?? queue.isDone,
+            )}
           />
         </section>
       )}
@@ -497,10 +502,12 @@ function CreateOrderDraft({
                 />
               )}
             </FormField>
-            <QueuePagination
-              page={supplierPage}
-              complete={paged?.ok ? paged.value.isDone : true}
-              nextCursor={paged?.ok ? paged.value.continueCursor : undefined}
+            <CursorPagination
+              {...supplierPage.paginationProps(
+                paged?.ok ? paged.value.continueCursor : undefined,
+                paged?.ok ? paged.value.isDone : true,
+                supplierRead.status === "pending",
+              )}
             />
             {supplierRead.status === "error" ? (
               <LedgerPanelStatus

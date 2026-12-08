@@ -24,6 +24,7 @@ import {
   selectedPurchasingView,
 } from "../../../convex/model/procurement/queues";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Notice } from "@/components/ui/Notice";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -36,7 +37,7 @@ import {
   ROUTES,
   type PurchasingView,
 } from "@/lib/navigation";
-import { QueuePagination, useQueuePage } from "./QueuePagination";
+import { useQueuePage } from "./useQueuePage";
 import { OrdersQueue } from "./OrdersQueue";
 import {
   ExceptionsQueue,
@@ -324,19 +325,21 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
     ) : view === "receiving" && receiving?.ok ? (
       <>
         <ReceivingQueue queue={receiving.value} />
-        <QueuePagination
-          page={receivingPage}
-          complete={receiving.value.isDone}
-          nextCursor={receiving.value.continueCursor}
+        <CursorPagination
+          {...receivingPage.paginationProps(
+            receiving.value.continueCursor,
+            receiving.value.isDone,
+          )}
         />
       </>
     ) : view === "finance" && book?.ok ? (
       <>
         <FinanceBook book={book.value} />
-        <QueuePagination
-          page={financePage}
-          complete={book.value.isDone}
-          nextCursor={book.value.continueCursor}
+        <CursorPagination
+          {...financePage.paginationProps(
+            book.value.continueCursor,
+            book.value.isDone,
+          )}
         />
       </>
     ) : view === "mine" && mine?.ok ? (

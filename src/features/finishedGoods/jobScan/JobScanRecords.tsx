@@ -5,7 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useRef, useState } from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { MapPin, Trash2, XIcon } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { QueryGate } from "@/components/system/QueryGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
@@ -181,7 +181,6 @@ function Records({
     ids: string[];
     requestId: string;
   } | null>(null);
-  const locale = useLocale();
   const typedSearch = search.trim();
   const searching = Boolean(typedSearch || facets);
   const settledSearch = useDebouncedSearch(typedSearch);
@@ -702,7 +701,6 @@ function Records({
           canPrevious={paging.canPrevious}
           canNext={Boolean(ready && !ready.isDone)}
           loading={!ready || operation.busy}
-          locale={locale}
         />
       )}
 

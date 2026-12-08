@@ -54,7 +54,7 @@ export function ProductBatches({
   warehouseId: string;
   product: Product;
 }) {
-  const { t, tr, locale } = useFGText();
+  const { t, tr } = useFGText();
   const canManage = useCanManage();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -455,7 +455,6 @@ export function ProductBatches({
         canPrevious={paging.canPrevious}
         canNext={outcome.value.status === "ready" && !outcome.value.isDone}
         loading={outcome.value.status !== "ready"}
-        locale={locale}
         onFirst={paging.reset}
         historyTruncated={
           paging.historyTruncated || outcome.value.status === "reset"
@@ -503,7 +502,6 @@ export function ProductBatches({
             !legacyOutcome.value.isDone
           }
           loading={legacyOutcome.value.status !== "ready"}
-          locale={locale}
           onFirst={legacyPaging.reset}
           historyTruncated={
             legacyPaging.historyTruncated ||
@@ -627,7 +625,7 @@ function BatchHistory({
   batchId: string;
   unit: string;
 }) {
-  const { t, tr, locale } = useFGText();
+  const { t, tr } = useFGText();
   const [open, setOpen] = useState(false);
   const paging = useCursorPagination({
     scope: `batch-history:${warehouseId}:${batchId}`,
@@ -693,7 +691,6 @@ function BatchHistory({
               onNext={() => paging.next(detail.value!.continueCursor)}
               canPrevious={paging.canPrevious}
               canNext={!detail.value.isDone}
-              locale={locale}
               onFirst={paging.reset}
               historyTruncated={paging.historyTruncated}
             />

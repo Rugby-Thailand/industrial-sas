@@ -1,5 +1,6 @@
 "use client";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useQuery } from "convex/react";
 import { Pencil, Plus } from "lucide-react";
@@ -70,12 +71,7 @@ import {
   useCarriedListState,
   useHrListCriteria,
 } from "./HrListCriteria";
-import {
-  HrPagedState,
-  HrPager,
-  HrSearchField,
-  useHrPagedQuery,
-} from "./HrPagedList";
+import { HrPagedState, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { HrSiteSelect, siteLabel } from "./HrSiteSelect";
 import { HrFilterSheet } from "./HrFilterSheet";
 import { orgItems, type MasterRow } from "./HrOrgShared";
@@ -471,7 +467,7 @@ function EmployeesContent({
               );
             }}
           </HrPagedState>
-          <HrPager paging={paging} label={t("pagination")} />
+          <CursorPagination {...paging} label={t("pagination")} />
         </section>
       )}
     </div>

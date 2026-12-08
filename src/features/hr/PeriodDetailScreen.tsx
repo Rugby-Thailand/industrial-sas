@@ -13,6 +13,8 @@ import {
 } from "react";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 
+import { LocalPagination } from "@/components/system/LocalPagination";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import {
   useDraftGuard,
   usePendingGuard,
@@ -67,13 +69,7 @@ import {
   WriteFeedback,
   useHrError,
 } from "./HrShared";
-import {
-  HrLocalPager,
-  HrPagedState,
-  HrPager,
-  useHrLocalPage,
-  useHrPagedQuery,
-} from "./HrPagedList";
+import { HrPagedState, useHrLocalPage, useHrPagedQuery } from "./HrPagedList";
 import { HrDisclosure, HrStatStrip, HrStateChip, type HrStat } from "./HrUi";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
 import { downloadCsv } from "@/lib/csv";
@@ -593,7 +589,7 @@ function AllVersionsList({
           </ul>
         )}
       </HrPagedState>
-      <HrPager paging={paging} label={t("allVersionsPagination")} />
+      <CursorPagination {...paging} label={t("allVersionsPagination")} />
     </>
   );
 }
@@ -1090,7 +1086,7 @@ function DraftEmployees({ periodId }: { readonly periodId: string }) {
           </TableScroller>
         )}
       </HrPagedState>
-      <HrPager paging={paging} label={t("employeePagination")} />
+      <CursorPagination {...paging} label={t("employeePagination")} />
     </section>
   );
 }
@@ -1158,7 +1154,7 @@ function FrozenRows({
           </TableScroller>
         )}
       </HrPagedState>
-      <HrPager paging={paging} label={t("frozenRowsPagination")} />
+      <CursorPagination {...paging} label={t("frozenRowsPagination")} />
     </section>
   );
 }
@@ -1414,7 +1410,7 @@ function EmployeeTable({
           </TableFooter>
         </Table>
       </TableScroller>
-      <HrLocalPager local={local} label={t("employeePagination")} />
+      <LocalPagination {...local.controls} label={t("employeePagination")} />
       <p className="mt-2 text-xs text-muted">{t("outsideNote")}</p>
     </section>
   );
@@ -1488,7 +1484,7 @@ function ExceptionList({
           );
         })}
       </ul>
-      <HrLocalPager local={local} label={t("openPagination")} />
+      <LocalPagination {...local.controls} label={t("openPagination")} />
     </section>
   );
 }

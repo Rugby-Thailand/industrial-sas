@@ -1,5 +1,6 @@
 "use client";
 
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { FilterRadios } from "@/components/system/FilterRadios";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -12,12 +13,7 @@ import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { hrRefs } from "@/lib/convex/hrApi";
 
-import {
-  HrInterrupted,
-  HrPager,
-  HrSearchField,
-  useHrPagedQuery,
-} from "./HrPagedList";
+import { HrInterrupted, HrSearchField, useHrPagedQuery } from "./HrPagedList";
 import { useHrError } from "./HrShared";
 
 export const siteLabel = (site: {
@@ -207,7 +203,7 @@ function PagedSiteSelect({
       {view.kind === "interrupted" ? (
         <HrInterrupted view={view} compact />
       ) : null}
-      <HrPager paging={paging} label={t("pagination")} />
+      <CursorPagination {...paging} label={t("pagination")} />
     </div>
   );
 }
@@ -352,7 +348,7 @@ function PagedSiteChecklist({
           ) : null}
         </div>
       )}
-      <HrPager paging={paging} label={t("pagination")} />
+      <CursorPagination {...paging} label={t("pagination")} />
     </div>
   );
 }

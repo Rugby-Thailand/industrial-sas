@@ -15,6 +15,7 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
@@ -47,9 +48,9 @@ import {
 import {
   ContactStateBadge,
   GroupStateBadge,
-  LinePager,
   ProviderDepartureBadge,
   QuestionStateBadge,
+  useLinePages,
   useLineViewer,
 } from "./lineShared";
 
@@ -827,8 +828,8 @@ function GroupQuestionsSection({
     navigation: "write",
   });
 
-  const [cursors, setCursors] = useState<string[]>([]);
-  const activeCursor = cursors.at(-1);
+  const pages = useLinePages();
+  const activeCursor = pages.cursor;
   const questionsOutcome = useQuery(customerLineRefs.listQuestions, {
     groupId: group._id,
     ...(activeCursor ? { cursor: activeCursor } : {}),
@@ -920,7 +921,6 @@ function GroupQuestionsSection({
   const displayedReplyError = replyError ?? (replyOperation.error || null);
   const canCompose =
     group.state === "active" && oaReady && canSend && activeQuestion !== null;
-  const hasPrevious = cursors.length > 0;
 
   return (
     <Panel as="section" className="space-y-4">
@@ -1016,15 +1016,9 @@ function GroupQuestionsSection({
         </ul>
       )}
 
-      <LinePager
-        pageNumber={cursors.length + 1}
-        loading={loading}
-        hasPrevious={hasPrevious}
-        continueCursor={page?.continueCursor}
-        onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={(nextCursor) =>
-          setCursors((current) => [...current, nextCursor])
-        }
+      <CursorPagination
+        {...pages.controls(page?.continueCursor, loading)}
+        label={t("questionsTitle")}
         testIdPrefix="line-questions"
       />
 
@@ -1123,8 +1117,8 @@ function GroupContactsSection({
     navigation: "write",
   });
 
-  const [cursors, setCursors] = useState<string[]>([]);
-  const activeCursor = cursors.at(-1);
+  const pages = useLinePages();
+  const activeCursor = pages.cursor;
   const contactsOutcome = useQuery(customerLineRefs.listContacts, {
     groupId,
     ...(activeCursor ? { cursor: activeCursor } : {}),
@@ -1143,7 +1137,6 @@ function GroupContactsSection({
   const denied = contactsOutcome !== undefined && !contactsOutcome.ok;
   const page = contactsOutcome?.ok ? contactsOutcome.value : null;
   const contacts = page?.page ?? [];
-  const hasPrevious = cursors.length > 0;
 
   function openContactDialog(contact: LineContact, nextVerified: boolean) {
     setContactError(null);
@@ -1250,15 +1243,9 @@ function GroupContactsSection({
         </ul>
       )}
 
-      <LinePager
-        pageNumber={cursors.length + 1}
-        loading={loading}
-        hasPrevious={hasPrevious}
-        continueCursor={page?.continueCursor}
-        onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={(nextCursor) =>
-          setCursors((current) => [...current, nextCursor])
-        }
+      <CursorPagination
+        {...pages.controls(page?.continueCursor, loading)}
+        label={t("contactsTitle")}
         testIdPrefix="line-contacts"
       />
 

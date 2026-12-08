@@ -130,8 +130,10 @@ export function pickHrRouteMessages(
   // group so a known code never falls through to UNKNOWN due to route scoping.
   const groups = ["gate", "errors", ...hr] as const;
   const { Hr } = pickMessages(catalogue, ["Hr"]);
+  // Paged HR lists render the shared page controls.
+  const paged = hr.includes("pager") ? (["Pagination"] as const) : [];
   return {
-    ...pickMessages(catalogue, ["App", "Panel", ...shared]),
+    ...pickMessages(catalogue, ["App", "Panel", ...paged, ...shared]),
     Hr: Object.fromEntries(groups.map((group) => [group, Hr[group]])),
   };
 }

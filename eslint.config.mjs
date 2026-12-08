@@ -57,7 +57,7 @@ const guide = "See docs/design/component-lookup.md.";
 // Features page through the shared footers, never the raw primitive.
 const pagination = {
   group: ["**/ui/pagination"],
-  message: `Use CursorPagination, or PaginationFooter with PageSizeSelect, from @/components/system. ${guide}`,
+  message: `Use CursorPagination, LocalPagination, or PaginationFooter with PageSizeSelect, from @/components/system. ${guide}`,
 };
 const featureDropdowns = {
   ...dropdowns,
@@ -87,12 +87,7 @@ export const legacyRawTables = [
   // Roster matrix: separated borders, a sticky first column and roving cell focus.
   "src/features/hr/ShiftsRoster.tsx",
 ];
-export const legacyFeaturePagers = [
-  "src/features/customerLine/lineShared.tsx",
-  "src/features/hr/AnnouncementsScreen.tsx",
-  "src/features/hr/HrPagedList.tsx",
-  "src/features/purchasing/QueuePagination.tsx",
-];
+export const legacyFeaturePagers = [];
 const nativeSelect = {
   selector: "JSXOpeningElement[name.name='select']",
   message: "Use SelectControl instead of a native <select> element.",
@@ -102,7 +97,7 @@ const rawTable = {
   message: `Use Table from @/components/ui/table; wrap a wide one in TableScroller with <Table scroll={false}>. ${guide}`,
 };
 const pagerName = "/^(?:[A-Z]\\w*)?(?:Pager|Pagination)$/";
-const pagerMessage = `Use CursorPagination, or PaginationFooter with PageSizeSelect, from @/components/system instead of a feature pager. ${guide}`;
+const pagerMessage = `Use CursorPagination, LocalPagination, or PaginationFooter with PageSizeSelect, from @/components/system instead of a feature pager. ${guide}`;
 // Components only: plain functions, or memo()/forwardRef() wrappers.
 const componentWrapper = "/^(?:memo|forwardRef)$/";
 const featurePager = [

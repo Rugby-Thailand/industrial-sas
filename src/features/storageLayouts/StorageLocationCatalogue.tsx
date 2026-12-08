@@ -759,7 +759,6 @@ function LocationCatalogueContent({
             canPrevious={paging.canPrevious}
             canNext={Boolean(ready && !outcome.value.isDone)}
             loading={!ready}
-            locale={th ? "th" : "en"}
           />
         </>
       )}
