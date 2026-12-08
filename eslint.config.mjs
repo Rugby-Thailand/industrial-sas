@@ -94,7 +94,6 @@ export const legacyRawTables = [
   "src/features/storageLayouts/StorageLocationCatalogue.tsx",
 ];
 export const legacyFeaturePagers = [
-  "src/features/customerLine/lineShared.tsx",
   "src/features/hr/AnnouncementsScreen.tsx",
   "src/features/hr/HrPagedList.tsx",
   "src/features/purchasing/QueuePagination.tsx",

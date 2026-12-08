@@ -15,6 +15,7 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
@@ -47,7 +48,6 @@ import {
 import {
   ContactStateBadge,
   GroupStateBadge,
-  LinePager,
   ProviderDepartureBadge,
   QuestionStateBadge,
   useLineViewer,
@@ -1016,15 +1016,19 @@ function GroupQuestionsSection({
         </ul>
       )}
 
-      <LinePager
-        pageNumber={cursors.length + 1}
+      <CursorPagination
+        label={t("questionsTitle")}
+        page={cursors.length + 1}
         loading={loading}
-        hasPrevious={hasPrevious}
-        continueCursor={page?.continueCursor}
+        canPrevious={hasPrevious}
+        canNext={Boolean(page?.continueCursor)}
         onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={(nextCursor) =>
-          setCursors((current) => [...current, nextCursor])
-        }
+        onNext={() => {
+          const next = page?.continueCursor;
+          if (next) setCursors((current) => [...current, next]);
+        }}
+        separated={false}
+        hideOnSinglePage
         testIdPrefix="line-questions"
       />
 
@@ -1250,15 +1254,19 @@ function GroupContactsSection({
         </ul>
       )}
 
-      <LinePager
-        pageNumber={cursors.length + 1}
+      <CursorPagination
+        label={t("contactsTitle")}
+        page={cursors.length + 1}
         loading={loading}
-        hasPrevious={hasPrevious}
-        continueCursor={page?.continueCursor}
+        canPrevious={hasPrevious}
+        canNext={Boolean(page?.continueCursor)}
         onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={(nextCursor) =>
-          setCursors((current) => [...current, nextCursor])
-        }
+        onNext={() => {
+          const next = page?.continueCursor;
+          if (next) setCursors((current) => [...current, next]);
+        }}
+        separated={false}
+        hideOnSinglePage
         testIdPrefix="line-contacts"
       />
 

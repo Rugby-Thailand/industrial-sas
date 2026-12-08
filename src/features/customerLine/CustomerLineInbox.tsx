@@ -5,6 +5,7 @@ import { api } from "../../../convex/_generated/api";
 import { ChevronRight, MessageSquare, Settings2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
+import { CursorPagination } from "@/components/system/CursorPagination";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -28,7 +29,6 @@ import {
   ConnectionStateBadge,
   GroupStateBadge,
   InviteInstructions,
-  LinePager,
   ProviderDepartureBadge,
   useLineViewer,
 } from "./lineShared";
@@ -353,15 +353,19 @@ function CustomerLineInboxContent({
         <GroupRows groups={groups} />
       )}
 
-      <LinePager
-        pageNumber={cursors.length + 1}
+      <CursorPagination
+        label={t("inboxTitle")}
+        page={cursors.length + 1}
         loading={loadingGroups}
-        hasPrevious={hasPrevious}
-        continueCursor={groupsPage?.continueCursor}
+        canPrevious={hasPrevious}
+        canNext={Boolean(groupsPage?.continueCursor)}
         onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={(nextCursor) =>
-          setCursors((current) => [...current, nextCursor])
-        }
+        onNext={() => {
+          const next = groupsPage?.continueCursor;
+          if (next) setCursors((current) => [...current, next]);
+        }}
+        separated={false}
+        hideOnSinglePage
         testIdPrefix="line-groups"
       />
     </div>
@@ -402,15 +406,18 @@ function PendingJoins({ customerId }: { readonly customerId: string }) {
       ) : (
         <p className="text-sm text-muted">{t("pendingJoinsEmpty")}</p>
       )}
-      <LinePager
-        pageNumber={cursors.length + 1}
+      <CursorPagination
+        label={t("pendingJoinsTitle")}
+        page={cursors.length + 1}
         loading={outcome === undefined}
-        hasPrevious={cursors.length > 0}
-        continueCursor={next}
+        canPrevious={cursors.length > 0}
+        canNext={Boolean(next)}
         onPrevious={() => setCursors((current) => current.slice(0, -1))}
-        onNext={(nextCursor) =>
-          setCursors((current) => [...current, nextCursor])
-        }
+        onNext={() => {
+          if (next) setCursors((current) => [...current, next]);
+        }}
+        separated={false}
+        hideOnSinglePage
         testIdPrefix="line-pending-joins"
       />
     </section>
