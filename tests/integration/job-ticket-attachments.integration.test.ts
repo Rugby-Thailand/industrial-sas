@@ -124,6 +124,41 @@ it("opens an intent with a Convex upload URL and binds the stored photo idempote
   ).toMatchObject({ ok: true, value: null });
 });
 
+it("refuses a second claim across organizations and preserves the referenced file", async () => {
+  const w = await createPublicApiWorld(modules);
+  const { assetId } = await begin(w);
+  const foreign = w.t.withIdentity(PUBLIC_API_FOREIGN_ACTOR);
+  const warehouseId = w.warehouses.alphaB;
+  const second = await foreign.mutation(
+    api.finishedGoods.attachments.beginUpload,
+    { warehouseId },
+  );
+  if (!second.ok || second.value.status !== "pending")
+    throw new Error("second intent refused");
+  const secondId = second.value.assetId;
+  const storageId = await storeFile(w);
+  await expect(
+    w.t
+      .withIdentity(PUBLIC_API_ACTOR)
+      .mutation(api.finishedGoods.attachments.finishUpload, {
+        warehouseId: w.warehouses.alphaA,
+        assetId,
+        storageId,
+      }),
+  ).resolves.toMatchObject({ ok: true, value: { assetId } });
+  await expect(
+    foreign.mutation(api.finishedGoods.attachments.finishUpload, {
+      warehouseId,
+      assetId: secondId,
+      storageId,
+    }),
+  ).resolves.toMatchObject({ ok: true, value: null });
+  expect(await w.t.run((ctx) => ctx.db.get(secondId))).toMatchObject({
+    state: "PENDING",
+  });
+  expect(await fileExists(w, storageId)).toBe(true);
+});
+
 it("binds only the uploader's own intent and only a file stored after it opened", async () => {
   const w = await createPublicApiWorld(modules);
   const earlier = await storeFile(w);
@@ -279,6 +314,59 @@ it("refuses a cross-org attachment, attaches only once in its warehouse and pres
     imageUrl: receipt.url,
   });
 });
+it("accepts legacy UploadThing rows and hides their photo URLs", async () => {
+  const w = await createPublicApiWorld(modules);
+  const actor = w.t.withIdentity(PUBLIC_API_ACTOR);
+  const warehouseId = w.warehouses.alphaA;
+  const scanArgs = { warehouseId, locationText: "Dock" };
+  await expect(
+    actor.mutation(api.finishedGoods.jobScans.saveJobScans, {
+      ...scanArgs,
+      requestId: "legacy-scan",
+      items: [item],
+    }),
+  ).resolves.toMatchObject({ value: { written: true } });
+  const readyId = await w.t.run(async (ctx) => {
+    const scan = await ctx.db.query("finishedGoodsJobScans").unique();
+    if (!scan) throw new Error("scan missing");
+    const legacy = {
+      orgId: w.orgA,
+      warehouseId,
+      createdByUserId: w.userA,
+      expiresAt: Date.now() + 60_000,
+      fileKey: "old-uploadthing-key",
+      awaitingRegistration: false,
+      url: "https://example.test/legacy-photo.jpg",
+    };
+    const imageAssetId = await ctx.db.insert("jobTicketAssets", {
+      ...legacy,
+      state: "DELETING",
+      jobScanId: scan._id,
+    });
+    await ctx.db.patch(scan._id, { imageAssetId, imageUrl: legacy.url });
+    return ctx.db.insert("jobTicketAssets", { ...legacy, state: "READY" });
+  });
+  const result = await actor.query(api.finishedGoods.jobScans.listJobScans, {
+    warehouseId,
+    filter: "ALL",
+  });
+  expect(result).toMatchObject({
+    ok: true,
+    value: { items: [{ factoryOrder: item.factoryOrder }] },
+  });
+  if (!result.ok) throw new Error("scan list refused");
+  expect(result.value.items[0]?.imageUrl).toBeUndefined();
+  await expect(
+    actor.mutation(api.finishedGoods.jobScans.saveJobScans, {
+      ...scanArgs,
+      requestId: "legacy-attach",
+      items: [{ ...item, imageAssetId: readyId }],
+    }),
+  ).resolves.toMatchObject({
+    value: { written: false, error: { code: "ATTACHMENT_INVALID" } },
+  });
+});
+
 it("deletes expired unattached photos with their files and refuses them afterwards", async () => {
   const w = await createPublicApiWorld(modules);
   const receipt = await uploaded(w);
@@ -327,8 +415,19 @@ it("never sweeps attached photos and releases a deleted scan's asset after a rec
   const scan = await w.t.run((ctx) =>
     ctx.db.query("finishedGoodsJobScans").unique(),
   );
-  await w.t.run((ctx) => ctx.db.patch(receipt.assetId, { expiresAt: 1 }));
-  expect(await cleanup(w)).toEqual({ deleted: 0 });
+  await w.t.run(async (ctx) => {
+    await ctx.db.patch(receipt.assetId, { expiresAt: 1 });
+    // A duplicate created before the claim check must not delete the live photo.
+    await ctx.db.insert("jobTicketAssets", {
+      orgId: w.orgA,
+      warehouseId: w.warehouses.alphaA,
+      createdByUserId: w.userA,
+      state: "READY",
+      expiresAt: 1,
+      storageId: receipt.storageId,
+    });
+  });
+  expect(await cleanup(w)).toEqual({ deleted: 1 });
   expect(await fileExists(w, receipt.storageId)).toBe(true);
   await w.t
     .withIdentity(PUBLIC_API_ACTOR)
@@ -402,6 +501,33 @@ it("allows only one concurrent attachment command to consume a finalized asset",
   expect(
     await w.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect()),
   ).toHaveLength(1);
+});
+
+it("removes old unclaimed files one page at a time and leaves referenced or recent files", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-12-01T00:00:00Z"));
+    const w = await createPublicApiWorld(modules);
+    const { storageId: referenced } = await uploaded(w);
+    for (let i = 0; i < 49; i++) await storeFile(w);
+    const lastOrphan = await storeFile(w);
+
+    vi.setSystemTime(new Date("2026-12-02T01:00:00Z"));
+    const recent = await storeFile(w);
+    const sweep = () =>
+      w.t.mutation(internal.finishedGoods.attachments.sweepOrphanFiles, {});
+    const files = async () =>
+      w.t.run(async (ctx) =>
+        (await ctx.db.system.query("_storage").collect()).map((row) => row._id),
+      );
+
+    await sweep();
+    expect(await files()).toEqual([referenced, lastOrphan, recent]);
+    await sweep();
+    expect(await files()).toEqual([referenced, recent]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("runs the registered scheduled dispatcher and bounds each tenant expiry batch", async () => {

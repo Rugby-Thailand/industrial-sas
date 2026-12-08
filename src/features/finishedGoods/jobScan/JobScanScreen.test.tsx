@@ -1156,13 +1156,14 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
   );
   const rows = () =>
     world.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect());
-  const assetId = await world.t.run((ctx) =>
+  const assetId = await world.t.run(async (ctx) =>
     ctx.db.insert("jobTicketAssets", {
       orgId: world.orgA,
       warehouseId: world.warehouses.alphaA,
       createdByUserId: world.userA,
       state: "READY",
       expiresAt: Date.now() + 60_000,
+      storageId: await ctx.storage.store(new Blob(["photo"])),
       url: storedPhotoUrl,
     }),
   );
@@ -2007,6 +2008,63 @@ it("binds the original stored photo on retry after AI and upload acknowledgement
   });
   expect(mocks.extract).toHaveBeenCalledOnce();
 });
+it("starts a fresh upload after finishUpload definitively rejects the stored photo", async () => {
+  mocks.resize.mockResolvedValue(
+    new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),
+  );
+  mocks.beginUpload
+    .mockResolvedValueOnce(
+      querySuccess({
+        status: "pending",
+        assetId: "rejected-asset",
+        uploadUrl: "https://example.convex.cloud/api/storage/upload",
+      }),
+    )
+    .mockResolvedValueOnce(
+      querySuccess({
+        status: "pending",
+        assetId: "fresh-asset",
+        uploadUrl: "https://example.convex.cloud/api/storage/upload",
+      }),
+    );
+  mocks.upload
+    .mockResolvedValueOnce("rejected-storage")
+    .mockResolvedValueOnce("fresh-storage");
+  mocks.finishUpload
+    .mockResolvedValueOnce(querySuccess(null))
+    .mockResolvedValueOnce(
+      querySuccess({ assetId: "fresh-asset", url: storedPhotoUrl }),
+    );
+
+  mocks.extract.mockResolvedValue(successfulExtraction());
+  start();
+  submitPhoto();
+  const retry = await screen.findByRole("button", {
+    name: "Retry photo upload",
+  });
+  await waitFor(() => expect(retry).toBeEnabled());
+  fireEvent.click(retry);
+  expect(await screen.findByText("Photo stored")).toBeVisible();
+  expect(mocks.beginUpload).toHaveBeenCalledTimes(2);
+  expect(mocks.upload).toHaveBeenCalledTimes(2);
+  expect(mocks.finishUpload.mock.calls).toEqual([
+    [
+      {
+        warehouseId: "warehouse-a",
+        assetId: "rejected-asset",
+        storageId: "rejected-storage",
+      },
+    ],
+    [
+      {
+        warehouseId: "warehouse-a",
+        assetId: "fresh-asset",
+        storageId: "fresh-storage",
+      },
+    ],
+  ]);
+});
+
 it("shows when the operator can retry a daily-limit refusal", async () => {
   mocks.resize.mockResolvedValue(
     new File(["photo"], "ticket.jpg", { type: "image/jpeg" }),

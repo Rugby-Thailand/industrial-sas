@@ -7,12 +7,15 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { consumeActionQuota } from "../lib/actionQuota";
+import { isJobTicketFileReferenced } from "../lib/tenantMutationPorts";
 
 export const ATTACHMENT_GRACE_MS = 7 * 86_400_000;
 const MAX_PHOTO_BYTES = 16 * 1024 * 1024;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 /** Expired rows per state per org per hourly run. */
 const CLEANUP_BATCH = 50;
+const ORPHAN_GRACE_MS = 86_400_000;
+const ORPHAN_BATCH = 50;
 
 const uploadScope = {
   permissionCode: "masterData.storageLayout.manage",
@@ -94,7 +97,10 @@ export const finishUpload = mutationWithOrg({
         row.url
         ? { assetId: row._id, url: row.url }
         : null;
+    if (row.state !== "PENDING") return null;
+
     const files = fileStorage(ctx);
+    if (await files.isJobTicketFileReferenced(args.storageId)) return null;
     const file = await files.metadata(args.storageId);
     if (!file || file._creationTime < row._creationTime) return null;
     const url = await files.getUrl(args.storageId);
@@ -134,13 +140,13 @@ export const cleanupExpired = internalMutation({
         )
         .take(CLEANUP_BATCH);
       for (const row of rows) {
-        // The file and its row go in one transaction, so neither outlives the other.
+        await ctx.db.delete(row._id);
         if (
           row.storageId &&
+          !(await isJobTicketFileReferenced(ctx.db, row.storageId)) &&
           (await ctx.db.system.get("_storage", row.storageId))
         )
           await ctx.storage.delete(row.storageId);
-        await ctx.db.delete(row._id);
         deleted++;
       }
     }
@@ -148,9 +154,43 @@ export const cleanupExpired = internalMutation({
   },
 });
 
+/** Scan one page per hourly run. Pin the cutoff until the cursor reaches it. */
+export const sweepOrphanFiles = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const sweep = await ctx.db.query("jobTicketStorageSweep").unique();
+    const cutoff = sweep?.cutoff ?? Date.now() - ORPHAN_GRACE_MS;
+    // Only job-ticket photos use this deployment's file storage.
+    const page = await ctx.db.system
+      .query("_storage")
+      .withIndex("by_creation_time", (q) => q.lt("_creationTime", cutoff))
+      .paginate({ cursor: sweep?.cursor ?? null, numItems: ORPHAN_BATCH });
+    for (const file of page.page) {
+      if (!(await isJobTicketFileReferenced(ctx.db, file._id))) {
+        await ctx.storage.delete(file._id);
+      }
+    }
+    if (page.isDone) {
+      if (sweep) await ctx.db.delete(sweep._id);
+    } else {
+      const progress = { cutoff, cursor: page.continueCursor };
+      if (sweep) await ctx.db.patch(sweep._id, progress);
+      else await ctx.db.insert("jobTicketStorageSweep", progress);
+    }
+    return null;
+  },
+});
+
 export const dispatchCleanup = internalMutation({
   args: { cursor: v.optional(v.string()) },
   handler: async (ctx, args): Promise<null> => {
+    if (args.cursor === undefined)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.finishedGoods.attachments.sweepOrphanFiles,
+        {},
+      );
     const page = await ctx.db
       .query("organizations")
       .paginate({ cursor: args.cursor ?? null, numItems: 20 });

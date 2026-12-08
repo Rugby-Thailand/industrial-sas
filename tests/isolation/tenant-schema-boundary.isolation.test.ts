@@ -6,6 +6,7 @@ import {
   describeSchema,
   forbiddenFieldPaths,
   globalTableViolations,
+  isJobTicketStorageIndex,
   missingTables,
   schemaPolicyViolations,
   tenantTableViolations,
@@ -47,14 +48,16 @@ describe("schema table classification", () => {
     expect(missingTables(facts)).toEqual([]);
   });
 
-  it("allows exactly organizations, users, permissions, and the LINE webhook route to omit orgId", () => {
+  it("limits tables without orgId to the global allowlist", () => {
     // `customerLineRoutes` resolves a signed webhook to its single owning
     // organization before any tenant row is read; it holds no tenant data.
+    // The storage sweep keeps only a cursor over deployment-wide file metadata.
     expect([...GLOBAL_TABLES]).toEqual([
       "organizations",
       "users",
       "permissions",
       "customerLineRoutes",
+      "jobTicketStorageSweep",
     ]);
     expect(globalFacts.map((table) => table.name).sort()).toEqual(
       [...GLOBAL_TABLES].sort(),
@@ -87,13 +90,19 @@ describe("tenant tables", () => {
     },
   );
 
-  it("has no tenant index that could range across tenants", () => {
+  it("allows only the file-reference index to range across tenants", () => {
     const offending = tenantFacts.flatMap((table) =>
       table.indexes
         .filter((index) => index.fields[0] !== "orgId")
         .map((index) => `${table.name}.${index.name}`),
     );
-    expect(offending).toEqual([]);
+    expect(offending).toEqual(["jobTicketAssets.by_storageId"]);
+    const assetTable = tableFacts("jobTicketAssets");
+    expect(
+      assetTable.indexes.filter((index) =>
+        isJobTicketStorageIndex(assetTable.name, index),
+      ),
+    ).toEqual([{ name: "by_storageId", fields: ["storageId"] }]);
   });
 
   it("normalizes membership warehouse scope into rows rather than an array", () => {

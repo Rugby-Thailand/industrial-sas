@@ -346,6 +346,10 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         storageId: attempt.storageId,
       });
       if (!result.ok) throw new Error("Photo upload unavailable");
+      if (result.value === null) {
+        delete attempt.assetId;
+        delete attempt.storageId;
+      }
       return result.value ?? undefined;
     },
     createObjectURL: (file) => URL.createObjectURL(file),

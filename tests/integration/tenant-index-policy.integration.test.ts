@@ -65,6 +65,12 @@ describe("metadata derived from the real schema", () => {
     }
   });
 
+  it("keeps the deployment-wide file-reference index out of tenant reads", () => {
+    expect(
+      describeTenantIndex("jobTicketAssets", "by_storageId"),
+    ).toBeUndefined();
+  });
+
   it("reports no drift", () => {
     expect(tenantIndexMetadataDrift(REAL_FACTS, TENANT_INDEX_METADATA)).toEqual(
       [],

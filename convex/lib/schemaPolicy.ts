@@ -12,6 +12,7 @@ export const GLOBAL_TABLES = [
   "users",
   "permissions",
   "customerLineRoutes",
+  "jobTicketStorageSweep",
 ] as const;
 
 export const TENANT_TABLES = [
@@ -704,6 +705,19 @@ export function describeSchema(
   );
 }
 
+/** Storage IDs are deployment-wide. Only file claims and cleanup use this index. */
+export function isJobTicketStorageIndex(
+  table: string,
+  index: TableFacts["indexes"][number],
+): boolean {
+  return (
+    table === "jobTicketAssets" &&
+    index.name === "by_storageId" &&
+    index.fields.length === 1 &&
+    index.fields[0] === "storageId"
+  );
+}
+
 export function tenantTableViolations(facts: TableFacts): readonly string[] {
   const problems: string[] = [];
 
@@ -730,7 +744,10 @@ export function tenantTableViolations(facts: TableFacts): readonly string[] {
     );
   }
   for (const index of facts.indexes) {
-    if (index.fields[0] !== TENANT_DISCRIMINATOR) {
+    if (
+      index.fields[0] !== TENANT_DISCRIMINATOR &&
+      !isJobTicketStorageIndex(facts.name, index)
+    ) {
       problems.push(
         `${facts.name}.${index.name}: index begins with "${index.fields[0] ?? "<none>"}" ` +
           `instead of "${TENANT_DISCRIMINATOR}"`,
