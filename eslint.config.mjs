@@ -82,16 +82,10 @@ const frontendImports = ({ entry, dropdown = true, feature = false } = {}) => [
 // Each list names today's exact offenders. Migrate a file, then delete its
 // entry; ui-reuse-lint.integration.test.ts fails while an entry is stale.
 export const legacyRawTables = [
-  "src/components/storageLayouts/FloorLocationTable.tsx",
+  // Styled by its CSS module for the storage workspace preview, not Tailwind.
   "src/components/storageLayouts/FloorWorkspaceLocationList.tsx",
-  "src/features/aiUsage/UsageTable.tsx",
-  "src/features/finishedGoods/PackingScreen.tsx",
-  "src/features/hr/ReviewDetail.tsx",
+  // Roster matrix: separated borders, a sticky first column and roving cell focus.
   "src/features/hr/ShiftsRoster.tsx",
-  "src/features/purchasing/PurchaseOrderDetail.tsx",
-  "src/features/purchasing/ReceivingQueues.tsx",
-  "src/features/storageLayouts/BuildingAreaDetails.tsx",
-  "src/features/storageLayouts/StorageLocationCatalogue.tsx",
 ];
 export const legacyFeaturePagers = [
   "src/features/customerLine/lineShared.tsx",

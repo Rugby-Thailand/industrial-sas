@@ -6,6 +6,14 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import type { api } from "../../../convex/_generated/api";
 import { formatDecimal } from "../../../convex/model/procurement/money";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Link } from "@/i18n/navigation";
 import { purchaseOrderPath } from "@/lib/navigation";
 import { DeliveryBadge, useFailureText } from "./OrderDelivery";
@@ -258,29 +266,40 @@ export function FinanceRevision({ item }: { readonly item: ReceivingDetail }) {
           })}
         </p>
       ) : null}
-      <table className="w-full text-left text-xs tabular-nums">
-        <thead className="text-muted">
-          <tr>
-            <th className="py-1 pr-2 font-normal">{t("colLine")}</th>
-            <th className="py-1 pr-2 font-normal">{t("colIssued")}</th>
-            <th className="py-1 text-right font-normal">{t("colAmount")}</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table scroll={false} className="text-left text-xs tabular-nums">
+        <TableHeader className="bg-transparent text-muted">
+          <TableRow className="hover:bg-transparent">
+            <TableHead scope="col" className={`${HEAD} pr-2`}>
+              {t("colLine")}
+            </TableHead>
+            <TableHead scope="col" className={`${HEAD} pr-2`}>
+              {t("colIssued")}
+            </TableHead>
+            <TableHead scope="col" numeric className={HEAD}>
+              {t("colAmount")}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {item.lines.map((line) => (
-            <tr key={line.lineKey} className="border-t border-border">
-              <td className="py-1 pr-2 text-text">
+            <TableRow key={line.lineKey} className="hover:bg-transparent">
+              <TableCell wrap className={`${CELL} pr-2 text-text`}>
                 {line.lineKey} · {line.description}
-              </td>
-              <td className="py-1 pr-2">
+              </TableCell>
+              <TableCell className={`${CELL} pr-2`}>
                 {formatDecimal(line.issuedUnits, line.quantityScale)}{" "}
                 {line.unit}
-              </td>
-              <td className="py-1 text-right">{money(line.amountMinor)}</td>
-            </tr>
+              </TableCell>
+              <TableCell numeric className={CELL}>
+                {money(line.amountMinor)}
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
+
+const HEAD = "h-auto px-0 py-1 text-xs font-normal text-muted";
+const CELL = "h-auto px-0 py-1";

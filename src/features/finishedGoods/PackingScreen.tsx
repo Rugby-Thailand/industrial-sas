@@ -72,6 +72,7 @@ import {
 } from "./packingRows";
 import { PackingDimensionFields } from "./PackingDimensionFields";
 import { PackingCompletion } from "./PackingCompletion";
+import { PackingSummaryTable } from "./PackingSummaryTable";
 
 type Format = "PALLET" | "BOX" | "OTHER";
 type Mode = "CAPACITY" | "EQUAL" | "MANUAL";
@@ -1490,57 +1491,11 @@ function PackingForm({
                 ))}
               </div>
               <div className={`${panel} hidden sm:block`}>
-                <table className="w-full text-left text-sm">
-                  <caption className="sr-only">
-                    {t("copy.packing-summary")}
-                  </caption>
-                  <thead>
-                    <tr>
-                      {[
-                        t("copy.unit"),
-                        t("copy.quantity"),
-                        t("copy.outer-dimensions-m"),
-                        t("copy.dimensions"),
-                      ].map((label) => (
-                        <th
-                          key={label}
-                          className="pr-3 pb-3 font-medium text-muted"
-                        >
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {draft.rows.map((r, i) => (
-                      <tr key={r.id} className="border-t border-border">
-                        <td className="py-3 pr-3">
-                          <Button
-                            type="button"
-                            variant="link"
-                            size="sm"
-                            className="text-link underline"
-                            onClick={() =>
-                              persist({ ...draft, selected: r.id })
-                            }
-                          >
-                            {rowName(i)}
-                          </Button>
-                        </td>
-                        <td className="pr-3">{r.quantity || "—"}</td>
-                        <td className="pr-3">
-                          {r.length || "—"} × {r.width || "—"} ×{" "}
-                          {r.height || "—"}
-                        </td>
-                        <td>
-                          {r.checked
-                            ? t("copy.checked")
-                            : t("copy.needs-checking")}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <PackingSummaryTable
+                  rows={draft.rows}
+                  rowName={rowName}
+                  onSelect={(id) => persist({ ...draft, selected: id })}
+                />
               </div>
             </>
           )}

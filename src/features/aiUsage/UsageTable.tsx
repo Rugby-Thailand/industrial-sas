@@ -3,6 +3,14 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { FileText } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 /** One column header; `numeric` columns align right. */
 export interface UsageColumn {
@@ -46,44 +54,50 @@ export function UsageTable({
       tabIndex={0}
       className="usage-scroll -mx-1 min-w-0 overflow-x-auto border-b border-border px-1 pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <table className={`w-full ${minWidth} text-sm`}>
+      <Table scroll={false} className={minWidth}>
         <caption className="sr-only">{label}</caption>
-        <thead className="border-b border-border text-left text-muted">
-          <tr>
+        <TableHeader className="bg-transparent text-muted">
+          <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
-              <th
+              <TableHead
                 key={column.key}
                 scope="col"
-                className={`${CELL} py-2.5 font-normal whitespace-nowrap ${
-                  column.numeric ? "text-right" : ""
-                } ${column.className ?? ""}`}
+                numeric={column.numeric}
+                className={`${CELL} h-auto py-2.5 text-sm font-normal text-muted ${
+                  column.className ?? ""
+                }`}
               >
                 {column.label}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {status !== undefined ? (
-            <tr>
-              <td
+            <TableRow className="hover:bg-transparent">
+              <TableCell
                 colSpan={columns.length}
-                className="px-4 py-8 text-center text-sm text-muted"
+                wrap
+                className="h-auto px-4 py-8 text-center text-sm text-muted"
               >
                 <span role="status">{status}</span>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ) : empty !== undefined ? (
-            <tr>
-              <td colSpan={columns.length} className="px-4 py-8">
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={columns.length}
+                wrap
+                className="h-auto px-4 py-8"
+              >
                 <EmptyMessage>{empty}</EmptyMessage>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ) : (
             children
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

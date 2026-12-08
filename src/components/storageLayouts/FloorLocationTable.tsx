@@ -16,6 +16,15 @@ import { CollectionToolbar } from "@/components/system/CollectionToolbar";
 import { IconButton } from "@/components/ui/IconButton";
 import { SelectControl } from "@/components/ui/SelectControl";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { TableScroller } from "@/components/ui/TableScroller";
+import {
   PageSizeSelect,
   LOCAL_PAGE_SIZES,
 } from "@/components/system/PageSizeSelect";
@@ -158,12 +167,13 @@ function LocationTable({
     const active = sort.key === key;
     const Icon = active ? (sort.descending ? ArrowDown : ArrowUp) : ArrowUpDown;
     return (
-      <th
+      <TableHead
         scope="col"
         aria-sort={
           active ? (sort.descending ? "descending" : "ascending") : "none"
         }
-        className={key === "units" ? "px-3 text-right" : "px-3 text-left"}
+        numeric={key === "units"}
+        className={HEAD}
       >
         <button
           type="button"
@@ -176,7 +186,7 @@ function LocationTable({
           {label}
           <Icon aria-hidden="true" className="size-3.5" />
         </button>
-      </th>
+      </TableHead>
     );
   }
   if (workspace)
@@ -448,49 +458,42 @@ function LocationTable({
             ) : null}
           </>
         ) : (
-          <div
-            role="region"
-            aria-label={labels.title}
-            tabIndex={0}
-            className="min-w-0 overflow-x-auto rounded-lg border border-border focus-visible:outline-offset-[-3px]"
-          >
-            <table className="w-full min-w-[52rem] border-collapse bg-surface text-sm">
+          <TableScroller label={labels.title}>
+            <Table scroll={false} className="min-w-[52rem] bg-surface">
               <caption className="sr-only">{labels.title}</caption>
-              <thead className="sticky top-0 z-10 border-b border-border bg-raised text-text">
-                <tr>
+              <TableHeader sticky className="text-text">
+                <TableRow className="hover:bg-transparent">
                   {sortHeader("code", labels.code)}
                   {sortHeader("label", labels.label)}
-                  <th
-                    scope="col"
-                    className="px-3 text-left text-xs font-semibold"
-                  >
+                  <TableHead scope="col" className={HEAD}>
                     {labels.dimensions}
-                  </th>
+                  </TableHead>
                   {sortHeader("units", labels.units)}
                   {[labels.stored, labels.reserved, labels.unmeasured].map(
                     (label) => (
-                      <th
+                      <TableHead
                         scope="col"
                         key={label}
-                        className="px-3 text-right text-xs font-semibold"
+                        numeric
+                        className={HEAD}
                       >
                         {label}
-                      </th>
+                      </TableHead>
                     ),
                   )}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {visible.map(({ zone, counts }) => (
-                  <tr
+                  <TableRow
                     key={zone.zoneId}
                     data-state={
                       selectedId === zone.zoneId ? "selected" : undefined
                     }
-                    className="cursor-pointer border-b border-border last:border-b-0 hover:bg-raised data-[state=selected]:bg-selected"
+                    className="cursor-pointer"
                     onClick={() => onSelect(zone.zoneId)}
                   >
-                    <td className="max-w-48 px-3 py-0 align-middle">
+                    <TableCell className="h-auto max-w-48 px-3 py-0 whitespace-normal">
                       <button
                         type="button"
                         aria-pressed={selectedId === zone.zoneId}
@@ -499,45 +502,45 @@ function LocationTable({
                       >
                         {zone.code}
                       </button>
-                    </td>
-                    <td className="max-w-80 min-w-48 px-3 py-2 align-middle break-words whitespace-normal">
+                    </TableCell>
+                    <TableCell wrap className={`${CELL} max-w-80 min-w-48`}>
                       {zone.label}
-                    </td>
-                    <td className="px-3 py-2 align-middle whitespace-nowrap text-muted tabular-nums">
+                    </TableCell>
+                    <TableCell className={`${CELL} text-muted tabular-nums`}>
                       {number.format(zone.widthMm / 1000)} ×{" "}
                       {number.format(zone.depthMm / 1000)} ×{" "}
                       {number.format(zone.maxStackHeightMm / 1000)}
-                    </td>
-                    <td className="px-3 py-2 text-right align-middle tabular-nums">
+                    </TableCell>
+                    <TableCell numeric className={CELL}>
                       {counts.totalIncomplete ? "≥ " : ""}
                       {number.format(counts.units)}
-                    </td>
-                    <td className="px-3 py-2 text-right align-middle tabular-nums">
+                    </TableCell>
+                    <TableCell numeric className={CELL}>
                       {counts.incomplete ? "≥ " : ""}
                       {number.format(counts.stored)}
-                    </td>
-                    <td className="px-3 py-2 text-right align-middle tabular-nums">
+                    </TableCell>
+                    <TableCell numeric className={CELL}>
                       {counts.incomplete ? "≥ " : ""}
                       {number.format(counts.reserved)}
-                    </td>
-                    <td className="px-3 py-2 text-right align-middle tabular-nums">
+                    </TableCell>
+                    <TableCell numeric className={CELL}>
                       {number.format(counts.unmeasured)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
                 {!visible.length ? (
-                  <tr>
-                    <td
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell
                       colSpan={7}
-                      className="px-4 py-8 text-center text-muted"
+                      className="h-auto px-4 py-8 text-center text-muted"
                     >
                       {labels.empty}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : null}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroller>
         )}
       </div>
       {visible.some(({ counts }) => counts.incomplete) ? (
@@ -574,3 +577,6 @@ function LocationTable({
 }
 
 export const FloorLocationTable = memo(LocationTable);
+
+const HEAD = "h-auto px-3 py-0";
+const CELL = "h-auto px-3 py-2";

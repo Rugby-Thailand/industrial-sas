@@ -449,5 +449,10 @@ describe("FloorLocationTable", () => {
     expect(
       screen.getByRole("region", { name: "รายการจุดจัดเก็บ" }),
     ).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("table").querySelector("thead")).toHaveClass(
+      "sticky",
+      "top-0",
+    );
+    expect(screen.getByText(label)).toHaveClass("whitespace-normal");
   });
 });

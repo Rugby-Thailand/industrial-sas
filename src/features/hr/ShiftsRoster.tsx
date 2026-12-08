@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  Pencil,
   Plus,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -38,7 +37,6 @@ import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TableScroller } from "@/components/ui/TableScroller";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
@@ -58,55 +56,19 @@ import {
 } from "./HrShared";
 import { HrSiteSelect } from "./HrSiteSelect";
 import { HrToolbar } from "./HrUi";
+import {
+  COLORS,
+  ShiftsTable,
+  Swatch,
+  type ShiftColor,
+  type ShiftRow,
+} from "./ShiftsTable";
 import { useHrWrite, type HrWriteState } from "./useHrWrite";
-
-const COLORS = [
-  "sky",
-  "teal",
-  "green",
-  "amber",
-  "rose",
-  "violet",
-  "slate",
-] as const;
-type ShiftColor = (typeof COLORS)[number];
-const SWATCH: Readonly<Record<ShiftColor, string>> = {
-  sky: "bg-sky-600",
-  teal: "bg-teal-600",
-  green: "bg-green-600",
-  amber: "bg-amber-500",
-  rose: "bg-rose-600",
-  violet: "bg-violet-600",
-  slate: "bg-slate-600",
-};
-
-interface ShiftRow {
-  readonly id: string;
-  readonly code: string;
-  readonly name: string;
-  readonly description?: string;
-  readonly color: ShiftColor;
-  readonly status: "ACTIVE" | "INACTIVE";
-  readonly startTime: string;
-  readonly endTime: string;
-  readonly endsNextDay: boolean;
-  readonly breakMinutes: number;
-  readonly version: number;
-}
 
 type Outcome<T> =
   | undefined
   | { readonly ok: false; readonly requestId: string }
   | { readonly ok: true; readonly value: T };
-
-function Swatch({ color }: { readonly color: ShiftColor }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-block size-2.5 shrink-0 rounded-full ${SWATCH[color] ?? SWATCH.slate}`}
-    />
-  );
-}
 
 /** The first in-scope site, kept in this view; it is a filter, not a step. */
 function useSite() {
@@ -221,84 +183,11 @@ function ShiftCatalogue() {
                 body={t("emptyHint")}
               />
             ) : (
-              <TableScroller label={t("tableLabel")}>
-                <table className="w-full min-w-[40rem] text-sm">
-                  <thead>
-                    <tr className="border-b border-border text-left text-muted">
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        {t("code")}
-                      </th>
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        {t("name")}
-                      </th>
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        {t("time")}
-                      </th>
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        {t("status")}
-                      </th>
-                      <th scope="col" className="px-3 py-2 font-medium">
-                        <span className="sr-only">{t("manage")}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {items.map((row) => (
-                      <tr key={row.id}>
-                        <th
-                          scope="row"
-                          className="px-3 py-2 text-left font-semibold text-text"
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <Swatch color={row.color} />
-                            {row.code}
-                          </span>
-                        </th>
-                        <td className="px-3 py-2">
-                          <span className="block text-text">{row.name}</span>
-                          {row.description ? (
-                            <span className="block text-xs text-muted">
-                              {row.description}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2 tabular-nums">
-                          {t("timeValue", {
-                            start: row.startTime,
-                            end: row.endTime,
-                            breakMinutes: row.breakMinutes,
-                          })}
-                          {row.endsNextDay ? (
-                            <span className="block text-xs text-muted">
-                              {t("nextDay")}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2">
-                          <StatusBadge
-                            tone={row.status === "ACTIVE" ? "success" : "muted"}
-                            label={t(
-                              row.status === "ACTIVE" ? "active" : "inactive",
-                            )}
-                          />
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            disabled={target !== null}
-                            aria-label={t("editLabel", { code: row.code })}
-                            onClick={() => open({ id: row.id })}
-                          >
-                            <Pencil aria-hidden="true" />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableScroller>
+              <ShiftsTable
+                items={items}
+                disabled={target !== null}
+                onEdit={(id) => open({ id })}
+              />
             )
           }
         </HrQueryState>
@@ -1118,6 +1007,8 @@ function RosterGrid({
       label={t("rosterTable")}
       focusable={!assigning || !editable.length}
     >
+      {/* Raw on purpose (eslint legacyRawTables): separated borders keep the
+          sticky first column's edge, and cells own roving keyboard focus. */}
       <table className="min-w-max border-separate border-spacing-0 text-xs">
         <caption className="sr-only">
           {t("rosterTable")}

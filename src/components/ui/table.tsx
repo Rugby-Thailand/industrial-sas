@@ -6,8 +6,13 @@ import { cn } from "@/lib/utils";
 function Table({
   className,
   scroll = true,
+  containerClassName,
   ...props
-}: React.ComponentProps<"table"> & { scroll?: boolean }) {
+}: React.ComponentProps<"table"> & {
+  scroll?: boolean;
+  /** Extra classes for the scroll wrapper, such as a max height. */
+  containerClassName?: string | undefined;
+}) {
   const table = (
     <table
       data-slot="table"
@@ -19,18 +24,32 @@ function Table({
   return (
     <div
       data-slot="table-container"
-      className="relative w-full min-w-0 overflow-x-auto"
+      className={cn(
+        "relative w-full min-w-0 overflow-x-auto",
+        containerClassName,
+      )}
     >
       {table}
     </div>
   );
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+function TableHeader({
+  className,
+  sticky = false,
+  ...props
+}: React.ComponentProps<"thead"> & {
+  /** Pin the header to the top of a vertically scrolling container. */
+  sticky?: boolean | undefined;
+}) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("bg-raised [&_tr]:border-b", className)}
+      className={cn(
+        "bg-raised [&_tr]:border-b",
+        sticky && "sticky top-0 z-10",
+        className,
+      )}
       {...props}
     />
   );
@@ -72,12 +91,32 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   );
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+type CellOptions = {
+  /** Right-align with tabular figures for numbers. */
+  numeric?: boolean | undefined;
+  /** Let long text, such as Thai descriptions, wrap. */
+  wrap?: boolean | undefined;
+};
+
+function cellOptions({ numeric, wrap }: CellOptions) {
+  return cn(
+    numeric && "text-right tabular-nums",
+    wrap && "whitespace-normal break-words",
+  );
+}
+
+function TableHead({
+  className,
+  numeric,
+  wrap,
+  ...props
+}: React.ComponentProps<"th"> & CellOptions) {
   return (
     <th
       data-slot="table-head"
       className={cn(
         "h-12 px-4 py-3 text-left align-middle text-xs font-semibold whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        cellOptions({ numeric, wrap }),
         className,
       )}
       {...props}
@@ -85,12 +124,18 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   );
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({
+  className,
+  numeric,
+  wrap,
+  ...props
+}: React.ComponentProps<"td"> & CellOptions) {
   return (
     <td
       data-slot="table-cell"
       className={cn(
         "h-14 px-4 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        cellOptions({ numeric, wrap }),
         className,
       )}
       {...props}

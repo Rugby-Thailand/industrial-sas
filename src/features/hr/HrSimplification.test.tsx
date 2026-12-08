@@ -178,6 +178,10 @@ describe("review decision flow", () => {
     expect(heading).toHaveTextContent("Somchai · EMP-001");
     // One comparison: original and requested side by side, once.
     const table = screen.getByRole("table");
+    // The planned shift stays a visible caption above the comparison.
+    const caption = table.querySelector("caption");
+    expect(caption).toBeVisible();
+    expect(table).toHaveClass("caption-top");
     expect(
       screen.getAllByRole("columnheader", { name: "Original" }),
     ).toHaveLength(1);

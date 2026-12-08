@@ -40,6 +40,14 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { scopeKey } from "@/lib/browser/scope";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { DataGate } from "@/components/system/DataGate";
 import { ClearFilterButton } from "@/components/system/FilterActions";
 import {
@@ -522,18 +530,19 @@ function LocationCatalogueContent({
                   aria-label={tr("Location results", "ผลการค้นหาจุดจัดเก็บ")}
                 >
                   {/* Explicit roles preserve table semantics when CSS stacks each row. */}
-                  <table
+                  <Table
                     role="table"
-                    className="block w-full text-left text-sm @3xl:table"
+                    scroll={false}
+                    className="block text-left @3xl:table"
                   >
                     <caption className="sr-only">
                       {tr("All storage locations", "จุดจัดเก็บทั้งหมด")}
                     </caption>
-                    <thead
+                    <TableHeader
                       role="rowgroup"
-                      className="sr-only bg-raised @3xl:not-sr-only @3xl:table-header-group"
+                      className="sr-only @3xl:not-sr-only @3xl:table-header-group"
                     >
-                      <tr role="row">
+                      <TableRow role="row" className="hover:bg-transparent">
                         {[
                           tr("Location / code", "จุดจัดเก็บ / รหัส"),
                           tr("Building / floor", "อาคาร / ชั้น"),
@@ -541,18 +550,18 @@ function LocationCatalogueContent({
                           t("layoutActions.buildingStatusColumn"),
                           tr("Actions", "จัดการ"),
                         ].map((label) => (
-                          <th
+                          <TableHead
                             key={label}
                             role="columnheader"
                             scope="col"
-                            className="p-3 font-medium"
+                            className="h-auto p-3 text-sm font-medium"
                           >
                             {label}
-                          </th>
+                          </TableHead>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody
                       role="rowgroup"
                       className="block @3xl:table-row-group"
                     >
@@ -564,14 +573,14 @@ function LocationCatalogueContent({
                           row.floorNumber,
                         );
                         return (
-                          <tr
+                          <TableRow
                             key={row.zoneId}
                             role="row"
-                            className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border p-4 align-top first:border-t-0 @3xl:table-row @3xl:p-0 @3xl:first:border-t @3xl:hover:bg-raised/50"
+                            className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 align-top hover:bg-transparent @3xl:table-row @3xl:p-0 @3xl:hover:bg-raised/50"
                           >
-                            <td
+                            <TableCell
                               role="cell"
-                              className="col-span-2 block min-w-0 wrap-anywhere @3xl:table-cell @3xl:min-w-44 @3xl:p-3"
+                              className={`${STACKED_CELL} col-span-2 block min-w-0 wrap-anywhere @3xl:table-cell @3xl:min-w-44 @3xl:p-3`}
                             >
                               <Link
                                 className="text-base font-semibold text-link underline-offset-4 hover:underline @3xl:text-sm @3xl:font-medium"
@@ -614,10 +623,10 @@ function LocationCatalogueContent({
                                     : undefined
                                 }
                               />
-                            </td>
-                            <td
+                            </TableCell>
+                            <TableCell
                               role="cell"
-                              className="block min-w-0 wrap-anywhere @3xl:table-cell @3xl:p-3"
+                              className={`${STACKED_CELL} block min-w-0 wrap-anywhere @3xl:table-cell @3xl:p-3`}
                             >
                               <LocationFieldLabel>
                                 {tr("Building / floor", "อาคาร / ชั้น")}
@@ -627,20 +636,20 @@ function LocationCatalogueContent({
                                 {row.buildingCode} · {tr("Floor", "ชั้น")}{" "}
                                 {row.floorNumber}
                               </p>
-                            </td>
-                            <td
+                            </TableCell>
+                            <TableCell
                               role="cell"
-                              className="block min-w-0 tabular-nums @3xl:table-cell @3xl:p-3 @3xl:whitespace-nowrap"
+                              className={`${STACKED_CELL} block min-w-0 tabular-nums @3xl:table-cell @3xl:p-3 @3xl:whitespace-nowrap`}
                             >
                               <LocationFieldLabel>
                                 {tr("Dimensions", "ขนาด")}
                               </LocationFieldLabel>
                               {row.widthMm / 1000} × {row.depthMm / 1000} ×{" "}
                               {row.heightMm / 1000} m
-                            </td>
-                            <td
+                            </TableCell>
+                            <TableCell
                               role="cell"
-                              className="col-span-2 block min-w-0 @3xl:table-cell @3xl:p-3 [&>span]:max-w-full [&>span]:wrap-anywhere [&>span]:whitespace-normal"
+                              className={`${STACKED_CELL} col-span-2 block min-w-0 @3xl:table-cell @3xl:p-3 [&>span]:max-w-full [&>span]:wrap-anywhere [&>span]:whitespace-normal`}
                             >
                               {/* Status belongs to the whole building; it is
                                   changed from the building, never per row (F14). */}
@@ -660,10 +669,10 @@ function LocationCatalogueContent({
                               <p className="mt-1 text-xs text-muted">
                                 {t("layoutActions.buildingStatusRowHint")}
                               </p>
-                            </td>
-                            <td
+                            </TableCell>
+                            <TableCell
                               role="cell"
-                              className="col-span-2 block @3xl:table-cell @3xl:p-3"
+                              className={`${STACKED_CELL} col-span-2 block @3xl:table-cell @3xl:p-3`}
                             >
                               <div className="flex flex-wrap gap-1 border-t border-border pt-2 @3xl:flex-nowrap @3xl:border-0 @3xl:pt-0">
                                 <Button
@@ -729,12 +738,12 @@ function LocationCatalogueContent({
                                   <span className="@3xl:hidden">QR</span>
                                 </Button>
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </>
@@ -947,3 +956,6 @@ function LocationDetails({
     </details>
   );
 }
+
+/** Undo the shared cell box so narrow containers can stack each row. */
+const STACKED_CELL = "h-auto p-0 align-top whitespace-normal";
