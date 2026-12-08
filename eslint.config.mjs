@@ -53,12 +53,23 @@ const dropdowns = {
     },
   ],
 };
-const frontendImports = (entry, dropdown = true) => [
+const guide = "See docs/design/component-lookup.md.";
+// Features page through the shared footers, never the raw primitive.
+const pagination = {
+  group: ["**/ui/pagination"],
+  message: `Use CursorPagination, or PaginationFooter with PageSizeSelect, from @/components/system. ${guide}`,
+};
+const featureDropdowns = {
+  ...dropdowns,
+  patterns: [...dropdowns.patterns, pagination],
+};
+const frontendImports = ({ entry, dropdown = true, feature = false } = {}) => [
   "error",
   {
     paths: dropdown ? dropdowns.paths : [],
     patterns: [
       ...(dropdown ? dropdowns.patterns : []),
+      ...(feature ? [pagination] : []),
       {
         regex: `(?:^|/)jobScan(?:$|/${entry ? `(?!${entry}(?:\\.[jt]sx?)?$)` : ""})`,
         message:
@@ -67,6 +78,51 @@ const frontendImports = (entry, dropdown = true) => [
     ],
   },
 ];
+
+// Each list names today's exact offenders. Migrate a file, then delete its
+// entry; ui-reuse-lint.integration.test.ts fails while an entry is stale.
+export const legacyRawTables = [
+  "src/components/storageLayouts/FloorLocationTable.tsx",
+  "src/components/storageLayouts/FloorWorkspaceLocationList.tsx",
+  "src/features/aiUsage/UsageTable.tsx",
+  "src/features/finishedGoods/PackingScreen.tsx",
+  "src/features/hr/ReviewDetail.tsx",
+  "src/features/hr/ShiftsRoster.tsx",
+  "src/features/purchasing/PurchaseOrderDetail.tsx",
+  "src/features/purchasing/ReceivingQueues.tsx",
+  "src/features/storageLayouts/BuildingAreaDetails.tsx",
+  "src/features/storageLayouts/StorageLocationCatalogue.tsx",
+];
+export const legacyFeaturePagers = [
+  "src/features/customerLine/lineShared.tsx",
+  "src/features/hr/AnnouncementsScreen.tsx",
+  "src/features/hr/HrPagedList.tsx",
+  "src/features/purchasing/QueuePagination.tsx",
+];
+const nativeSelect = {
+  selector: "JSXOpeningElement[name.name='select']",
+  message: "Use SelectControl instead of a native <select> element.",
+};
+const rawTable = {
+  selector: "JSXOpeningElement[name.name='table']",
+  message: `Use Table from @/components/ui/table, inside TableScroller when it can overflow. ${guide}`,
+};
+const pagerName = "/^[A-Z]\\w*(?:Pager|Pagination)$/";
+const pagerMessage = `Use CursorPagination, or PaginationFooter with PageSizeSelect, from @/components/system instead of a feature pager. ${guide}`;
+const featurePager = [
+  {
+    selector: `FunctionDeclaration[id.name=${pagerName}]`,
+    message: pagerMessage,
+  },
+  {
+    selector: `VariableDeclarator[id.name=${pagerName}][init.type=/^(?:ArrowFunctionExpression|FunctionExpression|CallExpression)$/]`,
+    message: pagerMessage,
+  },
+];
+// Flat config replaces the whole option list, so every override restates
+// the selectors that still apply to its files.
+const restrictedSyntax = (...selectors) => ["error", ...selectors.flat()];
+const isFeature = (file) => file.startsWith("src/features/");
 
 /**
  * Slim flat ESLint configuration for project-specific custom rules.
@@ -147,14 +203,35 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
+    rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect, rawTable) },
+  },
+  {
+    files: ["src/features/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "JSXOpeningElement[name.name='select']",
-          message: "Use SelectControl instead of a native <select> element.",
-        },
-      ],
+      "no-restricted-syntax": restrictedSyntax(
+        nativeSelect,
+        rawTable,
+        featurePager,
+      ),
+    },
+  },
+  {
+    files: [
+      "src/components/ui/table.tsx",
+      ...legacyRawTables.filter((file) => !isFeature(file)),
+    ],
+    rules: { "no-restricted-syntax": restrictedSyntax(nativeSelect) },
+  },
+  {
+    files: legacyRawTables.filter(isFeature),
+    rules: {
+      "no-restricted-syntax": restrictedSyntax(nativeSelect, featurePager),
+    },
+  },
+  {
+    files: legacyFeaturePagers,
+    rules: {
+      "no-restricted-syntax": restrictedSyntax(nativeSelect, rawTable),
     },
   },
   {
@@ -201,20 +278,30 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-restricted-imports": frontendImports() },
   },
   {
+    files: ["src/features/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": frontendImports({
+        feature: true,
+      }),
+    },
+  },
+  {
     files: [
       "src/components/ui/SelectControl.tsx",
       "src/components/ui/select.tsx",
     ],
     rules: {
-      "@typescript-eslint/no-restricted-imports": frontendImports(
-        undefined,
-        false,
-      ),
+      "@typescript-eslint/no-restricted-imports": frontendImports({
+        dropdown: false,
+      }),
     },
   },
   {
     files: ["src/features/finishedGoods/jobScan/**/*.{ts,tsx}"],
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", dropdowns] },
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", featureDropdowns],
+    },
   },
   {
     // Both catalogues use the same read-only entry into the job-scan picker.
@@ -223,9 +310,10 @@ export default tseslint.config(
       "src/features/finishedGoods/FinishedGoodsCatalogue.tsx",
     ],
     rules: {
-      "@typescript-eslint/no-restricted-imports": frontendImports(
-        "WarehouseLocationLookup",
-      ),
+      "@typescript-eslint/no-restricted-imports": frontendImports({
+        entry: "WarehouseLocationLookup",
+        feature: true,
+      }),
     },
   },
   ...["JobScanScreen", "JobScanRecords"].map((entry, index) => ({
@@ -234,7 +322,7 @@ export default tseslint.config(
       `src/app/\\[locale\\]/(desktop)/finished-goods/scan/${index ? "records/" : ""}page.tsx`,
     ],
     rules: {
-      "@typescript-eslint/no-restricted-imports": frontendImports(entry),
+      "@typescript-eslint/no-restricted-imports": frontendImports({ entry }),
     },
   })),
 );
