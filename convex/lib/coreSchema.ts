@@ -4,7 +4,9 @@ import { v } from "convex/values";
 import { byOrg, tenantFields } from "./tenantTable";
 import {
   actorKind,
+  approvalBypassReason,
   auditOutcome,
+  auditSeverity,
   denialReason,
   deviceStatus,
   deviceType,
@@ -20,6 +22,7 @@ import {
   roleChangeApprovalStatus,
   roleStatus,
   sessionsAuditEventType,
+  shadowDifference,
   supportAccessMode,
   supportGrantStatus,
   userStatus,
@@ -242,6 +245,19 @@ export const coreTables = {
             to: v.optional(v.string()),
           }),
         ),
+      ),
+      /** Set on rows Atiz must review, such as an orphaned Access page. */
+      severity: v.optional(auditSeverity),
+      /** A sensitive access change applied without a second admin (Q4). */
+      approvalBypassReason: v.optional(approvalBypassReason),
+      /** Shadow mode: the grid decision that differed from today's (E7.2). */
+      shadow: v.optional(
+        v.object({
+          permissionCode: v.string(),
+          difference: shadowDifference,
+          outcome: auditOutcome,
+          denialReason: v.optional(denialReason),
+        }),
       ),
     }),
   )

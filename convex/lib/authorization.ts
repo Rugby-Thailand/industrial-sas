@@ -689,6 +689,15 @@ export interface AuthorizationAuditInput {
   readonly outcome: AuditOutcome;
 
   readonly denialReason?: DenialReason;
+  /** Shadow mode only, when the grid decision differs (E7.2). */
+  readonly shadow?: AuthorizationShadowAudit;
+}
+
+export interface AuthorizationShadowAudit {
+  readonly permissionCode: string;
+  readonly difference: Exclude<ShadowDifference, "NONE">;
+  readonly outcome: AuditOutcome;
+  readonly denialReason?: DenialReason;
 }
 
 export type AuthorizationAuditRow = {
@@ -704,6 +713,7 @@ export type AuthorizationAuditRow = {
   readonly denialReason?: DenialReason;
   readonly requestId: string;
   readonly deviceId?: DeviceId;
+  readonly shadow?: AuthorizationShadowAudit;
 };
 
 export function authorizationAuditRow(
@@ -726,6 +736,7 @@ export function authorizationAuditRow(
       : { denialReason: input.denialReason }),
     requestId: input.requestId,
     ...(input.deviceId === undefined ? {} : { deviceId: input.deviceId }),
+    ...(input.shadow === undefined ? {} : { shadow: input.shadow }),
   });
 }
 

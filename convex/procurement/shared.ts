@@ -17,6 +17,7 @@ import { writeContextOf } from "../lib/writeEnvelope";
 import {
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_PERMISSION,
+  PROCUREMENT_REQUEST_PERMISSION,
 } from "../model/authorization/navigationPermissions";
 import { delegationActive } from "../model/procurement/approval";
 import { routingKey } from "../model/procurement/requests";
@@ -33,6 +34,21 @@ import { decisionOutcome, requestStatus } from "./schema";
 export const gate = (permissionCode: string) =>
   ({ permissionCode, entitlementKey: PROCUREMENT_ENTITLEMENT }) as const;
 export const REQUESTER = gate(PROCUREMENT_PERMISSION.requestOwn);
+/*
+ * Own requests' grid cells (Q5): Create & submit and Edit draft. Reading
+ * one's own requests stays on `procurement.request.own`, which legacy
+ * organizations keep for every action.
+ */
+const ownRequestGate = (permissionCode: string) => ({
+  ...gate(permissionCode),
+  legacyPermissionCode: PROCUREMENT_PERMISSION.requestOwn,
+});
+export const REQUEST_CREATOR = ownRequestGate(
+  PROCUREMENT_REQUEST_PERMISSION.create,
+);
+export const DRAFT_EDITOR = ownRequestGate(
+  PROCUREMENT_REQUEST_PERMISSION.update,
+);
 export const APPROVER = gate(PROCUREMENT_PERMISSION.approvalDecide);
 export const POLICY_ADMIN = gate(PROCUREMENT_PERMISSION.policyManage);
 export const BUYER = gate(PROCUREMENT_PERMISSION.sourcingManage);
