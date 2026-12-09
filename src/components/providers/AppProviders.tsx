@@ -9,6 +9,7 @@ import type { AppEnvironment } from "@/lib/environment";
 import { AiUsageAccessProvider } from "./AiUsageAccessProvider";
 import { CustomerNavigationAccessProvider } from "./CustomerNavigationAccessProvider";
 import { ConvexClientProvider } from "./ConvexClientProvider";
+import { ConvexEffectiveGrantsProvider } from "./ConvexEffectiveGrantsProvider";
 import { EnvironmentProvider, useAppEnvironment } from "./EnvironmentProvider";
 import { IdentityProvider } from "./IdentityProvider";
 import { HrAccessProvider } from "./HrAccessProvider";
@@ -31,7 +32,9 @@ export function EnvironmentAwareWorkspaceProvider({
       <HrAccessProvider allowPartialAccess={allowPartialAccess}>
         <AiUsageAccessProvider allowPartialAccess={allowPartialAccess}>
           <CustomerNavigationAccessProvider>
-            {children}
+            <ConvexEffectiveGrantsProvider>
+              {children}
+            </ConvexEffectiveGrantsProvider>
           </CustomerNavigationAccessProvider>
         </AiUsageAccessProvider>
       </HrAccessProvider>

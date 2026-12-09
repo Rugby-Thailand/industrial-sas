@@ -11,6 +11,7 @@ import { display } from "../../../convex/hr/access";
 import { readCurrent } from "../../../convex/workspace/current";
 import { access } from "../../../convex/aiUsage/reports";
 import { viewer } from "../../../convex/customers/catalogue";
+import { getMyEffectiveGrants } from "../../../convex/authorization/roles";
 import { createConvexTenantWorld } from "../../../tests/fixtures/convex-tenant-world";
 import { messagesFor } from "@/i18n/messages";
 import { EnvironmentAwareWorkspaceProvider } from "./AppProviders";
@@ -59,6 +60,7 @@ it("keeps the organization chooser visible to an authenticated user with no acti
     ["hr/access:display", display],
     ["aiUsage/reports:access", access],
     ["customers/catalogue:viewer", viewer],
+    ["authorization/roles:getMyEffectiveGrants", getMyEffectiveGrants],
   ] as const) {
     const runtime = query as unknown as {
       _handler: (ctx: GenericQueryCtx<DataModel>, args: {}) => Promise<unknown>;

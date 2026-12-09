@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
 vi.mock("convex/react", () => ({
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === "skip" ? undefined : state.query(getFunctionName(ref), args),
+  useMutation: () => async () => undefined,
 }));
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,

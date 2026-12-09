@@ -5,12 +5,10 @@ import {
   useMutation,
   useQuery_experimental,
 } from "convex/react";
-import {
-  anyApi,
-  type DefaultFunctionArgs,
-  type FunctionReference,
-} from "convex/server";
 import { useCallback, useMemo } from "react";
+
+import { api } from "../../../convex/_generated/api";
+import { clientRef } from "@/lib/convex/clientRef";
 
 import type {
   AccessDataSource,
@@ -20,173 +18,234 @@ import type {
   AccessPendingApproval,
   AccessRefusal,
   AccessRoleSummary,
-  ArchiveRoleInput,
-  AssignMemberRolesInput,
-  CreateRoleInput,
-  DecideApprovalInput,
-  DuplicateRoleInput,
   EffectiveGrantsResult,
-  UpdateRoleCellsInput,
 } from "./accessTypes";
 
-type Outcome<T> =
-  | { readonly ok: true; readonly value: T }
-  | {
-      readonly ok: false;
-      readonly reason?: string;
-      readonly code?: string;
-      readonly requestId?: string;
-    };
-
-/**
- * Isolated runtime resolver for the Wave 2 `convex/authorization/roles.ts`
- * contract. Keeps `src/lib` untouched while backend codegen lands in parallel.
- */
-interface AccessFunctionMap {
-  readonly getMyEffectiveGrants: FunctionReference<
-    "query",
-    "public",
-    Record<string, never>,
-    Outcome<EffectiveGrantsResult>
-  >;
-  readonly listRoles: FunctionReference<
-    "query",
-    "public",
-    Record<string, never>,
-    Outcome<readonly AccessRoleSummary[]>
-  >;
-  readonly getRole: FunctionReference<
-    "query",
-    "public",
-    { readonly roleId: string },
-    Outcome<AccessRoleSummary>
-  >;
-  readonly listMembers: FunctionReference<
-    "query",
-    "public",
-    Record<string, never>,
-    Outcome<readonly AccessMemberSummary[]>
-  >;
-  readonly listPendingApprovals: FunctionReference<
-    "query",
-    "public",
-    Record<string, never>,
-    Outcome<readonly AccessPendingApproval[]>
-  >;
-  readonly listAccessHistory: FunctionReference<
-    "query",
-    "public",
-    Record<string, never>,
-    Outcome<readonly AccessHistoryEntry[]>
-  >;
-  readonly createRole: FunctionReference<
-    "mutation",
-    "public",
-    DefaultFunctionArgs,
-    Outcome<{ readonly roleId: string; readonly pendingApproval?: boolean }>
-  >;
-  readonly duplicateRole: FunctionReference<
-    "mutation",
-    "public",
-    DefaultFunctionArgs,
-    Outcome<{ readonly roleId: string }>
-  >;
-  readonly updateRoleCells: FunctionReference<
-    "mutation",
-    "public",
-    DefaultFunctionArgs,
-    Outcome<{
-      readonly roleId: string;
-      readonly pendingApproval?: boolean;
-      readonly pendingApprovalId?: string;
-    }>
-  >;
-  readonly archiveRole: FunctionReference<
-    "mutation",
-    "public",
-    DefaultFunctionArgs,
-    Outcome<{ readonly roleId: string }>
-  >;
-  readonly assignMemberRoles: FunctionReference<
-    "mutation",
-    "public",
-    DefaultFunctionArgs,
-    Outcome<{
-      readonly membershipId: string;
-      readonly pendingApproval?: boolean;
-    }>
-  >;
-  readonly decideApproval: FunctionReference<
-    "mutation",
-    "public",
-    DefaultFunctionArgs,
-    Outcome<{
-      readonly approvalId: string;
-      readonly status: "APPROVED" | "REJECTED";
-    }>
-  >;
-}
-
-const rolesApi = (
-  anyApi as unknown as {
-    readonly authorization: { readonly roles: AccessFunctionMap };
-  }
-).authorization.roles;
+const roles = api.authorization.roles;
 
 export const accessRefs = Object.freeze({
-  getMyEffectiveGrants: rolesApi.getMyEffectiveGrants,
-  listRoles: rolesApi.listRoles,
-  getRole: rolesApi.getRole,
-  listMembers: rolesApi.listMembers,
-  listPendingApprovals: rolesApi.listPendingApprovals,
-  listAccessHistory: rolesApi.listAccessHistory,
-  createRole: rolesApi.createRole,
-  duplicateRole: rolesApi.duplicateRole,
-  updateRoleCells: rolesApi.updateRoleCells,
-  archiveRole: rolesApi.archiveRole,
-  assignMemberRoles: rolesApi.assignMemberRoles,
-  decideApproval: rolesApi.decideApproval,
+  getMyEffectiveGrants: clientRef(roles.getMyEffectiveGrants),
+  listRoles: clientRef(roles.listRoles),
+  getRole: clientRef(roles.getRole),
+  listMembers: clientRef(roles.listMembers),
+  listPendingApprovals: clientRef(roles.listPendingApprovals),
+  listAccessHistory: clientRef(roles.listAccessHistory),
+  createRole: clientRef(roles.createRole),
+  duplicateRole: clientRef(roles.duplicateRole),
+  updateRoleCells: clientRef(roles.updateRoleCells),
+  archiveRole: clientRef(roles.archiveRole),
+  assignMemberRoles: clientRef(roles.assignMemberRoles),
+  decideApproval: clientRef(roles.decideApproval),
 });
 
-function toRefusal(outcome: {
-  readonly reason?: string;
-  readonly code?: string;
-  readonly requestId?: string;
-}): AccessRefusal {
-  return {
-    reason: outcome.reason ?? outcome.code ?? "NO_PERMISSION",
-    requestId: outcome.requestId ?? "",
+/* Wire shapes ------------------------------------------------------------- */
+// Every tenant function answers `{ ok, requestId, value | denial }`; the
+// Access writes nest their own outcome inside `value`.
+
+type Nullable<T> = { readonly [K in keyof T]: T[K] | null };
+
+type Envelope<T> =
+  | { readonly ok: true; readonly requestId: string; readonly value: T }
+  | {
+      readonly ok: false;
+      readonly requestId: string;
+      readonly denial: { readonly code: string };
+    };
+
+type WriteOutcome =
+  | {
+      readonly ok: true;
+      readonly status: "APPLIED" | "PENDING_APPROVAL";
+      readonly roleId?: string;
+      readonly approvalIds: readonly string[];
+    }
+  | { readonly ok: false; readonly code: string };
+
+interface WireRole {
+  readonly _id: string;
+  readonly key: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly status: AccessRoleSummary["status"];
+  readonly seeded: boolean;
+  readonly memberCount: number;
+  readonly permissionCodes: readonly string[];
+  readonly pendingAddedCodes: readonly string[];
+}
+
+interface WireMembers {
+  readonly members: readonly (Omit<
+    AccessMemberSummary,
+    "roles" | "warehouses"
+  > & {
+    readonly warehouses: readonly {
+      readonly warehouseId: string;
+      readonly code: string;
+      readonly name: string;
+    }[];
+    readonly roleIds: readonly string[];
+  })[];
+  readonly roles: readonly {
+    readonly _id: string;
+    readonly name: string;
+    readonly seeded: boolean;
+  }[];
+}
+
+type WireApproval = Omit<
+  AccessPendingApproval,
+  "id" | "targetMembershipId" | "targetDisplayName"
+> & {
+  readonly _id: string;
+  readonly targetMembershipId: string | null;
+  readonly targetMemberName: string | null;
+};
+
+type WireHistoryEntry = Nullable<
+  Pick<AccessHistoryEntry, "entityId" | "denialReason">
+> &
+  Omit<AccessHistoryEntry, "id" | "entityId" | "denialReason" | "changes"> & {
+    readonly _id: string;
+    readonly changes: readonly {
+      readonly field: string;
+      readonly from?: string;
+      readonly to?: string;
+    }[];
   };
+
+/* Mapping ----------------------------------------------------------------- */
+
+function valueOf<T>(state: {
+  readonly status: string;
+  readonly data?: unknown;
+}): T | undefined {
+  if (state.status !== "success") return undefined;
+  const envelope = state.data as Envelope<T>;
+  return envelope.ok ? envelope.value : undefined;
 }
 
-function normalizeMutationResult<T>(
-  outcome: Outcome<T>,
-): AccessMutationResult<T> {
-  if (outcome.ok) return { ok: true, value: outcome.value };
-  return { ok: false, ...toRefusal(outcome) };
+function refusalOf(state: {
+  readonly status: string;
+  readonly data?: unknown;
+  readonly error?: unknown;
+}): AccessRefusal | null {
+  if (state.status === "error") return refusalFromError(state.error);
+  if (state.status !== "success") return null;
+  const envelope = state.data as Envelope<unknown>;
+  return envelope.ok
+    ? null
+    : { reason: envelope.denial.code, requestId: envelope.requestId };
 }
 
-function normalizeMutationError<T>(error: unknown): AccessMutationResult<T> {
+function refusalFromError(error: unknown): AccessRefusal {
   const candidate = error as
     | {
-        readonly data?: {
-          readonly reason?: string;
-          readonly code?: string;
-          readonly requestId?: string;
-        };
+        readonly data?: { readonly code?: string; readonly requestId?: string };
         readonly message?: string;
       }
     | undefined;
   return {
-    ok: false,
-    reason:
-      candidate?.data?.reason ??
-      candidate?.data?.code ??
-      candidate?.message ??
-      "UNKNOWN",
+    reason: candidate?.data?.code ?? candidate?.message ?? "UNKNOWN",
     requestId: candidate?.data?.requestId ?? "",
   };
 }
+
+function toRole(role: WireRole): AccessRoleSummary {
+  return {
+    id: role._id,
+    key: role.key,
+    name: role.name,
+    ...(role.description === null ? {} : { description: role.description }),
+    status: role.status,
+    seeded: role.seeded,
+    memberCount: role.memberCount,
+    permissionCodes: role.permissionCodes,
+    pendingApprovalCodes: role.pendingAddedCodes,
+  };
+}
+
+function toMembers(wire: WireMembers): AccessMemberSummary[] {
+  const roleById = new Map(wire.roles.map((role) => [role._id, role]));
+  return wire.members.map(({ roleIds, warehouses, ...member }) => ({
+    ...member,
+    warehouses: warehouses.map(({ warehouseId, code, name }) => ({
+      id: warehouseId,
+      code,
+      name,
+    })),
+    roles: roleIds.flatMap((roleId) => {
+      const role = roleById.get(roleId);
+      return role === undefined
+        ? []
+        : [{ id: role._id, name: role.name, seeded: role.seeded }];
+    }),
+  }));
+}
+
+function toApproval({
+  _id,
+  targetMembershipId,
+  targetMemberName,
+  ...approval
+}: WireApproval): AccessPendingApproval {
+  return {
+    ...approval,
+    id: _id,
+    ...(targetMembershipId === null ? {} : { targetMembershipId }),
+    ...(targetMemberName === null
+      ? {}
+      : { targetDisplayName: targetMemberName }),
+  };
+}
+
+function toHistory(entry: WireHistoryEntry): AccessHistoryEntry {
+  return {
+    id: entry._id,
+    occurredAt: entry.occurredAt,
+    ...(entry.actorKind === undefined ? {} : { actorKind: entry.actorKind }),
+    action: entry.action,
+    entityTable: entry.entityTable,
+    ...(entry.entityId === null ? {} : { entityId: entry.entityId }),
+    outcome: entry.outcome,
+    ...(entry.denialReason === null
+      ? {}
+      : { denialReason: entry.denialReason }),
+    requestId: entry.requestId,
+    changes: entry.changes,
+  };
+}
+
+type WriteSuccess = Extract<WriteOutcome, { ok: true }>;
+
+async function runWrite<T>(
+  call: () => Promise<unknown>,
+  toValue: (outcome: WriteSuccess) => T,
+): Promise<AccessMutationResult<T>> {
+  try {
+    const envelope = (await call()) as Envelope<WriteOutcome>;
+    if (!envelope.ok)
+      return {
+        ok: false,
+        reason: envelope.denial.code,
+        requestId: envelope.requestId,
+      };
+    const outcome = envelope.value;
+    if (!outcome.ok)
+      return { ok: false, reason: outcome.code, requestId: envelope.requestId };
+    return { ok: true, value: toValue(outcome) };
+  } catch (error) {
+    return { ok: false, ...refusalFromError(error) };
+  }
+}
+
+const pendingOf = (outcome: WriteSuccess) => ({
+  pendingApproval: outcome.status === "PENDING_APPROVAL",
+  ...(outcome.approvalIds[0] === undefined
+    ? {}
+    : { pendingApprovalId: outcome.approvalIds[0] }),
+});
+
+/* Hook -------------------------------------------------------------------- */
 
 /**
  * Default runtime Convex adapter for `AccessScreen`.
@@ -194,8 +253,8 @@ function normalizeMutationError<T>(error: unknown): AccessMutationResult<T> {
  */
 export function useConvexAccessDataSource(enabled = true): AccessDataSource {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const canQuery = enabled && !isLoading && isAuthenticated;
-  const args = canQuery ? {} : ("skip" as const);
+  const args =
+    enabled && !isLoading && isAuthenticated ? {} : ("skip" as const);
 
   const grantsState = useQuery_experimental({
     query: accessRefs.getMyEffectiveGrants,
@@ -225,161 +284,111 @@ export function useConvexAccessDataSource(enabled = true): AccessDataSource {
   const assignMemberRolesMut = useMutation(accessRefs.assignMemberRoles);
   const decideApprovalMut = useMutation(accessRefs.decideApproval);
 
-  const createRole = useCallback(
-    async (
-      input: CreateRoleInput,
-    ): Promise<
-      AccessMutationResult<{
-        readonly roleId: string;
-        readonly pendingApproval?: boolean;
-      }>
-    > => {
-      try {
-        return normalizeMutationResult(
-          await createRoleMut(input as unknown as DefaultFunctionArgs),
-        );
-      } catch (error) {
-        return normalizeMutationError(error);
-      }
-    },
+  const createRole = useCallback<AccessDataSource["createRole"]>(
+    (input) =>
+      runWrite(
+        () =>
+          createRoleMut({
+            ...input,
+            permissionCodes: [...input.permissionCodes],
+            requestId: crypto.randomUUID(),
+          }),
+        (outcome) => ({
+          roleId: outcome.roleId ?? "",
+          pendingApproval: outcome.status === "PENDING_APPROVAL",
+        }),
+      ),
     [createRoleMut],
   );
 
-  const duplicateRole = useCallback(
-    async (
-      input: DuplicateRoleInput,
-    ): Promise<AccessMutationResult<{ readonly roleId: string }>> => {
-      try {
-        return normalizeMutationResult(
-          await duplicateRoleMut(input as unknown as DefaultFunctionArgs),
-        );
-      } catch (error) {
-        return normalizeMutationError(error);
-      }
-    },
+  const duplicateRole = useCallback<AccessDataSource["duplicateRole"]>(
+    (input) =>
+      runWrite(
+        () => duplicateRoleMut({ ...input, requestId: crypto.randomUUID() }),
+        (outcome) => ({ roleId: outcome.roleId ?? "" }),
+      ),
     [duplicateRoleMut],
   );
 
-  const updateRoleCells = useCallback(
-    async (
-      input: UpdateRoleCellsInput,
-    ): Promise<
-      AccessMutationResult<{
-        readonly roleId: string;
-        readonly pendingApproval?: boolean;
-        readonly pendingApprovalId?: string;
-      }>
-    > => {
-      try {
-        return normalizeMutationResult(
-          await updateRoleCellsMut(input as unknown as DefaultFunctionArgs),
-        );
-      } catch (error) {
-        return normalizeMutationError(error);
-      }
-    },
+  const updateRoleCells = useCallback<AccessDataSource["updateRoleCells"]>(
+    (input) =>
+      runWrite(
+        () =>
+          updateRoleCellsMut({
+            ...input,
+            permissionCodes: [...input.permissionCodes],
+            requestId: crypto.randomUUID(),
+          }),
+        (outcome) => ({ roleId: input.roleId, ...pendingOf(outcome) }),
+      ),
     [updateRoleCellsMut],
   );
 
-  const archiveRole = useCallback(
-    async (
-      input: ArchiveRoleInput,
-    ): Promise<AccessMutationResult<{ readonly roleId: string }>> => {
-      try {
-        return normalizeMutationResult(
-          await archiveRoleMut(input as unknown as DefaultFunctionArgs),
-        );
-      } catch (error) {
-        return normalizeMutationError(error);
-      }
-    },
+  const archiveRole = useCallback<AccessDataSource["archiveRole"]>(
+    (input) =>
+      runWrite(
+        () => archiveRoleMut({ ...input, requestId: crypto.randomUUID() }),
+        () => ({ roleId: input.roleId }),
+      ),
     [archiveRoleMut],
   );
 
-  const assignMemberRoles = useCallback(
-    async (
-      input: AssignMemberRolesInput,
-    ): Promise<
-      AccessMutationResult<{
-        readonly membershipId: string;
-        readonly pendingApproval?: boolean;
-      }>
-    > => {
-      try {
-        return normalizeMutationResult(
-          await assignMemberRolesMut(input as unknown as DefaultFunctionArgs),
-        );
-      } catch (error) {
-        return normalizeMutationError(error);
-      }
-    },
+  const assignMemberRoles = useCallback<AccessDataSource["assignMemberRoles"]>(
+    (input) =>
+      runWrite(
+        () =>
+          assignMemberRolesMut({
+            ...input,
+            roleIds: [...input.roleIds],
+            requestId: crypto.randomUUID(),
+          }),
+        (outcome) => ({
+          membershipId: input.membershipId,
+          pendingApproval: outcome.status === "PENDING_APPROVAL",
+        }),
+      ),
     [assignMemberRolesMut],
   );
 
-  const decideApproval = useCallback(
-    async (
-      input: DecideApprovalInput,
-    ): Promise<
-      AccessMutationResult<{
-        readonly approvalId: string;
-        readonly status: "APPROVED" | "REJECTED";
-      }>
-    > => {
-      try {
-        return normalizeMutationResult(
-          await decideApprovalMut(input as unknown as DefaultFunctionArgs),
-        );
-      } catch (error) {
-        return normalizeMutationError(error);
-      }
-    },
+  const decideApproval = useCallback<AccessDataSource["decideApproval"]>(
+    (input) =>
+      runWrite(
+        () =>
+          decideApprovalMut({
+            approvalId: input.approvalId,
+            decision: input.decision === "APPROVED" ? "APPROVE" : "REJECT",
+            requestId: crypto.randomUUID(),
+          }),
+        () => ({ approvalId: input.approvalId, status: input.decision }),
+      ),
     [decideApprovalMut],
   );
 
   return useMemo<AccessDataSource>(() => {
-    const effectiveGrants =
-      grantsState.status === "success" && grantsState.data.ok
-        ? grantsState.data.value
-        : undefined;
-    const roles =
-      rolesState.status === "success" && rolesState.data.ok
-        ? rolesState.data.value
-        : undefined;
-    const members =
-      membersState.status === "success" && membersState.data.ok
-        ? membersState.data.value
-        : undefined;
-    const pendingApprovals =
-      approvalsState.status === "success" && approvalsState.data.ok
-        ? approvalsState.data.value
-        : undefined;
-    const history =
-      historyState.status === "success" && historyState.data.ok
-        ? historyState.data.value
-        : undefined;
-
-    const deniedOutcome =
-      rolesState.status === "success" && !rolesState.data.ok
-        ? toRefusal(rolesState.data)
-        : grantsState.status === "success" && !grantsState.data.ok
-          ? toRefusal(grantsState.data)
-          : null;
-
-    const loading =
-      enabled &&
-      (isLoading ||
-        (isAuthenticated &&
-          (grantsState.status === "pending" ||
-            rolesState.status === "pending")));
+    const roleList = valueOf<{ readonly roles: readonly WireRole[] }>(
+      rolesState,
+    );
+    const memberList = valueOf<WireMembers>(membersState);
+    const approvalList = valueOf<{
+      readonly approvals: readonly WireApproval[];
+    }>(approvalsState);
+    const historyList = valueOf<{
+      readonly events: readonly WireHistoryEntry[];
+    }>(historyState);
 
     return {
-      effectiveGrants,
-      roles,
-      members,
-      pendingApprovals,
-      history,
-      loading,
-      denied: deniedOutcome,
+      effectiveGrants: valueOf<EffectiveGrantsResult>(grantsState),
+      roles: roleList?.roles.map(toRole),
+      members: memberList && toMembers(memberList),
+      pendingApprovals: approvalList?.approvals.map(toApproval),
+      history: historyList?.events.map(toHistory),
+      loading:
+        enabled &&
+        (isLoading ||
+          (isAuthenticated &&
+            (grantsState.status === "pending" ||
+              rolesState.status === "pending"))),
+      denied: refusalOf(rolesState) ?? refusalOf(grantsState),
       createRole,
       duplicateRole,
       updateRoleCells,

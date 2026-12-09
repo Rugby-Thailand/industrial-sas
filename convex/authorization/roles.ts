@@ -239,6 +239,7 @@ export const listMembers = queryWithOrg({
           userId: membership.userId,
           displayName: (await ctx.members.displayName(membership.userId)) ?? "",
           status: membership.status,
+          isSelf: membership._id === ctx.tenant.membership._id,
           scopeMode: membership.scopeMode,
           warehouses,
           roleIds: (await membershipRoleRows(ctx.tenantDb, membership._id)).map(
