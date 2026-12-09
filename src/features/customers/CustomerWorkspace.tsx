@@ -133,7 +133,7 @@ function WorkspaceContent({
 }) {
   const t = useTranslations("Customers");
   const { orgId, userId } = useAuth();
-  const { canManage } = useCustomerAccess();
+  const { canUpdate, canArchive, fromEffectiveGrants } = useCustomerAccess();
   const workspace = useWorkspace();
   const params = useQueryParams();
   const query = params.toString();
@@ -230,7 +230,12 @@ function WorkspaceContent({
   }
 
   const archived = customer.status === "ARCHIVED";
-  const manage = canManage && access?.canManage;
+  const allowUpdate = fromEffectiveGrants
+    ? canUpdate
+    : Boolean(canUpdate && access?.canManage);
+  const allowArchive = fromEffectiveGrants
+    ? canArchive
+    : Boolean(canArchive && access?.canManage);
   return (
     <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
       <CustomerDirectory
@@ -313,19 +318,15 @@ function WorkspaceContent({
                   {t("workspace.allCustomers")}
                 </Link>
               </Button>
-              {manage ? (
-                <>
-                  {!archived ? (
-                    <Button asChild variant="outline">
-                      <Link href={customerEditPath(customerId)}>
-                        <PencilLine aria-hidden="true" className="size-4" />
-                        {t("edit")}
-                      </Link>
-                    </Button>
-                  ) : null}
-                  <LifecycleAction customer={customer} />
-                </>
+              {allowUpdate && !archived ? (
+                <Button asChild variant="outline">
+                  <Link href={customerEditPath(customerId)}>
+                    <PencilLine aria-hidden="true" className="size-4" />
+                    {t("edit")}
+                  </Link>
+                </Button>
               ) : null}
+              {allowArchive ? <LifecycleAction customer={customer} /> : null}
             </div>
           </PageHeader>
         </div>
@@ -334,7 +335,7 @@ function WorkspaceContent({
           <Notice
             tone="muted"
             title={t("archivedNotice")}
-            {...(manage ? { body: t("archivedNoticeBody") } : {})}
+            {...(allowArchive ? { body: t("archivedNoticeBody") } : {})}
           />
         ) : null}
 
@@ -456,11 +457,14 @@ function WorkspaceContent({
                 contactRef={contactRef}
                 showNotes={false}
               />
-              <CustomerRegistration customer={customer} canManage={!!manage} />
+              <CustomerRegistration
+                customer={customer}
+                canManage={allowUpdate}
+              />
               {showWarehouse ? (
                 <CustomerAliasesCard
                   customerId={customerId}
-                  canEdit={!!manage && !archived}
+                  canEdit={allowUpdate && !archived}
                 />
               ) : null}
               {customer.notes ? (

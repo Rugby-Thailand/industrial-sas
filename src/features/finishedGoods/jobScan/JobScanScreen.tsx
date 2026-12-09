@@ -48,11 +48,11 @@ import { Link } from "@/i18n/navigation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import { UploadLimitError } from "./acquisition";
+import { useScanRecordPermissions } from "./scanRecordPermissions";
 import {
   ErrorNotice,
   Heading,
   Loading,
-  useCanManage,
   useDraftKey,
   useOperation,
   ViewOnlyNotice,
@@ -257,7 +257,7 @@ function useScanCustomer() {
 
 function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const t = useTranslations("JobScan");
-  const canManage = useCanManage();
+  const { canCreate: canManage } = useScanRecordPermissions();
   const { customer: scanCustomer, pending: loadingScanCustomer } =
     useScanCustomer();
   // Tickets are not persisted, so neither are their save IDs (see module map).

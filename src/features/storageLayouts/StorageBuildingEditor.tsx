@@ -16,8 +16,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { useCan } from "@/hooks/useCan";
-import { useCanManage } from "@/hooks/useCanManage";
+import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
 import { Link } from "@/i18n/navigation";
 import {
   storageLayoutRefs,
@@ -139,7 +138,10 @@ function BuildingReviewAction({
   readonly status: StorageLayoutStatus;
 }) {
   const t = useTranslations("StorageLayouts");
-  if (!useCan("masterData.storageLayout.activate") || status === "ACTIVE")
+  if (
+    !useWorkspaceFeatureAction("buildings", "activate") ||
+    status === "ACTIVE"
+  )
     return null;
   return (
     <Button asChild size="sm" variant="outline" className="min-h-11">
@@ -163,9 +165,17 @@ export function BuildingSettingsDialog({
   readonly topFloor?: Pick<StorageFloorRow, "widthMm" | "depthMm"> | undefined;
 }) {
   const t = useTranslations("StorageLayouts");
-  // Read-only users get no editable-looking settings (F08); the header
-  // already shows the building's dimensions. The server still authorizes.
-  if (!useCanManage()) return null;
+  const canUpdate = useWorkspaceFeatureAction("buildings", "update");
+  const canArchive = useWorkspaceFeatureAction("buildings", "archive");
+  const canActivate = useWorkspaceFeatureAction("buildings", "activate");
+  // Read-only users get no editable-looking settings (F08, E3.2).
+  // Granular roles with Archive or Activate (for archived reactivation) still
+  // reach their permitted action inside the dialog.
+  const canOpenSettings =
+    building.status === "ARCHIVED"
+      ? canUpdate || canActivate
+      : canUpdate || canArchive;
+  if (!canOpenSettings) return null;
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -193,20 +203,26 @@ export function BuildingSettingsDialog({
             <ArchivedBuildingNotice buildingId={building.buildingId} />
           ) : (
             <>
-              <BuildingDimensionsForm
-                warehouseId={warehouseId}
-                building={building}
-                placements={placements}
-              />
-              <BuildingFloorCountForm
-                warehouseId={warehouseId}
-                building={building}
-                topFloor={topFloor}
-              />
-              <BuildingArchiveSection
-                warehouseId={warehouseId}
-                building={building}
-              />
+              {canUpdate ? (
+                <>
+                  <BuildingDimensionsForm
+                    warehouseId={warehouseId}
+                    building={building}
+                    placements={placements}
+                  />
+                  <BuildingFloorCountForm
+                    warehouseId={warehouseId}
+                    building={building}
+                    topFloor={topFloor}
+                  />
+                </>
+              ) : null}
+              {canArchive ? (
+                <BuildingArchiveSection
+                  warehouseId={warehouseId}
+                  building={building}
+                />
+              ) : null}
             </>
           )}
         </div>
@@ -221,7 +237,7 @@ function ArchivedBuildingNotice({
   readonly buildingId: string;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canActivate = useCan("masterData.storageLayout.activate");
+  const canActivate = useWorkspaceFeatureAction("buildings", "activate");
   return (
     <Notice
       tone="muted"
@@ -641,7 +657,7 @@ function BuildingArchiveSection({
   readonly building: StorageBuildingRow;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canActivate = useCan("masterData.storageLayout.activate");
+  const canArchive = useWorkspaceFeatureAction("buildings", "archive");
   const archive = useMutation(storageLayoutRefs.archive);
   const operation = useAsyncOperation({
     scope: `building-archive:${warehouseId}:${building.buildingId}`,
@@ -652,11 +668,11 @@ function BuildingArchiveSection({
   const [refusal, setRefusal] = useState<string>();
   const impact = useQuery(
     storageLayoutRefs.lifecycleImpact,
-    open && canActivate
+    open && canArchive
       ? { warehouseId, buildingId: building.buildingId }
       : "skip",
   );
-  if (!canActivate) return null;
+  if (!canArchive) return null;
   const value = impact?.ok ? impact.value : undefined;
   async function confirm() {
     if (

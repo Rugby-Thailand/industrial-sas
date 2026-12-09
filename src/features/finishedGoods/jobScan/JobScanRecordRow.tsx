@@ -25,6 +25,8 @@ type JobScanRecord = RefValue<typeof fgRefs.listJobScans>["items"][number];
 export function JobScanRecordRow({
   record,
   canManage,
+  canUpdate = canManage,
+  canDelete = canManage,
   selected,
   disabled,
   onToggle,
@@ -35,6 +37,8 @@ export function JobScanRecordRow({
 }: {
   record: JobScanRecord;
   canManage: boolean;
+  canUpdate?: boolean;
+  canDelete?: boolean;
   selected: boolean;
   disabled: boolean;
   onToggle: () => void;
@@ -43,6 +47,7 @@ export function JobScanRecordRow({
   onEdit: () => void;
   onAssist?: () => void;
 }) {
+  const canSelect = canUpdate || canDelete;
   const t = useTranslations("JobScan");
   const format = useFormatter();
   const changingLocation = useRef(false);
@@ -58,7 +63,7 @@ export function JobScanRecordRow({
     : t("setLocationRecord", { job: record.factoryOrder });
   return (
     <li className="grid grid-cols-[1.5rem_2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 py-3 sm:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] sm:gap-x-3 lg:grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_17rem_auto]">
-      {canManage && (
+      {canSelect && (
         <label className="col-start-1 row-start-1 -mx-3 flex min-h-touch min-w-touch cursor-pointer items-start justify-center pt-2">
           <CheckboxControl
             className="size-6 accent-primary"
@@ -128,7 +133,7 @@ export function JobScanRecordRow({
       <div className="col-span-3 col-start-2 row-start-2 min-w-0 space-y-1.5 lg:col-span-1 lg:col-start-4 lg:row-start-1">
         <div
           className={
-            canManage
+            canUpdate
               ? "grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg bg-raised py-1.5 pr-1 pl-2.5"
               : "grid grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-x-2 rounded-lg bg-raised px-2.5 py-1.5"
           }
@@ -168,7 +173,7 @@ export function JobScanRecordRow({
               </p>
             )}
           </div>
-          {canManage && (
+          {canUpdate && (
             <IconButton
               variant="ghost"
               aria-haspopup="dialog"
@@ -189,84 +194,88 @@ export function JobScanRecordRow({
           {` · ${t(`source.${record.source}`)}`}
         </p>
       </div>
-      {canManage && (
+      {(canUpdate || canDelete) && (
         <div className="col-start-4 row-start-1 flex items-center gap-0.5 lg:col-start-5">
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <IconButton
-                ref={menuTrigger}
-                variant="ghost"
-                className="text-muted"
-                label={t("recordActions", {
-                  job: record.factoryOrder,
-                })}
-                disabled={disabled}
-              >
-                <MoreVertical aria-hidden="true" className="size-5" />
-              </IconButton>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                align="end"
-                sideOffset={6}
-                onCloseAutoFocus={(event) => {
-                  if (changingLocation.current) {
-                    event.preventDefault();
-                    changingLocation.current = false;
-                  } else if (assisting.current) {
-                    event.preventDefault();
-                    assisting.current = false;
-                    menuTrigger.current?.focus();
-                    onAssist?.();
-                  }
-                }}
-                className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-              >
-                <DropdownMenu.Item
-                  onSelect={onEdit}
-                  className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
+          {canUpdate && (
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <IconButton
+                  ref={menuTrigger}
+                  variant="ghost"
+                  className="text-muted"
+                  label={t("recordActions", {
+                    job: record.factoryOrder,
+                  })}
+                  disabled={disabled}
                 >
-                  <Pencil aria-hidden="true" className="size-4" />
-                  {t("editRecord")}
-                </DropdownMenu.Item>
-                {onAssist && (
+                  <MoreVertical aria-hidden="true" className="size-5" />
+                </IconButton>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={6}
+                  onCloseAutoFocus={(event) => {
+                    if (changingLocation.current) {
+                      event.preventDefault();
+                      changingLocation.current = false;
+                    } else if (assisting.current) {
+                      event.preventDefault();
+                      assisting.current = false;
+                      menuTrigger.current?.focus();
+                      onAssist?.();
+                    }
+                  }}
+                  className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+                >
+                  <DropdownMenu.Item
+                    onSelect={onEdit}
+                    className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
+                  >
+                    <Pencil aria-hidden="true" className="size-4" />
+                    {t("editRecord")}
+                  </DropdownMenu.Item>
+                  {onAssist && (
+                    <DropdownMenu.Item
+                      onSelect={() => {
+                        assisting.current = true;
+                      }}
+                      className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
+                    >
+                      <Sparkles
+                        aria-hidden="true"
+                        className="size-4 text-accent"
+                      />
+                      {t("recordTools.aiEdit")}
+                    </DropdownMenu.Item>
+                  )}
                   <DropdownMenu.Item
                     onSelect={() => {
-                      assisting.current = true;
+                      changingLocation.current = true;
+                      onChangeLocation(menuTrigger.current);
                     }}
                     className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
                   >
-                    <Sparkles
-                      aria-hidden="true"
-                      className="size-4 text-accent"
-                    />
-                    {t("recordTools.aiEdit")}
+                    <MapPin aria-hidden="true" className="size-4" />
+                    {t("changeLocation")}
                   </DropdownMenu.Item>
-                )}
-                <DropdownMenu.Item
-                  onSelect={() => {
-                    changingLocation.current = true;
-                    onChangeLocation(menuTrigger.current);
-                  }}
-                  className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
-                >
-                  <MapPin aria-hidden="true" className="size-4" />
-                  {t("changeLocation")}
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-          <IconButton
-            variant="ghost"
-            className="text-danger hover:bg-danger-surface"
-            label={t("deleteRecord", {
-              job: record.factoryOrder,
-            })}
-            disabled={disabled}
-            onClick={onDelete}
-          >
-            <Trash2 aria-hidden="true" className="size-5" />
-          </IconButton>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          )}
+          {canDelete && (
+            <IconButton
+              variant="ghost"
+              className="text-danger hover:bg-danger-surface"
+              label={t("deleteRecord", {
+                job: record.factoryOrder,
+              })}
+              disabled={disabled}
+              onClick={onDelete}
+            >
+              <Trash2 aria-hidden="true" className="size-5" />
+            </IconButton>
+          )}
         </div>
       )}
     </li>

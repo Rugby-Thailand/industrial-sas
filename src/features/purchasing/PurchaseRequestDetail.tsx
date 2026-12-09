@@ -31,6 +31,7 @@ import {
 import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import type { DecisionOutcome } from "../../../convex/model/procurement/approval";
 import { PurchaseRequestEditor, useRequestOwner } from "./PurchaseRequestForm";
+import { usePurchaseRequestPermissions } from "./requestPermissions";
 import { PurchasingGate } from "./PurchasingGate";
 import { SettingsCommand } from "./PurchasingSettings";
 import { Input } from "@/components/ui/input";
@@ -80,7 +81,11 @@ function DetailContent({
   // request read-only before a pending write gets its answer.
   const owner = useRequestOwner(purchaseRequestId);
   // Each eligible read can supply controls even if another supplies the header.
-  const canRequest = permissions.includes(PROCUREMENT_PERMISSION.requestOwn);
+  const {
+    canRead: canRequest,
+    canCreate: canCreateRequest,
+    canUpdate: canUpdateRequest,
+  } = usePurchaseRequestPermissions(permissions);
   const canApprove = permissions.includes(
     PROCUREMENT_PERMISSION.approvalDecide,
   );
@@ -158,7 +163,7 @@ function DetailContent({
           ) : null}
         </>,
         // The requester can start a new request from one they no longer edit.
-        own && !own.canEdit ? (
+        own && !own.canEdit && canCreateRequest ? (
           <Link
             href={purchaseRequestCopyPath(request.purchaseRequestId)}
             className={buttonVariants({ variant: "outline" })}
@@ -181,7 +186,7 @@ function DetailContent({
             testId="purchase-request-returned"
           />
         ) : null}
-        {own?.canEdit ? (
+        {own?.canEdit && (canUpdateRequest || canCreateRequest) ? (
           <PurchaseRequestEditor
             key={`editor-${request.purchaseRequestId}`}
             owner={owner}
@@ -189,6 +194,8 @@ function DetailContent({
             purchaseRequestId={request.purchaseRequestId}
             version={request.version}
             initial={draftFromRequest(request)}
+            canUpdate={canUpdateRequest}
+            canSubmit={canCreateRequest}
           />
         ) : (
           <>

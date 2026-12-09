@@ -39,6 +39,7 @@ import {
   type CustomerDraftField,
   type CustomerSection,
 } from "./customerDraft";
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
 import {
   CustomerWriteSession,
@@ -237,6 +238,7 @@ function CustomerFormBody({
   readonly submit: (command: CustomerCommand) => Promise<unknown>;
 }) {
   const t = useTranslations("Customers");
+  const formatRefusal = useRefusalFormatter();
   const router = useRouter();
   const access = useCustomerAccess();
   const send = useUnansweredCommand<CustomerCommand>();
@@ -407,7 +409,8 @@ function CustomerFormBody({
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
-  if (!access.canManage)
+  const canWrite = mode === "create" ? access.canCreate : access.canUpdate;
+  if (!canWrite)
     return (
       <div className="max-w-3xl space-y-3">
         <Notice tone="muted" title={t("viewOnly")} />
@@ -439,7 +442,14 @@ function CustomerFormBody({
         ? failure.field === undefined
           ? t("errors.FIELD_INVALID")
           : undefined
-        : t(`errors.${failure.code}`);
+        : failure.code === "DENIED" && failure.reason && failure.requestId
+          ? formatRefusal({
+              reason: failure.reason,
+              requestId: failure.requestId,
+              actionLabel: mode === "create" ? t("addCustomer") : t("edit"),
+              featureLabel: t("title"),
+            })
+          : t(`errors.${failure.code}`);
 
   return (
     <form

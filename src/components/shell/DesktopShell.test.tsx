@@ -1,5 +1,7 @@
 import { getFunctionName } from "convex/server";
 import { CustomerNavigationAccessProvider } from "@/components/providers/CustomerNavigationAccessProvider";
+import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
+import { ACCESS_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { useOpenAllMenus } from "./useOpenAllMenus";
 import {
   act,
@@ -1077,5 +1079,61 @@ describe("phone drawer reopening", () => {
     fireEvent.wheel(list(sheet));
     frame();
     expect(list(sheet).scrollTop).toBe(0);
+  });
+});
+
+describe("Access administration sidebar entry (E2.1, E3.1, E5.1)", () => {
+  it("shows the Admin section and /access link for a member with access.roles.read only (no aiUsage.read or warehouse access)", () => {
+    state.workspaceDenied = true;
+    state.hrPermissions = [];
+    state.pathname = "/access";
+
+    renderWithIntl(
+      <EffectiveGrantsProvider
+        value={{
+          ready: true,
+          permissionMode: "granular",
+          grantedCodes: [ACCESS_PERMISSION.rolesRead],
+          switchedOffKeys: [],
+        }}
+      >
+        {shell()}
+      </EffectiveGrantsProvider>,
+      { locale: "en" },
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    const adminList = within(nav).getByRole("list", { name: "Administration" });
+    const accessLink = within(adminList).getByRole("link", { name: "Access" });
+    expect(accessLink).toHaveAttribute("href", "/access");
+    expect(accessLink).toHaveAttribute("aria-current", "page");
+    expect(within(nav).queryByRole("link", { name: "AI usage" })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Home" })).toBeVisible();
+  });
+
+  it("hides /access from the Admin section when the access.roles rollout switch is off (E5.1)", () => {
+    state.workspaceDenied = true;
+    state.hrPermissions = [];
+    state.pathname = "/dashboard";
+
+    renderWithIntl(
+      <EffectiveGrantsProvider
+        value={{
+          ready: true,
+          permissionMode: "granular",
+          grantedCodes: [ACCESS_PERMISSION.rolesRead],
+          switchedOffKeys: ["access.roles"],
+        }}
+      >
+        {shell()}
+      </EffectiveGrantsProvider>,
+      { locale: "en" },
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    expect(within(nav).queryByRole("link", { name: "Access" })).toBeNull();
+    expect(
+      within(nav).queryByRole("list", { name: "Administration" }),
+    ).toBeNull();
   });
 });

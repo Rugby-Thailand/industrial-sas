@@ -18,6 +18,7 @@ export const ROUTE_NAMESPACES = {
   "(auth)/sign-in": ["App", "Setup"],
   "(desktop)/master-data": [
     "App",
+    "AuthorizationRefusal",
     "Workspace",
     "StorageLayouts",
     "JobScan",
@@ -29,6 +30,7 @@ export const ROUTE_NAMESPACES = {
   // Customer pages only: storage pages under master-data do not carry it.
   "(desktop)/master-data/customers": [
     "App",
+    "AuthorizationRefusal",
     "Workspace",
     "Customers",
     "CustomerLine",
@@ -54,6 +56,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "(desktop)/purchasing": [
     "App",
+    "AuthorizationRefusal",
     "Workspace",
     "Purchasing",
     "Navigation",

@@ -65,7 +65,7 @@ const base = [
   "WriteError",
 ] as const;
 const inventory = [...base, "FinishedGoods"] as const;
-const jobScans = [...base, "JobScan"] as const;
+const jobScans = [...base, "AuthorizationRefusal", "JobScan"] as const;
 
 const WORKFLOWS = {
   catalogue: [...inventory, "JobScan", "Table"],

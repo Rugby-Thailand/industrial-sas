@@ -16,8 +16,11 @@ import {
 
 import { useAiUsageAccess } from "@/components/providers/AiUsageAccessProvider";
 import { useCustomerNavigationAccess } from "@/components/providers/CustomerNavigationAccessProvider";
+import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContext";
 import { useHrAccess } from "@/components/providers/HrAccessProvider";
 import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { isCellSwitchedOff } from "@/lib/authorization/effectiveGrants";
+import { CELL_BY_CODE } from "../../../../convex/model/authorization/featureRegistry";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
 import { useRouter } from "@/i18n/navigation";
 import {
@@ -52,13 +55,16 @@ export function useGrantedPermissions(): readonly string[] {
   const hr = useHrAccess();
   const usage = useAiUsageAccess();
   const { permissions: customerGrants } = useCustomerNavigationAccess();
+  const effective = useEffectiveGrants();
   const storage = workspace.permissionsReady
     ? workspace.navigationPermissions
     : null;
   const hrGrants = hr.status === "READY" ? hr.permissions : null;
   const usageGrants = usage.status === "READY" ? usage.permissions : null;
-  return useMemo(
-    () => [
+  const effectiveGrants = effective?.ready ? effective.grantedCodes : null;
+  const switchedOffKeys = effective?.ready ? effective.switchedOffKeys : null;
+  return useMemo(() => {
+    const combined = [
       ...new Set([
         ...(storage === null
           ? []
@@ -66,10 +72,25 @@ export function useGrantedPermissions(): readonly string[] {
         ...customerGrants,
         ...(hrGrants ?? []),
         ...(usageGrants ?? []),
+        ...(effectiveGrants ?? []),
       ]),
-    ],
-    [storage, customerGrants, hrGrants, usageGrants],
-  );
+    ];
+    if (!switchedOffKeys || switchedOffKeys.length === 0) return combined;
+    return combined.filter((code) => {
+      const cell = CELL_BY_CODE.get(code);
+      return (
+        cell === undefined ||
+        !isCellSwitchedOff(switchedOffKeys, cell.featureKey, cell)
+      );
+    });
+  }, [
+    storage,
+    customerGrants,
+    hrGrants,
+    usageGrants,
+    effectiveGrants,
+    switchedOffKeys,
+  ]);
 }
 
 /**

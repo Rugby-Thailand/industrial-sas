@@ -35,7 +35,7 @@ import {
   storageBuildingPath,
   storageFloorPath,
 } from "@/lib/navigation";
-import { useCan } from "@/hooks/useCan";
+import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { scopeKey } from "@/lib/browser/scope";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
@@ -81,8 +81,8 @@ export type CatalogueFilters = {
  */
 export function NewBuildingAction() {
   const t = useTranslations("StorageLayouts");
-  // Only managers are offered a create form; the server also refuses (F08).
-  if (!useCan("masterData.storageLayout.manage")) return null;
+  // Only members with Buildings Create are offered a create form; the server also refuses (E3.2).
+  if (!useWorkspaceFeatureAction("buildings", "create")) return null;
   return (
     <Button asChild className="shrink-0">
       <Link
