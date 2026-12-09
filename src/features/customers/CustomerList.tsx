@@ -102,7 +102,7 @@ function CatalogueContent() {
   const format = useFormatter();
   const stalled = useConnectionStall() !== null;
   const { userId, orgId } = useAuth();
-  const { canManage } = useCustomerAccess();
+  const { canCreate, canUpdate } = useCustomerAccess();
   const review = useQuery(api.customers.linking.reviewSummary, {});
   const scope = `customers:${orgId ?? "null"}:${userId ?? "anonymous"}`;
   const { state: filters, update } = useCustomerCatalogueState(scope);
@@ -178,7 +178,7 @@ function CatalogueContent() {
         value={filters.search}
         // A search-only patch: typing coalesces into one history entry.
         onValueChange={(search) => update({ search })}
-        searchLabel={t(canManage ? "search" : "searchWithoutTaxId")}
+        searchLabel={t(canUpdate ? "search" : "searchWithoutTaxId")}
         clearLabel={t("clearSearch")}
         searchId={searchId}
         actions={
@@ -208,7 +208,7 @@ function CatalogueContent() {
               ))}
             </fieldset>
             <CustomerLineEntry />
-            {canManage ? <NewCustomerAction /> : null}
+            {canCreate ? <NewCustomerAction /> : null}
           </div>
         }
       />
@@ -261,7 +261,7 @@ function CatalogueContent() {
               : t(
                   filtered
                     ? "noMatchesBody"
-                    : canManage
+                    : canCreate
                       ? "emptyBody"
                       : "emptyBodyViewOnly",
                 )

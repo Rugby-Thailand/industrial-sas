@@ -17,6 +17,7 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useCursorStack } from "@/hooks/useCursorStack";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { customerPath, ROUTES } from "@/lib/navigation";
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
 import { CustomerWriteSession, CustomerGate } from "./customerAccess";
 import { useUnansweredCommand } from "@/hooks/useUnansweredCommand";
@@ -301,6 +302,7 @@ export function LifecycleAction({
   readonly customer: CustomerDetailRow;
 }) {
   const t = useTranslations("Customers");
+  const formatRefusal = useRefusalFormatter();
   const archive = useMutation(api.customers.writes.archiveCustomer);
   const restore = useMutation(api.customers.writes.restoreCustomer);
   // The confirmation keeps what it was opened for: the status and version
@@ -341,7 +343,14 @@ export function LifecycleAction({
   }
   const error =
     failure !== undefined
-      ? t(`errors.${failure.code}`)
+      ? failure.code === "DENIED" && failure.reason && failure.requestId
+        ? formatRefusal({
+            reason: failure.reason,
+            requestId: failure.requestId,
+            actionLabel: archived ? t("restore") : t("archive"),
+            featureLabel: t("title"),
+          })
+        : t(`errors.${failure.code}`)
       : operation.error
         ? t("errors.UNKNOWN")
         : null;

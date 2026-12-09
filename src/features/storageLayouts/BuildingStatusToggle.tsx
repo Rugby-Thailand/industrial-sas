@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
 import AnimatedToggle from "@/components/ui/animated-toggle";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusReason } from "@/components/ui/StatusReason";
@@ -62,12 +62,7 @@ export function BuildingStatusToggle({
   };
 }) {
   const t = useTranslations("StorageLayouts");
-  const workspace = useWorkspace();
-  const canChange =
-    workspace.permissionsReady &&
-    workspace.navigationPermissions.includes(
-      "masterData.storageLayout.activate",
-    );
+  const canChange = useWorkspaceFeatureAction("buildings", "activate");
   const result = useQuery(
     storageLayoutRefs.statusControl,
     !sharedControl && canChange && status !== "ARCHIVED"

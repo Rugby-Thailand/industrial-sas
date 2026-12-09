@@ -5,12 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "../../../tests/fixtures/intl-render";
 
+import { RoleGrid } from "./RoleGrid";
 import {
-  RoleGrid,
   isReadLocked,
   toggleRoleCell,
   type RoleGridRow,
-} from "./index";
+} from "./roleGridModel";
 
 const SAMPLE_ROWS: readonly RoleGridRow[] = [
   {

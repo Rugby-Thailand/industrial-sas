@@ -224,7 +224,13 @@ export const quantityText = (line: RequestLineRow) =>
 /** Purchasing command outcome, read through the authorization envelope. */
 export type CommandResult =
   | { readonly ok: true; readonly id: string }
-  | { readonly ok: false; readonly code: string; readonly field?: string };
+  | {
+      readonly ok: false;
+      readonly code: string;
+      readonly field?: string;
+      readonly reason?: string;
+      readonly requestId?: string;
+    };
 
 const KNOWN_CODES = new Set([
   "FIELD_INVALID",
@@ -298,11 +304,29 @@ export function readCommand(outcome: unknown): CommandResult {
   const envelope = outcome as
     | {
         ok?: unknown;
+        denial?: { reason?: unknown; code?: unknown; requestId?: unknown };
         value?: { ok?: unknown; id?: unknown; code?: unknown; field?: unknown };
       }
     | null
     | undefined;
-  if (envelope?.ok !== true) return { ok: false, code: "DENIED" };
+  if (envelope?.ok !== true) {
+    const reason =
+      typeof envelope?.denial?.reason === "string"
+        ? envelope.denial.reason
+        : typeof envelope?.denial?.code === "string"
+          ? envelope.denial.code
+          : undefined;
+    const requestId =
+      typeof envelope?.denial?.requestId === "string"
+        ? envelope.denial.requestId
+        : undefined;
+    return {
+      ok: false,
+      code: "DENIED",
+      ...(reason ? { reason } : {}),
+      ...(requestId ? { requestId } : {}),
+    };
+  }
   const value = envelope.value;
   if (value?.ok === true && typeof value.id === "string")
     return { ok: true, id: value.id };

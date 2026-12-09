@@ -876,7 +876,19 @@
       "emptyHint": "Select another year or ask HR about your workplace calendar.",
       "next": "Next holiday",
       "noUpcoming": "No holidays configured this year or next year.",
-      "viewAll": "View annual calendar"
+      "viewAll": "View annual calendar",
+      "manageTitle": "Manage holidays",
+      "holidayDate": "Date",
+      "holidayName": "Holiday name",
+      "saveHoliday": "Save holiday",
+      "savingHoliday": "Saving...",
+      "editHoliday": "Edit {name}",
+      "removeHoliday": "Remove holiday {name}",
+      "dateRequired": "Enter a date",
+      "nameRequired": "Enter a name",
+      "existingReadOnlyHint": "Existing holiday names are read-only without Update permission.",
+      "createRequiredHint": "Adding a new holiday date requires Create permission.",
+      "saved": "Holiday saved"
     },
     "requests": {
       "title": "My requests",

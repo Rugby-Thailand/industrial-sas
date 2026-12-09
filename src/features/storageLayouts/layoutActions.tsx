@@ -14,6 +14,8 @@ import type {
 } from "@/lib/convex/storageLayoutApi";
 import { palletPath } from "@/lib/navigation";
 import { uniqueStoragePallets } from "@/lib/storageLayouts/storagePlacementGeometry";
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
+import { AUTHORIZATION_REFUSAL_REASONS } from "@/lib/authorization/refusalMessage";
 import { measuredMillimetres } from "./measure";
 
 export { measuredMillimetres } from "./measure";
@@ -105,14 +107,34 @@ export interface LayoutFailure {
    * a refusal, so its server outcome is not confirmed.
    */
   readonly thrown: boolean;
+  readonly requestId?: string | undefined;
+  readonly actionLabel?: string | undefined;
 }
+
+const AUTH_REFUSAL_SET: ReadonlySet<string> = new Set(
+  AUTHORIZATION_REFUSAL_REASONS,
+);
 
 /** Read the current failure: a returned refusal wins over a thrown error. */
 export function layoutFailure(
-  refusal: string | undefined,
+  refusal:
+    | string
+    | {
+        readonly code: string;
+        readonly requestId?: string | undefined;
+        readonly actionLabel?: string | undefined;
+      }
+    | undefined,
   operation: { readonly error: string; readonly errorCode: string },
 ): LayoutFailure | undefined {
-  if (refusal !== undefined) return { code: refusal, thrown: false };
+  if (typeof refusal === "string") return { code: refusal, thrown: false };
+  if (refusal !== undefined)
+    return {
+      code: refusal.code,
+      thrown: false,
+      ...(refusal.requestId ? { requestId: refusal.requestId } : {}),
+      ...(refusal.actionLabel ? { actionLabel: refusal.actionLabel } : {}),
+    };
   if (operation.error === "" && operation.errorCode === "") return undefined;
   return { code: operation.errorCode || "NETWORK_ERROR", thrown: true };
 }
@@ -132,16 +154,27 @@ export function OperationFailure({
   readonly retrying?: boolean;
 }) {
   const t = useTranslations("StorageLayouts");
+  const formatRefusal = useRefusalFormatter();
   if (failure === undefined) return null;
+  const formattedAuthRefusal =
+    !failure.thrown && failure.requestId && AUTH_REFUSAL_SET.has(failure.code)
+      ? formatRefusal({
+          reason: failure.code,
+          requestId: failure.requestId,
+          actionLabel: failure.actionLabel,
+          featureLabel: t("buildings"),
+        })
+      : null;
   return (
     <Notice
       tone="danger"
       role="alert"
       title={t("layoutActions.failure.title")}
       body={
-        failure.thrown
+        formattedAuthRefusal ??
+        (failure.thrown
           ? `${t("layoutActions.failure.network")} (${failure.code})`
-          : storageWriteMessage(t, failure.code)
+          : storageWriteMessage(t, failure.code))
       }
       testId="layout-operation-failure"
       action={
