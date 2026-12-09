@@ -287,6 +287,7 @@ export const FEATURE_REGISTRY: readonly FeatureDefinition[] = Object.freeze([
     section: "planner",
     scope: "WAREHOUSE",
     deleteMode: "permanent",
+    modules: [fg("jobScans")],
     rolloutSwitch: rollout("finishedGoods.scanRecords"),
     cells: [
       { action: "read", code: SCAN_RECORDS_PERMISSION.read },
@@ -401,6 +402,7 @@ export const FEATURE_REGISTRY: readonly FeatureDefinition[] = Object.freeze([
     section: "hr",
     scope: "ORG",
     deleteMode: "permanent",
+    modules: [hr("setup")],
     cells: [
       { action: "read", code: HOLIDAY_PERMISSION.read },
       { action: "create", code: HOLIDAY_PERMISSION.create },
@@ -508,6 +510,7 @@ export const FEATURE_REGISTRY: readonly FeatureDefinition[] = Object.freeze([
     route: "/access",
     section: "admin",
     scope: "ORG",
+    modules: ["convex/authorization/roles.ts"],
     rolloutSwitch: rollout("access.roles"),
     cells: [
       { action: "read", code: ACCESS_PERMISSION.rolesRead },
@@ -528,24 +531,15 @@ export const CELL_BY_CODE: ReadonlyMap<string, FeatureCell> = new Map(
 
 /**
  * Handlers that still check a bundled code on a page whose own cells now
- * exist. Phase 3 points each at its cell's code (behind `permissionMode`);
- * until then the static registry check accepts exactly these pairs.
+ * exist; the static registry check accepts exactly these pairs. Empty: every
+ * handler on the five pages checks its cell's code behind `permissionMode`,
+ * and its bundled code only as `legacyPermissionCode`.
  */
 export const PENDING_SPLIT_GATES: readonly {
   readonly module: string;
   readonly code: string;
   readonly movesTo: readonly string[];
-}[] = Object.freeze([
-  {
-    module: layouts("writes"),
-    code: NAVIGATION_PERMISSION.storageLayoutManage,
-    movesTo: [
-      BUILDING_PERMISSION.create,
-      BUILDING_PERMISSION.update,
-      BUILDING_PERMISSION.archive,
-    ],
-  },
-]);
+}[] = Object.freeze([]);
 
 /**
  * Codes that were once granted and must never be reused. None yet: this

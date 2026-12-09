@@ -10,9 +10,12 @@ import {
   PERMISSIONS_BY_CODE,
 } from "../lib/permissions";
 import {
+  ACCESS_PERMISSION,
+  GRANULAR_PERMISSION_CODES,
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_PERMISSION,
   PROCUREMENT_PERMISSION_CODES,
+  PROCUREMENT_REQUEST_PERMISSION,
 } from "../model/authorization/navigationPermissions";
 
 /*
@@ -24,8 +27,18 @@ import {
  * administration are provisioned.
  */
 
+const OWN_REQUEST_CELLS = [
+  PROCUREMENT_REQUEST_PERMISSION.create,
+  PROCUREMENT_REQUEST_PERMISSION.update,
+] as const;
+
+/*
+ * Grid cells for one's own requests ride along with `request.own`, so a
+ * seeded role keeps the same access in granular mode (E2.2, E7.4).
+ */
 const PROVISIONED_CODES = [
   PROCUREMENT_PERMISSION.requestOwn,
+  ...OWN_REQUEST_CELLS,
   PROCUREMENT_PERMISSION.approvalDecide,
   PROCUREMENT_PERMISSION.policyManage,
   PROCUREMENT_PERMISSION.sourcingManage,
@@ -40,13 +53,14 @@ export const PROCUREMENT_ROLES = Object.freeze({
   PROCUREMENT_REQUESTER: {
     name: "Purchasing requester",
     description: "Raises and follows their own purchase requests.",
-    permissionCodes: [PROCUREMENT_PERMISSION.requestOwn],
+    permissionCodes: [PROCUREMENT_PERMISSION.requestOwn, ...OWN_REQUEST_CELLS],
   },
   PROCUREMENT_APPROVER: {
     name: "Purchasing approver",
     description: "Raises requests and decides those routed to them.",
     permissionCodes: [
       PROCUREMENT_PERMISSION.requestOwn,
+      ...OWN_REQUEST_CELLS,
       PROCUREMENT_PERMISSION.approvalDecide,
     ],
   },
@@ -134,7 +148,29 @@ export const enableResult = v.object({
     v.literal("missing"),
   ),
   added: v.number(),
+  /** Custom administrator copies: reported, never broadened (E2.2). */
+  customAdminRoleIds: v.optional(v.array(v.id("roles"))),
 });
+
+/** Active custom roles holding Access administration, so Atiz can follow up. */
+async function customAdminRoles(
+  ctx: MutationCtx,
+  orgId: Id<"organizations">,
+): Promise<{ customAdminRoleIds?: Id<"roles">[] }> {
+  const holders = await ctx.db
+    .query("rolePermissions")
+    .withIndex("by_orgId_permissionCode", (q) =>
+      q.eq("orgId", orgId).eq("permissionCode", ACCESS_PERMISSION.rolesManage),
+    )
+    .take(100);
+  const ids: Id<"roles">[] = [];
+  for (const holder of holders) {
+    const role = await ctx.db.get("roles", holder.roleId);
+    if (role !== null && !role.seeded && role.status === "ACTIVE")
+      ids.push(role._id);
+  }
+  return ids.length === 0 ? {} : { customAdminRoleIds: ids };
+}
 
 /**
  * Enable Purchasing for one organization: the entitlement, its settings
@@ -161,7 +197,9 @@ export async function enableProcurement(
     );
   await seedPermissionDefinitions(
     ctx,
-    PROCUREMENT_PERMISSION_CODES.map((code) => PERMISSIONS_BY_CODE.get(code)!),
+    [...PROCUREMENT_PERMISSION_CODES, ...OWN_REQUEST_CELLS].map((code) =>
+      PERMISSIONS_BY_CODE.get(code)!,
+    ),
   );
   const entitlement = await ctx.db
     .query("entitlements")
@@ -203,16 +241,20 @@ export async function enableProcurement(
     outcome: "ALLOWED",
     requestId: `procurement-enable-${Date.now()}`,
   });
+  const custom = await customAdminRoles(ctx, orgId);
   const admin = await roleByKey(ctx, orgId, "ORG_ADMIN");
-  if (admin === null) return { orgAdmin: "missing" as const, added: 0 };
+  if (admin === null)
+    return { orgAdmin: "missing" as const, added: 0, ...custom };
   if (!admin.seeded || admin.status !== "ACTIVE")
-    return { orgAdmin: "customized" as const, added: 0 };
+    return { orgAdmin: "customized" as const, added: 0, ...custom };
   const defaultCodes = DEFAULT_ROLES.find(
     (role) => role.key === "ORG_ADMIN",
   )!.permissionCodes;
+  // The grid backfill's cells keep a seeded administrator seeded (E2.2).
   const allowedCodes = new Set([
     ...defaultCodes,
     ...CUSTOMER_LINE_PERMISSION_CODES,
+    ...GRANULAR_PERMISSION_CODES,
     ...PROVISIONED_CODES,
   ]);
   const grants = await ctx.db
@@ -226,13 +268,14 @@ export async function enableProcurement(
     !defaultCodes.every((code) => current.has(code)) ||
     grants.some((row) => !allowedCodes.has(row.permissionCode))
   )
-    return { orgAdmin: "customized" as const, added: 0 };
+    return { orgAdmin: "customized" as const, added: 0, ...custom };
   let added = 0;
   for (const code of PROVISIONED_CODES)
     if (await grant(ctx, orgId, admin._id, code)) added += 1;
   return {
     orgAdmin: added > 0 ? ("upgraded" as const) : ("current" as const),
     added,
+    ...custom,
   };
 }
 

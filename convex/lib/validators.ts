@@ -47,6 +47,20 @@ export const roleChangeApprovalStatus = literalUnion(
 );
 export type RoleChangeApprovalStatus = Infer<typeof roleChangeApprovalStatus>;
 
+/** An audit row Atiz must look at, such as an orphaned Access page (E6.2). */
+export const auditSeverity = literalUnion("HIGH");
+
+/** Why a sensitive access change skipped the second administrator (Q4). */
+export const approvalBypassReason = literalUnion("SINGLE_ADMIN_ORG");
+export type ApprovalBypassReason = Infer<typeof approvalBypassReason>;
+
+/** How the grid decision differed from today's, in shadow mode (E7.2). */
+export const shadowDifference = literalUnion(
+  "LEGACY_ONLY",
+  "GRANULAR_ONLY",
+  "REASON",
+);
+
 export const warehouseStatus = literalUnion("ACTIVE", "INACTIVE");
 export type WarehouseStatus = Infer<typeof warehouseStatus>;
 

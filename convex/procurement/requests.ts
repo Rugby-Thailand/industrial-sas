@@ -29,6 +29,8 @@ import {
 } from "./destinations";
 import {
   MAX_ACTIVE_RULES,
+  DRAFT_EDITOR,
+  REQUEST_CREATOR,
   REQUESTER,
   commandOutcome,
   conflictedUsers,
@@ -183,7 +185,7 @@ export const getMine = queryWithOrg({
 });
 
 export const createDraft = mutationWithOrg({
-  ...REQUESTER,
+  ...REQUEST_CREATOR,
   target: { table: "procurementRequests" },
   args: { requestId: v.string(), ...draftArgs },
   returns: commandOutcome,
@@ -262,7 +264,7 @@ export const createDraft = mutationWithOrg({
 });
 
 export const updateDraft = mutationWithOrg({
-  ...REQUESTER,
+  ...DRAFT_EDITOR,
   target,
   args: {
     requestId: v.string(),
@@ -323,7 +325,7 @@ export const updateDraft = mutationWithOrg({
 });
 
 export const submit = mutationWithOrg({
-  ...REQUESTER,
+  ...REQUEST_CREATOR,
   target,
   args: {
     requestId: v.string(),

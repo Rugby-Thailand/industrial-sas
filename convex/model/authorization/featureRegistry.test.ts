@@ -3,10 +3,14 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { scanRecordGate } from "../../finishedGoods/scanRecordGates";
+import { holidayGate } from "../../hr/holidayGates";
 import {
   PERMISSIONS_BY_CODE,
   PERMISSION_CATALOGUE,
 } from "../../lib/permissions";
+import { DRAFT_EDITOR, REQUEST_CREATOR } from "../../procurement/shared";
+import { buildingGate } from "../../storageLayouts/buildingGates";
 import { HOME_ELIGIBILITY_PERMISSIONS } from "../home/quickMenu";
 import {
   BUNDLED_OPERATIONS_GATES,
@@ -172,6 +176,65 @@ describe("every permission has exactly one cell (E1.1)", () => {
   });
 });
 
+describe("five bundled pages get their own codes (E1.2)", () => {
+  /** Each `*WithOrg({ … })` registration of a module, by export name. */
+  const registrations = (path: string) =>
+    new Map(
+      [
+        ...readFileSync(join(ROOT, path), "utf8").matchAll(
+          /export const (\w+) = (?:query|mutation|action)WithOrg\(\{([\s\S]*?)\n\}\);/g,
+        ),
+      ].map(([, name, body]) => [name!, body!]),
+    );
+
+  it("leaves 0 Scanned records handlers on a storage layout code", () => {
+    const handlers = registrations("convex/finishedGoods/jobScans.ts");
+    expect(handlers.size).toBe(10);
+    for (const [name, body] of handlers) {
+      expect([name, /\bpermissionCode\s*:/.test(body)]).toEqual([name, false]);
+      expect([name, /\.\.\.scanRecordGate\.\w+/.test(body)]).toEqual([
+        name,
+        true,
+      ]);
+    }
+    for (const gate of Object.values(scanRecordGate)) {
+      expect(gate.permissionCode).toMatch(/^finishedGoods\.scanRecords\./);
+      expect(gate.featureSwitchKey).toBe("finishedGoods.scanRecords");
+    }
+  });
+
+  it("leaves 0 Company holidays handlers on the HR administration code", () => {
+    const handlers = registrations("convex/hr/setup.ts");
+    for (const name of [
+      "listHolidays",
+      "holidaysPage",
+      "saveHoliday",
+      "deleteHoliday",
+    ]) {
+      const body = handlers.get(name)!;
+      expect([name, /\bpermissionCode\s*:/.test(body)]).toEqual([name, false]);
+      expect([name, /\.\.\.holidayGate\.\w+/.test(body)]).toEqual([name, true]);
+    }
+    for (const gate of Object.values(holidayGate))
+      for (const code of gateCodes(gate))
+        expect(code).toMatch(/^hr\.holidays\./);
+    expect(holidayGate.save.granularOverride.permissionCode).toBe(
+      "hr.holidays.update",
+    );
+  });
+
+  it("keeps Buildings edits off the bundled operations row (Q9)", () => {
+    expect(
+      Object.values(buildingGate).map(({ permissionCode }) => permissionCode),
+    ).toEqual([
+      "masterData.storageLayout.create",
+      "masterData.storageLayout.update",
+      "masterData.storageLayout.archive",
+    ]);
+    expect(PENDING_SPLIT_GATES).toEqual([]);
+  });
+});
+
 describe("the Delete column says what Delete does (E1.3)", () => {
   it("labels the five granular rows from the registry", () => {
     const label = (key: string) => FEATURES_BY_KEY.get(key)?.deleteMode;
@@ -326,6 +389,25 @@ const PERMISSION_OBJECTS: Readonly<Record<string, Record<string, string>>> = {
   ACCESS_PERMISSION: codes.ACCESS_PERMISSION,
 };
 
+interface SpreadGate {
+  readonly permissionCode: string;
+  readonly granularOverride?: { readonly permissionCode: string };
+}
+/** Split gates spread into handlers as `...name.action` (E1.2). */
+const GATE_OBJECTS: Readonly<
+  Record<string, Readonly<Record<string, SpreadGate>>>
+> = { buildingGate, scanRecordGate, holidayGate };
+const SPREAD_GATES: Readonly<Record<string, SpreadGate>> = {
+  REQUEST_CREATOR,
+  DRAFT_EDITOR,
+};
+const gateCodes = (gate: SpreadGate) => [
+  gate.permissionCode,
+  ...(gate.granularOverride === undefined
+    ? []
+    : [gate.granularOverride.permissionCode]),
+];
+
 /** Any-of entry gates: they open a hub, so they gate no single cell's page. */
 const ENTRY_GATES: Readonly<Record<string, readonly string[]>> = {
   HOME_ELIGIBILITY_PERMISSIONS,
@@ -408,6 +490,16 @@ function scanHandlerGates() {
     for (const [, name] of source.matchAll(/\.\.\.([A-Z][A-Z_]+)\b/g)) {
       const code = procurementGates.get(name!);
       if (code !== undefined) gates.add(code);
+      const split = SPREAD_GATES[name!];
+      if (split !== undefined) gateCodes(split).forEach((c) => gates.add(c));
+    }
+    for (const [, name, action] of source.matchAll(
+      /\.\.\.([a-z]\w*Gate)\.(\w+)\b/g,
+    )) {
+      const split = GATE_OBJECTS[name!]?.[action!];
+      if (split === undefined)
+        unresolved.push(`${modulePath}: ${name}.${action}`);
+      else gateCodes(split).forEach((c) => gates.add(c));
     }
     for (const code of gates) pairs.push({ modulePath, code });
   }

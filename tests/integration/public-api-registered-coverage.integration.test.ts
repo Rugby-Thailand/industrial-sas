@@ -95,7 +95,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(55);
+    expect(coveredModules).toHaveLength(56);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,9 +116,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 68 representative functions, not every public export
+    // The inventory covers 69 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(68);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(69);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -172,6 +172,7 @@ describe("representative registered coverage of every shipping public module", (
       if (
         !example.name.startsWith("hr/") &&
         !example.name.startsWith("aiUsage/") &&
+        !example.name.startsWith("authorization/") &&
         !example.name.startsWith("customers/") &&
         !example.name.startsWith("customerLine/") &&
         !example.name.startsWith("procurement/") &&
@@ -358,6 +359,11 @@ describe("representative registered payloads and safe HR capability gates", () =
         batch: { _id: world.batchId, status: "DRAFT", revision: 1 },
         product: { _id: world.productId, sku: "PUBLIC-1" },
         units: [],
+      },
+      // Legacy mode: the Access page stays off until Atiz switches it on.
+      "authorization/roles:getMyEffectiveGrants": {
+        permissionMode: "legacy",
+        canManageAccess: false,
       },
       "aiUsage/dimensions:warehouseOptions": {
         status: "ready",
