@@ -32,7 +32,7 @@ guardTests.push(
 const a11yTests = "src/**/*.a11y.test.{ts,tsx}";
 
 // Non-JSX unit tests that drive browser history, Web Storage, or a React hook.
-// Every other `.test.ts` under `src/` and `convex/model/` is pure and runs in
+// Every other `.test.ts` under `src/`, `convex/model/` and `convex/lib/` is pure and runs in
 // Node without the DOM setup; one that reaches for `window` fails loudly there.
 const domUnitTests = [
   "src/features/storageLayouts/useFloorSelection.test.ts",
@@ -83,6 +83,7 @@ export default defineConfig({
           include: [
             "src/**/*.test.ts",
             "convex/model/**/*.test.ts",
+            "convex/lib/**/*.test.ts",
             "scripts/check-fast.test.mjs",
             "scripts/heavy.test.mjs",
             "scripts/ci/lint-promises.test.mjs",

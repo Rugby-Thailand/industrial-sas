@@ -32,6 +32,8 @@ export const TENANT_TABLES = [
   "roles",
   "rolePermissions",
   "entitlements",
+  "featureSwitches",
+  "roleChangeApprovals",
   "auditEvents",
   "idempotencyRecords",
   "devices",
@@ -490,6 +492,7 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   { table: "entitlements", key: ["orgId", "key"], condition: ALWAYS },
+  { table: "featureSwitches", key: ["orgId", "switchKey"], condition: ALWAYS },
   {
     table: "idempotencyRecords",
     key: ["orgId", "operation", "requestId"],
@@ -590,6 +593,9 @@ export const BOUNDED_LOOKUP_CONTRACTS: readonly LookupContract[] = [
   { table: "procurementReceivingEvents", key: ["orgId", "orderId"] },
   { table: "procurementReceivingExceptions", key: ["orgId", "orderId"] },
   { table: "supportGrants", key: ["orgId", "ticketRef"] },
+  // Pending changes of one role, and the expiry sweep over pending changes.
+  { table: "roleChangeApprovals", key: ["orgId", "roleId", "status"] },
+  { table: "roleChangeApprovals", key: ["orgId", "status", "expiresAt"] },
   { table: "storagePositions", key: ["orgId", "zoneId", "status"] },
   { table: "hrEmployees", key: ["orgId", "warehouseId"] },
   { table: "hrEmployees", key: ["orgId", "supervisorUserId"] },

@@ -6,6 +6,7 @@ import {
 
 import {
   MEMBERSHIP_ROLE_LIMIT,
+  ROLE_PERMISSION_LIMIT,
   type AuthorizationFactLookups,
 } from "./authorization";
 import type { TenantDocumentAccess } from "./tenantDb";
@@ -22,25 +23,32 @@ export async function grantedNavigationPermissions(
   return grantedPermissionsAmong(ctx, NAVIGATION_PERMISSION_CODES);
 }
 
-/** Callers supply bounded code lists. Each code stops at its first granting role. */
+/**
+ * The requested codes any active role grants: one bounded range read per
+ * role, so the read count follows the roles held, never the codes asked
+ * about (E4.5). A role with more rows than the limit grants nothing.
+ */
 async function resolveActiveRoleGrants<Code extends string>(
   codes: readonly Code[],
   roles: readonly RoleDocument[],
-  readPermission: (
+  listPermissions: (
     roleId: Id<"roles">,
-    permissionCode: Code,
-  ) => Promise<RolePermissionDocument | null>,
+  ) => Promise<readonly RolePermissionDocument[]>,
 ): Promise<Code[]> {
-  const granted = await Promise.all(
-    codes.map(async (code) => {
-      for (const role of roles) {
-        const row = await readPermission(role._id, code);
-        if (row?.permissionCode === code) return true;
-      }
-      return false;
+  if (codes.length === 0) return [];
+  const held = new Set<string>();
+  const perRole = await Promise.all(
+    roles.map(async (role) => {
+      const rows = await listPermissions(role._id);
+      return rows.length > ROLE_PERMISSION_LIMIT
+        ? []
+        : rows.filter((row) => row.roleId === role._id);
     }),
   );
-  return codes.filter((_, index) => granted[index]);
+  for (const rows of perRole) {
+    for (const row of rows) held.add(row.permissionCode);
+  }
+  return codes.filter((code) => held.has(code));
 }
 
 /** Scoped capability: callers cannot supply another tenant, member or role. */
@@ -67,8 +75,12 @@ export function createPermissionGrants(
       (role): role is NonNullable<typeof role> =>
         role !== null && role.orgId === orgId && role.status === "ACTIVE",
     );
-    return resolveActiveRoleGrants(codes, active, (roleId, permissionCode) =>
-      lookups.findRolePermission({ orgId, roleId, permissionCode }),
+    return resolveActiveRoleGrants(codes, active, (roleId) =>
+      lookups.listRolePermissions({
+        orgId,
+        roleId,
+        limit: ROLE_PERMISSION_LIMIT + 1,
+      }),
     );
   };
 }
@@ -113,17 +125,14 @@ export async function grantedPermissionsForMembership<Code extends string>(
     (role): role is NonNullable<typeof role> =>
       role !== null && role.status === "ACTIVE",
   );
-  return resolveActiveRoleGrants(codes, activeRoles, (roleId, permissionCode) =>
+  return resolveActiveRoleGrants(codes, activeRoles, (roleId) =>
     tenantDb
       .byIndex<RolePermissionDocument>(
         "rolePermissions",
         "by_orgId_roleId_permissionCode",
-        [
-          { field: "roleId", value: roleId },
-          { field: "permissionCode", value: permissionCode },
-        ],
+        [{ field: "roleId", value: roleId }],
       )
-      .unique(),
+      .take(ROLE_PERMISSION_LIMIT + 1),
   );
 }
 

@@ -290,6 +290,7 @@ describe("closed value sets", () => {
       "REVERIFICATION_REQUIRED",
       "ENTITLEMENT_DISABLED",
       "INACTIVE_MEMBERSHIP",
+      "FEATURE_SWITCH_OFF",
     ]);
   });
 });

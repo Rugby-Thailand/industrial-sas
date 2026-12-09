@@ -16,7 +16,7 @@ import { trackDocumentReads } from "../fixtures/document-reads";
 import { seedFixtureAuthorization } from "../fixtures/policy-fixture-permissions";
 
 it.each([true, false])(
-  "stops permission reads at the first granting role (query memoization: %s)",
+  "reads each active role's grants once, whatever the codes (query memoization: %s)",
   async (memoize) => {
     const world = await createConvexTenantWorld();
     const seeded = await seedFixtureAuthorization(world);
@@ -91,24 +91,23 @@ it.each([true, false])(
             codes,
           );
       expect(result).toEqual(["first", "last", "first"]);
-      // First grants in one read; last and missing each need all three roles.
-      // A repeated code reuses query facts but remains in the caller's result.
+      // One range read per active role answers every code (E4.5). A repeated
+      // code remains in the caller's result.
       expect(
         queries.filter((table) => table === "rolePermissions"),
-      ).toHaveLength(memoize ? 7 : 8);
+      ).toHaveLength(3);
     });
   },
 );
 
 it.each([
-  ["first", 0, false, 1],
-  ["last", 2, false, 3],
-  ["missing", -1, false, 3],
-  ["last with duplicate", 2, true, 3],
+  ["first", 0, false],
+  ["last", 2, false],
+  ["missing", -1, false],
+  ["last with duplicate", 2, true],
 ] as const)(
   "measures Home permission reads for %s",
-  async (_label, grantingRole, duplicate, rolesReadPerCode) => {
-    const codeCount = QUICK_MENU_PERMISSION_CODES.length;
+  async (_label, grantingRole, duplicate) => {
     const world = await createConvexTenantWorld();
     const { identities } = await seedFixtureAuthorization(world);
     await world.t.run(async (ctx) => {
@@ -172,14 +171,15 @@ it.each([
         ),
       )(codes);
       expect(result).toEqual(role ? codes : []);
+      // One range read per active role, independent of the code count.
       expect(
         queries.filter((table) => table === "rolePermissions"),
-      ).toHaveLength(codeCount * rolesReadPerCode);
+      ).toHaveLength(3);
       expect(
         queries.filter((table) => table === "membershipRoles"),
       ).toHaveLength(1);
       expect(reads.filter(({ table }) => table === "roles")).toHaveLength(3);
-      expect(peaks.get("rolePermissions")).toBe(codeCount);
+      expect(peaks.get("rolePermissions")).toBe(3);
     });
   },
 );

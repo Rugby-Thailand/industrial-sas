@@ -6,6 +6,7 @@
  * shapes. Pure: no Convex runtime, no database, no clock.
  */
 import {
+  ACCESS_PERMISSION,
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_ENTITLEMENT,
@@ -32,6 +33,8 @@ export const HOME_ELIGIBILITY_PERMISSIONS: readonly string[] = Object.freeze([
   MODULE_ENTRY_PERMISSION.hr,
   MODULE_ENTRY_PERMISSION.admin,
   NAVIGATION_PERMISSION.customers,
+  // The Access page needs no AI usage grant and no warehouse (Q1).
+  ACCESS_PERMISSION.rolesRead,
   ...PROCUREMENT_ENTRY_PERMISSION_CODES,
 ]);
 export const HOME_ENTITLEMENTS_BY_PERMISSION = Object.freeze(
@@ -79,6 +82,7 @@ const STANDARD_QUICK_MENU_KEYS = [
   "hr.periods",
   "hr.settings",
   "admin.aiUsage",
+  "admin.access",
 ] as const;
 type StandardQuickMenuKey = (typeof STANDARD_QUICK_MENU_KEYS)[number];
 
@@ -161,6 +165,11 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
         permissionCode: NAVIGATION_PERMISSION.aiUsage,
       },
       {
+        key: "admin.access",
+        module: "admin",
+        permissionCode: ACCESS_PERMISSION.rolesRead,
+      },
+      {
         key: NEW_REQUEST_KEY,
         module: "purchasing",
         view: "newRequest",
@@ -179,11 +188,18 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
 export const QUICK_MENU_BY_KEY: ReadonlyMap<QuickMenuKey, QuickMenuEntry> =
   new Map(QUICK_MENU_CATALOG.map((entry) => [entry.key, entry]));
 
+/** Tiles gated by their own grant alone, without the module entry grant. */
+const STANDALONE_QUICK_MENU_KEYS: ReadonlySet<QuickMenuKey> = new Set([
+  "planner.customers",
+  "admin.access",
+]);
+
 /** Permissions to examine for a tile, deduplicated. */
 export function quickMenuPermissions(entry: QuickMenuEntry): readonly string[] {
   if (entry.module === "purchasing") return entry.permissionCodes;
   const entryCode = MODULE_ENTRY_PERMISSION[entry.module];
-  return entry.key === "planner.customers" || entryCode === entry.permissionCode
+  return STANDALONE_QUICK_MENU_KEYS.has(entry.key) ||
+    entryCode === entry.permissionCode
     ? [entry.permissionCode]
     : [entryCode, entry.permissionCode];
 }

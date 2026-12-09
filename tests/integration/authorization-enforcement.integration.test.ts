@@ -127,6 +127,13 @@ function fakeLookups(world: FakeWorld) {
             row.permissionCode === input.permissionCode,
         ) ?? null,
       ),
+    listRolePermissions: (input) =>
+      log(
+        "listRolePermissions",
+        input,
+        world.rolePermissions.filter((row) => row.roleId === input.roleId),
+      ),
+    findFeatureSwitch: (input) => log("findFeatureSwitch", input, null),
     findMembershipWarehouse: (input) =>
       log("findMembershipWarehouse", input, world.scope),
     findEntitlement: (input) =>

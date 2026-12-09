@@ -42,8 +42,22 @@ describe("home quick-menu catalog", () => {
     expect(HOME_ELIGIBILITY_PERMISSIONS).toEqual([
       ...Object.values(MODULE_ENTRY_PERMISSION),
       "masterData.customer.read",
+      "access.roles.read",
       ...PROCUREMENT_ENTRY_PERMISSION_CODES,
     ]);
+  });
+
+  it("opens the Access tile on access.roles.read alone, without AI usage (Q1)", () => {
+    expect(availableQuickMenuKeys(["access.roles.read"])).toEqual([
+      "admin.access",
+    ]);
+    expect(availableQuickMenuKeys(["access.roles.manage"])).toEqual([]);
+    expect(availableQuickMenuKeys(["aiUsage.read"])).not.toContain(
+      "admin.access",
+    );
+    expect(
+      availableQuickMenuKeys(["aiUsage.read", "access.roles.read"]),
+    ).toEqual(["admin.aiUsage", "admin.access"]);
   });
 
   it("requires the Purchasing entitlement and allows either exceptions grant", () => {

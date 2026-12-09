@@ -29,6 +29,24 @@ export const permissionScope = literalUnion("ORG", "WAREHOUSE", "PLATFORM");
 
 export const roleStatus = literalUnion("ACTIVE", "ARCHIVED");
 
+/** Which checks an organization runs: today's codes, both, or the grid's. */
+export const permissionMode = literalUnion("legacy", "shadow", "granular");
+export type PermissionMode = Infer<typeof permissionMode>;
+
+export const roleChangeApprovalKind = literalUnion(
+  "ROLE_EDIT",
+  "ROLE_ASSIGNMENT",
+);
+export type RoleChangeApprovalKind = Infer<typeof roleChangeApprovalKind>;
+
+export const roleChangeApprovalStatus = literalUnion(
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "EXPIRED",
+);
+export type RoleChangeApprovalStatus = Infer<typeof roleChangeApprovalStatus>;
+
 export const warehouseStatus = literalUnion("ACTIVE", "INACTIVE");
 export type WarehouseStatus = Infer<typeof warehouseStatus>;
 
@@ -49,6 +67,7 @@ export const denialReason = literalUnion(
   "REVERIFICATION_REQUIRED",
   "ENTITLEMENT_DISABLED",
   "INACTIVE_MEMBERSHIP",
+  "FEATURE_SWITCH_OFF",
 );
 export type DenialReason = Infer<typeof denialReason>;
 
