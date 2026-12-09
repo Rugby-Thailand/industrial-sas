@@ -5,6 +5,7 @@ export type MessageNamespace = keyof MessageCatalogue;
 
 export const SHELL_NAMESPACES = [
   "App",
+  "AuthorizationRefusal",
   "Error",
   "Locale",
   "Navigation",
@@ -44,6 +45,13 @@ export const ROUTE_NAMESPACES = {
     "WriteError",
   ],
   "(desktop)/ai-usage": ["App", "AiUsage", "FilterCalendar", "Panel", "Table"],
+  "(desktop)/access": [
+    "App",
+    "Access",
+    "AuthorizationRefusal",
+    "Panel",
+    "Table",
+  ],
   "(desktop)/purchasing": [
     "App",
     "Workspace",

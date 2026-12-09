@@ -1,3 +1,4 @@
+import enAccess from "../../messages/en/access.json";
 import enAiUsage from "../../messages/en/aiUsage.json";
 import enCommon from "../../messages/en/common.json";
 import enCustomerLine from "../../messages/en/customerLine.json";
@@ -8,6 +9,7 @@ import enHr from "../../messages/en/hr.json";
 import enJobScan from "../../messages/en/jobScan.json";
 import enPurchasing from "../../messages/en/purchasing.json";
 import enStorageLayouts from "../../messages/en/storageLayouts.json";
+import thAccess from "../../messages/th/access.json";
 import thAiUsage from "../../messages/th/aiUsage.json";
 import thCommon from "../../messages/th/common.json";
 import thCustomerLine from "../../messages/th/customerLine.json";
@@ -31,6 +33,7 @@ const th = {
   ...thJobScan,
   ...thHr,
   ...thAiUsage,
+  ...thAccess,
   ...thPurchasing,
 };
 
@@ -44,6 +47,7 @@ const en = {
   ...enJobScan,
   ...enHr,
   ...enAiUsage,
+  ...enAccess,
   ...enPurchasing,
 };
 
