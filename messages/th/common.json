@@ -100,6 +100,7 @@
     "settingsAccess": "สิทธิ์ HR",
     "settingsPolicy": "นโยบายการลงเวลา",
     "aiUsage": "การใช้งาน AI",
+    "access": "สิทธิ์การเข้าถึง",
     "sectionAdmin": "ผู้ดูแลองค์กร",
     "darkTheme": "ธีมมืด",
     "useDarkTheme": "เปลี่ยนเป็นธีมมืด",
@@ -118,9 +119,19 @@
     "closeAccountMenu": "ปิดเมนูบัญชี",
     "currentWarehouse": "คลังที่ใช้งาน"
   },
-  "Access": {
-    "organizationRequiredTitle": "ต้องมีสิทธิ์องค์กร",
-    "organizationRequiredBody": "บัญชีเข้าสู่ระบบแล้ว แต่ยังไม่มีองค์กรที่ใช้งาน โปรดติดต่อผู้ดูแลเพื่อเพิ่มหรือเปิดใช้งานสมาชิก"
+  "AuthorizationRefusal": {
+    "NO_PERMISSION": "คุณไม่มีสิทธิ์{action}ใน{feature}",
+    "NO_PERMISSION_GENERIC": "คุณไม่มีสิทธิ์ทำรายการนี้",
+    "OUT_OF_WAREHOUSE_SCOPE": "รายการนี้อยู่นอกคลังสินค้าที่คุณได้รับสิทธิ์",
+    "OUT_OF_WAREHOUSE_SCOPE_FEATURE": "{feature}อยู่นอกคลังสินค้าที่คุณได้รับสิทธิ์",
+    "OUT_OF_WAREHOUSE_SCOPE_DETAIL": "คุณไม่สามารถ{action}ใน{feature}นอกคลังสินค้าที่ได้รับสิทธิ์",
+    "ENTITLEMENT_DISABLED": "โมดูลนี้ไม่ได้เปิดใช้งานสำหรับองค์กรของคุณ",
+    "ENTITLEMENT_DISABLED_FEATURE": "{feature}ไม่ได้เปิดใช้งานสำหรับองค์กรของคุณ",
+    "FEATURE_SWITCH_OFF": "ฟีเจอร์นี้ถูกปิดใช้งานชั่วคราวสำหรับองค์กรของคุณ",
+    "FEATURE_SWITCH_OFF_FEATURE": "{feature}ถูกปิดใช้งานชั่วคราวสำหรับองค์กรของคุณ",
+    "HR_PERIOD_CLOSING": "งวดเวลา HR นี้กำลังปิดงวด จึงไม่สามารถแก้ไขได้",
+    "SELF_APPROVAL": "คุณไม่สามารถอนุมัติคำขอที่คุณสร้างหรือแก้ไขเองได้",
+    "UNKNOWN": "ไม่สามารถดำเนินการตามคำขอนี้ได้"
   },
   "Workspace": {
     "organization": "องค์กร",

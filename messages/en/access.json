@@ -1,0 +1,72 @@
+{
+  "Access": {
+    "organizationRequiredTitle": "Organization access required",
+    "organizationRequiredBody": "Your account is signed in but has no active organization. Ask an administrator to add or activate your membership.",
+    "title": "Access",
+    "summary": "Manage custom roles, member assignments, sensitive change approvals and audit history.",
+    "tabs": {
+      "roles": "Roles",
+      "members": "Members",
+      "approvals": "Approvals",
+      "history": "History"
+    },
+    "grid": {
+      "regionLabel": "Role permissions grid",
+      "columns": {
+        "feature": "Feature",
+        "read": "Read",
+        "create": "Create",
+        "update": "Update",
+        "delete": "Delete",
+        "extra": "Extra"
+      },
+      "scope": {
+        "ORG": "Org",
+        "WAREHOUSE": "Warehouse"
+      },
+      "deleteMode": {
+        "permanent": "Permanent",
+        "archive": "Archive",
+        "none": "Not offered"
+      },
+      "switchOffBadge": "Off",
+      "switchOffHint": "Feature is currently off. Saved grants are preserved and stay editable.",
+      "readRequiredHint": "Read is required while Create, Update, Delete or another write permission is selected.",
+      "readRequiredRowHint": "Read stays selected on {feature} while write permissions are enabled.",
+      "alsoGatesPrefix": "Also gates: {details}",
+      "pendingApprovalBadge": "Pending 2nd admin approval · expires in 48h",
+      "readOnlyNotice": "Built-in roles are fixed templates. Duplicate this role to customize permissions.",
+      "singleAdminWarning": "This organization has only 1 active access administrator. Sensitive grants apply immediately after typed confirmation and are recorded in the high-severity audit log.",
+      "notApplicable": "Not available",
+      "cellAriaLabel": "{action} on {feature}",
+      "cellLockedAriaLabel": "{action} on {feature} (required by selected write permissions)",
+      "cellPendingAriaLabel": "{action} on {feature} (pending 2nd admin approval)"
+    },
+    "actions": {
+      "read": "Read",
+      "create": "Create",
+      "update": "Update",
+      "delete": "Delete",
+      "activate": "Activate",
+      "approve": "Approve",
+      "closePeriod": "Close period",
+      "exportPeriod": "Export period",
+      "manage": "Manage"
+    },
+    "features": {
+      "customers": "Customers",
+      "buildings": "Buildings",
+      "scannedRecords": "Scanned records",
+      "companyHolidays": "Company holidays",
+      "purchaseRequestsOwn": "Purchase requests (own)",
+      "accessAdmin": "Access administration",
+      "finishedGoodsLayoutBundled": "Finished Goods & Layout operations (bundled)"
+    },
+    "notes": {
+      "customersDelete": "Archive and Restore",
+      "buildingsDelete": "Archive only; Reactivate and Return to Draft stay on Activate",
+      "customersAlsoGates": "Customer linking, catalogue and workspace",
+      "finishedGoodsLayoutBundledAlsoGates": "Zones, imports, named layouts, finished-goods batches, pallets, scanning and workflow"
+    }
+  }
+}
