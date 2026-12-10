@@ -8,7 +8,7 @@ import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   Table,
   TableBody,
@@ -20,89 +20,119 @@ import {
 import { TableScroller } from "@/components/ui/TableScroller";
 
 import {
-  getRowActionCell,
-  isReadLocked,
-  toCodeSet,
-  toggleRoleCell,
-  type DeleteMode,
-  type RoleGridAction,
-  type RoleGridRow,
-} from "./roleGridModel";
+  FEATURE_CELLS,
+  FEATURE_KEYS,
+  FEATURE_REGISTRY,
+  STANDARD_ACTIONS,
+  type FeatureCell,
+  type FeatureKey,
+  type FeatureScope,
+} from "../../../convex/model/authorization/featureRegistry";
+
+const COLUMNS = [...STANDARD_ACTIONS, "extra"] as const;
+type Column = (typeof COLUMNS)[number];
+
+interface GridRow {
+  readonly id: string;
+  readonly featureKey: FeatureKey;
+  readonly scope: FeatureScope;
+  /** Set on the follow-up row of a feature's second and later extra action. */
+  readonly extra?: FeatureCell;
+  readonly cells: Partial<Record<Column, FeatureCell>>;
+}
+
+const isStandard = (action: string) =>
+  (STANDARD_ACTIONS as readonly string[]).includes(action);
+
+/**
+ * One row per registry feature. Its first extra action fills the Extra
+ * column; each further extra gets a follow-up row of its own.
+ */
+const GRID_ROWS: readonly GridRow[] = FEATURE_KEYS.flatMap((featureKey) => {
+  const cells = FEATURE_CELLS.filter((cell) => cell.featureKey === featureKey);
+  const [extra, ...more] = cells.filter((cell) => !isStandard(cell.action));
+  const standard = cells.filter((cell) => isStandard(cell.action));
+  const { scope } = FEATURE_REGISTRY[featureKey];
+  return [
+    {
+      id: featureKey,
+      featureKey,
+      scope,
+      cells: {
+        ...Object.fromEntries(standard.map((cell) => [cell.action, cell])),
+        ...(extra === undefined ? {} : { extra }),
+      },
+    },
+    ...more.map((cell) => ({
+      id: `${featureKey}.${cell.action}`,
+      featureKey,
+      scope,
+      extra: cell,
+      cells: { extra: cell },
+    })),
+  ];
+});
+
+/** A Read stays ticked while any ticked cell needs it (Q7). */
+const readLocked = (selected: ReadonlySet<string>, readCode: string) =>
+  FEATURE_CELLS.some(
+    (cell) => cell.readCode === readCode && selected.has(cell.code),
+  );
 
 export interface RoleGridProps {
-  readonly rows: readonly RoleGridRow[];
-  readonly selectedCodes: ReadonlySet<string> | readonly string[];
+  readonly selectedCodes: readonly string[];
   readonly onChange?: (nextCodes: readonly string[]) => void;
-  readonly pendingApprovalCodes?: ReadonlySet<string> | readonly string[];
+  readonly pendingApprovalCodes?: readonly string[];
   readonly readOnly?: boolean;
   readonly singleAdminMode?: boolean;
   readonly title?: ReactNode;
   readonly description?: ReactNode;
   readonly headerActions?: ReactNode;
-  readonly onBlockedRead?: (row: RoleGridRow) => void;
 }
 
-const DELETE_MODE_TONES: Readonly<Record<DeleteMode, BadgeTone>> = {
-  permanent: "danger",
-  archive: "accent",
-  none: "muted",
-};
-
+/** The role grid, built from the feature registry. */
 export function RoleGrid({
-  rows,
   selectedCodes,
   onChange,
-  pendingApprovalCodes,
+  pendingApprovalCodes = [],
   readOnly = false,
   singleAdminMode = false,
   title,
   description,
   headerActions,
-  onBlockedRead,
 }: RoleGridProps) {
   const t = useTranslations("Access");
   const gridId = useId();
-  const [blockedReadFeatureKey, setBlockedReadFeatureKey] = useState<
-    string | null
-  >(null);
+  const [blockedRowId, setBlockedRowId] = useState<string | null>(null);
+  const selected = new Set(selectedCodes);
+  const pending = new Set(pendingApprovalCodes);
 
-  const selectedSet = toCodeSet(selectedCodes);
-  const pendingSet = toCodeSet(pendingApprovalCodes);
-
-  function handleToggle(row: RoleGridRow, action: RoleGridAction) {
+  function toggle(row: GridRow, cell: FeatureCell) {
     if (readOnly) return;
-    const result = toggleRoleCell(selectedCodes, row, action);
-    if (result.blockedReason === "READ_REQUIRED") {
-      setBlockedReadFeatureKey(row.featureKey);
-      onBlockedRead?.(row);
+    const next = new Set(selected);
+    if (!next.has(cell.code)) {
+      next.add(cell.code);
+      if (cell.readCode !== undefined) next.add(cell.readCode);
+    } else if (cell.action === "read" && readLocked(selected, cell.code)) {
+      setBlockedRowId(row.id);
       return;
+    } else {
+      next.delete(cell.code);
     }
-    setBlockedReadFeatureKey(null);
-    onChange?.(result.codes);
+    setBlockedRowId(null);
+    onChange?.([...next]);
   }
 
-  function cellAriaLabel(
-    row: RoleGridRow,
-    actionLabel: string,
-    options: { readonly locked?: boolean; readonly pending?: boolean } = {},
-  ): string {
-    if (options.locked) {
-      return t("grid.cellLockedAriaLabel", {
-        action: actionLabel,
-        feature: row.label,
-      });
-    }
-    if (options.pending) {
-      return t("grid.cellPendingAriaLabel", {
-        action: actionLabel,
-        feature: row.label,
-      });
-    }
-    return t("grid.cellAriaLabel", {
-      action: actionLabel,
-      feature: row.label,
-    });
-  }
+  const rowLabel = (row: GridRow) => {
+    const feature = t(`features.${row.featureKey}`);
+    return row.extra === undefined
+      ? feature
+      : `${feature} · ${t(`actions.${row.extra.action}`)}`;
+  };
+  const note = (row: GridRow, kind: "delete" | "alsoGates") => {
+    const key = `notes.${row.featureKey}.${kind}`;
+    return row.extra === undefined && t.has(key) ? t(key) : null;
+  };
 
   return (
     <Panel as="section" className="space-y-4">
@@ -137,241 +167,94 @@ export function RoleGrid({
               <TableHead scope="col" className="w-[34%]">
                 {t("grid.columns.feature")}
               </TableHead>
-              <TableHead scope="col">{t("grid.columns.read")}</TableHead>
-              <TableHead scope="col">{t("grid.columns.create")}</TableHead>
-              <TableHead scope="col">{t("grid.columns.update")}</TableHead>
-              <TableHead scope="col">{t("grid.columns.delete")}</TableHead>
-              <TableHead scope="col">{t("grid.columns.extra")}</TableHead>
+              {COLUMNS.map((column) => (
+                <TableHead key={column} scope="col">
+                  {t(`grid.columns.${column}`)}
+                </TableHead>
+              ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => {
-              const readLocked = isReadLocked(selectedSet, row);
-              const showBlockedHint =
-                blockedReadFeatureKey === row.featureKey && readLocked;
-              const readHintId = `${gridId}-read-hint-${row.featureKey}`;
-
-              const readCell = getRowActionCell(row, "read");
-              const createCell = getRowActionCell(row, "create");
-              const updateCell = getRowActionCell(row, "update");
-              const deleteCell = getRowActionCell(row, "delete");
-              const extraCell = row.cells.extra;
-
+            {GRID_ROWS.map((row) => {
+              const label = rowLabel(row);
+              const read = row.cells.read;
+              const locked =
+                read !== undefined && readLocked(selected, read.code);
+              const alsoGates = note(row, "alsoGates");
+              const deleteNote = note(row, "delete");
               return (
-                <TableRow
-                  key={row.featureKey}
-                  data-testid={`role-grid-row-${row.featureKey}`}
-                >
+                <TableRow key={row.id} data-testid={`role-grid-row-${row.id}`}>
                   <TableCell wrap className="align-top">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-text">
-                          {row.label}
-                        </span>
+                        <span className="font-medium text-text">{label}</span>
                         <StatusBadge
                           tone={row.scope === "ORG" ? "accent" : "neutral"}
                           label={t(`grid.scope.${row.scope}`)}
                         />
-                        {row.switchOff ? (
-                          <StatusBadge
-                            tone="muted"
-                            label={t("grid.switchOffBadge")}
-                          />
-                        ) : null}
                       </div>
-
-                      {row.switchOff ? (
+                      {alsoGates ? (
                         <p className="text-xs leading-4 text-muted">
-                          {t("grid.switchOffHint")}
+                          {t("grid.alsoGatesPrefix", { details: alsoGates })}
                         </p>
                       ) : null}
-
-                      {row.alsoGatesNote ? (
-                        <p className="text-xs leading-4 text-muted">
-                          {t("grid.alsoGatesPrefix", {
-                            details: row.alsoGatesNote,
-                          })}
-                        </p>
-                      ) : null}
-
-                      {showBlockedHint ? (
+                      {blockedRowId === row.id && locked ? (
                         <Notice
                           layout="inline"
                           tone="warning"
                           role="status"
                           title={t("grid.readRequiredRowHint", {
-                            feature: row.label,
+                            feature: label,
                           })}
-                          testId={`role-grid-read-locked-hint-${row.featureKey}`}
+                          testId={`role-grid-read-locked-hint-${row.id}`}
                         />
                       ) : null}
                     </div>
                   </TableCell>
-
-                  <TableCell wrap className="align-top">
-                    {readCell ? (
-                      <div className="space-y-1.5">
-                        <div className="inline-flex items-center gap-1.5">
-                          <CheckboxControl
-                            checked={selectedSet.has(readCell.code)}
-                            disabled={readOnly}
-                            aria-disabled={
-                              !readOnly && readLocked ? true : undefined
-                            }
-                            aria-describedby={
-                              readLocked ? readHintId : undefined
-                            }
-                            aria-label={cellAriaLabel(
-                              row,
-                              t("grid.columns.read"),
-                              {
-                                locked: readLocked,
-                                pending: pendingSet.has(readCell.code),
-                              },
-                            )}
-                            onChange={() => handleToggle(row, "read")}
-                          />
-                          {readLocked ? (
-                            <Lock
-                              aria-hidden="true"
-                              className="size-3.5 text-muted"
+                  {COLUMNS.map((column) => {
+                    const cell = row.cells[column];
+                    const actionLabel =
+                      column === "extra" && cell !== undefined
+                        ? t(`actions.${cell.action}`)
+                        : t(`grid.columns.${column}`);
+                    return (
+                      <TableCell key={column} wrap className="align-top">
+                        {cell === undefined ? (
+                          column === "delete" ? (
+                            <StatusBadge
+                              tone="muted"
+                              label={t("grid.deleteMode.none")}
                             />
-                          ) : null}
-                        </div>
-                        {readLocked ? (
-                          <p
-                            id={readHintId}
-                            className="text-xs leading-4 text-muted"
-                          >
-                            {t("grid.readRequiredHint")}
+                          ) : (
+                            <span className="text-sm text-muted">
+                              <span aria-hidden="true">—</span>
+                              <span className="sr-only">
+                                {t("grid.notApplicable")}
+                              </span>
+                            </span>
+                          )
+                        ) : (
+                          <GridCell
+                            cell={cell}
+                            checked={selected.has(cell.code)}
+                            locked={column === "read" && locked}
+                            pending={pending.has(cell.code)}
+                            readOnly={readOnly}
+                            hintId={`${gridId}-read-hint-${row.id}`}
+                            showLabel={column === "extra"}
+                            actionLabel={actionLabel}
+                            feature={label}
+                            onToggle={() => toggle(row, cell)}
+                          />
+                        )}
+                        {column === "delete" && deleteNote ? (
+                          <p className="mt-1.5 text-xs leading-4 text-muted">
+                            {deleteNote}
                           </p>
                         ) : null}
-                        {pendingSet.has(readCell.code) ? (
-                          <StatusBadge
-                            tone="pending"
-                            label={t("grid.pendingApprovalBadge")}
-                          />
-                        ) : null}
-                      </div>
-                    ) : (
-                      <NotApplicableCell label={t("grid.notApplicable")} />
-                    )}
-                  </TableCell>
-
-                  <TableCell wrap className="align-top">
-                    {createCell ? (
-                      <div className="space-y-1.5">
-                        <CheckboxControl
-                          checked={selectedSet.has(createCell.code)}
-                          disabled={readOnly}
-                          aria-label={cellAriaLabel(
-                            row,
-                            t("grid.columns.create"),
-                            { pending: pendingSet.has(createCell.code) },
-                          )}
-                          onChange={() => handleToggle(row, "create")}
-                        />
-                        {pendingSet.has(createCell.code) ? (
-                          <StatusBadge
-                            tone="pending"
-                            label={t("grid.pendingApprovalBadge")}
-                          />
-                        ) : null}
-                      </div>
-                    ) : (
-                      <NotApplicableCell label={t("grid.notApplicable")} />
-                    )}
-                  </TableCell>
-
-                  <TableCell wrap className="align-top">
-                    {updateCell ? (
-                      <div className="space-y-1.5">
-                        <CheckboxControl
-                          checked={selectedSet.has(updateCell.code)}
-                          disabled={readOnly}
-                          aria-label={cellAriaLabel(
-                            row,
-                            t("grid.columns.update"),
-                            { pending: pendingSet.has(updateCell.code) },
-                          )}
-                          onChange={() => handleToggle(row, "update")}
-                        />
-                        {pendingSet.has(updateCell.code) ? (
-                          <StatusBadge
-                            tone="pending"
-                            label={t("grid.pendingApprovalBadge")}
-                          />
-                        ) : null}
-                      </div>
-                    ) : (
-                      <NotApplicableCell label={t("grid.notApplicable")} />
-                    )}
-                  </TableCell>
-
-                  <TableCell wrap className="align-top">
-                    <div className="space-y-1.5">
-                      {row.deleteMode !== "none" && deleteCell ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <CheckboxControl
-                            checked={selectedSet.has(deleteCell.code)}
-                            disabled={readOnly}
-                            aria-label={cellAriaLabel(
-                              row,
-                              t("grid.columns.delete"),
-                              { pending: pendingSet.has(deleteCell.code) },
-                            )}
-                            onChange={() => handleToggle(row, "delete")}
-                          />
-                          <StatusBadge
-                            tone={DELETE_MODE_TONES[row.deleteMode]}
-                            label={t(`grid.deleteMode.${row.deleteMode}`)}
-                          />
-                        </div>
-                      ) : (
-                        <StatusBadge
-                          tone={DELETE_MODE_TONES.none}
-                          label={t("grid.deleteMode.none")}
-                        />
-                      )}
-                      {row.deleteNote ? (
-                        <p className="text-xs leading-4 text-muted">
-                          {row.deleteNote}
-                        </p>
-                      ) : null}
-                      {deleteCell && pendingSet.has(deleteCell.code) ? (
-                        <StatusBadge
-                          tone="pending"
-                          label={t("grid.pendingApprovalBadge")}
-                        />
-                      ) : null}
-                    </div>
-                  </TableCell>
-
-                  <TableCell wrap className="align-top">
-                    {extraCell ? (
-                      <div className="space-y-1.5">
-                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-text has-disabled:cursor-not-allowed has-disabled:text-disabled">
-                          <CheckboxControl
-                            checked={selectedSet.has(extraCell.code)}
-                            disabled={readOnly}
-                            aria-label={cellAriaLabel(row, extraCell.label, {
-                              pending: pendingSet.has(extraCell.code),
-                            })}
-                            onChange={() => handleToggle(row, "extra")}
-                          />
-                          <span>{extraCell.label}</span>
-                        </label>
-                        {pendingSet.has(extraCell.code) ? (
-                          <StatusBadge
-                            tone="pending"
-                            label={t("grid.pendingApprovalBadge")}
-                          />
-                        ) : null}
-                      </div>
-                    ) : (
-                      <NotApplicableCell label={t("grid.notApplicable")} />
-                    )}
-                  </TableCell>
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               );
             })}
@@ -382,11 +265,68 @@ export function RoleGrid({
   );
 }
 
-function NotApplicableCell({ label }: { readonly label: string }) {
+/** One ticked-or-not cell: Read lock, Delete mode, extra label, pending. */
+function GridCell({
+  cell,
+  checked,
+  locked,
+  pending,
+  readOnly,
+  hintId,
+  showLabel,
+  actionLabel,
+  feature,
+  onToggle,
+}: {
+  readonly cell: FeatureCell;
+  readonly checked: boolean;
+  readonly locked: boolean;
+  readonly pending: boolean;
+  readonly readOnly: boolean;
+  readonly hintId: string;
+  readonly showLabel: boolean;
+  readonly actionLabel: string;
+  readonly feature: string;
+  readonly onToggle: () => void;
+}) {
+  const t = useTranslations("Access");
+  const ariaKey = locked
+    ? "grid.cellLockedAriaLabel"
+    : pending
+      ? "grid.cellPendingAriaLabel"
+      : "grid.cellAriaLabel";
   return (
-    <span className="text-sm text-muted">
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">{label}</span>
-    </span>
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-text has-disabled:cursor-not-allowed has-disabled:text-disabled">
+          <CheckboxControl
+            checked={checked}
+            disabled={readOnly}
+            aria-disabled={!readOnly && locked ? true : undefined}
+            aria-describedby={locked ? hintId : undefined}
+            aria-label={t(ariaKey, { action: actionLabel, feature })}
+            onChange={onToggle}
+          />
+          {showLabel ? <span>{actionLabel}</span> : null}
+        </label>
+        {locked ? (
+          <Lock aria-hidden="true" className="size-3.5 text-muted" />
+        ) : null}
+        {cell.deleteMode === undefined ? null : (
+          <StatusBadge
+            tone={cell.deleteMode === "permanent" ? "danger" : "accent"}
+            label={t(`grid.deleteMode.${cell.deleteMode}`)}
+          />
+        )}
+      </div>
+      {locked ? (
+        <p id={hintId} className="text-xs leading-4 text-muted">
+          {t("grid.readRequiredHint")}
+        </p>
+      ) : null}
+      {pending ? (
+        <StatusBadge tone="pending" label={t("grid.pendingApprovalBadge")} />
+      ) : null}
+    </div>
   );
 }

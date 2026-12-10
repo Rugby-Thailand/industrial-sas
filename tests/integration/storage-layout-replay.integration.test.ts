@@ -160,9 +160,11 @@ async function revisionOf(
 async function revokeLayoutManage(world: ConvexTenantWorld) {
   await world.t.run(async (ctx) => {
     for (const grant of await ctx.db.query("rolePermissions").collect()) {
+      // Layout operations, and the Buildings Update cell (E1.2).
       if (
         grant.orgId === world.orgA &&
-        grant.permissionCode === "masterData.storageLayout.manage"
+        (grant.permissionCode === "masterData.storageLayout.manage" ||
+          grant.permissionCode === "masterData.storageLayout.update")
       )
         await ctx.db.delete(grant._id);
     }

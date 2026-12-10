@@ -10,57 +10,35 @@ import {
 } from "../../convex/lib/permissions";
 
 /**
- * The shipping catalogue and role matrix, written out literally. A change to
- * either is a reviewed authorization change (CODEOWNERS covers this file and
- * `convex/lib/permissions.ts`), never a silent side effect.
+ * The shipping catalogue (an inline snapshot of the feature registry) and the
+ * role matrix, written out. A change to either is a reviewed authorization
+ * change (CODEOWNERS covers this file and `convex/lib/permissions.ts`), never
+ * a silent side effect.
  */
-const SHIPPING_CATALOGUE = [
-  ["masterData.warehouse.read", "ORG"],
-  ["masterData.storageLayout.read", "WAREHOUSE"],
-  ["masterData.storageLayout.manage", "WAREHOUSE"],
-  ["masterData.storageLayout.activate", "WAREHOUSE"],
-  ["aiUsage.read", "ORG"],
-  ["aiUsage.configure", "ORG"],
-  ["hr.self.access", "ORG"],
-  ["hr.team.review", "ORG"],
-  ["hr.admin.manage", "ORG"],
-  ["hr.period.close", "ORG"],
-  ["hr.period.export", "ORG"],
-  ["masterData.customer.read", "ORG"],
-  ["masterData.customer.manage", "ORG"],
-  ["customerLine.groups.read", "ORG"],
-  ["customerLine.groups.manage", "ORG"],
-  ["customerLine.reply.send", "ORG"],
-  ["customerLine.connection.manage", "ORG"],
-  ["procurement.request.own", "ORG"],
-  ["procurement.approval.decide", "ORG"],
-  ["procurement.policy.manage", "ORG"],
-  ["procurement.release.manage", "ORG"],
-  ["procurement.sourcing.manage", "ORG"],
-  ["procurement.order.release", "ORG"],
-  ["procurement.receipt.record", "ORG"],
-  ["procurement.finance.read", "ORG"],
-  ["masterData.customer.create", "ORG"],
-  ["masterData.customer.archive", "ORG"],
-  ["masterData.storageLayout.create", "WAREHOUSE"],
-  ["masterData.storageLayout.update", "WAREHOUSE"],
-  ["masterData.storageLayout.archive", "WAREHOUSE"],
-  ["finishedGoods.scanRecords.read", "WAREHOUSE"],
-  ["finishedGoods.scanRecords.create", "WAREHOUSE"],
-  ["finishedGoods.scanRecords.update", "WAREHOUSE"],
-  ["finishedGoods.scanRecords.delete", "WAREHOUSE"],
-  ["hr.holidays.read", "ORG"],
-  ["hr.holidays.create", "ORG"],
-  ["hr.holidays.update", "ORG"],
-  ["hr.holidays.delete", "ORG"],
-  ["procurement.request.create", "ORG"],
-  ["procurement.request.update", "ORG"],
-  ["access.roles.read", "ORG"],
-  ["access.roles.manage", "ORG"],
-] as const;
-const PLANNER = SHIPPING_CATALOGUE.slice(0, 4).map(([code]) => code);
-const HR = SHIPPING_CATALOGUE.slice(6, 11).map(([code]) => code);
-
+const PLANNER = [
+  "masterData.warehouse.read",
+  "masterData.storageLayout.read",
+  "masterData.storageLayout.manage",
+  "masterData.storageLayout.activate",
+  "masterData.storageLayout.create",
+  "masterData.storageLayout.update",
+  "masterData.storageLayout.archive",
+  "finishedGoods.scanRecords.read",
+  "finishedGoods.scanRecords.create",
+  "finishedGoods.scanRecords.update",
+  "finishedGoods.scanRecords.delete",
+];
+const HR = [
+  "hr.self.access",
+  "hr.team.review",
+  "hr.admin.manage",
+  "hr.period.close",
+  "hr.period.export",
+  "hr.holidays.read",
+  "hr.holidays.create",
+  "hr.holidays.update",
+  "hr.holidays.delete",
+];
 const SHIPPING_ROLES: Record<string, readonly string[]> = {
   ORG_ADMIN: [
     ...PLANNER,
@@ -69,12 +47,20 @@ const SHIPPING_ROLES: Record<string, readonly string[]> = {
     "aiUsage.configure",
     "masterData.customer.read",
     "masterData.customer.manage",
+    "masterData.customer.create",
+    "masterData.customer.archive",
+    "access.roles.read",
+    "access.roles.manage",
   ],
   WAREHOUSE_MANAGER: PLANNER,
   HR_EMPLOYEE: ["hr.self.access"],
   HR_SUPERVISOR: ["hr.self.access", "hr.team.review"],
   HR_ADMIN: HR,
-  SUPERVISOR: ["masterData.warehouse.read", "masterData.storageLayout.read"],
+  SUPERVISOR: [
+    "masterData.warehouse.read",
+    "masterData.storageLayout.read",
+    "finishedGoods.scanRecords.read",
+  ],
 };
 
 const base = (
@@ -95,9 +81,53 @@ const base = (
 
 describe("code-owned permission policy", () => {
   it("ships exactly the reviewed catalogue, with no elevated flags", () => {
-    expect(
-      PERMISSION_CATALOGUE.map(({ code, scope }) => [code, scope]),
-    ).toEqual(SHIPPING_CATALOGUE.map((row) => [...row]));
+    expect(PERMISSION_CATALOGUE.map(({ code, scope }) => `${code} ${scope}`))
+      .toMatchInlineSnapshot(`
+      [
+        "masterData.warehouse.read ORG",
+        "masterData.customer.read ORG",
+        "masterData.customer.create ORG",
+        "masterData.customer.manage ORG",
+        "masterData.customer.archive ORG",
+        "masterData.storageLayout.read WAREHOUSE",
+        "masterData.storageLayout.create WAREHOUSE",
+        "masterData.storageLayout.update WAREHOUSE",
+        "masterData.storageLayout.archive WAREHOUSE",
+        "masterData.storageLayout.activate WAREHOUSE",
+        "masterData.storageLayout.manage WAREHOUSE",
+        "finishedGoods.scanRecords.read WAREHOUSE",
+        "finishedGoods.scanRecords.create WAREHOUSE",
+        "finishedGoods.scanRecords.update WAREHOUSE",
+        "finishedGoods.scanRecords.delete WAREHOUSE",
+        "customerLine.groups.read ORG",
+        "customerLine.groups.manage ORG",
+        "customerLine.reply.send ORG",
+        "customerLine.connection.manage ORG",
+        "hr.self.access ORG",
+        "hr.team.review ORG",
+        "hr.admin.manage ORG",
+        "hr.period.close ORG",
+        "hr.period.export ORG",
+        "hr.holidays.read ORG",
+        "hr.holidays.create ORG",
+        "hr.holidays.update ORG",
+        "hr.holidays.delete ORG",
+        "procurement.request.own ORG",
+        "procurement.request.create ORG",
+        "procurement.request.update ORG",
+        "procurement.approval.decide ORG",
+        "procurement.policy.manage ORG",
+        "procurement.release.manage ORG",
+        "procurement.sourcing.manage ORG",
+        "procurement.order.release ORG",
+        "procurement.receipt.record ORG",
+        "procurement.finance.read ORG",
+        "aiUsage.read ORG",
+        "aiUsage.configure ORG",
+        "access.roles.read ORG",
+        "access.roles.manage ORG",
+      ]
+    `);
     for (const definition of PERMISSION_CATALOGUE) {
       expect(definition).toMatchObject({
         requiresStepUp: false,

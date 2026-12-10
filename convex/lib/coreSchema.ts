@@ -43,7 +43,7 @@ export const coreTables = {
     clerkLastEventTimestamp: v.optional(v.number()),
 
     settings: organizationSettings,
-    /** Absent means `legacy`: today's codes decide (E7.2, E7.3). */
+    /** Unused: every organization is granular. Kept for existing rows. */
     permissionMode: v.optional(permissionMode),
   })
     // The only supported way to resolve a tenant from a webhook or token claim.
@@ -177,11 +177,7 @@ export const coreTables = {
       note: v.optional(v.string()),
     }),
   ).index("by_orgId_key", byOrg("key")),
-  /**
-   * Per-organization rollout switches from the feature registry. Only internal operator calls
-   * operators flip them (Q8); a missing row is off (E5.3). Turning a switch
-   * off never touches `rolePermissions`, so grants come back as saved.
-   */
+  /** Unused: rollout switches were removed; kept for existing rows. */
   featureSwitches: defineTable(
     tenantFields({
       switchKey: v.string(),
@@ -250,7 +246,7 @@ export const coreTables = {
       severity: v.optional(auditSeverity),
       /** A sensitive access change applied without a second admin (Q4). */
       approvalBypassReason: v.optional(approvalBypassReason),
-      /** Shadow mode: the grid decision that differed from today's (E7.2). */
+      /** Unused: shadow mode is gone. Kept for existing rows. */
       shadow: v.optional(
         v.object({
           permissionCode: v.string(),

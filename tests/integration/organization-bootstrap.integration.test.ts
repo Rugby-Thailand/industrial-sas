@@ -96,10 +96,8 @@ describe("organization bootstrap", () => {
   });
 });
 
-describe("a new organization starts where a backfilled one ends (E2.1, E7.4)", () => {
+describe("built-in roles list their own cells (E2.1)", () => {
   const MODULES = {
-    "../convex/authorization/migration.ts": () =>
-      import("../../convex/authorization/migration"),
     "../convex/onboarding/bootstrapOrganization.ts": () =>
       import("../../convex/onboarding/bootstrapOrganization"),
   };
@@ -123,15 +121,11 @@ describe("a new organization starts where a backfilled one ends (E2.1, E7.4)", (
       return grants;
     });
 
-  it("gives the first admin Access administration and every seeded role its backfilled grants", async () => {
+  it("gives the first admin Access administration and every seeded role the same cells as an existing organization", async () => {
     const world = await createConvexTenantWorld(MODULES);
-    // An organization seeded before the grid cells, then backfilled.
+    // An existing organization seeded directly.
     await world.t.run((ctx) =>
       seedAuthorizationForOrganization(ctx, world.orgA),
-    );
-    await world.t.mutation(
-      internal.authorization.migration.backfillGranularPermissions,
-      { orgId: world.orgA },
     );
     // A new organization through onboarding.
     const fresh = await world.t.run(async (ctx) => {
@@ -162,22 +156,63 @@ describe("a new organization starts where a backfilled one ends (E2.1, E7.4)", (
       },
     );
 
-    const backfilled = await grantsByRole(world, world.orgA);
+    const existing = await grantsByRole(world, world.orgA);
     const created = await grantsByRole(world, fresh);
+    expect(created).toEqual(existing);
+    // Each role holds exactly what a new organization held before the
+    // grid cells moved into DEFAULT_ROLES: its codes plus the backfill's.
+    const planner = [
+      "masterData.warehouse.read",
+      "masterData.storageLayout.read",
+      "masterData.storageLayout.manage",
+      "masterData.storageLayout.activate",
+      "masterData.storageLayout.create",
+      "masterData.storageLayout.update",
+      "masterData.storageLayout.archive",
+      "finishedGoods.scanRecords.read",
+      "finishedGoods.scanRecords.create",
+      "finishedGoods.scanRecords.update",
+      "finishedGoods.scanRecords.delete",
+    ];
+    const hrAdmin = [
+      "hr.self.access",
+      "hr.team.review",
+      "hr.admin.manage",
+      "hr.period.close",
+      "hr.period.export",
+      "hr.holidays.read",
+      "hr.holidays.create",
+      "hr.holidays.update",
+      "hr.holidays.delete",
+    ];
+    const expected: Record<string, string[]> = {
+      ORG_ADMIN: [
+        ...planner,
+        ...hrAdmin,
+        "aiUsage.read",
+        "aiUsage.configure",
+        "masterData.customer.read",
+        "masterData.customer.manage",
+        "masterData.customer.create",
+        "masterData.customer.archive",
+        "access.roles.read",
+        "access.roles.manage",
+      ],
+      WAREHOUSE_MANAGER: planner,
+      HR_EMPLOYEE: ["hr.self.access"],
+      HR_SUPERVISOR: ["hr.self.access", "hr.team.review"],
+      HR_ADMIN: hrAdmin,
+      SUPERVISOR: [
+        "masterData.warehouse.read",
+        "masterData.storageLayout.read",
+        "finishedGoods.scanRecords.read",
+      ],
+    };
     expect(Object.keys(created).sort()).toEqual(
       DEFAULT_ROLES.map(({ key }) => key).sort(),
     );
-    expect(created).toEqual(backfilled);
-    expect(created.ORG_ADMIN).toEqual(
-      expect.arrayContaining(["access.roles.read", "access.roles.manage"]),
-    );
-    // The backfill finds nothing left to add to the new organization.
-    expect(
-      await world.t.mutation(
-        internal.authorization.migration.backfillGranularPermissions,
-        { orgId: fresh, dryRun: true },
-      ),
-    ).toMatchObject({ organizations: [{ rolesChanged: 0, codesAdded: 0 }] });
+    for (const [key, codes] of Object.entries(expected))
+      expect([key, created[key]]).toEqual([key, [...codes].sort()]);
 
     // Atiz onboarding still assigns a seeded role that carries its cells.
     const membershipId = await world.t.run(
@@ -207,8 +242,6 @@ describe("provisioning keeps seeded roles fixed and custom copies untouched (E2.
   const MODULES = {
     "../convex/authorization/roles.ts": () =>
       import("../../convex/authorization/roles"),
-    "../convex/authorization/migration.ts": () =>
-      import("../../convex/authorization/migration"),
     "../convex/procurement/provision.ts": () =>
       import("../../convex/procurement/provision"),
     "../convex/customerLine/provision.ts": () =>
@@ -228,28 +261,17 @@ describe("provisioning keeps seeded roles fixed and custom copies untouched (E2.
         .sort(),
     );
 
-  async function backfilledWorld() {
+  async function seededWorld() {
     const world = await createConvexTenantWorld(MODULES);
     const auth = await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
     await world.t.run((ctx) =>
       ctx.db.patch(auth.identities.membershipA, { scopeMode: "ORG_WIDE" }),
     );
-    await world.t.mutation(
-      internal.authorization.migration.backfillGranularPermissions,
-      { orgId: world.orgA },
-    );
-    await world.t.mutation(internal.authorization.roles.setFeatureSwitch, {
-      orgId: world.orgA,
-      switchKey: "access.roles",
-      enabled: true,
-      operatorUserId: world.userA,
-      operatorRef: "atiz-operator-fixture",
-    });
     return { world, auth };
   }
 
-  it("still upgrades a backfilled seeded Org admin, and the 5 Purchasing roles refuse edits and copy exactly", async () => {
-    const { world } = await backfilledWorld();
+  it("still upgrades a seeded Org admin, and the 5 Purchasing roles refuse edits and copy exactly", async () => {
+    const { world } = await seededWorld();
     const enabled = await world.t.mutation(
       internal.procurement.provision.enableForOrganization,
       { orgId: world.orgA },
@@ -307,7 +329,7 @@ describe("provisioning keeps seeded roles fixed and custom copies untouched (E2.
   });
 
   it("adds 0 grants to a custom copy of Org admin and reports it", async () => {
-    const { world, auth } = await backfilledWorld();
+    const { world, auth } = await seededWorld();
     const orgAdmin = auth.rolesA.get("ORG_ADMIN")!;
     const copy = await world.t.run(async (ctx) => {
       const roleId = await ctx.db.insert("roles", {
@@ -344,8 +366,8 @@ describe("provisioning keeps seeded roles fixed and custom copies untouched (E2.
     expect(await codesOf(world, copy)).toEqual(before);
   });
 
-  it("adds Customer LINE grants only to the backfilled seeded Org admin, never a custom copy (E7.4)", async () => {
-    const { world, auth } = await backfilledWorld();
+  it("adds Customer LINE grants only to the seeded Org admin, never a custom copy (E7.4)", async () => {
+    const { world, auth } = await seededWorld();
     const orgAdmin = auth.rolesA.get("ORG_ADMIN")!;
     const copy = await world.t.run(async (ctx) => {
       const roleId = await ctx.db.insert("roles", {

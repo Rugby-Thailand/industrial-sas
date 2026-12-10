@@ -64,6 +64,20 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
     warehouses: [],
   }),
 }));
+// The member's grants are those the Purchasing access read returns.
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => {
+      const access = mocks.queries.get(ACCESS) as
+        { ok: true; value: { permissions: string[] } } | undefined;
+      const held = access?.ok ? access.value.permissions : [];
+      return held.includes("procurement.request.own")
+        ? [...held, "procurement.request.create", "procurement.request.update"]
+        : held;
+    },
+  ),
+);
 function subscribeToTestUrl(listener: () => void) {
   window.addEventListener("popstate", listener);
   window.addEventListener("test-url-navigation", listener);

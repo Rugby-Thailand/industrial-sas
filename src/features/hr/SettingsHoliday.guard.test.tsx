@@ -20,6 +20,17 @@ vi.mock("convex/react", () => ({
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
     getFunctionName(ref).endsWith(":saveHoliday") ? writes.save : vi.fn(),
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "hr.holidays.read",
+      "hr.holidays.create",
+      "hr.holidays.update",
+      "hr.holidays.delete",
+    ],
+  ),
+);
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => ({
     status: "READY",

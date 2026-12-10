@@ -76,12 +76,6 @@ const bootstrap = run("staging/localBootstrap:bootstrapLocalDemo", {
   allowLocalTestSeed: true,
 });
 
-// A local organization seeded before the grid cells existed catches up here,
-// so its Org admin holds Access administration like a new one (E2.1, E7.4).
-const grid = run("authorization/migration:backfillGranularPermissions", {
-  orgId: bootstrap.organizationId,
-});
-
 const hr = hrProfile
   ? run("staging/hrDemo:seed", {
       warehouseId: bootstrap.warehouseId,
@@ -133,10 +127,7 @@ const fixture = {
   buildingId: bootstrap.buildingId,
   buildingCode: "DEMO-ANNEX",
   hrProfile: hr,
-  seedResults: {
-    bootstrap,
-    grid,
-  },
+  seedResults: { bootstrap },
 };
 const outputPath = resolve(root, "output/local-test-data.json");
 mkdirSync(dirname(outputPath), { recursive: true });

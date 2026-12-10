@@ -37,7 +37,7 @@ import {
   ROUTES,
   type PurchasingView,
 } from "@/lib/navigation";
-import { usePurchaseRequestPermissions } from "./requestPermissions";
+import { useCan } from "@/hooks/useCan";
 import { useQueuePage } from "./useQueuePage";
 import { OrdersQueue } from "./OrdersQueue";
 import {
@@ -170,7 +170,7 @@ function HubContent({ authenticated }: { authenticated: boolean }) {
   const openUrl = useGuardedUrl();
   const grants = access?.ok ? access.value.permissions : [];
   const hasGrant = (code: string) => grants.includes(code);
-  const { canCreate: canCreateRequest } = usePurchaseRequestPermissions(grants);
+  const canCreateRequest = useCan("purchaseRequestsOwn", "create");
   const views = PURCHASING_VIEWS.filter((candidate) =>
     PURCHASING_QUEUES[candidate].permissions.some(hasGrant),
   );

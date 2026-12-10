@@ -26,10 +26,10 @@ vi.mock("convex/react", () => ({
     batchResponse(getFunctionName(ref), args),
   useMutation: () => vi.fn(),
 }));
+vi.mock("@/hooks/useCan", () => ({ useCan: () => mocks.canManage }));
 vi.mock("./shared", async (importOriginal) => ({
   ...(await importOriginal<typeof SharedModule>()),
   useDraftKey: () => "user-a:batches",
-  useCanManage: () => mocks.canManage,
 
   useOperation: () => ({
     busy: false,

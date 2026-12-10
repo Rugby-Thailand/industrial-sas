@@ -5,10 +5,7 @@ import { createMemberDirectory } from "../lib/memberDirectory";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { DEFAULT_ROLES } from "../lib/permissions";
 import { membershipScopeMode } from "../lib/validators";
-import {
-  seedAuthorizationForOrganization,
-  seededRolePermissionCodes,
-} from "../lib/authorizationSeedConvex";
+import { seedAuthorizationForOrganization } from "../lib/authorizationSeedConvex";
 
 const warehouseInput = v.object({
   code: v.string(),
@@ -82,9 +79,7 @@ export const grantFirstAdminAndCreateWarehouse = internalMutation({
       );
     }
 
-    await seedAuthorizationForOrganization(ctx, organization._id, {
-      newOrganization: true,
-    });
+    await seedAuthorizationForOrganization(ctx, organization._id);
     const adminRole = await ctx.db
       .query("roles")
       .withIndex("by_orgId_key", (query) =>
@@ -309,27 +304,19 @@ export const setMemberAccess = internalMutation({
         await ctx.db.delete("membershipRoles", existing._id);
       if (!existing && change.granted) {
         // A familiar role name must not silently grant customized privileges.
-        // The seeded codes count with or without the grid backfill's cells.
-        const definition = DEFAULT_ROLES.find(
+        const expected = DEFAULT_ROLES.find(
           ({ key }) => key === change.role,
-        )!;
-        const accepted = [
-          definition.permissionCodes,
-          seededRolePermissionCodes(definition),
-        ];
+        )!.permissionCodes;
         const permissions = await ctx.db
           .query("rolePermissions")
           .withIndex("by_orgId_roleId_permissionCode", (q) =>
             q.eq("orgId", orgId).eq("roleId", role._id),
           )
-          .take(Math.max(...accepted.map((codes) => codes.length)) + 1);
+          .take(expected.length + 1);
         const codes = new Set(permissions.map((row) => row.permissionCode));
         if (
-          !accepted.some(
-            (expected) =>
-              permissions.length === expected.length &&
-              expected.every((code) => codes.has(code)),
-          )
+          permissions.length !== expected.length ||
+          !expected.every((code) => codes.has(code))
         )
           throw new Error("ROLE_CUSTOMIZED");
         const roles = await ctx.db

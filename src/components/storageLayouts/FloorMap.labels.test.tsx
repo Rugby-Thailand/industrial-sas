@@ -7,9 +7,7 @@ import { floorMapDemo } from "@tests/fixtures/storage-floor-demo-data";
 import { pdApprovedPlan } from "../../../convex/model/storageLayout/pdApprovedPlan";
 import { fg1ApprovedPlan } from "../../../convex/model/storageLayout/fg1ApprovedPlan";
 
-vi.mock("@/hooks/useCanManage", () => ({
-  useCanManage: () => false,
-}));
+vi.mock("@/hooks/useCan", () => ({ useCan: () => false }));
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 beforeEach(() => {

@@ -7,6 +7,7 @@ import { listCustomersPage } from "../../convex/customers/catalogue";
 import { provisionHrForOrganization } from "../../convex/lib/authorizationSeedConvex";
 import { DEFAULT_ORGANIZATION_SETTINGS } from "../../convex/lib/organizationDefaults";
 import {
+  ACCESS_PERMISSION_CODES,
   AI_USAGE_PERMISSION_CODES,
   CUSTOMER_PERMISSION_CODES,
   HR_ADMIN_PERMISSION_CODES,
@@ -1381,7 +1382,7 @@ describe("customer catalogue", () => {
 });
 
 describe("customer authorization upgrade", () => {
-  const planner = PLANNER_PERMISSION_CODES;
+  const planner = [...PLANNER_PERMISSION_CODES, ...ACCESS_PERMISSION_CODES];
   const plannerHr = [...planner, ...HR_ADMIN_PERMISSION_CODES];
   const plannerAi = [...planner, ...AI_USAGE_PERMISSION_CODES];
   const preCustomers = [...plannerHr, ...AI_USAGE_PERMISSION_CODES];
@@ -1957,8 +1958,7 @@ describe("customer authorization upgrade", () => {
     const { actorA, actorB, t, roles, orgA, orgB } = await setup();
     const customerOnly = (code: string) =>
       CUSTOMER_PERMISSION_CODES.some((customerCode) => customerCode === code);
-    const legacyPlannerOnly = (code: string) =>
-      !PLANNER_PERMISSION_CODES.includes(code);
+    const legacyPlannerOnly = (code: string) => !planner.includes(code);
 
     const fixtureOrgIds = await t.run(async (ctx) => {
       for (const permissionCode of CUSTOMER_PERMISSION_CODES) {
@@ -2007,7 +2007,7 @@ describe("customer authorization upgrade", () => {
           seeded: index !== 0,
           status: "ACTIVE",
         });
-        const grants = [...PLANNER_PERMISSION_CODES];
+        const grants = [...planner];
         if (index === 1) grants.push("hr.self.access");
         if (index === 2) grants.push("masterData.customer.read");
         for (const permissionCode of grants) {
@@ -2062,7 +2062,12 @@ describe("customer authorization upgrade", () => {
     expect(
       allowed(await actorA.query(api.workspace.current.readCurrent, {}))
         .navigationPermissions,
-    ).toEqual(expect.arrayContaining([...CUSTOMER_PERMISSION_CODES]));
+    ).toEqual(
+      expect.arrayContaining([
+        "masterData.customer.read",
+        "masterData.customer.manage",
+      ]),
+    );
     expect(allowed(await actorA.query(catalogue.suggestCustomerCode, {}))).toBe(
       "C-0001",
     );
@@ -2100,6 +2105,11 @@ describe("customer authorization upgrade", () => {
     expect(
       allowed(await actorB.query(api.workspace.current.readCurrent, {}))
         .navigationPermissions,
-    ).toEqual(expect.arrayContaining([...CUSTOMER_PERMISSION_CODES]));
+    ).toEqual(
+      expect.arrayContaining([
+        "masterData.customer.read",
+        "masterData.customer.manage",
+      ]),
+    );
   });
 });

@@ -42,6 +42,7 @@ import { MoveHistory } from "./MoveHistory";
 import { Summary } from "./PalletSummary";
 import { recommendationReasons } from "./recommendationReason";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
+import { useCan } from "@/hooks/useCan";
 import {
   ErrorNotice,
   Field,
@@ -50,7 +51,6 @@ import {
   Loading,
   Missing,
   palletPath,
-  useCanManage,
   useDraftKey,
   useUnitText,
   useOperation,
@@ -120,7 +120,7 @@ function MoveLoader({
     includeMoveHistory: false,
   });
   const crumbs = usePalletTrail(outcome?.ok ? outcome.value : undefined);
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const destinationStep = useWorkflowStep(
     "moveDestination",
     `move-destination:${warehouseId}:${palletId}`,
@@ -481,7 +481,7 @@ function ActiveMove({
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
   const router = useRouter();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const startMutation = useMutation(fgRefs.startMove);
   const verifyMutation = useMutation(fgRefs.verifyMoveDestination);
   const completeMutation = useMutation(fgRefs.completeMove);

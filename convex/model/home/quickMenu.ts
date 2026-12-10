@@ -6,15 +6,13 @@
  * shapes. Pure: no Convex runtime, no database, no clock.
  */
 import {
-  ACCESS_PERMISSION,
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_ENTRY_PERMISSION_CODES,
   PROCUREMENT_PERMISSION,
-  SCAN_RECORDS_PERMISSION,
 } from "../authorization/navigationPermissions";
-import { SPLIT_GATES } from "../authorization/rolePermissionRollout";
+import { CODE } from "../authorization/featureRegistry";
 import {
   PURCHASING_QUEUES,
   PURCHASING_VIEWS,
@@ -36,7 +34,7 @@ export const HOME_ELIGIBILITY_PERMISSIONS: readonly string[] = Object.freeze([
   MODULE_ENTRY_PERMISSION.admin,
   NAVIGATION_PERMISSION.customers,
   // The Access page needs no AI usage grant and no warehouse (Q1).
-  ACCESS_PERMISSION.rolesRead,
+  CODE.accessAdministration.read,
   ...PROCUREMENT_ENTRY_PERMISSION_CODES,
 ]);
 export const HOME_ENTITLEMENTS_BY_PERMISSION = Object.freeze(
@@ -141,7 +139,7 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
     [
       planner("planner.finishedGoods"),
       planner("planner.jobScan"),
-      planner("planner.jobScanRecords", SCAN_RECORDS_PERMISSION.read),
+      planner("planner.jobScanRecords", CODE.scanRecords.read),
       planner("planner.storageLayouts"),
       planner("planner.storageLocations"),
       planner("planner.customers", NAVIGATION_PERMISSION.customers),
@@ -169,7 +167,7 @@ export const QUICK_MENU_CATALOG: readonly QuickMenuEntry[] = Object.freeze(
       {
         key: "admin.access",
         module: "admin",
-        permissionCode: ACCESS_PERMISSION.rolesRead,
+        permissionCode: CODE.accessAdministration.read,
       },
       {
         key: NEW_REQUEST_KEY,
@@ -206,51 +204,11 @@ export function quickMenuPermissions(entry: QuickMenuEntry): readonly string[] {
     : [entryCode, entry.permissionCode];
 }
 
-/** Reads that moved to their own cell (E1.2), such as Scanned records. */
-const SPLIT_READS = SPLIT_GATES.filter(({ action }) => action === "read");
-
-/** Rollout switches a split Read needs in a `granular` organization. */
-export const MENU_READ_SWITCH_KEYS: readonly string[] = Object.freeze([
-  ...new Set(SPLIT_READS.flatMap(({ featureSwitchKey: key }) => key ?? [])),
-]);
-
 /**
- * The held codes that sidebar entries, Home tiles and badges check (E3.1).
- * A split Read counts as held exactly when its server gate allows it: by its
- * bundled code while the organization is `legacy` or `shadow`, so nothing
- * visible changes (E7.4), and by its own code with its rollout switch on once
- * it is `granular` (E5.1). Every other code passes through.
- */
-export function menuGrantedCodes(
-  held: Iterable<string>,
-  permissionMode: "legacy" | "shadow" | "granular" | undefined,
-  switchedOffKeys: Iterable<string> = [],
-): string[] {
-  const before = new Set(held);
-  const off = new Set(switchedOffKeys);
-  const codes = new Set(before);
-  for (const gate of SPLIT_READS) {
-    const allowed =
-      permissionMode === "granular"
-        ? before.has(gate.granularCode) &&
-          (gate.featureSwitchKey === undefined ||
-            !off.has(gate.featureSwitchKey))
-        : before.has(gate.legacyCode);
-    if (allowed) codes.add(gate.granularCode);
-    else codes.delete(gate.granularCode);
-  }
-  return [...codes];
-}
-
-/**
- * Every code the availability check needs, deduplicated, stable order,
- * including the bundled codes that decide split Reads in legacy mode.
+ * Every code the availability check needs, deduplicated, stable order.
  */
 export const QUICK_MENU_PERMISSION_CODES: readonly string[] = Object.freeze([
-  ...new Set([
-    ...QUICK_MENU_CATALOG.flatMap(quickMenuPermissions),
-    ...SPLIT_READS.map(({ legacyCode }) => legacyCode),
-  ]),
+  ...new Set(QUICK_MENU_CATALOG.flatMap(quickMenuPermissions)),
 ]);
 
 /** Default candidate order, before reserving a slot for Today. */

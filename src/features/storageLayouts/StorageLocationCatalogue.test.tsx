@@ -109,6 +109,20 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
       : [],
   }),
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () =>
+      mock.manage
+        ? [
+            "masterData.storageLayout.manage",
+            "masterData.storageLayout.create",
+            "masterData.storageLayout.update",
+            "finishedGoods.scanRecords.read",
+          ]
+        : [],
+  ),
+);
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
     <a {...props}>{children}</a>

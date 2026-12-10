@@ -7,7 +7,7 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
-import { HOLIDAY_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { CODE } from "../../../convex/model/authorization/featureRegistry";
 
 import { HrHolidaysScreen } from "./HolidaysScreen";
 
@@ -66,10 +66,10 @@ vi.mock("@/hooks/useHrQuery", () => ({
   }),
 }));
 
-const R = HOLIDAY_PERMISSION.read;
-const C = HOLIDAY_PERMISSION.create;
-const U = HOLIDAY_PERMISSION.update;
-const D = HOLIDAY_PERMISSION.delete;
+const R = CODE.companyHolidays.read;
+const C = CODE.companyHolidays.create;
+const U = CODE.companyHolidays.update;
+const D = CODE.companyHolidays.delete;
 const SAVED = {
   ok: true,
   requestId: "R-OK",
@@ -81,9 +81,7 @@ function renderHolidays(grantedCodes: string[], locale: "en" | "th" = "en") {
     <EffectiveGrantsProvider
       value={{
         ready: true,
-        permissionMode: "granular",
         grantedCodes,
-        switchedOffKeys: [],
       }}
     >
       <HrHolidaysScreen />
@@ -145,9 +143,7 @@ describe("HolidaysScreen granular action gating (E3.2, E3.3, E3.4)", () => {
         <EffectiveGrantsProvider
           value={{
             ready: true,
-            permissionMode: "granular",
             grantedCodes,
-            switchedOffKeys: [],
           }}
         >
           <HrHolidaysScreen />
@@ -178,9 +174,7 @@ describe("HolidaysScreen granular action gating (E3.2, E3.3, E3.4)", () => {
       <EffectiveGrantsProvider
         value={{
           ready: true,
-          permissionMode: "granular",
           grantedCodes: [R, C],
-          switchedOffKeys: [],
         }}
       >
         <HrHolidaysScreen />

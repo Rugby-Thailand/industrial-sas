@@ -54,6 +54,7 @@ import { recommendationReasons } from "./recommendationReason";
 import { DestinationPicker, destinationKey } from "./DestinationPicker";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
 import { useQueryParams } from "@/lib/deepLink";
+import { useCan } from "@/hooks/useCan";
 import {
   ErrorNotice,
   Field,
@@ -72,7 +73,6 @@ import {
   storagePath,
   useUnitText,
   useFGText,
-  useCanManage,
   useDraftKey,
   useOperation,
   useUnsavedWarning,
@@ -152,7 +152,7 @@ function PalletLoader({
   view: "measure" | "storage" | "detail";
   crossWarehouseId?: string;
 }) {
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const result = useQuery(fgRefs.getPallet, {
     warehouseId,
     palletId,
@@ -223,7 +223,7 @@ function PackageScanLink({ detail }: { detail: PalletDetail }) {
 }
 function BatchMeasurementLink({ detail }: { detail: PalletDetail }) {
   const crumbs = usePalletTrail(detail);
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const { tr } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
@@ -919,7 +919,7 @@ function PalletDetailScreen({
   const { tr, locale } = useUnitText(
     detail.pallet.storageFormat ?? detail.product?.storageFormat,
   );
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const router = useRouter();
   const cancelMutation = useMutation(fgRefs.cancelReservation);
   const verifyMutation = useMutation(fgRefs.verifyDestination);

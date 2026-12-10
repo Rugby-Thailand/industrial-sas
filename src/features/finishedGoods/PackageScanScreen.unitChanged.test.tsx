@@ -38,7 +38,7 @@ const mocks = vi.hoisted(() => ({
   serverVersion: 20,
 }));
 vi.mock("@/hooks/useDraftKey", () => ({ useDraftKey: () => "actor-a" }));
-vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
+vi.mock("@/hooks/useCan", () => ({ useCan: () => true }));
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (id: string) => ReactNode }) =>
     children("warehouse-a"),

@@ -23,7 +23,7 @@ import { useQueryParams } from "@/lib/deepLink";
 import { purchaseRequestPath, ROUTES } from "@/lib/navigation";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { PurchasingGate, useMemberScope } from "./PurchasingGate";
-import { usePurchaseRequestPermissions } from "./requestPermissions";
+import { useCan } from "@/hooks/useCan";
 import {
   settle,
   UnconfirmedNotice,
@@ -263,23 +263,19 @@ export function NewPurchaseRequest() {
         breadcrumbs={[{ label: t("title"), href: ROUTES.purchasing }]}
       />
       <PurchasingGate requesterOnly>
-        {(permissions) => (
-          <NewRequestAccessGate permissions={permissions} copyFrom={copyFrom} />
-        )}
+        <NewRequestAccessGate copyFrom={copyFrom} />
       </PurchasingGate>
     </>
   );
 }
 
 function NewRequestAccessGate({
-  permissions,
   copyFrom,
 }: {
-  readonly permissions: readonly string[];
   readonly copyFrom: string | null;
 }) {
   const t = useTranslations("Purchasing");
-  const { canCreate } = usePurchaseRequestPermissions(permissions);
+  const canCreate = useCan("purchaseRequestsOwn", "create");
   if (!canCreate) {
     return (
       <Notice

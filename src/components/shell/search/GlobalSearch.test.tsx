@@ -52,6 +52,12 @@ vi.mock("@/components/providers/CustomerNavigationAccessProvider", () => ({
 vi.mock("@/components/providers/WorkspaceProvider", () => ({
   useWorkspace: () => state.workspace,
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => ["finishedGoods.scanRecords.read"],
+  ),
+);
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: state.push, replace: vi.fn() }),
   usePathname: () => state.pathname,

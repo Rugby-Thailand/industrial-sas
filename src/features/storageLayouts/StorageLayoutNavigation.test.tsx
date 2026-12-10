@@ -40,6 +40,20 @@ vi.mock("convex/react", () => ({
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      ...mocks.permissions,
+      ...(mocks.permissions.includes("masterData.storageLayout.manage")
+        ? ["masterData.storageLayout.create", "masterData.storageLayout.update"]
+        : []),
+      ...(mocks.permissions.includes("masterData.storageLayout.activate")
+        ? ["masterData.storageLayout.archive"]
+        : []),
+    ],
+  ),
+);
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
   useWorkspace: () => ({
@@ -1661,6 +1675,10 @@ describe("compact workspace spot completion", () => {
   );
 
   it("shows scanned finished goods on a spot with zero stored units and opens the exact records", async () => {
+    mocks.permissions = [
+      ...mocks.permissions,
+      "finishedGoods.scanRecords.read",
+    ];
     mocks.queries.set("finishedGoods/jobScans:listJobScans", {
       ok: true,
       value: {

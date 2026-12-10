@@ -35,7 +35,7 @@ import {
   storageBuildingPath,
   storageFloorPath,
 } from "@/lib/navigation";
-import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
+import { useCan } from "@/hooks/useCan";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { scopeKey } from "@/lib/browser/scope";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
@@ -82,7 +82,7 @@ export type CatalogueFilters = {
 export function NewBuildingAction() {
   const t = useTranslations("StorageLayouts");
   // Only members with Buildings Create are offered a create form; the server also refuses (E3.2).
-  if (!useWorkspaceFeatureAction("buildings", "create")) return null;
+  if (!useCan("buildings", "create")) return null;
   return (
     <Button asChild className="shrink-0">
       <Link

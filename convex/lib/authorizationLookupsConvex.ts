@@ -8,7 +8,6 @@ import {
   type AuthorizationFactLookups,
   type DeviceDocument,
   type EntitlementDocument,
-  type FeatureSwitchDocument,
   type MembershipRoleDocument,
   type RoleDocument,
   type RolePermissionDocument,
@@ -143,23 +142,6 @@ export function createConvexAuthorizationLookups(
       return rows;
     };
 
-  const findFeatureSwitch: AuthorizationFactLookups["findFeatureSwitch"] =
-    async ({ orgId, switchKey }): Promise<FeatureSwitchDocument | null> => {
-      const rows = await db
-        .query("featureSwitches")
-        .withIndex("by_orgId_switchKey", (q) =>
-          q.eq("orgId", orgId).eq("switchKey", switchKey),
-        )
-        .take(EXACT_TAKE);
-      if (!Array.isArray(rows)) throw invalidResult();
-      if (rows.length === 0) return null;
-      // Two rows for one key is ambiguous; the caller reads a throw as off.
-      if (rows.length > 1) throw invalidResult();
-      const row = atMostOne(rows);
-      if (row === null) return null;
-      return row.orgId === orgId && row.switchKey === switchKey ? row : null;
-    };
-
   const findMembershipWarehouse: AuthorizationFactLookups["findMembershipWarehouse"] =
     contextLookups.findMembershipWarehouse;
 
@@ -239,7 +221,6 @@ export function createConvexAuthorizationLookups(
     listRolePermissions: reuse
       ? memoizeLookup(listRolePermissions)
       : listRolePermissions,
-    findFeatureSwitch,
     findMembershipWarehouse,
     findEntitlement,
     listRecentSessionEvents,

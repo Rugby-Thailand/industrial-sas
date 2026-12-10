@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -19,14 +19,14 @@ import type { TenantDocumentAccess } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import type { ApprovalBypassReason } from "../lib/validators";
 import {
-  ROLLOUT_SWITCHES,
+  isTenantCode,
   validateRoleCellSelection,
   type RoleCellSelectionProblem,
 } from "../model/authorization/featureRegistry";
 
 export const MAX_ROLE_NAME_LENGTH = 80;
 export const MAX_ROLE_DESCRIPTION_LENGTH = 500;
-/** Roles and members an Access page read covers; beyond it, `complete` is false. */
+/** Roles and members an Access page read covers. */
 export const MAX_ROLES = 500;
 export const MAX_MEMBERS = 500;
 
@@ -54,24 +54,9 @@ export const roleWriteOutcome = v.union(
   }),
 );
 
-export interface RoleWriteSuccess {
-  readonly ok: true;
-  readonly replayed: boolean;
-  readonly status: "APPLIED" | "PENDING_APPROVAL";
-  readonly roleId?: string;
-  readonly approvalIds: string[];
-}
-export interface RoleWriteFailure {
-  readonly ok: false;
-  readonly code: string;
-  readonly field?: string;
-  readonly problems?: {
-    code: string;
-    problem: string;
-    readCode?: string;
-  }[];
-}
-export type RoleWriteOutcome = RoleWriteSuccess | RoleWriteFailure;
+export type RoleWriteOutcome = Infer<typeof roleWriteOutcome>;
+export type RoleWriteSuccess = Extract<RoleWriteOutcome, { ok: true }>;
+export type RoleWriteFailure = Extract<RoleWriteOutcome, { ok: false }>;
 
 export const refuse = (code: string, field?: string): RoleWriteFailure => ({
   ok: false,
@@ -155,12 +140,17 @@ export async function onceForRequest(
   return outcome;
 }
 
-export type AuditChange = { field: string; from?: string; to?: string };
+export const auditChange = v.object({
+  field: v.string(),
+  from: v.optional(v.string()),
+  to: v.optional(v.string()),
+});
+export type AuditChange = Infer<typeof auditChange>;
 
 export const codesText = (codes: Iterable<string>) =>
   [...codes].sort().join(",");
 
-/** One domain row per role, assignment, approval or switch change (E4.2). */
+/** One domain row per role, assignment or approval change (E4.2). */
 export async function auditAccessChange(
   ctx: TenantFunctionContext,
   input: {
@@ -195,28 +185,37 @@ export async function auditAccessChange(
  * One bounded batch read: Convex allows a single `.paginate()` per function,
  * so these admin reads never page. Overflow fails closed (CAPACITY_DATA_LIMIT).
  */
-async function bounded<Row>(read: Promise<readonly Row[]>) {
-  return { rows: [...(await read)], complete: true as const };
-}
-
 export function listOrgRoles(tenantDb: TenantDocumentAccess) {
-  return bounded(
-    tenantDb.byIndex<Doc<"roles">>("roles", "by_orgId_key", []).all(MAX_ROLES),
-  );
+  return tenantDb
+    .byIndex<Doc<"roles">>("roles", "by_orgId_key", [])
+    .all(MAX_ROLES);
 }
 
-export async function roleCodes(
+export function rolePermissionRows(
   tenantDb: TenantDocumentAccess,
   roleId: Id<"roles">,
-): Promise<string[]> {
-  const rows = await tenantDb
+) {
+  return tenantDb
     .byIndex<Doc<"rolePermissions">>(
       "rolePermissions",
       "by_orgId_roleId_permissionCode",
       [{ field: "roleId", value: roleId }],
     )
     .take(ROLE_PERMISSION_LIMIT + 1);
-  return rows.map((row) => row.permissionCode).sort();
+}
+
+/**
+ * The role's registry codes. A stored code the registry no longer lists
+ * (a removed feature) is never shown or granted, and the next save drops it.
+ */
+export async function roleCodes(
+  tenantDb: TenantDocumentAccess,
+  roleId: Id<"roles">,
+): Promise<string[]> {
+  return (await rolePermissionRows(tenantDb, roleId))
+    .map((row) => row.permissionCode)
+    .filter(isTenantCode)
+    .sort();
 }
 
 export async function roleHolders(
@@ -245,17 +244,16 @@ export function membershipRoleRows(
     .take(MEMBERSHIP_ROLE_LIMIT + 1);
 }
 
+/** Requests still inside their window; one past `expiresAt` counts as expired. */
 export function pendingApprovals(tenantDb: TenantDocumentAccess, now: number) {
-  return bounded(
-    tenantDb
-      .byIndex<Doc<"roleChangeApprovals">>(
-        "roleChangeApprovals",
-        "by_orgId_status_expiresAt",
-        [{ field: "status", value: "PENDING" }],
-        { field: "expiresAt", lower: { value: now, inclusive: false } },
-      )
-      .all(MAX_ROLES),
-  );
+  return tenantDb
+    .byIndex<Doc<"roleChangeApprovals">>(
+      "roleChangeApprovals",
+      "by_orgId_status_expiresAt",
+      [{ field: "status", value: "PENDING" }],
+      { field: "expiresAt", lower: { value: now, inclusive: false } },
+    )
+    .all(MAX_ROLES);
 }
 
 export function administrators(ctx: TenantFunctionContext, now: number) {
@@ -263,25 +261,6 @@ export function administrators(ctx: TenantFunctionContext, now: number) {
     tenantAccessAdministratorReader(ctx.tenantDb),
     now,
   );
-}
-
-/** Rollout switch keys that are off here; a missing row is off (E5.3). */
-export async function switchedOffKeys(
-  tenantDb: TenantDocumentAccess,
-): Promise<string[]> {
-  const off: string[] = [];
-  for (const { key } of ROLLOUT_SWITCHES) {
-    const row = await tenantDb
-      .byIndex<Doc<"featureSwitches">>(
-        "featureSwitches",
-        "by_orgId_switchKey",
-        [{ field: "switchKey", value: key }],
-      )
-      .first();
-    // A missing row is on; only an explicit or malformed row turns it off.
-    if (row !== null && row.enabled !== true) off.push(key);
-  }
-  return off.sort();
 }
 
 export function normalizeRoleText(input: {
@@ -314,8 +293,7 @@ export async function nameTaken(
   exceptRoleId?: Id<"roles">,
 ): Promise<boolean> {
   const wanted = name.toLocaleLowerCase();
-  const { rows } = await listOrgRoles(tenantDb);
-  return rows.some(
+  return (await listOrgRoles(tenantDb)).some(
     (role) =>
       role._id !== exceptRoleId &&
       role.status === "ACTIVE" &&

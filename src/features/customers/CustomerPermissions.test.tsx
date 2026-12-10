@@ -11,10 +11,8 @@ import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsC
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { api } from "../../../convex/_generated/api";
-import {
-  CUSTOMER_RECORD_PERMISSION,
-  NAVIGATION_PERMISSION,
-} from "../../../convex/model/authorization/navigationPermissions";
+import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { CODE } from "../../../convex/model/authorization/featureRegistry";
 
 import { CustomerCatalogue } from "./CustomerList";
 import { CustomerWorkspace } from "./CustomerWorkspace";
@@ -150,11 +148,11 @@ vi.mock("convex/react", () => ({
 }));
 
 const R = NAVIGATION_PERMISSION.customers;
-const C = CUSTOMER_RECORD_PERMISSION.create;
+const C = CODE.customers.create;
 const U = NAVIGATION_PERMISSION.customerManage;
-const D = CUSTOMER_RECORD_PERMISSION.archive;
+const D = CODE.customers.delete;
 
-describe("Customers granular action gating (E3.2, E5.1, E3.4)", () => {
+describe("Customers granular action gating (E3.2, E3.4)", () => {
   beforeEach(() => {
     mockState.archiveResult = {
       ok: true,
@@ -170,7 +168,6 @@ describe("Customers granular action gating (E3.2, E5.1, E3.4)", () => {
     {
       label: "R (read only)",
       grantedCodes: [R],
-      switchedOffKeys: [],
       expectCreate: false,
       expectUpdate: false,
       expectArchive: false,
@@ -178,7 +175,6 @@ describe("Customers granular action gating (E3.2, E5.1, E3.4)", () => {
     {
       label: "R+C",
       grantedCodes: [R, C],
-      switchedOffKeys: [],
       expectCreate: true,
       expectUpdate: false,
       expectArchive: false,
@@ -186,7 +182,6 @@ describe("Customers granular action gating (E3.2, E5.1, E3.4)", () => {
     {
       label: "R+U",
       grantedCodes: [R, U],
-      switchedOffKeys: [],
       expectCreate: false,
       expectUpdate: true,
       expectArchive: false,
@@ -194,7 +189,6 @@ describe("Customers granular action gating (E3.2, E5.1, E3.4)", () => {
     {
       label: "R+D (archive)",
       grantedCodes: [R, D],
-      switchedOffKeys: [],
       expectCreate: false,
       expectUpdate: false,
       expectArchive: true,
@@ -202,33 +196,16 @@ describe("Customers granular action gating (E3.2, E5.1, E3.4)", () => {
     {
       label: "R+C+U+D",
       grantedCodes: [R, C, U, D],
-      switchedOffKeys: [],
       expectCreate: true,
       expectUpdate: true,
       expectArchive: true,
     },
-    {
-      label: "R+C+U+D with customers.archive switched off (E5.1)",
-      grantedCodes: [R, C, U, D],
-      switchedOffKeys: ["customers.archive"],
-      expectCreate: true,
-      expectUpdate: true,
-      expectArchive: false,
-    },
   ])(
     "shows exact granted buttons for $label",
-    ({
-      grantedCodes,
-      switchedOffKeys,
-      expectCreate,
-      expectUpdate,
-      expectArchive,
-    }) => {
+    ({ grantedCodes, expectCreate, expectUpdate, expectArchive }) => {
       const grants = {
         ready: true,
-        permissionMode: "granular" as const,
         grantedCodes,
-        switchedOffKeys,
       };
 
       const { unmount } = renderWithIntl(
@@ -281,9 +258,7 @@ describe("Customers granular action gating (E3.2, E5.1, E3.4)", () => {
       <EffectiveGrantsProvider
         value={{
           ready: true,
-          permissionMode: "granular",
           grantedCodes: [R, D],
-          switchedOffKeys: [],
         }}
       >
         <CustomerWorkspace customerId="cust-1" />

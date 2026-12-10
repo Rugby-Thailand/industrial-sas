@@ -34,7 +34,8 @@ import { Link } from "@/i18n/navigation";
 import { customerPath, ROUTES } from "@/lib/navigation";
 import { CustomerLineEntry } from "./CustomerLineEntry";
 import { useCustomerCatalogueState } from "./useCustomerCatalogueState";
-import { CustomerGate, useCustomerAccess } from "./customerAccess";
+import { CustomerGate } from "./customerAccess";
+import { useCan } from "@/hooks/useCan";
 
 const DASH = "—";
 
@@ -102,7 +103,8 @@ function CatalogueContent() {
   const format = useFormatter();
   const stalled = useConnectionStall() !== null;
   const { userId, orgId } = useAuth();
-  const { canCreate, canUpdate } = useCustomerAccess();
+  const canCreate = useCan("customers", "create");
+  const canUpdate = useCan("customers", "update");
   const review = useQuery(api.customers.linking.reviewSummary, {});
   const scope = `customers:${orgId ?? "null"}:${userId ?? "anonymous"}`;
   const { state: filters, update } = useCustomerCatalogueState(scope);

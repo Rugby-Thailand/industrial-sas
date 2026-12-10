@@ -1,13 +1,10 @@
 import {
   CUSTOMER_LINE_PERMISSION,
-  GRANULAR_PERMISSION_CODES,
   HR_PERMISSION,
   HR_PERMISSION_CODES,
-  NAVIGATION_PERMISSION,
-  PROCUREMENT_PERMISSION_CODES,
-  WAREHOUSE_GRANULAR_PERMISSION_CODES,
   type HrPermissionCode,
 } from "../model/authorization/navigationPermissions";
+import { CODE, FEATURE_CELLS } from "../model/authorization/featureRegistry";
 import type { DenialReason, MembershipScopeMode } from "./validators";
 
 export { HR_PERMISSION, HR_PERMISSION_CODES, type HrPermissionCode };
@@ -20,29 +17,16 @@ export interface PermissionDefinition {
   readonly requiresThreshold: boolean;
 }
 
-type Flags = readonly ("STEP_UP" | "MAKER_CHECKER" | "THRESHOLD")[];
+export const AI_USAGE_PERMISSION_CODES = Object.freeze(
+  Object.values(CODE.aiUsage),
+);
 
-const permission = (
-  code: string,
-  scope: PermissionDefinition["scope"],
-  flags: Flags = [],
-): PermissionDefinition =>
-  Object.freeze({
-    code,
-    scope,
-    requiresStepUp: flags.includes("STEP_UP"),
-    requiresMakerChecker: flags.includes("MAKER_CHECKER"),
-    requiresThreshold: flags.includes("THRESHOLD"),
-  });
-
-export const AI_USAGE_PERMISSION_CODES = Object.freeze([
-  "aiUsage.read",
-  "aiUsage.configure",
-] as const);
-
+/** Customers' Read, Update (Manage), Create and Archive cells. */
 export const CUSTOMER_PERMISSION_CODES = Object.freeze([
-  NAVIGATION_PERMISSION.customers,
-  NAVIGATION_PERMISSION.customerManage,
+  CODE.customers.read,
+  CODE.customers.update,
+  CODE.customers.create,
+  CODE.customers.delete,
 ] as const);
 
 export { CUSTOMER_LINE_PERMISSION };
@@ -50,26 +34,19 @@ export const CUSTOMER_LINE_PERMISSION_CODES = Object.freeze(
   Object.values(CUSTOMER_LINE_PERMISSION),
 );
 
-export const PERMISSION_CATALOGUE = Object.freeze([
-  permission("masterData.warehouse.read", "ORG"),
-  permission("masterData.storageLayout.read", "WAREHOUSE"),
-  permission("masterData.storageLayout.manage", "WAREHOUSE"),
-  permission("masterData.storageLayout.activate", "WAREHOUSE"),
-  ...AI_USAGE_PERMISSION_CODES.map((code) => permission(code, "ORG")),
-  ...HR_PERMISSION_CODES.map((code) => permission(code, "ORG")),
-  ...CUSTOMER_PERMISSION_CODES.map((code) => permission(code, "ORG")),
-  ...CUSTOMER_LINE_PERMISSION_CODES.map((code) => permission(code, "ORG")),
-  // Opt-in: absent from DEFAULT_ROLES; see `procurement/provision`.
-  ...PROCUREMENT_PERMISSION_CODES.map((code) => permission(code, "ORG")),
-  // Granular grid cells. Absent from DEFAULT_ROLES: the backfill grants them
-  // only where a role's current codes already allow the same actions.
-  ...GRANULAR_PERMISSION_CODES.map((code) =>
-    permission(
-      code,
-      WAREHOUSE_GRANULAR_PERMISSION_CODES.includes(code) ? "WAREHOUSE" : "ORG",
+/** Every registry cell, at the scope its row declares; no elevated flags. */
+export const PERMISSION_CATALOGUE: readonly PermissionDefinition[] =
+  Object.freeze(
+    FEATURE_CELLS.map(({ code, scope }) =>
+      Object.freeze({
+        code,
+        scope,
+        requiresStepUp: false,
+        requiresMakerChecker: false,
+        requiresThreshold: false,
+      }),
     ),
-  ),
-]);
+  );
 export const PERMISSIONS_BY_CODE: ReadonlyMap<string, PermissionDefinition> =
   new Map(PERMISSION_CATALOGUE.map((entry) => [entry.code, entry]));
 export interface DefaultRoleDefinition {
@@ -79,18 +56,29 @@ export interface DefaultRoleDefinition {
   readonly permissionCodes: readonly string[];
 }
 /**
- * The planner grants, listed explicitly. Deriving them from the whole
- * catalogue would hand every future permission (including private HR data)
- * to warehouse managers.
+ * The planner grants, listed explicitly, with the Buildings and Scanned
+ * records cells. Deriving them from the whole catalogue would hand every
+ * future permission (including private HR data) to warehouse managers.
  */
 export const PLANNER_PERMISSION_CODES: readonly string[] = Object.freeze([
-  "masterData.warehouse.read",
-  "masterData.storageLayout.read",
-  "masterData.storageLayout.manage",
-  "masterData.storageLayout.activate",
+  CODE.warehouses.read,
+  CODE.buildings.read,
+  CODE.finishedGoodsLayoutOperations.update,
+  CODE.buildings.activate,
+  CODE.buildings.create,
+  CODE.buildings.update,
+  CODE.buildings.delete,
+  ...Object.values(CODE.scanRecords),
 ]);
-export const HR_ADMIN_PERMISSION_CODES: readonly HrPermissionCode[] =
-  HR_PERMISSION_CODES;
+/** Every HR code, with the Company holidays cells. */
+export const HR_ADMIN_PERMISSION_CODES: readonly string[] = Object.freeze([
+  ...HR_PERMISSION_CODES,
+  ...Object.values(CODE.companyHolidays),
+]);
+/** The Access page (Q1); only the seeded Org admin holds it by default. */
+export const ACCESS_PERMISSION_CODES: readonly string[] = Object.freeze(
+  Object.values(CODE.accessAdministration),
+);
 export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
   {
     key: "ORG_ADMIN",
@@ -101,6 +89,7 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
       ...HR_ADMIN_PERMISSION_CODES,
       ...AI_USAGE_PERMISSION_CODES,
       ...CUSTOMER_PERMISSION_CODES,
+      ...ACCESS_PERMISSION_CODES,
     ],
   },
   {
@@ -132,8 +121,9 @@ export const DEFAULT_ROLES: readonly DefaultRoleDefinition[] = Object.freeze([
     name: "Supervisor",
     description: "Views plans in assigned warehouses.",
     permissionCodes: [
-      "masterData.warehouse.read",
-      "masterData.storageLayout.read",
+      CODE.warehouses.read,
+      CODE.buildings.read,
+      CODE.scanRecords.read,
     ],
   },
 ]);
@@ -157,12 +147,6 @@ export interface AuthorizationInput {
   readonly thresholdApproved?: boolean;
   readonly entitlementRequired?: boolean;
   readonly entitlementEnabled?: boolean;
-  /**
-   * A rollout switch guards this action. Only a literal `true` lets it
-   * through: a missing, null, malformed or unreadable switch is off (E5.3).
-   */
-  readonly featureSwitchRequired?: boolean;
-  readonly featureSwitchEnabled?: unknown;
 }
 
 export type AuthorizationDecision =
@@ -212,9 +196,6 @@ export function evaluateAuthorization(
   }
   if (input.entitlementRequired && input.entitlementEnabled !== true) {
     return denied("ENTITLEMENT_DISABLED", definition);
-  }
-  if (input.featureSwitchRequired && input.featureSwitchEnabled !== true) {
-    return denied("FEATURE_SWITCH_OFF", definition);
   }
   if (
     definition.requiresThreshold &&

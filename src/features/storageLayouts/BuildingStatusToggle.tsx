@@ -9,7 +9,7 @@ import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 
-import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
+import { useCan } from "@/hooks/useCan";
 import AnimatedToggle from "@/components/ui/animated-toggle";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusReason } from "@/components/ui/StatusReason";
@@ -64,7 +64,7 @@ export function BuildingStatusToggle({
   };
 }) {
   const t = useTranslations("StorageLayouts");
-  const canChange = useWorkspaceFeatureAction("buildings", "activate");
+  const canChange = useCan("buildings", "activate");
   const result = useQuery(
     storageLayoutRefs.statusControl,
     !sharedControl && canChange && status !== "ARCHIVED"

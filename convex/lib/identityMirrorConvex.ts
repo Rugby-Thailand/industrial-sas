@@ -131,9 +131,7 @@ function createConvexIdentityMirrorPort(
           ...mirrored,
           settings: DEFAULT_ORGANIZATION_SETTINGS,
         });
-        await seedAuthorizationForOrganization(ctx, orgId, {
-          newOrganization: true,
-        });
+        await seedAuthorizationForOrganization(ctx, orgId);
       } else {
         await ctx.db.patch("organizations", found._id, mirrored);
       }

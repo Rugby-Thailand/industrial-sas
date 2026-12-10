@@ -1,25 +1,30 @@
 /**
  * The Access page API (Q1): roles built from the feature grid, member role
- * assignments, the second-administrator approvals (Q4), access history, and
- * the operator-only feature switches (Q8). Every write refuses self-escalation,
+ * assignments, the second-administrator approvals (Q4) and access history.
+ * Every write refuses self-escalation,
  * keeps at least one effective active access administrator (Q6), and writes
  * an audit row with the cells before and after (E4.2).
  */
 import { v } from "convex/values";
 
-import { internal } from "../_generated/api";
-import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
 import { administratorRemains } from "../lib/accessAdministrators";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import {
+  auditOutcome,
+  denialReason,
+  membershipScopeMode,
+  membershipStatus,
+  roleChangeApprovalKind,
+  roleStatus,
+} from "../lib/validators";
+import {
+  CODE,
   FEATURE_CELLS,
-  ROLLOUT_SWITCHES,
+  sensitiveCodesAmong,
 } from "../model/authorization/featureRegistry";
-import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions";
-import { sensitiveCodesAmong } from "../model/authorization/rolePermissionRollout";
 import {
   HOME_ELIGIBILITY_PERMISSIONS,
   HOME_ENTITLEMENTS_BY_PERMISSION,
@@ -32,7 +37,6 @@ import {
   editableRole,
   expiry,
   historyFor,
-  historyRow,
   HISTORY_LIMIT,
   isOutcome,
   pendingByRole,
@@ -45,6 +49,7 @@ import {
   administrators,
   applied,
   auditAccessChange,
+  auditChange,
   checkSelection,
   codesText,
   listOrgRoles,
@@ -57,26 +62,25 @@ import {
   roleCodes,
   roleHolders,
   roleWriteOutcome,
-  switchedOffKeys,
 } from "./roleRules";
 
-const ROLES_READ = ACCESS_PERMISSION.rolesRead;
-const ROLES_MANAGE = ACCESS_PERMISSION.rolesManage;
-const ACCESS_SWITCH = "access.roles";
+const ROLES_READ = CODE.accessAdministration.read;
+const ROLES_MANAGE = CODE.accessAdministration.update;
 const TENANT_CODES = FEATURE_CELLS.map(({ code }) => code);
 
-const readAccess = {
-  permissionCode: ROLES_READ,
-  featureSwitchKey: ACCESS_SWITCH,
-  returns: v.any(),
-} as const;
+const readAccess = { permissionCode: ROLES_READ } as const;
 const manageAccess = {
   permissionCode: ROLES_MANAGE,
-  featureSwitchKey: ACCESS_SWITCH,
   returns: roleWriteOutcome,
 } as const;
 
 type RoleId = Doc<"roles">["_id"];
+
+const memberRole = v.object({
+  _id: v.id("roles"),
+  name: v.string(),
+  seeded: v.boolean(),
+});
 
 /* Reads ------------------------------------------------------------------ */
 
@@ -86,31 +90,26 @@ export const getMyEffectiveGrants = queryWithOrg({
   anyPermissionCodes: HOME_ELIGIBILITY_PERMISSIONS,
   entitlementKeyByPermission: HOME_ENTITLEMENTS_BY_PERMISSION,
   returns: v.object({
-    permissionMode: v.union(
-      v.literal("legacy"),
-      v.literal("shadow"),
-      v.literal("granular"),
-    ),
-    grantedCodes: v.array(v.string()),
+    permissionMode: v.literal("granular"),
     switchedOffKeys: v.array(v.string()),
+    grantedCodes: v.array(v.string()),
     singleAdminOrg: v.boolean(),
     canManageAccess: v.boolean(),
   }),
   target: { table: "roles" },
   handler: async (ctx) => {
     const grantedCodes = await grantedPermissionsAmong(ctx, TENANT_CODES);
-    const off = await switchedOffKeys(ctx.tenantDb);
     const readsAccess =
       grantedCodes.includes(ROLES_READ) || grantedCodes.includes(ROLES_MANAGE);
     return {
-      permissionMode: ctx.tenant.organization.permissionMode ?? "legacy",
+      // Older tabs consume these two fields during the backend-first deploy.
+      permissionMode: "granular" as const,
+      switchedOffKeys: [],
       grantedCodes: [...grantedCodes].sort(),
-      switchedOffKeys: off,
       singleAdminOrg: readsAccess
         ? (await administrators(ctx, Date.now())).size <= 1
         : false,
-      canManageAccess:
-        grantedCodes.includes(ROLES_MANAGE) && !off.includes(ACCESS_SWITCH),
+      canManageAccess: grantedCodes.includes(ROLES_MANAGE),
     };
   },
 });
@@ -118,16 +117,28 @@ export const getMyEffectiveGrants = queryWithOrg({
 export const listRoles = queryWithOrg({
   ...readAccess,
   args: {},
+  returns: {
+    roles: v.array(
+      v.object({
+        _id: v.id("roles"),
+        key: v.string(),
+        name: v.string(),
+        description: v.nullable(v.string()),
+        status: roleStatus,
+        seeded: v.boolean(),
+        memberCount: v.number(),
+        permissionCodes: v.array(v.string()),
+        pendingAddedCodes: v.array(v.string()),
+      }),
+    ),
+  },
   target: { table: "roles" },
   handler: async (ctx) => {
-    const now = Date.now();
-    const [{ rows, complete }, pending, off, admins] = await Promise.all([
+    const [rows, pending] = await Promise.all([
       listOrgRoles(ctx.tenantDb),
-      pendingApprovals(ctx.tenantDb, now),
-      switchedOffKeys(ctx.tenantDb),
-      administrators(ctx, now),
+      pendingApprovals(ctx.tenantDb, Date.now()),
     ]);
-    const { edits } = pendingByRole(pending.rows);
+    const { edits } = pendingByRole(pending);
     const roles = await Promise.all(
       rows.map(async (role) => ({
         _id: role._id,
@@ -141,56 +152,38 @@ export const listRoles = queryWithOrg({
         pendingAddedCodes: [...(edits.get(role._id) ?? [])].sort(),
       })),
     );
-    return {
-      roles,
-      complete,
-      switchedOffKeys: off,
-      singleAdminOrg: admins.size <= 1,
-    };
+    return { roles };
   },
 });
 
-export const getRole = queryWithOrg({
-  ...readAccess,
-  args: { roleId: v.string() },
-  target: { table: "roles", id: (args) => args.roleId },
-  handler: async (ctx, args) => {
-    const role = await ctx.tenantDb.get<Doc<"roles">>("roles", args.roleId);
-    if (role === null) return { ok: false as const, code: "ROLE_NOT_FOUND" };
-    const now = Date.now();
-    const [holders, permissionCodes, approvals, history] = await Promise.all([
-      roleHolders(ctx.tenantDb, role._id),
-      roleCodes(ctx.tenantDb, role._id),
-      ctx.tenantDb
-        .byIndex<Doc<"roleChangeApprovals">>(
-          "roleChangeApprovals",
-          "by_orgId_roleId_status",
-          [
-            { field: "roleId", value: role._id },
-            { field: "status", value: "PENDING" },
-          ],
-        )
-        .take(50),
-      historyFor(ctx, "roles", role._id),
-    ]);
-    return {
-      ok: true as const,
-      role,
-      memberCount: holders.length,
-      permissionCodes,
-      pendingApprovals: approvals.filter((row) => row.expiresAt > now),
-      recentHistory: history.map(historyRow),
-    };
-  },
-});
-
+/** Members with warehouse scope and active role IDs. */
 export const listMembers = queryWithOrg({
   ...readAccess,
   args: {},
+  returns: {
+    members: v.array(
+      v.object({
+        membershipId: v.id("memberships"),
+        displayName: v.string(),
+        status: membershipStatus,
+        isSelf: v.boolean(),
+        scopeMode: membershipScopeMode,
+        warehouses: v.array(
+          v.object({
+            warehouseId: v.id("warehouses"),
+            code: v.string(),
+            name: v.string(),
+          }),
+        ),
+        roleIds: v.array(v.id("roles")),
+        pendingRoleIds: v.array(v.string()),
+      }),
+    ),
+    roles: v.array(memberRole),
+  },
   target: { table: "memberships" },
   handler: async (ctx) => {
-    const now = Date.now();
-    const [memberships, roles, pending, admins] = await Promise.all([
+    const [memberships, roles, pending] = await Promise.all([
       ctx.tenantDb
         .byIndex<Doc<"memberships">>(
           "memberships",
@@ -199,10 +192,17 @@ export const listMembers = queryWithOrg({
         )
         .take(100),
       listOrgRoles(ctx.tenantDb),
-      pendingApprovals(ctx.tenantDb, now),
-      administrators(ctx, now),
+      pendingApprovals(ctx.tenantDb, Date.now()),
     ]);
-    const { assignments } = pendingByRole(pending.rows);
+    const activeRoles = new Map(
+      roles
+        .filter((role) => role.status === "ACTIVE")
+        .map((role) => [
+          role._id,
+          { _id: role._id, name: role.name, seeded: role.seeded },
+        ]),
+    );
+    const { assignments } = pendingByRole(pending);
     const members = await Promise.all(
       memberships.map(async (membership) => {
         const scope =
@@ -235,47 +235,56 @@ export const listMembers = queryWithOrg({
                 },
               ],
         );
+        const assignedRoles = (
+          await membershipRoleRows(ctx.tenantDb, membership._id)
+        )
+          .map((row) => activeRoles.get(row.roleId))
+          .filter((role) => role !== undefined);
         return {
           membershipId: membership._id,
-          userId: membership.userId,
           displayName: (await ctx.members.displayName(membership.userId)) ?? "",
           status: membership.status,
           isSelf: membership._id === ctx.tenant.membership._id,
           scopeMode: membership.scopeMode,
           warehouses,
-          roleIds: (await membershipRoleRows(ctx.tenantDb, membership._id)).map(
-            (row) => row.roleId,
-          ),
+          roleIds: assignedRoles.map((role) => role._id),
           pendingRoleIds: [...(assignments.get(membership._id) ?? [])],
         };
       }),
     );
-    return {
-      members,
-      complete: memberships.length < 100,
-      roles: roles.rows
-        .filter((role) => role.status === "ACTIVE")
-        .map((role) => ({
-          _id: role._id,
-          name: role.name,
-          seeded: role.seeded,
-        })),
-      singleAdminOrg: admins.size <= 1,
-    };
+    // Older tabs use this compact role lookup instead of listRoles.
+    return { members, roles: [...activeRoles.values()] };
   },
 });
 
+/**
+ * Requests still inside their 48 hours. One past its expiry is expired: it
+ * is left out here and a decision on it is refused (no sweep flips it).
+ */
 export const listPendingApprovals = queryWithOrg({
   ...readAccess,
   args: {},
+  returns: {
+    approvals: v.array(
+      v.object({
+        _id: v.id("roleChangeApprovals"),
+        kind: roleChangeApprovalKind,
+        roleName: v.string(),
+        targetMemberName: v.nullable(v.string()),
+        requestedByName: v.string(),
+        expiresAt: v.number(),
+        addedCodes: v.array(v.string()),
+        canApprove: v.boolean(),
+      }),
+    ),
+  },
   target: { table: "roleChangeApprovals" },
   handler: async (ctx) => {
-    const now = Date.now();
-    const pending = await pendingApprovals(ctx.tenantDb, now);
+    const pending = await pendingApprovals(ctx.tenantDb, Date.now());
     const [canManage] = await grantedPermissionsAmong(ctx, [ROLES_MANAGE]);
     const actor = ctx.tenant.actor._id;
     const approvals = await Promise.all(
-      pending.rows.map(async (row) => {
+      pending.map(async (row) => {
         const role = await ctx.tenantDb.get<Doc<"roles">>("roles", row.roleId);
         const target =
           row.targetMembershipId === undefined
@@ -287,19 +296,14 @@ export const listPendingApprovals = queryWithOrg({
         return {
           _id: row._id,
           kind: row.kind,
-          roleId: row.roleId,
           roleName: role?.name ?? "",
-          targetMembershipId: row.targetMembershipId ?? null,
           targetMemberName:
             target === null
               ? null
               : ((await ctx.members.displayName(target.userId)) ?? ""),
-          requestedByUserId: row.requestedByUserId,
           requestedByName:
             (await ctx.members.displayName(row.requestedByUserId)) ?? "",
-          requestedAt: row.requestedAt,
           expiresAt: row.expiresAt,
-          status: row.status,
           addedCodes: row.addedCodes,
           canApprove:
             canManage !== undefined && row.requestedByUserId !== actor,
@@ -313,6 +317,22 @@ export const listPendingApprovals = queryWithOrg({
 export const listAccessHistory = queryWithOrg({
   ...readAccess,
   args: {},
+  returns: {
+    events: v.array(
+      v.object({
+        _id: v.id("auditEvents"),
+        occurredAt: v.number(),
+        actorName: v.nullable(v.string()),
+        action: v.string(),
+        entityTable: v.string(),
+        entityId: v.nullable(v.string()),
+        outcome: auditOutcome,
+        denialReason: v.nullable(denialReason),
+        requestId: v.string(),
+        changes: v.array(auditChange),
+      }),
+    ),
+  },
   target: { table: "auditEvents" },
   handler: async (ctx) => {
     const rows = (
@@ -324,7 +344,7 @@ export const listAccessHistory = queryWithOrg({
             "roleChangeApprovals",
             "featureSwitches",
           ] as const
-        ).map((table) => historyFor(ctx, table, undefined)),
+        ).map((table) => historyFor(ctx, table)),
       )
     )
       .flat()
@@ -332,7 +352,24 @@ export const listAccessHistory = queryWithOrg({
       .filter((row) => row.changes !== undefined || row.severity !== undefined)
       .sort((left, right) => right.occurredAt - left.occurredAt)
       .slice(0, HISTORY_LIMIT);
-    return { events: rows.map(historyRow) };
+    const events = await Promise.all(
+      rows.map(async (row) => ({
+        _id: row._id,
+        occurredAt: row.occurredAt,
+        actorName:
+          row.actorUserId === undefined
+            ? null
+            : await ctx.members.displayName(row.actorUserId),
+        action: row.action,
+        entityTable: row.entityTable,
+        entityId: row.entityId ?? null,
+        outcome: row.outcome,
+        denialReason: row.denialReason ?? null,
+        requestId: row.requestId,
+        changes: row.changes ?? [],
+      })),
+    );
+    return { events };
   },
 });
 
@@ -439,7 +476,7 @@ export const updateRoleCells = mutationWithOrg({
       // Without its pending sensitive cells, the rest must still save.
       const remaining = checkSelection(after);
       if (remaining !== null) return remaining;
-      await writeRoleCodes(ctx, role._id, before, after);
+      await writeRoleCodes(ctx, role._id, after);
       const patch = {
         ...(text.name === undefined ? {} : { name: text.name }),
         ...(text.description === undefined
@@ -672,134 +709,4 @@ export const decideApproval = mutationWithOrg({
       });
       return applied([], approval.roleId);
     }),
-});
-
-/* Operator-only and scheduled -------------------------------------------- */
-
-const ROLLOUT_SWITCH_KEYS = new Set(ROLLOUT_SWITCHES.map(({ key }) => key));
-
-/**
- * Only an internal operator call flips a rollout switch; tenants cannot (Q8).
- * A switch with no row is on, so nothing waits for anyone to turn it on. Turning one off
- * never touches `rolePermissions`, so grants come back as saved (E5.2).
- */
-export const setFeatureSwitch = internalMutation({
-  args: {
-    orgId: v.id("organizations"),
-    switchKey: v.string(),
-    enabled: v.boolean(),
-    operatorUserId: v.id("users"),
-    operatorRef: v.string(),
-  },
-  returns: v.object({ ok: v.boolean(), code: v.optional(v.string()) }),
-  handler: async (ctx, args) => {
-    if (!ROLLOUT_SWITCH_KEYS.has(args.switchKey))
-      return { ok: false, code: "UNKNOWN_SWITCH" };
-    if ((await ctx.db.get("organizations", args.orgId)) === null)
-      return { ok: false, code: "ORGANIZATION_NOT_FOUND" };
-    const now = Date.now();
-    const existing = await ctx.db
-      .query("featureSwitches")
-      .withIndex("by_orgId_switchKey", (query) =>
-        query.eq("orgId", args.orgId).eq("switchKey", args.switchKey),
-      )
-      .first();
-    const fields = {
-      enabled: args.enabled,
-      updatedByUserId: args.operatorUserId,
-      updatedAt: now,
-    };
-    const switchId =
-      existing === null
-        ? await ctx.db.insert("featureSwitches", {
-            orgId: args.orgId,
-            switchKey: args.switchKey,
-            ...fields,
-          })
-        : (await ctx.db.patch("featureSwitches", existing._id, fields),
-          existing._id);
-    await ctx.db.insert("auditEvents", {
-      orgId: args.orgId,
-      occurredAt: now,
-      actorKind: "PLATFORM_SUPPORT",
-      actorUserId: args.operatorUserId,
-      actorPlatformRef: args.operatorRef,
-      action: "access.switch.set",
-      entityTable: "featureSwitches",
-      entityId: switchId,
-      outcome: "ALLOWED",
-      requestId: `switch:${args.switchKey}:${now}`,
-      changes: [
-        { field: "switchKey", to: args.switchKey },
-        {
-          field: "enabled",
-          from: existing === null ? "missing" : String(existing.enabled),
-          to: String(args.enabled),
-        },
-      ],
-    });
-    return { ok: true };
-  },
-});
-
-/** Bounded per transaction: 25 organizations × 50 approvals (2 writes each). */
-const EXPIRE_ORG_PAGE = 25;
-const EXPIRE_BATCH = 50;
-
-async function expireDue(
-  ctx: MutationCtx,
-  orgId: Id<"organizations">,
-  now: number,
-): Promise<number> {
-  const due = await ctx.db
-    .query("roleChangeApprovals")
-    .withIndex("by_orgId_status_expiresAt", (query) =>
-      query.eq("orgId", orgId).eq("status", "PENDING").lte("expiresAt", now),
-    )
-    .take(EXPIRE_BATCH);
-  for (const approval of due) {
-    const { patch, audit } = expiry(approval, now);
-    await ctx.db.patch("roleChangeApprovals", approval._id, patch);
-    await ctx.db.insert("auditEvents", { orgId, ...audit });
-  }
-  if (due.length === EXPIRE_BATCH)
-    await ctx.scheduler.runAfter(
-      0,
-      internal.authorization.roles.expirePendingApprovals,
-      { orgId },
-    );
-  return due.length;
-}
-
-/**
- * Moves PENDING approvals past their 48 hours to EXPIRED, granting nothing,
- * with one audit row each. The hourly cron pages through organizations; an
- * organization with a full batch, and the next page, continue in new
- * transactions.
- */
-export const expirePendingApprovals = internalMutation({
-  args: {
-    orgId: v.optional(v.id("organizations")),
-    cursor: v.optional(v.union(v.string(), v.null())),
-  },
-  returns: v.object({ expired: v.number(), isDone: v.boolean() }),
-  handler: async (ctx, args) => {
-    const now = Date.now();
-    if (args.orgId !== undefined) {
-      const expired = await expireDue(ctx, args.orgId, now);
-      return { expired, isDone: expired < EXPIRE_BATCH };
-    }
-    const page = await ctx.db
-      .query("organizations")
-      .paginate({ cursor: args.cursor ?? null, numItems: EXPIRE_ORG_PAGE });
-    if (!page.isDone)
-      await ctx.scheduler.runAfter(
-        0,
-        internal.authorization.roles.expirePendingApprovals,
-        { cursor: page.continueCursor },
-      );
-    let expired = 0;
-    for (const org of page.page) expired += await expireDue(ctx, org._id, now);
-    return { expired, isDone: page.isDone };
-  },
 });

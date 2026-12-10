@@ -38,6 +38,7 @@ import {
   validatePacking,
 } from "../../../convex/model/finishedGoods/packing";
 import { PalletScene } from "./PalletScene";
+import { useCan } from "@/hooks/useCan";
 import {
   ErrorNotice,
   Field,
@@ -52,7 +53,6 @@ import {
   productPath,
   palletPath,
   storagePath,
-  useCanManage,
   useDraftKey,
   useFGText,
   useOperation,
@@ -444,7 +444,7 @@ function PackingForm({
   ];
   const writeError = useTranslations("WriteError");
   const router = useRouter();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const target = `${warehouseId}:${batch ? `batch:${batch._id}` : `new:${product._id}${draftToken ? `:${draftToken}` : ""}`}`;
   const key = `${scope}:${target}`;
   // useOperation adds the actor itself, matching `key`.

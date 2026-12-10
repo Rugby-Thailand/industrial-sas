@@ -154,6 +154,11 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
     selectWarehouse: vi.fn(),
   }),
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("./effective-grants")).effectiveGrantsModule(original, () =>
+    route.aiUsageOnly ? [] : ["finishedGoods.scanRecords.read"],
+  ),
+);
 vi.mock("@/components/shell/AccountButton", () => ({
   SidebarAccount: () => null,
 }));

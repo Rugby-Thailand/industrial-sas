@@ -48,6 +48,20 @@ vi.mock("convex/react", async () => {
     },
   };
 });
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () =>
+      (state.access.permissions as string[]).includes("hr.admin.manage")
+        ? [
+            "hr.holidays.read",
+            "hr.holidays.create",
+            "hr.holidays.update",
+            "hr.holidays.delete",
+          ]
+        : [],
+  ),
+);
 vi.mock("@/components/providers/HrAccessProvider", () => ({
   useHrAccess: () => state.access,
   useHrCan: (code: string) =>

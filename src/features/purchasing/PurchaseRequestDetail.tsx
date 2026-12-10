@@ -31,7 +31,7 @@ import {
 import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import type { DecisionOutcome } from "../../../convex/model/procurement/approval";
 import { PurchaseRequestEditor, useRequestOwner } from "./PurchaseRequestForm";
-import { usePurchaseRequestPermissions } from "./requestPermissions";
+import { useCan } from "@/hooks/useCan";
 import { PurchasingGate } from "./PurchasingGate";
 import { SettingsCommand } from "./PurchasingSettings";
 import { Input } from "@/components/ui/input";
@@ -81,11 +81,9 @@ function DetailContent({
   // request read-only before a pending write gets its answer.
   const owner = useRequestOwner(purchaseRequestId);
   // Each eligible read can supply controls even if another supplies the header.
-  const {
-    canRead: canRequest,
-    canCreate: canCreateRequest,
-    canUpdate: canUpdateRequest,
-  } = usePurchaseRequestPermissions(permissions);
+  const canRequest = useCan("purchaseRequestsOwn", "read");
+  const canCreateRequest = useCan("purchaseRequestsOwn", "create");
+  const canUpdateRequest = useCan("purchaseRequestsOwn", "update");
   const canApprove = permissions.includes(
     PROCUREMENT_PERMISSION.approvalDecide,
   );

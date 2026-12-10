@@ -16,8 +16,8 @@ export const effectiveGrantsRef = clientRef(
 
 /**
  * Feeds `EffectiveGrantsProvider` from `getMyEffectiveGrants`. Until it
- * settles, or when the member may not read it, the snapshot stays `null` so
- * callers keep their legacy workspace fallback (E7.4).
+ * settles, or when the member may not read it, the snapshot stays `null`
+ * and gated actions stay hidden.
  */
 export function ConvexEffectiveGrantsProvider({
   children,
@@ -31,8 +31,7 @@ export function ConvexEffectiveGrantsProvider({
   });
   const value = useMemo<EffectiveGrantsSnapshot | null>(() => {
     if (state.status !== "success" || !state.data.ok) return null;
-    const { permissionMode, grantedCodes, switchedOffKeys } = state.data.value;
-    return { ready: true, permissionMode, grantedCodes, switchedOffKeys };
+    return { ready: true, grantedCodes: state.data.value.grantedCodes };
   }, [state]);
   return (
     <EffectiveGrantsProvider value={value}>{children}</EffectiveGrantsProvider>

@@ -66,13 +66,9 @@ import {
 } from "@/lib/storageLayouts/locationSelectors";
 import { placementStatusKey } from "@/lib/storageLayouts/storageKit";
 
-import { useCanManage } from "@/hooks/useCanManage";
+import { useCan } from "@/hooks/useCan";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import {
-  finishedGoodsAtLocationPath,
-  jobScanRecordsPath,
-  palletPath,
-} from "@/lib/navigation";
+import { finishedGoodsAtLocationPath, palletPath } from "@/lib/navigation";
 
 import { metres } from "./storageLayoutShared";
 import {
@@ -86,7 +82,10 @@ import { ListTree } from "lucide-react";
 import { measuredMillimetres } from "./measure";
 import { findFreePlacement, placementProblem } from "./zonePlacement";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { LocationScannedTickets } from "./LocationScannedTickets";
+import {
+  LocationScannedTickets,
+  PositionScanRecordsLink,
+} from "./LocationScannedTickets";
 import { StoragePositionsDialog } from "./StoragePositionsDialog";
 import type { StorageAreaMode } from "@/lib/convex/storageLayoutApi";
 import type { EditableBlock } from "./types";
@@ -144,7 +143,7 @@ export function StorageZonesPanel({
     if (compact) return zones.filter((zone) => zone.zoneId === selectedZoneId);
     return matchingStorageLocations(zones, search);
   }, [search, zones, compact, selectedZoneId]);
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const editable = canManage && layoutStatus !== "ARCHIVED";
   const createZone = useMutation(storageLayoutRefs.createZone);
   const updateZone = useMutation(storageLayoutRefs.updateZone);
@@ -1341,17 +1340,10 @@ export function StorageZonesPanel({
                           </p>
                         )}
                         <div className="flex flex-wrap gap-x-3">
-                          <Link
-                            className="inline-flex min-h-touch items-center text-xs text-link hover:underline"
-                            href={jobScanRecordsPath({
-                              warehouseId,
-                              locationId: position.locationId,
-                              search: position.code,
-                            })}
-                            prefetch={false}
-                          >
-                            {t("viewScansForLocation", { code: position.code })}
-                          </Link>
+                          <PositionScanRecordsLink
+                            warehouseId={warehouseId}
+                            position={position}
+                          />
                           <Link
                             className="inline-flex min-h-touch items-center text-xs text-link hover:underline"
                             href={finishedGoodsAtLocationPath(warehouseId, {

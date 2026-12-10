@@ -640,19 +640,18 @@ export const employmentOf = (employee: Employee) => ({
   intervals: employee.employmentIntervals,
 });
 
-export async function holidayName(
-  ctx: TenantFunctionContext,
+/** The site's holiday on `date`, or null. */
+export const holidayOn = (
+  { tenantDb }: Pick<TenantFunctionContext, "tenantDb">,
   warehouseId: string,
   date: IsoDate,
-): Promise<string | undefined> {
-  const holiday = await ctx.tenantDb
+) =>
+  tenantDb
     .byIndex<Doc<"hrHolidays">>("hrHolidays", "by_orgId_warehouseId_date", [
       { field: "warehouseId", value: warehouseId },
       { field: "date", value: date },
     ])
     .unique();
-  return holiday?.name;
-}
 
 export async function dayOf(
   ctx: TenantFunctionContext,
@@ -964,7 +963,7 @@ export async function livePlan(
   offset: number,
 ): Promise<DayPlan> {
   const [holiday, row] = await Promise.all([
-    holidayName(ctx, employee.warehouseId, date),
+    holidayOn(ctx, employee.warehouseId, date).then((day) => day?.name),
     rosterRowOf(ctx, employee._id, date),
   ]);
   return rosterPlanFor({

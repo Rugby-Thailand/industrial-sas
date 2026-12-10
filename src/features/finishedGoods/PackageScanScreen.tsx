@@ -25,10 +25,10 @@ import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { FG_PATH, palletPath, batchPath } from "@/lib/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { BarcodeCameraBox } from "./BarcodeCameraBox";
+import { useCan } from "@/hooks/useCan";
 import {
   ErrorNotice,
   Field,
-  useCanManage,
   useFGText,
   useOperation,
   ViewOnlyNotice,
@@ -72,7 +72,7 @@ export function PackageAssignment({
   batchId,
 }: Context & { warehouseId: string; scope: string }) {
   const { tr } = useFGText();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const convex = useConvex();
   const key = `${scope}:${warehouseId}:${unitId ?? ""}:${batchId ?? ""}`;
   // useOperation adds the actor itself, matching `key`.

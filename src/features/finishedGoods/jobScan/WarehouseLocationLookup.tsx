@@ -13,7 +13,7 @@ import {
   DialogTrigger,
   type DialogCompletionHandle,
 } from "@/components/ui/dialog";
-import { useCanManage } from "@/hooks/useCanManage";
+import { useCan } from "@/hooks/useCan";
 import { LocationPicker } from "./LocationPicker";
 import type { PickedLocation } from "./ticketDraft";
 
@@ -35,7 +35,7 @@ export function WarehouseLocationLookup({
   readonly onPick: (location: WarehouseLocationSelection) => void;
 }) {
   const t = useStorageLookupText();
-  const canReadImage = useCanManage();
+  const canReadImage = useCan("finishedGoodsLayoutOperations", "update");
   const completion = useRef<DialogCompletionHandle>(null);
 
   return (

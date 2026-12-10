@@ -42,6 +42,7 @@ import {
   MAX_FG_PACKAGES,
 } from "../../../convex/model/finishedGoods/packing";
 import { PalletScene } from "./PalletScene";
+import { useCan } from "@/hooks/useCan";
 import {
   Loading,
   ErrorNotice,
@@ -51,7 +52,6 @@ import {
   palletPath,
   storagePath,
   useFGText,
-  useCanManage,
   useOperation,
   useUnsavedWarning,
   written,
@@ -82,7 +82,7 @@ export function BatchManager({
   onClose: () => void;
 }) {
   const { t } = useFGText();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const router = useRouter();
   const [mode, setMode] = useState(initialMode);
   const [hasEdited, setHasEdited] = useState(initialMode === "edit");
@@ -290,7 +290,7 @@ function StorageView({
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }) {
   const { t, locale } = useFGText();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const [selected, setSelected] = useState(
     initialUnitId ?? data.units[0]?._id ?? "",
   );
@@ -532,7 +532,7 @@ function AvailableEditor({
   onSaved: () => void;
 }) {
   const { t, tr } = useFGText();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const initial = data.units.filter(
     (u) =>
       u.editable && (initialUnitId === undefined || u._id === initialUnitId),

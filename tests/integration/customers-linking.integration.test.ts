@@ -1087,7 +1087,8 @@ describe("customer v2 linking model and backend", () => {
       }),
     );
 
-    // Create a warehouse-only manager (storageLayout.read + manage, NO customer grants).
+    // Create a warehouse-only manager (storageLayout.read + manage and the
+    // Scanned records cells, NO customer grants).
     await t.run(async (ctx) => {
       const userId = await ctx.db.insert("users", {
         clerkUserId: "user_warehouse_only",
@@ -1106,11 +1107,16 @@ describe("customer v2 linking model and backend", () => {
         roleId,
         permissionCode: "masterData.storageLayout.read",
       });
-      await ctx.db.insert("rolePermissions", {
-        orgId: orgA,
-        roleId,
-        permissionCode: "masterData.storageLayout.manage",
-      });
+      for (const permissionCode of [
+        "masterData.storageLayout.manage",
+        "finishedGoods.scanRecords.read",
+        "finishedGoods.scanRecords.update",
+      ])
+        await ctx.db.insert("rolePermissions", {
+          orgId: orgA,
+          roleId,
+          permissionCode,
+        });
       const membershipId = await ctx.db.insert("memberships", {
         orgId: orgA,
         userId,

@@ -2,11 +2,11 @@
 
 import { QueryGate } from "@/components/system/QueryGate";
 import { ProductForm } from "./ProductForm";
+import { useCan } from "@/hooks/useCan";
 import {
   Heading,
   Loading,
   ViewOnlyNotice,
-  useCanManage,
   useDraftKey,
   useFGCrumb,
   useFGText,
@@ -34,7 +34,7 @@ function NewProductWarehouseView({
   draftScope: string;
   warehouseId: string;
 }) {
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const { t } = useFGText();
   const fgCrumb = useFGCrumb();
   return canManage ? (

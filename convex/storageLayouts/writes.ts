@@ -32,7 +32,7 @@ import {
   STORAGE_POSITION_LIMITS,
   validateStoragePosition,
 } from "../model/storageLayout/storagePosition";
-import { buildingGate } from "./buildingGates";
+import { CODE } from "../model/authorization/featureRegistry";
 import { hasOccupiedStorage } from "./catalogue";
 
 const blockValidator = v.object({
@@ -218,7 +218,7 @@ export const createStorageBuilding = mutationWithOrg({
     floorCount: v.number(),
   },
   returns: outcome,
-  ...buildingGate.create,
+  permissionCode: CODE.buildings.create,
   target: { table: "storageBuildings" },
   warehouseId: ({ warehouseId }) => warehouseId,
   handler: async (ctx, args) => {
@@ -321,7 +321,7 @@ export const updateStorageBuilding = mutationWithOrg({
     defaultFloorHeightMm: v.number(),
   },
   returns: outcome,
-  ...buildingGate.update,
+  permissionCode: CODE.buildings.update,
   target: { table: "storageBuildings", id: ({ buildingId }) => buildingId },
   warehouseId: ({ warehouseId }) => warehouseId,
   handler: async (ctx, args) => {
@@ -438,7 +438,7 @@ export const approveF1F2Schematic = mutationWithOrg({
     expectedVersion: v.number(),
   },
   returns: outcome,
-  ...buildingGate.update,
+  permissionCode: CODE.buildings.update,
   target: { table: "storageBuildings", id: ({ buildingId }) => buildingId },
   warehouseId: ({ warehouseId }) => warehouseId,
   handler: async (ctx, args) => {
@@ -538,7 +538,7 @@ export const changeStorageFloorCount = mutationWithOrg({
     floorCount: v.number(),
   },
   returns: outcome,
-  ...buildingGate.update,
+  permissionCode: CODE.buildings.update,
   target: { table: "storageBuildings", id: ({ buildingId }) => buildingId },
   warehouseId: ({ warehouseId }) => warehouseId,
   handler: async (ctx, args) => {
@@ -648,7 +648,7 @@ export const saveStorageFloor = mutationWithOrg({
     floor: floorValidator,
   },
   returns: outcome,
-  ...buildingGate.update,
+  permissionCode: CODE.buildings.update,
   target: { table: "storageBuildings", id: ({ buildingId }) => buildingId },
   warehouseId: ({ warehouseId }) => warehouseId,
   handler: async (ctx, args) => {
@@ -1153,7 +1153,7 @@ export const archiveStorageBuilding = mutationWithOrg({
   writer: inventoryWriter,
   args: statusArgs,
   returns: outcome,
-  ...buildingGate.archive,
+  permissionCode: CODE.buildings.delete,
   target: { table: "storageBuildings", id: ({ buildingId }) => buildingId },
   warehouseId: ({ warehouseId }) => warehouseId,
   handler: (ctx, args) => changeStatus(ctx, args, "ARCHIVED"),
@@ -1304,7 +1304,7 @@ export const removeTopStorageFloor = mutationWithOrg({
     floorNumber: v.number(),
   },
   returns: outcome,
-  ...buildingGate.update,
+  permissionCode: CODE.buildings.update,
   target: { table: "storageBuildings", id: ({ buildingId }) => buildingId },
   warehouseId: ({ warehouseId }) => warehouseId,
   handler: async (ctx, args) => {

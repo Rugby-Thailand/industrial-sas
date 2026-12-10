@@ -34,7 +34,7 @@ import {
 } from "@/lib/navigation";
 
 import { formatBusinessDate } from "./format";
-import { useCompanyHolidayPermissions } from "./holidayPermissions";
+import { useCan } from "@/hooks/useCan";
 import { BranchesPanel } from "./HrBranches";
 import { CompanyProfilePanel } from "./HrCompanyProfile";
 import { OrganizationPanel } from "./HrOrgMasters";
@@ -183,7 +183,9 @@ function SiteHolidays({
   const t = useTranslations("Hr.settings");
   const form = useTranslations("Hr.form");
   const holidaysT = useTranslations("Hr.holidays");
-  const { canCreate, canUpdate, canDelete } = useCompanyHolidayPermissions();
+  const canCreate = useCan("companyHolidays", "create");
+  const canUpdate = useCan("companyHolidays", "update");
+  const canDelete = useCan("companyHolidays", "delete");
   const locale = useLocale();
   const id = useId();
   // Years are entered as shown in the locale (Buddhist era in Thai).

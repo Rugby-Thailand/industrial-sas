@@ -7,10 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
-import {
-  PROCUREMENT_PERMISSION,
-  PROCUREMENT_REQUEST_PERMISSION,
-} from "../../../convex/model/authorization/navigationPermissions";
+import { PROCUREMENT_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { CODE } from "../../../convex/model/authorization/featureRegistry";
 
 import { PurchaseRequestDetail } from "./PurchaseRequestDetail";
 import { PurchasingHub } from "./PurchasingHub";
@@ -153,8 +151,8 @@ vi.mock("convex/react", () => ({
 }));
 
 const R = PROCUREMENT_PERMISSION.requestOwn;
-const C = PROCUREMENT_REQUEST_PERMISSION.create;
-const U = PROCUREMENT_REQUEST_PERMISSION.update;
+const C = CODE.purchaseRequestsOwn.create;
+const U = CODE.purchaseRequestsOwn.update;
 
 describe("Purchase requests (own) granular action gating (E3.2, Q5)", () => {
   it.each([
@@ -191,9 +189,7 @@ describe("Purchase requests (own) granular action gating (E3.2, Q5)", () => {
     ({ grantedCodes, expectCreate, expectEditDraft, expectSubmit }) => {
       const grants = {
         ready: true,
-        permissionMode: "granular" as const,
         grantedCodes,
-        switchedOffKeys: [],
       };
 
       const { unmount } = renderWithIntl(

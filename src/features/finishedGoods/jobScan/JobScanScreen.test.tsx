@@ -114,7 +114,19 @@ vi.mock("@/components/system/QueryGate", () => ({
 vi.mock("@/hooks/useDraftKey", () => ({
   useDraftKey: (scope: string) => `${scope}:${mocks.actorId}`,
 }));
-vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "masterData.storageLayout.manage",
+      "finishedGoods.scanRecords.read",
+      "finishedGoods.scanRecords.create",
+      "finishedGoods.scanRecords.update",
+      "finishedGoods.scanRecords.delete",
+      ...(mocks.canReadCustomers ? ["masterData.customer.read"] : []),
+    ],
+  ),
+);
 vi.mock("./LocationPicker", () => ({
   LocationPicker: ({
     onPick,

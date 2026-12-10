@@ -127,8 +127,7 @@ test("home quick menu, badges and sidebar list nothing the HR employee cannot Re
 test("home quick menu and the Admin section offer Access to a member with access.roles.read", async ({
   page,
 }) => {
-  // The seeded Org admin holds access.roles.read once the Access backfill
-  // (ORG_ADMIN_BACKFILL) has run for the local organization.
+  // The seeded Org admin holds access.roles.read.
   const keys = await availableKeys(page);
   expect(keys, "Org admin should hold access.roles.read").toContain(
     "admin.access",

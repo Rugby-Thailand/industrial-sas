@@ -21,6 +21,7 @@ const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 const layoutAccess = vi.hoisted(() => ({
   manage: true,
   activate: false,
+  readScans: false,
   ready: true,
   query: vi.fn<() => unknown>(),
   convexQuery: vi.fn<typeof useQuery>(),
@@ -33,6 +34,7 @@ beforeEach(() => {
   router.replace.mockReset();
   layoutAccess.manage = true;
   layoutAccess.activate = false;
+  layoutAccess.readScans = false;
   layoutAccess.ready = true;
   layoutAccess.query.mockReset().mockReturnValue(undefined);
   layoutAccess.convexQuery
@@ -61,6 +63,34 @@ vi.mock("convex/react", async (importOriginal) => ({
   useMutation: () => mutation,
   useQuery: layoutAccess.convexQuery,
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () =>
+      layoutAccess.ready
+        ? [
+            layoutAccess.manage
+              ? "masterData.storageLayout.manage"
+              : "masterData.storageLayout.read",
+            ...(layoutAccess.manage
+              ? [
+                  "masterData.storageLayout.create",
+                  "masterData.storageLayout.update",
+                ]
+              : []),
+            ...(layoutAccess.readScans
+              ? ["finishedGoods.scanRecords.read"]
+              : []),
+            ...(layoutAccess.activate
+              ? [
+                  "masterData.storageLayout.activate",
+                  "masterData.storageLayout.archive",
+                ]
+              : []),
+          ]
+        : null,
+  ),
+);
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
   useWorkspace: () => ({
@@ -2468,6 +2498,7 @@ describe("searchable storage spots", () => {
     );
   });
   it("removes duplicate default QR labels but retains and searches distinct positions", () => {
+    layoutAccess.readScans = true;
     const zone = occupiedTestZone();
     const position = {
       locationId: zone.locationId,

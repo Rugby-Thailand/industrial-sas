@@ -67,7 +67,18 @@ vi.mock("@/components/system/QueryGate", () => ({
 vi.mock("@/hooks/useDraftKey", () => ({
   useDraftKey: () => "inventory-actor",
 }));
-vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "masterData.storageLayout.manage",
+      "finishedGoods.scanRecords.read",
+      "finishedGoods.scanRecords.create",
+      "finishedGoods.scanRecords.update",
+      "finishedGoods.scanRecords.delete",
+    ],
+  ),
+);
 vi.mock("convex/react", () => ({
   useConvex: () => ({ mutation: vi.fn(), query: vi.fn() }),
   useQuery: () => undefined,

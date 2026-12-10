@@ -1,9 +1,11 @@
 "use client";
 
+import type { FunctionReturnType } from "convex/server";
 import { Copy, Plus, Shield, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { api } from "../../../convex/_generated/api";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -26,57 +28,44 @@ import {
 import { TableScroller } from "@/components/ui/TableScroller";
 
 import { RoleGrid } from "./RoleGrid";
-import type {
-  AccessDataSource,
-  AccessRefusal,
-  AccessRoleSummary,
-} from "./accessTypes";
-import { addedSensitiveCodes, buildRegistryGridRows } from "./roleGridRegistry";
+import { sensitiveCodesAmong } from "../../../convex/model/authorization/featureRegistry";
+import { useAccessWrite } from "./useAccessWrite";
+
+type Role = Extract<
+  FunctionReturnType<typeof api.authorization.roles.listRoles>,
+  { ok: true }
+>["value"]["roles"][number];
+
+/** The one role-name dialog: a new empty role, or a copy of `source`. */
+type NameDialog =
+  | { readonly mode: "create" }
+  | { readonly mode: "duplicate"; readonly source: Role };
 
 function sameCodeSet(a: readonly string[], b: readonly string[]): boolean {
   const setA = new Set(a);
-  const setB = new Set(b);
-  if (setA.size !== setB.size) return false;
-  for (const code of setA) {
-    if (!setB.has(code)) return false;
-  }
-  return true;
-}
-
-export interface AccessRolesTabProps {
-  readonly roles: readonly AccessRoleSummary[];
-  readonly switchedOffKeys: readonly string[];
-  readonly singleAdminOrg: boolean;
-  readonly canManage: boolean;
-  readonly dataSource: AccessDataSource;
-  readonly formatRefusal: (refusal: AccessRefusal) => string;
-  readonly onRegisterGuardTransition?: (
-    requestTransition: (action: () => void) => void,
-  ) => void;
+  return setA.size === new Set(b).size && b.every((code) => setA.has(code));
 }
 
 export function AccessRolesTab({
   roles,
-  switchedOffKeys,
   singleAdminOrg,
   canManage,
-  dataSource,
-  formatRefusal,
   onRegisterGuardTransition,
-}: AccessRolesTabProps) {
+}: {
+  readonly roles: readonly Role[];
+  readonly singleAdminOrg: boolean;
+  readonly canManage: boolean;
+  readonly onRegisterGuardTransition?: (
+    requestTransition: (action: () => void) => void,
+  ) => void;
+}) {
   const t = useTranslations("Access");
-  const gridRows = useMemo(
-    () => buildRegistryGridRows((key) => t(key as never), switchedOffKeys),
-    [switchedOffKeys, t],
-  );
 
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(
-    () => roles[0]?.id ?? null,
+    () => roles[0]?._id ?? null,
   );
-  const selectedRole = useMemo(
-    () => roles.find((role) => role.id === selectedRoleId) ?? roles[0] ?? null,
-    [roles, selectedRoleId],
-  );
+  const selectedRole =
+    roles.find((role) => role._id === selectedRoleId) ?? roles[0] ?? null;
 
   // Draft codes keyed by roleId so switching roles after clean/discard starts fresh.
   const [draftState, setDraftState] = useState<{
@@ -85,7 +74,7 @@ export function AccessRolesTab({
   } | null>(null);
 
   const currentCodes =
-    selectedRole && draftState?.roleId === selectedRole.id
+    selectedRole && draftState?.roleId === selectedRole._id
       ? draftState.codes
       : (selectedRole?.permissionCodes ?? []);
 
@@ -97,51 +86,48 @@ export function AccessRolesTab({
 
   const isDirty =
     isRoleEditable &&
-    selectedRole !== null &&
-    draftState?.roleId === selectedRole.id &&
+    draftState?.roleId === selectedRole._id &&
     !sameCodeSet(selectedRole.permissionCodes, draftState.codes);
 
-  const [savingCells, setSavingCells] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [pendingBannerRoleIds, setPendingBannerRoleIds] = useState<
     readonly string[]
   >([]);
+  const save = useAccessWrite(
+    api.authorization.roles.updateRoleCells,
+    "role-cells",
+  );
 
   // Single-admin typed confirmation state for sensitive role edits.
   const [singleAdminDialogOpen, setSingleAdminDialogOpen] = useState(false);
   const [singleAdminPhrase, setSingleAdminPhrase] = useState("");
   const singleAdminCompletion = useRef<DialogCompletionHandle>(null);
 
-  // Create role dialog state.
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createName, setCreateName] = useState("");
-  const [createDescription, setCreateDescription] = useState("");
-  const [createPending, setCreatePending] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const createCompletion = useRef<DialogCompletionHandle>(null);
-
-  // Duplicate role dialog state.
-  const [duplicateSource, setDuplicateSource] =
-    useState<AccessRoleSummary | null>(null);
-  const [duplicateName, setDuplicateName] = useState("");
-  const [duplicatePending, setDuplicatePending] = useState(false);
-  const [duplicateError, setDuplicateError] = useState<string | null>(null);
-  const duplicateCompletion = useRef<DialogCompletionHandle>(null);
-
-  // Archive role dialog state.
-  const [archiveTarget, setArchiveTarget] = useState<AccessRoleSummary | null>(
-    null,
+  // Kept while closing so the dialog keeps its copy through the exit.
+  const [nameDialog, setNameDialog] = useState<NameDialog>({ mode: "create" });
+  const [nameOpen, setNameOpen] = useState(false);
+  const [roleName, setRoleName] = useState("");
+  const [roleDescription, setRoleDescription] = useState("");
+  const create = useAccessWrite(api.authorization.roles.createRole, "create");
+  const duplicate = useAccessWrite(
+    api.authorization.roles.duplicateRole,
+    "duplicate",
   );
-  const [archivePending, setArchivePending] = useState(false);
-  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const nameWrite = nameDialog.mode === "duplicate" ? duplicate : create;
+  const nameCompletion = useRef<DialogCompletionHandle>(null);
+
+  const [archiveTarget, setArchiveTarget] = useState<Role | null>(null);
+  const archive = useAccessWrite(
+    api.authorization.roles.archiveRole,
+    "archive",
+  );
   const archiveCompletion = useRef<DialogCompletionHandle>(null);
 
   const draft = useNavigationDraft({
     dirty: isDirty,
-    pending: savingCells,
+    pending: save.busy,
     discard: () => {
       setDraftState(null);
-      setSaveError(null);
+      save.setError("");
     },
     discardDescription: t("roles.discardPrompt"),
   });
@@ -152,135 +138,107 @@ export function AccessRolesTab({
   }, [draft.requestTransition, onRegisterGuardTransition]);
 
   const selectRole = (roleId: string) => {
-    if (roleId === selectedRole?.id) return;
+    if (roleId === selectedRole?._id) return;
     draft.requestTransition(() => {
       setDraftState(null);
-      setSaveError(null);
+      save.setError("");
       setSelectedRoleId(roleId);
     });
   };
 
-  const executeSaveCells = async (confirmSingleAdmin: boolean) => {
-    if (!selectedRole) return;
-    setSavingCells(true);
-    setSaveError(null);
-    const result = await dataSource.updateRoleCells({
-      roleId: selectedRole.id,
-      permissionCodes: currentCodes,
-      ...(confirmSingleAdmin ? { confirmSingleAdmin: true } : {}),
-    });
-    setSavingCells(false);
-
-    if (!result.ok) {
-      setSaveError(formatRefusal(result));
-      return;
-    }
-
-    if (result.value.pendingApproval) {
-      setPendingBannerRoleIds((prev) =>
-        prev.includes(selectedRole.id) ? prev : [...prev, selectedRole.id],
-      );
-    }
-
-    if (confirmSingleAdmin) {
-      setSingleAdminDialogOpen(false);
-      setSingleAdminPhrase("");
-    }
-
-    draft.settle(() => {
-      setDraftState(null);
-    });
+  const executeSaveCells = (confirmSingleAdmin: boolean) => {
+    if (!selectedRole || save.busy) return;
+    const roleId = selectedRole._id;
+    void save.send(
+      {
+        roleId,
+        permissionCodes: [...currentCodes],
+        ...(confirmSingleAdmin ? { confirmSingleAdmin: true } : {}),
+      },
+      (value) => {
+        if (value.status === "PENDING_APPROVAL")
+          setPendingBannerRoleIds((prev) =>
+            prev.includes(roleId) ? prev : [...prev, roleId],
+          );
+        draft.settle(() => setDraftState(null));
+        if (confirmSingleAdmin)
+          save.complete(() =>
+            singleAdminCompletion.current?.complete(() =>
+              setSingleAdminDialogOpen(false),
+            ),
+          );
+      },
+    );
   };
 
   const handleSaveCellsClick = () => {
-    if (!selectedRole || !isDirty || savingCells) return;
-    const sensitiveAdded = addedSensitiveCodes(
-      selectedRole.permissionCodes,
-      currentCodes,
+    if (!selectedRole || !isDirty || save.busy) return;
+    const sensitiveAdded = sensitiveCodesAmong(currentCodes).filter(
+      (code) => !selectedRole.permissionCodes.includes(code),
     );
     if (sensitiveAdded.length > 0 && singleAdminOrg) {
-      setSaveError(null);
+      save.setError("");
       setSingleAdminPhrase("");
       setSingleAdminDialogOpen(true);
       return;
     }
-    void executeSaveCells(false);
+    executeSaveCells(false);
   };
 
-  const handleCreateSubmit = async () => {
-    const trimmed = createName.trim();
-    if (!trimmed) {
-      setCreateError(t("roles.nameRequired"));
-      return;
-    }
-    setCreatePending(true);
-    setCreateError(null);
-    const result = await dataSource.createRole({
-      name: trimmed,
-      ...(createDescription.trim()
-        ? { description: createDescription.trim() }
-        : {}),
-      permissionCodes: [],
-    });
-    setCreatePending(false);
-    if (!result.ok) {
-      setCreateError(formatRefusal(result));
-      return;
-    }
-    setCreateOpen(false);
-    setCreateName("");
-    setCreateDescription("");
-    setSelectedRoleId(result.value.roleId);
-    setDraftState(null);
+  const openNameDialog = (next: NameDialog) => {
+    setRoleName(next.mode === "duplicate" ? `${next.source.name} (Copy)` : "");
+    setRoleDescription("");
+    (next.mode === "duplicate" ? duplicate : create).setError("");
+    setNameDialog(next);
+    setNameOpen(true);
   };
 
-  const handleDuplicateSubmit = async () => {
-    if (!duplicateSource) return;
-    const trimmed = duplicateName.trim();
-    if (!trimmed) {
-      setDuplicateError(t("roles.nameRequired"));
+  const handleNameSubmit = () => {
+    if (!nameOpen || nameWrite.busy) return;
+    const name = roleName.trim();
+    if (!name) {
+      nameWrite.setError(t("roles.nameRequired"));
       return;
     }
-    setDuplicatePending(true);
-    setDuplicateError(null);
-    const result = await dataSource.duplicateRole({
-      sourceRoleId: duplicateSource.id,
-      name: trimmed,
-    });
-    setDuplicatePending(false);
-    if (!result.ok) {
-      setDuplicateError(formatRefusal(result));
-      return;
-    }
-    setDuplicateSource(null);
-    setDuplicateName("");
-    setSelectedRoleId(result.value.roleId);
-    setDraftState(null);
-  };
-
-  const handleArchiveConfirm = async () => {
-    if (!archiveTarget) return;
-    setArchivePending(true);
-    setArchiveError(null);
-    const result = await dataSource.archiveRole({ roleId: archiveTarget.id });
-    setArchivePending(false);
-    if (!result.ok) {
-      setArchiveError(formatRefusal(result));
-      return;
-    }
-    const archivedId = archiveTarget.id;
-    setArchiveTarget(null);
-    if (selectedRole?.id === archivedId) {
+    const done = (value: { readonly roleId?: string }) => {
+      setSelectedRoleId(value.roleId ?? null);
       setDraftState(null);
+      nameWrite.complete(() =>
+        nameCompletion.current?.complete(() => setNameOpen(false)),
+      );
+    };
+    if (nameDialog.mode === "duplicate")
+      void duplicate.send({ sourceRoleId: nameDialog.source._id, name }, done);
+    else {
+      const description = roleDescription.trim();
+      void create.send(
+        {
+          name,
+          ...(description ? { description } : {}),
+          permissionCodes: [],
+        },
+        done,
+      );
     }
+  };
+
+  const handleArchiveConfirm = () => {
+    if (!archiveTarget || archive.busy) return;
+    const archivedId = archiveTarget._id;
+    void archive.send({ roleId: archivedId }, () => {
+      if (selectedRole?._id === archivedId) setDraftState(null);
+      archive.complete(() =>
+        archiveCompletion.current?.complete(() => setArchiveTarget(null)),
+      );
+    });
   };
 
   const requiredPhrase = t("roles.singleAdminConfirmPhrase");
   const showPendingBanner =
     selectedRole !== null &&
     !singleAdminOrg &&
-    (pendingBannerRoleIds.includes(selectedRole.id) ||
-      (selectedRole.pendingApprovalCodes?.length ?? 0) > 0);
+    (pendingBannerRoleIds.includes(selectedRole._id) ||
+      selectedRole.pendingAddedCodes.length > 0);
 
   return (
     <div className="space-y-6">
@@ -292,12 +250,7 @@ export function AccessRolesTab({
             canManage ? (
               <Button
                 type="button"
-                onClick={() => {
-                  setCreateName("");
-                  setCreateDescription("");
-                  setCreateError(null);
-                  setCreateOpen(true);
-                }}
+                onClick={() => openNameDialog({ mode: "create" })}
                 data-testid="access-create-role"
               >
                 <Plus aria-hidden="true" className="size-4" />
@@ -333,11 +286,11 @@ export function AccessRolesTab({
               </TableHeader>
               <TableBody>
                 {roles.map((role) => {
-                  const selected = selectedRole?.id === role.id;
+                  const selected = selectedRole?._id === role._id;
                   return (
                     <TableRow
-                      key={role.id}
-                      data-testid={`access-role-row-${role.id}`}
+                      key={role._id}
+                      data-testid={`access-role-row-${role._id}`}
                       data-selected={selected ? "true" : "false"}
                       className={selected ? "bg-surface-muted/60" : undefined}
                     >
@@ -385,7 +338,7 @@ export function AccessRolesTab({
                             type="button"
                             size="sm"
                             variant={selected ? "default" : "outline"}
-                            onClick={() => selectRole(role.id)}
+                            onClick={() => selectRole(role._id)}
                           >
                             {canManage &&
                             !role.seeded &&
@@ -398,11 +351,12 @@ export function AccessRolesTab({
                               type="button"
                               size="sm"
                               variant="outline"
-                              onClick={() => {
-                                setDuplicateSource(role);
-                                setDuplicateName(`${role.name} (Copy)`);
-                                setDuplicateError(null);
-                              }}
+                              onClick={() =>
+                                openNameDialog({
+                                  mode: "duplicate",
+                                  source: role,
+                                })
+                              }
                             >
                               <Copy aria-hidden="true" className="size-3.5" />
                               {t("roles.duplicateButton")}
@@ -416,8 +370,8 @@ export function AccessRolesTab({
                               size="sm"
                               variant="destructive"
                               onClick={() => {
+                                archive.setError("");
                                 setArchiveTarget(role);
-                                setArchiveError(null);
                               }}
                             >
                               <Trash2 aria-hidden="true" className="size-3.5" />
@@ -454,14 +408,11 @@ export function AccessRolesTab({
             />
           ) : null}
 
-          <ErrorNotice message={saveError} />
+          <ErrorNotice message={save.error || null} />
 
           <RoleGrid
-            rows={gridRows}
             selectedCodes={currentCodes}
-            {...(selectedRole.pendingApprovalCodes
-              ? { pendingApprovalCodes: selectedRole.pendingApprovalCodes }
-              : {})}
+            pendingApprovalCodes={selectedRole.pendingAddedCodes}
             readOnly={!isRoleEditable}
             singleAdminMode={isRoleEditable && singleAdminOrg}
             title={selectedRole.name}
@@ -474,18 +425,18 @@ export function AccessRolesTab({
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={!isDirty || savingCells}
+                    disabled={!isDirty || save.busy}
                     onClick={() => {
                       setDraftState(null);
-                      setSaveError(null);
+                      save.setError("");
                     }}
                   >
                     {t("roles.discardChanges")}
                   </Button>
                   <Button
                     type="button"
-                    disabled={!isDirty || savingCells}
-                    pending={savingCells}
+                    disabled={!isDirty || save.busy}
+                    pending={save.busy}
                     pendingLabel={t("roles.savingChanges")}
                     onClick={handleSaveCellsClick}
                     data-testid="access-save-role-cells"
@@ -496,8 +447,8 @@ export function AccessRolesTab({
               ) : null
             }
             onChange={(nextCodes) => {
-              setSaveError(null);
-              setDraftState({ roleId: selectedRole.id, codes: nextCodes });
+              save.setError("");
+              setDraftState({ roleId: selectedRole._id, codes: nextCodes });
             }}
           />
         </div>
@@ -505,98 +456,58 @@ export function AccessRolesTab({
         <Notice tone="neutral" title={t("roles.selectPrompt")} />
       )}
 
-      {/* Create role dialog */}
+      {/* One role-name dialog for create and duplicate */}
       <ConfirmDialog
-        open={createOpen}
-        onOpenChange={(next) => {
-          setCreateOpen(next);
-          if (!next) setCreateError(null);
-        }}
-        completionRef={createCompletion}
-        title={t("roles.createTitle")}
-        description={t("roles.createDescription")}
-        cancelLabel={t("roles.cancel")}
-        closeLabel={t("roles.close")}
-        confirmLabel={t("roles.createConfirm")}
-        pendingLabel={t("roles.creating")}
-        pending={createPending}
-        error={createError}
-        onConfirm={() => void handleCreateSubmit()}
-        testId="access-create-role-dialog"
-      >
-        <div className="space-y-4 py-2">
-          <FormField
-            id="create-role-name"
-            label={t("roles.nameLabel")}
-            required
-          >
-            {(field) => (
-              <Input
-                {...field}
-                value={createName}
-                placeholder={t("roles.namePlaceholder")}
-                disabled={createPending}
-                onChange={(event) => setCreateName(event.target.value)}
-              />
-            )}
-          </FormField>
-          <FormField
-            id="create-role-description"
-            label={t("roles.descriptionLabel")}
-          >
-            {(field) => (
-              <Input
-                {...field}
-                value={createDescription}
-                placeholder={t("roles.descriptionPlaceholder")}
-                disabled={createPending}
-                onChange={(event) => setCreateDescription(event.target.value)}
-              />
-            )}
-          </FormField>
-        </div>
-      </ConfirmDialog>
-
-      {/* Duplicate role dialog */}
-      <ConfirmDialog
-        open={duplicateSource !== null}
-        onOpenChange={(next) => {
-          if (!next) {
-            setDuplicateSource(null);
-            setDuplicateError(null);
-          }
-        }}
-        completionRef={duplicateCompletion}
-        title={t("roles.duplicateTitle")}
+        open={nameOpen}
+        onOpenChange={setNameOpen}
+        completionRef={nameCompletion}
+        title={t(`roles.${nameDialog.mode}Title`)}
         description={
-          duplicateSource
-            ? t("roles.duplicateDescription", { name: duplicateSource.name })
-            : undefined
+          nameDialog.mode === "duplicate"
+            ? t("roles.duplicateDescription", { name: nameDialog.source.name })
+            : t("roles.createDescription")
         }
         cancelLabel={t("roles.cancel")}
         closeLabel={t("roles.close")}
-        confirmLabel={t("roles.duplicateConfirm")}
-        pendingLabel={t("roles.duplicating")}
-        pending={duplicatePending}
-        error={duplicateError}
-        onConfirm={() => void handleDuplicateSubmit()}
-        testId="access-duplicate-role-dialog"
+        confirmLabel={t(`roles.${nameDialog.mode}Confirm`)}
+        pendingLabel={t(
+          nameDialog.mode === "duplicate"
+            ? "roles.duplicating"
+            : "roles.creating",
+        )}
+        pending={nameWrite.busy}
+        error={nameWrite.error || null}
+        onConfirm={handleNameSubmit}
+        testId={`access-${nameDialog.mode}-role-dialog`}
       >
-        <div className="py-2">
-          <FormField
-            id="duplicate-role-name"
-            label={t("roles.nameLabel")}
-            required
-          >
+        <div className="space-y-4 py-2">
+          <FormField id="role-name" label={t("roles.nameLabel")} required>
             {(field) => (
               <Input
                 {...field}
-                value={duplicateName}
-                disabled={duplicatePending}
-                onChange={(event) => setDuplicateName(event.target.value)}
+                value={roleName}
+                placeholder={t("roles.namePlaceholder")}
+                disabled={nameWrite.busy}
+                onChange={(event) => setRoleName(event.target.value)}
               />
             )}
           </FormField>
+          {nameDialog.mode === "create" ? (
+            <FormField
+              id="role-description"
+              label={t("roles.descriptionLabel")}
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  value={roleDescription}
+                  placeholder={t("roles.descriptionPlaceholder")}
+                  disabled={nameWrite.busy}
+                  onChange={(event) => setRoleDescription(event.target.value)}
+                />
+              )}
+            </FormField>
+          ) : null}
         </div>
       </ConfirmDialog>
 
@@ -604,10 +515,7 @@ export function AccessRolesTab({
       <ConfirmDialog
         open={archiveTarget !== null}
         onOpenChange={(next) => {
-          if (!next) {
-            setArchiveTarget(null);
-            setArchiveError(null);
-          }
+          if (!next) setArchiveTarget(null);
         }}
         completionRef={archiveCompletion}
         tone="destructive"
@@ -624,9 +532,9 @@ export function AccessRolesTab({
         closeLabel={t("roles.close")}
         confirmLabel={t("roles.archiveConfirm")}
         pendingLabel={t("roles.archivePending")}
-        pending={archivePending}
-        error={archiveError}
-        onConfirm={() => void handleArchiveConfirm()}
+        pending={archive.busy}
+        error={archive.error || null}
+        onConfirm={handleArchiveConfirm}
         testId="access-archive-role-dialog"
       />
 
@@ -637,7 +545,7 @@ export function AccessRolesTab({
           setSingleAdminDialogOpen(next);
           if (!next) {
             setSingleAdminPhrase("");
-            setSaveError(null);
+            save.setError("");
           }
         }}
         completionRef={singleAdminCompletion}
@@ -648,10 +556,10 @@ export function AccessRolesTab({
         closeLabel={t("roles.close")}
         confirmLabel={t("roles.singleAdminConfirmAction")}
         pendingLabel={t("roles.savingChanges")}
-        pending={savingCells}
+        pending={save.busy}
         confirmDisabled={singleAdminPhrase.trim() !== requiredPhrase}
-        error={saveError}
-        onConfirm={() => void executeSaveCells(true)}
+        error={save.error || null}
+        onConfirm={() => executeSaveCells(true)}
         testId="access-single-admin-confirm-dialog"
       >
         <div className="space-y-3 py-2">
@@ -667,7 +575,7 @@ export function AccessRolesTab({
               <Input
                 {...field}
                 value={singleAdminPhrase}
-                disabled={savingCells}
+                disabled={save.busy}
                 autoComplete="off"
                 onChange={(event) => setSingleAdminPhrase(event.target.value)}
               />

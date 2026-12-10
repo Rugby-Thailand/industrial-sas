@@ -4,7 +4,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { floorMapDemo } from "@tests/fixtures/storage-floor-demo-data";
 import { FloorMap } from "./FloorMap";
 
-vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => false }));
+vi.mock("@/hooks/useCan", () => ({ useCan: () => false }));
 vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 it("real map drag commits a legal focus that Zoom out must keep inside the floor", () => {

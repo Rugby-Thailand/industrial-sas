@@ -1,9 +1,11 @@
 "use client";
 
+import type { FunctionReturnType } from "convex/server";
 import { CheckCircle2, Clock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
+import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { DialogCompletionHandle } from "@/components/ui/dialog";
@@ -20,68 +22,49 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
+import { DEFAULT_TIME_ZONE } from "@/i18n/routing";
+import { formatDateTime } from "@/lib/dateFormat";
 
-import type {
-  AccessDataSource,
-  AccessPendingApproval,
-  AccessRefusal,
-} from "./accessTypes";
+import { useAccessWrite } from "./useAccessWrite";
 
-function formatTimestamp(timestamp: number, locale: string, timezone?: string) {
-  try {
-    return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      ...(timezone ? { timeZone: timezone } : {}),
-    }).format(new Date(timestamp));
-  } catch {
-    return new Date(timestamp).toISOString();
-  }
-}
-
-export interface AccessApprovalsTabProps {
-  readonly approvals: readonly AccessPendingApproval[];
-  readonly canManage: boolean;
-  readonly timezone?: string;
-  readonly dataSource: AccessDataSource;
-  readonly formatRefusal: (refusal: AccessRefusal) => string;
-}
+type Approval = Extract<
+  FunctionReturnType<typeof api.authorization.roles.listPendingApprovals>,
+  { ok: true }
+>["value"]["approvals"][number];
 
 export function AccessApprovalsTab({
   approvals,
   canManage,
-  timezone,
-  dataSource,
-  formatRefusal,
-}: AccessApprovalsTabProps) {
+}: {
+  readonly approvals: readonly Approval[];
+  readonly canManage: boolean;
+}) {
   const t = useTranslations("Access");
   const locale = useLocale();
-
-  const [decisionTarget, setDecisionTarget] = useState<{
-    readonly approval: AccessPendingApproval;
-    readonly decision: "APPROVED" | "REJECTED";
+  const [target, setTarget] = useState<{
+    readonly approval: Approval;
+    readonly decision: "APPROVE" | "REJECT";
   } | null>(null);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const decide = useAccessWrite(
+    api.authorization.roles.decideApproval,
+    "approval",
+  );
   const completion = useRef<DialogCompletionHandle>(null);
+  const reject = target?.decision === "REJECT";
 
-  const handleConfirm = async () => {
-    if (!decisionTarget || pending) return;
-    setPending(true);
-    setError(null);
-    const result = await dataSource.decideApproval({
-      approvalId: decisionTarget.approval.id,
-      decision: decisionTarget.decision,
-    });
-    setPending(false);
-
-    if (!result.ok) {
-      setError(formatRefusal(result));
-      return;
-    }
-
-    setDecisionTarget(null);
-    setError(null);
+  const open = (approval: Approval, decision: "APPROVE" | "REJECT") => {
+    decide.setError("");
+    setTarget({ approval, decision });
+  };
+  const confirm = () => {
+    if (!target || decide.busy) return;
+    void decide.send(
+      { approvalId: target.approval._id, decision: target.decision },
+      () =>
+        decide.complete(() =>
+          completion.current?.complete(() => setTarget(null)),
+        ),
+    );
   };
 
   return (
@@ -122,8 +105,8 @@ export function AccessApprovalsTab({
             <TableBody>
               {approvals.map((approval) => (
                 <TableRow
-                  key={approval.id}
-                  data-testid={`access-approval-row-${approval.id}`}
+                  key={approval._id}
+                  data-testid={`access-approval-row-${approval._id}`}
                 >
                   <TableCell wrap>
                     <div className="space-y-1">
@@ -134,10 +117,10 @@ export function AccessApprovalsTab({
                       <p className="text-sm font-medium text-text">
                         {t("approvals.roleLabel", { name: approval.roleName })}
                       </p>
-                      {approval.targetDisplayName ? (
+                      {approval.targetMemberName ? (
                         <p className="text-xs text-muted">
                           {t("approvals.targetMember", {
-                            name: approval.targetDisplayName,
+                            name: approval.targetMemberName,
                           })}
                         </p>
                       ) : null}
@@ -162,7 +145,11 @@ export function AccessApprovalsTab({
                       <time
                         dateTime={new Date(approval.expiresAt).toISOString()}
                       >
-                        {formatTimestamp(approval.expiresAt, locale, timezone)}
+                        {formatDateTime(
+                          approval.expiresAt,
+                          locale,
+                          DEFAULT_TIME_ZONE,
+                        )}
                       </time>
                     </span>
                   </TableCell>
@@ -174,13 +161,7 @@ export function AccessApprovalsTab({
                             type="button"
                             size="sm"
                             disabled={!approval.canApprove}
-                            onClick={() => {
-                              setError(null);
-                              setDecisionTarget({
-                                approval,
-                                decision: "APPROVED",
-                              });
-                            }}
+                            onClick={() => open(approval, "APPROVE")}
                           >
                             {t("approvals.approveButton")}
                           </Button>
@@ -188,13 +169,7 @@ export function AccessApprovalsTab({
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => {
-                              setError(null);
-                              setDecisionTarget({
-                                approval,
-                                decision: "REJECTED",
-                              });
-                            }}
+                            onClick={() => open(approval, "REJECT")}
                           >
                             {t("approvals.rejectButton")}
                           </Button>
@@ -215,31 +190,26 @@ export function AccessApprovalsTab({
       )}
 
       <ConfirmDialog
-        open={decisionTarget !== null}
+        open={target !== null}
         onOpenChange={(next) => {
-          if (!next && !pending) {
-            setDecisionTarget(null);
-            setError(null);
-          }
+          if (!next) setTarget(null);
         }}
         completionRef={completion}
-        tone={
-          decisionTarget?.decision === "REJECTED" ? "destructive" : "default"
-        }
+        tone={reject ? "destructive" : "default"}
         title={t(
-          decisionTarget?.decision === "REJECTED"
+          reject
             ? "approvals.rejectDialogTitle"
             : "approvals.approveDialogTitle",
         )}
         description={
-          decisionTarget
+          target
             ? t(
-                decisionTarget.decision === "REJECTED"
+                reject
                   ? "approvals.rejectDialogDescription"
                   : "approvals.approveDialogDescription",
                 {
-                  kind: t(`approvals.kind.${decisionTarget.approval.kind}`),
-                  role: decisionTarget.approval.roleName,
+                  kind: t(`approvals.kind.${target.approval.kind}`),
+                  role: target.approval.roleName,
                 },
               )
             : undefined
@@ -247,18 +217,12 @@ export function AccessApprovalsTab({
         cancelLabel={t("roles.cancel")}
         closeLabel={t("roles.close")}
         confirmLabel={t(
-          decisionTarget?.decision === "REJECTED"
-            ? "approvals.rejectConfirm"
-            : "approvals.approveConfirm",
+          reject ? "approvals.rejectConfirm" : "approvals.approveConfirm",
         )}
-        pendingLabel={t(
-          decisionTarget?.decision === "REJECTED"
-            ? "approvals.rejecting"
-            : "approvals.approving",
-        )}
-        pending={pending}
-        error={error}
-        onConfirm={() => void handleConfirm()}
+        pendingLabel={t(reject ? "approvals.rejecting" : "approvals.approving")}
+        pending={decide.busy}
+        error={decide.error || null}
+        onConfirm={confirm}
         testId="access-approval-decision-dialog"
       />
     </Panel>
