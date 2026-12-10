@@ -36,7 +36,9 @@ import { useRef, useState } from "react";
 import { IsometricBuilding } from "./IsometricBuilding";
 import {
   layoutFailure,
+  layoutRefusal,
   OperationFailure,
+  type LayoutRefusal,
   storageWriteMessage,
   zoneUnmeasuredCount,
 } from "./layoutActions";
@@ -81,7 +83,7 @@ function ReviewContent({
     describeError: (code) => code || "NETWORK_ERROR",
     navigation: "write",
   });
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   if (outcome === undefined) return <LoadingCard />;
   if (!outcome.ok || !outcome.value.found)
     return (
@@ -129,8 +131,8 @@ function ReviewContent({
     await operation.run(
       () => activate(command),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("activate")));
         else {
           operation.clearRequests();
           lastActivation.current = undefined;

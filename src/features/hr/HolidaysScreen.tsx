@@ -23,12 +23,14 @@ import { hrRefs } from "@/lib/convex/hrApi";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { HR_CODES, ROUTES } from "@/lib/navigation";
 import { downloadCsv } from "@/lib/csv";
+import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 
 import { formatBusinessDate } from "./format";
 import { useCompanyHolidayPermissions } from "./holidayPermissions";
-import { HrGate, HrInlineError, useHrBack } from "./HrShared";
+import { HrGate, HrInlineError, useHrBack, useHrError } from "./HrShared";
 import { HrToolbar } from "./HrUi";
 import { holidayCsv } from "./selfService";
+import { classifyOutcome } from "./useHrWrite";
 
 export function HrHolidaysScreen() {
   const t = useTranslations("Hr.holidays");
@@ -110,6 +112,7 @@ function HolidayList({
   const locale = useLocale();
   const access = useHrAccess();
   const formatRefusal = useRefusalFormatter();
+  const hrError = useHrError();
   const { canCreate, canUpdate, canDelete } = useCompanyHolidayPermissions();
   const saveHoliday = useMutation(hrRefs.saveHoliday);
   const deleteHoliday = useMutation(hrRefs.deleteHoliday);
@@ -156,6 +159,20 @@ function HolidayList({
       ),
     );
 
+  /** Why a holiday write was not saved, or null once it was (E3.4). */
+  const failureOf = (outcome: unknown, actionLabel: string) => {
+    const refusal = readAuthorizationRefusal(outcome);
+    if (refusal)
+      return formatRefusal({
+        ...refusal,
+        actionLabel,
+        featureLabel: t("title"),
+      });
+    const state = classifyOutcome(outcome);
+    if (state.kind === "SAVED") return null;
+    return hrError(state.kind === "REFUSED" ? state.code : undefined);
+  };
+
   const handleSave = async (event: FormEvent) => {
     event.preventDefault();
     if (pending || existingNameReadOnly || newDateBlocked) return;
@@ -169,44 +186,21 @@ function HolidayList({
     setWriteError(null);
     setSavedBanner(false);
     const requestId = `hol-${crypto.randomUUID()}`;
-    const outcome = (await saveHoliday({
+    const outcome: unknown = await saveHoliday({
       requestId,
       warehouseId,
       date,
       name: displayedName.trim(),
-    })) as
-      | { ok: true; value?: { ok?: boolean; code?: string } }
-      | {
-          ok: false;
-          denial?: { reason?: string; code?: string; requestId?: string };
-          requestId?: string;
-        };
+    });
     setPending(false);
-
-    if (!outcome.ok) {
-      setWriteError(
-        formatRefusal({
-          reason:
-            outcome.denial?.reason ?? outcome.denial?.code ?? "NO_PERMISSION",
-          requestId:
-            outcome.denial?.requestId ?? outcome.requestId ?? requestId,
-          actionLabel: matchedExisting
-            ? t("editHoliday", { name: matchedExisting.name })
-            : t("saveHoliday"),
-          featureLabel: t("title"),
-        }),
-      );
-      return;
-    }
-    if (outcome.value && outcome.value.ok === false) {
-      setWriteError(
-        formatRefusal({
-          reason: outcome.value.code ?? "NO_PERMISSION",
-          requestId,
-          actionLabel: t("saveHoliday"),
-          featureLabel: t("title"),
-        }),
-      );
+    const failure = failureOf(
+      outcome,
+      matchedExisting
+        ? t("editHoliday", { name: matchedExisting.name })
+        : t("saveHoliday"),
+    );
+    if (failure !== null) {
+      setWriteError(failure);
       return;
     }
     setDate("");
@@ -219,41 +213,14 @@ function HolidayList({
     setRemovingId(holiday.id);
     setWriteError(null);
     const requestId = `hol-del-${crypto.randomUUID()}`;
-    const outcome = (await deleteHoliday({
+    const outcome: unknown = await deleteHoliday({
       requestId,
       holidayId: holiday.id,
-    })) as
-      | { ok: true; value?: { ok?: boolean; code?: string } }
-      | {
-          ok: false;
-          denial?: { reason?: string; code?: string; requestId?: string };
-          requestId?: string;
-        };
+    });
     setRemovingId(null);
-
-    if (!outcome.ok) {
-      setWriteError(
-        formatRefusal({
-          reason:
-            outcome.denial?.reason ?? outcome.denial?.code ?? "NO_PERMISSION",
-          requestId:
-            outcome.denial?.requestId ?? outcome.requestId ?? requestId,
-          actionLabel: t("removeHoliday", { name: holiday.name }),
-          featureLabel: t("title"),
-        }),
-      );
-      return;
-    }
-    if (outcome.value && outcome.value.ok === false) {
-      setWriteError(
-        formatRefusal({
-          reason: outcome.value.code ?? "NO_PERMISSION",
-          requestId,
-          actionLabel: t("removeHoliday", { name: holiday.name }),
-          featureLabel: t("title"),
-        }),
-      );
-    }
+    setWriteError(
+      failureOf(outcome, t("removeHoliday", { name: holiday.name })),
+    );
   };
 
   return (

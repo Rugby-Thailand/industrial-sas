@@ -49,6 +49,7 @@ import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import { UploadLimitError } from "./acquisition";
 import { useScanRecordPermissions } from "./scanRecordPermissions";
+import { useScanWrite } from "./scanWrite";
 import {
   ErrorNotice,
   Heading,
@@ -264,7 +265,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
   const operation = useOperation();
   const beginUpload = useMutation(fgRefs.beginTicketUpload);
   const extract = useAction(fgRefs.extractJobTicket);
-  const save = useMutation(fgRefs.saveJobScans);
+  const save = useScanWrite(fgRefs.saveJobScans, "title");
   const finishUpload = useMutation(fgRefs.finishTicketUpload);
   const [location, setLocation] = useState<PickedLocation>();
   const [tickets, setTicketState] = useState<TicketDraft[]>([]);

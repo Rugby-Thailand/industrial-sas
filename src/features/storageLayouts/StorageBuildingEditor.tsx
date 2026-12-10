@@ -36,7 +36,9 @@ import {
   BlockedImpact,
   layoutFailure,
   measuredMillimetres,
+  layoutRefusal,
   OperationFailure,
+  type LayoutRefusal,
   storageWriteMessage,
 } from "./layoutActions";
 import { Field, MeasureField } from "./StorageBuildingFields";
@@ -298,7 +300,7 @@ function BuildingDimensionsForm({
     draft: dimensionDraft(building),
   }));
   const [draft, setDraft] = useState(baseline.draft);
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   const [blocked, setBlocked] = useState(false);
   const [saved, setSaved] = useState(false);
   const dirty = !sameDraft(draft, baseline.draft);
@@ -351,8 +353,8 @@ function BuildingDimensionsForm({
           requestId: operation.request(JSON.stringify(payload)),
         }),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("edit")));
         else {
           operation.clearRequests();
           setBaseline({ version: baseline.version + 1, draft: submitted });
@@ -439,7 +441,7 @@ function BuildingFloorCountForm({
   const suggested = String(building.floorCount + 1);
   const [base, setBase] = useState(building.floorCount);
   const [total, setTotal] = useState(suggested);
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   const [added, setAdded] = useState<number>();
   const lastCommand = useRef<Parameters<typeof changeFloorCount>[0]>(undefined);
   const dirty = total !== String(base + 1);
@@ -478,8 +480,8 @@ function BuildingFloorCountForm({
     await operation.run(
       () => changeFloorCount(command),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("edit")));
         else {
           operation.clearRequests();
           lastCommand.current = undefined;
@@ -568,7 +570,7 @@ function RemoveTopFloor({
     navigation: "write",
   });
   const [open, setOpen] = useState(false);
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   const [removed, setRemoved] = useState<number>();
   const [reviewedFloor, setReviewedFloor] = useState(building.floorCount);
   const reviewedCommand = useRef<Parameters<typeof remove>[0]>(undefined);
@@ -581,8 +583,8 @@ function RemoveTopFloor({
     await operation.run(
       () => remove(command),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("edit")));
         else {
           operation.clearRequests();
           setRemoved(command.floorNumber);
@@ -665,7 +667,7 @@ function BuildingArchiveSection({
     navigation: "write",
   });
   const [open, setOpen] = useState(false);
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   const impact = useQuery(
     storageLayoutRefs.lifecycleImpact,
     open && canArchive
@@ -696,8 +698,8 @@ function BuildingArchiveSection({
           requestId: operation.request(JSON.stringify(payload)),
         }),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("layoutActions.archiveBuilding")));
         else {
           operation.clearRequests();
           operation.complete(() => setOpen(false));

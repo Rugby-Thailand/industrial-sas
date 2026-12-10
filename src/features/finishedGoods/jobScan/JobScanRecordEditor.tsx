@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { writeFailure } from "@/lib/convex/mutationOutcome";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { ErrorNotice, Field, useOperation } from "../shared";
+import { useScanWrite } from "./scanWrite";
 import {
   NUMBER_FIELDS,
   REQUIRED_FIELDS,
@@ -70,7 +71,7 @@ export function JobScanRecordEditor({
   const completion = useRef<DialogCompletionHandle>(null);
   const closing = useRef(false);
   const op = useOperation(`${warehouseId}:ticket-correction:${record.id}`);
-  const save = useMutation(fgRefs.updateJobScan);
+  const save = useScanWrite(fgRefs.updateJobScan, "editRecord");
   const [pendingCommand, setPendingCommand] =
     useState<Parameters<typeof save>[0]>();
   const [baseline, setBaseline] = useState<Snapshot>(record);

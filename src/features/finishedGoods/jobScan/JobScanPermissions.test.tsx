@@ -1,7 +1,7 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
@@ -9,6 +9,8 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { SCAN_RECORDS_PERMISSION } from "../../../../convex/model/authorization/navigationPermissions";
 
 import { JobScanRecordsScreen } from "./JobScanRecords";
+
+const mocks = vi.hoisted(() => ({ deleteJobScans: vi.fn() }));
 
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({
@@ -58,7 +60,10 @@ vi.mock("convex/react", () => ({
     }),
     subscribeToConnectionState: () => () => undefined,
   }),
-  useMutation: () => vi.fn(),
+  useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
+    getFunctionName(ref).endsWith(":deleteJobScans")
+      ? mocks.deleteJobScans
+      : vi.fn(),
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(ref);
@@ -201,4 +206,69 @@ describe("Scanned records granular action gating (E3.2, E5.1)", () => {
       else expect(deleteButton).toBeNull();
     },
   );
+});
+
+describe("Scanned records refusals name the action and feature (E3.4)", () => {
+  beforeEach(() => mocks.deleteJobScans.mockReset());
+
+  function deleteWith(denial: Record<string, string>, locale: "en" | "th") {
+    mocks.deleteJobScans.mockResolvedValue({
+      ok: false,
+      requestId: "R-7F3A",
+      denial: {
+        kind: "AUTHORIZATION_DENIED",
+        code: "AUTHORIZATION_DENIED",
+        requestId: "R-7F3A",
+        ...denial,
+      },
+    });
+    renderWithIntl(
+      <EffectiveGrantsProvider
+        value={{
+          ready: true,
+          permissionMode: "granular",
+          grantedCodes: [R, D],
+          switchedOffKeys: [],
+        }}
+      >
+        <JobScanRecordsScreen />
+      </EffectiveGrantsProvider>,
+      { locale },
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: locale === "en" ? "Delete record FO-1001" : /FO-1001/,
+      }),
+    );
+    const dialog = screen.getByRole("dialog");
+    const buttons = within(dialog).getAllByRole("button");
+    fireEvent.click(buttons[buttons.length - 1]!);
+    return dialog;
+  }
+
+  it("shows the refused Delete with the request ID", async () => {
+    const dialog = deleteWith({ reason: "NO_PERMISSION" }, "en");
+    expect(
+      await within(dialog).findByText(
+        "You don't have Delete on Scanned records · R-7F3A",
+      ),
+    ).toBeVisible();
+    expect(mocks.deleteJobScans).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the refusal in Thai", async () => {
+    const dialog = deleteWith({ reason: "NO_PERMISSION" }, "th");
+    expect(
+      await within(dialog).findByText(/^คุณไม่มีสิทธิ์.+ · R-7F3A$/),
+    ).toBeVisible();
+  });
+
+  it("names the action when the server keeps the reason to itself", async () => {
+    const dialog = deleteWith({}, "en");
+    expect(
+      await within(dialog).findByText(
+        "Delete on Scanned records was refused · R-7F3A",
+      ),
+    ).toBeVisible();
+  });
 });

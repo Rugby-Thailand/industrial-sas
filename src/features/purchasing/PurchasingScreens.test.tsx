@@ -526,6 +526,54 @@ describe("Purchasing hub", () => {
 });
 
 describe("new purchase request", () => {
+  it.each([
+    {
+      step: "create",
+      denial: { reason: "NO_PERMISSION" },
+      text: "You don't have New request on Purchase requests · R-PR-7",
+    },
+    {
+      step: "submit",
+      denial: { reason: "NO_PERMISSION" },
+      text: "You don't have Submit for approval on Purchase requests · R-PR-7",
+    },
+    {
+      step: "create",
+      denial: {},
+      text: "New request on Purchase requests was refused · R-PR-7",
+    },
+  ])(
+    "names the refused $step with its request ID (E3.4)",
+    async ({ step, denial, text }) => {
+      openFrom(HUB_ORIGIN, NEW_URL);
+      const refused = {
+        ok: false,
+        requestId: "R-PR-7",
+        denial: {
+          kind: "AUTHORIZATION_DENIED",
+          code: "AUTHORIZATION_DENIED",
+          requestId: "R-PR-7",
+          ...denial,
+        },
+      };
+      registerTestMutation(
+        CREATE,
+        vi.fn().mockResolvedValue(step === "create" ? refused : accepted()),
+      );
+      registerTestMutation(SUBMIT, vi.fn().mockResolvedValue(refused));
+      render(<NewPurchaseRequest />);
+      fillNewRequest();
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Submit for approval" }),
+        );
+      });
+      expect(
+        await screen.findByTestId("purchase-request-error"),
+      ).toHaveTextContent(text);
+    },
+  );
+
   it("hides the direct new-request form when the organization is disabled or the member can only approve", () => {
     for (const permissions of [[], ["procurement.approval.decide"]]) {
       mocks.queries.set(ACCESS, { ok: true, value: { permissions } });
