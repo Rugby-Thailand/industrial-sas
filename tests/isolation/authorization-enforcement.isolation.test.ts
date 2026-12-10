@@ -278,8 +278,16 @@ function expectDenied(outcome: TenantFunctionOutcome<unknown>): string {
     code: "AUTHORIZATION_DENIED",
     requestId: outcome.requestId,
   });
-  expect(JSON.stringify(outcome.denial)).not.toMatch(
-    /NO_PERMISSION|OUT_OF_WAREHOUSE_SCOPE|APPROVAL_REQUIRED|THRESHOLD_EXCEEDED|REVERIFICATION_REQUIRED|ENTITLEMENT_DISABLED|INACTIVE_MEMBERSHIP/,
+  // The reason code is the only fact about the decision a caller learns (E3.4).
+  expect(Object.keys(outcome.denial).sort()).toEqual([
+    "code",
+    "kind",
+    "message",
+    "reason",
+    "requestId",
+  ]);
+  expect(outcome.denial.reason).toMatch(
+    /^(NO_PERMISSION|OUT_OF_WAREHOUSE_SCOPE|APPROVAL_REQUIRED|THRESHOLD_EXCEEDED|REVERIFICATION_REQUIRED|ENTITLEMENT_DISABLED|INACTIVE_MEMBERSHIP|FEATURE_SWITCH_OFF)$/,
   );
   return outcome.requestId;
 }

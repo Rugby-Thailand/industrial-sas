@@ -101,7 +101,9 @@ export const bootstrapLocalDemo = internalMutation({
       });
       organization = await ctx.db.get(organizationId);
       if (!organization) throw new Error("Failed to create organization");
-      await seedAuthorizationForOrganization(ctx, organizationId);
+      await seedAuthorizationForOrganization(ctx, organizationId, {
+        newOrganization: true,
+      });
     }
     let user = await ctx.db
       .query("users")
