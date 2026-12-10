@@ -1,5 +1,6 @@
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { DenialReason } from "../../../convex/lib/validators";
 import type { JobTicketFields } from "../../../convex/model/finishedGoods/jobScans";
 import { expectTypeOf, it } from "vitest";
 
@@ -93,6 +94,7 @@ it("infers exact job-scan result contracts at the client boundary", () => {
       readonly code: "AUTHORIZATION_DENIED";
       readonly requestId: string;
       readonly message: string;
+      readonly reason?: DenialReason;
     };
   }>();
   type Outcome = FunctionReturnType<typeof fgRefs.updateJobScan>;
@@ -104,6 +106,7 @@ it("infers exact job-scan result contracts at the client boundary", () => {
       readonly code: "AUTHORIZATION_DENIED";
       readonly requestId: string;
       readonly message: string;
+      readonly reason?: DenialReason;
     };
   }>();
 });

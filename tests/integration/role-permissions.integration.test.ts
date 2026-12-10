@@ -1,0 +1,1288 @@
+import { describe, expect, it } from "vitest";
+
+import { api, internal } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
+import { DEFAULT_ROLES } from "../../convex/lib/permissions";
+import { ROLE_CHANGE_APPROVAL_TTL_MS } from "../../convex/model/authorization/rolePermissionRollout";
+import {
+  createConvexTenantWorld,
+  seedConvexAuthorization,
+  type ConvexTenantWorld,
+} from "../fixtures/convex-tenant-world";
+
+const MODULES = {
+  "../convex/authorization/roles.ts": () =>
+    import("../../convex/authorization/roles"),
+  "../convex/authorization/migration.ts": () =>
+    import("../../convex/authorization/migration"),
+  "../convex/customers/writes.ts": () =>
+    import("../../convex/customers/writes"),
+  "../convex/finishedGoods/jobScans.ts": () =>
+    import("../../convex/finishedGoods/jobScans"),
+  "../convex/hr/setup.ts": () => import("../../convex/hr/setup"),
+  "../convex/lib/identityMirrorConvex.ts": () =>
+    import("../../convex/lib/identityMirrorConvex"),
+};
+
+const roles = api.authorization.roles;
+const customers = api.customers.writes;
+const ACCESS = ["access.roles.read", "access.roles.manage"];
+const CUSTOMER_READ = "masterData.customer.read";
+
+type Outcome<T> =
+  { ok: true; value: T } | { ok: false; denial?: unknown; requestId?: string };
+function value<T>(result: Outcome<T>): T {
+  if (!result.ok) throw new Error("Expected an authorized call");
+  return result.value;
+}
+
+type Actor = ReturnType<ConvexTenantWorld["t"]["withIdentity"]>;
+interface Member {
+  readonly actor: Actor;
+  readonly userId: Id<"users">;
+  readonly membershipId: Id<"memberships">;
+}
+
+let sequence = 0;
+const requestId = (label: string) => `${label}-${++sequence}`;
+
+/**
+ * Tenant A after the backfill, with the Access page switched on. The fixture
+ * actor (`user_fixture_a`, ORG_WIDE) holds the seeded Org admin, which the
+ * backfill gives Access administration: admin A.
+ */
+async function accessWorld(
+  options: { readonly secondAdmin?: boolean; readonly roleA?: string } = {},
+) {
+  const world = await createConvexTenantWorld(MODULES);
+  const auth = await seedConvexAuthorization(world, {
+    roleA: options.roleA ?? "ORG_ADMIN",
+  });
+  await world.t.run((ctx) =>
+    ctx.db.patch(auth.identities.membershipA, { scopeMode: "ORG_WIDE" }),
+  );
+  await world.t.mutation(
+    internal.authorization.migration.backfillGranularPermissions,
+    { orgId: world.orgA },
+  );
+  const setSwitch = (switchKey: string, enabled: boolean) =>
+    world.t.mutation(internal.authorization.roles.setFeatureSwitch, {
+      orgId: world.orgA,
+      switchKey,
+      enabled,
+      operatorUserId: world.userA,
+      operatorRef: "atiz-operator-fixture",
+    });
+  await setSwitch("access.roles", true);
+
+  const roleId = (key: string) => auth.rolesA.get(key)!;
+  const adminA: Member = {
+    actor: world.t.withIdentity({
+      subject: "user_fixture_a",
+      org_id: "org_fixture_a",
+    }),
+    userId: world.userA,
+    membershipId: auth.identities.membershipA,
+  };
+
+  const addMember = async (
+    key: string,
+    roleIds: readonly Id<"roles">[],
+    overrides: {
+      readonly status?: "ACTIVE" | "SUSPENDED" | "REVOKED";
+      readonly effectiveTo?: number;
+    } = {},
+  ): Promise<Member> => {
+    const clerkUserId = `user_${key}`;
+    const ids = await world.t.run(async (ctx) => {
+      const userId = await ctx.db.insert("users", {
+        clerkUserId,
+        displayName: `Member ${key}`,
+        status: "ACTIVE",
+      });
+      const membershipId = await ctx.db.insert("memberships", {
+        orgId: world.orgA,
+        userId,
+        clerkMembershipId: `orgmem_${key}`,
+        status: overrides.status ?? "ACTIVE",
+        scopeMode: "ORG_WIDE",
+        effectiveFrom: 0,
+        ...(overrides.effectiveTo === undefined
+          ? {}
+          : { effectiveTo: overrides.effectiveTo }),
+      });
+      for (const role of roleIds)
+        await ctx.db.insert("membershipRoles", {
+          orgId: world.orgA,
+          membershipId,
+          roleId: role,
+          grantedAt: 0,
+        });
+      return { userId, membershipId };
+    });
+    return {
+      ...ids,
+      actor: world.t.withIdentity({
+        subject: clerkUserId,
+        org_id: "org_fixture_a",
+      }),
+    };
+  };
+
+  /** A test-only role inserted directly, as an operator fixture would. */
+  const customRole = (key: string, codes: readonly string[]) =>
+    world.t.run(async (ctx) => {
+      const id = await ctx.db.insert("roles", {
+        orgId: world.orgA,
+        key,
+        name: `Fixture ${key}`,
+        status: "ACTIVE",
+        seeded: false,
+      });
+      for (const permissionCode of codes)
+        await ctx.db.insert("rolePermissions", {
+          orgId: world.orgA,
+          roleId: id,
+          permissionCode,
+        });
+      return id;
+    });
+
+  const codesOf = (role: Id<"roles">) =>
+    world.t.run(async (ctx) =>
+      (
+        await ctx.db
+          .query("rolePermissions")
+          .withIndex("by_orgId_roleId_permissionCode", (q) =>
+            q.eq("orgId", world.orgA).eq("roleId", role),
+          )
+          .collect()
+      )
+        .map((row) => row.permissionCode)
+        .sort(),
+    );
+  const rolesHeld = (membershipId: Id<"memberships">) =>
+    world.t.run(async (ctx) =>
+      (
+        await ctx.db
+          .query("membershipRoles")
+          .withIndex("by_orgId_membershipId_roleId", (q) =>
+            q.eq("orgId", world.orgA).eq("membershipId", membershipId),
+          )
+          .collect()
+      ).map((row) => row.roleId),
+    );
+  const audit = () =>
+    world.t.run((ctx) =>
+      ctx.db
+        .query("auditEvents")
+        .withIndex("by_orgId_occurredAt", (q) => q.eq("orgId", world.orgA))
+        .order("desc")
+        .take(200),
+    );
+  const setMode = (mode: "legacy" | "shadow" | "granular") =>
+    world.t.run((ctx) => ctx.db.patch(world.orgA, { permissionMode: mode }));
+
+  const secondAdmin = options.secondAdmin
+    ? await addMember("admin_b", [roleId("ORG_ADMIN")])
+    : undefined;
+
+  return {
+    world,
+    auth,
+    adminA,
+    secondAdmin,
+    roleId,
+    addMember,
+    customRole,
+    codesOf,
+    rolesHeld,
+    audit,
+    setSwitch,
+    setMode,
+  };
+}
+
+async function createRole(
+  actor: Actor,
+  name: string,
+  permissionCodes: readonly string[],
+  extra: { confirmSingleAdmin?: boolean } = {},
+) {
+  return value(
+    await actor.mutation(roles.createRole, {
+      requestId: requestId("create"),
+      name,
+      permissionCodes: [...permissionCodes],
+      ...extra,
+    }),
+  );
+}
+
+describe("administrators build their own roles (E2.1, E1.4, E6.3)", () => {
+  it("creates, duplicates, edits and archives a custom role; names are unique ignoring case", async () => {
+    const env = await accessWorld();
+    const { adminA } = env;
+    const sales = await createRole(adminA.actor, "Sales admin", [
+      CUSTOMER_READ,
+      "masterData.customer.create",
+    ]);
+    expect(sales).toMatchObject({ ok: true, status: "APPLIED" });
+    if (!sales.ok) throw new Error("create failed");
+    const salesId = sales.roleId as Id<"roles">;
+
+    expect(
+      await createRole(adminA.actor, "  SALES ADMIN ", [CUSTOMER_READ]),
+    ).toEqual({ ok: false, code: "ROLE_NAME_TAKEN", field: "name" });
+
+    const copy = value(
+      await adminA.actor.mutation(roles.duplicateRole, {
+        requestId: requestId("duplicate"),
+        sourceRoleId: salesId,
+        name: "Sales copy",
+      }),
+    );
+    if (!copy.ok) throw new Error("duplicate failed");
+    expect(await env.codesOf(copy.roleId as Id<"roles">)).toEqual(
+      await env.codesOf(salesId),
+    );
+
+    expect(
+      value(
+        await adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("update"),
+          roleId: salesId,
+          permissionCodes: [CUSTOMER_READ, "masterData.customer.manage"],
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(salesId)).toEqual([
+      "masterData.customer.manage",
+      CUSTOMER_READ,
+    ]);
+
+    // A member holding the archived role and one other role.
+    const other = await env.customRole("OTHER", ["hr.self.access"]);
+    const member = await env.addMember("holder", [salesId, other]);
+    const before = value(
+      await member.actor.query(roles.getMyEffectiveGrants, {}),
+    );
+    expect(before.grantedCodes).toEqual([
+      "hr.self.access",
+      "masterData.customer.manage",
+      CUSTOMER_READ,
+    ]);
+    const listed = value(await adminA.actor.query(roles.listRoles, {}));
+    expect(listed.roles.find((role) => role._id === salesId)?.memberCount).toBe(
+      1,
+    );
+    expect(
+      value(
+        await adminA.actor.mutation(roles.archiveRole, {
+          requestId: requestId("archive"),
+          roleId: salesId,
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+    const after = value(
+      await member.actor.query(roles.getMyEffectiveGrants, {}),
+    );
+    expect(after.grantedCodes).toEqual(["hr.self.access"]);
+
+    // The role history records each change.
+    const history = value(
+      await adminA.actor.query(roles.listAccessHistory, {}),
+    );
+    expect(
+      history.events
+        .filter((event) => event.entityId === salesId)
+        .map((event) => event.action)
+        .sort(),
+    ).toEqual([
+      "access.role.archive",
+      "access.role.create",
+      "access.role.update",
+    ]);
+  });
+
+  it("refuses edits and archives of the 6 seeded roles, and copies each with identical cells (E2.2)", async () => {
+    const env = await accessWorld();
+    for (const { key } of DEFAULT_ROLES) {
+      const source = env.roleId(key);
+      expect(
+        value(
+          await env.adminA.actor.mutation(roles.updateRoleCells, {
+            requestId: requestId(`edit-${key}`),
+            roleId: source,
+            permissionCodes: await env.codesOf(source),
+          }),
+        ),
+      ).toEqual({ ok: false, code: "ROLE_SEEDED", field: "roleId" });
+      expect(
+        value(
+          await env.adminA.actor.mutation(roles.archiveRole, {
+            requestId: requestId(`archive-${key}`),
+            roleId: source,
+          }),
+        ),
+      ).toEqual({ ok: false, code: "ROLE_SEEDED", field: "roleId" });
+      const copy = value(
+        await env.adminA.actor.mutation(roles.duplicateRole, {
+          requestId: requestId(`copy-${key}`),
+          sourceRoleId: source,
+          name: `Copy of ${key}`,
+          confirmSingleAdmin: true,
+        }),
+      );
+      if (!copy.ok) throw new Error(`copy of ${key} failed: ${copy.code}`);
+      expect([key, await env.codesOf(copy.roleId as Id<"roles">)]).toEqual([
+        key,
+        await env.codesOf(source),
+      ]);
+    }
+  });
+
+  it("refuses writes without Read, PLATFORM, unknown and unoffered cells, writing 0 rows (E1.3, E1.4, E6.3)", async () => {
+    const env = await accessWorld();
+    const before = await env.audit();
+    for (const code of [
+      "masterData.customer.create",
+      "masterData.customer.manage",
+      "masterData.customer.archive",
+    ])
+      expect(
+        await createRole(env.adminA.actor, `Without read ${code}`, [code]),
+      ).toMatchObject({
+        ok: false,
+        code: "INVALID_PERMISSION_SELECTION",
+        problems: [{ code, problem: "READ_REQUIRED" }],
+      });
+    expect(
+      await createRole(env.adminA.actor, "Platform", [
+        "platform.tenant.read",
+        "invented.feature.use",
+      ]),
+    ).toMatchObject({
+      ok: false,
+      problems: [
+        { code: "platform.tenant.read", problem: "PLATFORM_CODE" },
+        { code: "invented.feature.use", problem: "UNKNOWN_CODE" },
+      ],
+    });
+    expect(
+      await createRole(env.adminA.actor, "Request delete", [
+        "procurement.request.own",
+        "procurement.request.delete",
+      ]),
+    ).toMatchObject({
+      ok: false,
+      problems: [
+        { code: "procurement.request.delete", problem: "UNKNOWN_CODE" },
+      ],
+    });
+    const roleRows = await env.world.t.run((ctx) =>
+      ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) => q.eq("orgId", env.world.orgA))
+        .collect(),
+    );
+    expect(roleRows.filter((role) => !role.seeded)).toEqual([]);
+    // Only the refused attempts' authorization rows; no role change rows.
+    const added = (await env.audit()).slice(0, -before.length || undefined);
+    expect(added.every((row) => row.changes === undefined)).toBe(true);
+
+    // Update without Delete saves and reloads unchanged.
+    const saved = await createRole(env.adminA.actor, "No delete", [
+      CUSTOMER_READ,
+      "masterData.customer.manage",
+    ]);
+    if (!saved.ok) throw new Error("save failed");
+    expect(await env.codesOf(saved.roleId as Id<"roles">)).toEqual([
+      "masterData.customer.manage",
+      CUSTOMER_READ,
+    ]);
+  });
+
+  it("lets roles add up, and refuses a 33rd role (E2.4)", async () => {
+    const env = await accessWorld();
+    const clerk = env.roleId("WAREHOUSE_MANAGER");
+    const sales = await env.customRole("SALES", [
+      CUSTOMER_READ,
+      "masterData.customer.create",
+      "masterData.customer.manage",
+      "masterData.customer.archive",
+    ]);
+    const member = await env.addMember("union", [clerk, sales]);
+    const grants = value(
+      await member.actor.query(roles.getMyEffectiveGrants, {}),
+    );
+    expect(grants.grantedCodes).toEqual(
+      [
+        ...new Set([
+          ...(await env.codesOf(clerk)),
+          ...(await env.codesOf(sales)),
+        ]),
+      ].sort(),
+    );
+    const many = await Promise.all(
+      Array.from({ length: 33 }, (_, index) =>
+        env.customRole(`R${index}`, [CUSTOMER_READ]),
+      ),
+    );
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.assignMemberRoles, {
+          requestId: requestId("limit"),
+          membershipId: member.membershipId,
+          roleIds: many,
+        }),
+      ),
+    ).toEqual({ ok: false, code: "MEMBERSHIP_ROLE_LIMIT", field: "roleIds" });
+    expect((await env.rolesHeld(member.membershipId)).sort()).toEqual(
+      [clerk, sales].sort(),
+    );
+  });
+});
+
+describe("Permanent Delete and Access administration need a second administrator (E6.1)", () => {
+  it("holds role edits and assignments in a 2-admin org until a different admin approves", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const { adminA } = env;
+    const adminB = env.secondAdmin!;
+    const holidays = await env.customRole("HOLIDAYS", [
+      "hr.holidays.read",
+      "hr.holidays.create",
+    ]);
+    const member = await env.addMember("member", [holidays]);
+
+    const edit = value(
+      await adminA.actor.mutation(roles.updateRoleCells, {
+        requestId: requestId("add-delete"),
+        roleId: holidays,
+        permissionCodes: [
+          "hr.holidays.read",
+          "hr.holidays.create",
+          "hr.holidays.delete",
+        ],
+      }),
+    );
+    expect(edit).toMatchObject({ ok: true, status: "PENDING_APPROVAL" });
+    if (!edit.ok) throw new Error("edit failed");
+    expect(await env.codesOf(holidays)).toEqual([
+      "hr.holidays.create",
+      "hr.holidays.read",
+    ]);
+
+    const accessRole = await env.customRole("ACCESS", ACCESS);
+    const assignment = value(
+      await adminA.actor.mutation(roles.assignMemberRoles, {
+        requestId: requestId("assign-access"),
+        membershipId: member.membershipId,
+        roleIds: [holidays, accessRole],
+      }),
+    );
+    expect(assignment).toMatchObject({ ok: true, status: "PENDING_APPROVAL" });
+    if (!assignment.ok) throw new Error("assignment failed");
+    expect(await env.rolesHeld(member.membershipId)).toEqual([holidays]);
+
+    const pending = value(
+      await adminB.actor.query(roles.listPendingApprovals, {}),
+    );
+    expect(pending.approvals).toHaveLength(2);
+    expect(
+      pending.approvals.every((row: { canApprove: boolean }) => row.canApprove),
+    ).toBe(true);
+    const ownView = value(
+      await adminA.actor.query(roles.listPendingApprovals, {}),
+    );
+    expect(
+      ownView.approvals.some((row: { canApprove: boolean }) => row.canApprove),
+    ).toBe(false);
+
+    for (const approvalId of [...edit.approvalIds, ...assignment.approvalIds])
+      expect(
+        value(
+          await adminA.actor.mutation(roles.decideApproval, {
+            requestId: requestId("self-approve"),
+            approvalId,
+            decision: "APPROVE",
+          }),
+        ),
+      ).toEqual({ ok: false, code: "SELF_APPROVAL", field: "approvalId" });
+
+    for (const approvalId of [...edit.approvalIds, ...assignment.approvalIds])
+      expect(
+        value(
+          await adminB.actor.mutation(roles.decideApproval, {
+            requestId: requestId("approve"),
+            approvalId,
+            decision: "APPROVE",
+          }),
+        ),
+      ).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(holidays)).toContain("hr.holidays.delete");
+    expect((await env.rolesHeld(member.membershipId)).sort()).toEqual(
+      [holidays, accessRole].sort(),
+    );
+    const approvals = (await env.audit()).filter(
+      (row) => row.action === "access.approval.approve",
+    );
+    expect(approvals).toHaveLength(2);
+    for (const row of approvals) {
+      expect(row.actorUserId).toBe(adminB.userId);
+      expect(row.changes).toEqual(
+        expect.arrayContaining([
+          { field: "requestedByUserId", to: adminA.userId },
+          { field: "decidedByUserId", to: adminB.userId },
+        ]),
+      );
+    }
+
+    // Removal applies at once, with no approval.
+    expect(
+      value(
+        await adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("remove-delete"),
+          roleId: holidays,
+          permissionCodes: ["hr.holidays.read", "hr.holidays.create"],
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "APPLIED", approvalIds: [] });
+    expect(await env.codesOf(holidays)).not.toContain("hr.holidays.delete");
+  });
+
+  it("expires a pending change after 48 hours without granting access", async () => {
+    const env = await accessWorld({ secondAdmin: true });
+    const role = await env.customRole("SCAN", [
+      "finishedGoods.scanRecords.read",
+    ]);
+    const edit = value(
+      await env.adminA.actor.mutation(roles.updateRoleCells, {
+        requestId: requestId("scan-delete"),
+        roleId: role,
+        permissionCodes: [
+          "finishedGoods.scanRecords.read",
+          "finishedGoods.scanRecords.delete",
+        ],
+      }),
+    );
+    if (!edit.ok) throw new Error("edit failed");
+    const approvalId = edit.approvalIds[0] as Id<"roleChangeApprovals">;
+    const stored = await env.world.t.run((ctx) => ctx.db.get(approvalId));
+    expect(stored!.expiresAt - stored!.requestedAt).toBe(
+      ROLE_CHANGE_APPROVAL_TTL_MS,
+    );
+    expect(ROLE_CHANGE_APPROVAL_TTL_MS).toBe(48 * 60 * 60 * 1000);
+    // The clock passes 48 hours.
+    await env.world.t.run((ctx) =>
+      ctx.db.patch(approvalId, { expiresAt: Date.now() - 1 }),
+    );
+    expect(
+      await env.world.t.mutation(
+        internal.authorization.roles.expirePendingApprovals,
+        { orgId: env.world.orgA },
+      ),
+    ).toEqual({ expired: 1, isDone: true });
+    expect(
+      value(
+        await env.secondAdmin!.actor.mutation(roles.decideApproval, {
+          requestId: requestId("late"),
+          approvalId,
+          decision: "APPROVE",
+        }),
+      ),
+    ).toEqual({ ok: false, code: "APPROVAL_NOT_PENDING", field: "approvalId" });
+    expect(await env.codesOf(role)).toEqual(["finishedGoods.scanRecords.read"]);
+  });
+
+  it("expires due approvals from the hourly cron sweep, with 1 audit row each", async () => {
+    const crons = (await import("../../convex/crons")).default;
+    expect(
+      Object.values(crons.crons).filter(
+        (job) => job.name === "authorization/roles:expirePendingApprovals",
+      ),
+    ).toEqual([
+      {
+        name: expect.any(String),
+        args: [{}],
+        schedule: { type: "interval", hours: 1 },
+      },
+    ]);
+
+    const env = await accessWorld({ secondAdmin: true });
+    const role = await env.customRole("SWEEP", ["hr.holidays.read"]);
+    const request = async (label: string) => {
+      const edit = value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId(label),
+          roleId: role,
+          permissionCodes: ["hr.holidays.read", "hr.holidays.delete"],
+        }),
+      );
+      if (!edit.ok) throw new Error(`${label} failed`);
+      return edit.approvalIds[0] as Id<"roleChangeApprovals">;
+    };
+    const due = await request("sweep-due");
+    const fresh = await request("sweep-fresh");
+    await env.world.t.run((ctx) =>
+      ctx.db.patch(due, { expiresAt: Date.now() - 1 }),
+    );
+
+    // The cron's own arguments: every organization, from the first page.
+    const sweep = () =>
+      env.world.t.mutation(
+        internal.authorization.roles.expirePendingApprovals,
+        {},
+      );
+    expect(await sweep()).toEqual({ expired: 1, isDone: true });
+    const [dueRow, freshRow] = await env.world.t.run((ctx) =>
+      Promise.all([ctx.db.get(due), ctx.db.get(fresh)]),
+    );
+    expect(dueRow).toMatchObject({ status: "EXPIRED" });
+    expect(dueRow!.decidedByUserId).toBeUndefined();
+    expect(freshRow).toMatchObject({ status: "PENDING" });
+    expect(
+      (await env.audit()).filter(
+        (row) => row.action === "access.approval.expire",
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        actorKind: "SYSTEM",
+        entityTable: "roleChangeApprovals",
+        entityId: due,
+        outcome: "ALLOWED",
+        changes: expect.arrayContaining([
+          { field: "status", from: "PENDING", to: "EXPIRED" },
+        ]),
+      }),
+    ]);
+    expect(await env.codesOf(role)).toEqual(["hr.holidays.read"]);
+    expect(await sweep()).toEqual({ expired: 0, isDone: true });
+  });
+
+  it("applies at once in a 1-admin org after typed confirmation, recording the bypass", async () => {
+    const env = await accessWorld();
+    const role = await env.customRole("HOLIDAYS", ["hr.holidays.read"]);
+    const cells = ["hr.holidays.read", "hr.holidays.delete"];
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("unconfirmed"),
+          roleId: role,
+          permissionCodes: cells,
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      code: "SINGLE_ADMIN_CONFIRMATION_REQUIRED",
+      field: "confirmSingleAdmin",
+    });
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("confirmed"),
+          roleId: role,
+          permissionCodes: cells,
+          confirmSingleAdmin: true,
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.codesOf(role)).toEqual(cells.sort());
+    const row = (await env.audit()).find(
+      (event) => event.action === "access.role.update",
+    );
+    expect(row).toMatchObject({
+      approvalBypassReason: "SINGLE_ADMIN_ORG",
+      severity: "HIGH",
+      entityId: role,
+    });
+  });
+});
+
+describe("nobody raises their own access, and someone can always administer (E6.2)", () => {
+  it("refuses self-escalation, allows self-removal and Access-only delegation", async () => {
+    const env = await accessWorld({ roleA: "SUPERVISOR" });
+    const access = await env.customRole("ACCESS_ONLY", [
+      ...ACCESS,
+      CUSTOMER_READ,
+    ]);
+    await env.world.t.run((ctx) =>
+      ctx.db.insert("membershipRoles", {
+        orgId: env.world.orgA,
+        membershipId: env.adminA.membershipId,
+        roleId: access,
+        grantedAt: 0,
+      }),
+    );
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("raise"),
+          roleId: access,
+          permissionCodes: [
+            ...ACCESS,
+            CUSTOMER_READ,
+            "masterData.customer.manage",
+          ],
+        }),
+      ),
+    ).toEqual({ ok: false, code: "SELF_ESCALATION", field: "permissionCodes" });
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.assignMemberRoles, {
+          requestId: requestId("self-assign"),
+          membershipId: env.adminA.membershipId,
+          roleIds: [
+            ...(await env.rolesHeld(env.adminA.membershipId)),
+            env.roleId("HR_ADMIN"),
+          ],
+        }),
+      ),
+    ).toEqual({ ok: false, code: "SELF_ESCALATION", field: "roleIds" });
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("self-remove"),
+          roleId: access,
+          permissionCodes: ACCESS,
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+    // An Access-only administrator delegates an HR role to another member.
+    const member = await env.addMember("hr_member", []);
+    const hrAdmin = await env.customRole("HR_COPY", ["hr.admin.manage"]);
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.assignMemberRoles, {
+          requestId: requestId("delegate"),
+          membershipId: member.membershipId,
+          roleIds: [hrAdmin],
+        }),
+      ),
+    ).toMatchObject({ ok: true, status: "APPLIED" });
+    expect(await env.rolesHeld(member.membershipId)).toEqual([hrAdmin]);
+  });
+
+  it("refuses to strip the last effective active access administrator; suspended and expired admins do not count", async () => {
+    const env = await accessWorld({ roleA: "SUPERVISOR" });
+    const access = await env.customRole("ACCESS_ADMIN", ACCESS);
+    await env.world.t.run((ctx) =>
+      ctx.db.insert("membershipRoles", {
+        orgId: env.world.orgA,
+        membershipId: env.adminA.membershipId,
+        roleId: access,
+        grantedAt: 0,
+      }),
+    );
+    await env.addMember("suspended_admin", [access], { status: "SUSPENDED" });
+    await env.addMember("expired_admin", [access], { effectiveTo: 1 });
+    const grantsBefore = await env.codesOf(access);
+
+    const attempts = [
+      await env.adminA.actor.mutation(roles.updateRoleCells, {
+        requestId: requestId("revoke"),
+        roleId: access,
+        permissionCodes: ["access.roles.read"],
+      }),
+      await env.adminA.actor.mutation(roles.archiveRole, {
+        requestId: requestId("archive"),
+        roleId: access,
+      }),
+      await env.adminA.actor.mutation(roles.assignMemberRoles, {
+        requestId: requestId("unassign"),
+        membershipId: env.adminA.membershipId,
+        roleIds: [env.roleId("SUPERVISOR")],
+      }),
+    ].map(value);
+    expect(attempts.map((attempt) => !attempt.ok && attempt.code)).toEqual([
+      "LAST_ACCESS_ADMINISTRATOR",
+      "LAST_ACCESS_ADMINISTRATOR",
+      "LAST_ACCESS_ADMINISTRATOR",
+    ]);
+    expect(await env.codesOf(access)).toEqual(grantsBefore);
+    expect(
+      value(await env.adminA.actor.query(roles.listRoles, {})),
+    ).toMatchObject({ singleAdminOrg: true });
+  });
+
+  it("applies a Clerk revocation of the sole admin truthfully and writes 1 recovery row", async () => {
+    const env = await accessWorld({ roleA: "SUPERVISOR" });
+    const access = await env.customRole("ACCESS_ADMIN", ACCESS);
+    const sole = await env.addMember("sole_admin", [access]);
+    await env.world.t.mutation(
+      internal.lib.identityMirrorConvex.applyClerkIdentityEvent,
+      {
+        event: {
+          eventId: "evt_sole_admin_revoked",
+          eventAt: Date.now(),
+          eventTimestamp: Date.now(),
+          type: "membership.delete",
+          data: {
+            clerkOrganizationId: "org_fixture_a",
+            name: "Tenant A",
+            clerkUserId: "user_sole_admin",
+            displayName: "Member sole_admin",
+            clerkMembershipId: "orgmem_sole_admin",
+          },
+        },
+      },
+    );
+    const membership = await env.world.t.run((ctx) =>
+      ctx.db.get(sole.membershipId),
+    );
+    expect(membership!.status).toBe("REVOKED");
+    const recovery = (await env.audit()).filter(
+      (row) => row.action === "access.administration.orphaned",
+    );
+    expect(recovery).toHaveLength(1);
+    expect(recovery[0]).toMatchObject({
+      severity: "HIGH",
+      actorKind: "SYSTEM",
+      entityId: sole.membershipId,
+    });
+  });
+});
+
+describe("pages check their own cells behind permissionMode (E1.2, E3.3, E4.2, E5.1)", () => {
+  const customer = (label: string) => ({
+    requestId: requestId(label),
+    name: `Customer ${label}`,
+  });
+
+  it("keeps legacy organizations on today's codes, with 0 behavior change", async () => {
+    const env = await accessWorld({ roleA: "SUPERVISOR" });
+    const manage = await env.customRole("MANAGE_ONLY", [
+      CUSTOMER_READ,
+      "masterData.customer.manage",
+    ]);
+    const member = await env.addMember("legacy", [manage]);
+    const created = value(
+      await member.actor.mutation(customers.createCustomer, customer("legacy")),
+    );
+    expect(created).toMatchObject({ ok: true });
+    const row = (await env.audit()).find(
+      (event) =>
+        event.actorUserId === member.userId &&
+        event.entityTable === "customers",
+    );
+    expect(row).toMatchObject({
+      permissionCode: "masterData.customer.manage",
+      outcome: "ALLOWED",
+    });
+  });
+
+  it("enforces each customer cell alone in granular mode, and the archive switch", async () => {
+    const env = await accessWorld({ roleA: "SUPERVISOR" });
+    await env.setMode("granular");
+    const creator = await env.addMember("creator", [
+      await env.customRole("CREATE", [
+        CUSTOMER_READ,
+        "masterData.customer.create",
+      ]),
+    ]);
+    const archiver = await env.addMember("archiver", [
+      await env.customRole("ARCHIVE", [
+        CUSTOMER_READ,
+        "masterData.customer.archive",
+      ]),
+    ]);
+    const created = value(
+      await creator.actor.mutation(customers.createCustomer, customer("new")),
+    );
+    if (!created.ok) throw new Error("create failed");
+    const target = {
+      customerId: created.customerId,
+      expectedVersion: 1,
+    };
+    // Each refusal names its reason code and nothing else (E3.4).
+    const refused = (reason: string) => ({
+      ok: false,
+      requestId: expect.any(String),
+      denial: {
+        kind: "AUTHORIZATION_DENIED",
+        code: "AUTHORIZATION_DENIED",
+        requestId: expect.any(String),
+        message: expect.any(String),
+        reason,
+      },
+    });
+    expect(
+      await creator.actor.mutation(customers.archiveCustomer, {
+        requestId: requestId("creator-archive"),
+        ...target,
+      }),
+    ).toEqual(refused("NO_PERMISSION"));
+    expect(
+      await archiver.actor.mutation(customers.createCustomer, customer("x")),
+    ).toEqual(refused("NO_PERMISSION"));
+    // An explicit off row blocks Archive in granular mode.
+    await env.setSwitch("customers.archive", false);
+    expect(
+      await archiver.actor.mutation(customers.archiveCustomer, {
+        requestId: requestId("switch-off"),
+        ...target,
+      }),
+    ).toEqual(refused("FEATURE_SWITCH_OFF"));
+    await env.setSwitch("customers.archive", true);
+    expect(
+      value(
+        await archiver.actor.mutation(customers.archiveCustomer, {
+          requestId: requestId("switch-on"),
+          ...target,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+    const rows = (await env.audit()).filter(
+      (event) =>
+        event.entityTable === "customers" && event.changes === undefined,
+    );
+    expect(
+      rows
+        .map((row) => [
+          row.permissionCode,
+          row.outcome,
+          row.denialReason ?? null,
+        ])
+        .reverse(),
+    ).toEqual([
+      ["masterData.customer.create", "ALLOWED", null],
+      ["masterData.customer.archive", "DENIED", "NO_PERMISSION"],
+      ["masterData.customer.create", "DENIED", "NO_PERMISSION"],
+      ["masterData.customer.archive", "DENIED", "FEATURE_SWITCH_OFF"],
+      ["masterData.customer.archive", "ALLOWED", null],
+    ]);
+  });
+
+  it("audits shadow differences while still enforcing today's code (E7.2)", async () => {
+    const env = await accessWorld({ roleA: "SUPERVISOR" });
+    await env.setMode("shadow");
+    // Planted difference: Manage without the backfilled Create cell.
+    const member = await env.addMember("shadow", [
+      await env.customRole("PLANTED", [
+        CUSTOMER_READ,
+        "masterData.customer.manage",
+      ]),
+    ]);
+    expect(
+      value(
+        await member.actor.mutation(
+          customers.createCustomer,
+          customer("shadow"),
+        ),
+      ),
+    ).toMatchObject({ ok: true });
+    const row = (await env.audit()).find(
+      (event) =>
+        event.actorUserId === member.userId && event.shadow !== undefined,
+    );
+    expect(row).toMatchObject({
+      permissionCode: "masterData.customer.manage",
+      outcome: "ALLOWED",
+      shadow: {
+        permissionCode: "masterData.customer.create",
+        difference: "LEGACY_ONLY",
+        outcome: "DENIED",
+        denialReason: "NO_PERMISSION",
+      },
+    });
+  });
+
+  it("splits Company holidays: Create saves a new date, renaming needs Update, HR administration alone reads nothing (E3.3)", async () => {
+    const env = await accessWorld({ roleA: "SUPERVISOR" });
+    await env.setMode("granular");
+    const hrAdmin = await env.addMember("hr_admin_only", [
+      await env.customRole("HR_ADMIN_ONLY", ["hr.admin.manage"]),
+    ]);
+    const creator = await env.addMember("holiday_creator", [
+      await env.customRole("HOLIDAY_CREATE", [
+        "hr.holidays.read",
+        "hr.holidays.create",
+      ]),
+    ]);
+    const warehouseId = env.world.warehouses.alphaA;
+    expect(
+      (await hrAdmin.actor.query(api.hr.setup.listHolidays, { warehouseId }))
+        .ok,
+    ).toBe(false);
+    const fresh = value(
+      await creator.actor.mutation(api.hr.setup.saveHoliday, {
+        requestId: requestId("holiday-new"),
+        warehouseId,
+        date: "2027-01-01",
+        name: "New year",
+      }),
+    );
+    expect(fresh).toMatchObject({ written: true });
+    const rename = await creator.actor.mutation(api.hr.setup.saveHoliday, {
+      requestId: requestId("holiday-rename"),
+      warehouseId,
+      date: "2027-01-01",
+      name: "Renamed",
+    });
+    expect(rename.ok).toBe(false);
+    const listed = value(
+      await creator.actor.query(api.hr.setup.listHolidays, { warehouseId }),
+    );
+    expect(listed).toMatchObject({
+      ok: true,
+      items: [{ date: "2027-01-01", name: "New year" }],
+    });
+    const denied = (await env.audit()).find(
+      (event) =>
+        event.actorUserId === creator.userId && event.outcome === "DENIED",
+    );
+    expect(denied).toMatchObject({
+      permissionCode: "hr.holidays.update",
+      denialReason: "NO_PERMISSION",
+    });
+  });
+
+  it("gives Scanned records its own Read: Buildings Read alone lists nothing", async () => {
+    const env = await accessWorld({ roleA: "SUPERVISOR" });
+    await env.setMode("granular");
+    await env.setSwitch("finishedGoods.scanRecords", true);
+    const reader = await env.addMember("buildings_reader", [
+      await env.customRole("BUILDINGS_READ", ["masterData.storageLayout.read"]),
+    ]);
+    const scanReader = await env.addMember("scan_reader", [
+      await env.customRole("SCAN_READ", ["finishedGoods.scanRecords.read"]),
+    ]);
+    const args = {
+      warehouseId: env.world.warehouses.alphaA,
+      filter: "ALL" as const,
+    };
+    expect(
+      (await reader.actor.query(api.finishedGoods.jobScans.listJobScans, args))
+        .ok,
+    ).toBe(false);
+    expect(
+      (
+        await scanReader.actor.query(
+          api.finishedGoods.jobScans.listJobScans,
+          args,
+        )
+      ).ok,
+    ).toBe(true);
+  });
+});
+
+describe("server checks in granular mode (E4.1, E4.2, E4.3, E6.3)", () => {
+  it("refuses direct calls the role does not grant and work outside the membership's warehouses, auditing the exact code once", async () => {
+    const env = await accessWorld();
+    await env.setMode("granular");
+    await env.setSwitch("finishedGoods.scanRecords", true);
+    await env.setSwitch("customers.archive", true);
+    const bangNa = env.world.warehouses.alphaA;
+    const rayong = env.world.warehouses.bravoA;
+
+    // Admin A (the backfilled Org admin, organization-wide) sets the scene.
+    for (const [label, warehouseId] of [
+      ["bangna", bangNa],
+      ["rayong", rayong],
+    ] as const)
+      expect(
+        await env.adminA.actor.mutation(
+          api.finishedGoods.jobScans.saveJobScans,
+          {
+            warehouseId,
+            requestId: requestId(`scan-${label}`),
+            locationText: `LOC-${label}`,
+            items: [
+              {
+                factoryOrder: `FO69${label === "bangna" ? 910001 : 910002}`,
+                productBarcodeText: `BAR-${label}`,
+                partName: `PART-${label}`,
+                customer: `CUSTOMER-${label}`,
+                quantity: 10,
+                source: "MANUAL" as const,
+              },
+            ],
+          },
+        ),
+      ).toMatchObject({ ok: true, value: { written: true } });
+    const scanIn = (warehouseId: Id<"warehouses">) =>
+      env.world.t.run(async (ctx) =>
+        (await ctx.db.query("finishedGoodsJobScans").collect())
+          .filter((row) => row.warehouseId === warehouseId)
+          .map((row) => row._id),
+      );
+    const [bangNaScan] = await scanIn(bangNa);
+    const [rayongScan] = await scanIn(rayong);
+    const created = value(
+      await env.adminA.actor.mutation(customers.createCustomer, {
+        requestId: requestId("customer"),
+        name: "Direct-call customer",
+      }),
+    );
+    if (!created.ok) throw new Error("customer create failed");
+    const customerId = created.customerId as Id<"customers">;
+
+    const clerk = await env.addMember("scan_clerk", [
+      await env.customRole("SCAN_CLERK", [
+        "finishedGoods.scanRecords.read",
+        "finishedGoods.scanRecords.create",
+        "finishedGoods.scanRecords.update",
+      ]),
+    ]);
+    const lead = await env.addMember("bangna_lead", [
+      await env.customRole("SCAN_LEAD", [
+        CUSTOMER_READ,
+        "finishedGoods.scanRecords.read",
+        "finishedGoods.scanRecords.delete",
+      ]),
+    ]);
+    await env.world.t.run(async (ctx) => {
+      await ctx.db.patch(lead.membershipId, { scopeMode: "WAREHOUSE_SCOPED" });
+      await ctx.db.insert("membershipWarehouses", {
+        orgId: env.world.orgA,
+        membershipId: lead.membershipId,
+        warehouseId: bangNa,
+      });
+    });
+    const deleteScan = (
+      member: Member,
+      warehouseId: Id<"warehouses">,
+      id: Id<"finishedGoodsJobScans">,
+    ) =>
+      member.actor.mutation(api.finishedGoods.jobScans.deleteJobScans, {
+        warehouseId,
+        requestId: requestId("delete-scan"),
+        ids: [id!],
+        expectedVersions: [{ id: id!, version: 1 }],
+      });
+
+    const refused = [
+      await deleteScan(clerk, bangNa, bangNaScan!),
+      await lead.actor.mutation(customers.archiveCustomer, {
+        requestId: requestId("lead-archive"),
+        customerId,
+        expectedVersion: 1,
+      }),
+    ];
+    expect(refused.map((result) => result.ok)).toEqual([false, false]);
+    // E4.3: the tenant context refuses a warehouse outside the membership
+    // before any handler code runs, whatever the roles allow.
+    await expect(deleteScan(lead, rayong, rayongScan!)).rejects.toThrow(
+      /"code":"WAREHOUSE_OUT_OF_SCOPE"/,
+    );
+    // 0 rows change.
+    const [scans, customer] = await env.world.t.run(async (ctx) => [
+      (await ctx.db.query("finishedGoodsJobScans").collect()).map(
+        (row) => row._id,
+      ),
+      await ctx.db.get(customerId),
+    ]);
+    expect([...(scans as Id<"finishedGoodsJobScans">[])].sort()).toEqual(
+      [bangNaScan, rayongScan].sort(),
+    );
+    expect(customer).toMatchObject({ status: "ACTIVE" });
+
+    // Exactly 1 row per role refusal, with the specific code and reason. The
+    // context refusal rolls back with its transaction and leaves no row.
+    const rowsOf = async (member: Member) =>
+      (await env.audit())
+        .filter((row) => row.actorUserId === member.userId)
+        .reverse()
+        .map((row) => [
+          row.permissionCode,
+          row.outcome,
+          row.denialReason ?? null,
+          row.warehouseId ?? null,
+        ]);
+    expect(await rowsOf(clerk)).toEqual([
+      ["finishedGoods.scanRecords.delete", "DENIED", "NO_PERMISSION", bangNa],
+    ]);
+    expect(await rowsOf(lead)).toEqual([
+      ["masterData.customer.archive", "DENIED", "NO_PERMISSION", null],
+    ]);
+
+    // The lead's own warehouse still works: the limit is the membership's.
+    expect(await deleteScan(lead, bangNa, bangNaScan!)).toMatchObject({
+      ok: true,
+      value: { written: true },
+    });
+    expect(
+      (await env.audit()).find(
+        (row) =>
+          row.actorUserId === lead.userId &&
+          row.permissionCode === "finishedGoods.scanRecords.delete" &&
+          row.outcome === "ALLOWED",
+      ),
+    ).toMatchObject({ warehouseId: bangNa });
+  });
+
+  it("refuses PLATFORM and unknown codes on update, and never grants one stored by other means", async () => {
+    const env = await accessWorld();
+    const role = await env.customRole("EDITABLE", [CUSTOMER_READ]);
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("platform-update"),
+          roleId: role,
+          permissionCodes: [
+            CUSTOMER_READ,
+            "platform.tenant.read",
+            "invented.feature.use",
+          ],
+        }),
+      ),
+    ).toMatchObject({
+      ok: false,
+      code: "INVALID_PERMISSION_SELECTION",
+      problems: [
+        { code: "platform.tenant.read", problem: "PLATFORM_CODE" },
+        { code: "invented.feature.use", problem: "UNKNOWN_CODE" },
+      ],
+    });
+    expect(await env.codesOf(role)).toEqual([CUSTOMER_READ]);
+
+    // Planted rows, as a faulty import might write them, grant nothing.
+    const planted = await env.customRole("PLANTED", [
+      CUSTOMER_READ,
+      "platform.tenant.read",
+      "invented.feature.use",
+    ]);
+    const member = await env.addMember("planted", [planted]);
+    expect(
+      value(await member.actor.query(roles.getMyEffectiveGrants, {}))
+        .grantedCodes,
+    ).toEqual([CUSTOMER_READ]);
+  });
+});
+
+describe("only an internal operator flips switches (E5.4)", () => {
+  it("exposes no tenant switch mutation, and each operator flip writes 1 audit row with before and after", async () => {
+    const env = await accessWorld();
+    const rolesModule = await import("../../convex/authorization/roles");
+    expect(
+      (rolesModule.setFeatureSwitch as unknown as { isInternal: boolean })
+        .isInternal,
+    ).toBe(true);
+    const before = (await env.audit()).length;
+    await env.setSwitch("customers.archive", true);
+    await env.setSwitch("customers.archive", false);
+    const rows = (await env.audit())
+      .filter((row) => row.action === "access.switch.set")
+      .slice(0, 2);
+    expect((await env.audit()).length - before).toBe(2);
+    expect(rows.map((row) => row.changes?.[1])).toEqual([
+      { field: "enabled", from: "true", to: "false" },
+      { field: "enabled", from: "missing", to: "true" },
+    ]);
+    expect(rows.every((row) => row.actorKind === "PLATFORM_SUPPORT")).toBe(
+      true,
+    );
+    expect(
+      await env.world.t.mutation(
+        internal.authorization.roles.setFeatureSwitch,
+        {
+          orgId: env.world.orgA,
+          switchKey: "payslip.delivery",
+          enabled: true,
+          operatorUserId: env.world.userA,
+          operatorRef: "atiz-operator-fixture",
+        },
+      ),
+    ).toEqual({ ok: false, code: "UNKNOWN_SWITCH" });
+  });
+});

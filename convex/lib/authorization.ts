@@ -32,6 +32,10 @@ export type RolePermissionDocument = DocumentByName<
   "rolePermissions"
 >;
 export type EntitlementDocument = DocumentByName<DataModel, "entitlements">;
+export type FeatureSwitchDocument = DocumentByName<
+  DataModel,
+  "featureSwitches"
+>;
 export type SessionsAuditDocument = DocumentByName<DataModel, "sessionsAudit">;
 export type DeviceDocument = DocumentByName<DataModel, "devices">;
 
@@ -41,6 +45,13 @@ export type DeviceId = GenericId<"devices">;
 export const STEP_UP_MAX_AGE_MS = 10 * 60 * 1000;
 
 export const MEMBERSHIP_ROLE_LIMIT = 32;
+
+/**
+ * Most `rolePermissions` rows one grant load reads for a role; one more is
+ * read to detect overflow, within the tenant page size of 100. The catalogue
+ * is far smaller, so a role beyond it is corrupt and grants nothing.
+ */
+export const ROLE_PERMISSION_LIMIT = 99;
 
 export const STEP_UP_EVENT_LIMIT = 16;
 
@@ -60,16 +71,20 @@ export interface PublicAuthorizationDenial {
   readonly code: typeof AUTHORIZATION_DENIAL_CODE;
   readonly requestId: string;
   readonly message: string;
+  /** The evaluator's reason code only: never a permission code or record. */
+  readonly reason?: DenialReason;
 }
 
 export function toPublicAuthorizationDenial(
   requestId: string,
+  reason?: DenialReason,
 ): PublicAuthorizationDenial {
   return Object.freeze({
     kind: "AUTHORIZATION_DENIED" as const,
     code: AUTHORIZATION_DENIAL_CODE,
     requestId,
     message: AUTHORIZATION_DENIAL_MESSAGE,
+    ...(reason === undefined ? {} : { reason }),
   });
 }
 
@@ -167,8 +182,11 @@ export interface AnyAuthorizationDeclaration {
   readonly entitlementKey?: string;
 }
 
-/** Most alternatives an OR gate may name; each costs one grant evaluation. */
-export const MAX_ANY_PERMISSION_CODES = 12;
+/**
+ * Most alternatives an OR gate may name; each costs one grant evaluation.
+ * Home eligibility names 13 since the Access page joined it (Q1).
+ */
+export const MAX_ANY_PERMISSION_CODES = 16;
 
 /**
  * An OR gate ("any of these codes") is restricted to plain organization
@@ -266,6 +284,18 @@ export interface AuthorizationFactLookups {
     readonly permissionCode: string;
   }) => Promise<RolePermissionDocument | null>;
 
+  /** Every code one role grants: one indexed range read, bounded by `limit`. */
+  readonly listRolePermissions: (input: {
+    readonly orgId: OrganizationId;
+    readonly roleId: RoleId;
+    readonly limit: number;
+  }) => Promise<readonly RolePermissionDocument[]>;
+
+  readonly findFeatureSwitch: (input: {
+    readonly orgId: OrganizationId;
+    readonly switchKey: string;
+  }) => Promise<FeatureSwitchDocument | null>;
+
   readonly findMembershipWarehouse: (input: {
     readonly orgId: OrganizationId;
     readonly membershipId: MembershipId;
@@ -302,6 +332,8 @@ export interface ResolveAuthorizationFactsInput {
   readonly targetWarehouseId?: WarehouseId;
 
   readonly entitlementKey?: string;
+  /** A rollout switch this action also needs; unreadable means off. */
+  readonly featureSwitchKey?: string;
   readonly now: number;
   readonly lookups: AuthorizationFactLookups;
 }
@@ -314,6 +346,8 @@ export interface AuthorizationFacts {
   readonly warehouseIds: ReadonlySet<string>;
   readonly entitlementRequired: boolean;
   readonly entitlementEnabled: boolean;
+  readonly featureSwitchRequired?: boolean;
+  readonly featureSwitchEnabled?: boolean;
 
   readonly reverifiedAt?: number;
 }
@@ -332,6 +366,7 @@ export async function resolveAuthorizationFacts(
     membershipId,
     targetWarehouseId,
     entitlementKey,
+    featureSwitchKey,
     now,
     lookups,
   } = input;
@@ -410,18 +445,13 @@ export async function resolveAuthorizationFacts(
     }
   }
 
-  let entitlementEnabled = false;
-  if (entitlementKey !== undefined) {
-    const entitlement = await lookups.findEntitlement({
-      orgId,
-      key: entitlementKey,
-    });
-    entitlementEnabled =
-      entitlement !== null &&
-      entitlement.orgId === orgId &&
-      entitlement.key === entitlementKey &&
-      entitlement.enabled;
-  }
+  const entitlementEnabled =
+    entitlementKey !== undefined &&
+    (await readEntitlement(lookups, orgId, entitlementKey));
+
+  const featureSwitchEnabled =
+    featureSwitchKey !== undefined &&
+    (await readFeatureSwitch(lookups, orgId, featureSwitchKey));
 
   let reverifiedAt: number | undefined;
   if (permission.requiresStepUp) {
@@ -467,9 +497,58 @@ export async function resolveAuthorizationFacts(
       warehouseIds,
       entitlementRequired: entitlementKey !== undefined,
       entitlementEnabled,
+      featureSwitchRequired: featureSwitchKey !== undefined,
+      featureSwitchEnabled,
       ...(reverifiedAt === undefined ? {} : { reverifiedAt }),
     }),
   });
+}
+
+/**
+ * Whether a rollout switch is on. Fails closed (E5.3): a missing row, a row
+ * for another tenant or key, a non-boolean value, or a lookup that throws
+ * all read as off.
+ */
+async function readFeatureSwitch(
+  lookups: AuthorizationFactLookups,
+  orgId: OrganizationId,
+  switchKey: string,
+): Promise<boolean> {
+  try {
+    const row: unknown = await lookups.findFeatureSwitch({ orgId, switchKey });
+    // No row means nobody turned it off: rollout switches default on. A
+    // malformed, ambiguous or unreadable row still reads as off (E5.3).
+    if (row === null) return true;
+    if (typeof row !== "object") return false;
+    const candidate = row as Partial<FeatureSwitchDocument>;
+    return (
+      candidate.orgId === orgId &&
+      candidate.switchKey === switchKey &&
+      candidate.enabled === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a module is on. Fails closed exactly like a switch (E5.3). */
+async function readEntitlement(
+  lookups: AuthorizationFactLookups,
+  orgId: OrganizationId,
+  key: string,
+): Promise<boolean> {
+  try {
+    const row: unknown = await lookups.findEntitlement({ orgId, key });
+    if (row === null || typeof row !== "object") return false;
+    const candidate = row as Partial<EntitlementDocument>;
+    return (
+      candidate.orgId === orgId &&
+      candidate.key === key &&
+      candidate.enabled === true
+    );
+  } catch {
+    return false;
+  }
 }
 
 export interface AuthorizationPolicyFacts {
@@ -549,6 +628,8 @@ export function decideAuthorization(
     maxStepUpAgeMs: STEP_UP_MAX_AGE_MS,
     entitlementRequired: facts.entitlementRequired,
     entitlementEnabled: facts.entitlementEnabled,
+    featureSwitchRequired: facts.featureSwitchRequired === true,
+    featureSwitchEnabled: facts.featureSwitchEnabled === true,
     ...(policy.thresholdExceeded === undefined
       ? {}
       : { thresholdExceeded: policy.thresholdExceeded }),
@@ -566,6 +647,51 @@ export function decideAuthorization(
   return evaluateAuthorization(evaluatorInput);
 }
 
+export type ShadowDifference =
+  | "NONE"
+  /** Today's code allows the action and the grid code denies it. */
+  | "LEGACY_ONLY"
+  /** The grid code allows the action and today's code denies it. */
+  | "GRANULAR_ONLY"
+  /** Both deny, for different reasons. */
+  | "REASON";
+
+export interface ShadowComparison {
+  readonly matches: boolean;
+  readonly difference: ShadowDifference;
+  readonly legacy: AuthorizationDecision;
+  readonly granular: AuthorizationDecision;
+}
+
+/**
+ * Compares the legacy and the granular decision for one (membership,
+ * feature, action) tuple, for shadow mode and the move gate (E7.2). The
+ * caller evaluates both on the same facts; only the code and any rollout
+ * switch differ. Pure.
+ */
+export function evaluateShadowComparison(input: {
+  readonly legacy: AuthorizationDecision;
+  readonly granular: AuthorizationDecision;
+}): ShadowComparison {
+  const { legacy, granular } = input;
+  const difference: ShadowDifference =
+    legacy.allowed && !granular.allowed
+      ? "LEGACY_ONLY"
+      : !legacy.allowed && granular.allowed
+        ? "GRANULAR_ONLY"
+        : !legacy.allowed &&
+            !granular.allowed &&
+            legacy.reason !== granular.reason
+          ? "REASON"
+          : "NONE";
+  return Object.freeze({
+    matches: difference === "NONE",
+    difference,
+    legacy,
+    granular,
+  });
+}
+
 export interface AuthorizationAuditInput {
   readonly requestId: string;
   readonly occurredAt: number;
@@ -580,6 +706,15 @@ export interface AuthorizationAuditInput {
   readonly deviceId?: DeviceId;
   readonly outcome: AuditOutcome;
 
+  readonly denialReason?: DenialReason;
+  /** Shadow mode only, when the grid decision differs (E7.2). */
+  readonly shadow?: AuthorizationShadowAudit;
+}
+
+export interface AuthorizationShadowAudit {
+  readonly permissionCode: string;
+  readonly difference: Exclude<ShadowDifference, "NONE">;
+  readonly outcome: AuditOutcome;
   readonly denialReason?: DenialReason;
 }
 
@@ -596,6 +731,7 @@ export type AuthorizationAuditRow = {
   readonly denialReason?: DenialReason;
   readonly requestId: string;
   readonly deviceId?: DeviceId;
+  readonly shadow?: AuthorizationShadowAudit;
 };
 
 export function authorizationAuditRow(
@@ -618,6 +754,7 @@ export function authorizationAuditRow(
       : { denialReason: input.denialReason }),
     requestId: input.requestId,
     ...(input.deviceId === undefined ? {} : { deviceId: input.deviceId }),
+    ...(input.shadow === undefined ? {} : { shadow: input.shadow }),
   });
 }
 

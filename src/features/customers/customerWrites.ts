@@ -3,6 +3,7 @@ export interface CustomerWriteFailure {
   readonly code: string;
   readonly field?: string | undefined;
   readonly reason?: string | undefined;
+  readonly requestId?: string | undefined;
   /** The trimmed name a failed duplicate check was for. */
   readonly name?: string | undefined;
 }
@@ -43,7 +44,26 @@ export function readCustomerWrite(outcome: unknown): CustomerWriteResult {
     value?: unknown;
     denial?: unknown;
   };
-  if (envelope.ok !== true) return { ok: false, failure: { code: "DENIED" } };
+  if (envelope.ok !== true) {
+    const denial = envelope.denial as
+      { reason?: unknown; code?: unknown; requestId?: unknown } | undefined;
+    const reason =
+      typeof denial?.reason === "string"
+        ? denial.reason
+        : typeof denial?.code === "string"
+          ? denial.code
+          : undefined;
+    const requestId =
+      typeof denial?.requestId === "string" ? denial.requestId : undefined;
+    return {
+      ok: false,
+      failure: {
+        code: "DENIED",
+        ...(reason ? { reason } : {}),
+        ...(requestId ? { requestId } : {}),
+      },
+    };
+  }
   const value = envelope.value as
     | { ok?: unknown; customerId?: unknown; code?: unknown; field?: unknown }
     | null

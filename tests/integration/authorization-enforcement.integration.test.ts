@@ -127,6 +127,13 @@ function fakeLookups(world: FakeWorld) {
             row.permissionCode === input.permissionCode,
         ) ?? null,
       ),
+    listRolePermissions: (input) =>
+      log(
+        "listRolePermissions",
+        input,
+        world.rolePermissions.filter((row) => row.roleId === input.roleId),
+      ),
+    findFeatureSwitch: (input) => log("findFeatureSwitch", input, null),
     findMembershipWarehouse: (input) =>
       log("findMembershipWarehouse", input, world.scope),
     findEntitlement: (input) =>
@@ -768,6 +775,25 @@ describe("authorization audit and denial payloads", () => {
       expect(serialized).not.toContain(leak);
     }
     expect(Object.isFrozen(denial)).toBe(true);
+  });
+
+  it("adds the evaluator's reason code and nothing else about the decision (E3.4)", () => {
+    const denial = toPublicAuthorizationDenial(
+      REQUEST_ID,
+      "OUT_OF_WAREHOUSE_SCOPE",
+    );
+    expect(denial).toEqual({
+      kind: "AUTHORIZATION_DENIED",
+      code: AUTHORIZATION_DENIAL_CODE,
+      requestId: REQUEST_ID,
+      message: expect.stringContaining("request ID"),
+      reason: "OUT_OF_WAREHOUSE_SCOPE",
+    });
+
+    const serialized = JSON.stringify(denial);
+    for (const leak of ["fixture.receipt.post", WAREHOUSE, USER, ORG_A]) {
+      expect(serialized).not.toContain(leak);
+    }
   });
 
   it("records the attempt, its reason, and no payload", () => {

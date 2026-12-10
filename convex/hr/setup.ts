@@ -17,6 +17,7 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
+import { holidayGate } from "./holidayGates";
 import { foreignOpenBlocker } from "./intervalIntegrity";
 import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH, validateEmployeeDraft } from "../model/hr/employee";
@@ -1004,7 +1005,7 @@ export const saveEmployee = mutationWithOrg({
 export const listHolidays = queryWithOrg({
   args: { warehouseId: v.id("warehouses") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  ...holidayGate.read,
   target: { table: "hrHolidays" },
   handler: async (ctx, args) => {
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
@@ -1024,7 +1025,6 @@ export const listHolidays = queryWithOrg({
     };
   },
 });
-
 /**
  * One site's holidays, newest date first, a page at a time; optionally one
  * calendar year. A year stops the read at the first earlier date.
@@ -1036,7 +1036,7 @@ export const holidaysPage = queryWithOrg({
     year: v.optional(v.number()),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  ...holidayGate.read,
   target: { table: "hrHolidays" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -1094,7 +1094,7 @@ export const saveHoliday = mutationWithOrg({
     name: v.string(),
   },
   returns: v.any(),
-  permissionCode: ADMIN,
+  ...holidayGate.save,
   target: { table: "hrHolidays" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -1154,7 +1154,7 @@ export const saveHoliday = mutationWithOrg({
 export const deleteHoliday = mutationWithOrg({
   args: { requestId: v.string(), holidayId: v.id("hrHolidays") },
   returns: v.any(),
-  permissionCode: ADMIN,
+  ...holidayGate.delete,
   target: { table: "hrHolidays", id: (args) => args.holidayId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

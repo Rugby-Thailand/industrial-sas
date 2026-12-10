@@ -5,6 +5,7 @@ export type MessageNamespace = keyof MessageCatalogue;
 
 export const SHELL_NAMESPACES = [
   "App",
+  "AuthorizationRefusal",
   "Error",
   "Locale",
   "Navigation",
@@ -17,6 +18,7 @@ export const ROUTE_NAMESPACES = {
   "(auth)/sign-in": ["App", "Setup"],
   "(desktop)/master-data": [
     "App",
+    "AuthorizationRefusal",
     "Workspace",
     "StorageLayouts",
     "JobScan",
@@ -28,6 +30,7 @@ export const ROUTE_NAMESPACES = {
   // Customer pages only: storage pages under master-data do not carry it.
   "(desktop)/master-data/customers": [
     "App",
+    "AuthorizationRefusal",
     "Workspace",
     "Customers",
     "CustomerLine",
@@ -44,8 +47,16 @@ export const ROUTE_NAMESPACES = {
     "WriteError",
   ],
   "(desktop)/ai-usage": ["App", "AiUsage", "FilterCalendar", "Panel", "Table"],
+  "(desktop)/access": [
+    "App",
+    "Access",
+    "AuthorizationRefusal",
+    "Panel",
+    "Table",
+  ],
   "(desktop)/purchasing": [
     "App",
+    "AuthorizationRefusal",
     "Workspace",
     "Purchasing",
     "Navigation",

@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Clock,
   Contact,
+  KeyRound,
   ShoppingCart,
   MapPin,
   Megaphone,
@@ -44,6 +45,7 @@ const NAVIGATION_ICONS: Readonly<Record<string, LucideIcon>> = Object.freeze({
   [ROUTES.storageLocations]: MapPin,
   [ROUTES.customers]: Contact,
   [ROUTES.hrRequests]: Send,
+  [ROUTES.access]: KeyRound,
   [ROUTES.aiUsage]: ChartNoAxesCombined,
 });
 

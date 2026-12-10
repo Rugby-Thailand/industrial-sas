@@ -29,6 +29,38 @@ export const permissionScope = literalUnion("ORG", "WAREHOUSE", "PLATFORM");
 
 export const roleStatus = literalUnion("ACTIVE", "ARCHIVED");
 
+/** Which checks an organization runs: today's codes, both, or the grid's. */
+export const permissionMode = literalUnion("legacy", "shadow", "granular");
+export type PermissionMode = Infer<typeof permissionMode>;
+
+export const roleChangeApprovalKind = literalUnion(
+  "ROLE_EDIT",
+  "ROLE_ASSIGNMENT",
+);
+export type RoleChangeApprovalKind = Infer<typeof roleChangeApprovalKind>;
+
+export const roleChangeApprovalStatus = literalUnion(
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "EXPIRED",
+);
+export type RoleChangeApprovalStatus = Infer<typeof roleChangeApprovalStatus>;
+
+/** An audit row an operator must look at, such as an orphaned Access page (E6.2). */
+export const auditSeverity = literalUnion("HIGH");
+
+/** Why a sensitive access change skipped the second administrator (Q4). */
+export const approvalBypassReason = literalUnion("SINGLE_ADMIN_ORG");
+export type ApprovalBypassReason = Infer<typeof approvalBypassReason>;
+
+/** How the grid decision differed from today's, in shadow mode (E7.2). */
+export const shadowDifference = literalUnion(
+  "LEGACY_ONLY",
+  "GRANULAR_ONLY",
+  "REASON",
+);
+
 export const warehouseStatus = literalUnion("ACTIVE", "INACTIVE");
 export type WarehouseStatus = Infer<typeof warehouseStatus>;
 
@@ -49,6 +81,7 @@ export const denialReason = literalUnion(
   "REVERIFICATION_REQUIRED",
   "ENTITLEMENT_DISABLED",
   "INACTIVE_MEMBERSHIP",
+  "FEATURE_SWITCH_OFF",
 );
 export type DenialReason = Infer<typeof denialReason>;
 

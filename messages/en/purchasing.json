@@ -1,6 +1,7 @@
 {
   "Purchasing": {
     "title": "Purchasing",
+    "requestsFeature": "Purchase requests",
     "summary": "Raise purchase requests, decide the ones routed to you, and order approved items.",
     "views": "Purchasing queues",
     "newRequest": "New request",

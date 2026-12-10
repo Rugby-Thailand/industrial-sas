@@ -15,7 +15,10 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { writeContextOf } from "../lib/writeEnvelope";
-import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
+import {
+  CUSTOMER_RECORD_PERMISSION,
+  NAVIGATION_PERMISSION,
+} from "../model/authorization/navigationPermissions";
 import {
   customerStemFields,
   validateCustomerFields,
@@ -70,8 +73,22 @@ async function finishWrite(
   return success(write.value);
 }
 
+const LEGACY_MANAGE = NAVIGATION_PERMISSION.customerManage;
+/* Each button checks its own cell (E1.2); legacy organizations keep Manage. */
+const createCustomers = {
+  permissionCode: CUSTOMER_RECORD_PERMISSION.create,
+  legacyPermissionCode: LEGACY_MANAGE,
+  returns: writeOutcome,
+};
 const manageCustomers = {
-  permissionCode: NAVIGATION_PERMISSION.customerManage,
+  permissionCode: LEGACY_MANAGE,
+  returns: writeOutcome,
+};
+/** Archive and Restore (Q2), behind the `customers.archive` rollout. */
+const archiveCustomers = {
+  permissionCode: CUSTOMER_RECORD_PERMISSION.archive,
+  legacyPermissionCode: LEGACY_MANAGE,
+  featureSwitchKey: "customers.archive",
   returns: writeOutcome,
 };
 const targetCustomer = {
@@ -104,7 +121,7 @@ const writeContext = (
 });
 
 export const createCustomer = mutationWithOrg({
-  ...manageCustomers,
+  ...createCustomers,
   args: {
     ...requestArgs,
     ...editableCustomerFields,
@@ -236,7 +253,7 @@ export const updateCustomer = mutationWithOrg({
 });
 
 export const archiveCustomer = mutationWithOrg({
-  ...manageCustomers,
+  ...archiveCustomers,
   args: changeArgs,
   target: targetCustomer,
   handler: (ctx, args) =>
@@ -255,7 +272,7 @@ export const archiveCustomer = mutationWithOrg({
 });
 
 export const restoreCustomer = mutationWithOrg({
-  ...manageCustomers,
+  ...archiveCustomers,
   args: changeArgs,
   target: targetCustomer,
   handler: (ctx, args) =>

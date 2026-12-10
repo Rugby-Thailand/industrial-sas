@@ -4,7 +4,9 @@ import { v } from "convex/values";
 import { byOrg, tenantFields } from "./tenantTable";
 import {
   actorKind,
+  approvalBypassReason,
   auditOutcome,
+  auditSeverity,
   denialReason,
   deviceStatus,
   deviceType,
@@ -14,9 +16,13 @@ import {
   membershipStatus,
   organizationSettings,
   organizationStatus,
+  permissionMode,
   permissionScope,
+  roleChangeApprovalKind,
+  roleChangeApprovalStatus,
   roleStatus,
   sessionsAuditEventType,
+  shadowDifference,
   supportAccessMode,
   supportGrantStatus,
   userStatus,
@@ -37,6 +43,8 @@ export const coreTables = {
     clerkLastEventTimestamp: v.optional(v.number()),
 
     settings: organizationSettings,
+    /** Absent means `legacy`: today's codes decide (E7.2, E7.3). */
+    permissionMode: v.optional(permissionMode),
   })
     // The only supported way to resolve a tenant from a webhook or token claim.
     // Without this index, provisioning replay would scan every tenant (§5 Q2).
@@ -169,6 +177,39 @@ export const coreTables = {
       note: v.optional(v.string()),
     }),
   ).index("by_orgId_key", byOrg("key")),
+  /**
+   * Per-organization rollout switches from the feature registry. Only internal operator calls
+   * operators flip them (Q8); a missing row is off (E5.3). Turning a switch
+   * off never touches `rolePermissions`, so grants come back as saved.
+   */
+  featureSwitches: defineTable(
+    tenantFields({
+      switchKey: v.string(),
+      enabled: v.boolean(),
+      updatedByUserId: v.id("users"),
+      updatedAt: v.number(),
+    }),
+  ).index("by_orgId_switchKey", byOrg("switchKey")),
+  /**
+   * A role edit or assignment that adds Access administration or Permanent
+   * Delete, waiting for a different administrator (Q4). Expires after 48 h.
+   */
+  roleChangeApprovals: defineTable(
+    tenantFields({
+      kind: roleChangeApprovalKind,
+      roleId: v.id("roles"),
+      targetMembershipId: v.optional(v.id("memberships")),
+      requestedByUserId: v.id("users"),
+      requestedAt: v.number(),
+      expiresAt: v.number(),
+      status: roleChangeApprovalStatus,
+      decidedByUserId: v.optional(v.id("users")),
+      decidedAt: v.optional(v.number()),
+      addedCodes: v.array(v.string()),
+    }),
+  )
+    .index("by_orgId_roleId_status", byOrg("roleId", "status"))
+    .index("by_orgId_status_expiresAt", byOrg("status", "expiresAt")),
   auditEvents: defineTable(
     tenantFields({
       occurredAt: v.number(),
@@ -204,6 +245,19 @@ export const coreTables = {
             to: v.optional(v.string()),
           }),
         ),
+      ),
+      /** Set on rows an operator must review, such as an orphaned Access page. */
+      severity: v.optional(auditSeverity),
+      /** A sensitive access change applied without a second admin (Q4). */
+      approvalBypassReason: v.optional(approvalBypassReason),
+      /** Shadow mode: the grid decision that differed from today's (E7.2). */
+      shadow: v.optional(
+        v.object({
+          permissionCode: v.string(),
+          difference: shadowDifference,
+          outcome: auditOutcome,
+          denialReason: v.optional(denialReason),
+        }),
       ),
     }),
   )

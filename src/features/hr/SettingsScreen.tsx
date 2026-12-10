@@ -34,6 +34,7 @@ import {
 } from "@/lib/navigation";
 
 import { formatBusinessDate } from "./format";
+import { useCompanyHolidayPermissions } from "./holidayPermissions";
 import { BranchesPanel } from "./HrBranches";
 import { CompanyProfilePanel } from "./HrCompanyProfile";
 import { OrganizationPanel } from "./HrOrgMasters";
@@ -181,6 +182,8 @@ function SiteHolidays({
 }) {
   const t = useTranslations("Hr.settings");
   const form = useTranslations("Hr.form");
+  const holidaysT = useTranslations("Hr.holidays");
+  const { canCreate, canUpdate, canDelete } = useCompanyHolidayPermissions();
   const locale = useLocale();
   const id = useId();
   // Years are entered as shown in the locale (Buddhist era in Thai).
@@ -216,15 +219,25 @@ function SiteHolidays({
     adding.pending,
   );
 
+  const visibleHolidays = view.kind === "ready" ? view.rows : [];
+  const existingHolidayMatch = date
+    ? visibleHolidays.find((item) => item.date === date)
+    : undefined;
+  const existingNameReadOnly = existingHolidayMatch !== undefined && !canUpdate;
+  const newDateBlocked =
+    date !== "" && existingHolidayMatch === undefined && !canCreate;
+  const displayedName = existingNameReadOnly ? existingHolidayMatch.name : name;
+
   const add = async () => {
+    if (existingNameReadOnly || newDateBlocked) return;
     const next: { date?: string; name?: string } = {};
     if (date === "") next.date = t("dateRequired");
-    if (name.trim() === "") next.name = t("nameRequired");
+    if (displayedName.trim() === "") next.name = t("nameRequired");
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     cleared(
       await adding.submit((requestId) =>
-        save({ requestId, warehouseId, date, name: name.trim() }),
+        save({ requestId, warehouseId, date, name: displayedName.trim() }),
       ),
     );
   };
@@ -246,58 +259,69 @@ function SiteHolidays({
 
   return (
     <div className="space-y-4">
-      <form
-        onSubmit={onSubmit}
-        noValidate
-        className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-start"
-      >
-        <FormField
-          id={`${id}-date`}
-          label={t("holidayDate")}
-          required
-          error={errors.date}
+      {canCreate || canUpdate ? (
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-start"
         >
-          {(field) => (
-            <Input
-              {...field}
-              type="date"
-              disabled={adding.locked}
-              value={date}
-              onChange={(e) => {
-                startNext();
-                setDate(e.target.value);
-              }}
-            />
-          )}
-        </FormField>
-        <FormField
-          id={`${id}-name`}
-          label={t("holidayName")}
-          required
-          error={errors.name}
-        >
-          {(field) => (
-            <Input
-              {...field}
-              value={name}
-              disabled={adding.locked}
-              maxLength={120}
-              onChange={(e) => {
-                startNext();
-                setName(e.target.value);
-              }}
-            />
-          )}
-        </FormField>
-        <Button
-          type="submit"
-          className="sm:mt-6"
-          disabled={adding.locked}
-          data-testid="hr-holiday-add"
-        >
-          {adding.pending ? form("submitting") : t("addHoliday")}
-        </Button>
-      </form>
+          <FormField
+            id={`${id}-date`}
+            label={t("holidayDate")}
+            required
+            error={errors.date}
+          >
+            {(field) => (
+              <Input
+                {...field}
+                type="date"
+                disabled={adding.locked}
+                value={date}
+                onChange={(e) => {
+                  startNext();
+                  setDate(e.target.value);
+                }}
+              />
+            )}
+          </FormField>
+          <FormField
+            id={`${id}-name`}
+            label={t("holidayName")}
+            required
+            error={errors.name}
+            hint={
+              existingNameReadOnly
+                ? holidaysT("existingReadOnlyHint")
+                : newDateBlocked
+                  ? holidaysT("createRequiredHint")
+                  : undefined
+            }
+          >
+            {(field) => (
+              <Input
+                {...field}
+                value={displayedName}
+                readOnly={existingNameReadOnly}
+                disabled={adding.locked}
+                maxLength={120}
+                onChange={(e) => {
+                  if (existingNameReadOnly) return;
+                  startNext();
+                  setName(e.target.value);
+                }}
+              />
+            )}
+          </FormField>
+          <Button
+            type="submit"
+            className="sm:mt-6"
+            disabled={adding.locked || existingNameReadOnly || newDateBlocked}
+            data-testid="hr-holiday-add"
+          >
+            {adding.pending ? form("submitting") : t("addHoliday")}
+          </Button>
+        </form>
+      ) : null}
       <WriteFeedback
         state={adding.state}
         onRetry={() => void adding.retry().then(cleared)}
@@ -343,7 +367,11 @@ function SiteHolidays({
                 ) : (
                   <ul className="divide-y divide-border rounded-lg border border-border">
                     {items.map((holiday) => (
-                      <HolidayRow key={holiday.id} holiday={holiday} />
+                      <HolidayRow
+                        key={holiday.id}
+                        holiday={holiday}
+                        canDelete={canDelete}
+                      />
                     ))}
                   </ul>
                 )
@@ -359,8 +387,10 @@ function SiteHolidays({
 
 function HolidayRow({
   holiday,
+  canDelete = true,
 }: {
   readonly holiday: { id: string; date: string; name: string };
+  readonly canDelete?: boolean;
 }) {
   const t = useTranslations("Hr.settings");
   const locale = useLocale();
@@ -383,16 +413,18 @@ function HolidayRow({
           </span>
           <span className="block break-words text-muted">{holiday.name}</span>
         </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled={removing.locked}
-          aria-label={t("removeHoliday", { name: holiday.name })}
-          onClick={send}
-        >
-          <Trash2 aria-hidden="true" />
-        </Button>
+        {canDelete ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={removing.locked}
+            aria-label={t("removeHoliday", { name: holiday.name })}
+            onClick={send}
+          >
+            <Trash2 aria-hidden="true" />
+          </Button>
+        ) : null}
       </div>
       <WriteFeedback
         state={removing.state}

@@ -84,14 +84,13 @@ import {
   type ResolvedExactCustomerMatch,
 } from "../customers/matching";
 import { canReadCustomers } from "../customers/warehouseScope";
+import { scanRecordGate } from "./scanRecordGates";
 const batchFormat = v.union(
   v.literal("PALLET"),
   v.literal("BOX"),
   v.literal("OTHER"),
 );
 
-const READ = "masterData.storageLayout.read";
-const MANAGE = "masterData.storageLayout.manage";
 const TABLE = "finishedGoodsJobScans";
 const MAX_ITEMS = MAX_JOB_SCAN_ITEMS;
 const LIST_LIMIT = 300;
@@ -526,7 +525,7 @@ export const extractJobTicket = actionWithOrg({
     deliveryImageUrl: v.optional(v.string()),
   },
   returns: extractionOutcome,
-  permissionCode: MANAGE,
+  ...scanRecordGate.create,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args): Promise<Infer<typeof extractionOutcome>> => {
@@ -664,7 +663,7 @@ export const extractJobTicket = actionWithOrg({
 export const readJobTicketForSearch = actionWithOrg({
   args: { warehouseId: v.id("warehouses"), imageDataUrl: v.string() },
   returns: jobTicketPhotoSearchOutcome,
-  permissionCode: MANAGE,
+  ...scanRecordGate.create,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   rateLimit: JOB_SCAN_PHOTO_SEARCH_AI_RATE_LIMIT,
@@ -745,7 +744,7 @@ export const readJobTicketForSearch = actionWithOrg({
 export const interpretJobScanSearch = actionWithOrg({
   args: { warehouseId: v.id("warehouses"), prompt: v.string() },
   returns: jobScanSearchInterpretOutcome,
-  permissionCode: READ,
+  ...scanRecordGate.read,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   rateLimit: JOB_SCAN_SEARCH_AI_RATE_LIMIT,
@@ -768,7 +767,7 @@ export const interpretJobScanSearch = actionWithOrg({
 export const proposeJobScanEdit = actionWithOrg({
   args: { warehouseId: v.id("warehouses"), prompt: v.string() },
   returns: jobScanEditProposalOutcome,
-  permissionCode: MANAGE,
+  ...scanRecordGate.update,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   rateLimit: JOB_SCAN_EDIT_AI_RATE_LIMIT,
@@ -797,7 +796,7 @@ export const saveJobScans = mutationWithOrg({
     items: v.array(ticketItem),
   },
   returns: writeOutcomeValidator,
-  permissionCode: MANAGE,
+  ...scanRecordGate.create,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) =>
@@ -961,7 +960,7 @@ export const updateJobScan = mutationWithOrg({
     location: v.optional(mappedLocation),
   },
   returns: writeOutcomeValidator,
-  permissionCode: MANAGE,
+  ...scanRecordGate.update,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: (ctx, args) =>
@@ -1156,7 +1155,7 @@ export const listJobScanCorrections = queryWithOrg({
     warehouseId: v.id("warehouses"),
     jobScanId: v.id("finishedGoodsJobScans"),
   },
-  permissionCode: READ,
+  ...scanRecordGate.read,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {
@@ -1253,7 +1252,7 @@ export const assignJobScanLocation = mutationWithOrg({
     location: mappedLocation,
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  ...scanRecordGate.update,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) =>
@@ -1299,7 +1298,7 @@ export const deleteJobScans = mutationWithOrg({
     expectedVersions: v.optional(reviewedVersions),
   },
   returns: v.any(),
-  permissionCode: MANAGE,
+  ...scanRecordGate.delete,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) =>
@@ -1387,7 +1386,7 @@ export const listJobScans = queryWithOrg({
     pageSize: v.optional(v.number()),
   },
   returns: v.any(),
-  permissionCode: READ,
+  ...scanRecordGate.read,
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {

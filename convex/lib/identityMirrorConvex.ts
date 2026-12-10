@@ -4,7 +4,13 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 
+import type { Doc } from "../_generated/dataModel";
 import type { DataModel } from "../schema";
+import {
+  accessAdministrators,
+  membershipEffective,
+  rawAccessAdministratorReader,
+} from "./accessAdministrators";
 import { seedAuthorizationForOrganization } from "./authorizationSeedConvex";
 import { DEFAULT_ORGANIZATION_SETTINGS } from "./organizationDefaults";
 import {
@@ -125,7 +131,9 @@ function createConvexIdentityMirrorPort(
           ...mirrored,
           settings: DEFAULT_ORGANIZATION_SETTINGS,
         });
-        await seedAuthorizationForOrganization(ctx, orgId);
+        await seedAuthorizationForOrganization(ctx, orgId, {
+          newOrganization: true,
+        });
       } else {
         await ctx.db.patch("organizations", found._id, mirrored);
       }
@@ -254,10 +262,55 @@ function createConvexIdentityMirrorPort(
           ...mirrored,
         });
       } else {
+        const now = Date.now();
+        const reader = rawAccessAdministratorReader(
+          ctx.db,
+          foundOrganization._id,
+        );
+        const before =
+          membershipEffective(found, now) && !membershipEffective(mirrored, now)
+            ? await accessAdministrators(reader, now)
+            : null;
         await ctx.db.patch("memberships", found._id, mirrored);
+        if (before?.has(found._id))
+          await recordOrphanedAccessAdministration(ctx, found, value, now);
       }
     },
   };
+}
+
+/**
+ * Clerk is the source of truth for membership status, so a revocation or
+ * suspension of the last access administrator still applies. When it leaves
+ * the organization without one, a high-severity recovery row is written
+ * (E6.2).
+ */
+async function recordOrphanedAccessAdministration(
+  ctx: GenericMutationCtx<DataModel>,
+  membership: Doc<"memberships">,
+  value: { readonly status: string; readonly clerkLastEventId?: string },
+  now: number,
+): Promise<void> {
+  const remaining = await accessAdministrators(
+    rawAccessAdministratorReader(ctx.db, membership.orgId),
+    now,
+  );
+  if (remaining.size > 0) return;
+  await ctx.db.insert("auditEvents", {
+    orgId: membership.orgId,
+    occurredAt: now,
+    actorKind: "SYSTEM",
+    action: "access.administration.orphaned",
+    entityTable: "memberships",
+    entityId: membership._id,
+    outcome: "ALLOWED",
+    requestId: `clerk:${value.clerkLastEventId ?? membership.clerkMembershipId}`,
+    severity: "HIGH",
+    changes: [
+      { field: "status", from: membership.status, to: value.status },
+      { field: "accessAdministrators", from: "1", to: "0" },
+    ],
+  });
 }
 
 export const applyClerkIdentityEvent = internalMutationGeneric({

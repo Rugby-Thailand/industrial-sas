@@ -17,11 +17,13 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StickyActionBar } from "@/components/ui/StickyActionBar";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { useRouter } from "@/i18n/navigation";
 import { useQueryParams } from "@/lib/deepLink";
 import { purchaseRequestPath, ROUTES } from "@/lib/navigation";
 import { completeTask, returnFromTask } from "@/lib/taskNavigation";
 import { PurchasingGate, useMemberScope } from "./PurchasingGate";
+import { usePurchaseRequestPermissions } from "./requestPermissions";
 import {
   settle,
   UnconfirmedNotice,
@@ -44,7 +46,14 @@ import {
   type PurchaseDraft,
 } from "./purchaseDraft";
 
-type Failure = { readonly code: string; readonly field?: string };
+type Failure = {
+  readonly code: string;
+  readonly field?: string;
+  readonly reason?: string;
+  readonly requestId?: string;
+  /** Set on a refused submission, whose refusal names Submit (E3.4). */
+  readonly submit?: true;
+};
 /** The request the steps reached, and a refused submission's failure. */
 type Sent = {
   readonly ok: true;
@@ -120,7 +129,9 @@ async function submitSaved<S extends Sent>(
   submit: () => Promise<CommandResult>,
 ): Promise<S> {
   const submitted = await submit().catch(thrownCommand);
-  return submitted.ok ? saved : { ...saved, submitFailure: submitted };
+  return submitted.ok
+    ? saved
+    : { ...saved, submitFailure: { ...submitted, submit: true } };
 }
 
 /**
@@ -252,13 +263,37 @@ export function NewPurchaseRequest() {
         breadcrumbs={[{ label: t("title"), href: ROUTES.purchasing }]}
       />
       <PurchasingGate requesterOnly>
-        {copyFrom ? (
-          <CopiedRequestForm key={copyFrom} purchaseRequestId={copyFrom} />
-        ) : (
-          <NewRequestForm initial={emptyDraft()} />
+        {(permissions) => (
+          <NewRequestAccessGate permissions={permissions} copyFrom={copyFrom} />
         )}
       </PurchasingGate>
     </>
+  );
+}
+
+function NewRequestAccessGate({
+  permissions,
+  copyFrom,
+}: {
+  readonly permissions: readonly string[];
+  readonly copyFrom: string | null;
+}) {
+  const t = useTranslations("Purchasing");
+  const { canCreate } = usePurchaseRequestPermissions(permissions);
+  if (!canCreate) {
+    return (
+      <Notice
+        tone="muted"
+        title={t("noAccessTitle")}
+        body={t("noAccessBody")}
+        testId="purchasing-create-denied"
+      />
+    );
+  }
+  return copyFrom ? (
+    <CopiedRequestForm key={copyFrom} purchaseRequestId={copyFrom} />
+  ) : (
+    <NewRequestForm initial={emptyDraft()} />
   );
 }
 
@@ -323,12 +358,16 @@ export function PurchaseRequestEditor({
   version,
   initial,
   submitError,
+  canUpdate = true,
+  canSubmit = true,
 }: {
   readonly owner: RequestOwner;
   readonly purchaseRequestId: string;
   readonly version: number;
   readonly initial: PurchaseDraft;
   readonly submitError: string | undefined;
+  readonly canUpdate?: boolean;
+  readonly canSubmit?: boolean;
 }) {
   return (
     <RequestForm
@@ -337,6 +376,8 @@ export function PurchaseRequestEditor({
       initial={initial}
       submitError={submitError}
       existing={{ purchaseRequestId, version }}
+      canUpdate={canUpdate}
+      canSubmit={canSubmit}
     />
   );
 }
@@ -348,6 +389,8 @@ function RequestForm({
   prefill,
   existing,
   submitError,
+  canUpdate = true,
+  canSubmit = true,
 }: {
   readonly mode: "create" | "edit";
   readonly owner: RequestOwner;
@@ -359,8 +402,11 @@ function RequestForm({
     readonly purchaseRequestId: string;
     readonly version: number;
   };
+  readonly canUpdate?: boolean;
+  readonly canSubmit?: boolean;
 }) {
   const t = useTranslations("Purchasing");
+  const formatRefusal = useRefusalFormatter();
   const locale = useLocale();
   const router = useRouter();
   const idPrefix = useId();
@@ -519,7 +565,10 @@ function RequestForm({
           testId="purchase-request-unsaved"
         />
       ) : null}
-      <fieldset disabled={locked} className="max-w-4xl min-w-0 space-y-4">
+      <fieldset
+        disabled={locked || (mode === "edit" && !canUpdate)}
+        className="max-w-4xl min-w-0 space-y-4"
+      >
         <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
           <FormField
             id={`${idPrefix}-title`}
@@ -772,7 +821,20 @@ function RequestForm({
           <Notice
             tone="danger"
             role="alert"
-            title={t(`errors.${failure.code}`)}
+            title={
+              failure.code === "DENIED" && failure.reason && failure.requestId
+                ? formatRefusal({
+                    reason: failure.reason,
+                    requestId: failure.requestId,
+                    actionLabel: failure.submit
+                      ? t("submit")
+                      : mode === "create"
+                        ? t("newRequest")
+                        : t("saveDraft"),
+                    featureLabel: t("requestsFeature"),
+                  })
+                : t(`errors.${failure.code}`)
+            }
             testId="purchase-request-error"
             action={
               mode === "edit" && failure.code === "VERSION_CONFLICT" ? (
@@ -796,16 +858,20 @@ function RequestForm({
               {t("cancel")}
             </Button>
           ) : null}
-          <Button type="submit" variant="outline" disabled={locked}>
-            {operation.busy ? t("saving") : t("saveDraft")}
-          </Button>
-          <Button
-            type="button"
-            disabled={locked}
-            onClick={() => void save(null, true)}
-          >
-            {t("submit")}
-          </Button>
+          {mode === "create" || canUpdate ? (
+            <Button type="submit" variant="outline" disabled={locked}>
+              {operation.busy ? t("saving") : t("saveDraft")}
+            </Button>
+          ) : null}
+          {mode === "create" || canSubmit ? (
+            <Button
+              type="button"
+              disabled={locked}
+              onClick={() => void save(null, true)}
+            >
+              {t("submit")}
+            </Button>
+          ) : null}
         </div>
       </StickyActionBar>
     </form>

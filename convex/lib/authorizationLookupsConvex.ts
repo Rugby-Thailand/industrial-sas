@@ -3,10 +3,12 @@ import type { GenericDatabaseReader } from "convex/server";
 import type { DataModel } from "../schema";
 import {
   MEMBERSHIP_ROLE_LIMIT,
+  ROLE_PERMISSION_LIMIT,
   STEP_UP_EVENT_LIMIT,
   type AuthorizationFactLookups,
   type DeviceDocument,
   type EntitlementDocument,
+  type FeatureSwitchDocument,
   type MembershipRoleDocument,
   type RoleDocument,
   type RolePermissionDocument,
@@ -120,6 +122,44 @@ export function createConvexAuthorizationLookups(
         : null;
     };
 
+  const listRolePermissions: AuthorizationFactLookups["listRolePermissions"] =
+    async ({
+      orgId,
+      roleId,
+      limit,
+    }): Promise<readonly RolePermissionDocument[]> => {
+      const rows = await db
+        .query("rolePermissions")
+        // The `["orgId", "roleId"]` prefix: everything one role grants in a
+        // single range read, so grant loading scales with roles, not codes.
+        .withIndex("by_orgId_roleId_permissionCode", (q) =>
+          q.eq("orgId", orgId).eq("roleId", roleId),
+        )
+        .take(boundedLimit(limit, ROLE_PERMISSION_LIMIT + 1));
+      if (!Array.isArray(rows)) throw invalidResult();
+      for (const row of rows) {
+        if (row.orgId !== orgId || row.roleId !== roleId) throw invalidResult();
+      }
+      return rows;
+    };
+
+  const findFeatureSwitch: AuthorizationFactLookups["findFeatureSwitch"] =
+    async ({ orgId, switchKey }): Promise<FeatureSwitchDocument | null> => {
+      const rows = await db
+        .query("featureSwitches")
+        .withIndex("by_orgId_switchKey", (q) =>
+          q.eq("orgId", orgId).eq("switchKey", switchKey),
+        )
+        .take(EXACT_TAKE);
+      if (!Array.isArray(rows)) throw invalidResult();
+      if (rows.length === 0) return null;
+      // Two rows for one key is ambiguous; the caller reads a throw as off.
+      if (rows.length > 1) throw invalidResult();
+      const row = atMostOne(rows);
+      if (row === null) return null;
+      return row.orgId === orgId && row.switchKey === switchKey ? row : null;
+    };
+
   const findMembershipWarehouse: AuthorizationFactLookups["findMembershipWarehouse"] =
     contextLookups.findMembershipWarehouse;
 
@@ -196,6 +236,10 @@ export function createConvexAuthorizationLookups(
     findRolePermission: reuse
       ? memoizeLookup(findRolePermission)
       : findRolePermission,
+    listRolePermissions: reuse
+      ? memoizeLookup(listRolePermissions)
+      : listRolePermissions,
+    findFeatureSwitch,
     findMembershipWarehouse,
     findEntitlement,
     listRecentSessionEvents,

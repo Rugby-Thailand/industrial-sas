@@ -31,6 +31,7 @@ export const STATIC_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "setup",
   "dashboard",
   "ai-usage",
+  "access",
   "hr",
   "today",
   "time",

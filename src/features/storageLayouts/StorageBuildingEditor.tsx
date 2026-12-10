@@ -16,8 +16,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { useCan } from "@/hooks/useCan";
-import { useCanManage } from "@/hooks/useCanManage";
+import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
 import { Link } from "@/i18n/navigation";
 import {
   storageLayoutRefs,
@@ -37,7 +36,9 @@ import {
   BlockedImpact,
   layoutFailure,
   measuredMillimetres,
+  layoutRefusal,
   OperationFailure,
+  type LayoutRefusal,
   storageWriteMessage,
 } from "./layoutActions";
 import { Field, MeasureField } from "./StorageBuildingFields";
@@ -139,7 +140,10 @@ function BuildingReviewAction({
   readonly status: StorageLayoutStatus;
 }) {
   const t = useTranslations("StorageLayouts");
-  if (!useCan("masterData.storageLayout.activate") || status === "ACTIVE")
+  if (
+    !useWorkspaceFeatureAction("buildings", "activate") ||
+    status === "ACTIVE"
+  )
     return null;
   return (
     <Button asChild size="sm" variant="outline" className="min-h-11">
@@ -163,9 +167,17 @@ export function BuildingSettingsDialog({
   readonly topFloor?: Pick<StorageFloorRow, "widthMm" | "depthMm"> | undefined;
 }) {
   const t = useTranslations("StorageLayouts");
-  // Read-only users get no editable-looking settings (F08); the header
-  // already shows the building's dimensions. The server still authorizes.
-  if (!useCanManage()) return null;
+  const canUpdate = useWorkspaceFeatureAction("buildings", "update");
+  const canArchive = useWorkspaceFeatureAction("buildings", "archive");
+  const canActivate = useWorkspaceFeatureAction("buildings", "activate");
+  // Read-only users get no editable-looking settings (F08, E3.2).
+  // Granular roles with Archive or Activate (for archived reactivation) still
+  // reach their permitted action inside the dialog.
+  const canOpenSettings =
+    building.status === "ARCHIVED"
+      ? canUpdate || canActivate
+      : canUpdate || canArchive;
+  if (!canOpenSettings) return null;
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -193,20 +205,26 @@ export function BuildingSettingsDialog({
             <ArchivedBuildingNotice buildingId={building.buildingId} />
           ) : (
             <>
-              <BuildingDimensionsForm
-                warehouseId={warehouseId}
-                building={building}
-                placements={placements}
-              />
-              <BuildingFloorCountForm
-                warehouseId={warehouseId}
-                building={building}
-                topFloor={topFloor}
-              />
-              <BuildingArchiveSection
-                warehouseId={warehouseId}
-                building={building}
-              />
+              {canUpdate ? (
+                <>
+                  <BuildingDimensionsForm
+                    warehouseId={warehouseId}
+                    building={building}
+                    placements={placements}
+                  />
+                  <BuildingFloorCountForm
+                    warehouseId={warehouseId}
+                    building={building}
+                    topFloor={topFloor}
+                  />
+                </>
+              ) : null}
+              {canArchive ? (
+                <BuildingArchiveSection
+                  warehouseId={warehouseId}
+                  building={building}
+                />
+              ) : null}
             </>
           )}
         </div>
@@ -221,7 +239,7 @@ function ArchivedBuildingNotice({
   readonly buildingId: string;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canActivate = useCan("masterData.storageLayout.activate");
+  const canActivate = useWorkspaceFeatureAction("buildings", "activate");
   return (
     <Notice
       tone="muted"
@@ -282,7 +300,7 @@ function BuildingDimensionsForm({
     draft: dimensionDraft(building),
   }));
   const [draft, setDraft] = useState(baseline.draft);
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   const [blocked, setBlocked] = useState(false);
   const [saved, setSaved] = useState(false);
   const dirty = !sameDraft(draft, baseline.draft);
@@ -335,8 +353,8 @@ function BuildingDimensionsForm({
           requestId: operation.request(JSON.stringify(payload)),
         }),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("edit")));
         else {
           operation.clearRequests();
           setBaseline({ version: baseline.version + 1, draft: submitted });
@@ -423,7 +441,7 @@ function BuildingFloorCountForm({
   const suggested = String(building.floorCount + 1);
   const [base, setBase] = useState(building.floorCount);
   const [total, setTotal] = useState(suggested);
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   const [added, setAdded] = useState<number>();
   const lastCommand = useRef<Parameters<typeof changeFloorCount>[0]>(undefined);
   const dirty = total !== String(base + 1);
@@ -462,8 +480,8 @@ function BuildingFloorCountForm({
     await operation.run(
       () => changeFloorCount(command),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("edit")));
         else {
           operation.clearRequests();
           lastCommand.current = undefined;
@@ -552,7 +570,7 @@ function RemoveTopFloor({
     navigation: "write",
   });
   const [open, setOpen] = useState(false);
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   const [removed, setRemoved] = useState<number>();
   const [reviewedFloor, setReviewedFloor] = useState(building.floorCount);
   const reviewedCommand = useRef<Parameters<typeof remove>[0]>(undefined);
@@ -565,8 +583,8 @@ function RemoveTopFloor({
     await operation.run(
       () => remove(command),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("edit")));
         else {
           operation.clearRequests();
           setRemoved(command.floorNumber);
@@ -641,7 +659,7 @@ function BuildingArchiveSection({
   readonly building: StorageBuildingRow;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canActivate = useCan("masterData.storageLayout.activate");
+  const canArchive = useWorkspaceFeatureAction("buildings", "archive");
   const archive = useMutation(storageLayoutRefs.archive);
   const operation = useAsyncOperation({
     scope: `building-archive:${warehouseId}:${building.buildingId}`,
@@ -649,14 +667,14 @@ function BuildingArchiveSection({
     navigation: "write",
   });
   const [open, setOpen] = useState(false);
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   const impact = useQuery(
     storageLayoutRefs.lifecycleImpact,
-    open && canActivate
+    open && canArchive
       ? { warehouseId, buildingId: building.buildingId }
       : "skip",
   );
-  if (!canActivate) return null;
+  if (!canArchive) return null;
   const value = impact?.ok ? impact.value : undefined;
   async function confirm() {
     if (
@@ -680,8 +698,8 @@ function BuildingArchiveSection({
           requestId: operation.request(JSON.stringify(payload)),
         }),
       (result) => {
-        if (!result.ok) setRefusal(result.denial.code);
-        else if (!result.value.written) setRefusal(result.value.error.code);
+        if (!result.ok || !result.value.written)
+          setRefusal(layoutRefusal(result, t("layoutActions.archiveBuilding")));
         else {
           operation.clearRequests();
           operation.complete(() => setOpen(false));

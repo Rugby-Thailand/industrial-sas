@@ -1,7 +1,9 @@
 import {
+  ACCESS_PERMISSION,
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_PERMISSION,
+  SCAN_RECORDS_PERMISSION,
 } from "../../convex/model/authorization/navigationPermissions";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { isIsoDate } from "../../convex/model/hr/calendar";
@@ -52,6 +54,7 @@ export function isHrPath(pathname: string): boolean {
 
 export const ROUTES = Object.freeze({
   dashboard: "/dashboard",
+  access: "/access",
   aiUsage: "/ai-usage",
   storageLayouts: "/master-data/storage-layouts",
   storageLocations: "/master-data/storage-layouts/locations",
@@ -95,6 +98,7 @@ export const ROUTES = Object.freeze({
  */
 export const ORGANIZATION_RECORD_PATHS: readonly string[] = Object.freeze([
   ROUTES.customers,
+  ROUTES.access,
 ]);
 
 const localeFree = (pathname: string) =>
@@ -145,6 +149,7 @@ export function isPlannerPath(pathname: string): boolean {
  */
 
 export type StaticDestinationKey =
+  | "admin.access"
   | "admin.aiUsage"
   | PageKey
   | `hr.settings.${SettingsSection}`
@@ -251,7 +256,9 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "scanned tickets",
       "scan history",
     ],
-    permissionCodes: STORAGE_READ,
+    // Its own Read (E1.2); `menuGrantedCodes` maps it to Buildings Read in
+    // legacy and shadow organizations.
+    permissionCodes: [SCAN_RECORDS_PERMISSION.read],
     menu: true,
   },
   {
@@ -745,6 +752,24 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     labelKey: "aiUsage",
     aliases: ["AI usage", "AI cost", "ค่า AI", "ต้นทุน AI", "การใช้งาน AI"],
     permissionCodes: [NAVIGATION_PERMISSION.aiUsage],
+    menu: true,
+  },
+  {
+    key: "admin.access",
+    kind: "PAGE",
+    module: "admin",
+    href: ROUTES.access,
+    labelKey: "access",
+    aliases: [
+      "access",
+      "roles",
+      "permissions",
+      "role management",
+      "บทบาท",
+      "สิทธิ์",
+      "จัดการสิทธิ์",
+    ],
+    permissionCodes: [ACCESS_PERMISSION.rolesRead],
     menu: true,
   },
 ] satisfies readonly StaticDestination[]);
@@ -1338,55 +1363,16 @@ export function visibleDesktopNavigation(
   })).filter((section) => section.items.length > 0);
 }
 
-export const FG_PATH = ROUTES.finishedGoods;
-export const productPath = (id: string, warehouseId?: string) =>
-  warehouseId
-    ? `${FG_PATH}/products/${encodeURIComponent(id)}?warehouseId=${encodeURIComponent(warehouseId)}`
-    : `${FG_PATH}/products/${encodeURIComponent(id)}`;
-export const productPackingPath = (
-  id: string,
-  options: {
-    readonly draft?: string;
-    readonly warehouseId?: string;
-  } = {},
-) => {
-  const query = new URLSearchParams();
-  if (options.draft) query.set("draft", options.draft);
-  if (options.warehouseId) query.set("warehouseId", options.warehouseId);
-  return `${FG_PATH}/products/${encodeURIComponent(id)}/packing${query.size ? `?${query}` : ""}`;
-};
-export const unitCorrectionPath = (productId: string, unitId: string) =>
-  `${productPath(productId)}?editUnit=${encodeURIComponent(unitId)}`;
-export const batchPath = (id: string, warehouseId?: string) =>
-  warehouseId
-    ? `${FG_PATH}/batches/${encodeURIComponent(id)}?warehouseId=${encodeURIComponent(warehouseId)}`
-    : `${FG_PATH}/batches/${encodeURIComponent(id)}`;
-export const palletPath = (id: string, warehouseId?: string) =>
-  warehouseId
-    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}?warehouseId=${encodeURIComponent(warehouseId)}`
-    : `${FG_PATH}/pallets/${encodeURIComponent(id)}`;
-export const palletMovePath = (id: string, warehouseId?: string) =>
-  warehouseId
-    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}/move?warehouseId=${encodeURIComponent(warehouseId)}`
-    : `${FG_PATH}/pallets/${encodeURIComponent(id)}/move`;
-export const palletStackPath = (id: string, warehouseId?: string) =>
-  warehouseId
-    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}/stack?warehouseId=${encodeURIComponent(warehouseId)}`
-    : `${FG_PATH}/pallets/${encodeURIComponent(id)}/stack`;
-export const measurePath = (id: string, warehouseId?: string) =>
-  warehouseId
-    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}/measure?warehouseId=${encodeURIComponent(warehouseId)}`
-    : `${FG_PATH}/pallets/${encodeURIComponent(id)}/measure`;
-export const storagePath = (id: string, warehouseId?: string) =>
-  warehouseId
-    ? `${FG_PATH}/pallets/${encodeURIComponent(id)}/storage?warehouseId=${encodeURIComponent(warehouseId)}`
-    : `${FG_PATH}/pallets/${encodeURIComponent(id)}/storage`;
-
-export function packageScanPath(
-  context: { unitId?: string; batchId?: string } = {},
-) {
-  const query = new URLSearchParams();
-  if (context.unitId) query.set("unitId", context.unitId);
-  if (context.batchId) query.set("batchId", context.batchId);
-  return `/finished-goods/packages/scan${query.size ? `?${query}` : ""}`;
-}
+export {
+  batchPath,
+  FG_PATH,
+  measurePath,
+  packageScanPath,
+  palletMovePath,
+  palletPath,
+  palletStackPath,
+  productPackingPath,
+  productPath,
+  storagePath,
+  unitCorrectionPath,
+} from "./finishedGoodsPaths";

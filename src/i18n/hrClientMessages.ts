@@ -36,7 +36,7 @@ const WORKFLOWS = {
   },
   frozen: {
     hr: ["frozen", "pager", ...timeFacts],
-    shared: ["Table"],
+    shared: ["AuthorizationRefusal", "Table"],
   },
   requests: {
     hr: ["requests", "day", ...calendar, ...timeFacts],
@@ -67,11 +67,11 @@ const WORKFLOWS = {
       "write",
       "plan",
     ],
-    shared: ["Table"],
+    shared: ["AuthorizationRefusal", "Table"],
   },
   periods: {
     hr: ["periods", "form", ...siteFilters, "pager", "range", "write"],
-    shared: ["Table"],
+    shared: ["AuthorizationRefusal", "Table"],
   },
   period: {
     hr: ["period", ...timeFacts, "form", "pager", "write"],
@@ -80,6 +80,7 @@ const WORKFLOWS = {
   settings: {
     hr: [
       "settings",
+      "holidays",
       ...siteFilters,
       "pager",
       "form",
@@ -89,11 +90,11 @@ const WORKFLOWS = {
       "org",
       "shifts",
     ],
-    shared: ["Table"],
+    shared: ["AuthorizationRefusal", "Table"],
   },
   shifts: {
     hr: ["shifts", ...siteFilters, "pager", "form", "plan", "write"],
-    shared: ["Table"],
+    shared: ["AuthorizationRefusal", "Table"],
   },
   announcements: {
     hr: ["announcements", "pager", "write"],
@@ -112,9 +113,9 @@ const WORKFLOWS = {
   },
   payslipImport: {
     hr: ["payslips", "pager", "write"],
-    shared: ["Table"],
+    shared: ["AuthorizationRefusal", "Table"],
   },
-  holidays: { hr: ["holidays"] },
+  holidays: { hr: ["holidays"], shared: ["AuthorizationRefusal"] },
   profile: { hr: ["profile", "plan"] },
   shortcuts: { hr: ["shortcuts", "write"] },
 } as const satisfies Record<string, WorkflowMessages>;

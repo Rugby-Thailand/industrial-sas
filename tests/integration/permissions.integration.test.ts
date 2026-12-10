@@ -40,6 +40,23 @@ const SHIPPING_CATALOGUE = [
   ["procurement.order.release", "ORG"],
   ["procurement.receipt.record", "ORG"],
   ["procurement.finance.read", "ORG"],
+  ["masterData.customer.create", "ORG"],
+  ["masterData.customer.archive", "ORG"],
+  ["masterData.storageLayout.create", "WAREHOUSE"],
+  ["masterData.storageLayout.update", "WAREHOUSE"],
+  ["masterData.storageLayout.archive", "WAREHOUSE"],
+  ["finishedGoods.scanRecords.read", "WAREHOUSE"],
+  ["finishedGoods.scanRecords.create", "WAREHOUSE"],
+  ["finishedGoods.scanRecords.update", "WAREHOUSE"],
+  ["finishedGoods.scanRecords.delete", "WAREHOUSE"],
+  ["hr.holidays.read", "ORG"],
+  ["hr.holidays.create", "ORG"],
+  ["hr.holidays.update", "ORG"],
+  ["hr.holidays.delete", "ORG"],
+  ["procurement.request.create", "ORG"],
+  ["procurement.request.update", "ORG"],
+  ["access.roles.read", "ORG"],
+  ["access.roles.manage", "ORG"],
 ] as const;
 const PLANNER = SHIPPING_CATALOGUE.slice(0, 4).map(([code]) => code);
 const HR = SHIPPING_CATALOGUE.slice(6, 11).map(([code]) => code);

@@ -1,9 +1,8 @@
 "use client";
 
 import { Spinner } from "@/components/ui/spinner";
-
 import { useRef, useState } from "react";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useConvex, useQuery } from "convex/react";
 import { MapPin, Trash2, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -35,13 +34,11 @@ import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { cn } from "@/lib/utils";
+import { ErrorNotice, Heading, Loading, useOperation } from "../shared";
 import {
-  ErrorNotice,
-  Heading,
-  Loading,
-  useCanManage,
-  useOperation,
-} from "../shared";
+  ScanJobTicketsAction,
+  useScanRecordPermissions,
+} from "./scanRecordPermissions";
 import { JobScanRecordEditor } from "./JobScanRecordEditor";
 import { JobScanRecordAssist } from "./JobScanRecordAssist";
 import { JobScanRecordRow } from "./JobScanRecordRow";
@@ -49,6 +46,7 @@ import { JobScanRecordSearch } from "./JobScanRecordSearch";
 import { pickedLocationPayload, type PickedLocation } from "./ticketDraft";
 import { LocationPicker } from "./LocationPicker";
 import { useJobScanRecordState } from "./useJobScanRecordState";
+import { useScanWrite } from "./scanWrite";
 
 const hasRecordRows = (value: object) =>
   "items" in value && Array.isArray(value.items) && value.items.length > 0;
@@ -69,7 +67,9 @@ export function JobScanRecordsScreen({
         title={t("records")}
         helpText={t("recordsSubtitle")}
         description={t("locationNotStock")}
-      />
+      >
+        <ScanJobTicketsAction />
+      </Heading>
       {viewScope ? (
         <QueryGate scope="WAREHOUSE" loadingLabel={loadingLabel}>
           {(activeWarehouseId) => (
@@ -126,11 +126,11 @@ function Records({
 }) {
   const t = useTranslations("JobScan");
   const appT = useTranslations("App");
-  const canManage = useCanManage();
+  const { canUpdate, canDelete, canSelectRows } = useScanRecordPermissions();
   const convex = useConvex();
   const operation = useOperation();
-  const assign = useMutation(fgRefs.assignJobScanLocation);
-  const deleteScans = useMutation(fgRefs.deleteJobScans);
+  const assign = useScanWrite(fgRefs.assignJobScanLocation, "changeLocation");
+  const deleteScans = useScanWrite(fgRefs.deleteJobScans, "delete");
   const { state: criteria, update: updateCriteria } =
     useJobScanRecordState(viewKey);
   const { filter, search, searchField, exactCode, locationId, facets } =
@@ -275,7 +275,7 @@ function Records({
   const ready = current?.status === "ready" ? current : undefined;
   const result = current && current.status !== "reset" ? current : undefined;
   // Every mutation entry point requires fresh rows and an idle operation.
-  const actionable = canManage && fresh && !operation.busy;
+  const actionable = canSelectRows && fresh && !operation.busy;
   const records = result?.items;
   const visibleIds = records?.map((record) => record.id) ?? [];
   const visibleIdSet = new Set(visibleIds);
@@ -494,7 +494,7 @@ function Records({
         <JobScanRecordSearch
           warehouseId={warehouseId}
           criteria={criteria}
-          canManage={canManage}
+          canManage={canUpdate}
           disabled={operation.busy || editing !== null || assisting !== null}
           onChange={(next) => {
             updateCriteria(next);
@@ -520,7 +520,7 @@ function Records({
       </div>
 
       <div>
-        {canManage && records && records.length > 0 && (
+        {canSelectRows && records && records.length > 0 && (
           <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border py-2">
             <label className="flex min-h-touch min-w-0 cursor-pointer items-center gap-4 text-sm sm:text-base">
               <CheckboxControl
@@ -546,7 +546,7 @@ function Records({
                   : t("selectAll")}
               </span>
             </label>
-            {selected.length > 0 && (
+            {canDelete && selected.length > 0 && (
               <Button
                 variant="destructive"
                 className="bg-danger text-destructive-foreground hover:bg-danger/90"
@@ -644,7 +644,9 @@ function Records({
                   <JobScanRecordRow
                     key={record.id}
                     record={record}
-                    canManage={canManage}
+                    canManage={canSelectRows}
+                    canUpdate={canUpdate}
+                    canDelete={canDelete}
                     selected={selected.includes(record.id)}
                     disabled={!actionable || picking !== null}
                     onToggle={() => toggle(record.id)}
@@ -772,7 +774,7 @@ function Records({
           } else {
             const previous = lastLocationSelection.current;
             if (
-              canManage &&
+              canUpdate &&
               previous &&
               previous.scope === selectionScope &&
               previous.ids.every((id) => visibleIdSet.has(id))
@@ -851,7 +853,7 @@ function Records({
                 <LocationPicker
                   warehouseId={warehouseId}
                   allowUnmapped={false}
-                  canReadImage={canManage}
+                  canReadImage={canUpdate}
                   browseWithoutSearch
                   presentation="compact"
                   onPick={(location) => {
@@ -908,7 +910,7 @@ function Records({
             setRemapReview(null);
           } else if (
             retained &&
-            canManage &&
+            canUpdate &&
             picking === retained.picker &&
             retained.review.records.every((record) =>
               visibleIdSet.has(record.id),
@@ -1003,7 +1005,7 @@ function Records({
               </Button>
               <Button
                 disabled={
-                  !canManage ||
+                  !canUpdate ||
                   operation.busy ||
                   (!remapReview.command &&
                     (!actionable ||
@@ -1017,7 +1019,7 @@ function Records({
                       )))
                 }
                 onClick={() => {
-                  if (!canManage || operation.busy) return;
+                  if (!canUpdate || operation.busy) return;
                   let command = remapReview.command;
                   if (!command) {
                     const location = pickedLocationPayload(
@@ -1156,7 +1158,7 @@ function Records({
         )}
       </Dialog>
 
-      {canManage && selected.length > 0 && (
+      {canUpdate && selected.length > 0 && (
         <StickyActionBar placement="responsive">
           <div className="mx-auto max-w-3xl">
             <Button

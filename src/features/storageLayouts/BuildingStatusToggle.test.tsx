@@ -202,6 +202,30 @@ describe("building status control", () => {
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
     expect(screen.getByRole("switch")).not.toBeDisabled();
   });
+  it.each([
+    {
+      denial: { reason: "NO_PERMISSION" },
+      text: "You don't have Activate building on Buildings · R-B-1",
+    },
+    { denial: {}, text: "Activate building on Buildings was refused · R-B-1" },
+  ])(
+    "names the refused action with its request ID (E3.4)",
+    async ({ denial, text }) => {
+      state.mutation.mockResolvedValue({
+        ok: false,
+        requestId: "R-B-1",
+        denial: {
+          kind: "AUTHORIZATION_DENIED",
+          code: "AUTHORIZATION_DENIED",
+          requestId: "R-B-1",
+          ...denial,
+        },
+      });
+      renderToggle();
+      toggle();
+      expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    },
+  );
   it("does not route an access denial to building setup", async () => {
     state.mutation.mockResolvedValue({
       ok: false,

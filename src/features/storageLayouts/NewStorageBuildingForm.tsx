@@ -6,7 +6,7 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { useCanManage } from "@/hooks/useCanManage";
+import { useWorkspaceActionChecker } from "@/hooks/useFeatureAction";
 import { useRouter } from "@/i18n/navigation";
 import { storageLayoutRefs } from "@/lib/convex/storageLayoutApi";
 import { ROUTES, storageBuildingPath } from "@/lib/navigation";
@@ -17,7 +17,9 @@ import { useRef, useState, type FormEvent } from "react";
 import {
   layoutFailure,
   measuredMillimetres,
+  layoutRefusal,
   OperationFailure,
+  type LayoutRefusal,
 } from "./layoutActions";
 import { Field, MeasureField } from "./StorageBuildingFields";
 
@@ -34,8 +36,9 @@ export function NewStorageBuildingForm() {
 function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("StorageLayouts");
   const router = useRouter();
-  const canManage = useCanManage();
-  const { permissionsReady, warehouses } = useWorkspace();
+  const { ready: permissionsReady, can } = useWorkspaceActionChecker();
+  const canCreate = can("buildings", "create");
+  const { warehouses } = useWorkspace();
   const warehouse = warehouses?.find((option) => option.id === warehouseId);
   const create = useMutation(storageLayoutRefs.create);
   const operation = useAsyncOperation({
@@ -46,7 +49,7 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [dirty, setDirty] = useState(false);
   const [floorCount, setFloorCount] = useState("1");
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   useNavigationDraft({
     dirty,
     pending: operation.busy,
@@ -80,8 +83,8 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
           requestId: operation.request(JSON.stringify(payload)),
         }),
       (outcome) => {
-        if (!outcome.ok) setRefusal(outcome.denial.code);
-        else if (!outcome.value.written) setRefusal(outcome.value.error.code);
+        if (!outcome.ok || !outcome.value.written)
+          setRefusal(layoutRefusal(outcome, t("newBuilding")));
         else {
           operation.clearRequests();
           setDirty(false);
@@ -93,7 +96,7 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
       },
     );
   }
-  if (permissionsReady && !canManage)
+  if (permissionsReady && !canCreate)
     return (
       <div className="max-w-3xl space-y-3">
         <Notice tone="muted" title={t("layoutActions.newBuildingDenied")} />

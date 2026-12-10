@@ -5,6 +5,7 @@ import {
   type OperationTicket,
 } from "./useOperationLifecycle";
 import { usePendingGuard } from "@/components/providers/draftGuard";
+import { FormattedRefusal } from "@/lib/authorization/refusalMessage";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import {
   useRequestIdentity,
@@ -152,7 +153,10 @@ export function useAsyncOperation(options: AsyncOperationOptions) {
                 state: {
                   ...previous.state,
                   errorCode: code,
-                  error: describeError(code),
+                  error:
+                    error instanceof FormattedRefusal
+                      ? error.message
+                      : describeError(code),
                 },
               }
             : previous,

@@ -1,5 +1,7 @@
 import { getFunctionName } from "convex/server";
 import { CustomerNavigationAccessProvider } from "@/components/providers/CustomerNavigationAccessProvider";
+import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
+import { ACCESS_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
 import { useOpenAllMenus } from "./useOpenAllMenus";
 import {
   act,
@@ -42,6 +44,7 @@ const state = vi.hoisted(() => ({
   // An HR-only member: the warehouse workspace is refused.
   workspaceDenied: false,
   customerCanManage: false,
+  navigationPermissions: ["masterData.storageLayout.read"],
   actorKey: "org-a:user-a",
   quickPins: undefined as string[] | null | undefined,
   hrPermissions: [
@@ -171,7 +174,7 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
     loading: false,
     failed: false,
     denied: false,
-    navigationPermissions: ["masterData.storageLayout.read"],
+    navigationPermissions: state.navigationPermissions,
     permissionsReady: true,
     selectWarehouse: state.selectWarehouse,
     ...(state.workspaceDenied
@@ -249,6 +252,7 @@ beforeEach(() => {
   state.warehouseCount = 2;
   state.workspaceDenied = false;
   state.customerCanManage = false;
+  state.navigationPermissions = ["masterData.storageLayout.read"];
   state.actorKey = "org-a:user-a";
   state.quickPins = undefined;
   state.selectWarehouse.mockReset();
@@ -1077,5 +1081,147 @@ describe("phone drawer reopening", () => {
     fireEvent.wheel(list(sheet));
     frame();
     expect(list(sheet).scrollTop).toBe(0);
+  });
+});
+
+describe("Access administration sidebar entry (E2.1, E3.1, E5.1)", () => {
+  it("shows the Admin section and /access link for a member with access.roles.read only (no aiUsage.read or warehouse access)", () => {
+    state.workspaceDenied = true;
+    state.hrPermissions = [];
+    state.pathname = "/access";
+
+    renderWithIntl(
+      <EffectiveGrantsProvider
+        value={{
+          ready: true,
+          permissionMode: "granular",
+          grantedCodes: [ACCESS_PERMISSION.rolesRead],
+          switchedOffKeys: [],
+        }}
+      >
+        {shell()}
+      </EffectiveGrantsProvider>,
+      { locale: "en" },
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    const adminList = within(nav).getByRole("list", { name: "Administration" });
+    const accessLink = within(adminList).getByRole("link", { name: "Access" });
+    expect(accessLink).toHaveAttribute("href", "/access");
+    expect(accessLink).toHaveAttribute("aria-current", "page");
+    expect(within(nav).queryByRole("link", { name: "AI usage" })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Home" })).toBeVisible();
+  });
+
+  it("hides /access from the Admin section when the access.roles rollout switch is off (E5.1)", () => {
+    state.workspaceDenied = true;
+    state.hrPermissions = [];
+    state.pathname = "/dashboard";
+
+    renderWithIntl(
+      <EffectiveGrantsProvider
+        value={{
+          ready: true,
+          permissionMode: "granular",
+          grantedCodes: [ACCESS_PERMISSION.rolesRead],
+          switchedOffKeys: ["access.roles"],
+        }}
+      >
+        {shell()}
+      </EffectiveGrantsProvider>,
+      { locale: "en" },
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    expect(within(nav).queryByRole("link", { name: "Access" })).toBeNull();
+    expect(
+      within(nav).queryByRole("list", { name: "Administration" }),
+    ).toBeNull();
+  });
+});
+
+describe("Scanned records sidebar entry (E1.2, E3.1, E5.1, E7.4)", () => {
+  const WAREHOUSE = "masterData.warehouse.read";
+  const BUILDINGS_READ = "masterData.storageLayout.read";
+  const SCAN_READ = "finishedGoods.scanRecords.read";
+  const SWITCH = "finishedGoods.scanRecords";
+
+  function renderFor(
+    mode: "legacy" | "shadow" | "granular",
+    grantedCodes: string[],
+    switchedOffKeys: string[] = [],
+  ) {
+    state.hrPermissions = [];
+    state.pathname = "/dashboard";
+    state.navigationPermissions = grantedCodes.filter(
+      (code) => code === BUILDINGS_READ,
+    );
+    renderWithIntl(
+      <EffectiveGrantsProvider
+        value={{
+          ready: true,
+          permissionMode: mode,
+          grantedCodes,
+          switchedOffKeys,
+        }}
+      >
+        {shell()}
+      </EffectiveGrantsProvider>,
+      { locale: "en" },
+    );
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    return {
+      scanRecords: within(nav).queryByRole("link", { name: "Scanned records" }),
+      finishedGoods: within(nav).queryByRole("link", {
+        name: "Finished goods",
+      }),
+    };
+  }
+
+  it("shows the entry for Scanned records Read without Buildings Read in a granular organization", () => {
+    const { scanRecords, finishedGoods } = renderFor("granular", [
+      WAREHOUSE,
+      SCAN_READ,
+    ]);
+    expect(scanRecords).toHaveAttribute("href", "/finished-goods/scan/records");
+    expect(finishedGoods).toBeNull();
+  });
+
+  it("hides the entry for Buildings Read alone in a granular organization", () => {
+    const { scanRecords, finishedGoods } = renderFor("granular", [
+      WAREHOUSE,
+      BUILDINGS_READ,
+    ]);
+    expect(scanRecords).toBeNull();
+    expect(finishedGoods).toBeVisible();
+  });
+
+  it("hides the entry when the Scanned records switch is off", () => {
+    expect(
+      renderFor("granular", [WAREHOUSE, SCAN_READ], [SWITCH]).scanRecords,
+    ).toBeNull();
+  });
+
+  it.each(["legacy", "shadow"] as const)(
+    "keeps the Buildings Read gate in a %s organization, whatever the switch",
+    (mode) => {
+      expect(
+        renderFor(mode, [WAREHOUSE, BUILDINGS_READ, SCAN_READ], [SWITCH])
+          .scanRecords,
+      ).toBeVisible();
+    },
+  );
+
+  it("ignores a Scanned records Read without Buildings Read in a legacy organization", () => {
+    expect(renderFor("legacy", [WAREHOUSE, SCAN_READ]).scanRecords).toBeNull();
+  });
+
+  it("follows Buildings Read before the organization's mode is known", () => {
+    state.pathname = "/dashboard";
+    renderShell();
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    expect(
+      within(nav).getByRole("link", { name: "Scanned records" }),
+    ).toBeVisible();
   });
 });

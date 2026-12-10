@@ -77,3 +77,30 @@ it("a late building-create completion must not navigate the replacement warehous
   );
   expect(screen.getByRole("button", { name: /create/i })).toBeEnabled();
 });
+
+it("names a refused New building with its request ID (E3.4)", async () => {
+  state.warehouse = "warehouse-a";
+  state.create.mockResolvedValue({
+    ok: false,
+    requestId: "R-NB-1",
+    denial: {
+      kind: "AUTHORIZATION_DENIED",
+      code: "AUTHORIZATION_DENIED",
+      reason: "NO_PERMISSION",
+      requestId: "R-NB-1",
+    },
+  });
+  renderWithIntl(<NewStorageBuildingForm />, {
+    locale: "en",
+    preserveProviders: true,
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "Building code" }), {
+    target: { value: "PD" },
+  });
+  fireEvent.submit(
+    screen.getByRole("textbox", { name: "Building code" }).closest("form")!,
+  );
+  expect(
+    await screen.findByTestId("layout-operation-failure"),
+  ).toHaveTextContent("You don't have New building on Buildings · R-NB-1");
+});

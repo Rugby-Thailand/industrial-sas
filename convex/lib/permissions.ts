@@ -1,8 +1,11 @@
 import {
+  CUSTOMER_LINE_PERMISSION,
+  GRANULAR_PERMISSION_CODES,
   HR_PERMISSION,
   HR_PERMISSION_CODES,
   NAVIGATION_PERMISSION,
   PROCUREMENT_PERMISSION_CODES,
+  WAREHOUSE_GRANULAR_PERMISSION_CODES,
   type HrPermissionCode,
 } from "../model/authorization/navigationPermissions";
 import type { DenialReason, MembershipScopeMode } from "./validators";
@@ -42,18 +45,7 @@ export const CUSTOMER_PERMISSION_CODES = Object.freeze([
   NAVIGATION_PERMISSION.customerManage,
 ] as const);
 
-/**
- * Customer LINE group grants. Each also requires the customer read grant.
- * Deliberately absent from DEFAULT_ROLES: an organization opts in through
- * `customerLine/provision:grantOrgAdminLineAccess`, so no existing role is
- * broadened by deployment.
- */
-export const CUSTOMER_LINE_PERMISSION = Object.freeze({
-  read: "customerLine.groups.read",
-  manageGroups: "customerLine.groups.manage",
-  send: "customerLine.reply.send",
-  manageConnection: "customerLine.connection.manage",
-} as const);
+export { CUSTOMER_LINE_PERMISSION };
 export const CUSTOMER_LINE_PERMISSION_CODES = Object.freeze(
   Object.values(CUSTOMER_LINE_PERMISSION),
 );
@@ -69,6 +61,14 @@ export const PERMISSION_CATALOGUE = Object.freeze([
   ...CUSTOMER_LINE_PERMISSION_CODES.map((code) => permission(code, "ORG")),
   // Opt-in: absent from DEFAULT_ROLES; see `procurement/provision`.
   ...PROCUREMENT_PERMISSION_CODES.map((code) => permission(code, "ORG")),
+  // Granular grid cells. Absent from DEFAULT_ROLES: the backfill grants them
+  // only where a role's current codes already allow the same actions.
+  ...GRANULAR_PERMISSION_CODES.map((code) =>
+    permission(
+      code,
+      WAREHOUSE_GRANULAR_PERMISSION_CODES.includes(code) ? "WAREHOUSE" : "ORG",
+    ),
+  ),
 ]);
 export const PERMISSIONS_BY_CODE: ReadonlyMap<string, PermissionDefinition> =
   new Map(PERMISSION_CATALOGUE.map((entry) => [entry.code, entry]));
@@ -157,6 +157,12 @@ export interface AuthorizationInput {
   readonly thresholdApproved?: boolean;
   readonly entitlementRequired?: boolean;
   readonly entitlementEnabled?: boolean;
+  /**
+   * A rollout switch guards this action. Only a literal `true` lets it
+   * through: a missing, null, malformed or unreadable switch is off (E5.3).
+   */
+  readonly featureSwitchRequired?: boolean;
+  readonly featureSwitchEnabled?: unknown;
 }
 
 export type AuthorizationDecision =
@@ -204,8 +210,11 @@ export function evaluateAuthorization(
   ) {
     return denied("OUT_OF_WAREHOUSE_SCOPE", definition);
   }
-  if (input.entitlementRequired && !input.entitlementEnabled) {
+  if (input.entitlementRequired && input.entitlementEnabled !== true) {
     return denied("ENTITLEMENT_DISABLED", definition);
+  }
+  if (input.featureSwitchRequired && input.featureSwitchEnabled !== true) {
+    return denied("FEATURE_SWITCH_OFF", definition);
   }
   if (
     definition.requiresThreshold &&

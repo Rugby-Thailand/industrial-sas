@@ -6,8 +6,10 @@ import { useMutation, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
+import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 
-import { useWorkspace } from "@/components/providers/WorkspaceProvider";
+import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
 import AnimatedToggle from "@/components/ui/animated-toggle";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusReason } from "@/components/ui/StatusReason";
@@ -62,12 +64,7 @@ export function BuildingStatusToggle({
   };
 }) {
   const t = useTranslations("StorageLayouts");
-  const workspace = useWorkspace();
-  const canChange =
-    workspace.permissionsReady &&
-    workspace.navigationPermissions.includes(
-      "masterData.storageLayout.activate",
-    );
+  const canChange = useWorkspaceFeatureAction("buildings", "activate");
   const result = useQuery(
     storageLayoutRefs.statusControl,
     !sharedControl && canChange && status !== "ARCHIVED"
@@ -108,7 +105,10 @@ export function BuildingStatusToggle({
     version: number;
     status: StorageLayoutStatus;
     denied: boolean;
+    /** The refused action and its request ID, named in the message (E3.4). */
+    refusal?: { reason: string; requestId: string; action: string };
   }>();
+  const formatRefusal = useRefusalFormatter();
   const control = sharedControl
     ? sharedControl.value
     : result?.ok
@@ -175,6 +175,7 @@ export function BuildingStatusToggle({
           return;
         }
         const outcome = result.outcome;
+        const refusal = readAuthorizationRefusal(outcome);
         if (!outcome.ok) {
           setError({
             buildingId,
@@ -183,6 +184,18 @@ export function BuildingStatusToggle({
             version,
             status,
             denied: true,
+            ...(refusal?.requestId
+              ? {
+                  refusal: {
+                    ...refusal,
+                    action: t(
+                      reviewedActive
+                        ? "layoutActions.statusConfirmDraft"
+                        : "layoutActions.statusConfirmActivate",
+                    ),
+                  },
+                }
+              : {}),
           });
         } else if (!outcome.value.written) {
           setError({
@@ -217,8 +230,14 @@ export function BuildingStatusToggle({
       : undefined;
   const setupFailure =
     failure && !failure.denied && !active && setupErrors.has(failure.code);
-  const message =
-    failure?.code === "LAYOUT_CAPACITY_LIMIT"
+  const message = failure?.refusal
+    ? formatRefusal({
+        reason: failure.refusal.reason,
+        requestId: failure.refusal.requestId,
+        actionLabel: failure.refusal.action,
+        featureLabel: t("breadcrumbRoot"),
+      })
+    : failure?.code === "LAYOUT_CAPACITY_LIMIT"
       ? storageWriteMessage(t, failure.code)
       : failure
         ? t(
