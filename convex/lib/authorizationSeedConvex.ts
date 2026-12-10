@@ -3,13 +3,36 @@ import type { GenericId } from "convex/values";
 
 import type { DataModel } from "../schema";
 import {
+  ORG_ADMIN_ROLE_KEY,
+  backfillAdditions,
+} from "../model/authorization/rolePermissionRollout";
+import {
   CUSTOMER_PERMISSION_CODES,
   DEFAULT_ROLES,
   HR_ADMIN_PERMISSION_CODES,
   PERMISSION_CATALOGUE,
   PLANNER_PERMISSION_CODES,
+  type DefaultRoleDefinition,
   type PermissionDefinition,
 } from "./permissions";
+
+/**
+ * A new organization's seeded role: its default codes plus the grid cells
+ * the backfill gives that role, so a new organization starts where a
+ * backfilled one ends (E2.1, E7.4). Default roles hold no Purchasing code.
+ */
+export function seededRolePermissionCodes(
+  definition: DefaultRoleDefinition,
+): readonly string[] {
+  return [
+    ...definition.permissionCodes,
+    ...backfillAdditions({
+      held: definition.permissionCodes,
+      seededOrgAdmin: definition.key === ORG_ADMIN_ROLE_KEY,
+      procurementEnabled: false,
+    }),
+  ];
+}
 
 export interface AuthorizationSeedResult {
   readonly permissionsInserted: number;
@@ -55,9 +78,16 @@ export async function seedPermissionDefinitions(
   return { permissionsInserted, permissionsUpdated };
 }
 
+/**
+ * Inserts the permission catalogue and any missing default role. Pass
+ * `newOrganization` when the organization was just created: its roles then
+ * get the grid cells too. Without it a role gets only its default codes, and
+ * the operator backfill adds the cells (`authorization/migration`).
+ */
 export async function seedAuthorizationForOrganization(
   ctx: GenericMutationCtx<DataModel>,
   orgId: GenericId<"organizations">,
+  options: { readonly newOrganization?: boolean } = {},
 ): Promise<AuthorizationSeedResult> {
   const permissions = await seedPermissionDefinitions(
     ctx,
@@ -84,7 +114,10 @@ export async function seedAuthorizationForOrganization(
       seeded: true,
     });
     rolesInserted += 1;
-    for (const permissionCode of definition.permissionCodes) {
+    const codes = options.newOrganization
+      ? seededRolePermissionCodes(definition)
+      : definition.permissionCodes;
+    for (const permissionCode of codes) {
       await ctx.db.insert("rolePermissions", {
         orgId,
         roleId,

@@ -8,7 +8,11 @@ import * as bootstrap from "../../convex/onboarding/bootstrapOrganization";
 import { PROCUREMENT_ROLES } from "../../convex/procurement/provision";
 import schema, { type DataModel } from "../../convex/schema";
 import { DEFAULT_ORGANIZATION_SETTINGS } from "../../convex/lib/organizationDefaults";
-import { CUSTOMER_LINE_PERMISSION_CODES } from "../../convex/lib/permissions";
+import { seedAuthorizationForOrganization } from "../../convex/lib/authorizationSeedConvex";
+import {
+  CUSTOMER_LINE_PERMISSION_CODES,
+  DEFAULT_ROLES,
+} from "../../convex/lib/permissions";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -89,6 +93,113 @@ describe("organization bootstrap", () => {
     expect(rows.grants).toHaveLength(1);
     expect(rows.scopes).toHaveLength(1);
     expect(rows.audits).toHaveLength(1);
+  });
+});
+
+describe("a new organization starts where a backfilled one ends (E2.1, E7.4)", () => {
+  const MODULES = {
+    "../convex/authorization/migration.ts": () =>
+      import("../../convex/authorization/migration"),
+    "../convex/onboarding/bootstrapOrganization.ts": () =>
+      import("../../convex/onboarding/bootstrapOrganization"),
+  };
+  const grantsByRole = (world: ConvexTenantWorld, orgId: Id<"organizations">) =>
+    world.t.run(async (ctx) => {
+      const grants: Record<string, string[]> = {};
+      for (const role of await ctx.db
+        .query("roles")
+        .withIndex("by_orgId_key", (q) => q.eq("orgId", orgId))
+        .collect())
+        grants[role.key] = (
+          await ctx.db
+            .query("rolePermissions")
+            .withIndex("by_orgId_roleId_permissionCode", (q) =>
+              q.eq("orgId", orgId).eq("roleId", role._id),
+            )
+            .collect()
+        )
+          .map((row) => row.permissionCode)
+          .sort();
+      return grants;
+    });
+
+  it("gives the first admin Access administration and every seeded role its backfilled grants", async () => {
+    const world = await createConvexTenantWorld(MODULES);
+    // An organization seeded before the grid cells, then backfilled.
+    await world.t.run((ctx) =>
+      seedAuthorizationForOrganization(ctx, world.orgA),
+    );
+    await world.t.mutation(
+      internal.authorization.migration.backfillGranularPermissions,
+      { orgId: world.orgA },
+    );
+    // A new organization through onboarding.
+    const fresh = await world.t.run(async (ctx) => {
+      const orgId = await ctx.db.insert("organizations", {
+        clerkOrganizationId: "org_new_tenant",
+        name: "New tenant",
+        status: "ACTIVE",
+        settings: DEFAULT_ORGANIZATION_SETTINGS,
+      });
+      await ctx.db.insert("memberships", {
+        orgId,
+        userId: world.userA,
+        clerkMembershipId: "orgmem_new_tenant",
+        status: "ACTIVE",
+        scopeMode: "ORG_WIDE",
+        effectiveFrom: 1,
+      });
+      return orgId;
+    });
+    await world.t.mutation(
+      internal.onboarding.bootstrapOrganization
+        .grantFirstAdminAndCreateWarehouse,
+      {
+        clerkOrganizationId: "org_new_tenant",
+        clerkMembershipId: "orgmem_new_tenant",
+        requestId: "new-tenant-bootstrap",
+        warehouse: { code: "NEW", name: "New warehouse" },
+      },
+    );
+
+    const backfilled = await grantsByRole(world, world.orgA);
+    const created = await grantsByRole(world, fresh);
+    expect(Object.keys(created).sort()).toEqual(
+      DEFAULT_ROLES.map(({ key }) => key).sort(),
+    );
+    expect(created).toEqual(backfilled);
+    expect(created.ORG_ADMIN).toEqual(
+      expect.arrayContaining(["access.roles.read", "access.roles.manage"]),
+    );
+    // The backfill finds nothing left to add to the new organization.
+    expect(
+      await world.t.mutation(
+        internal.authorization.migration.backfillGranularPermissions,
+        { orgId: fresh, dryRun: true },
+      ),
+    ).toMatchObject({ organizations: [{ rolesChanged: 0, codesAdded: 0 }] });
+
+    // Atiz onboarding still assigns a seeded role that carries its cells.
+    const membershipId = await world.t.run(
+      async (ctx) =>
+        (await ctx.db
+          .query("memberships")
+          .withIndex("by_orgId_clerkMembershipId", (q) =>
+            q.eq("orgId", fresh).eq("clerkMembershipId", "orgmem_new_tenant"),
+          )
+          .unique())!._id,
+    );
+    expect(
+      await world.t.mutation(
+        internal.onboarding.bootstrapOrganization.setMemberAccess,
+        {
+          orgId: fresh,
+          membershipId,
+          requestId: "new-tenant-manager",
+          change: { kind: "role", role: "WAREHOUSE_MANAGER", granted: true },
+        },
+      ),
+    ).toEqual({ changed: true, replayed: false });
   });
 });
 
