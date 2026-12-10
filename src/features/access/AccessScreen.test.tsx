@@ -476,6 +476,77 @@ describe("AccessScreen", () => {
     });
   });
 
+  describe("Members tab — sensitive role assignment (E6.1, Q4)", () => {
+    const assignOrgAdminToBob = () => {
+      fireEvent.click(
+        within(screen.getByTestId("access-member-row-mem-bob")).getByRole(
+          "button",
+          { name: "Manage roles" },
+        ),
+      );
+      const sheet = screen.getByTestId("access-member-roles-sheet");
+      fireEvent.click(
+        within(sheet).getByRole("checkbox", { name: SEEDED_ROLE.name }),
+      );
+      return sheet;
+    };
+
+    it("shows the pending second-administrator banner when the assignment awaits approval", async () => {
+      const ds = createMockDataSource({
+        assignMemberRoles: vi.fn(async () => ({
+          ok: true as const,
+          value: { membershipId: "mem-bob", pendingApproval: true },
+        })),
+      });
+      renderAccessScreen(ds, "members");
+
+      const sheet = assignOrgAdminToBob();
+      fireEvent.click(within(sheet).getByTestId("access-member-save-roles"));
+
+      expect(
+        await screen.findByTestId("access-member-pending-approval-banner"),
+      ).toHaveTextContent("second administrator approval");
+      expect(ds.assignMemberRoles).toHaveBeenCalledWith({
+        membershipId: "mem-bob",
+        roleIds: [CUSTOM_ROLE.id, SEEDED_ROLE.id],
+      });
+    });
+
+    it("requires the typed phrase before a single admin assigns a role holding Access administration", async () => {
+      const ds = createMockDataSource({
+        effectiveGrants: {
+          permissionMode: "granular",
+          grantedCodes: [
+            ACCESS_PERMISSION.rolesRead,
+            ACCESS_PERMISSION.rolesManage,
+          ],
+          switchedOffKeys: [],
+          singleAdminOrg: true,
+          currentUserId: "user-admin-a",
+          currentMembershipId: "mem-self",
+        },
+      });
+      renderAccessScreen(ds, "members");
+
+      const sheet = assignOrgAdminToBob();
+      const save = within(sheet).getByTestId("access-member-save-roles");
+      expect(save).toBeDisabled();
+      fireEvent.change(within(sheet).getByLabelText(/Confirmation phrase/), {
+        target: { value: "CONFIRM" },
+      });
+      expect(save).toBeEnabled();
+      fireEvent.click(save);
+
+      await waitFor(() =>
+        expect(ds.assignMemberRoles).toHaveBeenCalledWith({
+          membershipId: "mem-bob",
+          roleIds: [CUSTOM_ROLE.id, SEEDED_ROLE.id],
+          confirmSingleAdmin: true,
+        }),
+      );
+    });
+  });
+
   describe("Approvals tab — self-approval disabled & decision confirm dialog (E6.1)", () => {
     it("disables Approve when canApprove is false and confirms approval for another admin's request", async () => {
       const ds = createMockDataSource();

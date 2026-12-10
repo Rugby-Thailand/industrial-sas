@@ -1,9 +1,8 @@
 "use client";
 
 import { Spinner } from "@/components/ui/spinner";
-
 import { useRef, useState } from "react";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useConvex, useQuery } from "convex/react";
 import { MapPin, Trash2, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
@@ -47,6 +46,7 @@ import { JobScanRecordSearch } from "./JobScanRecordSearch";
 import { pickedLocationPayload, type PickedLocation } from "./ticketDraft";
 import { LocationPicker } from "./LocationPicker";
 import { useJobScanRecordState } from "./useJobScanRecordState";
+import { useScanWrite } from "./scanWrite";
 
 const hasRecordRows = (value: object) =>
   "items" in value && Array.isArray(value.items) && value.items.length > 0;
@@ -129,8 +129,8 @@ function Records({
   const { canUpdate, canDelete, canSelectRows } = useScanRecordPermissions();
   const convex = useConvex();
   const operation = useOperation();
-  const assign = useMutation(fgRefs.assignJobScanLocation);
-  const deleteScans = useMutation(fgRefs.deleteJobScans);
+  const assign = useScanWrite(fgRefs.assignJobScanLocation, "changeLocation");
+  const deleteScans = useScanWrite(fgRefs.deleteJobScans, "delete");
   const { state: criteria, update: updateCriteria } =
     useJobScanRecordState(viewKey);
   const { filter, search, searchField, exactCode, locationId, facets } =

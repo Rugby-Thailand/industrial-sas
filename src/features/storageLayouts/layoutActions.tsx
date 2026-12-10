@@ -15,7 +15,7 @@ import type {
 import { palletPath } from "@/lib/navigation";
 import { uniqueStoragePallets } from "@/lib/storageLayouts/storagePlacementGeometry";
 import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
-import { AUTHORIZATION_REFUSAL_REASONS } from "@/lib/authorization/refusalMessage";
+import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 import { measuredMillimetres } from "./measure";
 
 export { measuredMillimetres } from "./measure";
@@ -111,20 +111,33 @@ export interface LayoutFailure {
   readonly actionLabel?: string | undefined;
 }
 
-const AUTH_REFUSAL_SET: ReadonlySet<string> = new Set(
-  AUTHORIZATION_REFUSAL_REASONS,
-);
+/** A returned refusal: its code, or an authorization refusal to format. */
+export type LayoutRefusal =
+  | string
+  | {
+      readonly code: string;
+      readonly requestId?: string | undefined;
+      readonly actionLabel?: string | undefined;
+    };
+
+/**
+ * The refusal of an unwritten layout outcome. An authorization refusal keeps
+ * its request ID and the refused action, so it names both (E3.4).
+ */
+export function layoutRefusal(
+  outcome: unknown,
+  actionLabel: string,
+): LayoutRefusal {
+  const refusal = readAuthorizationRefusal(outcome);
+  if (refusal)
+    return { code: refusal.reason, requestId: refusal.requestId, actionLabel };
+  const value = (outcome as { value?: { error?: { code?: string } } }).value;
+  return value?.error?.code ?? "UNKNOWN";
+}
 
 /** Read the current failure: a returned refusal wins over a thrown error. */
 export function layoutFailure(
-  refusal:
-    | string
-    | {
-        readonly code: string;
-        readonly requestId?: string | undefined;
-        readonly actionLabel?: string | undefined;
-      }
-    | undefined,
+  refusal: LayoutRefusal | undefined,
   operation: { readonly error: string; readonly errorCode: string },
 ): LayoutFailure | undefined {
   if (typeof refusal === "string") return { code: refusal, thrown: false };
@@ -157,12 +170,12 @@ export function OperationFailure({
   const formatRefusal = useRefusalFormatter();
   if (failure === undefined) return null;
   const formattedAuthRefusal =
-    !failure.thrown && failure.requestId && AUTH_REFUSAL_SET.has(failure.code)
+    !failure.thrown && failure.requestId
       ? formatRefusal({
           reason: failure.code,
           requestId: failure.requestId,
           actionLabel: failure.actionLabel,
-          featureLabel: t("buildings"),
+          featureLabel: t("breadcrumbRoot"),
         })
       : null;
   return (

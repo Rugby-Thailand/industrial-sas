@@ -131,6 +131,7 @@
     "FEATURE_SWITCH_OFF_FEATURE": "{feature} is currently turned off for your organization",
     "HR_PERIOD_CLOSING": "This HR period is closing and cannot be changed",
     "SELF_APPROVAL": "You can't approve a request you created or edited",
+    "DENIED": "{action} on {feature} was refused",
     "UNKNOWN": "The request could not be completed"
   },
   "Workspace": {

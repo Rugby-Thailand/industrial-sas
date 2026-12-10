@@ -17,7 +17,9 @@ import { useRef, useState, type FormEvent } from "react";
 import {
   layoutFailure,
   measuredMillimetres,
+  layoutRefusal,
   OperationFailure,
+  type LayoutRefusal,
 } from "./layoutActions";
 import { Field, MeasureField } from "./StorageBuildingFields";
 
@@ -47,7 +49,7 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [dirty, setDirty] = useState(false);
   const [floorCount, setFloorCount] = useState("1");
-  const [refusal, setRefusal] = useState<string>();
+  const [refusal, setRefusal] = useState<LayoutRefusal>();
   useNavigationDraft({
     dirty,
     pending: operation.busy,
@@ -81,8 +83,8 @@ function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
           requestId: operation.request(JSON.stringify(payload)),
         }),
       (outcome) => {
-        if (!outcome.ok) setRefusal(outcome.denial.code);
-        else if (!outcome.value.written) setRefusal(outcome.value.error.code);
+        if (!outcome.ok || !outcome.value.written)
+          setRefusal(layoutRefusal(outcome, t("newBuilding")));
         else {
           operation.clearRequests();
           setDirty(false);

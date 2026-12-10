@@ -51,6 +51,8 @@ type Failure = {
   readonly field?: string;
   readonly reason?: string;
   readonly requestId?: string;
+  /** Set on a refused submission, whose refusal names Submit (E3.4). */
+  readonly submit?: true;
 };
 /** The request the steps reached, and a refused submission's failure. */
 type Sent = {
@@ -127,7 +129,9 @@ async function submitSaved<S extends Sent>(
   submit: () => Promise<CommandResult>,
 ): Promise<S> {
   const submitted = await submit().catch(thrownCommand);
-  return submitted.ok ? saved : { ...saved, submitFailure: submitted };
+  return submitted.ok
+    ? saved
+    : { ...saved, submitFailure: { ...submitted, submit: true } };
 }
 
 /**
@@ -822,9 +826,12 @@ function RequestForm({
                 ? formatRefusal({
                     reason: failure.reason,
                     requestId: failure.requestId,
-                    actionLabel:
-                      mode === "create" ? t("newRequest") : t("saveDraft"),
-                    featureLabel: t("title"),
+                    actionLabel: failure.submit
+                      ? t("submit")
+                      : mode === "create"
+                        ? t("newRequest")
+                        : t("saveDraft"),
+                    featureLabel: t("requestsFeature"),
                   })
                 : t(`errors.${failure.code}`)
             }

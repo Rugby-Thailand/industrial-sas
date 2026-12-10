@@ -78,13 +78,34 @@ const R = HOLIDAY_PERMISSION.read;
 const C = HOLIDAY_PERMISSION.create;
 const U = HOLIDAY_PERMISSION.update;
 const D = HOLIDAY_PERMISSION.delete;
+const SAVED = {
+  ok: true,
+  requestId: "R-OK",
+  value: { written: true, documentId: "hol-new", replayed: false },
+};
+
+function renderHolidays(grantedCodes: string[], locale: "en" | "th" = "en") {
+  renderWithIntl(
+    <EffectiveGrantsProvider
+      value={{
+        ready: true,
+        permissionMode: "granular",
+        grantedCodes,
+        switchedOffKeys: [],
+      }}
+    >
+      <HrHolidaysScreen />
+    </EffectiveGrantsProvider>,
+    { locale },
+  );
+}
 
 describe("HolidaysScreen granular action gating (E3.2, E3.3, E3.4)", () => {
   beforeEach(() => {
     mocks.saveHoliday.mockReset();
     mocks.deleteHoliday.mockReset();
-    mocks.saveHoliday.mockResolvedValue({ ok: true, value: { ok: true } });
-    mocks.deleteHoliday.mockResolvedValue({ ok: true, value: { ok: true } });
+    mocks.saveHoliday.mockResolvedValue(SAVED);
+    mocks.deleteHoliday.mockResolvedValue(SAVED);
   });
 
   it.each([
@@ -206,31 +227,74 @@ describe("HolidaysScreen granular action gating (E3.2, E3.3, E3.4)", () => {
     );
   });
 
-  it("formats HR_PERIOD_CLOSING refusal with request ID (E3.4)", async () => {
+  it("states a closing period refusal with its request ID (E3.4)", async () => {
     mocks.deleteHoliday.mockResolvedValue({
-      ok: false,
-      denial: {
-        reason: "HR_PERIOD_CLOSING",
-        requestId: "R-HOL-77",
+      ok: true,
+      requestId: "R-HOL-77",
+      value: {
+        written: false,
+        error: { code: "HR_PERIOD_CLOSING", field: "holidayId" },
       },
     });
-    renderWithIntl(
-      <EffectiveGrantsProvider
-        value={{
-          ready: true,
-          permissionMode: "granular",
-          grantedCodes: [R, D],
-          switchedOffKeys: [],
-        }}
-      >
-        <HrHolidaysScreen />
-      </EffectiveGrantsProvider>,
-      { locale: "en" },
-    );
+    renderHolidays([R, D]);
 
     fireEvent.click(
       screen.getByRole("button", { name: "Remove holiday Songkran Day" }),
     );
-    expect(await screen.findByText(/R-HOL-77/)).toBeVisible();
+    expect(
+      await screen.findByText(
+        "This HR period is closing and cannot be changed · R-HOL-77",
+      ),
+    ).toBeVisible();
+  });
+
+  it.each([
+    {
+      locale: "en" as const,
+      text: "You don't have Remove holiday Songkran Day on Company holidays · R-HOL-9",
+    },
+    {
+      locale: "th" as const,
+      text: "คุณไม่มีสิทธิ์ลบวันหยุด Songkran Dayในวันหยุดบริษัท · R-HOL-9",
+    },
+  ])(
+    "names the refused action and feature in $locale (E3.4)",
+    async ({ locale, text }) => {
+      mocks.deleteHoliday.mockResolvedValue({
+        ok: false,
+        requestId: "R-HOL-9",
+        denial: {
+          kind: "AUTHORIZATION_DENIED",
+          code: "AUTHORIZATION_DENIED",
+          reason: "NO_PERMISSION",
+          requestId: "R-HOL-9",
+        },
+      });
+      renderHolidays([R, D], locale);
+
+      fireEvent.click(screen.getByRole("button", { name: /Songkran Day/ }));
+      expect(await screen.findByText(text)).toBeVisible();
+    },
+  );
+
+  it("keeps the form when the server refuses a save instead of reporting it saved", async () => {
+    mocks.saveHoliday.mockResolvedValue({
+      ok: true,
+      requestId: "R-HOL-5",
+      value: { written: false, error: { code: "DATE_INVALID", field: "date" } },
+    });
+    renderHolidays([R, C]);
+
+    fireEvent.change(screen.getByLabelText(/^Date/), {
+      target: { value: "2026-05-01" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Holiday name/), {
+      target: { value: "Labour Day" },
+    });
+    fireEvent.click(screen.getByTestId("company-holiday-save"));
+
+    await waitFor(() => expect(mocks.saveHoliday).toHaveBeenCalled());
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByLabelText(/^Holiday name/)).toHaveValue("Labour Day");
   });
 });

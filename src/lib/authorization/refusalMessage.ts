@@ -10,6 +10,86 @@ export const AUTHORIZATION_REFUSAL_REASONS = [
 export type AuthorizationRefusalReason =
   (typeof AUTHORIZATION_REFUSAL_REASONS)[number];
 
+/** The code of a server denial that does not name its reason. */
+export const UNDISCLOSED_DENIAL = "AUTHORIZATION_DENIED";
+
+const REFUSAL_REASONS: ReadonlySet<string> = new Set([
+  ...AUTHORIZATION_REFUSAL_REASONS,
+  UNDISCLOSED_DENIAL,
+]);
+
+export interface AuthorizationRefusal {
+  readonly reason: string;
+  readonly requestId: string;
+}
+
+type Envelope = {
+  readonly ok?: unknown;
+  readonly requestId?: unknown;
+  readonly denial?: {
+    readonly reason?: unknown;
+    readonly code?: unknown;
+    readonly requestId?: unknown;
+  };
+  readonly value?: {
+    readonly ok?: unknown;
+    readonly written?: unknown;
+    readonly code?: unknown;
+    readonly requestId?: unknown;
+    readonly error?: { readonly code?: unknown; readonly requestId?: unknown };
+  };
+};
+
+const firstText = (...values: readonly unknown[]) =>
+  values.find((value): value is string => typeof value === "string") ?? "";
+
+/**
+ * The authorization refusal in a tenant write's `{ ok, requestId, value |
+ * denial }` envelope, or null. A denial reports its named reason when the
+ * server sends one, else its code; a refused value counts only when its code
+ * is a refusal reason (a record rule such as HR_PERIOD_CLOSING).
+ */
+export function readAuthorizationRefusal(
+  outcome: unknown,
+): AuthorizationRefusal | null {
+  if (typeof outcome !== "object" || outcome === null) return null;
+  const envelope = outcome as Envelope;
+  if (envelope.ok === false)
+    return {
+      reason:
+        firstText(envelope.denial?.reason, envelope.denial?.code) || "UNKNOWN",
+      requestId: firstText(envelope.denial?.requestId, envelope.requestId),
+    };
+  const value = envelope.value;
+  if (envelope.ok !== true || value?.written === true || value?.ok === true)
+    return null;
+  const reason = firstText(value?.error?.code, value?.code);
+  return REFUSAL_REASONS.has(reason)
+    ? {
+        reason,
+        requestId: firstText(
+          value?.error?.requestId,
+          value?.requestId,
+          envelope.requestId,
+        ),
+      }
+    : null;
+}
+
+/**
+ * A refused write whose message is already formatted for the member.
+ * `useAsyncOperation` shows its message as is; `data.code` keeps the reason.
+ */
+export class FormattedRefusal extends Error {
+  override readonly name = "FormattedRefusal";
+  readonly data: { readonly code: string };
+
+  constructor(message: string, reason: string) {
+    super(message);
+    this.data = { code: reason };
+  }
+}
+
 export type AuthorizationRefusalMessageKey =
   | "NO_PERMISSION"
   | "NO_PERMISSION_GENERIC"
@@ -22,6 +102,7 @@ export type AuthorizationRefusalMessageKey =
   | "FEATURE_SWITCH_OFF_FEATURE"
   | "HR_PERIOD_CLOSING"
   | "SELF_APPROVAL"
+  | "DENIED"
   | "UNKNOWN";
 
 export type RefusalTranslator = (
@@ -91,6 +172,10 @@ function resolveRefusalBody({
       return t("HR_PERIOD_CLOSING");
     case "SELF_APPROVAL":
       return t("SELF_APPROVAL");
+    case UNDISCLOSED_DENIAL:
+      return action && feature
+        ? t("DENIED", { action, feature })
+        : t("UNKNOWN");
     default:
       return t("UNKNOWN");
   }

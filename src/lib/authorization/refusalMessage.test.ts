@@ -6,6 +6,7 @@ import {
   AUTHORIZATION_REFUSAL_REASONS,
   createRefusalTranslator,
   formatAuthorizationRefusal,
+  readAuthorizationRefusal,
   type AuthorizationRefusalReason,
 } from "./refusalMessage";
 
@@ -195,5 +196,67 @@ describe("formatAuthorizationRefusal", () => {
     expect(output).toBe("The request could not be completed · R-0001");
     expect(output).not.toContain("UNEXPECTED_INTERNAL_REASON");
     expect(output).not.toContain(GENERIC_DENIED);
+  });
+});
+
+describe("an undisclosed server denial", () => {
+  it.each([
+    ["en", "Delete on Scanned records was refused · R-7F3A"],
+    ["th", "ระบบปฏิเสธการลบในรายการที่สแกนแล้ว · R-7F3A"],
+  ] as const)("names the action and feature in %s", (locale, expected) => {
+    const catalogue = messagesFor(locale);
+    expect(
+      formatAuthorizationRefusal({
+        reason: "AUTHORIZATION_DENIED",
+        requestId: REQUEST_ID,
+        actionLabel: catalogue.Access.actions.delete,
+        featureLabel: catalogue.Access.features.scannedRecords,
+        t: createRefusalTranslator(catalogue.AuthorizationRefusal),
+      }),
+    ).toBe(expected);
+  });
+});
+
+describe("readAuthorizationRefusal", () => {
+  const denial = { kind: "AUTHORIZATION_DENIED", code: "AUTHORIZATION_DENIED" };
+
+  it("reads a denial's named reason, else its code, with the request ID", () => {
+    expect(
+      readAuthorizationRefusal({
+        ok: false,
+        requestId: "R-1",
+        denial: { ...denial, reason: "FEATURE_SWITCH_OFF", requestId: "R-1" },
+      }),
+    ).toEqual({ reason: "FEATURE_SWITCH_OFF", requestId: "R-1" });
+    expect(
+      readAuthorizationRefusal({ ok: false, requestId: "R-2", denial }),
+    ).toEqual({ reason: "AUTHORIZATION_DENIED", requestId: "R-2" });
+  });
+
+  it("reads a record rule refusal and ignores other refusals and writes", () => {
+    expect(
+      readAuthorizationRefusal({
+        ok: true,
+        requestId: "R-3",
+        value: { written: false, error: { code: "HR_PERIOD_CLOSING" } },
+      }),
+    ).toEqual({ reason: "HR_PERIOD_CLOSING", requestId: "R-3" });
+    expect(
+      readAuthorizationRefusal({
+        ok: true,
+        requestId: "R-4",
+        value: { ok: false, code: "SELF_APPROVAL" },
+      }),
+    ).toEqual({ reason: "SELF_APPROVAL", requestId: "R-4" });
+    expect(
+      readAuthorizationRefusal({
+        ok: true,
+        value: { written: false, error: { code: "VERSION_CONFLICT" } },
+      }),
+    ).toBeNull();
+    expect(
+      readAuthorizationRefusal({ ok: true, value: { written: true } }),
+    ).toBeNull();
+    expect(readAuthorizationRefusal(undefined)).toBeNull();
   });
 });
