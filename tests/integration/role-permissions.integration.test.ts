@@ -582,7 +582,7 @@ describe("Permanent Delete and Access administration need a second administrator
         internal.authorization.roles.expirePendingApprovals,
         { orgId: env.world.orgA },
       ),
-    ).toEqual({ expired: 1 });
+    ).toEqual({ expired: 1, isDone: true });
     expect(
       value(
         await env.secondAdmin!.actor.mutation(roles.decideApproval, {
@@ -593,6 +593,71 @@ describe("Permanent Delete and Access administration need a second administrator
       ),
     ).toEqual({ ok: false, code: "APPROVAL_NOT_PENDING", field: "approvalId" });
     expect(await env.codesOf(role)).toEqual(["finishedGoods.scanRecords.read"]);
+  });
+
+  it("expires due approvals from the hourly cron sweep, with 1 audit row each", async () => {
+    const crons = (await import("../../convex/crons")).default;
+    expect(
+      Object.values(crons.crons).filter(
+        (job) => job.name === "authorization/roles:expirePendingApprovals",
+      ),
+    ).toEqual([
+      {
+        name: expect.any(String),
+        args: [{}],
+        schedule: { type: "interval", hours: 1 },
+      },
+    ]);
+
+    const env = await accessWorld({ secondAdmin: true });
+    const role = await env.customRole("SWEEP", ["hr.holidays.read"]);
+    const request = async (label: string) => {
+      const edit = value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId(label),
+          roleId: role,
+          permissionCodes: ["hr.holidays.read", "hr.holidays.delete"],
+        }),
+      );
+      if (!edit.ok) throw new Error(`${label} failed`);
+      return edit.approvalIds[0] as Id<"roleChangeApprovals">;
+    };
+    const due = await request("sweep-due");
+    const fresh = await request("sweep-fresh");
+    await env.world.t.run((ctx) =>
+      ctx.db.patch(due, { expiresAt: Date.now() - 1 }),
+    );
+
+    // The cron's own arguments: every organization, from the first page.
+    const sweep = () =>
+      env.world.t.mutation(
+        internal.authorization.roles.expirePendingApprovals,
+        {},
+      );
+    expect(await sweep()).toEqual({ expired: 1, isDone: true });
+    const [dueRow, freshRow] = await env.world.t.run((ctx) =>
+      Promise.all([ctx.db.get(due), ctx.db.get(fresh)]),
+    );
+    expect(dueRow).toMatchObject({ status: "EXPIRED" });
+    expect(dueRow!.decidedByUserId).toBeUndefined();
+    expect(freshRow).toMatchObject({ status: "PENDING" });
+    expect(
+      (await env.audit()).filter(
+        (row) => row.action === "access.approval.expire",
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        actorKind: "SYSTEM",
+        entityTable: "roleChangeApprovals",
+        entityId: due,
+        outcome: "ALLOWED",
+        changes: expect.arrayContaining([
+          { field: "status", from: "PENDING", to: "EXPIRED" },
+        ]),
+      }),
+    ]);
+    expect(await env.codesOf(role)).toEqual(["hr.holidays.read"]);
+    expect(await sweep()).toEqual({ expired: 0, isDone: true });
   });
 
   it("applies at once in a 1-admin org after typed confirmation, recording the bypass", async () => {
