@@ -278,7 +278,8 @@ export async function switchedOffKeys(
         [{ field: "switchKey", value: key }],
       )
       .first();
-    if (row?.enabled !== true) off.push(key);
+    // A missing row is on; only an explicit or malformed row turns it off.
+    if (row !== null && row.enabled !== true) off.push(key);
   }
   return off.sort();
 }

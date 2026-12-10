@@ -98,11 +98,15 @@ const backfill = (tenant: ConvexTenantWorld, dryRun?: boolean) =>
     orgId: tenant.orgA,
     ...(dryRun === undefined ? {} : { dryRun }),
   });
-const switchOn = (tenant: ConvexTenantWorld, switchKey: string) =>
+const setSwitch = (
+  tenant: ConvexTenantWorld,
+  switchKey: string,
+  enabled: boolean,
+) =>
   tenant.t.mutation(internal.authorization.roles.setFeatureSwitch, {
     orgId: tenant.orgA,
     switchKey,
-    enabled: true,
+    enabled,
     operatorUserId: tenant.userA,
     operatorRef: "atiz-operator-fixture",
   });
@@ -205,7 +209,8 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
     });
     await backfill(tenant);
 
-    // A rollout switch that is off still differs: Archive is legacy-only.
+    // A rollout switch turned off still differs: Archive is legacy-only.
+    await setSwitch(tenant, "customers.archive", false);
     const switchedOff = await tenant.t.query(migration.runShadowComparison, {
       orgId: tenant.orgA,
     });
@@ -220,8 +225,8 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
       ]),
     );
 
-    await switchOn(tenant, "customers.archive");
-    await switchOn(tenant, "finishedGoods.scanRecords");
+    await setSwitch(tenant, "customers.archive", true);
+    await setSwitch(tenant, "finishedGoods.scanRecords", true);
     const report = await tenant.t.query(migration.runShadowComparison, {
       orgId: tenant.orgA,
     });
@@ -302,8 +307,8 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
     ).toBeGreaterThan(0);
     const first = await backfill(tenant);
     expect(first.organizations[0]!.roles).toEqual(dry.organizations[0]!.roles);
-    await switchOn(tenant, "customers.archive");
-    await switchOn(tenant, "finishedGoods.scanRecords");
+    await setSwitch(tenant, "customers.archive", true);
+    await setSwitch(tenant, "finishedGoods.scanRecords", true);
     const report = await tenant.t.query(migration.runShadowComparison, {
       orgId: tenant.orgA,
     });
@@ -323,8 +328,8 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
   it("refuses granular with 1 planted difference, and rolls back to legacy without touching grants", async () => {
     const { tenant, auth } = await world();
     await backfill(tenant);
-    await switchOn(tenant, "customers.archive");
-    await switchOn(tenant, "finishedGoods.scanRecords");
+    await setSwitch(tenant, "customers.archive", true);
+    await setSwitch(tenant, "finishedGoods.scanRecords", true);
     // Planted: a role keeps Manage but loses the backfilled Create cell.
     const planted = await tenant.t.run(async (ctx) => {
       const roleId = await ctx.db.insert("roles", {
@@ -429,8 +434,8 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
   it("counts the live differences shadow mode audited, and refuses granular until they age out (E7.2, E7.3)", async () => {
     const { tenant, auth } = await world();
     await backfill(tenant);
-    await switchOn(tenant, "customers.archive");
-    await switchOn(tenant, "finishedGoods.scanRecords");
+    await setSwitch(tenant, "customers.archive", true);
+    await setSwitch(tenant, "finishedGoods.scanRecords", true);
     await tenant.t.run(async (ctx) => {
       await ctx.db.patch(auth.identities.membershipA, {
         scopeMode: "ORG_WIDE",

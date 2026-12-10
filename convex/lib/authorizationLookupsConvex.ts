@@ -151,7 +151,10 @@ export function createConvexAuthorizationLookups(
           q.eq("orgId", orgId).eq("switchKey", switchKey),
         )
         .take(EXACT_TAKE);
-      // Two rows for one key is ambiguous, so it reads as missing (off).
+      if (!Array.isArray(rows)) throw invalidResult();
+      if (rows.length === 0) return null;
+      // Two rows for one key is ambiguous; the caller reads a throw as off.
+      if (rows.length > 1) throw invalidResult();
       const row = atMostOne(rows);
       if (row === null) return null;
       return row.orgId === orgId && row.switchKey === switchKey ? row : null;

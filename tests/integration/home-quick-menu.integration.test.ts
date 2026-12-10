@@ -280,14 +280,13 @@ describe("workspace/quickMenus:current", () => {
         await ctx.db.patch("organizations", world.orgA, {
           permissionMode: mode,
         });
-        if (switchOn)
-          await ctx.db.insert("featureSwitches", {
-            orgId: world.orgA,
-            switchKey: "finishedGoods.scanRecords",
-            enabled: true,
-            updatedByUserId: world.userA,
-            updatedAt: 0,
-          });
+        await ctx.db.insert("featureSwitches", {
+          orgId: world.orgA,
+          switchKey: "finishedGoods.scanRecords",
+          enabled: switchOn,
+          updatedByUserId: world.userA,
+          updatedAt: 0,
+        });
       });
       return value<QuickMenuCurrent>(
         await world.t.withIdentity(ACTOR).query(currentRef, {}),

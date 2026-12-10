@@ -218,7 +218,8 @@ async function shadowReport(
           q.eq("orgId", orgId).eq("switchKey", key),
         )
         .first();
-      return row?.enabled === true ? key : null;
+      // A missing row is on, matching the evaluator.
+      return row === null || row.enabled === true ? key : null;
     }),
   );
   const switchesOn = new Set(switches.filter((key) => key !== null));

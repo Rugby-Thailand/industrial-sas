@@ -282,7 +282,7 @@ function createConvexIdentityMirrorPort(
 /**
  * Clerk is the source of truth for membership status, so a revocation or
  * suspension of the last access administrator still applies. When it leaves
- * the organization without one, Atiz gets a high-severity recovery row
+ * the organization without one, a high-severity recovery row is written
  * (E6.2).
  */
 async function recordOrphanedAccessAdministration(

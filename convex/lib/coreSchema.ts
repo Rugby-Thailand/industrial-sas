@@ -178,7 +178,7 @@ export const coreTables = {
     }),
   ).index("by_orgId_key", byOrg("key")),
   /**
-   * Per-organization rollout switches from the feature registry. Only Atiz
+   * Per-organization rollout switches from the feature registry. Only internal operator calls
    * operators flip them (Q8); a missing row is off (E5.3). Turning a switch
    * off never touches `rolePermissions`, so grants come back as saved.
    */
@@ -246,7 +246,7 @@ export const coreTables = {
           }),
         ),
       ),
-      /** Set on rows Atiz must review, such as an orphaned Access page. */
+      /** Set on rows an operator must review, such as an orphaned Access page. */
       severity: v.optional(auditSeverity),
       /** A sensitive access change applied without a second admin (Q4). */
       approvalBypassReason: v.optional(approvalBypassReason),

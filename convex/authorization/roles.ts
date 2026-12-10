@@ -1,7 +1,7 @@
 /**
  * The Access page API (Q1): roles built from the feature grid, member role
  * assignments, the second-administrator approvals (Q4), access history, and
- * the Atiz-only feature switches (Q8). Every write refuses self-escalation,
+ * the operator-only feature switches (Q8). Every write refuses self-escalation,
  * keeps at least one effective active access administrator (Q6), and writes
  * an audit row with the cells before and after (E4.2).
  */
@@ -674,12 +674,13 @@ export const decideApproval = mutationWithOrg({
     }),
 });
 
-/* Atiz-only and scheduled ------------------------------------------------ */
+/* Operator-only and scheduled -------------------------------------------- */
 
 const ROLLOUT_SWITCH_KEYS = new Set(ROLLOUT_SWITCHES.map(({ key }) => key));
 
 /**
- * Atiz operators flip rollout switches; tenants cannot (Q8). Turning one off
+ * Only an internal operator call flips a rollout switch; tenants cannot (Q8).
+ * A switch with no row is on, so nothing waits for anyone to turn it on. Turning one off
  * never touches `rolePermissions`, so grants come back as saved (E5.2).
  */
 export const setFeatureSwitch = internalMutation({

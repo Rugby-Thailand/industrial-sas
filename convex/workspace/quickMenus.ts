@@ -124,7 +124,7 @@ async function availableKeys(
   );
 }
 
-/** Split-Read rollout switches that are off here; a missing row is off. */
+/** Split-Read rollout switches that are off here; a missing row is on. */
 async function switchedOffMenuKeys(
   ctx: TenantFunctionContext,
 ): Promise<string[]> {
@@ -139,9 +139,10 @@ async function switchedOffMenuKeys(
         .first(),
     ),
   );
-  return MENU_READ_SWITCH_KEYS.filter(
-    (_, index) => rows[index]?.enabled !== true,
-  );
+  return MENU_READ_SWITCH_KEYS.filter((_, index) => {
+    const row = rows[index];
+    return row !== null && row !== undefined && row.enabled !== true;
+  });
 }
 
 /** Older Home clients may only edit the slots that their catalog can show. */

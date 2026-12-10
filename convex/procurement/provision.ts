@@ -152,7 +152,7 @@ export const enableResult = v.object({
   customAdminRoleIds: v.optional(v.array(v.id("roles"))),
 });
 
-/** Active custom roles holding Access administration, so Atiz can follow up. */
+/** Active custom roles holding Access administration, so an operator can follow up. */
 async function customAdminRoles(
   ctx: MutationCtx,
   orgId: Id<"organizations">,

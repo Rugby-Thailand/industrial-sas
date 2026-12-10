@@ -360,7 +360,7 @@ describe("representative registered payloads and safe HR capability gates", () =
         product: { _id: world.productId, sku: "PUBLIC-1" },
         units: [],
       },
-      // Legacy mode: the Access page stays off until Atiz switches it on.
+      // A legacy organization whose role has no Access administration.
       "authorization/roles:getMyEffectiveGrants": {
         permissionMode: "legacy",
         canManageAccess: false,

@@ -256,7 +256,7 @@ describe("an unreadable switch counts as off (E5.3)", () => {
     ).toMatchObject({ allowed: true });
   });
 
-  it("denies a missing, null, malformed or throwing switch lookup", async () => {
+  it("allows a missing switch row and denies a malformed or throwing switch lookup", async () => {
     const row = (overrides: Partial<FeatureSwitchDocument>) =>
       ({
         orgId: ORG,
@@ -266,7 +266,6 @@ describe("an unreadable switch counts as off (E5.3)", () => {
       }) as FeatureSwitchDocument;
     const cases: Record<string, AuthorizationFactLookups["findFeatureSwitch"]> =
       {
-        missing: async () => null,
         undefined: async () => undefined as unknown as null,
         off: async () => row({ enabled: false }),
         "string enabled": async () =>
@@ -322,6 +321,8 @@ describe("an unreadable switch counts as off (E5.3)", () => {
     }
     expect(allowed).toEqual([]);
     expect(await decide(async () => row({}))).toMatchObject({ allowed: true });
+    // No row means nobody turned the rollout off: it defaults on.
+    expect(await decide(async () => null)).toMatchObject({ allowed: true });
   });
 
   it("denies a missing, null, malformed or throwing module record", async () => {

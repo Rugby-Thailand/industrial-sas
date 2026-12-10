@@ -47,7 +47,7 @@ export const roleChangeApprovalStatus = literalUnion(
 );
 export type RoleChangeApprovalStatus = Infer<typeof roleChangeApprovalStatus>;
 
-/** An audit row Atiz must look at, such as an orphaned Access page (E6.2). */
+/** An audit row an operator must look at, such as an orphaned Access page (E6.2). */
 export const auditSeverity = literalUnion("HIGH");
 
 /** Why a sensitive access change skipped the second administrator (Q4). */

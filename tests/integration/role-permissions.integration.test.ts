@@ -129,7 +129,7 @@ async function accessWorld(
     };
   };
 
-  /** A test-only role inserted directly, as an Atiz fixture would. */
+  /** A test-only role inserted directly, as an operator fixture would. */
   const customRole = (key: string, codes: readonly string[]) =>
     world.t.run(async (ctx) => {
       const id = await ctx.db.insert("roles", {
@@ -915,7 +915,8 @@ describe("pages check their own cells behind permissionMode (E1.2, E3.3, E4.2, E
     expect(
       await archiver.actor.mutation(customers.createCustomer, customer("x")),
     ).toEqual(refused("NO_PERMISSION"));
-    // Archive is switched off until Atiz turns the rollout on.
+    // An explicit off row blocks Archive in granular mode.
+    await env.setSwitch("customers.archive", false);
     expect(
       await archiver.actor.mutation(customers.archiveCustomer, {
         requestId: requestId("switch-off"),
@@ -1249,7 +1250,7 @@ describe("server checks in granular mode (E4.1, E4.2, E4.3, E6.3)", () => {
   });
 });
 
-describe("only Atiz flips switches (E5.4)", () => {
+describe("only an internal operator flips switches (E5.4)", () => {
   it("exposes no tenant switch mutation, and each operator flip writes 1 audit row with before and after", async () => {
     const env = await accessWorld();
     const rolesModule = await import("../../convex/authorization/roles");

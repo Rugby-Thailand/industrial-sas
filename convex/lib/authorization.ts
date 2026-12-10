@@ -516,7 +516,10 @@ async function readFeatureSwitch(
 ): Promise<boolean> {
   try {
     const row: unknown = await lookups.findFeatureSwitch({ orgId, switchKey });
-    if (row === null || typeof row !== "object") return false;
+    // No row means nobody turned it off: rollout switches default on. A
+    // malformed, ambiguous or unreadable row still reads as off (E5.3).
+    if (row === null) return true;
+    if (typeof row !== "object") return false;
     const candidate = row as Partial<FeatureSwitchDocument>;
     return (
       candidate.orgId === orgId &&
