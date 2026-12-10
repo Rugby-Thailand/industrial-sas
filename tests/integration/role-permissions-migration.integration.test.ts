@@ -17,6 +17,8 @@ const MODULES = {
     import("../../convex/authorization/migration"),
   "../convex/customers/writes.ts": () =>
     import("../../convex/customers/writes"),
+  "../convex/procurement/provision.ts": () =>
+    import("../../convex/procurement/provision"),
 };
 
 const migration = internal.authorization.migration;
@@ -242,6 +244,82 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
     });
   });
 
+  it("gains or loses 0 (member, gate) pairs for all 11 seeded roles and a customized role with Purchasing on (E7.1)", async () => {
+    const { tenant, bundled } = await world();
+    expect(
+      await tenant.t.mutation(
+        internal.procurement.provision.enableForOrganization,
+        { orgId: tenant.orgA },
+      ),
+    ).toMatchObject({ orgAdmin: "upgraded" });
+    const seeded = await tenant.t.run(async (ctx) =>
+      (
+        await ctx.db
+          .query("roles")
+          .withIndex("by_orgId_key", (q) => q.eq("orgId", tenant.orgA))
+          .collect()
+      ).filter((role) => role.seeded),
+    );
+    expect(seeded).toHaveLength(DEFAULT_ROLES.length + 5);
+    // One member per seeded role besides the fixture actor's SUPERVISOR,
+    // plus one holding the customized bundled role.
+    await tenant.t.run(async (ctx) => {
+      const holders = [
+        ...seeded
+          .filter((role) => role.key !== "SUPERVISOR")
+          .map((role) => [role.key, role._id] as const),
+        ["BUNDLED", bundled] as const,
+      ];
+      for (const [key, roleId] of holders) {
+        const userId = await ctx.db.insert("users", {
+          clerkUserId: `user_${key}`,
+          displayName: key,
+          status: "ACTIVE",
+        });
+        const membershipId = await ctx.db.insert("memberships", {
+          orgId: tenant.orgA,
+          userId,
+          clerkMembershipId: `orgmem_${key}`,
+          status: "ACTIVE",
+          scopeMode: "ORG_WIDE",
+          effectiveFrom: 0,
+        });
+        await ctx.db.insert("membershipRoles", {
+          orgId: tenant.orgA,
+          membershipId,
+          roleId,
+          grantedAt: 0,
+        });
+      }
+    });
+    const dry = await backfill(tenant, true);
+    expect(
+      (
+        await tenant.t.query(migration.runShadowComparison, {
+          orgId: tenant.orgA,
+        })
+      ).differenceCount,
+    ).toBeGreaterThan(0);
+    const first = await backfill(tenant);
+    expect(first.organizations[0]!.roles).toEqual(dry.organizations[0]!.roles);
+    await switchOn(tenant, "customers.archive");
+    await switchOn(tenant, "finishedGoods.scanRecords");
+    const report = await tenant.t.query(migration.runShadowComparison, {
+      orgId: tenant.orgA,
+    });
+    expect(report).toMatchObject({
+      members: seeded.length + 1,
+      comparisons: (seeded.length + 1) * 16,
+      differenceCount: 0,
+      complete: true,
+    });
+    const second = await backfill(tenant);
+    expect(second.organizations[0]).toMatchObject({
+      rolesChanged: 0,
+      codesAdded: 0,
+    });
+  });
+
   it("refuses granular with 1 planted difference, and rolls back to legacy without touching grants", async () => {
     const { tenant, auth } = await world();
     await backfill(tenant);
@@ -290,9 +368,23 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
     expect(organization!.permissionMode).toBeUndefined();
 
     // Granular is forced for the rollback check; legacy changes 0 grants.
-    await tenant.t.run((ctx) =>
-      ctx.db.patch(tenant.orgA, { permissionMode: "granular" }),
-    );
+    await tenant.t.run(async (ctx) => {
+      await ctx.db.patch(tenant.orgA, { permissionMode: "granular" });
+      await ctx.db.patch(auth.identities.membershipA, {
+        scopeMode: "ORG_WIDE",
+      });
+    });
+    const actor = tenant.t.withIdentity({
+      subject: "user_fixture_a",
+      org_id: "org_fixture_a",
+    });
+    const create = (label: string) =>
+      actor.mutation(api.customers.writes.createCustomer, {
+        requestId: `rollback-${label}`,
+        name: `Rollback ${label}`,
+      });
+    // Granular: the planted role lacks the Create cell.
+    expect((await create("granular")).ok).toBe(false);
     const before = await grantCount(tenant);
     expect(await setMode(tenant, "legacy")).toEqual({
       ok: true,
@@ -300,6 +392,22 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
       to: "legacy",
     });
     expect(await grantCount(tenant)).toBe(before);
+    // The old decision resumes on the very next call: Manage creates.
+    expect(await create("legacy")).toMatchObject({ ok: true });
+    const decisions = await tenant.t.run((ctx) =>
+      ctx.db
+        .query("auditEvents")
+        .withIndex("by_orgId_occurredAt", (q) => q.eq("orgId", tenant.orgA))
+        .collect(),
+    );
+    expect(
+      decisions
+        .filter((row) => row.entityTable === "customers" && !row.changes)
+        .map((row) => [row.permissionCode, row.outcome]),
+    ).toEqual([
+      ["masterData.customer.create", "DENIED"],
+      ["masterData.customer.manage", "ALLOWED"],
+    ]);
     expect(await codesOf(tenant, planted)).toEqual([
       "masterData.customer.archive",
       "masterData.customer.manage",
