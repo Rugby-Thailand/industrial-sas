@@ -1,11 +1,13 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { renderWithIntl } from "../../../tests/fixtures/intl-render";
 
 import { RoleGrid } from "./RoleGrid";
+import { buildRegistryGridRows } from "./roleGridRegistry";
 import {
   isReadLocked,
   toggleRoleCell,
@@ -404,5 +406,68 @@ describe("RoleGrid", () => {
     expect(
       screen.getByText("รอผู้ดูแลคนที่ 2 อนุมัติ · หมดอายุใน 48 ชม."),
     ).toBeInTheDocument();
+  });
+});
+
+/** The grid exactly as the Roles tab builds it from the feature registry. */
+function RegistryRoleGrid({
+  switchedOffKeys,
+  onCodesChange,
+}: {
+  readonly switchedOffKeys: readonly string[];
+  readonly onCodesChange?: (codes: readonly string[]) => void;
+}) {
+  const t = useTranslations("Access");
+  const rows = useMemo(
+    () => buildRegistryGridRows((key) => t(key as never), switchedOffKeys),
+    [t, switchedOffKeys],
+  );
+  return (
+    <StatefulRoleGrid
+      rows={rows}
+      {...(onCodesChange === undefined ? {} : { onCodesChange })}
+    />
+  );
+}
+
+describe("RoleGrid built from the feature registry", () => {
+  it("E1.3, E1.4, E5.2: shows the registry Delete labels, ticks Read with writes, and keeps a switched-off row editable", async () => {
+    const user = userEvent.setup();
+    const onCodesChange = vi.fn();
+    renderWithIntl(
+      <RegistryRoleGrid
+        switchedOffKeys={["finishedGoods.scanRecords"]}
+        onCodesChange={onCodesChange}
+      />,
+      { locale: "en" },
+    );
+    const row = (key: string) => screen.getByTestId(`role-grid-row-${key}`);
+
+    expect(within(row("customers")).getByText("Archive")).toBeVisible();
+    expect(within(row("buildings")).getByText("Archive")).toBeVisible();
+    expect(within(row("scanRecords")).getByText("Permanent")).toBeVisible();
+    expect(within(row("companyHolidays")).getByText("Permanent")).toBeVisible();
+    expect(
+      within(row("purchaseRequestsOwn")).getByText("Not offered"),
+    ).toBeVisible();
+    expect(
+      within(row("purchaseRequestsOwn")).queryByRole("checkbox", {
+        name: /^Delete on/,
+      }),
+    ).toBeNull();
+
+    // Only the switched-off feature is badged, and its cells stay editable.
+    expect(within(row("scanRecords")).getByText("Off")).toBeVisible();
+    expect(within(row("buildings")).queryByText("Off")).toBeNull();
+    const scanned = within(row("scanRecords"));
+    await user.click(scanned.getByRole("checkbox", { name: /^Update on/ }));
+    expect(scanned.getByRole("checkbox", { name: /^Read on/ })).toBeChecked();
+    expect(
+      scanned.getByRole("checkbox", { name: /^Delete on/ }),
+    ).not.toBeChecked();
+    expect([...onCodesChange.mock.lastCall![0]].sort()).toEqual([
+      "finishedGoods.scanRecords.read",
+      "finishedGoods.scanRecords.update",
+    ]);
   });
 });
