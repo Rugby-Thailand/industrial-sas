@@ -210,7 +210,7 @@ export function evaluateAuthorization(
   ) {
     return denied("OUT_OF_WAREHOUSE_SCOPE", definition);
   }
-  if (input.entitlementRequired && !input.entitlementEnabled) {
+  if (input.entitlementRequired && input.entitlementEnabled !== true) {
     return denied("ENTITLEMENT_DISABLED", definition);
   }
   if (input.featureSwitchRequired && input.featureSwitchEnabled !== true) {

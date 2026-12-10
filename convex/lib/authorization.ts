@@ -441,18 +441,9 @@ export async function resolveAuthorizationFacts(
     }
   }
 
-  let entitlementEnabled = false;
-  if (entitlementKey !== undefined) {
-    const entitlement = await lookups.findEntitlement({
-      orgId,
-      key: entitlementKey,
-    });
-    entitlementEnabled =
-      entitlement !== null &&
-      entitlement.orgId === orgId &&
-      entitlement.key === entitlementKey &&
-      entitlement.enabled;
-  }
+  const entitlementEnabled =
+    entitlementKey !== undefined &&
+    (await readEntitlement(lookups, orgId, entitlementKey));
 
   const featureSwitchEnabled =
     featureSwitchKey !== undefined &&
@@ -526,6 +517,26 @@ async function readFeatureSwitch(
     return (
       candidate.orgId === orgId &&
       candidate.switchKey === switchKey &&
+      candidate.enabled === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a module is on. Fails closed exactly like a switch (E5.3). */
+async function readEntitlement(
+  lookups: AuthorizationFactLookups,
+  orgId: OrganizationId,
+  key: string,
+): Promise<boolean> {
+  try {
+    const row: unknown = await lookups.findEntitlement({ orgId, key });
+    if (row === null || typeof row !== "object") return false;
+    const candidate = row as Partial<EntitlementDocument>;
+    return (
+      candidate.orgId === orgId &&
+      candidate.key === key &&
       candidate.enabled === true
     );
   } catch {
