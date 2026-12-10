@@ -148,7 +148,10 @@ export function isCellSwitchedOff(
  * Pure, registry-backed decision for whether a member can perform an action on
  * a feature:
  * 1. The cell must exist in `FEATURE_REGISTRY`.
- * 2. Neither the feature's nor cell's rollout switch may be in `switchedOffKeys` (E5.1).
+ * 2. Neither the feature's nor cell's rollout switch may be in `switchedOffKeys`
+ *    (E5.1). Like the server's split gate, a cell that has a legacy code only
+ *    enforces switches in `"granular"` mode, since a missing switch row reads
+ *    as off and legacy organizations must see no change (E7.4).
  * 3. In `"granular"` mode: `grantedCodes` must contain the cell's exact `code`.
  * 4. In `"legacy"` or `"shadow"` mode: `grantedCodes` must contain the legacy
  *    code for that cell (or its granular code if already granted), preserving
@@ -162,11 +165,16 @@ export function canPerformAction(
 ): boolean {
   const cell = resolveFeatureCell(featureKey, action, extraKey);
   if (!cell) return false;
-  if (isCellSwitchedOff(grants.switchedOffKeys, featureKey, cell)) {
+  const mode: PermissionMode = grants.permissionMode ?? "legacy";
+  const enforcesSwitches =
+    mode === "granular" || legacyCodeFor(cell.code) === cell.code;
+  if (
+    enforcesSwitches &&
+    isCellSwitchedOff(grants.switchedOffKeys, featureKey, cell)
+  ) {
     return false;
   }
   const granted = toReadonlySet(grants.grantedCodes);
-  const mode: PermissionMode = grants.permissionMode ?? "legacy";
   if (mode === "granular") {
     return granted.has(cell.code);
   }

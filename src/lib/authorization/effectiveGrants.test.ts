@@ -184,7 +184,7 @@ describe("effectiveGrants", () => {
     });
 
     it("blocks all Scanned records actions when finishedGoods.scanRecords switch is off", () => {
-      for (const permissionMode of ["legacy", "granular"] as const) {
+      for (const permissionMode of ["granular"] as const) {
         const can = createActionChecker({
           permissionMode,
           grantedCodes: [
@@ -202,6 +202,36 @@ describe("effectiveGrants", () => {
         expect(can("scanRecords", "update")).toBe(false);
         expect(can("scanRecords", "delete")).toBe(false);
       }
+    });
+    it("ignores rollout switches for legacy-mapped cells outside granular mode, like the server (E7.4)", () => {
+      for (const permissionMode of ["legacy", "shadow"] as const) {
+        const can = createActionChecker({
+          permissionMode,
+          grantedCodes: [
+            NAVIGATION_PERMISSION.storageLayouts,
+            NAVIGATION_PERMISSION.storageLayoutManage,
+          ],
+          // A missing switch row reads as off.
+          switchedOffKeys: ["finishedGoods.scanRecords", "customers.archive"],
+        });
+        expect(can("scanRecords", "read")).toBe(true);
+        expect(can("scanRecords", "delete")).toBe(true);
+      }
+    });
+
+    it("still enforces switches on cells with no legacy code in every mode", () => {
+      const can = createActionChecker({
+        permissionMode: "legacy",
+        grantedCodes: ["access.roles.read", "access.roles.manage"],
+        switchedOffKeys: ["access.roles"],
+      });
+      expect(can("accessAdministration", "read")).toBe(false);
+      const on = createActionChecker({
+        permissionMode: "legacy",
+        grantedCodes: ["access.roles.read", "access.roles.manage"],
+        switchedOffKeys: [],
+      });
+      expect(on("accessAdministration", "read")).toBe(true);
     });
   });
 
