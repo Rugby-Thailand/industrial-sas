@@ -151,7 +151,6 @@ import type * as model_aiUsage_usage from "../model/aiUsage/usage.js";
 import type * as model_authorization_denialCodes from "../model/authorization/denialCodes.js";
 import type * as model_authorization_featureRegistry from "../model/authorization/featureRegistry.js";
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
-import type * as model_authorization_rolePermissionRollout from "../model/authorization/rolePermissionRollout.js";
 import type * as model_customers_customers from "../model/customers/customers.js";
 import type * as model_finishedGoods_jobScans from "../model/finishedGoods/jobScans.js";
 import type * as model_finishedGoods_locationImage from "../model/finishedGoods/locationImage.js";
@@ -384,7 +383,6 @@ declare const fullApi: ApiFromModules<{
   "model/authorization/denialCodes": typeof model_authorization_denialCodes;
   "model/authorization/featureRegistry": typeof model_authorization_featureRegistry;
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
-  "model/authorization/rolePermissionRollout": typeof model_authorization_rolePermissionRollout;
   "model/customers/customers": typeof model_customers_customers;
   "model/finishedGoods/jobScans": typeof model_finishedGoods_jobScans;
   "model/finishedGoods/locationImage": typeof model_finishedGoods_locationImage;
