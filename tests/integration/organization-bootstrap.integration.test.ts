@@ -8,6 +8,7 @@ import * as bootstrap from "../../convex/onboarding/bootstrapOrganization";
 import { PROCUREMENT_ROLES } from "../../convex/procurement/provision";
 import schema, { type DataModel } from "../../convex/schema";
 import { DEFAULT_ORGANIZATION_SETTINGS } from "../../convex/lib/organizationDefaults";
+import { CUSTOMER_LINE_PERMISSION_CODES } from "../../convex/lib/permissions";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -99,6 +100,8 @@ describe("provisioning keeps seeded roles fixed and custom copies untouched (E2.
       import("../../convex/authorization/migration"),
     "../convex/procurement/provision.ts": () =>
       import("../../convex/procurement/provision"),
+    "../convex/customerLine/provision.ts": () =>
+      import("../../convex/customerLine/provision"),
   };
   const codesOf = (world: ConvexTenantWorld, roleId: Id<"roles">) =>
     world.t.run(async (ctx) =>
@@ -228,5 +231,48 @@ describe("provisioning keeps seeded roles fixed and custom copies untouched (E2.
       customAdminRoleIds: [copy],
     });
     expect(await codesOf(world, copy)).toEqual(before);
+  });
+
+  it("adds Customer LINE grants only to the backfilled seeded Org admin, never a custom copy (E7.4)", async () => {
+    const { world, auth } = await backfilledWorld();
+    const orgAdmin = auth.rolesA.get("ORG_ADMIN")!;
+    const copy = await world.t.run(async (ctx) => {
+      const roleId = await ctx.db.insert("roles", {
+        orgId: world.orgA,
+        key: "custom_org_admin",
+        name: "Our administrators",
+        status: "ACTIVE",
+        seeded: false,
+      });
+      for (const { permissionCode } of await ctx.db
+        .query("rolePermissions")
+        .withIndex("by_orgId_roleId_permissionCode", (q) =>
+          q.eq("orgId", world.orgA).eq("roleId", orgAdmin),
+        )
+        .collect())
+        await ctx.db.insert("rolePermissions", {
+          orgId: world.orgA,
+          roleId,
+          permissionCode,
+        });
+      return roleId;
+    });
+    const [adminBefore, copyBefore] = [
+      await codesOf(world, orgAdmin),
+      await codesOf(world, copy),
+    ];
+    expect(
+      await world.t.mutation(
+        internal.customerLine.provision.grantOrgAdminLineAccess,
+        { orgId: world.orgA },
+      ),
+    ).toEqual({
+      status: "upgraded",
+      added: CUSTOMER_LINE_PERMISSION_CODES.length,
+    });
+    expect(await codesOf(world, orgAdmin)).toEqual(
+      [...adminBefore, ...CUSTOMER_LINE_PERMISSION_CODES].sort(),
+    );
+    expect(await codesOf(world, copy)).toEqual(copyBefore);
   });
 });
