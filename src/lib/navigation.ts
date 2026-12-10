@@ -3,6 +3,7 @@ import {
   HR_PERMISSION,
   NAVIGATION_PERMISSION,
   PROCUREMENT_PERMISSION,
+  SCAN_RECORDS_PERMISSION,
 } from "../../convex/model/authorization/navigationPermissions";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { isIsoDate } from "../../convex/model/hr/calendar";
@@ -255,7 +256,9 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
       "scanned tickets",
       "scan history",
     ],
-    permissionCodes: STORAGE_READ,
+    // Its own Read (E1.2); `menuGrantedCodes` maps it to Buildings Read in
+    // legacy and shadow organizations.
+    permissionCodes: [SCAN_RECORDS_PERMISSION.read],
     menu: true,
   },
   {

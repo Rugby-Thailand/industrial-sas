@@ -28,7 +28,10 @@ import {
   canOpenTarget,
   type DestinationTarget,
 } from "@/lib/navigation";
-import { MODULE_ENTRY_PERMISSION } from "../../../../convex/model/home/quickMenu";
+import {
+  MODULE_ENTRY_PERMISSION,
+  menuGrantedCodes,
+} from "../../../../convex/model/home/quickMenu";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import type { PageSearchContext } from "@/lib/search/resolveIntent";
 
@@ -63,6 +66,8 @@ export function useGrantedPermissions(): readonly string[] {
   const usageGrants = usage.status === "READY" ? usage.permissions : null;
   const effectiveGrants = effective?.ready ? effective.grantedCodes : null;
   const switchedOffKeys = effective?.ready ? effective.switchedOffKeys : null;
+  // Until the organization's mode is known, split Reads follow legacy (E7.4).
+  const permissionMode = effective?.ready ? effective.permissionMode : "legacy";
   return useMemo(() => {
     const combined = [
       ...new Set([
@@ -75,14 +80,17 @@ export function useGrantedPermissions(): readonly string[] {
         ...(effectiveGrants ?? []),
       ]),
     ];
-    if (!switchedOffKeys || switchedOffKeys.length === 0) return combined;
-    return combined.filter((code) => {
-      const cell = CELL_BY_CODE.get(code);
-      return (
-        cell === undefined ||
-        !isCellSwitchedOff(switchedOffKeys, cell.featureKey, cell)
-      );
-    });
+    const switchedOn =
+      !switchedOffKeys || switchedOffKeys.length === 0
+        ? combined
+        : combined.filter((code) => {
+            const cell = CELL_BY_CODE.get(code);
+            return (
+              cell === undefined ||
+              !isCellSwitchedOff(switchedOffKeys, cell.featureKey, cell)
+            );
+          });
+    return menuGrantedCodes(switchedOn, permissionMode, switchedOffKeys ?? []);
   }, [
     storage,
     customerGrants,
@@ -90,6 +98,7 @@ export function useGrantedPermissions(): readonly string[] {
     usageGrants,
     effectiveGrants,
     switchedOffKeys,
+    permissionMode,
   ]);
 }
 
