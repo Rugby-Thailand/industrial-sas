@@ -1,3 +1,4 @@
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import { fireEvent, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -43,7 +44,7 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
 }));
 
 vi.mock("convex/react", () => ({
-  useMutation: () => vi.fn(),
+  useMutation: getTestMutation,
   useQuery: () => undefined,
 }));
 

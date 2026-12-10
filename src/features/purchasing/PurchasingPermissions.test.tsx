@@ -1,3 +1,4 @@
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import { screen } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
@@ -91,7 +92,7 @@ vi.mock("convex/react", () => ({
     }),
     subscribeToConnectionState: () => () => undefined,
   }),
-  useMutation: () => vi.fn(),
+  useMutation: getTestMutation,
   useQuery_experimental: ({
     query,
     args,

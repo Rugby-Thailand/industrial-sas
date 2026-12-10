@@ -1,3 +1,7 @@
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,7 +12,7 @@ vi.mock("convex/react", () => ({
   useConvexAuth: () => ({ isAuthenticated: true, isLoading: false }),
   useQuery_experimental: ({ query }: { query: unknown }) =>
     states.get(query) ?? { status: "pending" },
-  useMutation: () => mutate,
+  useMutation: getTestMutation,
 }));
 
 const { accessRefs, useConvexAccessDataSource } = await import("./accessApi");
@@ -22,6 +26,13 @@ describe("useConvexAccessDataSource", () => {
   beforeEach(() => {
     states.clear();
     mutate.mockReset();
+    for (const reference of [
+      accessRefs.archiveRole,
+      accessRefs.decideApproval,
+      accessRefs.updateRoleCells,
+      accessRefs.assignMemberRoles,
+    ])
+      registerTestMutation(reference, mutate);
   });
 
   it("maps the backend read shapes onto the screen types", () => {

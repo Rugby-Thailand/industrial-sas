@@ -1,9 +1,14 @@
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
+import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { SCAN_RECORDS_PERMISSION } from "../../../../convex/model/authorization/navigationPermissions";
@@ -60,10 +65,7 @@ vi.mock("convex/react", () => ({
     }),
     subscribeToConnectionState: () => () => undefined,
   }),
-  useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(ref).endsWith(":deleteJobScans")
-      ? mocks.deleteJobScans
-      : vi.fn(),
+  useMutation: getTestMutation,
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(ref);
@@ -209,7 +211,10 @@ describe("Scanned records granular action gating (E3.2, E5.1)", () => {
 });
 
 describe("Scanned records refusals name the action and feature (E3.4)", () => {
-  beforeEach(() => mocks.deleteJobScans.mockReset());
+  beforeEach(() => {
+    mocks.deleteJobScans.mockReset();
+    registerTestMutation(fgRefs.deleteJobScans, mocks.deleteJobScans);
+  });
 
   function deleteWith(denial: Record<string, string>, locale: "en" | "th") {
     mocks.deleteJobScans.mockResolvedValue({

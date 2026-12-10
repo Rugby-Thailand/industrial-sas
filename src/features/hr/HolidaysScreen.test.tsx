@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
+import { hrRefs } from "@/lib/convex/hrApi";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
 import { HOLIDAY_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
@@ -65,15 +66,6 @@ vi.mock("@/hooks/useHrQuery", () => ({
   }),
 }));
 
-vi.mock("convex/react", () => ({
-  useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
-    const name = getFunctionName(ref);
-    if (name.endsWith(":saveHoliday")) return mocks.saveHoliday;
-    if (name.endsWith(":deleteHoliday")) return mocks.deleteHoliday;
-    return vi.fn();
-  },
-}));
-
 const R = HOLIDAY_PERMISSION.read;
 const C = HOLIDAY_PERMISSION.create;
 const U = HOLIDAY_PERMISSION.update;
@@ -106,6 +98,8 @@ describe("HolidaysScreen granular action gating (E3.2, E3.3, E3.4)", () => {
     mocks.deleteHoliday.mockReset();
     mocks.saveHoliday.mockResolvedValue(SAVED);
     mocks.deleteHoliday.mockResolvedValue(SAVED);
+    registerTestMutation(hrRefs.saveHoliday, mocks.saveHoliday);
+    registerTestMutation(hrRefs.deleteHoliday, mocks.deleteHoliday);
   });
 
   it.each([

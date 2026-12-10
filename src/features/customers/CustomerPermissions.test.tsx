@@ -1,3 +1,7 @@
+import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
@@ -6,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
+import { api } from "../../../convex/_generated/api";
 import {
   CUSTOMER_RECORD_PERMISSION,
   NAVIGATION_PERMISSION,
@@ -68,7 +73,7 @@ vi.mock("convex/react", () => ({
     }),
     subscribeToConnectionState: () => () => undefined,
   }),
-  useMutation: () => vi.fn(async () => mockState.archiveResult),
+  useMutation: getTestMutation,
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(ref);
@@ -155,6 +160,10 @@ describe("Customers granular action gating (E3.2, E5.1, E3.4)", () => {
       ok: true,
       value: { ok: true, customerId: "cust-1" },
     };
+    registerTestMutation(
+      api.customers.writes.archiveCustomer,
+      async () => mockState.archiveResult,
+    );
   });
 
   it.each([
