@@ -6,7 +6,8 @@ import { QueryGate } from "@/components/system/QueryGate";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { useWorkspaceActionChecker } from "@/hooks/useFeatureAction";
+import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContext";
+import { useCan } from "@/hooks/useCan";
 import { useRouter } from "@/i18n/navigation";
 import { storageLayoutRefs } from "@/lib/convex/storageLayoutApi";
 import { ROUTES, storageBuildingPath } from "@/lib/navigation";
@@ -36,8 +37,8 @@ export function NewStorageBuildingForm() {
 function NewBuildingContent({ warehouseId }: { readonly warehouseId: string }) {
   const t = useTranslations("StorageLayouts");
   const router = useRouter();
-  const { ready: permissionsReady, can } = useWorkspaceActionChecker();
-  const canCreate = can("buildings", "create");
+  const permissionsReady = useEffectiveGrants()?.ready === true;
+  const canCreate = useCan("buildings", "create");
   const { warehouses } = useWorkspace();
   const warehouse = warehouses?.find((option) => option.id === warehouseId);
   const create = useMutation(storageLayoutRefs.create);

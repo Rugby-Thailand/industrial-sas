@@ -1,7 +1,7 @@
 import type { GenericDatabaseReader } from "convex/server";
 
 import type { Doc, Id } from "../_generated/dataModel";
-import { ACCESS_PERMISSION } from "../model/authorization/navigationPermissions";
+import { CODE } from "../model/authorization/featureRegistry";
 import type { DataModel } from "../schema";
 import type { TenantDocumentAccess } from "./tenantDb";
 
@@ -48,7 +48,7 @@ export async function accessAdministrators(
   const admins = new Map<Id<"memberships">, Set<Id<"roles">>>();
   const memberships = new Map<string, Doc<"memberships"> | null>();
   for (const roleId of await reader.rolesGranting(
-    ACCESS_PERMISSION.rolesManage,
+    CODE.accessAdministration.update,
   )) {
     const role = await reader.role(roleId);
     if (role === null || role.status !== "ACTIVE") continue;

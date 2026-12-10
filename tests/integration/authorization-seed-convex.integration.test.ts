@@ -1,10 +1,7 @@
 import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 
-import {
-  seedAuthorizationForOrganization,
-  seededRolePermissionCodes,
-} from "../../convex/lib/authorizationSeedConvex";
+import { seedAuthorizationForOrganization } from "../../convex/lib/authorizationSeedConvex";
 import { applyClerkIdentityEvent } from "../../convex/lib/identityMirrorConvex";
 import type { IdentityWebhookEvent } from "../../convex/lib/identityWebhook";
 import {
@@ -224,13 +221,8 @@ describe("authorization foundation seed", () => {
     expect(provisioned.roles.map(({ key }) => key).sort()).toEqual(
       DEFAULT_ROLES.map(({ key }) => key).sort(),
     );
-    // A new organization's roles also carry their grid cells (E7.4).
-    expect(provisioned.grants).toHaveLength(
-      DEFAULT_ROLES.reduce(
-        (total, role) => total + seededRolePermissionCodes(role).length,
-        0,
-      ),
-    );
+    // A new organization's roles carry their grid cells (E2.1).
+    expect(provisioned.grants).toHaveLength(ROLE_PERMISSION_TOTAL);
     expect(
       provisioned.grants.map(({ permissionCode }) => permissionCode),
     ).toContain("access.roles.read");

@@ -29,8 +29,6 @@
         "archive": "Archive",
         "none": "Not offered"
       },
-      "switchOffBadge": "Off",
-      "switchOffHint": "Feature is currently off. Saved grants are preserved and stay editable.",
       "readRequiredHint": "Read is required while Create, Update, Delete or another write permission is selected.",
       "readRequiredRowHint": "Read stays selected on {feature} while write permissions are enabled.",
       "alsoGatesPrefix": "Also gates: {details}",
@@ -51,7 +49,6 @@
       "approve": "Approve",
       "closePeriod": "Close period",
       "exportPeriod": "Export period",
-      "manage": "Manage",
       "sendReply": "Send reply",
       "manageConnection": "Manage connection",
       "reviewTeam": "Review team",
@@ -62,7 +59,7 @@
       "warehouses": "Warehouses",
       "customers": "Customers",
       "buildings": "Buildings",
-      "scannedRecords": "Scanned records",
+      "scanRecords": "Scanned records",
       "customerLine": "Customer LINE",
       "hrSelfService": "HR self-service",
       "hrTeamReview": "HR team review",
@@ -78,14 +75,20 @@
       "purchaseReceiving": "Purchase receiving",
       "purchaseFinance": "Purchase finance",
       "aiUsage": "AI usage",
-      "accessAdmin": "Access administration",
-      "finishedGoodsLayoutBundled": "Finished Goods & Layout operations (bundled)"
+      "accessAdministration": "Access administration",
+      "finishedGoodsLayoutOperations": "Finished Goods & Layout operations (bundled)"
     },
     "notes": {
-      "customersDelete": "Archive and Restore",
-      "buildingsDelete": "Archive only; Reactivate and Return to Draft stay on Activate",
-      "customersAlsoGates": "Customer linking, catalogue and workspace",
-      "finishedGoodsLayoutBundledAlsoGates": "Zones, imports, named layouts, finished-goods batches, pallets, scanning and workflow"
+      "customers": {
+        "delete": "Archive and Restore",
+        "alsoGates": "Customer linking, catalogue and workspace"
+      },
+      "buildings": {
+        "delete": "Archive only; Reactivate and Return to Draft stay on Activate"
+      },
+      "finishedGoodsLayoutOperations": {
+        "alsoGates": "Zones, imports, named layouts, finished-goods batches, pallets, scanning and workflow"
+      }
     },
     "roles": {
       "heading": "Roles",

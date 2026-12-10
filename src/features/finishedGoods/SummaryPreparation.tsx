@@ -4,11 +4,12 @@ import { useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
-import { ErrorNotice, useCanManage, useFGText } from "./shared";
+import { useCan } from "@/hooks/useCan";
+import { ErrorNotice, useFGText } from "./shared";
 
 export function SummaryPreparation({ warehouseId }: { warehouseId: string }) {
   const { t } = useFGText();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const prepare = useMutation(fgRefs.prepareSummaries);
   const mounted = useRef(true);
   const [busy, setBusy] = useState(false);

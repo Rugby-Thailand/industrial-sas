@@ -10,6 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 
 const mocks = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).workspaceGrantsModule(
+    original,
+  ),
+);
 vi.mock("convex/react", async () => {
   const { getTestMutation } = await import("@tests/fixtures/convex-mutation");
   return { useMutation: getTestMutation, useQuery: () => undefined };

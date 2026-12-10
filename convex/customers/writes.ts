@@ -15,10 +15,8 @@ import {
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { writeContextOf } from "../lib/writeEnvelope";
-import {
-  CUSTOMER_RECORD_PERMISSION,
-  NAVIGATION_PERMISSION,
-} from "../model/authorization/navigationPermissions";
+import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
+import { CODE } from "../model/authorization/featureRegistry";
 import {
   customerStemFields,
   validateCustomerFields,
@@ -73,22 +71,18 @@ async function finishWrite(
   return success(write.value);
 }
 
-const LEGACY_MANAGE = NAVIGATION_PERMISSION.customerManage;
-/* Each button checks its own cell (E1.2); legacy organizations keep Manage. */
+/* Each button checks its own cell (E1.2). */
 const createCustomers = {
-  permissionCode: CUSTOMER_RECORD_PERMISSION.create,
-  legacyPermissionCode: LEGACY_MANAGE,
+  permissionCode: CODE.customers.create,
   returns: writeOutcome,
 };
 const manageCustomers = {
-  permissionCode: LEGACY_MANAGE,
+  permissionCode: NAVIGATION_PERMISSION.customerManage,
   returns: writeOutcome,
 };
 /** Archive and Restore (Q2), behind the `customers.archive` rollout. */
 const archiveCustomers = {
-  permissionCode: CUSTOMER_RECORD_PERMISSION.archive,
-  legacyPermissionCode: LEGACY_MANAGE,
-  featureSwitchKey: "customers.archive",
+  permissionCode: CODE.customers.delete,
   returns: writeOutcome,
 };
 const targetCustomer = {

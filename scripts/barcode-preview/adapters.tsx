@@ -22,7 +22,7 @@ export function useWorkspace() {
 export function useDraftKey() {
   return "preview-actor";
 }
-export function useCanManage() {
+export function useCan() {
   return true;
 }
 export function useSearchParams() {

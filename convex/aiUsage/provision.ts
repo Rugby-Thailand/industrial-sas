@@ -2,6 +2,7 @@ import { internalMutation } from "../_generated/server";
 import { v } from "convex/values";
 import { seedAuthorizationForOrganization } from "../lib/authorizationSeedConvex";
 import {
+  ACCESS_PERMISSION_CODES,
   CUSTOMER_PERMISSION_CODES,
   HR_ADMIN_PERMISSION_CODES,
   PLANNER_PERMISSION_CODES,
@@ -28,9 +29,13 @@ export const organization = internalMutation({
       )
       .take(201);
     const codes = new Set(grants.map((g) => g.permissionCode));
-    const legacy = [...PLANNER_PERMISSION_CODES, ...HR_ADMIN_PERMISSION_CODES];
+    const legacy = [
+      ...PLANNER_PERMISSION_CODES,
+      ...HR_ADMIN_PERMISSION_CODES,
+      ...ACCESS_PERMISSION_CODES,
+    ];
     const target = [...legacy, "aiUsage.read", "aiUsage.configure"];
-    // The customer pair affects CURRENT recognition only.
+    // The customer cells affect CURRENT recognition only.
     const currentSize = CUSTOMER_PERMISSION_CODES.every((code) =>
       codes.has(code),
     )

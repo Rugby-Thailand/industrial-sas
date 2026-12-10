@@ -38,10 +38,4 @@ crons.interval(
   internal.finishedGoods.attachments.dispatchCleanup,
   {},
 );
-crons.interval(
-  "expire role change approvals past 48 hours",
-  { hours: 1 },
-  internal.authorization.roles.expirePendingApprovals,
-  {},
-);
 export default crons;

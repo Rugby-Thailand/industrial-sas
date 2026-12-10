@@ -48,7 +48,7 @@ import { FloorMapCameraControls } from "./FloorMapCameraControls";
 import { useFloorMapCamera } from "./useFloorMapCamera";
 
 import { Button } from "@/components/ui/button";
-import { useCanManage } from "@/hooks/useCanManage";
+import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
 import { palletPath } from "@/lib/navigation";
@@ -164,7 +164,7 @@ export function FloorMap(props: FloorMapProps) {
   const opener = useRef<Element | null>(null);
   const interaction = useRef<Element | null>(null);
   const detailsSheet = useRef<SheetCompletionHandle>(null);
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const showLocationLabels = useSyncExternalStore(
     subscribeLocationLabels,
     readLocationLabels,

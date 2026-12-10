@@ -19,6 +19,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Pallet } from "@/lib/convex/finishedGoodsApi";
 import { PalletScene } from "./PalletScene";
 import { useEffectiveWarehouse } from "@/lib/workspace/useEffectiveWarehouse";
+import { useCan } from "@/hooks/useCan";
 import {
   ErrorNotice,
   Field,
@@ -28,7 +29,6 @@ import {
   Missing,
   panel,
   palletPath,
-  useCanManage,
   useFGText,
   useOperation,
   written,
@@ -88,7 +88,7 @@ function Limits({
   onDirty: (dirty: boolean) => void;
 }) {
   const { t } = useFGText();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const save = useMutation(fgRefs.saveStackingLimits);
   const op = useOperation(`${warehouseId}:${pallet._id}:stacking-limits`);
   // The live settings; `baseline` is what this form loaded and saves against.
@@ -248,7 +248,7 @@ function StackLoader({
   const { t, locale } = useFGText();
   const writeError = useWriteError();
   const router = useRouter();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const op = useOperation(`stack:${warehouseId}:${palletId}`);
   const [upperId, setUpperId] = useState("");
   const [lowerDirty, setLowerDirty] = useState(false);

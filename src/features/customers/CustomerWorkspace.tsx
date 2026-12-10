@@ -30,11 +30,7 @@ import {
   type CustomerWorkspaceUrlState,
 } from "@/lib/navigation";
 import { warehouseLabel } from "@/lib/workspace/workspace";
-import {
-  CustomerWriteSession,
-  CustomerGate,
-  useCustomerAccess,
-} from "./customerAccess";
+import { CustomerWriteSession, CustomerGate } from "./customerAccess";
 import { CustomerAliasesCard, LifecycleAction } from "./CustomerDetail";
 import { CustomerDetailCard } from "./CustomerDetailCard";
 import { CustomerLineEntry } from "./CustomerLineEntry";
@@ -45,6 +41,7 @@ import {
   type Workspace,
 } from "./CustomerWarehouseSection";
 import type { CustomerDetailRow } from "./customerTypes";
+import { useCan } from "@/hooks/useCan";
 
 const SECTIONS = ["overview", "jobs", "products", "details"] as const;
 const PARAMS = ["section", "warehouse", "filter"] as const;
@@ -133,7 +130,8 @@ function WorkspaceContent({
 }) {
   const t = useTranslations("Customers");
   const { orgId, userId } = useAuth();
-  const { canUpdate, canArchive, fromEffectiveGrants } = useCustomerAccess();
+  const allowUpdate = useCan("customers", "update");
+  const allowArchive = useCan("customers", "delete");
   const workspace = useWorkspace();
   const params = useQueryParams();
   const query = params.toString();
@@ -230,12 +228,6 @@ function WorkspaceContent({
   }
 
   const archived = customer.status === "ARCHIVED";
-  const allowUpdate = fromEffectiveGrants
-    ? canUpdate
-    : Boolean(canUpdate && access?.canManage);
-  const allowArchive = fromEffectiveGrants
-    ? canArchive
-    : Boolean(canArchive && access?.canManage);
   return (
     <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
       <CustomerDirectory

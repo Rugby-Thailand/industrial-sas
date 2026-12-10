@@ -1,15 +1,14 @@
 /**
  * HR administration: employee registry, schedules, site holidays and HR
- * access grants. All functions require `hr.admin.manage`; every referenced
- * site, member and supervisor is re-validated against the active organization
- * and the administrator's site scope.
+ * access grants. Each needs `hr.admin.manage`, or a holiday's own cell; every
+ * referenced site, member and supervisor is re-validated against the active
+ * organization and the administrator's site scope.
  */
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import type { OrganizationMember } from "../lib/memberDirectory";
-import { HR_PERMISSION } from "../lib/permissions";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
 import { memoizeLookup } from "../lib/tenantContextLookups";
 import {
@@ -17,8 +16,9 @@ import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
-import { holidayGate } from "./holidayGates";
 import { foreignOpenBlocker } from "./intervalIntegrity";
+import { HR_PERMISSION } from "../model/authorization/navigationPermissions";
+import { CODE } from "../model/authorization/featureRegistry";
 import { isIsoDate } from "../model/hr/calendar";
 import { MAX_NAME_LENGTH, validateEmployeeDraft } from "../model/hr/employee";
 import { employeeOrgFields } from "./schema/org";
@@ -52,6 +52,7 @@ import {
   employeeReviewIdentities,
   fail,
   diff,
+  holidayOn,
   hrCommand,
   inScope,
   MAX_SITE_EMPLOYEES,
@@ -1005,7 +1006,7 @@ export const saveEmployee = mutationWithOrg({
 export const listHolidays = queryWithOrg({
   args: { warehouseId: v.id("warehouses") },
   returns: v.any(),
-  ...holidayGate.read,
+  permissionCode: CODE.companyHolidays.read,
   target: { table: "hrHolidays" },
   handler: async (ctx, args) => {
     const site = await siteOf(ctx, await siteScope(ctx), args.warehouseId);
@@ -1036,7 +1037,7 @@ export const holidaysPage = queryWithOrg({
     year: v.optional(v.number()),
   },
   returns: v.any(),
-  ...holidayGate.read,
+  permissionCode: CODE.companyHolidays.read,
   target: { table: "hrHolidays" },
   handler: async (ctx, args) => {
     const input = hrListInput(args);
@@ -1094,7 +1095,13 @@ export const saveHoliday = mutationWithOrg({
     name: v.string(),
   },
   returns: v.any(),
-  ...holidayGate.save,
+  permissionCode: CODE.companyHolidays.create,
+  // Saving over an existing date renames it, so it needs Update (E3.3).
+  permissionOverride: {
+    permissionCode: CODE.companyHolidays.update,
+    applies: async (ctx, { warehouseId, date }) =>
+      (await holidayOn(ctx, warehouseId, date)) !== null,
+  },
   target: { table: "hrHolidays" },
   handler: async (ctx, args) =>
     hrCommand(ctx, {
@@ -1116,16 +1123,7 @@ export const saveHoliday = mutationWithOrg({
           return fail("HOLIDAY_NAME_INVALID", "name");
         if ((await closingPeriodCovering(ctx, site._id, args.date)) !== null)
           return fail("HR_PERIOD_CLOSING", "date");
-        const existing = await ctx.tenantDb
-          .byIndex<Doc<"hrHolidays">>(
-            "hrHolidays",
-            "by_orgId_warehouseId_date",
-            [
-              { field: "warehouseId", value: site._id },
-              { field: "date", value: args.date },
-            ],
-          )
-          .unique();
+        const existing = await holidayOn(ctx, site._id, args.date);
         if (existing !== null) {
           await ctx.tenantDb.patch("hrHolidays", existing._id, { name });
           return {
@@ -1154,7 +1152,7 @@ export const saveHoliday = mutationWithOrg({
 export const deleteHoliday = mutationWithOrg({
   args: { requestId: v.string(), holidayId: v.id("hrHolidays") },
   returns: v.any(),
-  ...holidayGate.delete,
+  permissionCode: CODE.companyHolidays.delete,
   target: { table: "hrHolidays", id: (args) => args.holidayId },
   handler: async (ctx, args) =>
     hrCommand(ctx, {

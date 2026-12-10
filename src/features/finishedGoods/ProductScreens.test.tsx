@@ -82,6 +82,11 @@ vi.mock("@/hooks/useScanContinuation", async (importOriginal) => ({
   ...(await importOriginal<typeof ScanContinuationModule>()),
   useDebouncedSearch: (value: string) => value,
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).workspaceGrantsModule(
+    original,
+  ),
+);
 vi.mock("convex/react", () => ({
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) =>
     getFunctionName(ref).endsWith(":saveProduct")

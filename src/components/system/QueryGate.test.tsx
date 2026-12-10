@@ -5,9 +5,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import {
   WorkspaceProvider,
+  useWorkspace,
   UnavailableWorkspaceProvider,
 } from "@/components/providers/WorkspaceProvider";
-import { useCan } from "@/hooks/useCan";
 import { WAREHOUSE_STORAGE_KEY } from "@/lib/workspace/warehouseStore";
 import { pickMessages, ROUTE_NAMESPACES } from "@/i18n/clientMessages";
 import { pickFinishedGoodsRouteMessages } from "@/i18n/finishedGoodsClientMessages";
@@ -33,7 +33,9 @@ const data = {
 };
 
 function Content({ scope = "WAREHOUSE" }: { scope?: "ORG" | "WAREHOUSE" }) {
-  const allowed = useCan("inventory.read");
+  const { permissionsReady, navigationPermissions } = useWorkspace();
+  const allowed =
+    permissionsReady && navigationPermissions.includes("inventory.read");
   return (
     <>
       {allowed ? <span>Allowed</span> : null}

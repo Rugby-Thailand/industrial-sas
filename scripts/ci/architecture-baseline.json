@@ -2,16 +2,16 @@
   "longFiles": {
     "convex/customers/linking.ts": 1479,
     "convex/finishedGoods/catalogue.ts": 1052,
-    "convex/finishedGoods/jobScans.ts": 1789,
+    "convex/finishedGoods/jobScans.ts": 1787,
     "convex/finishedGoods/workflow.ts": 3242,
     "convex/hr/leave.ts": 1852,
     "convex/hr/periods.ts": 1176,
     "convex/hr/review.ts": 1083,
     "convex/hr/self.ts": 1151,
     "convex/hr/setup.ts": 1365,
-    "convex/hr/shared.ts": 1807,
+    "convex/hr/shared.ts": 1806,
     "convex/lib/jobScanSearch.ts": 1273,
-    "convex/lib/tenantFunctions.ts": 1158,
+    "convex/lib/tenantFunctions.ts": 1151,
     "convex/model/finishedGoods/jobScans.ts": 1418,
     "convex/procurement/dispatch.ts": 1101,
     "convex/procurement/orders.ts": 2335,
@@ -39,7 +39,7 @@
     "src/features/purchasing/PurchasingSettings.tsx": 1853,
     "src/features/storageLayouts/StorageFloorEditor.tsx": 1308,
     "src/features/storageLayouts/StorageZonesPanel.tsx": 1830,
-    "src/lib/navigation.ts": 1392
+    "src/lib/navigation.ts": 1377
   },
   "backendImports": [
     "convex/finishedGoods/batchManagement.ts → convex/customers/warehouseScope.ts",

@@ -5,7 +5,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { messagesFor } from "@/i18n/messages";
 import { StorageZonesPanel } from "./StorageZonesPanel";
 
-vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
+vi.mock("@/hooks/useCan", () => ({ useCan: () => true }));
 vi.mock("@/i18n/navigation", () => ({
   Link: "a",
   useRouter: () => ({ push: vi.fn() }),

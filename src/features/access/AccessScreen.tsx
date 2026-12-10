@@ -1,16 +1,15 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useCallback, useId, useRef, useState } from "react";
 
+import { api } from "../../../convex/_generated/api";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { createActionChecker } from "@/lib/authorization/effectiveGrants";
-import {
-  formatAuthorizationRefusal,
-  type AuthorizationRefusalMessageKey,
-} from "@/lib/authorization/refusalMessage";
+import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
+import { readDenialReason } from "@/lib/authorization/refusalMessage";
 import { ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +17,8 @@ import { AccessApprovalsTab } from "./AccessApprovalsTab";
 import { AccessHistoryTab } from "./AccessHistoryTab";
 import { AccessMembersTab } from "./AccessMembersTab";
 import { AccessRolesTab } from "./AccessRolesTab";
-import { useConvexAccessDataSource } from "./accessApi";
-import type {
-  AccessDataSource,
-  AccessRefusal,
-  AccessTabKey,
-} from "./accessTypes";
+
+type AccessTabKey = "roles" | "members" | "approvals" | "history";
 
 const TABS: readonly AccessTabKey[] = [
   "roles",
@@ -31,10 +26,15 @@ const TABS: readonly AccessTabKey[] = [
   "approvals",
   "history",
 ];
+const access = api.authorization.roles;
+
+/** The value of a read the member may make, else undefined. */
+const valueOf = <Value,>(
+  outcome:
+    { readonly ok: true; readonly value: Value } | { ok: false } | undefined,
+) => (outcome?.ok ? outcome.value : undefined);
 
 export interface AccessScreenProps {
-  /** Optional injected data source for tests or custom adapters. */
-  readonly dataSource?: AccessDataSource | undefined;
   /** Optional initial active tab. Defaults to `"roles"`. */
   readonly initialTab?: AccessTabKey | undefined;
 }
@@ -43,39 +43,25 @@ export interface AccessScreenProps {
  * Organization-scoped Access administration screen (`/access`) with 4 tabs:
  * Roles, Members, Approvals and History (Q1, E2.1–E2.3, E6.1).
  */
-export function AccessScreen({
-  dataSource: injectedDataSource,
-  initialTab = "roles",
-}: AccessScreenProps = {}) {
+export function AccessScreen({ initialTab = "roles" }: AccessScreenProps = {}) {
   const t = useTranslations("Access");
-  const tRefusal = useTranslations("AuthorizationRefusal");
+  const formatRefusal = useRefusalFormatter();
   const tabBaseId = useId();
   const [activeTab, setActiveTab] = useState<AccessTabKey>(initialTab);
   const guardTransitionRef = useRef<((action: () => void) => void) | null>(
     null,
   );
 
-  const liveDataSource = useConvexAccessDataSource(
-    injectedDataSource === undefined,
-  );
-  const dataSource = injectedDataSource ?? liveDataSource;
-
-  const formatRefusal = useCallback(
-    (refusal: AccessRefusal) =>
-      formatAuthorizationRefusal({
-        reason: refusal.reason,
-        requestId: refusal.requestId,
-        actionLabel: refusal.actionLabel,
-        featureLabel: refusal.featureLabel,
-        t: (key: AuthorizationRefusalMessageKey, values) =>
-          (
-            tRefusal as (
-              k: AuthorizationRefusalMessageKey,
-              v?: Record<string, string>,
-            ) => string
-          )(key, values),
-      }),
-    [tRefusal],
+  const grantsOutcome = useQuery(access.getMyEffectiveGrants, {});
+  const rolesOutcome = useQuery(access.listRoles, {});
+  const grants = valueOf(grantsOutcome);
+  const roles = valueOf(rolesOutcome)?.roles ?? [];
+  const members = valueOf(useQuery(access.listMembers, {}))?.members ?? [];
+  const pendingApprovals =
+    valueOf(useQuery(access.listPendingApprovals, {}))?.approvals ?? [];
+  const history = valueOf(useQuery(access.listAccessHistory, {}))?.events ?? [];
+  const denial = [rolesOutcome, grantsOutcome].find(
+    (outcome) => outcome?.ok === false,
   );
 
   const registerGuardTransition = useCallback(
@@ -95,19 +81,8 @@ export function AccessScreen({
     }
   };
 
-  const grants = dataSource.effectiveGrants;
-  const checker = createActionChecker({
-    permissionMode: grants?.permissionMode ?? "granular",
-    grantedCodes: grants?.grantedCodes ?? [],
-    switchedOffKeys: grants?.switchedOffKeys ?? [],
-  });
-  const canManage = checker("accessAdministration", "update");
+  const canManage = grants?.canManageAccess ?? false;
   const singleAdminOrg = grants?.singleAdminOrg ?? false;
-  const switchedOffKeys = grants?.switchedOffKeys ?? [];
-  const roles = dataSource.roles ?? [];
-  const members = dataSource.members ?? [];
-  const pendingApprovals = dataSource.pendingApprovals ?? [];
-  const history = dataSource.history ?? [];
 
   return (
     <div className="space-y-6">
@@ -117,15 +92,18 @@ export function AccessScreen({
         backFallbackHref={ROUTES.dashboard}
       />
 
-      {dataSource.denied ? (
+      {denial?.ok === false ? (
         <Notice
           tone="danger"
           role="alert"
           title={t("common.deniedTitle")}
-          body={formatRefusal(dataSource.denied)}
+          body={formatRefusal({
+            reason: readDenialReason(denial.denial),
+            requestId: denial.requestId,
+          })}
           testId="access-screen-denied"
         />
-      ) : dataSource.loading ? (
+      ) : grantsOutcome === undefined || rolesOutcome === undefined ? (
         <Notice
           tone="neutral"
           role="status"
@@ -179,11 +157,8 @@ export function AccessScreen({
             {activeTab === "roles" ? (
               <AccessRolesTab
                 roles={roles}
-                switchedOffKeys={switchedOffKeys}
                 singleAdminOrg={singleAdminOrg}
                 canManage={canManage}
-                dataSource={dataSource}
-                formatRefusal={formatRefusal}
                 onRegisterGuardTransition={registerGuardTransition}
               />
             ) : null}
@@ -194,8 +169,6 @@ export function AccessScreen({
                 roles={roles}
                 singleAdminOrg={singleAdminOrg}
                 canManage={canManage}
-                dataSource={dataSource}
-                formatRefusal={formatRefusal}
               />
             ) : null}
 
@@ -203,21 +176,11 @@ export function AccessScreen({
               <AccessApprovalsTab
                 approvals={pendingApprovals}
                 canManage={canManage}
-                {...(dataSource.timezone
-                  ? { timezone: dataSource.timezone }
-                  : {})}
-                dataSource={dataSource}
-                formatRefusal={formatRefusal}
               />
             ) : null}
 
             {activeTab === "history" ? (
-              <AccessHistoryTab
-                history={history}
-                {...(dataSource.timezone
-                  ? { timezone: dataSource.timezone }
-                  : {})}
-              />
+              <AccessHistoryTab history={history} />
             ) : null}
           </div>
         </div>

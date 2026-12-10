@@ -29,9 +29,8 @@ export const permissionScope = literalUnion("ORG", "WAREHOUSE", "PLATFORM");
 
 export const roleStatus = literalUnion("ACTIVE", "ARCHIVED");
 
-/** Which checks an organization runs: today's codes, both, or the grid's. */
+/** Unused `organizations.permissionMode`, kept for existing rows. */
 export const permissionMode = literalUnion("legacy", "shadow", "granular");
-export type PermissionMode = Infer<typeof permissionMode>;
 
 export const roleChangeApprovalKind = literalUnion(
   "ROLE_EDIT",
@@ -54,7 +53,7 @@ export const auditSeverity = literalUnion("HIGH");
 export const approvalBypassReason = literalUnion("SINGLE_ADMIN_ORG");
 export type ApprovalBypassReason = Infer<typeof approvalBypassReason>;
 
-/** How the grid decision differed from today's, in shadow mode (E7.2). */
+/** Unused `auditEvents.shadow.difference`, kept for existing rows. */
 export const shadowDifference = literalUnion(
   "LEGACY_ONLY",
   "GRANULAR_ONLY",

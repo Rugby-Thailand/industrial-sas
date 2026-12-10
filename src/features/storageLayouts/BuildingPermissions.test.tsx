@@ -6,10 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
-import {
-  BUILDING_PERMISSION,
-  NAVIGATION_PERMISSION,
-} from "../../../convex/model/authorization/navigationPermissions";
+import { NAVIGATION_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { CODE } from "../../../convex/model/authorization/featureRegistry";
 
 import { BuildingSettingsDialog } from "./StorageBuildingEditor";
 import { NewBuildingAction } from "./StorageLocationCatalogue";
@@ -66,9 +64,9 @@ const SAMPLE_BUILDING = {
 };
 
 const R = NAVIGATION_PERMISSION.storageLayouts;
-const C = BUILDING_PERMISSION.create;
-const U = BUILDING_PERMISSION.update;
-const D = BUILDING_PERMISSION.archive;
+const C = CODE.buildings.create;
+const U = CODE.buildings.update;
+const D = CODE.buildings.delete;
 const ACTIVATE = NAVIGATION_PERMISSION.storageLayoutActivate;
 
 describe("Buildings granular action gating (E3.2, Q2)", () => {
@@ -134,9 +132,7 @@ describe("Buildings granular action gating (E3.2, Q2)", () => {
         <EffectiveGrantsProvider
           value={{
             ready: true,
-            permissionMode: "granular",
             grantedCodes,
-            switchedOffKeys: [],
           }}
         >
           <div>

@@ -1,7 +1,7 @@
 import { getFunctionName } from "convex/server";
 import { CustomerNavigationAccessProvider } from "@/components/providers/CustomerNavigationAccessProvider";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
-import { ACCESS_PERMISSION } from "../../../convex/model/authorization/navigationPermissions";
+import { CODE } from "../../../convex/model/authorization/featureRegistry";
 import { useOpenAllMenus } from "./useOpenAllMenus";
 import {
   act,
@@ -1084,7 +1084,7 @@ describe("phone drawer reopening", () => {
   });
 });
 
-describe("Access administration sidebar entry (E2.1, E3.1, E5.1)", () => {
+describe("Access administration sidebar entry (E2.1, E3.1)", () => {
   it("shows the Admin section and /access link for a member with access.roles.read only (no aiUsage.read or warehouse access)", () => {
     state.workspaceDenied = true;
     state.hrPermissions = [];
@@ -1094,9 +1094,7 @@ describe("Access administration sidebar entry (E2.1, E3.1, E5.1)", () => {
       <EffectiveGrantsProvider
         value={{
           ready: true,
-          permissionMode: "granular",
-          grantedCodes: [ACCESS_PERMISSION.rolesRead],
-          switchedOffKeys: [],
+          grantedCodes: [CODE.accessAdministration.read],
         }}
       >
         {shell()}
@@ -1112,45 +1110,14 @@ describe("Access administration sidebar entry (E2.1, E3.1, E5.1)", () => {
     expect(within(nav).queryByRole("link", { name: "AI usage" })).toBeNull();
     expect(within(nav).getByRole("link", { name: "Home" })).toBeVisible();
   });
-
-  it("hides /access from the Admin section when the access.roles rollout switch is off (E5.1)", () => {
-    state.workspaceDenied = true;
-    state.hrPermissions = [];
-    state.pathname = "/dashboard";
-
-    renderWithIntl(
-      <EffectiveGrantsProvider
-        value={{
-          ready: true,
-          permissionMode: "granular",
-          grantedCodes: [ACCESS_PERMISSION.rolesRead],
-          switchedOffKeys: ["access.roles"],
-        }}
-      >
-        {shell()}
-      </EffectiveGrantsProvider>,
-      { locale: "en" },
-    );
-
-    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
-    expect(within(nav).queryByRole("link", { name: "Access" })).toBeNull();
-    expect(
-      within(nav).queryByRole("list", { name: "Administration" }),
-    ).toBeNull();
-  });
 });
 
-describe("Scanned records sidebar entry (E1.2, E3.1, E5.1, E7.4)", () => {
+describe("Scanned records sidebar entry (E1.2, E3.1)", () => {
   const WAREHOUSE = "masterData.warehouse.read";
   const BUILDINGS_READ = "masterData.storageLayout.read";
   const SCAN_READ = "finishedGoods.scanRecords.read";
-  const SWITCH = "finishedGoods.scanRecords";
 
-  function renderFor(
-    mode: "legacy" | "shadow" | "granular",
-    grantedCodes: string[],
-    switchedOffKeys: string[] = [],
-  ) {
+  function renderFor(grantedCodes: string[]) {
     state.hrPermissions = [];
     state.pathname = "/dashboard";
     state.navigationPermissions = grantedCodes.filter(
@@ -1160,9 +1127,7 @@ describe("Scanned records sidebar entry (E1.2, E3.1, E5.1, E7.4)", () => {
       <EffectiveGrantsProvider
         value={{
           ready: true,
-          permissionMode: mode,
           grantedCodes,
-          switchedOffKeys,
         }}
       >
         {shell()}
@@ -1178,17 +1143,14 @@ describe("Scanned records sidebar entry (E1.2, E3.1, E5.1, E7.4)", () => {
     };
   }
 
-  it("shows the entry for Scanned records Read without Buildings Read in a granular organization", () => {
-    const { scanRecords, finishedGoods } = renderFor("granular", [
-      WAREHOUSE,
-      SCAN_READ,
-    ]);
+  it("shows the entry for Scanned records Read without Buildings Read", () => {
+    const { scanRecords, finishedGoods } = renderFor([WAREHOUSE, SCAN_READ]);
     expect(scanRecords).toHaveAttribute("href", "/finished-goods/scan/records");
     expect(finishedGoods).toBeNull();
   });
 
-  it("hides the entry for Buildings Read alone in a granular organization", () => {
-    const { scanRecords, finishedGoods } = renderFor("granular", [
+  it("hides the entry for Buildings Read alone", () => {
+    const { scanRecords, finishedGoods } = renderFor([
       WAREHOUSE,
       BUILDINGS_READ,
     ]);
@@ -1196,32 +1158,12 @@ describe("Scanned records sidebar entry (E1.2, E3.1, E5.1, E7.4)", () => {
     expect(finishedGoods).toBeVisible();
   });
 
-  it("hides the entry when the Scanned records switch is off", () => {
-    expect(
-      renderFor("granular", [WAREHOUSE, SCAN_READ], [SWITCH]).scanRecords,
-    ).toBeNull();
-  });
-
-  it.each(["legacy", "shadow"] as const)(
-    "keeps the Buildings Read gate in a %s organization, whatever the switch",
-    (mode) => {
-      expect(
-        renderFor(mode, [WAREHOUSE, BUILDINGS_READ, SCAN_READ], [SWITCH])
-          .scanRecords,
-      ).toBeVisible();
-    },
-  );
-
-  it("ignores a Scanned records Read without Buildings Read in a legacy organization", () => {
-    expect(renderFor("legacy", [WAREHOUSE, SCAN_READ]).scanRecords).toBeNull();
-  });
-
-  it("follows Buildings Read before the organization's mode is known", () => {
+  it("hides the entry until the member's grants load", () => {
     state.pathname = "/dashboard";
     renderShell();
     const nav = screen.getByRole("navigation", { name: "Primary navigation" });
     expect(
-      within(nav).getByRole("link", { name: "Scanned records" }),
-    ).toBeVisible();
+      within(nav).queryByRole("link", { name: "Scanned records" }),
+    ).toBeNull();
   });
 });

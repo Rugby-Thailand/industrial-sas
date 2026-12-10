@@ -104,6 +104,24 @@ vi.mock("convex/react", () => ({
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => mocks.auth,
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () =>
+      mocks.viewerPending
+        ? null
+        : [
+            "masterData.customer.read",
+            ...(mocks.permissions.includes("masterData.customer.manage")
+              ? [
+                  "masterData.customer.create",
+                  "masterData.customer.manage",
+                  "masterData.customer.archive",
+                ]
+              : []),
+          ],
+  ),
+);
 vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof WorkspaceModule>()),
   useWorkspace: () => ({

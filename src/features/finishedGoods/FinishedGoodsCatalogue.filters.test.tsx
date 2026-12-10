@@ -12,7 +12,11 @@ import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
 import { messagesFor } from "@/i18n/messages";
-import { finishedGoodsAtLocationPath } from "@/lib/navigation";
+import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
+import {
+  finishedGoodsAtLocationPath,
+  jobScanRecordsPath,
+} from "@/lib/navigation";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
 import { catalogueTestResponse } from "@tests/fixtures/paginationTestAdapter";
@@ -81,6 +85,21 @@ afterEach(() => {
   cleanup();
   stop?.();
   clearCursorPositions();
+});
+
+it.each([
+  { code: "masterData.storageLayout.read", visible: false },
+  { code: "finishedGoods.scanRecords.read", visible: true },
+])("checks the scanned-records link against $code", ({ code, visible }) => {
+  renderWithIntl(
+    <EffectiveGrantsProvider value={{ ready: true, grantedCodes: [code] }}>
+      <FinishedGoodsCatalogue />
+    </EffectiveGrantsProvider>,
+    { finishedGoodsWorkflow: "catalogue", locale: "en", workspace: false },
+  );
+  const link = screen.queryByRole("link", { name: "Scanned finished goods" });
+  if (visible) expect(link).toHaveAttribute("href", jobScanRecordsPath());
+  else expect(link).toBeNull();
 });
 
 it("opens the spot link as Storage units and restores its exact location after clearing on Back", async () => {

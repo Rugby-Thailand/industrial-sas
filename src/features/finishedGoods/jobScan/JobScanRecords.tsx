@@ -35,10 +35,8 @@ import { requireWritten } from "@/lib/convex/mutationOutcome";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { cn } from "@/lib/utils";
 import { ErrorNotice, Heading, Loading, useOperation } from "../shared";
-import {
-  ScanJobTicketsAction,
-  useScanRecordPermissions,
-} from "./scanRecordPermissions";
+import { useCan } from "@/hooks/useCan";
+import { ScanJobTicketsAction } from "./scanRecordPermissions";
 import { JobScanRecordEditor } from "./JobScanRecordEditor";
 import { JobScanRecordAssist } from "./JobScanRecordAssist";
 import { JobScanRecordRow } from "./JobScanRecordRow";
@@ -126,7 +124,9 @@ function Records({
 }) {
   const t = useTranslations("JobScan");
   const appT = useTranslations("App");
-  const { canUpdate, canDelete, canSelectRows } = useScanRecordPermissions();
+  const canUpdate = useCan("scanRecords", "update");
+  const canDelete = useCan("scanRecords", "delete");
+  const canSelectRows = canUpdate || canDelete;
   const convex = useConvex();
   const operation = useOperation();
   const assign = useScanWrite(fgRefs.assignJobScanLocation, "changeLocation");

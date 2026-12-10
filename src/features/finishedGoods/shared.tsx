@@ -70,7 +70,6 @@ export function useUnitText(format: string | undefined) {
 }
 import { useDraftKey } from "@/hooks/useDraftKey";
 export { useDraftKey };
-export { useCanManage } from "@/hooks/useCanManage";
 export function ViewOnlyNotice() {
   const t = useViewOnlyText();
   return (

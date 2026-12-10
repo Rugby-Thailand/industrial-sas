@@ -10,7 +10,12 @@ import * as self from "../../convex/hr/self";
 import * as setup from "../../convex/hr/setup";
 import * as provisioning from "../../convex/hr/provisioning";
 import * as workspace from "../../convex/workspace/current";
-import { HR_PERMISSION_CODES } from "../../convex/lib/permissions";
+import {
+  ACCESS_PERMISSION_CODES,
+  HR_ADMIN_PERMISSION_CODES,
+  HR_PERMISSION_CODES,
+  PLANNER_PERMISSION_CODES,
+} from "../../convex/lib/permissions";
 import { fromLocal } from "../../convex/model/hr/calendar";
 import type { DataModel } from "../../convex/schema";
 import {
@@ -299,12 +304,8 @@ describe("HR roles and the shell boundary (HR-002, A15)", () => {
   it("provisions HR for an existing organization without broadening customized roles", async () => {
     const world = await createConvexTenantWorld();
     const roleIds = await world.t.run(async (ctx) => {
-      const legacy = [
-        "masterData.warehouse.read",
-        "masterData.storageLayout.read",
-        "masterData.storageLayout.manage",
-        "masterData.storageLayout.activate",
-      ];
+      // A pre-HR Org admin: the planner cells and the Access page.
+      const legacy = [...PLANNER_PERMISSION_CODES, ...ACCESS_PERMISSION_CODES];
       const make = async (
         orgId: GenericId<"organizations">,
         codes: string[],
@@ -339,7 +340,8 @@ describe("HR roles and the shell boundary (HR-002, A15)", () => {
       );
     expect(await run("org_fixture_a")).toMatchObject({
       orgAdmin: "UPGRADED",
-      hrPermissionsAdded: HR_PERMISSION_CODES.length,
+      // Every HR code, with the Company holidays cells.
+      hrPermissionsAdded: HR_ADMIN_PERMISSION_CODES.length,
     });
     expect(await run("org_fixture_a")).toMatchObject({ orgAdmin: "CURRENT" });
     expect(await run("org_fixture_b")).toMatchObject({
@@ -350,7 +352,11 @@ describe("HR roles and the shell boundary (HR-002, A15)", () => {
       ctx.db.query("rolePermissions").collect(),
     );
     expect(grants.filter((g) => g.roleId === roleIds.custom)).toHaveLength(2);
-    expect(grants.filter((g) => g.roleId === roleIds.legacy)).toHaveLength(9);
+    expect(grants.filter((g) => g.roleId === roleIds.legacy)).toHaveLength(
+      PLANNER_PERMISSION_CODES.length +
+        ACCESS_PERMISSION_CODES.length +
+        HR_ADMIN_PERMISSION_CODES.length,
+    );
     const managers = await world.t.run((ctx) =>
       ctx.db
         .query("roles")

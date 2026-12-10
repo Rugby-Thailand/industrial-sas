@@ -52,6 +52,17 @@ vi.mock("convex/react", () => ({
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ userId: "user-a", orgId: "org-a" }),
 }));
+vi.mock("./EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "masterData.storageLayout.read",
+      "masterData.storageLayout.create",
+      "masterData.customer.read",
+      "masterData.customer.create",
+    ],
+  ),
+);
 vi.mock("next/navigation", () => ({
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),

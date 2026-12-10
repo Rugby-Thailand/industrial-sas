@@ -1,202 +1,141 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import { messagesFor } from "@/i18n/messages";
 
 import {
   AUTHORIZATION_REFUSAL_REASONS,
-  createRefusalTranslator,
   formatAuthorizationRefusal,
   readAuthorizationRefusal,
   readDenialReason,
-  type AuthorizationRefusalReason,
+  type FormatAuthorizationRefusalInput,
 } from "./refusalMessage";
 
 const REQUEST_ID = "R-7F3A";
 const GENERIC_DENIED = "This request was denied";
+const UNKNOWN = {
+  en: "The request could not be completed",
+  th: "ไม่สามารถดำเนินการตามคำขอนี้ได้",
+} as const;
+
+type Locale = "en" | "th";
+const labels = (locale: Locale) => {
+  const { Access } = messagesFor(locale);
+  return {
+    actionLabel: Access.actions.delete,
+    featureLabel: Access.features.scanRecords,
+  };
+};
+const format = (
+  locale: Locale,
+  input: Partial<FormatAuthorizationRefusalInput> & { reason: string },
+) =>
+  formatAuthorizationRefusal(
+    { requestId: REQUEST_ID, ...input },
+    createTranslator({
+      locale,
+      messages: messagesFor(locale),
+      namespace: "AuthorizationRefusal",
+    }),
+  );
 
 describe("formatAuthorizationRefusal", () => {
-  it("formats NO_PERMISSION with action, feature and request ID in English", () => {
-    const en = messagesFor("en");
-    const t = createRefusalTranslator(en.AuthorizationRefusal);
-
-    const message = formatAuthorizationRefusal({
-      reason: "NO_PERMISSION",
-      requestId: REQUEST_ID,
-      actionLabel: en.Access.actions.delete,
-      featureLabel: en.Access.features.scannedRecords,
-      t,
-    });
-
-    expect(message).toBe("You don't have Delete on Scanned records · R-7F3A");
-  });
-
-  it("formats NO_PERMISSION with action, feature and request ID in Thai", () => {
-    const th = messagesFor("th");
-    const t = createRefusalTranslator(th.AuthorizationRefusal);
-
-    const message = formatAuthorizationRefusal({
-      reason: "NO_PERMISSION",
-      requestId: REQUEST_ID,
-      actionLabel: th.Access.actions.delete,
-      featureLabel: th.Access.features.scannedRecords,
-      t,
-    });
-
-    expect(message).toBe("คุณไม่มีสิทธิ์ลบในรายการที่สแกนแล้ว · R-7F3A");
-  });
+  it.each([
+    ["en", "You don't have Delete on Scanned records · R-7F3A"],
+    ["th", "คุณไม่มีสิทธิ์ลบในรายการที่สแกนแล้ว · R-7F3A"],
+  ] as const)(
+    "formats NO_PERMISSION with action, feature and request ID in %s",
+    (locale, expected) => {
+      expect(
+        format(locale, { reason: "NO_PERMISSION", ...labels(locale) }),
+      ).toBe(expected);
+    },
+  );
 
   it.each(["en", "th"] as const)(
-    "formats all 6 denial reasons with distinct copy and request ID in %s",
+    "formats all 6 denial reasons with distinct copy, with and without labels, in %s",
     (locale) => {
-      const catalogue = messagesFor(locale);
-      const t = createRefusalTranslator(catalogue.AuthorizationRefusal);
-      const actionLabel = catalogue.Access.actions.delete;
-      const featureLabel = catalogue.Access.features.scannedRecords;
-
-      const outputs = AUTHORIZATION_REFUSAL_REASONS.map(
-        (reason: AuthorizationRefusalReason) =>
-          formatAuthorizationRefusal({
+      for (const withLabels of [true, false]) {
+        const outputs = AUTHORIZATION_REFUSAL_REASONS.map((reason) =>
+          format(locale, {
             reason,
-            requestId: REQUEST_ID,
-            actionLabel,
-            featureLabel,
-            t,
+            ...(withLabels ? labels(locale) : {}),
           }),
-      );
-
-      for (const output of outputs) {
-        expect(output.endsWith(` · ${REQUEST_ID}`)).toBe(true);
-        expect(output).not.toContain(GENERIC_DENIED);
-        expect(output).not.toContain(catalogue.AuthorizationRefusal.UNKNOWN);
-        expect(output).not.toMatch(/\{[a-zA-Z]+\}/);
+        );
+        for (const output of outputs) {
+          expect(output.endsWith(` · ${REQUEST_ID}`)).toBe(true);
+          expect(output).not.toContain(GENERIC_DENIED);
+          expect(output).not.toContain(UNKNOWN[locale]);
+          expect(output).not.toMatch(/\{[a-zA-Z]+\}/);
+        }
+        expect(new Set(outputs).size).toBe(
+          AUTHORIZATION_REFUSAL_REASONS.length,
+        );
       }
-
-      // Every reason produces a distinct refusal message.
-      expect(new Set(outputs).size).toBe(AUTHORIZATION_REFUSAL_REASONS.length);
     },
   );
 
-  it.each(["en", "th"] as const)(
-    "handles all 6 reasons when optional actionLabel and featureLabel are omitted in %s",
-    (locale) => {
-      const catalogue = messagesFor(locale);
-      const t = createRefusalTranslator(catalogue.AuthorizationRefusal);
-
-      const outputs = AUTHORIZATION_REFUSAL_REASONS.map((reason) =>
-        formatAuthorizationRefusal({
-          reason,
-          requestId: "R-9B2C",
-          t,
-        }),
-      );
-
-      for (const output of outputs) {
-        expect(output.endsWith(" · R-9B2C")).toBe(true);
-        expect(output).not.toContain(GENERIC_DENIED);
-        expect(output).not.toContain(catalogue.AuthorizationRefusal.UNKNOWN);
-        expect(output).not.toMatch(/\{[a-zA-Z]+\}/);
-      }
-
-      expect(new Set(outputs).size).toBe(AUTHORIZATION_REFUSAL_REASONS.length);
-    },
-  );
-
-  it("includes feature context on OUT_OF_WAREHOUSE_SCOPE, ENTITLEMENT_DISABLED and FEATURE_SWITCH_OFF", () => {
-    const en = messagesFor("en");
-    const t = createRefusalTranslator(en.AuthorizationRefusal);
-
+  it("includes feature context on OUT_OF_WAREHOUSE_SCOPE and ENTITLEMENT_DISABLED", () => {
+    const { Access } = messagesFor("en");
     expect(
-      formatAuthorizationRefusal({
+      format("en", {
         reason: "OUT_OF_WAREHOUSE_SCOPE",
-        requestId: REQUEST_ID,
-        featureLabel: en.Access.features.buildings,
-        t,
+        featureLabel: Access.features.buildings,
       }),
     ).toBe("Buildings is outside your assigned warehouses · R-7F3A");
-
     expect(
-      formatAuthorizationRefusal({
-        reason: "OUT_OF_WAREHOUSE_SCOPE",
-        requestId: REQUEST_ID,
-        actionLabel: en.Access.actions.delete,
-        featureLabel: en.Access.features.scannedRecords,
-        t,
-      }),
+      format("en", { reason: "OUT_OF_WAREHOUSE_SCOPE", ...labels("en") }),
     ).toBe(
       "You can't use Delete on Scanned records outside your assigned warehouses · R-7F3A",
     );
-
     expect(
-      formatAuthorizationRefusal({
+      format("en", {
         reason: "ENTITLEMENT_DISABLED",
-        requestId: REQUEST_ID,
-        featureLabel: en.Access.features.purchaseRequestsOwn,
-        t,
+        featureLabel: Access.features.purchaseRequestsOwn,
       }),
     ).toBe(
       "Purchase requests (own) is not enabled for your organization · R-7F3A",
     );
-
-    expect(
-      formatAuthorizationRefusal({
-        reason: "FEATURE_SWITCH_OFF",
-        requestId: REQUEST_ID,
-        featureLabel: en.Access.features.customers,
-        t,
-      }),
-    ).toBe("Customers is currently turned off for your organization · R-7F3A");
   });
 
-  it("formats HR_PERIOD_CLOSING and SELF_APPROVAL in both locales", () => {
-    const en = messagesFor("en");
-    const th = messagesFor("th");
-
-    expect(
-      formatAuthorizationRefusal({
-        reason: "HR_PERIOD_CLOSING",
-        requestId: REQUEST_ID,
-        t: createRefusalTranslator(en.AuthorizationRefusal),
-      }),
-    ).toBe("This HR period is closing and cannot be changed · R-7F3A");
-
-    expect(
-      formatAuthorizationRefusal({
-        reason: "HR_PERIOD_CLOSING",
-        requestId: REQUEST_ID,
-        t: createRefusalTranslator(th.AuthorizationRefusal),
-      }),
-    ).toBe("งวดเวลา HR นี้กำลังปิดงวด จึงไม่สามารถแก้ไขได้ · R-7F3A");
-
-    expect(
-      formatAuthorizationRefusal({
-        reason: "SELF_APPROVAL",
-        requestId: REQUEST_ID,
-        t: createRefusalTranslator(en.AuthorizationRefusal),
-      }),
-    ).toBe("You can't approve a request you created or edited · R-7F3A");
-
-    expect(
-      formatAuthorizationRefusal({
-        reason: "SELF_APPROVAL",
-        requestId: REQUEST_ID,
-        t: createRefusalTranslator(th.AuthorizationRefusal),
-      }),
-    ).toBe("คุณไม่สามารถอนุมัติคำขอที่คุณสร้างหรือแก้ไขเองได้ · R-7F3A");
+  it.each([
+    [
+      "en",
+      "HR_PERIOD_CLOSING",
+      "This HR period is closing and cannot be changed",
+    ],
+    [
+      "th",
+      "HR_PERIOD_CLOSING",
+      "งวดเวลา HR นี้กำลังปิดงวด จึงไม่สามารถแก้ไขได้",
+    ],
+    [
+      "en",
+      "SELF_APPROVAL",
+      "You can't approve a request you created or edited",
+    ],
+    [
+      "th",
+      "SELF_APPROVAL",
+      "คุณไม่สามารถอนุมัติคำขอที่คุณสร้างหรือแก้ไขเองได้",
+    ],
+  ] as const)("formats %s %s", (locale, reason, expected) => {
+    expect(format(locale, { reason })).toBe(`${expected} · R-7F3A`);
   });
 
   it("falls back safely for an unrecognized reason without exposing raw codes", () => {
-    const en = messagesFor("en");
-    const t = createRefusalTranslator(en.AuthorizationRefusal);
-
-    const output = formatAuthorizationRefusal({
+    const output = format("en", {
       reason: "UNEXPECTED_INTERNAL_REASON",
       requestId: "R-0001",
-      t,
     });
-
     expect(output).toBe("The request could not be completed · R-0001");
     expect(output).not.toContain("UNEXPECTED_INTERNAL_REASON");
-    expect(output).not.toContain(GENERIC_DENIED);
+  });
+
+  it("leaves out the separator when there is no request ID", () => {
+    expect(format("en", { reason: "SELF_APPROVAL", requestId: " " })).toBe(
+      "You can't approve a request you created or edited",
+    );
   });
 });
 
@@ -205,16 +144,15 @@ describe("an undisclosed server denial", () => {
     ["en", "Delete on Scanned records was refused · R-7F3A"],
     ["th", "ระบบปฏิเสธการลบในรายการที่สแกนแล้ว · R-7F3A"],
   ] as const)("names the action and feature in %s", (locale, expected) => {
-    const catalogue = messagesFor(locale);
     expect(
-      formatAuthorizationRefusal({
-        reason: "AUTHORIZATION_DENIED",
-        requestId: REQUEST_ID,
-        actionLabel: catalogue.Access.actions.delete,
-        featureLabel: catalogue.Access.features.scannedRecords,
-        t: createRefusalTranslator(catalogue.AuthorizationRefusal),
-      }),
+      format(locale, { reason: "AUTHORIZATION_DENIED", ...labels(locale) }),
     ).toBe(expected);
+  });
+
+  it("is the generic message without both labels", () => {
+    expect(format("th", { reason: "AUTHORIZATION_DENIED" })).toBe(
+      `${UNKNOWN.th} · R-7F3A`,
+    );
   });
 });
 
@@ -226,9 +164,9 @@ describe("readAuthorizationRefusal", () => {
       readAuthorizationRefusal({
         ok: false,
         requestId: "R-1",
-        denial: { ...denial, reason: "FEATURE_SWITCH_OFF", requestId: "R-1" },
+        denial: { ...denial, reason: "ENTITLEMENT_DISABLED", requestId: "R-1" },
       }),
-    ).toEqual({ reason: "FEATURE_SWITCH_OFF", requestId: "R-1" });
+    ).toEqual({ reason: "ENTITLEMENT_DISABLED", requestId: "R-1" });
     expect(
       readAuthorizationRefusal({ ok: false, requestId: "R-2", denial }),
     ).toEqual({ reason: "AUTHORIZATION_DENIED", requestId: "R-2" });

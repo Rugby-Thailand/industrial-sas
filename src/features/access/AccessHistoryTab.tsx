@@ -1,33 +1,27 @@
 "use client";
 
+import type { FunctionReturnType } from "convex/server";
 import { History } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import type { api } from "../../../convex/_generated/api";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { DEFAULT_TIME_ZONE } from "@/i18n/routing";
+import { formatDateTime } from "@/lib/dateFormat";
 
-import type { AccessHistoryEntry } from "./accessTypes";
+type HistoryEntry = Extract<
+  FunctionReturnType<typeof api.authorization.roles.listAccessHistory>,
+  { ok: true }
+>["value"]["events"][number];
 
-function formatTimestamp(timestamp: number, locale: string, timezone?: string) {
-  try {
-    return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en-US", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      ...(timezone ? { timeZone: timezone } : {}),
-    }).format(new Date(timestamp));
-  } catch {
-    return new Date(timestamp).toISOString();
-  }
-}
-
-export interface AccessHistoryTabProps {
-  readonly history: readonly AccessHistoryEntry[];
-  readonly timezone?: string;
-}
-
-export function AccessHistoryTab({ history, timezone }: AccessHistoryTabProps) {
+export function AccessHistoryTab({
+  history,
+}: {
+  readonly history: readonly HistoryEntry[];
+}) {
   const t = useTranslations("Access");
   const locale = useLocale();
 
@@ -51,9 +45,9 @@ export function AccessHistoryTab({ history, timezone }: AccessHistoryTabProps) {
         >
           {history.map((entry) => (
             <li
-              key={entry.id}
+              key={entry._id}
               className="space-y-2 rounded-lg border border-border bg-surface p-3"
-              data-testid={`access-history-item-${entry.id}`}
+              data-testid={`access-history-item-${entry._id}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +64,7 @@ export function AccessHistoryTab({ history, timezone }: AccessHistoryTabProps) {
                   dateTime={new Date(entry.occurredAt).toISOString()}
                   className="text-xs text-muted"
                 >
-                  {formatTimestamp(entry.occurredAt, locale, timezone)}
+                  {formatDateTime(entry.occurredAt, locale, DEFAULT_TIME_ZONE)}
                 </time>
               </div>
 
@@ -84,11 +78,11 @@ export function AccessHistoryTab({ history, timezone }: AccessHistoryTabProps) {
                 </span>
               </div>
 
-              {entry.changes && entry.changes.length > 0 ? (
+              {entry.changes.length > 0 ? (
                 <ul className="space-y-1 border-t border-border pt-2 text-xs">
                   {entry.changes.map((change, index) => (
                     <li
-                      key={`${entry.id}-${change.field}-${index}`}
+                      key={`${entry._id}-${change.field}-${index}`}
                       className="flex flex-wrap items-baseline gap-2"
                     >
                       <span className="font-medium text-text">

@@ -41,11 +41,7 @@ import {
 } from "./customerDraft";
 import { useRefusalFormatter } from "@/hooks/useRefusalFormatter";
 import { readCustomerWrite, type CustomerWriteFailure } from "./customerWrites";
-import {
-  CustomerWriteSession,
-  CustomerGate,
-  useCustomerAccess,
-} from "./customerAccess";
+import { CustomerWriteSession, CustomerGate } from "./customerAccess";
 import type { CustomerDetailRow } from "./customerTypes";
 import {
   reviewPrefillScope,
@@ -53,6 +49,8 @@ import {
   readReviewPrefillName,
 } from "./reviewPrefill";
 import { useDuplicateCheck } from "./useDuplicateCheck";
+import { useCan } from "@/hooks/useCan";
+import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContext";
 
 export function NewCustomerForm({
   initialName,
@@ -240,7 +238,8 @@ function CustomerFormBody({
   const t = useTranslations("Customers");
   const formatRefusal = useRefusalFormatter();
   const router = useRouter();
-  const access = useCustomerAccess();
+  const grantsReady = useEffectiveGrants()?.ready === true;
+  const canWrite = useCan("customers", mode === "create" ? "create" : "update");
   const send = useUnansweredCommand<CustomerCommand>();
   const idPrefix = useId();
   const [draft, setDraft] = useState(initial);
@@ -405,11 +404,10 @@ function CustomerFormBody({
   }
 
   // The form mounts only once the server has said who may manage customers.
-  if (!access.ready)
+  if (!grantsReady)
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
-  const canWrite = mode === "create" ? access.canCreate : access.canUpdate;
   if (!canWrite)
     return (
       <div className="max-w-3xl space-y-3">

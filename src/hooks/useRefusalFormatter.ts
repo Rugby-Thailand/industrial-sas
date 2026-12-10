@@ -7,16 +7,8 @@ import {
   formatAuthorizationRefusal,
   FormattedRefusal,
   readAuthorizationRefusal,
-  type AuthorizationRefusalMessageKey,
-  type AuthorizationRefusalReason,
+  type FormatAuthorizationRefusalInput,
 } from "@/lib/authorization/refusalMessage";
-
-export interface FormatRefusalArgs {
-  readonly reason: AuthorizationRefusalReason | (string & {});
-  readonly requestId: string;
-  readonly actionLabel?: string | undefined;
-  readonly featureLabel?: string | undefined;
-}
 
 /**
  * Returns a locale-aware authorization refusal formatter backed by the
@@ -25,17 +17,8 @@ export interface FormatRefusalArgs {
 export function useRefusalFormatter() {
   const tRefusal = useTranslations("AuthorizationRefusal");
   return useCallback(
-    (input: FormatRefusalArgs) =>
-      formatAuthorizationRefusal({
-        ...input,
-        t: (key: AuthorizationRefusalMessageKey, values) =>
-          (
-            tRefusal as (
-              k: AuthorizationRefusalMessageKey,
-              v?: Record<string, string>,
-            ) => string
-          )(key, values),
-      }),
+    (input: FormatAuthorizationRefusalInput) =>
+      formatAuthorizationRefusal(input, tRefusal),
     [tRefusal],
   );
 }

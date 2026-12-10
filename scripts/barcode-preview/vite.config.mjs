@@ -15,7 +15,7 @@ const aliases = [
   "@/components/system/QueryGate",
   "@/components/providers/WorkspaceProvider",
   "@/hooks/useDraftKey",
-  "@/hooks/useCanManage",
+  "@/hooks/useCan",
   "@/i18n/navigation",
   "next/image",
   "next/navigation",

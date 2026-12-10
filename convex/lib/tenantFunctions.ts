@@ -59,13 +59,6 @@ import {
 } from "./memberDirectory";
 import type { TenantTableName } from "./schemaPolicy";
 import {
-  decideSplitGate,
-  splitSpecOf,
-  type GranularOverride,
-  type SplitPermissionGate,
-  type SplitSpec,
-} from "./splitPermissionGate";
-import {
   refuseProjectedSourceWrites,
   resolveDeviceCorrelation,
   verifiedTargetId,
@@ -176,16 +169,25 @@ export interface TenantFunctionTarget<Args> {
  * `ctx.permission`; a denied mutation audits the first code.
  */
 type PermissionGate =
-  | ({
+  | {
       readonly permissionCode: string;
       readonly anyPermissionCodes?: never;
       readonly entitlementKeyByPermission?: never;
-    } & SplitPermissionGate)
+    }
   | {
       readonly anyPermissionCodes: readonly string[];
       readonly permissionCode?: never;
       readonly entitlementKeyByPermission?: Readonly<Record<string, string>>;
     };
+
+/** Checked instead when `applies` holds, e.g. Update on an existing holiday (E3.3). */
+export interface PermissionOverride<Args extends readonly unknown[]> {
+  readonly permissionCode: string;
+  readonly applies: (
+    ctx: TenantPolicyContext,
+    ...args: Args
+  ) => Promise<boolean>;
+}
 
 /**
  * Checked after the session resolves and before authorization, so a
@@ -224,10 +226,7 @@ type TenantFunctionDefinition<
     ctx: TenantPolicyContext,
     ...args: OneOrZeroArgs
   ) => AuthorizationPolicyFacts | Promise<AuthorizationPolicyFacts>;
-  readonly granularOverride?: GranularOverride<
-    TenantPolicyContext,
-    OneOrZeroArgs
-  >;
+  readonly permissionOverride?: PermissionOverride<OneOrZeroArgs>;
   readonly handler: (
     ctx: TenantFunctionContext,
     ...args: OneOrZeroArgs
@@ -274,8 +273,6 @@ type TenantActionDefinition<
   readonly returns?: ReturnsValidator;
   readonly permissionCode: string;
   readonly target: TenantFunctionTarget<OneOrZeroArgs[0]>;
-  readonly legacyPermissionCode?: string;
-  readonly featureSwitchKey?: string;
   readonly entitlementKey?: string;
   readonly warehouseId?: (args: OneOrZeroArgs[0]) => WarehouseId | undefined;
   readonly installationId?: (args: OneOrZeroArgs[0]) => string | undefined;
@@ -389,12 +386,12 @@ function outcomeReturns(
   ) as unknown as Validator<unknown, "required", string>;
 }
 
-interface AuthorizationSpec<Args extends readonly unknown[]> extends SplitSpec<
-  TenantPolicyContext,
-  Args
-> {
+interface AuthorizationSpec<Args extends readonly unknown[]> {
   /** The single code, or the first OR alternative (audited on denial). */
   readonly permission: PermissionDefinition;
+  readonly override?: PermissionOverride<Args> & {
+    readonly permission: PermissionDefinition;
+  };
   /** Present for an OR gate: every alternative, in declaration order. */
   readonly alternatives?: readonly PermissionDefinition[];
   readonly entitlementKeyByPermission?: ReadonlyMap<string, string>;
@@ -458,9 +455,10 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
       })
     : undefined;
 
+  const policyContext = (permission: PermissionDefinition) =>
+    Object.freeze({ requestId, tenant, tenantDb, permission, now });
   const denialReasonFor = async (
     permission: PermissionDefinition,
-    featureSwitchKey?: string,
   ): Promise<DenialReason | undefined> => {
     const entitlementKey =
       spec.entitlementKeyByPermission?.get(permission.code) ??
@@ -472,7 +470,6 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
       membershipId: tenant.membership._id,
       ...(targetWarehouseId === undefined ? {} : { targetWarehouseId }),
       ...(entitlementKey === undefined ? {} : { entitlementKey }),
-      ...(featureSwitchKey === undefined ? {} : { featureSwitchKey }),
       now,
       lookups,
     });
@@ -482,10 +479,7 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
     if (spec.policy !== undefined) {
       try {
         policyFacts = sanitizeAuthorizationPolicyFacts(
-          await spec.policy(
-            Object.freeze({ requestId, tenant, tenantDb, permission, now }),
-            ...args,
-          ),
+          await spec.policy(policyContext(permission), ...args),
         );
       } catch {
         policyFacts = NO_AUTHORIZATION_POLICY_FACTS;
@@ -503,26 +497,18 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
   };
 
   // An OR gate evaluates each alternative in order; the first allowed one
-  // wins. A denial reports the first alternative's reason.
+  // wins. A denial reports the first alternative's reason. A single code may
+  // give way to its override.
+  const { override } = spec;
+  const overridden =
+    override !== undefined &&
+    (await override.applies(policyContext(override.permission), ...args));
+  const gates = spec.alternatives ?? [
+    overridden ? override.permission : spec.permission,
+  ];
   let winner: PermissionDefinition | null = null;
   let reason: DenialReason | undefined;
-  let gate: Awaited<ReturnType<typeof decideSplitGate>> | undefined;
-  if (spec.alternatives === undefined) {
-    gate = await decideSplitGate(
-      {
-        permission: spec.permission,
-        split: spec,
-        mode: tenant.organization.permissionMode,
-        audit,
-        overrideContext: (permission) =>
-          Object.freeze({ requestId, tenant, tenantDb, permission, now }),
-        args,
-      },
-      denialReasonFor,
-    );
-    ({ winner, reason } = gate);
-  }
-  for (const candidate of gate === undefined ? candidates : []) {
+  for (const candidate of gates) {
     const candidateReason = await denialReasonFor(candidate);
     if (candidateReason === undefined) {
       winner = candidate;
@@ -537,7 +523,7 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
       requestId,
       occurredAt: now,
       actorUserId,
-      permissionCode: (winner ?? gate?.enforced ?? spec.permission).code,
+      permissionCode: (winner ?? gates[0]!).code,
       entityTable: spec.target.table,
       ...(entityId === undefined ? {} : { entityId }),
       ...(targetWarehouseId === undefined
@@ -546,7 +532,6 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
       ...(deviceId === undefined ? {} : { deviceId }),
       outcome: reason === undefined ? "ALLOWED" : "DENIED",
       ...(reason === undefined ? {} : { denialReason: reason }),
-      ...(gate?.shadow === undefined ? {} : { shadow: gate.shadow }),
     });
   }
 
@@ -713,8 +698,6 @@ export const actionAuthorizationPreflight = internalMutationGeneric({
   args: {
     requestId: v.string(),
     permissionCode: v.string(),
-    legacyPermissionCode: v.optional(v.string()),
-    featureSwitchKey: v.optional(v.string()),
     targetTable: v.string(),
     targetId: v.optional(v.string()),
     warehouseId: v.optional(v.id("warehouses")),
@@ -727,17 +710,15 @@ export const actionAuthorizationPreflight = internalMutationGeneric({
   handler: async (ctx, args) => {
     const { requestId } = args;
     try {
-      const declare = (permissionCode: string) =>
-        assertAuthorizationDeclaration("action", {
-          permissionCode,
-          targetTable: args.targetTable,
-          hasWarehouseSelector: args.warehouseId !== undefined,
-          hasPolicy: false,
-          ...(args.entitlementKey === undefined
-            ? {}
-            : { entitlementKey: args.entitlementKey }),
-        });
-      const permission = declare(args.permissionCode);
+      const permission = assertAuthorizationDeclaration("action", {
+        permissionCode: args.permissionCode,
+        targetTable: args.targetTable,
+        hasWarehouseSelector: args.warehouseId !== undefined,
+        hasPolicy: false,
+        ...(args.entitlementKey === undefined
+          ? {}
+          : { entitlementKey: args.entitlementKey }),
+      });
 
       const resolved = await resolveTenantContext({
         requestId,
@@ -760,7 +741,6 @@ export const actionAuthorizationPreflight = internalMutationGeneric({
         tenantDb,
         spec: {
           permission,
-          ...splitSpecOf("action", args, permission, false, declare),
           target: {
             table: args.targetTable as TenantTableName,
             ...(args.targetId === undefined ? {} : { id: () => args.targetId }),
@@ -814,8 +794,6 @@ const actionAuthorizationPreflightReference = makeFunctionReference<
   {
     readonly requestId: string;
     readonly permissionCode: string;
-    readonly legacyPermissionCode?: string;
-    readonly featureSwitchKey?: string;
     readonly targetTable: string;
     readonly targetId?: string;
     readonly warehouseId?: WarehouseId;
@@ -848,10 +826,6 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
       {
         requestId,
         permissionCode: spec.permission.code,
-        ...(spec.legacy ? { legacyPermissionCode: spec.legacy.code } : {}),
-        ...(spec.featureSwitchKey
-          ? { featureSwitchKey: spec.featureSwitchKey }
-          : {}),
         targetTable: spec.target.table,
         ...(selectedTarget === undefined ? {} : { targetId: selectedTarget }),
         ...(selectedWarehouse === undefined
@@ -914,9 +888,9 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
 
 function authorizationSpecOf<Args extends readonly unknown[]>(
   kind: TenantFunctionKind,
-  definition: SplitPermissionGate & {
+  definition: {
     readonly permissionCode?: string;
-    readonly granularOverride?: GranularOverride<TenantPolicyContext, Args>;
+    readonly permissionOverride?: PermissionOverride<Args>;
     readonly anyPermissionCodes?: readonly string[];
     readonly entitlementKeyByPermission?: Readonly<Record<string, string>>;
     readonly preconditions?: TenantPreconditions<Args[0]>;
@@ -974,11 +948,23 @@ function authorizationSpecOf<Args extends readonly unknown[]>(
     });
   }
 
+  const override = definition.permissionOverride;
+  if (override && alternatives)
+    throw new AuthorizationDeclarationError(
+      `${kind}WithOrg overrides only a single permissionCode.`,
+    );
+
   return Object.freeze({
     permission,
-    ...splitSpecOf(kind, definition, permission, !!alternatives, (code) =>
-      assertAuthorizationDeclaration(kind, { ...shared, permissionCode: code }),
-    ),
+    ...(override && {
+      override: {
+        ...override,
+        permission: assertAuthorizationDeclaration(kind, {
+          ...shared,
+          permissionCode: override.permissionCode,
+        }),
+      },
+    }),
     ...(alternatives === undefined ? {} : { alternatives }),
     ...(entitlementKeyByPermission.size === 0
       ? {}

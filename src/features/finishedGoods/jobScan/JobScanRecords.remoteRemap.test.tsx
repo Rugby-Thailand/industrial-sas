@@ -96,7 +96,18 @@ vi.mock("@clerk/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof ClerkModule>()),
   useAuth: () => ({ isLoaded: true, userId: "user-a" }),
 }));
-vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "masterData.storageLayout.manage",
+      "finishedGoods.scanRecords.read",
+      "finishedGoods.scanRecords.create",
+      "finishedGoods.scanRecords.update",
+      "finishedGoods.scanRecords.delete",
+    ],
+  ),
+);
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
     children("warehouse-a"),

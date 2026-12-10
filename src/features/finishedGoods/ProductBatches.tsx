@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Link, useRouter } from "@/i18n/navigation";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
+import { useCan } from "@/hooks/useCan";
 import {
   ErrorNotice,
   Field,
@@ -41,7 +42,6 @@ import {
   unitCountLabel,
   useFGText,
   useDraftKey,
-  useCanManage,
   useOperation,
   written,
 } from "./shared";
@@ -55,7 +55,7 @@ export function ProductBatches({
   product: Product;
 }) {
   const { t, tr } = useFGText();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const searchParams = useSearchParams();
   const router = useRouter();
   const followedCorrection = useRef("");

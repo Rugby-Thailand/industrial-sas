@@ -26,7 +26,7 @@ import { downloadCsv } from "@/lib/csv";
 import { readAuthorizationRefusal } from "@/lib/authorization/refusalMessage";
 
 import { formatBusinessDate } from "./format";
-import { useCompanyHolidayPermissions } from "./holidayPermissions";
+import { useCan } from "@/hooks/useCan";
 import { HrGate, HrInlineError, useHrBack, useHrError } from "./HrShared";
 import { HrToolbar } from "./HrUi";
 import { holidayCsv } from "./selfService";
@@ -35,11 +35,11 @@ import { classifyOutcome } from "./useHrWrite";
 export function HrHolidaysScreen() {
   const t = useTranslations("Hr.holidays");
   const back = useHrBack();
-  const holidayPerms = useCompanyHolidayPermissions();
+  const canRead = useCan("companyHolidays", "read");
   return (
     <>
       <PageHeader title={t("title")} summary={t("summary")} {...back} />
-      {holidayPerms.canRead ? (
+      {canRead ? (
         <HolidaysContent />
       ) : (
         <HrGate code={HR_CODES.self}>
@@ -113,7 +113,9 @@ function HolidayList({
   const access = useHrAccess();
   const formatRefusal = useRefusalFormatter();
   const hrError = useHrError();
-  const { canCreate, canUpdate, canDelete } = useCompanyHolidayPermissions();
+  const canCreate = useCan("companyHolidays", "create");
+  const canUpdate = useCan("companyHolidays", "update");
+  const canDelete = useCan("companyHolidays", "delete");
   const saveHoliday = useMutation(hrRefs.saveHoliday);
   const deleteHoliday = useMutation(hrRefs.deleteHoliday);
   const formId = useId();

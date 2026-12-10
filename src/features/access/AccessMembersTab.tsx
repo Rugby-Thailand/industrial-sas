@@ -1,9 +1,11 @@
 "use client";
 
+import type { FunctionReturnType } from "convex/server";
 import { Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 
+import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -31,65 +33,61 @@ import {
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
 
-import type {
-  AccessDataSource,
-  AccessMemberSummary,
-  AccessRefusal,
-  AccessRoleSummary,
-} from "./accessTypes";
-import { SENSITIVE_PERMISSION_CODES } from "./roleGridRegistry";
+import { SENSITIVE_PERMISSION_CODES } from "../../../convex/model/authorization/featureRegistry";
+import { useAccessWrite } from "./useAccessWrite";
 
-const MEMBER_STATUS_TONES: Readonly<
-  Record<AccessMemberSummary["status"], BadgeTone>
-> = {
+type Member = Extract<
+  FunctionReturnType<typeof api.authorization.roles.listMembers>,
+  { ok: true }
+>["value"]["members"][number];
+type Role = Extract<
+  FunctionReturnType<typeof api.authorization.roles.listRoles>,
+  { ok: true }
+>["value"]["roles"][number];
+
+const MEMBER_STATUS_TONES: Readonly<Record<Member["status"], BadgeTone>> = {
   ACTIVE: "success",
   SUSPENDED: "warning",
   REVOKED: "danger",
 };
-
-export interface AccessMembersTabProps {
-  readonly members: readonly AccessMemberSummary[];
-  readonly roles: readonly AccessRoleSummary[];
-  readonly singleAdminOrg: boolean;
-  readonly canManage: boolean;
-  readonly dataSource: AccessDataSource;
-  readonly formatRefusal: (refusal: AccessRefusal) => string;
-}
 
 export function AccessMembersTab({
   members,
   roles,
   singleAdminOrg,
   canManage,
-  dataSource,
-  formatRefusal,
-}: AccessMembersTabProps) {
+}: {
+  readonly members: readonly Member[];
+  readonly roles: readonly Role[];
+  readonly singleAdminOrg: boolean;
+  readonly canManage: boolean;
+}) {
   const t = useTranslations("Access");
-  const activeRoles = useMemo(
-    () => roles.filter((role) => role.status === "ACTIVE"),
-    [roles],
-  );
+  const activeRoles = roles.filter((role) => role.status === "ACTIVE");
   const roleById = useMemo(
-    () => new Map(roles.map((role) => [role.id, role])),
+    () => new Map<string, Role>(roles.map((role) => [role._id, role])),
     [roles],
   );
 
-  const [editingMember, setEditingMember] =
-    useState<AccessMemberSummary | null>(null);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [selectedRoleIds, setSelectedRoleIds] = useState<readonly string[]>([]);
   const [confirmPhrase, setConfirmPhrase] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pendingNoticeMemberId, setPendingNoticeMemberId] = useState<
-    string | null
-  >(null);
+  const [pendingNotice, setPendingNotice] = useState(false);
+  const assign = useAccessWrite(
+    api.authorization.roles.assignMemberRoles,
+    "member-roles",
+  );
   const sheetCompletion = useRef<SheetCompletionHandle>(null);
 
-  const openMemberSheet = (member: AccessMemberSummary) => {
+  const openMemberSheet = (member: Member) => {
     setEditingMember(member);
-    setSelectedRoleIds(member.roles.map((role) => role.id));
+    setSelectedRoleIds(member.roleIds);
     setConfirmPhrase("");
-    setError(null);
+    assign.setError("");
+  };
+  const closeMemberSheet = () => {
+    setEditingMember(null);
+    setConfirmPhrase("");
   };
 
   const toggleRoleId = (roleId: string) => {
@@ -100,53 +98,42 @@ export function AccessMembersTab({
     );
   };
 
-  const addsSensitiveGrant = useMemo(() => {
-    if (!editingMember) return false;
-    const previousRoleIds = new Set(editingMember.roles.map((role) => role.id));
-    const newlyAddedRoleIds = selectedRoleIds.filter(
-      (id) => !previousRoleIds.has(id),
-    );
-    return newlyAddedRoleIds.some((roleId) => {
-      const role = roleById.get(roleId);
-      return (
-        role?.permissionCodes.some((code) =>
+  const held = new Set<string>(editingMember?.roleIds);
+  const addsSensitiveGrant = selectedRoleIds.some(
+    (roleId) =>
+      !held.has(roleId) &&
+      (roleById
+        .get(roleId)
+        ?.permissionCodes.some((code) =>
           SENSITIVE_PERMISSION_CODES.has(code),
-        ) ?? false
-      );
-    });
-  }, [editingMember, roleById, selectedRoleIds]);
+        ) ??
+        false),
+  );
 
-  const needsSingleAdminPhrase = singleAdminOrg && addsSensitiveGrant;
+  const needsSingleAdminPhrase =
+    editingMember !== null && singleAdminOrg && addsSensitiveGrant;
   const requiredPhrase = t("roles.singleAdminConfirmPhrase");
 
-  const handleSaveRoles = async () => {
-    if (!editingMember || saving) return;
-    setSaving(true);
-    setError(null);
-    const result = await dataSource.assignMemberRoles({
-      membershipId: editingMember.membershipId,
-      roleIds: selectedRoleIds,
-      ...(needsSingleAdminPhrase ? { confirmSingleAdmin: true } : {}),
-    });
-    setSaving(false);
-
-    if (!result.ok) {
-      setError(formatRefusal(result));
-      return;
-    }
-
-    if (result.value.pendingApproval) {
-      setPendingNoticeMemberId(editingMember.membershipId);
-    }
-
-    setEditingMember(null);
-    setConfirmPhrase("");
-    setError(null);
+  const handleSaveRoles = () => {
+    if (!editingMember || assign.busy) return;
+    void assign.send(
+      {
+        membershipId: editingMember.membershipId,
+        roleIds: [...selectedRoleIds],
+        ...(needsSingleAdminPhrase ? { confirmSingleAdmin: true } : {}),
+      },
+      (value) => {
+        if (value.status === "PENDING_APPROVAL") setPendingNotice(true);
+        assign.complete(() =>
+          sheetCompletion.current?.complete(closeMemberSheet),
+        );
+      },
+    );
   };
 
   return (
     <div className="space-y-4">
-      {pendingNoticeMemberId ? (
+      {pendingNotice ? (
         <Notice
           tone="warning"
           title={t("members.pendingAssignmentBanner")}
@@ -213,20 +200,25 @@ export function AccessMembersTab({
                     </TableCell>
                     <TableCell wrap>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {member.roles.length === 0 ? (
+                        {member.roleIds.length === 0 ? (
                           <span className="text-xs text-muted">
                             {t("members.noRoles")}
                           </span>
                         ) : (
-                          member.roles.map((role) => (
-                            <StatusBadge
-                              key={role.id}
-                              tone={role.seeded ? "neutral" : "accent"}
-                              label={role.name}
-                            />
-                          ))
+                          member.roleIds.map((roleId) => {
+                            const role = roleById.get(roleId);
+                            return (
+                              role && (
+                                <StatusBadge
+                                  key={roleId}
+                                  tone={role.seeded ? "neutral" : "accent"}
+                                  label={role.name}
+                                />
+                              )
+                            );
+                          })
                         )}
-                        {(member.pendingRoleIds ?? []).map((roleId) => {
+                        {member.pendingRoleIds.map((roleId) => {
                           const pendingRole = roleById.get(roleId);
                           return (
                             <StatusBadge
@@ -249,7 +241,7 @@ export function AccessMembersTab({
                             type="button"
                             size="sm"
                             variant="outline"
-                            disabled={Boolean(member.isSelf)}
+                            disabled={member.isSelf}
                             onClick={() => openMemberSheet(member)}
                           >
                             {t("members.manageRoles")}
@@ -274,13 +266,9 @@ export function AccessMembersTab({
       <Sheet
         open={editingMember !== null}
         onOpenChange={(next) => {
-          if (!next && !saving) {
-            setEditingMember(null);
-            setConfirmPhrase("");
-            setError(null);
-          }
+          if (!next && !assign.busy) closeMemberSheet();
         }}
-        backPending={saving}
+        backPending={assign.busy}
         completionRef={sheetCompletion}
       >
         <SheetContent
@@ -309,18 +297,18 @@ export function AccessMembersTab({
 
               <div className="space-y-2">
                 {activeRoles.map((role) => {
-                  const checked = selectedRoleIds.includes(role.id);
+                  const checked = selectedRoleIds.includes(role._id);
                   return (
                     <label
-                      key={role.id}
+                      key={role._id}
                       className="flex min-h-touch cursor-pointer items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
                     >
                       <span className="flex items-center gap-3">
                         <CheckboxControl
                           checked={checked}
-                          disabled={saving}
+                          disabled={assign.busy}
                           aria-label={role.name}
-                          onChange={() => toggleRoleId(role.id)}
+                          onChange={() => toggleRoleId(role._id)}
                         />
                         <span className="text-sm font-medium text-text">
                           {role.name}
@@ -356,7 +344,7 @@ export function AccessMembersTab({
                       <Input
                         {...field}
                         value={confirmPhrase}
-                        disabled={saving}
+                        disabled={assign.busy}
                         autoComplete="off"
                         onChange={(event) =>
                           setConfirmPhrase(event.target.value)
@@ -367,31 +355,27 @@ export function AccessMembersTab({
                 </div>
               ) : null}
 
-              <ErrorNotice message={error} />
+              <ErrorNotice message={assign.error || null} />
 
               <div className="mt-auto flex flex-wrap justify-end gap-2 border-t border-border pt-4">
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={saving}
-                  onClick={() => {
-                    setEditingMember(null);
-                    setConfirmPhrase("");
-                    setError(null);
-                  }}
+                  disabled={assign.busy}
+                  onClick={closeMemberSheet}
                 >
                   {t("roles.cancel")}
                 </Button>
                 <Button
                   type="button"
-                  pending={saving}
+                  pending={assign.busy}
                   pendingLabel={t("members.savingRoles")}
                   disabled={
-                    saving ||
+                    assign.busy ||
                     (needsSingleAdminPhrase &&
                       confirmPhrase.trim() !== requiredPhrase)
                   }
-                  onClick={() => void handleSaveRoles()}
+                  onClick={handleSaveRoles}
                   data-testid="access-member-save-roles"
                 >
                   {t("members.saveRoles")}
@@ -405,11 +389,7 @@ export function AccessMembersTab({
   );
 }
 
-function WarehouseScopeBadges({
-  member,
-}: {
-  readonly member: AccessMemberSummary;
-}) {
+function WarehouseScopeBadges({ member }: { readonly member: Member }) {
   const t = useTranslations("Access");
   if (member.scopeMode === "ORG_WIDE") {
     return <StatusBadge tone="accent" label={t("members.scopeOrgWide")} />;
@@ -421,7 +401,7 @@ function WarehouseScopeBadges({
     <div className="flex flex-wrap items-center gap-1.5">
       {member.warehouses.map((wh) => (
         <StatusBadge
-          key={wh.id}
+          key={wh.warehouseId}
           tone="neutral"
           label={`${wh.code} · ${wh.name}`}
         />

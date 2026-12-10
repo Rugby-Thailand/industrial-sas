@@ -11,7 +11,7 @@ import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsC
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
-import { SCAN_RECORDS_PERMISSION } from "../../../../convex/model/authorization/navigationPermissions";
+import { CODE } from "../../../../convex/model/authorization/featureRegistry";
 
 import { JobScanRecordsScreen } from "./JobScanRecords";
 
@@ -102,17 +102,16 @@ vi.mock("convex/react", () => ({
   },
 }));
 
-const R = SCAN_RECORDS_PERMISSION.read;
-const C = SCAN_RECORDS_PERMISSION.create;
-const U = SCAN_RECORDS_PERMISSION.update;
-const D = SCAN_RECORDS_PERMISSION.delete;
+const R = CODE.scanRecords.read;
+const C = CODE.scanRecords.create;
+const U = CODE.scanRecords.update;
+const D = CODE.scanRecords.delete;
 
-describe("Scanned records granular action gating (E3.2, E5.1)", () => {
+describe("Scanned records granular action gating (E3.2)", () => {
   it.each([
     {
       label: "R (read only)",
       grantedCodes: [R],
-      switchedOffKeys: [],
       expectCreate: false,
       expectUpdate: false,
       expectDelete: false,
@@ -120,7 +119,6 @@ describe("Scanned records granular action gating (E3.2, E5.1)", () => {
     {
       label: "R+C",
       grantedCodes: [R, C],
-      switchedOffKeys: [],
       expectCreate: true,
       expectUpdate: false,
       expectDelete: false,
@@ -128,7 +126,6 @@ describe("Scanned records granular action gating (E3.2, E5.1)", () => {
     {
       label: "R+U",
       grantedCodes: [R, U],
-      switchedOffKeys: [],
       expectCreate: false,
       expectUpdate: true,
       expectDelete: false,
@@ -136,7 +133,6 @@ describe("Scanned records granular action gating (E3.2, E5.1)", () => {
     {
       label: "R+D",
       grantedCodes: [R, D],
-      switchedOffKeys: [],
       expectCreate: false,
       expectUpdate: false,
       expectDelete: true,
@@ -144,35 +140,18 @@ describe("Scanned records granular action gating (E3.2, E5.1)", () => {
     {
       label: "R+C+U+D",
       grantedCodes: [R, C, U, D],
-      switchedOffKeys: [],
       expectCreate: true,
       expectUpdate: true,
       expectDelete: true,
     },
-    {
-      label: "R+C+U+D with finishedGoods.scanRecords switched off (E5.1)",
-      grantedCodes: [R, C, U, D],
-      switchedOffKeys: ["finishedGoods.scanRecords"],
-      expectCreate: false,
-      expectUpdate: false,
-      expectDelete: false,
-    },
   ])(
     "shows exact granted actions for $label",
-    ({
-      grantedCodes,
-      switchedOffKeys,
-      expectCreate,
-      expectUpdate,
-      expectDelete,
-    }) => {
+    ({ grantedCodes, expectCreate, expectUpdate, expectDelete }) => {
       renderWithIntl(
         <EffectiveGrantsProvider
           value={{
             ready: true,
-            permissionMode: "granular",
             grantedCodes,
-            switchedOffKeys,
           }}
         >
           <JobScanRecordsScreen />
@@ -231,9 +210,7 @@ describe("Scanned records refusals name the action and feature (E3.4)", () => {
       <EffectiveGrantsProvider
         value={{
           ready: true,
-          permissionMode: "granular",
           grantedCodes: [R, D],
-          switchedOffKeys: [],
         }}
       >
         <JobScanRecordsScreen />

@@ -29,8 +29,6 @@
         "archive": "เก็บถาวร",
         "none": "ไม่มีให้ใช้งาน"
       },
-      "switchOffBadge": "ปิดใช้งาน",
-      "switchOffHint": "ฟีเจอร์นี้ปิดใช้งานอยู่ สิทธิ์ที่บันทึกไว้จะยังคงอยู่และแก้ไขได้",
       "readRequiredHint": "ต้องเปิดสิทธิ์ดูไว้เสมอเมื่อเลือกสิทธิ์สร้าง แก้ไข ลบ หรือสิทธิ์แก้ไขข้อมูลอื่น",
       "readRequiredRowHint": "ต้องคงสิทธิ์ดูของ{feature}ไว้ขณะเลือกสิทธิ์แก้ไขข้อมูล",
       "alsoGatesPrefix": "ครอบคลุมเพิ่มเติม: {details}",
@@ -51,7 +49,6 @@
       "approve": "อนุมัติ",
       "closePeriod": "ปิดงวด",
       "exportPeriod": "ส่งออกงวด",
-      "manage": "จัดการ",
       "sendReply": "ส่งข้อความตอบกลับ",
       "manageConnection": "จัดการการเชื่อมต่อ",
       "reviewTeam": "ตรวจสอบทีม",
@@ -62,7 +59,7 @@
       "warehouses": "คลังสินค้า",
       "customers": "ลูกค้า",
       "buildings": "อาคาร",
-      "scannedRecords": "รายการที่สแกนแล้ว",
+      "scanRecords": "รายการที่สแกนแล้ว",
       "customerLine": "LINE ลูกค้า",
       "hrSelfService": "บริการตนเอง HR",
       "hrTeamReview": "ตรวจสอบทีม HR",
@@ -78,14 +75,20 @@
       "purchaseReceiving": "รับสินค้าจัดซื้อ",
       "purchaseFinance": "การเงินจัดซื้อ",
       "aiUsage": "การใช้งาน AI",
-      "accessAdmin": "การจัดการสิทธิ์เข้าถึง",
-      "finishedGoodsLayoutBundled": "การปฏิบัติการสินค้าสำเร็จรูปและผังจัดเก็บ (รวมสิทธิ์)"
+      "accessAdministration": "การจัดการสิทธิ์เข้าถึง",
+      "finishedGoodsLayoutOperations": "การปฏิบัติการสินค้าสำเร็จรูปและผังจัดเก็บ (รวมสิทธิ์)"
     },
     "notes": {
-      "customersDelete": "เก็บถาวรและกู้คืน",
-      "buildingsDelete": "เก็บถาวรเท่านั้น การเปิดใช้งานซ้ำและส่งกลับฉบับร่างยังอยู่ที่สิทธิ์เปิดใช้งาน",
-      "customersAlsoGates": "การเชื่อมลูกค้า แค็ตตาล็อก และพื้นที่ทำงาน",
-      "finishedGoodsLayoutBundledAlsoGates": "โซน การนำเข้า ผังที่ตั้งชื่อ ชุดสินค้าสำเร็จรูป พาเลท การสแกน และขั้นตอนงาน"
+      "customers": {
+        "delete": "เก็บถาวรและกู้คืน",
+        "alsoGates": "การเชื่อมลูกค้า แค็ตตาล็อก และพื้นที่ทำงาน"
+      },
+      "buildings": {
+        "delete": "เก็บถาวรเท่านั้น การเปิดใช้งานซ้ำและส่งกลับฉบับร่างยังอยู่ที่สิทธิ์เปิดใช้งาน"
+      },
+      "finishedGoodsLayoutOperations": {
+        "alsoGates": "โซน การนำเข้า ผังที่ตั้งชื่อ ชุดสินค้าสำเร็จรูป พาเลท การสแกน และขั้นตอนงาน"
+      }
     },
     "roles": {
       "heading": "บทบาท",

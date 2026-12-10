@@ -16,6 +16,11 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => {
   const actual = await importOriginal<typeof WorkspaceModule>();
   return { ...actual, useWorkspace: () => finishedGoodsWorkspace };
 });
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).workspaceGrantsModule(
+    original,
+  ),
+);
 vi.mock("convex/react", () => ({
   useMutation: () =>
     Object.assign(async () => savedProductOutcome, {

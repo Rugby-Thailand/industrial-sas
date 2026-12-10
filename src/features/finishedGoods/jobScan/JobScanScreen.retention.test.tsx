@@ -69,7 +69,18 @@ vi.mock("@/i18n/navigation", () => ({
   }),
 }));
 vi.mock("@/hooks/useDraftKey", () => ({ useDraftKey: () => "actor-a" }));
-vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => true }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "masterData.storageLayout.manage",
+      "finishedGoods.scanRecords.read",
+      "finishedGoods.scanRecords.create",
+      "finishedGoods.scanRecords.update",
+      "finishedGoods.scanRecords.delete",
+    ],
+  ),
+);
 vi.mock("./playShutterSound", () => ({
   createShutterSound: () => ({
     prepare: vi.fn(),

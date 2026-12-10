@@ -27,7 +27,7 @@ import { PageBackButton } from "@/components/ui/PageBackButton";
 import { PageBreadcrumbs } from "@/components/ui/PageBreadcrumbs";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { useCanManage } from "@/hooks/useCanManage";
+import { useCan } from "@/hooks/useCan";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import {
@@ -102,7 +102,7 @@ export function BuildingModelWorkspace({
   readonly statusAction?: ReactNode;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const query = useWorkspaceQuery();
   const params = new URLSearchParams(query);
   const floorParam = params.get("floor");
@@ -420,7 +420,7 @@ function FloorForm({
   }, [dialogChange, areaEditorOpen]);
   const floor = { ...baseline, storageZones: savedFloor.storageZones };
   const t = useTranslations("StorageLayouts");
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const editable = canManage && detail.building.status !== "ARCHIVED";
   const save = useMutation(storageLayoutRefs.saveFloor);
   const operation = useAsyncOperation({

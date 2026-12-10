@@ -44,7 +44,22 @@ vi.mock("convex/react", () => ({
     });
   },
 }));
-vi.mock("@/hooks/useCanManage", () => ({ useCanManage: () => mocks.manage }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "finishedGoods.scanRecords.read",
+      ...(mocks.manage
+        ? [
+            "masterData.storageLayout.manage",
+            "finishedGoods.scanRecords.create",
+            "finishedGoods.scanRecords.update",
+            "finishedGoods.scanRecords.delete",
+          ]
+        : []),
+    ],
+  ),
+);
 vi.mock("@/hooks/useDraftKey", () => ({
   useDraftKey: (scope: string) => scope,
 }));

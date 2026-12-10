@@ -7,14 +7,12 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
-import {
-  ROLE_CHANGE_APPROVAL_TTL_MS,
-  sensitiveCodesAmong,
-} from "../model/authorization/rolePermissionRollout";
+import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
 import {
   administrators,
   applied,
   auditAccessChange,
+  type AuditChange,
   checkSelection,
   codesText,
   membershipRoleRows,
@@ -22,12 +20,15 @@ import {
   normalizeRoleText,
   refuse,
   roleCodes,
+  rolePermissionRows,
   type RoleWriteOutcome,
 } from "./roleRules";
 
 type RoleId = Id<"roles">;
 type MembershipId = Id<"memberships">;
 export const HISTORY_LIMIT = 50;
+/** Pending changes wait this long for a second administrator (Q4). */
+export const ROLE_CHANGE_APPROVAL_TTL_MS = 48 * 60 * 60 * 1000;
 export const confirmArg = { confirmSingleAdmin: v.optional(v.boolean()) };
 
 export function pendingByRole(rows: readonly Doc<"roleChangeApprovals">[]) {
@@ -47,41 +48,15 @@ export function pendingByRole(rows: readonly Doc<"roleChangeApprovals">[]) {
   return { edits, assignments };
 }
 
-export async function historyFor(
-  ctx: TenantFunctionContext,
-  entityTable: string,
-  entityId: string | undefined,
-) {
+export function historyFor(ctx: TenantFunctionContext, entityTable: string) {
   return ctx.tenantDb
     .byIndex<Doc<"auditEvents">>(
       "auditEvents",
       "by_orgId_entityTable_entityId_occurredAt",
-      [
-        { field: "entityTable", value: entityTable },
-        ...(entityId === undefined
-          ? []
-          : [{ field: "entityId", value: entityId }]),
-      ],
+      [{ field: "entityTable", value: entityTable }],
     )
     .take(HISTORY_LIMIT, "desc");
 }
-
-export const historyRow = (row: Doc<"auditEvents">) => ({
-  _id: row._id,
-  occurredAt: row.occurredAt,
-  actorUserId: row.actorUserId ?? null,
-  actorKind: row.actorKind,
-  action: row.action,
-  permissionCode: row.permissionCode ?? null,
-  entityTable: row.entityTable,
-  entityId: row.entityId ?? null,
-  outcome: row.outcome,
-  denialReason: row.denialReason ?? null,
-  requestId: row.requestId,
-  changes: row.changes ?? [],
-  severity: row.severity ?? null,
-  approvalBypassReason: row.approvalBypassReason ?? null,
-});
 
 export interface ChangePlan {
   readonly admins: Awaited<ReturnType<typeof administrators>>;
@@ -149,29 +124,19 @@ export async function requestApproval(
   return approvalId;
 }
 
+/** Stores exactly `after`; rows outside it, unknown codes too, are deleted. */
 export async function writeRoleCodes(
   ctx: TenantFunctionContext,
   roleId: RoleId,
-  before: readonly string[],
   after: readonly string[],
 ) {
   const keep = new Set(after);
-  const had = new Set(before);
-  for (const code of before)
-    if (!keep.has(code)) {
-      const row = await ctx.tenantDb
-        .byIndex<Doc<"rolePermissions">>(
-          "rolePermissions",
-          "by_orgId_roleId_permissionCode",
-          [
-            { field: "roleId", value: roleId },
-            { field: "permissionCode", value: code },
-          ],
-        )
-        .first();
-      if (row !== null) await ctx.tenantDb.delete("rolePermissions", row._id);
-    }
-  for (const code of after)
+  const rows = await rolePermissionRows(ctx.tenantDb, roleId);
+  for (const row of rows)
+    if (!keep.has(row.permissionCode))
+      await ctx.tenantDb.delete("rolePermissions", row._id);
+  const had = new Set(rows.map((row) => row.permissionCode));
+  for (const code of keep)
     if (!had.has(code))
       await ctx.tenantDb.insert("rolePermissions", {
         roleId,
@@ -212,7 +177,7 @@ export async function createCustomRole(
     status: "ACTIVE" as const,
     seeded: false,
   })) as RoleId;
-  await writeRoleCodes(ctx, roleId, [], grantedNow);
+  await writeRoleCodes(ctx, roleId, grantedNow);
   await auditAccessChange(ctx, {
     action:
       input.sourceRoleId === undefined
@@ -269,9 +234,7 @@ export async function actorHolds(ctx: TenantFunctionContext, roleId: RoleId) {
 export async function applyApproval(
   ctx: TenantFunctionContext,
   approval: Doc<"roleChangeApprovals">,
-): Promise<
-  RoleWriteOutcome | readonly { field: string; from?: string; to?: string }[]
-> {
+): Promise<RoleWriteOutcome | readonly AuditChange[]> {
   const role = await ctx.tenantDb.get<Doc<"roles">>("roles", approval.roleId);
   if (role === null || role.status !== "ACTIVE")
     return refuse("ROLE_ARCHIVED", "approvalId");
@@ -282,7 +245,7 @@ export async function applyApproval(
     const after = [...new Set([...before, ...approval.addedCodes])].sort();
     const selection = checkSelection(after);
     if (selection !== null) return refuse("APPROVAL_STALE", "approvalId");
-    await writeRoleCodes(ctx, role._id, before, after);
+    await writeRoleCodes(ctx, role._id, after);
     return [
       { field: "roleId", to: role._id },
       {
@@ -322,7 +285,10 @@ export async function applyApproval(
   ];
 }
 
-/** An expired change grants nothing and leaves one audit row. */
+/**
+ * An expired change grants nothing and leaves one audit row. No sweep runs:
+ * reads skip a request past `expiresAt`, and a decision on one records it here.
+ */
 export function expiry(approval: Doc<"roleChangeApprovals">, now: number) {
   return {
     patch: { status: "EXPIRED" as const, decidedAt: now },

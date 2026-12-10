@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/table";
 import { TableScroller } from "@/components/ui/TableScroller";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
+import { useCan } from "@/hooks/useCan";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   storageLayoutRefs,
@@ -70,7 +70,7 @@ function ReviewContent({
   const t = useTranslations("StorageLayouts");
   const panel = useTranslations("Panel");
   const router = useRouter();
-  const canActivate = useWorkspaceFeatureAction("buildings", "activate");
+  const canActivate = useCan("buildings", "activate");
   const outcome = useStorageBuilding(warehouseId, buildingId);
   const readinessOutcome = useQuery(storageLayoutRefs.readiness, {
     warehouseId,

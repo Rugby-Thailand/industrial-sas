@@ -120,19 +120,7 @@
     "currentWarehouse": "Current warehouse"
   },
   "AuthorizationRefusal": {
-    "NO_PERMISSION": "You don't have {action} on {feature}",
-    "NO_PERMISSION_GENERIC": "You don't have permission for this action",
-    "OUT_OF_WAREHOUSE_SCOPE": "This action is outside your assigned warehouses",
-    "OUT_OF_WAREHOUSE_SCOPE_FEATURE": "{feature} is outside your assigned warehouses",
-    "OUT_OF_WAREHOUSE_SCOPE_DETAIL": "You can't use {action} on {feature} outside your assigned warehouses",
-    "ENTITLEMENT_DISABLED": "This module is not enabled for your organization",
-    "ENTITLEMENT_DISABLED_FEATURE": "{feature} is not enabled for your organization",
-    "FEATURE_SWITCH_OFF": "This feature is currently turned off for your organization",
-    "FEATURE_SWITCH_OFF_FEATURE": "{feature} is currently turned off for your organization",
-    "HR_PERIOD_CLOSING": "This HR period is closing and cannot be changed",
-    "SELF_APPROVAL": "You can't approve a request you created or edited",
-    "DENIED": "{action} on {feature} was refused",
-    "UNKNOWN": "The request could not be completed"
+    "message": "{reason, select, NO_PERMISSION {{detail, select, both {You don't have {action} on {feature}} other {You don't have permission for this action}}} OUT_OF_WAREHOUSE_SCOPE {{detail, select, both {You can't use {action} on {feature} outside your assigned warehouses} feature {{feature} is outside your assigned warehouses} other {This action is outside your assigned warehouses}}} ENTITLEMENT_DISABLED {{detail, select, none {This module is not enabled for your organization} other {{feature} is not enabled for your organization}}} HR_PERIOD_CLOSING {This HR period is closing and cannot be changed} SELF_APPROVAL {You can't approve a request you created or edited} AUTHORIZATION_DENIED {{detail, select, both {{action} on {feature} was refused} other {The request could not be completed}}} other {The request could not be completed}}"
   },
   "Workspace": {
     "organization": "Organization",

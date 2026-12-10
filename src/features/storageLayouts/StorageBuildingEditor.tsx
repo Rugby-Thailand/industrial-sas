@@ -16,7 +16,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/Notice";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
-import { useWorkspaceFeatureAction } from "@/hooks/useFeatureAction";
+import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import {
   storageLayoutRefs,
@@ -140,11 +140,7 @@ function BuildingReviewAction({
   readonly status: StorageLayoutStatus;
 }) {
   const t = useTranslations("StorageLayouts");
-  if (
-    !useWorkspaceFeatureAction("buildings", "activate") ||
-    status === "ACTIVE"
-  )
-    return null;
+  if (!useCan("buildings", "activate") || status === "ACTIVE") return null;
   return (
     <Button asChild size="sm" variant="outline" className="min-h-11">
       <Link href={storageReviewPath(buildingId)}>
@@ -167,9 +163,9 @@ export function BuildingSettingsDialog({
   readonly topFloor?: Pick<StorageFloorRow, "widthMm" | "depthMm"> | undefined;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canUpdate = useWorkspaceFeatureAction("buildings", "update");
-  const canArchive = useWorkspaceFeatureAction("buildings", "archive");
-  const canActivate = useWorkspaceFeatureAction("buildings", "activate");
+  const canUpdate = useCan("buildings", "update");
+  const canArchive = useCan("buildings", "delete");
+  const canActivate = useCan("buildings", "activate");
   // Read-only users get no editable-looking settings (F08, E3.2).
   // Granular roles with Archive or Activate (for archived reactivation) still
   // reach their permitted action inside the dialog.
@@ -239,7 +235,7 @@ function ArchivedBuildingNotice({
   readonly buildingId: string;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canActivate = useWorkspaceFeatureAction("buildings", "activate");
+  const canActivate = useCan("buildings", "activate");
   return (
     <Notice
       tone="muted"
@@ -659,7 +655,7 @@ function BuildingArchiveSection({
   readonly building: StorageBuildingRow;
 }) {
   const t = useTranslations("StorageLayouts");
-  const canArchive = useWorkspaceFeatureAction("buildings", "archive");
+  const canArchive = useCan("buildings", "delete");
   const archive = useMutation(storageLayoutRefs.archive);
   const operation = useAsyncOperation({
     scope: `building-archive:${warehouseId}:${building.buildingId}`,

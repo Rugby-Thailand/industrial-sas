@@ -44,7 +44,6 @@ import {
   unitNoun,
   useFGText,
   useDraftKey,
-  useCanManage,
   ViewOnlyNotice,
 } from "./shared";
 
@@ -62,8 +61,8 @@ const sameStatuses = (a: readonly string[], b: readonly string[]) =>
 export function FinishedGoodsCatalogue() {
   const { t } = useFGText();
   const jobScan = useTranslations("JobScan");
-  const canReadScans = useCan("masterData.storageLayout.read");
-  const canManage = useCanManage();
+  const canReadScans = useCan("scanRecords", "read");
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const viewScope = useDraftKey("fg-catalogue");
   const loadingLabel = t("copy.loading-finished-goods");
   return (
@@ -133,7 +132,8 @@ function Catalogue({
   const { t, tr, locale } = useFGText();
   const storage = useStorageLookupText();
   const jobScan = useTranslations("JobScan");
-  const canManage = useCanManage();
+  const canReadScans = useCan("scanRecords", "read");
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const { state, update: updateState } = useCatalogueState(viewKey);
   const searchId = useId();
   const lookupId = useId();
@@ -520,17 +520,19 @@ function Catalogue({
           </p>
           {location && (
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <Button asChild variant="outline">
-                <Link
-                  href={jobScanRecordsPath({
-                    warehouseId,
-                    search: location.code,
-                    locationId: location.locationId,
-                  })}
-                >
-                  {jobScan("viewSpotTickets")}
-                </Link>
-              </Button>
+              {canReadScans && (
+                <Button asChild variant="outline">
+                  <Link
+                    href={jobScanRecordsPath({
+                      warehouseId,
+                      search: location.code,
+                      locationId: location.locationId,
+                    })}
+                  >
+                    {jobScan("viewSpotTickets")}
+                  </Link>
+                </Button>
+              )}
               <Button variant="ghost" onClick={clearLocation}>
                 {storage("showWarehouseUnits")}
               </Button>

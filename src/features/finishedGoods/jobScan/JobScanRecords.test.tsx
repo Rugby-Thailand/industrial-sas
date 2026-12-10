@@ -129,9 +129,22 @@ vi.mock("@clerk/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof ClerkModule>()),
   useAuth: () => ({ isLoaded: true, userId: "user-a" }),
 }));
-vi.mock("@/hooks/useCanManage", () => ({
-  useCanManage: () => mocks.canManage,
-}));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "finishedGoods.scanRecords.read",
+      ...(mocks.canManage
+        ? [
+            "masterData.storageLayout.manage",
+            "finishedGoods.scanRecords.create",
+            "finishedGoods.scanRecords.update",
+            "finishedGoods.scanRecords.delete",
+          ]
+        : []),
+    ],
+  ),
+);
 vi.mock("../BarcodeCameraBox", () => ({
   BarcodeCameraBox: ({
     onCode,

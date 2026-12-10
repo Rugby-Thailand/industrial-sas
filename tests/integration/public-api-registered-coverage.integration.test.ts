@@ -360,11 +360,8 @@ describe("representative registered payloads and safe HR capability gates", () =
         product: { _id: world.productId, sku: "PUBLIC-1" },
         units: [],
       },
-      // A legacy organization whose role has no Access administration.
-      "authorization/roles:getMyEffectiveGrants": {
-        permissionMode: "legacy",
-        canManageAccess: false,
-      },
+      // The seeded Org admin administers Access.
+      "authorization/roles:getMyEffectiveGrants": { canManageAccess: true },
       "aiUsage/dimensions:warehouseOptions": {
         status: "ready",
         isDone: true,

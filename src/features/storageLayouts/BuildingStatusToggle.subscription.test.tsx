@@ -39,6 +39,15 @@ vi.mock("@/components/providers/WorkspaceProvider", () => ({
     navigationPermissions: ["masterData.storageLayout.activate"],
   }),
 }));
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
+    original,
+    () => [
+      "masterData.storageLayout.activate",
+      "masterData.storageLayout.archive",
+    ],
+  ),
+);
 vi.mock("@/i18n/navigation", () => ({
   Link: "a",
   useRouter: () => ({ push: vi.fn() }),

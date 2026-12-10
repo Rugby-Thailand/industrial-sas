@@ -1,116 +1,49 @@
 /**
- * Feature registry: the one source that places every tenant permission code
- * in exactly one grid cell (E1.1). A cell is a feature row, scoped ORG or
- * WAREHOUSE, and an action column: Read, Create, Update, Delete, or a named
- * extra action. The role grid, the Delete labels (E1.3), the "also gates"
- * notes, rollout switches (E5.4) and role-save validation (E1.4, E6.3) all
- * read it. Pure: no Convex runtime, no database, no clock.
+ * Feature registry: the one list of tenant permission codes (E1.1). Each row
+ * is a feature in the role grid; each cell is one action on it with its own
+ * code: Read, Create, Update, Delete, or a named extra action such as
+ * `activate`. Adding a feature is one row here plus its `features.<key>`
+ * label in `messages/{en,th}/access.json`. Pure: no Convex runtime.
  */
-import {
-  ACCESS_PERMISSION,
-  BUILDING_PERMISSION,
-  CUSTOMER_LINE_PERMISSION,
-  CUSTOMER_RECORD_PERMISSION,
-  HOLIDAY_PERMISSION,
-  HR_PERMISSION,
-  NAVIGATION_PERMISSION,
-  PROCUREMENT_ENTITLEMENT,
-  PROCUREMENT_PERMISSION,
-  PROCUREMENT_REQUEST_PERMISSION,
-  SCAN_RECORDS_PERMISSION,
-} from "./navigationPermissions";
 
 export type FeatureScope = "ORG" | "WAREHOUSE";
-export type CellAction = "read" | "create" | "update" | "delete" | "extra";
-/** What the Delete column does on a row (Q2). */
-export type DeleteMode = "permanent" | "archive" | "none";
 export type FeatureSection = "planner" | "hr" | "purchasing" | "admin";
+/** What the Delete column does on a row (Q2). */
+export type DeleteMode = "permanent" | "archive";
 
-/** A switch that hides a page or one action while it rolls out (Q8). */
-export interface RolloutSwitch {
-  readonly key: string;
-  readonly owner: string;
-  /** ISO date (YYYY-MM-DD) by which the switch and its branch are removed. */
-  readonly removalDate: string;
-}
-
-export interface FeatureCell {
-  readonly featureKey: string;
+interface FeatureRow {
   readonly route: string;
   readonly section: FeatureSection;
   readonly scope: FeatureScope;
-  readonly action: CellAction;
-  /** Present on `extra` cells only: the named action, such as `activate`. */
-  readonly extraKey?: string;
-  readonly code: string;
-  /** The row's Delete behaviour; `none` on rows without a Delete cell. */
-  readonly deleteMode: DeleteMode;
-  /** Saving this cell also needs the row's Read code (Q7). */
-  readonly requiresRead: boolean;
-  /** Convex modules outside the row's own page that this code also gates. */
-  readonly alsoGates: readonly string[];
-  readonly entitlementKey?: string;
-  readonly rolloutSwitch?: RolloutSwitch;
-}
-
-export interface FeatureDefinition {
-  readonly key: string;
-  readonly route: string;
-  readonly section: FeatureSection;
-  readonly scope: FeatureScope;
-  readonly deleteMode: DeleteMode;
-  /** The code a write cell's `requiresRead` points at, when the row has one. */
-  readonly readCode?: string;
   /** Convex modules that serve this row's own page. */
-  readonly modules: readonly string[];
-  readonly entitlementKey?: string;
-  readonly rolloutSwitch?: RolloutSwitch;
-  readonly cells: readonly FeatureCell[];
-}
-
-interface CellInput {
-  readonly action: CellAction;
-  readonly code: string;
-  readonly extraKey?: string;
-  readonly requiresRead?: boolean;
-  readonly alsoGates?: readonly string[];
-  readonly rolloutSwitch?: RolloutSwitch;
-}
-
-interface FeatureInput {
-  readonly key: string;
-  readonly route: string;
-  readonly section: FeatureSection;
-  readonly scope: FeatureScope;
-  readonly deleteMode?: DeleteMode;
-  /** Only for a row that gates writes on another row's Read. */
-  readonly borrowedReadCode?: string;
   readonly modules?: readonly string[];
-  readonly entitlementKey?: string;
-  readonly rolloutSwitch?: RolloutSwitch;
-  readonly cells: readonly CellInput[];
+  /** Another row's Read that this row's writes need (Q7). */
+  readonly borrowedRead?: string;
+  /** Standard actions, plus named extras such as `activate`. */
+  readonly cells: {
+    readonly read?: string;
+    readonly create?: string;
+    readonly update?: string;
+    readonly delete?: { readonly code: string; readonly mode: DeleteMode };
+    readonly [extra: string]:
+      string | { readonly code: string; readonly mode: DeleteMode } | undefined;
+  };
+  /** Convex modules outside the row's own page that a cell also gates. */
+  readonly alsoGates?: { readonly [action: string]: readonly string[] };
 }
-
-const ROLLOUT_OWNER = "atiz-platform-access";
-const ROLLOUT_REMOVAL_DATE = "2027-06-30";
-const rollout = (key: string): RolloutSwitch =>
-  Object.freeze({
-    key,
-    owner: ROLLOUT_OWNER,
-    removalDate: ROLLOUT_REMOVAL_DATE,
-  });
 
 const fg = (name: string) => `convex/finishedGoods/${name}.ts`;
 const layouts = (name: string) => `convex/storageLayouts/${name}.ts`;
 const customers = (name: string) => `convex/customers/${name}.ts`;
 const hr = (name: string) => `convex/hr/${name}.ts`;
 const procurement = (name: string) => `convex/procurement/${name}.ts`;
+const purchasing = { section: "purchasing", scope: "ORG" } as const;
 
 /**
  * Every module `masterData.storageLayout.manage` gates outside Buildings, so
  * the bundled row is transparent until a follow-up splits Finished Goods (Q9).
  */
-export const BUNDLED_OPERATIONS_GATES: readonly string[] = Object.freeze([
+export const BUNDLED_OPERATIONS_GATES = [
   layouts("zones"),
   layouts("fg1Import"),
   layouts("pdImport"),
@@ -126,199 +59,107 @@ export const BUNDLED_OPERATIONS_GATES: readonly string[] = Object.freeze([
   fg("summaryMaintenance"),
   customers("linking"),
   customers("warehouseScope"),
-]);
+];
 
-function feature(input: FeatureInput): FeatureDefinition {
-  const readCode =
-    input.cells.find((cell) => cell.action === "read")?.code ??
-    input.borrowedReadCode;
-  const deleteMode = input.deleteMode ?? "none";
-  const cells = input.cells.map((cell): FeatureCell => {
-    const requiresRead =
-      cell.action !== "read" && (cell.requiresRead ?? readCode !== undefined);
-    return Object.freeze({
-      featureKey: input.key,
-      route: input.route,
-      section: input.section,
-      scope: input.scope,
-      action: cell.action,
-      ...(cell.extraKey === undefined ? {} : { extraKey: cell.extraKey }),
-      code: cell.code,
-      deleteMode,
-      requiresRead,
-      alsoGates: Object.freeze([...(cell.alsoGates ?? [])]),
-      ...(input.entitlementKey === undefined
-        ? {}
-        : { entitlementKey: input.entitlementKey }),
-      ...((cell.rolloutSwitch ?? input.rolloutSwitch) === undefined
-        ? {}
-        : { rolloutSwitch: cell.rolloutSwitch ?? input.rolloutSwitch }),
-    });
-  });
-  return Object.freeze({
-    key: input.key,
-    route: input.route,
-    section: input.section,
-    scope: input.scope,
-    deleteMode,
-    ...(readCode === undefined ? {} : { readCode }),
-    modules: Object.freeze([...(input.modules ?? [])]),
-    ...(input.entitlementKey === undefined
-      ? {}
-      : { entitlementKey: input.entitlementKey }),
-    ...(input.rolloutSwitch === undefined
-      ? {}
-      : { rolloutSwitch: input.rolloutSwitch }),
-    cells: Object.freeze(cells),
-  });
-}
-
-const STORAGE_READ = NAVIGATION_PERMISSION.storageLayouts;
-const purchasing = (
-  input: Omit<FeatureInput, "section" | "scope" | "entitlementKey">,
-) =>
-  feature({
-    ...input,
-    section: "purchasing",
-    scope: "ORG",
-    entitlementKey: PROCUREMENT_ENTITLEMENT,
-  });
-
-export const FEATURE_REGISTRY: readonly FeatureDefinition[] = Object.freeze([
-  feature({
-    key: "warehouses",
+export const FEATURE_REGISTRY = {
+  warehouses: {
     route: "/dashboard",
     section: "planner",
     scope: "ORG",
     modules: ["convex/workspace/current.ts"],
-    cells: [{ action: "read", code: "masterData.warehouse.read" }],
-  }),
-  feature({
-    key: "customers",
+    cells: { read: "masterData.warehouse.read" },
+  },
+  customers: {
     route: "/master-data/customers",
     section: "planner",
     scope: "ORG",
-    deleteMode: "archive",
     modules: [customers("writes"), customers("catalogue")],
-    cells: [
-      {
-        action: "read",
-        code: NAVIGATION_PERMISSION.customers,
-        alsoGates: [
-          customers("workspace"),
-          customers("linking"),
-          "convex/customerLine/groups.ts",
-        ],
-      },
-      { action: "create", code: CUSTOMER_RECORD_PERMISSION.create },
-      {
-        action: "update",
-        code: NAVIGATION_PERMISSION.customerManage,
-        alsoGates: [
-          customers("linking"),
-          customers("catalogue"),
-          customers("workspace"),
-        ],
-      },
-      {
-        action: "delete",
-        code: CUSTOMER_RECORD_PERMISSION.archive,
-        rolloutSwitch: rollout("customers.archive"),
-      },
-    ],
-  }),
-  feature({
-    key: "buildings",
+    cells: {
+      read: "masterData.customer.read",
+      create: "masterData.customer.create",
+      update: "masterData.customer.manage",
+      delete: { code: "masterData.customer.archive", mode: "archive" },
+    },
+    alsoGates: {
+      read: [
+        customers("workspace"),
+        customers("linking"),
+        "convex/customerLine/groups.ts",
+      ],
+      update: [
+        customers("linking"),
+        customers("catalogue"),
+        customers("workspace"),
+      ],
+    },
+  },
+  buildings: {
     route: "/master-data/storage-layouts",
     section: "planner",
     scope: "WAREHOUSE",
-    deleteMode: "archive",
     modules: [
       layouts("writes"),
       layouts("catalogue"),
       layouts("locationCatalogue"),
     ],
-    cells: [
-      {
-        action: "read",
-        code: STORAGE_READ,
-        alsoGates: [
-          layouts("zones"),
-          layouts("namedLayout"),
-          fg("batches"),
-          fg("batchManagement"),
-          fg("catalogue"),
-          fg("history"),
-          fg("workflow"),
-          fg("scanning"),
-          fg("jobScans"),
-          fg("jobScanLocations"),
-        ],
-      },
-      { action: "create", code: BUILDING_PERMISSION.create },
-      { action: "update", code: BUILDING_PERMISSION.update },
-      { action: "delete", code: BUILDING_PERMISSION.archive },
-      {
-        action: "extra",
-        extraKey: "activate",
-        code: NAVIGATION_PERMISSION.storageLayoutActivate,
-        // Releasing a location-only scan and recovering a move.
-        alsoGates: [fg("scanning"), fg("workflow")],
-      },
-    ],
-  }),
-  feature({
-    key: "finishedGoodsLayoutOperations",
+    cells: {
+      read: "masterData.storageLayout.read",
+      create: "masterData.storageLayout.create",
+      update: "masterData.storageLayout.update",
+      // Archive only: Reactivate and Return to Draft stay on Activate (Q2).
+      delete: { code: "masterData.storageLayout.archive", mode: "archive" },
+      activate: "masterData.storageLayout.activate",
+    },
+    alsoGates: {
+      read: [
+        layouts("zones"),
+        layouts("namedLayout"),
+        fg("batches"),
+        fg("batchManagement"),
+        fg("catalogue"),
+        fg("history"),
+        fg("workflow"),
+        fg("scanning"),
+        fg("jobScans"),
+        fg("jobScanLocations"),
+      ],
+      // Releasing a location-only scan and recovering a move.
+      activate: [fg("scanning"), fg("workflow")],
+    },
+  },
+  finishedGoodsLayoutOperations: {
     route: "/finished-goods",
     section: "planner",
     scope: "WAREHOUSE",
-    borrowedReadCode: STORAGE_READ,
-    cells: [
-      {
-        action: "update",
-        code: NAVIGATION_PERMISSION.storageLayoutManage,
-        alsoGates: BUNDLED_OPERATIONS_GATES,
-      },
-    ],
-  }),
-  feature({
-    key: "scanRecords",
+    borrowedRead: "masterData.storageLayout.read",
+    cells: { update: "masterData.storageLayout.manage" },
+    alsoGates: { update: BUNDLED_OPERATIONS_GATES },
+  },
+  scanRecords: {
     route: "/finished-goods/scan/records",
     section: "planner",
     scope: "WAREHOUSE",
-    deleteMode: "permanent",
     modules: [fg("jobScans")],
-    rolloutSwitch: rollout("finishedGoods.scanRecords"),
-    cells: [
-      { action: "read", code: SCAN_RECORDS_PERMISSION.read },
-      { action: "create", code: SCAN_RECORDS_PERMISSION.create },
-      { action: "update", code: SCAN_RECORDS_PERMISSION.update },
-      { action: "delete", code: SCAN_RECORDS_PERMISSION.delete },
-    ],
-  }),
-  feature({
-    key: "customerLine",
+    cells: {
+      read: "finishedGoods.scanRecords.read",
+      create: "finishedGoods.scanRecords.create",
+      update: "finishedGoods.scanRecords.update",
+      delete: { code: "finishedGoods.scanRecords.delete", mode: "permanent" },
+    },
+  },
+  customerLine: {
     route: "/master-data/customers/line",
     section: "planner",
     scope: "ORG",
     modules: ["convex/customerLine/groups.ts"],
-    cells: [
-      { action: "read", code: CUSTOMER_LINE_PERMISSION.read },
-      { action: "update", code: CUSTOMER_LINE_PERMISSION.manageGroups },
-      {
-        action: "extra",
-        extraKey: "sendReply",
-        code: CUSTOMER_LINE_PERMISSION.send,
-      },
-      {
-        action: "extra",
-        extraKey: "manageConnection",
-        code: CUSTOMER_LINE_PERMISSION.manageConnection,
-      },
-    ],
-  }),
-  feature({
-    key: "hrSelfService",
+    cells: {
+      read: "customerLine.groups.read",
+      update: "customerLine.groups.manage",
+      sendReply: "customerLine.reply.send",
+      manageConnection: "customerLine.connection.manage",
+    },
+  },
+  hrSelfService: {
     route: "/hr/today",
     section: "hr",
     scope: "ORG",
@@ -334,25 +175,17 @@ export const FEATURE_REGISTRY: readonly FeatureDefinition[] = Object.freeze([
       hr("leave"),
       hr("payslips"),
     ],
-    cells: [{ action: "read", code: HR_PERMISSION.selfAccess }],
-  }),
-  feature({
-    key: "hrTeamReview",
+    cells: { read: "hr.self.access" },
+  },
+  hrTeamReview: {
     route: "/hr/review",
     section: "hr",
     scope: "ORG",
     modules: [hr("review"), hr("leave")],
-    cells: [
-      {
-        action: "extra",
-        extraKey: "reviewTeam",
-        code: HR_PERMISSION.teamReview,
-        alsoGates: [hr("search")],
-      },
-    ],
-  }),
-  feature({
-    key: "hrAdministration",
+    cells: { reviewTeam: "hr.team.review" },
+    alsoGates: { reviewTeam: [hr("search")] },
+  },
+  hrAdministration: {
     route: "/hr/settings",
     section: "hr",
     scope: "ORG",
@@ -363,210 +196,197 @@ export const FEATURE_REGISTRY: readonly FeatureDefinition[] = Object.freeze([
       hr("roster"),
       hr("employeeProfile"),
     ],
-    cells: [
-      {
-        action: "update",
-        code: HR_PERMISSION.adminManage,
-        alsoGates: [
-          hr("announcements"),
-          hr("leave"),
-          hr("payslips"),
-          hr("search"),
-        ],
-      },
-    ],
-  }),
-  feature({
-    key: "hrPeriods",
+    cells: { update: "hr.admin.manage" },
+    alsoGates: {
+      update: [hr("announcements"), hr("leave"), hr("payslips"), hr("search")],
+    },
+  },
+  hrPeriods: {
     route: "/hr/periods",
     section: "hr",
     scope: "ORG",
     modules: [hr("periods"), hr("periodClose")],
-    cells: [
-      {
-        action: "extra",
-        extraKey: "closePeriod",
-        code: HR_PERMISSION.periodClose,
-        alsoGates: [hr("search")],
-      },
-      {
-        action: "extra",
-        extraKey: "exportPeriod",
-        code: HR_PERMISSION.periodExport,
-      },
-    ],
-  }),
-  feature({
-    key: "companyHolidays",
+    cells: {
+      closePeriod: "hr.period.close",
+      exportPeriod: "hr.period.export",
+    },
+    alsoGates: { closePeriod: [hr("search")] },
+  },
+  companyHolidays: {
     route: "/hr/holidays",
     section: "hr",
     scope: "ORG",
-    deleteMode: "permanent",
     modules: [hr("setup")],
-    cells: [
-      { action: "read", code: HOLIDAY_PERMISSION.read },
-      { action: "create", code: HOLIDAY_PERMISSION.create },
-      { action: "update", code: HOLIDAY_PERMISSION.update },
-      { action: "delete", code: HOLIDAY_PERMISSION.delete },
-    ],
-  }),
-  purchasing({
-    key: "purchaseRequestsOwn",
+    cells: {
+      read: "hr.holidays.read",
+      create: "hr.holidays.create",
+      // Saving over an existing date renames it, so it needs Update (E3.3).
+      update: "hr.holidays.update",
+      delete: { code: "hr.holidays.delete", mode: "permanent" },
+    },
+  },
+  purchaseRequestsOwn: {
+    ...purchasing,
     route: "/purchasing",
     modules: [procurement("requests")],
-    cells: [
-      { action: "read", code: PROCUREMENT_PERMISSION.requestOwn },
-      { action: "create", code: PROCUREMENT_REQUEST_PERMISSION.create },
-      { action: "update", code: PROCUREMENT_REQUEST_PERMISSION.update },
-    ],
-  }),
-  purchasing({
-    key: "purchaseApprovals",
+    // Reading one's own requests stays on `procurement.request.own` (Q5).
+    cells: {
+      read: "procurement.request.own",
+      create: "procurement.request.create",
+      update: "procurement.request.update",
+    },
+  },
+  purchaseApprovals: {
+    ...purchasing,
     route: "/purchasing?view=approvals",
     modules: [procurement("approvals")],
-    cells: [
-      {
-        action: "extra",
-        extraKey: "approve",
-        code: PROCUREMENT_PERMISSION.approvalDecide,
-      },
-    ],
-  }),
-  purchasing({
-    key: "purchasingPolicy",
+    cells: { approve: "procurement.approval.decide" },
+  },
+  purchasingPolicy: {
+    ...purchasing,
     route: "/purchasing/settings",
     modules: [procurement("policy")],
-    cells: [
-      {
-        action: "update",
-        code: PROCUREMENT_PERMISSION.policyManage,
-        // Reassigning orphaned approvals.
-        alsoGates: [procurement("approvals")],
-      },
-    ],
-  }),
-  purchasing({
-    key: "purchasingReleaseRules",
+    cells: { update: "procurement.policy.manage" },
+    // Reassigning orphaned approvals.
+    alsoGates: { update: [procurement("approvals")] },
+  },
+  purchasingReleaseRules: {
+    ...purchasing,
     route: "/purchasing/settings?section=release",
     modules: [procurement("releaseRules")],
-    cells: [{ action: "update", code: PROCUREMENT_PERMISSION.releaseManage }],
-  }),
-  purchasing({
-    key: "purchaseSourcing",
+    cells: { update: "procurement.release.manage" },
+  },
+  purchaseSourcing: {
+    ...purchasing,
     route: "/purchasing?view=orders",
     modules: [procurement("orders")],
-    cells: [
-      {
-        action: "update",
-        code: PROCUREMENT_PERMISSION.sourcingManage,
-        alsoGates: [procurement("receipts")],
-      },
-    ],
-  }),
-  purchasing({
-    key: "purchaseOrderRelease",
+    cells: { update: "procurement.sourcing.manage" },
+    alsoGates: { update: [procurement("receipts")] },
+  },
+  purchaseOrderRelease: {
+    ...purchasing,
     route: "/purchasing?view=orders",
     modules: [procurement("dispatch")],
-    cells: [
-      {
-        action: "extra",
-        extraKey: "releaseOrder",
-        code: PROCUREMENT_PERMISSION.orderRelease,
-        alsoGates: [procurement("orders"), procurement("receipts")],
-      },
-    ],
-  }),
-  purchasing({
-    key: "purchaseReceiving",
+    cells: { releaseOrder: "procurement.order.release" },
+    alsoGates: {
+      releaseOrder: [procurement("orders"), procurement("receipts")],
+    },
+  },
+  purchaseReceiving: {
+    ...purchasing,
     route: "/purchasing?view=receiving",
     modules: [procurement("receipts")],
-    cells: [
-      {
-        action: "extra",
-        extraKey: "recordReceipt",
-        code: PROCUREMENT_PERMISSION.receiptRecord,
-      },
-    ],
-  }),
-  purchasing({
-    key: "purchaseFinance",
+    cells: { recordReceipt: "procurement.receipt.record" },
+  },
+  purchaseFinance: {
+    ...purchasing,
     route: "/purchasing?view=finance",
     modules: [procurement("finance")],
-    cells: [{ action: "read", code: PROCUREMENT_PERMISSION.financeRead }],
-  }),
-  feature({
-    key: "aiUsage",
+    cells: { read: "procurement.finance.read" },
+  },
+  aiUsage: {
     route: "/ai-usage",
     section: "admin",
     scope: "ORG",
     modules: ["convex/aiUsage/reports.ts", "convex/aiUsage/dimensions.ts"],
-    cells: [
-      { action: "read", code: NAVIGATION_PERMISSION.aiUsage },
-      { action: "update", code: NAVIGATION_PERMISSION.aiUsageConfigure },
-    ],
-  }),
-  feature({
-    key: "accessAdministration",
+    cells: { read: "aiUsage.read", update: "aiUsage.configure" },
+  },
+  accessAdministration: {
     route: "/access",
     section: "admin",
     scope: "ORG",
     modules: ["convex/authorization/roles.ts"],
-    rolloutSwitch: rollout("access.roles"),
-    cells: [
-      { action: "read", code: ACCESS_PERMISSION.rolesRead },
-      { action: "update", code: ACCESS_PERMISSION.rolesManage },
-    ],
-  }),
-]);
+    cells: { read: "access.roles.read", update: "access.roles.manage" },
+  },
+} as const satisfies Readonly<Record<string, FeatureRow>>;
 
-export const FEATURE_CELLS: readonly FeatureCell[] = Object.freeze(
-  FEATURE_REGISTRY.flatMap((entry) => entry.cells),
+export type FeatureKey = keyof typeof FEATURE_REGISTRY;
+type Cells<F extends FeatureKey> = (typeof FEATURE_REGISTRY)[F]["cells"];
+/** The actions a feature offers, such as `"read"` or `"activate"`. */
+export type FeatureAction<F extends FeatureKey> = keyof Cells<F> & string;
+type CodeOf<Cell> = Cell extends { readonly code: infer Code extends string }
+  ? Code
+  : Cell & string;
+
+export const STANDARD_ACTIONS = ["read", "create", "update", "delete"] as const;
+export type StandardAction = (typeof STANDARD_ACTIONS)[number];
+
+/** One grid cell, flattened for lookups. */
+export interface FeatureCell {
+  readonly featureKey: FeatureKey;
+  readonly action: string;
+  readonly code: string;
+  readonly scope: FeatureScope;
+  /** Set on Delete cells only. */
+  readonly deleteMode?: DeleteMode;
+  /** The Read this write cell needs saved with it (Q7), if the row has one. */
+  readonly readCode?: string;
+  readonly alsoGates: readonly string[];
+}
+
+export const FEATURE_KEYS = Object.keys(FEATURE_REGISTRY) as FeatureKey[];
+
+export const FEATURE_CELLS: readonly FeatureCell[] = FEATURE_KEYS.flatMap(
+  (featureKey) => {
+    const row: FeatureRow = FEATURE_REGISTRY[featureKey];
+    const readCode = row.cells.read ?? row.borrowedRead;
+    return Object.entries(row.cells).flatMap(([action, cell]) => {
+      if (cell === undefined) return [];
+      const code = typeof cell === "string" ? cell : cell.code;
+      return [
+        {
+          featureKey,
+          action,
+          code,
+          scope: row.scope,
+          ...(typeof cell === "string" ? {} : { deleteMode: cell.mode }),
+          ...(action === "read" || readCode === undefined ? {} : { readCode }),
+          alsoGates: row.alsoGates?.[action] ?? [],
+        },
+      ];
+    });
+  },
 );
-export const FEATURES_BY_KEY: ReadonlyMap<string, FeatureDefinition> = new Map(
-  FEATURE_REGISTRY.map((entry) => [entry.key, entry]),
-);
+
 export const CELL_BY_CODE: ReadonlyMap<string, FeatureCell> = new Map(
   FEATURE_CELLS.map((cell) => [cell.code, cell]),
 );
 
-/**
- * Handlers that still check a bundled code on a page whose own cells now
- * exist; the static registry check accepts exactly these pairs. Empty: every
- * handler on the five pages checks its cell's code behind `permissionMode`,
- * and its bundled code only as `legacyPermissionCode`.
- */
-export const PENDING_SPLIT_GATES: readonly {
-  readonly module: string;
-  readonly code: string;
-  readonly movesTo: readonly string[];
-}[] = Object.freeze([]);
+/** Every tenant code, as handlers and `useCan` name it: `CODE.buildings.activate`. */
+export const CODE = Object.fromEntries(
+  FEATURE_KEYS.map((key) => [
+    key,
+    Object.fromEntries(
+      FEATURE_CELLS.filter((cell) => cell.featureKey === key).map((cell) => [
+        cell.action,
+        cell.code,
+      ]),
+    ),
+  ]),
+) as {
+  readonly [F in FeatureKey]: {
+    readonly [A in FeatureAction<F>]: CodeOf<Cells<F>[A]>;
+  };
+};
 
-/**
- * Codes that were once granted and must never be reused. None yet: this
- * project retires no code (Q9). A retired code is refused on every save.
- */
-export const RETIRED_PERMISSION_CODES: readonly string[] = Object.freeze([]);
+export const isTenantCode = (code: string) => CELL_BY_CODE.has(code);
 
-/** Every rollout switch, once, with its owner and removal date. */
-export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = Object.freeze([
-  ...new Map(
-    FEATURE_REGISTRY.flatMap((entry) => [
-      ...(entry.rolloutSwitch === undefined ? [] : [entry.rolloutSwitch]),
-      ...entry.cells.flatMap((cell) =>
-        cell.rolloutSwitch === undefined ? [] : [cell.rolloutSwitch],
-      ),
-    ]).map((rolloutSwitch) => [rolloutSwitch.key, rolloutSwitch]),
-  ).values(),
+/** Permanent Delete and Access administration need a second admin (Q4). */
+export const SENSITIVE_PERMISSION_CODES: ReadonlySet<string> = new Set([
+  CODE.accessAdministration.update,
+  ...FEATURE_CELLS.filter((cell) => cell.deleteMode === "permanent").map(
+    (cell) => cell.code,
+  ),
 ]);
 
-/** The rollout switch an action's server check must also read, if any. */
-export function rolloutSwitchKeyFor(code: string): string | undefined {
-  return CELL_BY_CODE.get(code)?.rolloutSwitch?.key;
+export function sensitiveCodesAmong(codes: Iterable<string>): string[] {
+  return [...new Set(codes)].filter((code) =>
+    SENSITIVE_PERMISSION_CODES.has(code),
+  );
 }
 
 export type RoleCellSelectionProblem =
   | { readonly code: string; readonly problem: "UNKNOWN_CODE" }
-  | { readonly code: string; readonly problem: "RETIRED_CODE" }
   | { readonly code: string; readonly problem: "PLATFORM_CODE" }
   | { readonly code: string; readonly problem: "DUPLICATE_CODE" }
   | {
@@ -576,10 +396,10 @@ export type RoleCellSelectionProblem =
     };
 
 /**
- * Checks a role's full cell selection before it is saved. Refuses PLATFORM,
- * unknown and retired codes, cells the registry does not offer (such as
- * Delete on Purchase requests), duplicates, and write cells saved without
- * their row's Read (Q7). An empty result means the selection may be saved.
+ * Checks a role's full cell selection before it is saved. Refuses PLATFORM
+ * and unknown codes, cells the registry does not offer (such as Delete on
+ * Purchase requests), duplicates, and write cells saved without their row's
+ * Read (Q7). An empty result means the selection may be saved.
  */
 export function validateRoleCellSelection(
   codes: readonly string[],
@@ -592,18 +412,14 @@ export function validateRoleCellSelection(
       continue;
     }
     selected.add(code);
-    if (RETIRED_PERMISSION_CODES.includes(code)) {
-      problems.push({ code, problem: "RETIRED_CODE" });
-    } else if (code.startsWith("platform.")) {
+    if (code.startsWith("platform.")) {
       problems.push({ code, problem: "PLATFORM_CODE" });
     } else if (!CELL_BY_CODE.has(code)) {
       problems.push({ code, problem: "UNKNOWN_CODE" });
     }
   }
   for (const code of selected) {
-    const cell = CELL_BY_CODE.get(code);
-    if (cell === undefined || !cell.requiresRead) continue;
-    const readCode = FEATURES_BY_KEY.get(cell.featureKey)?.readCode;
+    const readCode = CELL_BY_CODE.get(code)?.readCode;
     if (readCode !== undefined && !selected.has(readCode)) {
       problems.push({ code, problem: "READ_REQUIRED", readCode });
     }
@@ -611,40 +427,11 @@ export function validateRoleCellSelection(
   return problems;
 }
 
-/** The cell a grid shows for a row and column, or undefined when not offered. */
-export function cellFor(
-  featureKey: string,
-  action: CellAction,
-  extraKey?: string,
-): FeatureCell | undefined {
-  return FEATURES_BY_KEY.get(featureKey)?.cells.find(
-    (cell) =>
-      cell.action === action &&
-      (action !== "extra" ||
-        extraKey === undefined ||
-        cell.extraKey === extraKey),
-  );
-}
-
 for (const cell of FEATURE_CELLS) {
   if (CELL_BY_CODE.get(cell.code) !== cell) {
     throw new Error(`Permission ${cell.code} sits in more than one cell.`);
   }
-  if (cell.action === "extra" && cell.extraKey === undefined) {
-    throw new Error(`Extra cell ${cell.code} needs a named action.`);
-  }
-  if (cell.requiresRead && !FEATURES_BY_KEY.get(cell.featureKey)?.readCode) {
-    throw new Error(`Cell ${cell.code} requires a Read its row lacks.`);
-  }
-}
-for (const entry of FEATURE_REGISTRY) {
-  const hasDelete = entry.cells.some((cell) => cell.action === "delete");
-  if (hasDelete === (entry.deleteMode === "none")) {
-    throw new Error(`Row ${entry.key} has a Delete label without a cell.`);
-  }
-  for (const action of ["read", "create", "update", "delete"] as const) {
-    if (entry.cells.filter((cell) => cell.action === action).length > 1) {
-      throw new Error(`Row ${entry.key} has two ${action} cells.`);
-    }
+  if ((cell.deleteMode !== undefined) !== (cell.action === "delete")) {
+    throw new Error(`Only a Delete cell has a Delete mode: ${cell.code}.`);
   }
 }

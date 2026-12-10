@@ -10,13 +10,11 @@ import {
   PERMISSIONS_BY_CODE,
 } from "../lib/permissions";
 import {
-  ACCESS_PERMISSION,
-  GRANULAR_PERMISSION_CODES,
   PROCUREMENT_ENTITLEMENT,
   PROCUREMENT_PERMISSION,
   PROCUREMENT_PERMISSION_CODES,
-  PROCUREMENT_REQUEST_PERMISSION,
 } from "../model/authorization/navigationPermissions";
+import { CODE } from "../model/authorization/featureRegistry";
 
 /*
  * Opt-in Purchasing provisioning, run per pilot organization by an
@@ -28,14 +26,11 @@ import {
  */
 
 const OWN_REQUEST_CELLS = [
-  PROCUREMENT_REQUEST_PERMISSION.create,
-  PROCUREMENT_REQUEST_PERMISSION.update,
+  CODE.purchaseRequestsOwn.create,
+  CODE.purchaseRequestsOwn.update,
 ] as const;
 
-/*
- * Grid cells for one's own requests ride along with `request.own`, so a
- * seeded role keeps the same access in granular mode (E2.2, E7.4).
- */
+/* Grid cells for one's own requests ride along with `request.own` (Q5). */
 const PROVISIONED_CODES = [
   PROCUREMENT_PERMISSION.requestOwn,
   ...OWN_REQUEST_CELLS,
@@ -160,7 +155,9 @@ async function customAdminRoles(
   const holders = await ctx.db
     .query("rolePermissions")
     .withIndex("by_orgId_permissionCode", (q) =>
-      q.eq("orgId", orgId).eq("permissionCode", ACCESS_PERMISSION.rolesManage),
+      q
+        .eq("orgId", orgId)
+        .eq("permissionCode", CODE.accessAdministration.update),
     )
     .take(100);
   const ids: Id<"roles">[] = [];
@@ -250,11 +247,9 @@ export async function enableProcurement(
   const defaultCodes = DEFAULT_ROLES.find(
     (role) => role.key === "ORG_ADMIN",
   )!.permissionCodes;
-  // The grid backfill's cells keep a seeded administrator seeded (E2.2).
   const allowedCodes = new Set([
     ...defaultCodes,
     ...CUSTOMER_LINE_PERMISSION_CODES,
-    ...GRANULAR_PERMISSION_CODES,
     ...PROVISIONED_CODES,
   ]);
   const grants = await ctx.db

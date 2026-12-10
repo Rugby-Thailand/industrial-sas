@@ -22,6 +22,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { CustomerPicker } from "@/features/customers/CustomerPicker";
 import { fgRefs, type Product } from "@/lib/convex/finishedGoodsApi";
 import { optimisticProductDetails } from "./optimisticProductDetails";
+import { useCan } from "@/hooks/useCan";
 import {
   ErrorNotice,
   FG_PATH,
@@ -33,7 +34,6 @@ import {
   productPackingPath,
   productPath,
   useFGText,
-  useCanManage,
   ViewOnlyNotice,
   useOperation,
   useUnsavedWarning,
@@ -151,7 +151,7 @@ export function ProductForm({
 }) {
   const fgCrumb = useFGCrumb();
   const { t, locale } = useFGText();
-  const canManage = useCanManage();
+  const canManage = useCan("finishedGoodsLayoutOperations", "update");
   const router = useRouter();
   const saveProduct = useMutation(fgRefs.saveProduct).withOptimisticUpdate(
     optimisticProductDetails,

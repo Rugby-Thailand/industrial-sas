@@ -56,6 +56,11 @@ vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => {
     }),
   };
 });
+vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
+  (await import("@tests/fixtures/effective-grants")).workspaceGrantsModule(
+    original,
+  ),
+);
 vi.mock("convex/react", () => ({
   useMutation:
     (ref: Parameters<typeof getFunctionName>[0]) => (args: unknown) =>
