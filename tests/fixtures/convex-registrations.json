@@ -20,6 +20,8 @@
   "aiUsage/reports:recent": "public",
   "aiUsage/reports:summary": "public",
   "authorization/migration:backfillGranularPermissions": "internal",
+  "authorization/migration:migrateAllToGranular": "internal",
+  "authorization/migration:rolePermissionCutoverBlockers": "internal",
   "authorization/migration:runShadowComparison": "internal",
   "authorization/migration:setOrganizationPermissionMode": "internal",
   "authorization/roles:archiveRole": "public",

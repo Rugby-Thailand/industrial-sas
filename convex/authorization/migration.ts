@@ -4,9 +4,11 @@
  * comparison checks every active member × split gate; the mode command
  * refuses `granular` while any difference remains and rolls back to
  * `legacy` in one step without touching saved grants. Operator-only.
+ * `migrateAllToGranular` checks and migrates organizations in batches.
  */
 import { v } from "convex/values";
 
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   internalMutation,
@@ -18,7 +20,7 @@ import { membershipEffective } from "../lib/accessAdministrators";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { seedPermissionDefinitions } from "../lib/authorizationSeedConvex";
 import { PERMISSIONS_BY_CODE } from "../lib/permissions";
-import { permissionMode } from "../lib/validators";
+import { permissionMode, type PermissionMode } from "../lib/validators";
 import { ROLLOUT_SWITCHES } from "../model/authorization/featureRegistry";
 import {
   GRANULAR_PERMISSION_CODES,
@@ -37,12 +39,13 @@ const MAX_MEMBERS = 1000;
 const MAX_LIVE_ROWS = 2000;
 const LIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const ORG_BATCH = 25;
+const MAX_ORGANIZATIONS = 2000;
 
 async function rolesOf(ctx: QueryCtx, orgId: Id<"organizations">) {
   return ctx.db
     .query("roles")
     .withIndex("by_orgId_key", (q) => q.eq("orgId", orgId))
-    .take(MAX_ROLES);
+    .take(MAX_ROLES + 1);
 }
 
 async function codesOf(
@@ -96,7 +99,10 @@ async function backfillOrganization(
   );
   const changed: { roleId: Id<"roles">; key: string; added: string[] }[] = [];
   const now = Date.now();
-  for (const role of await rolesOf(ctx, orgId)) {
+  const roles = await rolesOf(ctx, orgId);
+  if (!dryRun && roles.length > MAX_ROLES)
+    throw new Error("Organization exceeds migration role limit");
+  for (const role of roles.slice(0, MAX_ROLES)) {
     const before = await codesOf(ctx, orgId, role._id);
     const added = [
       ...backfillAdditions({
@@ -208,6 +214,7 @@ async function shadowReport(
   ctx: QueryCtx,
   orgId: Id<"organizations">,
   liveSince: number,
+  additions?: ReadonlyMap<Id<"roles">, readonly string[]>,
 ): Promise<ShadowReport> {
   const now = Date.now();
   const switches = await Promise.all(
@@ -237,7 +244,10 @@ async function shadowReport(
   const codesFor = async (roleId: Id<"roles">) => {
     let codes = roleCodes.get(roleId);
     if (codes === undefined) {
-      codes = await codesOf(ctx, orgId, roleId);
+      codes = [
+        ...(await codesOf(ctx, orgId, roleId)),
+        ...(additions?.get(roleId) ?? []),
+      ];
       roleCodes.set(roleId, codes);
     }
     return codes;
@@ -293,7 +303,10 @@ async function shadowReport(
     differenceCount: differences.length,
     differences,
     liveDifferences: live.filter((row) => row.shadow !== undefined).length,
-    complete: memberships.length <= MAX_MEMBERS && live.length < MAX_LIVE_ROWS,
+    complete:
+      roles.size <= MAX_ROLES &&
+      memberships.length <= MAX_MEMBERS &&
+      live.length < MAX_LIVE_ROWS,
   };
 }
 
@@ -364,22 +377,149 @@ export const setOrganizationPermissionMode = internalMutation({
       if (report.differenceCount > 0 || report.liveDifferences > 0)
         return { ok: false as const, code: "SHADOW_DIFFERENCES", report };
     }
-    const now = Date.now();
-    await ctx.db.patch("organizations", args.orgId, {
-      permissionMode: args.mode,
-    });
-    await ctx.db.insert("auditEvents", {
-      orgId: args.orgId,
-      occurredAt: now,
-      actorKind: "PLATFORM_SUPPORT",
-      actorPlatformRef: args.operatorRef,
-      action: "access.permissionMode.set",
-      entityTable: "organizations",
-      entityId: args.orgId,
-      outcome: "ALLOWED",
-      requestId: `permission-mode:${args.orgId}:${now}`,
-      changes: [{ field: "permissionMode", from, to: args.mode }],
-    });
+    await setMode(ctx, args.orgId, from, args.mode, args.operatorRef);
     return { ok: true as const, from, to: args.mode };
+  },
+});
+
+async function setMode(
+  ctx: MutationCtx,
+  orgId: Id<"organizations">,
+  from: PermissionMode,
+  to: PermissionMode,
+  operatorRef: string,
+) {
+  const now = Date.now();
+  await ctx.db.patch("organizations", orgId, { permissionMode: to });
+  await ctx.db.insert("auditEvents", {
+    orgId,
+    occurredAt: now,
+    actorKind: "PLATFORM_SUPPORT",
+    actorPlatformRef: operatorRef,
+    action: "access.permissionMode.set",
+    entityTable: "organizations",
+    entityId: orgId,
+    outcome: "ALLOWED",
+    requestId: `permission-mode:${orgId}:${now}`,
+    changes: [{ field: "permissionMode", from, to }],
+  });
+}
+
+const MIGRATE_BATCH = 5;
+
+/**
+ * Moves each compatible organization to `granular`. For each organization not
+ * already granular it backfills, compares every active member and split
+ * gate, and switches only when the comparison is complete with 0
+ * differences. Anything else stays as it is and is logged with its
+ * differences. Pages through organizations by scheduling itself, so one run
+ * per deployment covers all of them; running it again is safe.
+ */
+export const migrateAllToGranular = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  returns: v.object({
+    migrated: v.array(v.id("organizations")),
+    blocked: v.array(
+      v.object({
+        orgId: v.id("organizations"),
+        code: v.string(),
+        differenceCount: v.number(),
+      }),
+    ),
+    isDone: v.boolean(),
+  }),
+  handler: async (ctx, args) => {
+    await seedPermissionDefinitions(
+      ctx,
+      GRANULAR_PERMISSION_CODES.map((code) => PERMISSIONS_BY_CODE.get(code)!),
+    );
+    const page = await ctx.db
+      .query("organizations")
+      .withIndex("by_clerkOrganizationId")
+      .paginate({ cursor: args.cursor ?? null, numItems: MIGRATE_BATCH });
+    const migrated: Id<"organizations">[] = [];
+    const blocked: {
+      orgId: Id<"organizations">;
+      code: string;
+      differenceCount: number;
+    }[] = [];
+    for (const org of page.page) {
+      const from = org.permissionMode ?? "legacy";
+      if (from === "granular") continue;
+      // Check the proposed grants before changing any role. Rows from earlier
+      // shadow runs compared the old grants, so they do not decide this run.
+      const preview = await backfillOrganization(ctx, org._id, true);
+      const additions = new Map(
+        preview.roles.map((role) => [role.roleId, role.added]),
+      );
+      const report = await shadowReport(ctx, org._id, Date.now(), additions);
+      if (!report.complete || report.differenceCount > 0) {
+        const code = report.complete
+          ? "SHADOW_DIFFERENCES"
+          : "SHADOW_INCOMPLETE";
+        blocked.push({
+          orgId: org._id,
+          code,
+          differenceCount: report.differenceCount,
+        });
+        console.warn("migrateAllToGranular: left as is", {
+          orgId: org._id,
+          code,
+          differences: report.differences.slice(0, 20),
+        });
+        continue;
+      }
+      await backfillOrganization(ctx, org._id, false);
+      await setMode(ctx, org._id, from, "granular", "migrate-all-to-granular");
+      migrated.push(org._id);
+    }
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.authorization.migration.migrateAllToGranular,
+        {
+          cursor: page.continueCursor,
+        },
+      );
+    return { migrated, blocked, isDone: page.isDone };
+  },
+});
+
+/** Refuse to retire legacy evaluation while an org or an explicit switch still uses it. */
+export const rolePermissionCutoverBlockers = internalQuery({
+  args: {},
+  returns: v.object({
+    organizations: v.array(
+      v.object({
+        orgId: v.id("organizations"),
+        name: v.string(),
+        mode: permissionMode,
+      }),
+    ),
+    disabledSwitches: v.array(
+      v.object({ orgId: v.id("organizations"), switchKey: v.string() }),
+    ),
+  }),
+  handler: async (ctx) => {
+    const switchKeys = new Set(ROLLOUT_SWITCHES.map(({ key }) => key));
+    const maxSwitches = MAX_ORGANIZATIONS * switchKeys.size;
+    const [orgs, switches] = await Promise.all([
+      ctx.db.query("organizations").take(MAX_ORGANIZATIONS + 1),
+      ctx.db.query("featureSwitches").take(maxSwitches + 1),
+    ]);
+    if (orgs.length > MAX_ORGANIZATIONS || switches.length > maxSwitches)
+      throw new Error("Cutover check exceeded its read limit");
+    return {
+      organizations: orgs
+        .filter((org) => org.permissionMode !== "granular")
+        .map((org) => ({
+          orgId: org._id,
+          name: org.name,
+          mode: org.permissionMode ?? "legacy",
+        })),
+      disabledSwitches: switches
+        .filter((row) => !row.enabled && switchKeys.has(row.switchKey))
+        .map(({ orgId, switchKey }) => ({ orgId, switchKey })),
+    };
   },
 });

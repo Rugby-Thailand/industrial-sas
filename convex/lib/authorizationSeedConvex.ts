@@ -81,8 +81,9 @@ export async function seedPermissionDefinitions(
 /**
  * Inserts the permission catalogue and any missing default role. Pass
  * `newOrganization` when the organization was just created: its roles then
- * get the grid cells too. Without it a role gets only its default codes, and
- * the operator backfill adds the cells (`authorization/migration`).
+ * get the grid cells too and it starts on the grid's own codes (granular).
+ * Without it a role gets only its default codes, and
+ * `authorization/migration:migrateAllToGranular` adds the cells.
  */
 export async function seedAuthorizationForOrganization(
   ctx: GenericMutationCtx<DataModel>,
@@ -95,6 +96,8 @@ export async function seedAuthorizationForOrganization(
   );
   let rolesInserted = 0;
   let rolePermissionsInserted = 0;
+  if (options.newOrganization)
+    await ctx.db.patch("organizations", orgId, { permissionMode: "granular" });
 
   for (const definition of DEFAULT_ROLES) {
     const existing = await ctx.db
