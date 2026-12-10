@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { seedAuthorizationForOrganization } from "../../convex/lib/authorizationSeedConvex";
+import { DEFAULT_ORGANIZATION_SETTINGS } from "../../convex/lib/organizationDefaults";
 import { DEFAULT_ROLES } from "../../convex/lib/permissions";
 import {
   createConvexTenantWorld,
@@ -120,6 +122,36 @@ const setMode = (
     operatorRef: "atiz-operator-fixture",
   });
 
+/** One member per built-in role besides the fixture actor's SUPERVISOR. */
+const addBuiltInMembers = (
+  tenant: ConvexTenantWorld,
+  auth: Awaited<ReturnType<typeof world>>["auth"],
+) =>
+  tenant.t.run(async (ctx) => {
+    for (const { key } of DEFAULT_ROLES) {
+      if (key === "SUPERVISOR") continue;
+      const userId = await ctx.db.insert("users", {
+        clerkUserId: `user_${key}`,
+        displayName: key,
+        status: "ACTIVE",
+      });
+      const membershipId = await ctx.db.insert("memberships", {
+        orgId: tenant.orgA,
+        userId,
+        clerkMembershipId: `orgmem_${key}`,
+        status: "ACTIVE",
+        scopeMode: "ORG_WIDE",
+        effectiveFrom: 0,
+      });
+      await ctx.db.insert("membershipRoles", {
+        orgId: tenant.orgA,
+        membershipId,
+        roleId: auth.rolesA.get(key)!,
+        grantedAt: 0,
+      });
+    }
+  });
+
 describe("backfill gives every role the cells its codes already allow (E7.1)", () => {
   it("adds the exact mapping once, and a second run writes nothing", async () => {
     const { tenant, auth, bundled } = await world();
@@ -182,31 +214,7 @@ describe("backfill gives every role the cells its codes already allow (E7.1)", (
 describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
   it("reports 0 differences for each of the 6 built-in roles once backfilled with the switches on, and the move applies (E7.2, E7.4)", async () => {
     const { tenant, auth } = await world();
-    // One member per built-in role besides the fixture actor's SUPERVISOR.
-    await tenant.t.run(async (ctx) => {
-      for (const { key } of DEFAULT_ROLES) {
-        if (key === "SUPERVISOR") continue;
-        const userId = await ctx.db.insert("users", {
-          clerkUserId: `user_${key}`,
-          displayName: key,
-          status: "ACTIVE",
-        });
-        const membershipId = await ctx.db.insert("memberships", {
-          orgId: tenant.orgA,
-          userId,
-          clerkMembershipId: `orgmem_${key}`,
-          status: "ACTIVE",
-          scopeMode: "ORG_WIDE",
-          effectiveFrom: 0,
-        });
-        await ctx.db.insert("membershipRoles", {
-          orgId: tenant.orgA,
-          membershipId,
-          roleId: auth.rolesA.get(key)!,
-          grantedAt: 0,
-        });
-      }
-    });
+    await addBuiltInMembers(tenant, auth);
     await backfill(tenant);
 
     // A rollout switch turned off still differs: Archive is legacy-only.
@@ -500,5 +508,83 @@ describe("shadow comparison and the move to granular (E7.2, E7.3)", () => {
         liveSince: Date.now() + 1,
       }),
     ).toMatchObject({ ok: true, to: "granular" });
+  });
+});
+
+describe("automatic migration to granular permissions", () => {
+  const modeOf = (tenant: ConvexTenantWorld, orgId: Id<"organizations">) =>
+    tenant.t.run(
+      async (ctx) => (await ctx.db.get(orgId))!.permissionMode ?? "legacy",
+    );
+
+  it("backfills and promotes legacy organizations, and a second run changes nothing", async () => {
+    const { tenant, auth, bundled } = await world();
+    await addBuiltInMembers(tenant, auth);
+
+    const run = await tenant.t.mutation(migration.migrateAllToGranular, {});
+    expect(run).toEqual({
+      migrated: expect.arrayContaining([tenant.orgA, tenant.orgB]),
+      blocked: [],
+      isDone: true,
+    });
+    expect(await modeOf(tenant, tenant.orgA)).toBe("granular");
+    expect(await codesOf(tenant, bundled)).toEqual(
+      [...BUNDLED, ...GRANULAR].sort(),
+    );
+    expect(
+      await tenant.t.query(migration.rolePermissionCutoverBlockers, {}),
+    ).toEqual({ organizations: [], disabledSwitches: [] });
+
+    const grants = await grantCount(tenant);
+    expect(await tenant.t.mutation(migration.migrateAllToGranular, {})).toEqual(
+      { migrated: [], blocked: [], isDone: true },
+    );
+    expect(await grantCount(tenant)).toBe(grants);
+  });
+
+  it("leaves the mode and role grants unchanged when a comparison differs", async () => {
+    const { tenant, auth, bundled } = await world();
+    await addBuiltInMembers(tenant, auth);
+    // Archive switched off: legacy still allows it, granular would not.
+    await setSwitch(tenant, "customers.archive", false);
+
+    const run = await tenant.t.mutation(migration.migrateAllToGranular, {});
+    expect(run.migrated).toEqual([tenant.orgB]);
+    expect(run.blocked).toEqual([
+      {
+        orgId: tenant.orgA,
+        code: "SHADOW_DIFFERENCES",
+        differenceCount: expect.any(Number),
+      },
+    ]);
+    expect(await modeOf(tenant, tenant.orgA)).toBe("legacy");
+    expect(await codesOf(tenant, bundled)).toEqual([...BUNDLED].sort());
+    expect(
+      await tenant.t.query(migration.rolePermissionCutoverBlockers, {}),
+    ).toEqual({
+      organizations: [
+        { orgId: tenant.orgA, name: expect.any(String), mode: "legacy" },
+      ],
+      disabledSwitches: [
+        { orgId: tenant.orgA, switchKey: "customers.archive" },
+      ],
+    });
+  });
+
+  it("creates new organizations in granular mode", async () => {
+    const { tenant } = await world();
+    const orgId = await tenant.t.run(async (ctx) => {
+      const id = await ctx.db.insert("organizations", {
+        clerkOrganizationId: "org_born_granular",
+        name: "Born granular",
+        status: "ACTIVE",
+        settings: DEFAULT_ORGANIZATION_SETTINGS,
+      });
+      await seedAuthorizationForOrganization(ctx, id, {
+        newOrganization: true,
+      });
+      return id;
+    });
+    expect(await modeOf(tenant, orgId)).toBe("granular");
   });
 });
