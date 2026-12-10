@@ -8,11 +8,14 @@ import { PROCUREMENT_ENTRY_PERMISSION_CODES } from "../authorization/navigationP
 import {
   DEFAULT_QUICK_MENU_ORDER,
   HOME_ELIGIBILITY_PERMISSIONS,
+  MENU_READ_SWITCH_KEYS,
   MODULE_ENTRY_PERMISSION,
   QUICK_MENU_CATALOG,
   QUICK_MENU_KEYS,
+  QUICK_MENU_PERMISSION_CODES,
   availableQuickMenuKeys,
   defaultPinnedKeys,
+  menuGrantedCodes,
   pinnedKeysProblem,
   quickMenuPermissions,
   unreadBadgeText,
@@ -95,6 +98,61 @@ describe("home quick-menu catalog", () => {
     expect(defaultPinnedKeys(availableQuickMenuKeys(["aiUsage.read"]))).toEqual(
       ["admin.aiUsage"],
     );
+  });
+
+  describe("Scanned records follows its own Read in granular organizations (E1.2, E3.1, E5.1, E7.4)", () => {
+    const WAREHOUSE = "masterData.warehouse.read";
+    const BUILDINGS_READ = "masterData.storageLayout.read";
+    const SCAN_READ = "finishedGoods.scanRecords.read";
+    const SWITCH = "finishedGoods.scanRecords";
+    const scanTile = (
+      held: readonly string[],
+      mode: "legacy" | "shadow" | "granular" | undefined,
+      switchedOff: readonly string[] = [],
+    ) =>
+      availableQuickMenuKeys(
+        menuGrantedCodes(held, mode, switchedOff),
+      ).includes("planner.jobScanRecords");
+
+    it("shows the tile on Scanned records Read alone and not on Buildings Read", () => {
+      expect(scanTile([WAREHOUSE, SCAN_READ], "granular")).toBe(true);
+      expect(scanTile([WAREHOUSE, BUILDINGS_READ], "granular")).toBe(false);
+      expect(
+        availableQuickMenuKeys(
+          menuGrantedCodes([WAREHOUSE, BUILDINGS_READ], "granular"),
+        ),
+      ).toContain("planner.storageLayouts");
+    });
+
+    it("hides the tile when the Scanned records switch is off", () => {
+      expect(MENU_READ_SWITCH_KEYS).toContain(SWITCH);
+      expect(scanTile([WAREHOUSE, SCAN_READ], "granular", [SWITCH])).toBe(
+        false,
+      );
+    });
+
+    it.each([undefined, "legacy", "shadow"] as const)(
+      "keeps today's Buildings Read gate in %s mode, whatever the switch",
+      (mode) => {
+        expect(scanTile([WAREHOUSE, BUILDINGS_READ], mode, [SWITCH])).toBe(
+          true,
+        );
+        expect(scanTile([WAREHOUSE, SCAN_READ], mode)).toBe(false);
+        expect(
+          availableQuickMenuKeys(
+            menuGrantedCodes([WAREHOUSE, BUILDINGS_READ], mode),
+          ),
+        ).toEqual(
+          availableQuickMenuKeys([WAREHOUSE, BUILDINGS_READ, SCAN_READ]),
+        );
+      },
+    );
+
+    it("asks the server for the bundled code that decides legacy mode", () => {
+      expect(QUICK_MENU_PERMISSION_CODES).toEqual(
+        expect.arrayContaining([BUILDINGS_READ, SCAN_READ]),
+      );
+    });
   });
 
   it("bounds pins and badge text", () => {

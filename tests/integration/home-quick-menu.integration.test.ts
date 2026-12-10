@@ -82,6 +82,20 @@ async function fixture(roleA = "HR_EMPLOYEE") {
       { key: "NOTHING", permissionCodes: [] },
       { key: "CUSTOMER_READER", permissionCodes: ["masterData.customer.read"] },
       { key: "PURCHASING_ONLY", permissionCodes: ["procurement.request.own"] },
+      {
+        key: "SCAN_READER",
+        permissionCodes: [
+          "masterData.warehouse.read",
+          "finishedGoods.scanRecords.read",
+        ],
+      },
+      {
+        key: "BUILDINGS_READER",
+        permissionCodes: [
+          "masterData.warehouse.read",
+          "masterData.storageLayout.read",
+        ],
+      },
     ],
   });
   return world;
@@ -253,6 +267,40 @@ describe("workspace/quickMenus:current", () => {
       "planner.storageLocations",
     ]);
     expect(current.pinnedKeys).toEqual(current.availableKeys);
+  });
+
+  it("gates the Scanned records tile on its own Read once the organization is granular (E1.2, E3.1, E5.1, E7.4)", async () => {
+    const scanTile = async (
+      roleA: string,
+      mode: "legacy" | "shadow" | "granular",
+      switchOn: boolean,
+    ) => {
+      const world = await fixture(roleA);
+      await world.t.run(async (ctx) => {
+        await ctx.db.patch("organizations", world.orgA, {
+          permissionMode: mode,
+        });
+        if (switchOn)
+          await ctx.db.insert("featureSwitches", {
+            orgId: world.orgA,
+            switchKey: "finishedGoods.scanRecords",
+            enabled: true,
+            updatedByUserId: world.userA,
+            updatedAt: 0,
+          });
+      });
+      return value<QuickMenuCurrent>(
+        await world.t.withIdentity(ACTOR).query(currentRef, {}),
+      ).availableKeys.includes("planner.jobScanRecords");
+    };
+
+    expect(await scanTile("SCAN_READER", "granular", true)).toBe(true);
+    expect(await scanTile("SCAN_READER", "granular", false)).toBe(false);
+    expect(await scanTile("BUILDINGS_READER", "granular", true)).toBe(false);
+    // Legacy and shadow organizations keep today's Buildings Read gate.
+    expect(await scanTile("BUILDINGS_READER", "legacy", false)).toBe(true);
+    expect(await scanTile("BUILDINGS_READER", "shadow", false)).toBe(true);
+    expect(await scanTile("SCAN_READER", "shadow", true)).toBe(false);
   });
 
   it("opens Home with the Customers shortcut for an organization-only customer reader", async () => {

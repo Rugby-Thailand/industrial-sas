@@ -25,12 +25,14 @@ import {
   HOME_ENTITLEMENTS_BY_PERMISSION,
   HOME_ELIGIBILITY_PERMISSIONS,
   MAX_QUICK_MENU_VERSION,
+  MENU_READ_SWITCH_KEYS,
   QUICK_MENU_PERMISSION_CODES,
   QUICK_MENU_REQUEST_ID,
   availableQuickMenuKeys,
   defaultPinnedKeys,
   isQuickMenuKey,
   isPurchasingQuickMenuKey,
+  menuGrantedCodes,
   pinnedKeysProblem,
   type QuickMenuCurrent,
   type QuickMenuKey,
@@ -111,7 +113,35 @@ async function availableKeys(
         ])
         .unique()
     )?.enabled === true;
-  return availableQuickMenuKeys(granted, purchasingEnabled);
+  const mode = ctx.tenant.organization.permissionMode;
+  return availableQuickMenuKeys(
+    menuGrantedCodes(
+      granted,
+      mode,
+      mode === "granular" ? await switchedOffMenuKeys(ctx) : [],
+    ),
+    purchasingEnabled,
+  );
+}
+
+/** Split-Read rollout switches that are off here; a missing row is off. */
+async function switchedOffMenuKeys(
+  ctx: TenantFunctionContext,
+): Promise<string[]> {
+  const rows = await Promise.all(
+    MENU_READ_SWITCH_KEYS.map((key) =>
+      ctx.tenantDb
+        .byIndex<Doc<"featureSwitches">>(
+          "featureSwitches",
+          "by_orgId_switchKey",
+          [{ field: "switchKey", value: key }],
+        )
+        .first(),
+    ),
+  );
+  return MENU_READ_SWITCH_KEYS.filter(
+    (_, index) => rows[index]?.enabled !== true,
+  );
 }
 
 /** Older Home clients may only edit the slots that their catalog can show. */
