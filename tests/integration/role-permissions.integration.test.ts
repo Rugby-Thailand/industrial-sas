@@ -894,27 +894,34 @@ describe("pages check their own cells behind permissionMode (E1.2, E3.3, E4.2, E
       customerId: created.customerId,
       expectedVersion: 1,
     };
+    // Each refusal names its reason code and nothing else (E3.4).
+    const refused = (reason: string) => ({
+      ok: false,
+      requestId: expect.any(String),
+      denial: {
+        kind: "AUTHORIZATION_DENIED",
+        code: "AUTHORIZATION_DENIED",
+        requestId: expect.any(String),
+        message: expect.any(String),
+        reason,
+      },
+    });
     expect(
-      (
-        await creator.actor.mutation(customers.archiveCustomer, {
-          requestId: requestId("creator-archive"),
-          ...target,
-        })
-      ).ok,
-    ).toBe(false);
+      await creator.actor.mutation(customers.archiveCustomer, {
+        requestId: requestId("creator-archive"),
+        ...target,
+      }),
+    ).toEqual(refused("NO_PERMISSION"));
     expect(
-      (await archiver.actor.mutation(customers.createCustomer, customer("x")))
-        .ok,
-    ).toBe(false);
+      await archiver.actor.mutation(customers.createCustomer, customer("x")),
+    ).toEqual(refused("NO_PERMISSION"));
     // Archive is switched off until Atiz turns the rollout on.
     expect(
-      (
-        await archiver.actor.mutation(customers.archiveCustomer, {
-          requestId: requestId("switch-off"),
-          ...target,
-        })
-      ).ok,
-    ).toBe(false);
+      await archiver.actor.mutation(customers.archiveCustomer, {
+        requestId: requestId("switch-off"),
+        ...target,
+      }),
+    ).toEqual(refused("FEATURE_SWITCH_OFF"));
     await env.setSwitch("customers.archive", true);
     expect(
       value(

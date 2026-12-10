@@ -90,7 +90,7 @@ import {
   createMutationTenantStorage,
   createQueryTenantStorage,
 } from "./tenantStorage";
-import type { DenialReason } from "./validators";
+import { denialReason, type DenialReason } from "./validators";
 import {
   MAX_CLERK_ID_LENGTH,
   isReadRetryAttempt,
@@ -366,6 +366,7 @@ const denialValidator = v.object({
   code: v.literal(AUTHORIZATION_DENIAL_CODE),
   requestId: v.string(),
   message: v.literal(AUTHORIZATION_DENIAL_MESSAGE),
+  reason: v.optional(denialReason),
 });
 
 function isValidator(
@@ -416,7 +417,7 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
   readonly args: Args;
   readonly audit: boolean;
   readonly lookups?: ReturnType<typeof createConvexAuthorizationLookups>;
-}): Promise<PermissionDefinition | null> {
+}): Promise<PermissionDefinition | DenialReason> {
   const { rawContext, requestId, tenant, tenantDb, spec, args, audit } = input;
   // A document's server creation time is a trusted lower bound on now. For
   // memberships already effective at creation, with no expiry, the verdict is
@@ -549,7 +550,8 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
     });
   }
 
-  return winner;
+  // The winning code, else the reason the caller is told (E3.4).
+  return winner ?? reason ?? "NO_PERMISSION";
 }
 
 const isBoundedClerkId = (value: unknown): value is string =>
@@ -663,11 +665,11 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
       audit,
       lookups: authorizationLookups,
     });
-    if (granted === null) {
+    if (typeof granted === "string") {
       return Object.freeze({
         ok: false as const,
         requestId,
-        denial: toPublicAuthorizationDenial(requestId),
+        denial: toPublicAuthorizationDenial(requestId, granted),
       });
     }
 
@@ -774,7 +776,8 @@ export const actionAuthorizationPreflight = internalMutationGeneric({
         audit: true,
       });
 
-      if (granted === null) return { ok: false as const };
+      if (typeof granted === "string")
+        return { ok: false as const, reason: granted };
       if (args.rateLimit === undefined)
         return { ok: true as const, context: resolved.context };
       assertActionRateLimit(args.rateLimit);
@@ -804,7 +807,7 @@ type PreflightVerdict =
       readonly context: ActiveTenantContext;
       readonly quota?: ActionQuotaVerdict;
     }
-  | { readonly ok: false };
+  | { readonly ok: false; readonly reason: DenialReason };
 
 const actionAuthorizationPreflightReference = makeFunctionReference<
   "mutation",
@@ -878,7 +881,7 @@ async function runTenantAction<Args extends readonly unknown[], ReturnValue>(
     return Object.freeze({
       ok: false as const,
       requestId,
-      denial: toPublicAuthorizationDenial(requestId),
+      denial: toPublicAuthorizationDenial(requestId, verdict.reason),
     });
   }
 

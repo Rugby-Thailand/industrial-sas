@@ -134,19 +134,47 @@ describe("useConvexAccessDataSource", () => {
     expect(result.current.history?.[0]).not.toHaveProperty("denialReason");
   });
 
-  it("reports a denied read as a refusal", () => {
+  it("reports a denied read as a refusal with the server's reason", () => {
     states.set(accessRefs.listRoles, {
       status: "success",
       data: {
         ok: false,
         requestId: "req-9",
-        denial: { code: "NO_PERMISSION" },
+        denial: { code: "AUTHORIZATION_DENIED", reason: "NO_PERMISSION" },
       },
     });
     const { result } = renderHook(() => useConvexAccessDataSource());
     expect(result.current.denied).toEqual({
       reason: "NO_PERMISSION",
       requestId: "req-9",
+    });
+  });
+
+  it("reports a denied write's reason, else the generic code", async () => {
+    const { result } = renderHook(() => useConvexAccessDataSource());
+    const archive = () =>
+      act(async () => await result.current.archiveRole({ roleId: "r1" }));
+    const denial = {
+      kind: "AUTHORIZATION_DENIED",
+      code: "AUTHORIZATION_DENIED",
+    };
+
+    mutate.mockResolvedValueOnce({
+      ok: false,
+      requestId: "req-d1",
+      denial: { ...denial, reason: "FEATURE_SWITCH_OFF" },
+    });
+    expect(await archive()).toEqual({
+      ok: false,
+      reason: "FEATURE_SWITCH_OFF",
+      requestId: "req-d1",
+    });
+
+    mutate.mockResolvedValueOnce({ ok: false, requestId: "req-d2", denial });
+    expect(await archive()).toEqual({
+      ok: false,
+      reason: "AUTHORIZATION_DENIED",
+      requestId: "req-d2",
     });
   });
 

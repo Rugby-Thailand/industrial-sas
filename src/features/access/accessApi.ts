@@ -8,6 +8,7 @@ import {
 import { useCallback, useMemo } from "react";
 
 import { api } from "../../../convex/_generated/api";
+import { readDenialReason } from "@/lib/authorization/refusalMessage";
 import { clientRef } from "@/lib/convex/clientRef";
 
 import type {
@@ -49,7 +50,7 @@ type Envelope<T> =
   | {
       readonly ok: false;
       readonly requestId: string;
-      readonly denial: { readonly code: string };
+      readonly denial: { readonly code: string; readonly reason?: string };
     };
 
 type WriteOutcome =
@@ -134,7 +135,10 @@ function refusalOf(state: {
   const envelope = state.data as Envelope<unknown>;
   return envelope.ok
     ? null
-    : { reason: envelope.denial.code, requestId: envelope.requestId };
+    : {
+        reason: readDenialReason(envelope.denial),
+        requestId: envelope.requestId,
+      };
 }
 
 function refusalFromError(error: unknown): AccessRefusal {
@@ -226,7 +230,7 @@ async function runWrite<T>(
     if (!envelope.ok)
       return {
         ok: false,
-        reason: envelope.denial.code,
+        reason: readDenialReason(envelope.denial),
         requestId: envelope.requestId,
       };
     const outcome = envelope.value;

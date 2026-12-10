@@ -7,6 +7,7 @@ import {
   createRefusalTranslator,
   formatAuthorizationRefusal,
   readAuthorizationRefusal,
+  readDenialReason,
   type AuthorizationRefusalReason,
 } from "./refusalMessage";
 
@@ -231,6 +232,30 @@ describe("readAuthorizationRefusal", () => {
     expect(
       readAuthorizationRefusal({ ok: false, requestId: "R-2", denial }),
     ).toEqual({ reason: "AUTHORIZATION_DENIED", requestId: "R-2" });
+  });
+
+  it.each(["NO_PERMISSION", "OUT_OF_WAREHOUSE_SCOPE", "ENTITLEMENT_DISABLED"])(
+    "prefers the server's %s reason over the generic code",
+    (reason) => {
+      expect(
+        readAuthorizationRefusal({
+          ok: false,
+          requestId: "R-5",
+          denial: { ...denial, reason, requestId: "R-5" },
+        }),
+      ).toEqual({ reason, requestId: "R-5" });
+    },
+  );
+
+  it("keeps the generic code for a reason the client has no copy for", () => {
+    expect(
+      readAuthorizationRefusal({
+        ok: false,
+        requestId: "R-6",
+        denial: { ...denial, reason: "REVERIFICATION_REQUIRED" },
+      }),
+    ).toEqual({ reason: "AUTHORIZATION_DENIED", requestId: "R-6" });
+    expect(readDenialReason(undefined)).toBe("UNKNOWN");
   });
 
   it("reads a record rule refusal and ignores other refusals and writes", () => {

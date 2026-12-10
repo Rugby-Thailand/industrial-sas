@@ -71,16 +71,20 @@ export interface PublicAuthorizationDenial {
   readonly code: typeof AUTHORIZATION_DENIAL_CODE;
   readonly requestId: string;
   readonly message: string;
+  /** The evaluator's reason code only: never a permission code or record. */
+  readonly reason?: DenialReason;
 }
 
 export function toPublicAuthorizationDenial(
   requestId: string,
+  reason?: DenialReason,
 ): PublicAuthorizationDenial {
   return Object.freeze({
     kind: "AUTHORIZATION_DENIED" as const,
     code: AUTHORIZATION_DENIAL_CODE,
     requestId,
     message: AUTHORIZATION_DENIAL_MESSAGE,
+    ...(reason === undefined ? {} : { reason }),
   });
 }
 

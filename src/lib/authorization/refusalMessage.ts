@@ -44,10 +44,24 @@ const firstText = (...values: readonly unknown[]) =>
   values.find((value): value is string => typeof value === "string") ?? "";
 
 /**
+ * The reason a server denial names when the client has copy for it, else the
+ * denial's code (`AUTHORIZATION_DENIED`), else UNKNOWN. A reason without copy
+ * (such as REVERIFICATION_REQUIRED) keeps the generic "was refused" message.
+ */
+export function readDenialReason(
+  denial: { readonly reason?: unknown; readonly code?: unknown } | undefined,
+): string {
+  const reason = denial?.reason;
+  return typeof reason === "string" && REFUSAL_REASONS.has(reason)
+    ? reason
+    : firstText(denial?.code) || "UNKNOWN";
+}
+
+/**
  * The authorization refusal in a tenant write's `{ ok, requestId, value |
- * denial }` envelope, or null. A denial reports its named reason when the
- * server sends one, else its code; a refused value counts only when its code
- * is a refusal reason (a record rule such as HR_PERIOD_CLOSING).
+ * denial }` envelope, or null. A denial reports its named reason (see
+ * `readDenialReason`); a refused value counts only when its code is a
+ * refusal reason (a record rule such as HR_PERIOD_CLOSING).
  */
 export function readAuthorizationRefusal(
   outcome: unknown,
@@ -56,8 +70,7 @@ export function readAuthorizationRefusal(
   const envelope = outcome as Envelope;
   if (envelope.ok === false)
     return {
-      reason:
-        firstText(envelope.denial?.reason, envelope.denial?.code) || "UNKNOWN",
+      reason: readDenialReason(envelope.denial),
       requestId: firstText(envelope.denial?.requestId, envelope.requestId),
     };
   const value = envelope.value;
