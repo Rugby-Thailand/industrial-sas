@@ -582,7 +582,7 @@ describe("Permanent Delete and Access administration need a second administrator
         internal.authorization.roles.expirePendingApprovals,
         { orgId: env.world.orgA },
       ),
-    ).toEqual({ expired: 1 });
+    ).toEqual({ expired: 1, isDone: true });
     expect(
       value(
         await env.secondAdmin!.actor.mutation(roles.decideApproval, {
@@ -593,6 +593,71 @@ describe("Permanent Delete and Access administration need a second administrator
       ),
     ).toEqual({ ok: false, code: "APPROVAL_NOT_PENDING", field: "approvalId" });
     expect(await env.codesOf(role)).toEqual(["finishedGoods.scanRecords.read"]);
+  });
+
+  it("expires due approvals from the hourly cron sweep, with 1 audit row each", async () => {
+    const crons = (await import("../../convex/crons")).default;
+    expect(
+      Object.values(crons.crons).filter(
+        (job) => job.name === "authorization/roles:expirePendingApprovals",
+      ),
+    ).toEqual([
+      {
+        name: expect.any(String),
+        args: [{}],
+        schedule: { type: "interval", hours: 1 },
+      },
+    ]);
+
+    const env = await accessWorld({ secondAdmin: true });
+    const role = await env.customRole("SWEEP", ["hr.holidays.read"]);
+    const request = async (label: string) => {
+      const edit = value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId(label),
+          roleId: role,
+          permissionCodes: ["hr.holidays.read", "hr.holidays.delete"],
+        }),
+      );
+      if (!edit.ok) throw new Error(`${label} failed`);
+      return edit.approvalIds[0] as Id<"roleChangeApprovals">;
+    };
+    const due = await request("sweep-due");
+    const fresh = await request("sweep-fresh");
+    await env.world.t.run((ctx) =>
+      ctx.db.patch(due, { expiresAt: Date.now() - 1 }),
+    );
+
+    // The cron's own arguments: every organization, from the first page.
+    const sweep = () =>
+      env.world.t.mutation(
+        internal.authorization.roles.expirePendingApprovals,
+        {},
+      );
+    expect(await sweep()).toEqual({ expired: 1, isDone: true });
+    const [dueRow, freshRow] = await env.world.t.run((ctx) =>
+      Promise.all([ctx.db.get(due), ctx.db.get(fresh)]),
+    );
+    expect(dueRow).toMatchObject({ status: "EXPIRED" });
+    expect(dueRow!.decidedByUserId).toBeUndefined();
+    expect(freshRow).toMatchObject({ status: "PENDING" });
+    expect(
+      (await env.audit()).filter(
+        (row) => row.action === "access.approval.expire",
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        actorKind: "SYSTEM",
+        entityTable: "roleChangeApprovals",
+        entityId: due,
+        outcome: "ALLOWED",
+        changes: expect.arrayContaining([
+          { field: "status", from: "PENDING", to: "EXPIRED" },
+        ]),
+      }),
+    ]);
+    expect(await env.codesOf(role)).toEqual(["hr.holidays.read"]);
+    expect(await sweep()).toEqual({ expired: 0, isDone: true });
   });
 
   it("applies at once in a 1-admin org after typed confirmation, recording the bypass", async () => {
@@ -990,6 +1055,190 @@ describe("pages check their own cells behind permissionMode (E1.2, E3.3, E4.2, E
         )
       ).ok,
     ).toBe(true);
+  });
+});
+
+describe("server checks in granular mode (E4.1, E4.2, E4.3, E6.3)", () => {
+  it("refuses direct calls the role does not grant and work outside the membership's warehouses, auditing the exact code once", async () => {
+    const env = await accessWorld();
+    await env.setMode("granular");
+    await env.setSwitch("finishedGoods.scanRecords", true);
+    await env.setSwitch("customers.archive", true);
+    const bangNa = env.world.warehouses.alphaA;
+    const rayong = env.world.warehouses.bravoA;
+
+    // Admin A (the backfilled Org admin, organization-wide) sets the scene.
+    for (const [label, warehouseId] of [
+      ["bangna", bangNa],
+      ["rayong", rayong],
+    ] as const)
+      expect(
+        await env.adminA.actor.mutation(
+          api.finishedGoods.jobScans.saveJobScans,
+          {
+            warehouseId,
+            requestId: requestId(`scan-${label}`),
+            locationText: `LOC-${label}`,
+            items: [
+              {
+                factoryOrder: `FO69${label === "bangna" ? 910001 : 910002}`,
+                productBarcodeText: `BAR-${label}`,
+                partName: `PART-${label}`,
+                customer: `CUSTOMER-${label}`,
+                quantity: 10,
+                source: "MANUAL" as const,
+              },
+            ],
+          },
+        ),
+      ).toMatchObject({ ok: true, value: { written: true } });
+    const scanIn = (warehouseId: Id<"warehouses">) =>
+      env.world.t.run(async (ctx) =>
+        (await ctx.db.query("finishedGoodsJobScans").collect())
+          .filter((row) => row.warehouseId === warehouseId)
+          .map((row) => row._id),
+      );
+    const [bangNaScan] = await scanIn(bangNa);
+    const [rayongScan] = await scanIn(rayong);
+    const created = value(
+      await env.adminA.actor.mutation(customers.createCustomer, {
+        requestId: requestId("customer"),
+        name: "Direct-call customer",
+      }),
+    );
+    if (!created.ok) throw new Error("customer create failed");
+    const customerId = created.customerId as Id<"customers">;
+
+    const clerk = await env.addMember("scan_clerk", [
+      await env.customRole("SCAN_CLERK", [
+        "finishedGoods.scanRecords.read",
+        "finishedGoods.scanRecords.create",
+        "finishedGoods.scanRecords.update",
+      ]),
+    ]);
+    const lead = await env.addMember("bangna_lead", [
+      await env.customRole("SCAN_LEAD", [
+        CUSTOMER_READ,
+        "finishedGoods.scanRecords.read",
+        "finishedGoods.scanRecords.delete",
+      ]),
+    ]);
+    await env.world.t.run(async (ctx) => {
+      await ctx.db.patch(lead.membershipId, { scopeMode: "WAREHOUSE_SCOPED" });
+      await ctx.db.insert("membershipWarehouses", {
+        orgId: env.world.orgA,
+        membershipId: lead.membershipId,
+        warehouseId: bangNa,
+      });
+    });
+    const deleteScan = (
+      member: Member,
+      warehouseId: Id<"warehouses">,
+      id: Id<"finishedGoodsJobScans">,
+    ) =>
+      member.actor.mutation(api.finishedGoods.jobScans.deleteJobScans, {
+        warehouseId,
+        requestId: requestId("delete-scan"),
+        ids: [id!],
+        expectedVersions: [{ id: id!, version: 1 }],
+      });
+
+    const refused = [
+      await deleteScan(clerk, bangNa, bangNaScan!),
+      await lead.actor.mutation(customers.archiveCustomer, {
+        requestId: requestId("lead-archive"),
+        customerId,
+        expectedVersion: 1,
+      }),
+    ];
+    expect(refused.map((result) => result.ok)).toEqual([false, false]);
+    // E4.3: the tenant context refuses a warehouse outside the membership
+    // before any handler code runs, whatever the roles allow.
+    await expect(deleteScan(lead, rayong, rayongScan!)).rejects.toThrow(
+      /"code":"WAREHOUSE_OUT_OF_SCOPE"/,
+    );
+    // 0 rows change.
+    const [scans, customer] = await env.world.t.run(async (ctx) => [
+      (await ctx.db.query("finishedGoodsJobScans").collect()).map(
+        (row) => row._id,
+      ),
+      await ctx.db.get(customerId),
+    ]);
+    expect([...(scans as Id<"finishedGoodsJobScans">[])].sort()).toEqual(
+      [bangNaScan, rayongScan].sort(),
+    );
+    expect(customer).toMatchObject({ status: "ACTIVE" });
+
+    // Exactly 1 row per role refusal, with the specific code and reason. The
+    // context refusal rolls back with its transaction and leaves no row.
+    const rowsOf = async (member: Member) =>
+      (await env.audit())
+        .filter((row) => row.actorUserId === member.userId)
+        .reverse()
+        .map((row) => [
+          row.permissionCode,
+          row.outcome,
+          row.denialReason ?? null,
+          row.warehouseId ?? null,
+        ]);
+    expect(await rowsOf(clerk)).toEqual([
+      ["finishedGoods.scanRecords.delete", "DENIED", "NO_PERMISSION", bangNa],
+    ]);
+    expect(await rowsOf(lead)).toEqual([
+      ["masterData.customer.archive", "DENIED", "NO_PERMISSION", null],
+    ]);
+
+    // The lead's own warehouse still works: the limit is the membership's.
+    expect(await deleteScan(lead, bangNa, bangNaScan!)).toMatchObject({
+      ok: true,
+      value: { written: true },
+    });
+    expect(
+      (await env.audit()).find(
+        (row) =>
+          row.actorUserId === lead.userId &&
+          row.permissionCode === "finishedGoods.scanRecords.delete" &&
+          row.outcome === "ALLOWED",
+      ),
+    ).toMatchObject({ warehouseId: bangNa });
+  });
+
+  it("refuses PLATFORM and unknown codes on update, and never grants one stored by other means", async () => {
+    const env = await accessWorld();
+    const role = await env.customRole("EDITABLE", [CUSTOMER_READ]);
+    expect(
+      value(
+        await env.adminA.actor.mutation(roles.updateRoleCells, {
+          requestId: requestId("platform-update"),
+          roleId: role,
+          permissionCodes: [
+            CUSTOMER_READ,
+            "platform.tenant.read",
+            "invented.feature.use",
+          ],
+        }),
+      ),
+    ).toMatchObject({
+      ok: false,
+      code: "INVALID_PERMISSION_SELECTION",
+      problems: [
+        { code: "platform.tenant.read", problem: "PLATFORM_CODE" },
+        { code: "invented.feature.use", problem: "UNKNOWN_CODE" },
+      ],
+    });
+    expect(await env.codesOf(role)).toEqual([CUSTOMER_READ]);
+
+    // Planted rows, as a faulty import might write them, grant nothing.
+    const planted = await env.customRole("PLANTED", [
+      CUSTOMER_READ,
+      "platform.tenant.read",
+      "invented.feature.use",
+    ]);
+    const member = await env.addMember("planted", [planted]);
+    expect(
+      value(await member.actor.query(roles.getMyEffectiveGrants, {}))
+        .grantedCodes,
+    ).toEqual([CUSTOMER_READ]);
   });
 });
 

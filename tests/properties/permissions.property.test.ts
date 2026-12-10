@@ -6,6 +6,7 @@ import {
   decideAuthorization,
   resolveAuthorizationFacts,
   type AuthorizationFactLookups,
+  type EntitlementDocument,
   type FeatureSwitchDocument,
   type MembershipRoleDocument,
   type RoleDocument,
@@ -321,5 +322,136 @@ describe("an unreadable switch counts as off (E5.3)", () => {
     }
     expect(allowed).toEqual([]);
     expect(await decide(async () => row({}))).toMatchObject({ allowed: true });
+  });
+
+  it("denies a missing, null, malformed or throwing module record", async () => {
+    const CODE = "procurement.request.create";
+    const row = (overrides: Partial<EntitlementDocument>) =>
+      ({
+        orgId: ORG,
+        key: "procurement",
+        enabled: true,
+        ...overrides,
+      }) as EntitlementDocument;
+    const cases: Record<string, AuthorizationFactLookups["findEntitlement"]> = {
+      missing: async () => null,
+      undefined: async () => undefined as unknown as null,
+      off: async () => row({ enabled: false }),
+      "string enabled": async () =>
+        row({ enabled: "true" as unknown as boolean }),
+      "numeric enabled": async () => row({ enabled: 1 as unknown as boolean }),
+      "another tenant": async () =>
+        row({ orgId: "org_b" as RoleDocument["orgId"] }),
+      "another key": async () => row({ key: "customerLine" }),
+      "not an object": async () => "on" as unknown as null,
+      throws: () => {
+        throw new Error("lookup failed");
+      },
+      rejects: async () => {
+        throw new Error("lookup failed");
+      },
+    };
+    const decide = async (
+      findEntitlement: AuthorizationFactLookups["findEntitlement"],
+    ) => {
+      const permission = PERMISSIONS_BY_CODE.get(CODE)!;
+      const facts = await resolveAuthorizationFacts({
+        permission,
+        orgId: ORG,
+        actorUserId: USER,
+        membershipId: MEMBERSHIP,
+        entitlementKey: "procurement",
+        now: 1,
+        lookups: { ...memberLookups([[CODE]]), findEntitlement },
+      });
+      if (!facts.ok) throw new Error(facts.reason);
+      return decideAuthorization({
+        permission,
+        actorUserId: USER,
+        facts: facts.facts,
+        policy: {},
+        now: 1,
+      });
+    };
+
+    const allowed: string[] = [];
+    for (const [label, lookup] of Object.entries(cases)) {
+      const decision = await decide(lookup);
+      if (decision.allowed) allowed.push(label);
+      else
+        expect([label, decision.reason]).toEqual([
+          label,
+          "ENTITLEMENT_DISABLED",
+        ]);
+    }
+    expect(allowed).toEqual([]);
+    expect(await decide(async () => row({}))).toMatchObject({ allowed: true });
+    for (const malformed of ["true", 1, {}, null, undefined])
+      expect(
+        evaluateAuthorization({
+          permissionCode: CODE,
+          actorUserId: USER,
+          membershipStatus: "ACTIVE",
+          membershipEffectiveFrom: 0,
+          scopeMode: "ORG_WIDE",
+          warehouseIds: new Set(),
+          grantedPermissionCodes: new Set([CODE]),
+          now: 1,
+          maxStepUpAgeMs: 0,
+          entitlementRequired: true,
+          entitlementEnabled: malformed as unknown as boolean,
+        }),
+      ).toMatchObject({ allowed: false, reason: "ENTITLEMENT_DISABLED" });
+  });
+});
+
+describe("the server decides in a fixed order (E4.1)", () => {
+  /** The checks in the order every tenant function runs them. */
+  const ORDER = [
+    "INACTIVE_MEMBERSHIP",
+    "NO_PERMISSION",
+    "OUT_OF_WAREHOUSE_SCOPE",
+    "ENTITLEMENT_DISABLED",
+    "FEATURE_SWITCH_OFF",
+  ] as const;
+  const CODE = "finishedGoods.scanRecords.delete";
+
+  it("reports the first check that fails, whatever else also fails", () => {
+    expect(PERMISSIONS_BY_CODE.get(CODE)?.scope).toBe("WAREHOUSE");
+    const seen = new Set<string>();
+    fc.assert(
+      fc.property(fc.subarray([...ORDER]), (failing) => {
+        const fails = (reason: (typeof ORDER)[number]) =>
+          failing.includes(reason);
+        const decision = evaluateAuthorization({
+          permissionCode: CODE,
+          actorUserId: USER,
+          membershipStatus: fails("INACTIVE_MEMBERSHIP")
+            ? "SUSPENDED"
+            : "ACTIVE",
+          membershipEffectiveFrom: 0,
+          scopeMode: "WAREHOUSE_SCOPED",
+          warehouseIds: new Set(["wh_bangna"]),
+          targetWarehouseId: fails("OUT_OF_WAREHOUSE_SCOPE")
+            ? "wh_rayong"
+            : "wh_bangna",
+          grantedPermissionCodes: new Set(fails("NO_PERMISSION") ? [] : [CODE]),
+          now: 1,
+          maxStepUpAgeMs: 0,
+          entitlementRequired: true,
+          entitlementEnabled: !fails("ENTITLEMENT_DISABLED"),
+          featureSwitchRequired: true,
+          featureSwitchEnabled: !fails("FEATURE_SWITCH_OFF"),
+        });
+        const first = ORDER.find(fails);
+        if (first === undefined)
+          expect(decision).toMatchObject({ allowed: true });
+        else expect(decision).toMatchObject({ allowed: false, reason: first });
+        seen.add(first ?? "ALLOWED");
+        return true;
+      }),
+      { seed: 20261210, numRuns: 200 },
+    );
+    expect(seen.size).toBe(ORDER.length + 1);
   });
 });

@@ -7,8 +7,9 @@
  */
 import { v } from "convex/values";
 
-import type { Doc } from "../_generated/dataModel";
-import { internalMutation } from "../_generated/server";
+import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalMutation, type MutationCtx } from "../_generated/server";
 import { administratorRemains } from "../lib/accessAdministrators";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
@@ -740,41 +741,64 @@ export const setFeatureSwitch = internalMutation({
   },
 });
 
-const EXPIRE_BATCH = 100;
+/** Bounded per transaction: 25 organizations × 50 approvals (2 writes each). */
+const EXPIRE_ORG_PAGE = 25;
+const EXPIRE_BATCH = 50;
 
-/** Moves PENDING approvals past their 48 hours to EXPIRED, granting nothing. */
+async function expireDue(
+  ctx: MutationCtx,
+  orgId: Id<"organizations">,
+  now: number,
+): Promise<number> {
+  const due = await ctx.db
+    .query("roleChangeApprovals")
+    .withIndex("by_orgId_status_expiresAt", (query) =>
+      query.eq("orgId", orgId).eq("status", "PENDING").lte("expiresAt", now),
+    )
+    .take(EXPIRE_BATCH);
+  for (const approval of due) {
+    const { patch, audit } = expiry(approval, now);
+    await ctx.db.patch("roleChangeApprovals", approval._id, patch);
+    await ctx.db.insert("auditEvents", { orgId, ...audit });
+  }
+  if (due.length === EXPIRE_BATCH)
+    await ctx.scheduler.runAfter(
+      0,
+      internal.authorization.roles.expirePendingApprovals,
+      { orgId },
+    );
+  return due.length;
+}
+
+/**
+ * Moves PENDING approvals past their 48 hours to EXPIRED, granting nothing,
+ * with one audit row each. The hourly cron pages through organizations; an
+ * organization with a full batch, and the next page, continue in new
+ * transactions.
+ */
 export const expirePendingApprovals = internalMutation({
-  args: { orgId: v.optional(v.id("organizations")) },
-  returns: v.object({ expired: v.number() }),
+  args: {
+    orgId: v.optional(v.id("organizations")),
+    cursor: v.optional(v.union(v.string(), v.null())),
+  },
+  returns: v.object({ expired: v.number(), isDone: v.boolean() }),
   handler: async (ctx, args) => {
     const now = Date.now();
-    const orgIds =
-      args.orgId === undefined
-        ? (
-            await ctx.db
-              .query("organizations")
-              .withIndex("by_status", (query) => query.eq("status", "ACTIVE"))
-              .take(1000)
-          ).map((org) => org._id)
-        : [args.orgId];
-    let expired = 0;
-    for (const orgId of orgIds) {
-      const due = await ctx.db
-        .query("roleChangeApprovals")
-        .withIndex("by_orgId_status_expiresAt", (query) =>
-          query
-            .eq("orgId", orgId)
-            .eq("status", "PENDING")
-            .lte("expiresAt", now),
-        )
-        .take(EXPIRE_BATCH);
-      for (const approval of due) {
-        const { patch, audit } = expiry(approval, now);
-        await ctx.db.patch("roleChangeApprovals", approval._id, patch);
-        await ctx.db.insert("auditEvents", { orgId, ...audit });
-        expired += 1;
-      }
+    if (args.orgId !== undefined) {
+      const expired = await expireDue(ctx, args.orgId, now);
+      return { expired, isDone: expired < EXPIRE_BATCH };
     }
-    return { expired };
+    const page = await ctx.db
+      .query("organizations")
+      .paginate({ cursor: args.cursor ?? null, numItems: EXPIRE_ORG_PAGE });
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.authorization.roles.expirePendingApprovals,
+        { cursor: page.continueCursor },
+      );
+    let expired = 0;
+    for (const org of page.page) expired += await expireDue(ctx, org._id, now);
+    return { expired, isDone: page.isDone };
   },
 });
