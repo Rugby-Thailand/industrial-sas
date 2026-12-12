@@ -20,12 +20,28 @@ export type WidgetQuery =
  */
 export type WidgetTime = "live" | "stock" | "period";
 
+export const FILTER_NAMES = [
+  "customerIds",
+  "buildingIds",
+  "storageFormats",
+  "lateOnly",
+] as const;
+export type FilterName = (typeof FILTER_NAMES)[number];
+/** Job reads apply every filter. */
+const JOBS = FILTER_NAMES;
+/** Floor use is by registered pallets, which have only a building. */
+export const ZONE_FILTERS = ["buildingIds"] as const;
+/** Daily history is kept per customer only. */
+const HISTORY = ["customerIds"] as const;
+
 export interface WidgetDefinition {
   readonly group: WidgetGroup;
   readonly sizes: readonly WidgetSize[];
   readonly settings: readonly DashboardSettingField[];
   readonly query: WidgetQuery;
   readonly time: WidgetTime;
+  /** The page filters its read applies; any other active filter gets a note. */
+  readonly filters: readonly FilterName[];
 }
 
 export const WIDGETS = {
@@ -35,6 +51,7 @@ export const WIDGETS = {
     settings: ["soonDays", "veryLateDays", "oldStockDays", "zoneFullPct"],
     query: "alerts",
     time: "live",
+    filters: JOBS,
   },
   lateTile: {
     group: "alerts",
@@ -42,6 +59,7 @@ export const WIDGETS = {
     settings: ["veryLateDays"],
     query: "alerts",
     time: "live",
+    filters: JOBS,
   },
   soonTile: {
     group: "alerts",
@@ -49,6 +67,7 @@ export const WIDGETS = {
     settings: ["soonDays"],
     query: "alerts",
     time: "live",
+    filters: JOBS,
   },
   howLate: {
     group: "delivery",
@@ -56,6 +75,7 @@ export const WIDGETS = {
     settings: ["veryLateDays"],
     query: "alerts",
     time: "live",
+    filters: JOBS,
   },
   lateList: {
     group: "delivery",
@@ -63,6 +83,7 @@ export const WIDGETS = {
     settings: [],
     query: "late",
     time: "live",
+    filters: JOBS,
   },
   shipSoon: {
     group: "delivery",
@@ -70,6 +91,7 @@ export const WIDGETS = {
     settings: ["soonDays"],
     query: "soon",
     time: "live",
+    filters: JOBS,
   },
   lateByCustomer: {
     group: "delivery",
@@ -77,6 +99,7 @@ export const WIDGETS = {
     settings: [],
     query: "byCustomer",
     time: "live",
+    filters: JOBS,
   },
   longerThanUsual: {
     group: "delivery",
@@ -84,6 +107,7 @@ export const WIDGETS = {
     settings: ["longerThanUsual"],
     query: "byCustomer",
     time: "live",
+    filters: JOBS,
   },
   jobsInStock: {
     group: "stock",
@@ -91,6 +115,7 @@ export const WIDGETS = {
     settings: [],
     query: "aging",
     time: "stock",
+    filters: JOBS,
   },
   oldStock: {
     group: "stock",
@@ -98,6 +123,7 @@ export const WIDGETS = {
     settings: ["oldStockDays"],
     query: "aging",
     time: "stock",
+    filters: JOBS,
   },
   stockAge: {
     group: "stock",
@@ -105,6 +131,7 @@ export const WIDGETS = {
     settings: ["oldStockDays"],
     query: "aging",
     time: "stock",
+    filters: JOBS,
   },
   byCustomer: {
     group: "stock",
@@ -112,6 +139,7 @@ export const WIDGETS = {
     settings: [],
     query: "byCustomer",
     time: "stock",
+    filters: JOBS,
   },
   spaceUsed: {
     group: "space",
@@ -119,6 +147,7 @@ export const WIDGETS = {
     settings: [],
     query: "zones",
     time: "live",
+    filters: ZONE_FILTERS,
   },
   fullZones: {
     group: "space",
@@ -126,6 +155,7 @@ export const WIDGETS = {
     settings: ["zoneFullPct"],
     query: "zones",
     time: "live",
+    filters: ZONE_FILTERS,
   },
   zoneList: {
     group: "space",
@@ -133,6 +163,7 @@ export const WIDGETS = {
     settings: ["zoneFullPct"],
     query: "zones",
     time: "live",
+    filters: ZONE_FILTERS,
   },
   onTime: {
     group: "stats",
@@ -140,6 +171,7 @@ export const WIDGETS = {
     settings: [],
     query: "stats",
     time: "period",
+    filters: HISTORY,
   },
   daysInStock: {
     group: "stats",
@@ -147,6 +179,7 @@ export const WIDGETS = {
     settings: [],
     query: "stats",
     time: "period",
+    filters: HISTORY,
   },
   deliveryPerformance: {
     group: "stats",
@@ -154,6 +187,7 @@ export const WIDGETS = {
     settings: [],
     query: "stats",
     time: "period",
+    filters: HISTORY,
   },
   flow: {
     group: "stats",
@@ -161,6 +195,7 @@ export const WIDGETS = {
     settings: [],
     query: "stats",
     time: "period",
+    filters: HISTORY,
   },
 } as const satisfies Record<string, WidgetDefinition>;
 

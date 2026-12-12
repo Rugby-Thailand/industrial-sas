@@ -11,7 +11,6 @@ import {
   WhenReady,
   WidgetCard,
   useNumbers,
-  useUnappliedNote,
   type WidgetProps,
 } from "./parts";
 
@@ -43,7 +42,6 @@ function NoPallets() {
 export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.space");
   const numbers = useNumbers();
-  const note = useUnappliedNote();
   const state = useZones(ctx);
   return (
     <WidgetCard
@@ -51,11 +49,6 @@ export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
       definition={definition}
       size={size}
       title={t("usedTitle")}
-      note={
-        state.status === "ready"
-          ? note(state.value.unappliedFilters)
-          : undefined
-      }
     >
       <WhenReady state={state}>
         {(space) => {
@@ -124,7 +117,6 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.space");
   const locale = useLocale();
   const numbers = useNumbers();
-  const unapplied = useUnappliedNote();
   const state = useZones(ctx);
   const fullPct = ctx.settings.zoneFullPct;
   return (
@@ -133,11 +125,6 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
       definition={definition}
       size={size}
       title={t("listTitle")}
-      note={
-        state.status === "ready"
-          ? unapplied(state.value.unappliedFilters)
-          : undefined
-      }
     >
       <WhenReady state={state}>
         {(space) => {

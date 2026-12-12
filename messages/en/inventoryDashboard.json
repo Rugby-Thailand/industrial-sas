@@ -13,7 +13,8 @@
       "delivery": "Delivery",
       "space": "Space",
       "stats": "Stats",
-      "badge": "{count, plural, one {# alert} other {# alerts}}"
+      "badge": "{count, plural, one {# alert} other {# alerts}}",
+      "badgeUncounted": "Too many alerts to count"
     },
     "time": {
       "now": "Now",
@@ -43,9 +44,10 @@
       "customer": "Customer",
       "searchCustomer": "Search customer…",
       "loadingCustomers": "Loading customers…",
-      "customersUnavailable": "Customers can't be listed: too many jobs in stock.",
+      "customersUnavailable": "Customers can't be listed right now.",
       "noCustomers": "No customer with jobs in stock matches.",
       "customerHint": "Customers with jobs in stock.",
+      "customersCapped": "Showing the first customers by name. Type a name to find more.",
       "building": "Building",
       "storageType": "Storage type",
       "formats": {
@@ -92,6 +94,7 @@
       "to": "To",
       "days": "{days, plural, one {# day} other {# days}}",
       "chooseDates": "Choose both dates.",
+      "outOfRange": "Choose dates from 1 January 2000 to today.",
       "fromAfterTo": "From must be on or before To.",
       "toInFuture": "To can't be after today.",
       "tooLong": "Choose {max} days or fewer.",

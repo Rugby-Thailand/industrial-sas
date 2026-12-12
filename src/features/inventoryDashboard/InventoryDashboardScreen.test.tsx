@@ -17,6 +17,7 @@ import { jobScanRecordsPath } from "@/lib/navigation";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
 import {
   finishedGoodsWorkspace,
+  queryDenied,
   querySuccess,
 } from "@tests/fixtures/finished-goods-ui";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
@@ -31,12 +32,22 @@ type Answer = (args: Args) => unknown;
 
 /** 10:00 on 12 December 2026 in Bangkok. */
 const NOW = Date.UTC(2026, 11, 12, 3);
+// IDs in the shape Convex gives them.
+const SIAM = "k57a1siamsteel000000000000000001";
+const EASTERN = "k57a1easternwire00000000000000002";
+/** Shaped like an ID, but not a customer the backend knows. */
+const GONE = "k57a1deletedcustomer0000000000003";
+const BUILDING_A = "kd7b2buildinga000000000000000004";
+const CUSTOMERS = [
+  { id: SIAM, name: "Siam Steel" },
+  { id: EASTERN, name: "Eastern Wire" },
+];
 const READ = "finishedGoods.dashboard.read";
 const count = (value: number) => ({ count: value, capped: false });
 const job = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   factoryOrder: `FO-${id}`,
-  customerId: "customer-a",
+  customerId: SIAM,
   customerName: "Siam Steel",
   partName: "Steel bracket",
   quantity: 10,
@@ -56,7 +67,7 @@ const zone = (
   extra: Record<string, unknown> = {},
 ) => ({
   id: `zone-${code}`,
-  buildingId: "building-a",
+  buildingId: BUILDING_A,
   floorId: "floor-a",
   code,
   label: code,
@@ -124,7 +135,7 @@ function defaults(): Record<string, Answer> {
       ],
     }),
     "dashboard/stock:aging": (args) => {
-      const total = args.filters?.customerIds?.includes("customer-a") ? 6 : 10;
+      const total = args.filters?.customerIds?.includes(SIAM) ? 6 : 10;
       return {
         ok: true,
         total,
@@ -148,7 +159,7 @@ function defaults(): Record<string, Answer> {
       longerThanUsual: 2,
       customers: [
         {
-          customerId: "customer-a",
+          customerId: SIAM,
           name: "Siam Steel",
           jobs: 6,
           late: 2,
@@ -158,7 +169,7 @@ function defaults(): Record<string, Answer> {
           longerThanUsual: 1,
         },
         {
-          customerId: "customer-b",
+          customerId: EASTERN,
           name: "Eastern Wire",
           jobs: 4,
           late: 1,
@@ -170,6 +181,21 @@ function defaults(): Record<string, Answer> {
       ],
       others: { customers: 0, jobs: 0 },
     }),
+    "dashboard/stock:customers": (args) => {
+      const selected = (args["selected"] as string[] | undefined) ?? [];
+      const search = String(args["search"] ?? "").toLocaleLowerCase();
+      return {
+        ok: true,
+        customers: CUSTOMERS.filter((row) =>
+          row.name.toLocaleLowerCase().startsWith(search),
+        ),
+        capped: false,
+        selected: CUSTOMERS.filter((row) => selected.includes(row.id)),
+        unknownIds: selected.filter(
+          (id) => !CUSTOMERS.some((row) => row.id === id),
+        ),
+      };
+    },
     "dashboard/space:zones": () => ({
       ok: true,
       period: { from: "2026-12-01", to: "2026-12-12" },
@@ -181,7 +207,7 @@ function defaults(): Record<string, Answer> {
       hasPlacements: true,
       buildings: [
         {
-          id: "building-a",
+          id: BUILDING_A,
           code: "A",
           name: "Building A",
           widthMm: 10000,
@@ -221,6 +247,9 @@ function defaults(): Record<string, Answer> {
 const server = vi.hoisted(() => ({
   answers: {} as Record<string, (args: Record<string, unknown>) => unknown>,
   calls: [] as { name: string; args: Record<string, unknown> }[],
+  /** Reads the authorization layer denies. */
+  denied: new Set<string>(),
+  warehouseId: "warehouse-a",
 }));
 
 vi.mock("convex/react", () => ({
@@ -228,6 +257,7 @@ vi.mock("convex/react", () => ({
     if (args === "skip") return undefined;
     const name = getFunctionName(ref);
     server.calls.push({ name, args: args as Record<string, unknown> });
+    if (server.denied.has(name)) return queryDenied("request-1");
     const answer = server.answers[name];
     return answer
       ? querySuccess(answer(args as Record<string, unknown>))
@@ -244,7 +274,7 @@ vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
 }));
 vi.mock("@/components/system/QueryGate", () => ({
   QueryGate: ({ children }: { children: (id: string) => ReactNode }) =>
-    children("warehouse-a"),
+    children(server.warehouseId),
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: ComponentProps<"a">) => (
@@ -258,6 +288,8 @@ beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW);
   server.answers = defaults() as typeof server.answers;
   server.calls = [];
+  server.denied = new Set();
+  server.warehouseId = "warehouse-a";
   clearCursorPositions();
   localStorage.clear();
   history.replaceState(
@@ -602,7 +634,7 @@ describe("filters in the link", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull(),
     );
-    expect(linkState()).toEqual({ customers: ["customer-a"], lateOnly: true });
+    expect(linkState()).toEqual({ customers: [SIAM], lateOnly: true });
     expect(location.search).toContain("other=keep");
     expect(location.hash).toBe("#top");
     expect(
@@ -610,7 +642,7 @@ describe("filters in the link", () => {
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Filters (2)" })).toBeVisible();
     expect(lastArgs("dashboard/alerts:summary")?.filters).toEqual({
-      customerIds: ["customer-a"],
+      customerIds: [SIAM],
       lateOnly: true,
     });
     expect(within(region("Do now")).getByText("Filtered")).toBeVisible();
@@ -625,7 +657,7 @@ describe("filters in the link", () => {
   });
 
   it("keeps a direct link's tab, filters, query and hash", () => {
-    const linked = { tab: "delivery", customers: ["customer-b"] };
+    const linked = { tab: "delivery", customers: [EASTERN] };
     history.replaceState(
       { appNavigationIndex: 0 },
       "",
@@ -640,13 +672,215 @@ describe("filters in the link", () => {
     expect(location.search).toContain("other=keep");
     expect(location.hash).toBe("#top");
     expect(lastArgs("dashboard/delivery:soon")?.filters).toEqual({
-      customerIds: ["customer-b"],
+      customerIds: [EASTERN],
     });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Remove filter: Eastern Wire" }),
     );
     expect(linkState()).toEqual({ tab: "delivery" });
+  });
+});
+
+const openLink = (state: object, extra = "") =>
+  history.replaceState(
+    { appNavigationIndex: 0 },
+    "",
+    `/en/finished-goods/dashboard?d=${encodeURIComponent(JSON.stringify(state))}${extra}`,
+  );
+
+describe("filters a read cannot apply", () => {
+  it("tags only numbers the filter narrows and keeps unfiltered zones out of the badge", () => {
+    openLink({ customers: [SIAM] });
+    render();
+    expect(within(region("Do now")).getByText("Filtered")).toBeVisible();
+    expect(
+      within(region("Do now")).getByText(
+        "The customer filter doesn't apply here.",
+      ),
+    ).toBeVisible();
+    const space = region("Space used");
+    expect(within(space).queryByText("Filtered")).toBeNull();
+    expect(
+      within(space).getByText("The customer filter doesn't apply here."),
+    ).toBeVisible();
+    // Daily history is kept per customer.
+    expect(
+      within(region("Shipped on time")).getByText("Filtered"),
+    ).toBeVisible();
+    // Late jobs (3) only: the full zone ignores the customer filter.
+    expect(tab("Today")).toHaveAccessibleName("Today 3 alerts");
+  });
+
+  it("counts full zones in the badge when only the building filter is on", () => {
+    openLink({ buildings: [BUILDING_A] });
+    render();
+    expect(within(region("Space used")).getByText("Filtered")).toBeVisible();
+    expect(tab("Today")).toHaveAccessibleName("Today 4 alerts");
+    fireEvent.click(tab("Space"));
+    expect(
+      within(region("Zones 95%+ full")).getByText("Filtered"),
+    ).toBeVisible();
+  });
+
+  it("marks a badge it cannot count", () => {
+    const base = server.answers["dashboard/alerts:summary"]!;
+    server.answers["dashboard/alerts:summary"] = (args) => ({
+      ...(base(args) as object),
+      late: { count: null, capped: true, veryLate: null, mostDaysLate: null },
+    });
+    openLink({ lateOnly: true });
+    render();
+    expect(tab("Today")).toHaveAccessibleName("Today Too many alerts to count");
+    expect(tab("Delivery")).toHaveAccessibleName(
+      "Delivery Too many alerts to count",
+    );
+  });
+});
+
+describe("widget reads that fail", () => {
+  it("says 2,000+ only when no filter is on", () => {
+    server.answers["dashboard/stock:aging"] = () => ({
+      ok: false,
+      code: "TOO_MANY_ROWS",
+    });
+    render();
+    expect(within(region("Jobs in stock")).getByText("2,000+")).toBeVisible();
+    cleanup();
+    openLink({ customers: [SIAM] });
+    render();
+    const stock = region("Jobs in stock");
+    expect(within(stock).getByText("—")).toBeVisible();
+    expect(
+      within(stock).getByText("Too many to count. Narrow the filters."),
+    ).toBeVisible();
+  });
+
+  it("keeps a widget's frame when its read is refused or denied", () => {
+    server.denied.add("dashboard/stats:range");
+    render();
+    expect(
+      within(region("Shipped on time")).getByRole("alert"),
+    ).toHaveTextContent("You can't see this. Request ID: request-1");
+    expect(within(region("Do now")).getByText("3 jobs")).toBeVisible();
+    cleanup();
+    server.denied.clear();
+    server.answers["dashboard/stats:range"] = () => ({
+      ok: false,
+      code: "RANGE_TOO_LARGE",
+    });
+    render();
+    expect(
+      within(region("Average days in stock")).getByText(
+        "This period is too long. Choose 366 days or fewer.",
+      ),
+    ).toBeVisible();
+  });
+});
+
+describe("filter IDs from a link", () => {
+  it("leaves out malformed and unknown IDs and never writes them back", () => {
+    const goneBuilding = "kd7b2gonebuilding000000000000005";
+    openLink({
+      tab: "delivery",
+      customers: [SIAM, "abc", "<b>x</b>", GONE],
+      buildings: [BUILDING_A, goneBuilding],
+    });
+    render();
+    expect(
+      screen.getAllByRole("button", { name: /^Remove filter: / }),
+    ).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Remove filter: Siam Steel" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Remove filter: Building A" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeVisible();
+    expect(lastArgs("dashboard/alerts:summary")?.filters).toEqual({
+      customerIds: [SIAM],
+      buildingIds: [BUILDING_A],
+    });
+    expect(lastArgs("dashboard/stock:customers")?.selected).toEqual([
+      SIAM,
+      GONE,
+    ]);
+    fireEvent.click(tab("Today"));
+    expect(linkState()).toEqual({
+      customers: [SIAM],
+      buildings: [BUILDING_A],
+    });
+    expect(JSON.stringify({ ...localStorage })).not.toContain(GONE);
+    expect(JSON.stringify({ ...localStorage })).not.toContain(goneBuilding);
+  });
+});
+
+describe("warehouse switch", () => {
+  it("keeps each warehouse's own view", () => {
+    const ui = () => (
+      <EffectiveGrantsProvider value={{ ready: true, grantedCodes: [READ] }}>
+        <InventoryDashboardScreen />
+      </EffectiveGrantsProvider>
+    );
+    const view = renderWithIntl(ui(), {
+      finishedGoodsWorkflow: "inventoryDashboard",
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    fireEvent.click(tab("Delivery"));
+    expect(lastArgs("dashboard/delivery:soon")?.warehouseId).toBe(
+      "warehouse-a",
+    );
+    server.warehouseId = "warehouse-b";
+    view.rerender(ui());
+    expect(tab("Today")).toHaveAttribute("aria-selected", "true");
+    expect(lastArgs("dashboard/alerts:summary")?.warehouseId).toBe(
+      "warehouse-b",
+    );
+    server.warehouseId = "warehouse-a";
+    view.rerender(ui());
+    expect(tab("Delivery")).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+describe("period edges", () => {
+  it("offers next year's cut-off cycle once it has started in late December", async () => {
+    vi.mocked(Date.now).mockReturnValue(Date.UTC(2026, 11, 27, 3));
+    render();
+    fireEvent.click(screen.getByRole("button", { name: /^Period: / }));
+    const sheet = screen.getByRole("dialog", { name: "Period" });
+    fireEvent.click(
+      within(sheet).getByRole("button", { name: "Cut-off cycle" }),
+    );
+    fireEvent.click(within(sheet).getByRole("button", { name: "Next year" }));
+    expect(
+      within(sheet).getByRole("button", { name: "Next year" }),
+    ).toBeDisabled();
+    expect(within(sheet).getByRole("button", { name: /^Feb/ })).toBeDisabled();
+    fireEvent.click(within(sheet).getByRole("button", { name: /^Jan/ }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Period" })).toBeNull(),
+    );
+    expect(linkState()).toEqual({
+      period: { mode: "cycle", year: 2027, month: 1 },
+    });
+  });
+
+  it("refuses a custom range that starts before 2000", () => {
+    render();
+    fireEvent.click(screen.getByRole("button", { name: /^Period: / }));
+    const sheet = screen.getByRole("dialog", { name: "Period" });
+    fireEvent.click(
+      within(sheet).getByRole("button", { name: "Custom range" }),
+    );
+    fireEvent.change(within(sheet).getByRole("textbox", { name: "From" }), {
+      target: { value: "1999-12-31" },
+    });
+    expect(
+      within(sheet).getByText("Choose dates from 1 January 2000 to today."),
+    ).toBeVisible();
+    expect(within(sheet).getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 });
 

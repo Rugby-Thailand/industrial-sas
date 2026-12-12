@@ -13,10 +13,12 @@ import {
   WhenReady,
   WidgetCard,
   useCountText,
+  useFilterScope,
   type Count,
   type Tone,
   type WidgetProps,
 } from "./parts";
+import { ZONE_FILTERS } from "./registry";
 
 function AlertRow({
   tone,
@@ -51,6 +53,8 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
   const count = useCountText();
   const canFix = useCan("scanRecords", "read");
   const state = useAlerts(ctx);
+  // Full zones count registered pallets: only the building filter applies.
+  const zoneScope = useFilterScope(ctx, ZONE_FILTERS);
   const { soonDays, oldStockDays, zoneFullPct } = ctx.settings;
   const fix = canFix ? (
     <Link
@@ -106,13 +110,18 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
                     : t("zones", { count: alerts.fullZones.count })
                 }
                 meta={
-                  !alerts.fullZones.occupancyReady
-                    ? t("occupancyRebuilding")
-                    : alerts.fullZones.codes.length
-                      ? t("fullZonesMeta", {
-                          codes: alerts.fullZones.codes.join(" · "),
-                        })
-                      : t("fullZonesNone")
+                  <>
+                    {!alerts.fullZones.occupancyReady
+                      ? t("occupancyRebuilding")
+                      : alerts.fullZones.codes.length
+                        ? t("fullZonesMeta", {
+                            codes: alerts.fullZones.codes.join(" · "),
+                          })
+                        : t("fullZonesNone")}
+                    {zoneScope.note ? (
+                      <span className="block">{zoneScope.note}</span>
+                    ) : null}
+                  </>
                 }
               />
             ) : null}

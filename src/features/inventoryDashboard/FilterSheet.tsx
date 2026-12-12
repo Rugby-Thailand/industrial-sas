@@ -1,7 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type ReactNode } from "react";
+import {
+  useDeferredValue,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,7 +25,12 @@ import {
   STORAGE_FORMATS,
   type DashboardFilterState,
 } from "./dashboardState";
-import { useAging, useByCustomer, type DashboardContext } from "./dashboardApi";
+import {
+  useAging,
+  useCustomerChoices,
+  type DashboardContext,
+  type Ready,
+} from "./dashboardApi";
 
 export interface Option {
   readonly id: string;
@@ -81,16 +92,38 @@ const toggle = <T,>(list: readonly T[], value: T) =>
     ? list.filter((item) => item !== value)
     : [...list, value].slice(0, MAX_FILTER_VALUES);
 
+/**
+ * Customers with jobs in stock, searched by name on the server. The last
+ * answer stays on screen while the next search loads.
+ */
+function useCustomerOptions(warehouseId: string, search: string) {
+  const deferred = useDeferredValue(search.trim());
+  const state = useCustomerChoices(warehouseId, { search: deferred });
+  const [last, setLast] = useState<{
+    readonly search: string;
+    readonly value: Ready<"customers">;
+  } | null>(null);
+  if (state.status === "ready" && last?.search !== deferred)
+    setLast({ search: deferred, value: state.value });
+  return {
+    ready: state.status === "ready" ? state.value : (last?.value ?? null),
+    unavailable: state.status === "denied" || state.status === "refused",
+  };
+}
+
 /** The filter choices; the apply button counts the jobs in stock they leave. */
 function FilterForm({
   ctx,
   applied,
+  customers: appliedCustomers,
   buildings,
   onApply,
   completion,
 }: {
   readonly ctx: DashboardContext;
   readonly applied: DashboardFilterState;
+  /** Names of the applied customer filters. */
+  readonly customers: readonly Option[];
   readonly buildings: readonly Option[];
   readonly onApply: (filters: DashboardFilterState) => void;
   readonly completion: React.RefObject<SheetCompletionHandle | null>;
@@ -98,21 +131,26 @@ function FilterForm({
   const t = useTranslations("InventoryDashboard.filters");
   const [draft, setDraft] = useState(applied);
   const [search, setSearch] = useState("");
-  const searchId = useId();
-  const customers = useByCustomer(ctx, NO_FILTERS);
-  const result = useAging(ctx, draft);
-  const customerOptions: Option[] =
-    customers.status === "ready"
-      ? customers.value.customers.flatMap((row) =>
-          row.customerId && row.name
-            ? [{ id: row.customerId, label: row.name }]
-            : [],
-        )
-      : [];
-  const query = search.trim().toLocaleLowerCase();
-  const shown = customerOptions.filter((option) =>
-    option.label.toLocaleLowerCase().includes(query),
+  // Names of every customer shown so far, so a choice keeps its name when a
+  // search hides it.
+  const [names, setNames] = useState(
+    () => new Map(appliedCustomers.map((option) => [option.id, option.label])),
   );
+  const searchId = useId();
+  const choices = useCustomerOptions(ctx.warehouseId, search);
+  const result = useAging(ctx, draft);
+  const listed: Option[] =
+    choices.ready?.customers.map((row) => ({ id: row.id, label: row.name })) ??
+    [];
+  // Chosen customers the current list does not show stay visible first.
+  const chosenElsewhere = draft.customerIds
+    .filter((id) => !listed.some((option) => option.id === id))
+    .map((id) => ({ id, label: names.get(id) ?? t("customerChip") }));
+  const toggleCustomer = (option: Option) => {
+    if (!names.has(option.id))
+      setNames(new Map(names).set(option.id, option.label));
+    setDraft({ ...draft, customerIds: toggle(draft.customerIds, option.id) });
+  };
   const apply =
     result.status === "ready"
       ? t("apply", { count: result.value.total })
@@ -138,31 +176,29 @@ function FilterForm({
             placeholder={t("searchCustomer")}
             onChange={(event) => setSearch(event.target.value)}
           />
-          {customers.status === "loading" ? (
-            <p className="text-sm text-muted">{t("loadingCustomers")}</p>
-          ) : customers.status !== "ready" ? (
-            <p className="text-sm text-muted">{t("customersUnavailable")}</p>
-          ) : shown.length === 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {[...chosenElsewhere, ...listed].map((option) => (
+              <OptionButton
+                key={option.id}
+                pressed={draft.customerIds.includes(option.id)}
+                onClick={() => toggleCustomer(option)}
+              >
+                {option.label}
+              </OptionButton>
+            ))}
+          </div>
+          {choices.ready === null ? (
+            <p className="text-sm text-muted">
+              {choices.unavailable
+                ? t("customersUnavailable")
+                : t("loadingCustomers")}
+            </p>
+          ) : listed.length === 0 ? (
             <p className="text-sm text-muted">{t("noCustomers")}</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {shown.map((option) => (
-                <OptionButton
-                  key={option.id}
-                  pressed={draft.customerIds.includes(option.id)}
-                  onClick={() =>
-                    setDraft({
-                      ...draft,
-                      customerIds: toggle(draft.customerIds, option.id),
-                    })
-                  }
-                >
-                  {option.label}
-                </OptionButton>
-              ))}
-            </div>
-          )}
-          <p className="text-xs text-muted">{t("customerHint")}</p>
+          ) : null}
+          <p className="text-xs text-muted">
+            {choices.ready?.capped ? t("customersCapped") : t("customerHint")}
+          </p>
         </Group>
         {buildings.length ? (
           <Group title={t("building")}>
@@ -242,6 +278,7 @@ export function FilterSheet({
   readonly trigger: ReactNode;
   readonly ctx: DashboardContext;
   readonly applied: DashboardFilterState;
+  readonly customers: readonly Option[];
   readonly buildings: readonly Option[];
   readonly onApply: (filters: DashboardFilterState) => void;
 }) {

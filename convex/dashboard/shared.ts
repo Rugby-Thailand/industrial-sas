@@ -27,14 +27,26 @@ import {
 /** Most values one filter may hold. */
 export const MAX_FILTER_VALUES = 20;
 
+/**
+ * Customer and building IDs arrive as plain strings: a shared or remembered
+ * link may hold one that is malformed, from another table or deleted, and
+ * the read drops it rather than failing argument validation.
+ */
 export const dashboardFilters = v.object({
-  customerIds: v.optional(v.array(v.id("customers"))),
-  buildingIds: v.optional(v.array(v.id("storageBuildings"))),
+  customerIds: v.optional(v.array(v.string())),
+  buildingIds: v.optional(v.array(v.string())),
   storageFormats: v.optional(v.array(batchFormat)),
   /** Only jobs past their delivery date. */
   lateOnly: v.optional(v.boolean()),
 });
-export type DashboardFilters = Infer<typeof dashboardFilters>;
+/** The filters after unknown customer and building IDs are dropped. */
+export type DashboardFilters = Omit<
+  Infer<typeof dashboardFilters>,
+  "customerIds" | "buildingIds"
+> & {
+  readonly customerIds?: Id<"customers">[] | undefined;
+  readonly buildingIds?: Id<"storageBuildings">[] | undefined;
+};
 type FilterName = keyof DashboardFilters;
 const FILTER_NAMES: readonly FilterName[] = [
   "customerIds",
@@ -111,24 +123,64 @@ export function settingsValues(
   ) as unknown as DashboardSettingsValues;
 }
 
+/**
+ * The organisation's customers among `ids`. A malformed, foreign-table,
+ * deleted or other organisation's ID reads as absent and is dropped.
+ */
+async function knownCustomers(
+  ctx: TenantFunctionContext,
+  ids: readonly string[],
+) {
+  const rows = await Promise.all(
+    [...new Set(ids)].map((id) =>
+      ctx.tenantDb.get<Doc<"customers">>("customers", id),
+    ),
+  );
+  return rows.flatMap((row) => (row ? [row._id] : []));
+}
+
+/** The warehouse's buildings among `ids`; any other ID is dropped. */
+async function knownBuildings(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  ids: readonly string[],
+) {
+  const rows = await Promise.all(
+    [...new Set(ids)].map((id) =>
+      ctx.tenantDb.get<Doc<"storageBuildings">>("storageBuildings", id),
+    ),
+  );
+  return rows.flatMap((row) =>
+    row && row.warehouseId === warehouseId ? [row._id] : [],
+  );
+}
+
 /** Checks the shared arguments and reads the warehouse settings. */
 export async function dashboardInput(
   ctx: TenantFunctionContext,
   args: {
     readonly warehouseId: Id<"warehouses">;
     readonly today: string;
-    readonly filters?: DashboardFilters | undefined;
+    readonly filters?: Infer<typeof dashboardFilters> | undefined;
   },
 ): Promise<DashboardInput | ReturnType<typeof refused>> {
   if (!isDashboardDate(args.today)) return refused("DATE_INVALID");
-  const filters = args.filters ?? {};
-  const lists = [
-    filters.customerIds,
-    filters.buildingIds,
-    filters.storageFormats,
-  ];
+  const raw = args.filters ?? {};
+  const lists = [raw.customerIds, raw.buildingIds, raw.storageFormats];
   if (lists.some((list) => (list?.length ?? 0) > MAX_FILTER_VALUES))
     return refused("FILTER_TOO_LARGE");
+  const { customerIds, buildingIds, ...rest } = raw;
+  const filters: DashboardFilters = {
+    ...rest,
+    ...(customerIds
+      ? { customerIds: await knownCustomers(ctx, customerIds) }
+      : {}),
+    ...(buildingIds
+      ? {
+          buildingIds: await knownBuildings(ctx, args.warehouseId, buildingIds),
+        }
+      : {}),
+  };
   return {
     ok: true,
     warehouseId: args.warehouseId,

@@ -19,22 +19,28 @@ import {
   type DashboardFilterState,
   type DashboardLinkState,
 } from "./dashboardState";
-import { useByCustomer, type DashboardContext } from "./dashboardApi";
+import type { DashboardContext } from "./dashboardApi";
 import { FilterSheet, type Option } from "./FilterSheet";
 import { PeriodSheet } from "./PeriodSheet";
 import { periodBounds } from "../../../convex/model/dashboard/period";
 import { canStepForward, periodName, stepPeriod } from "./period";
 
 const chip =
-  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap";
+  "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
 
-/** Filters and the period stepper, one row above every widget they scope. */
+/**
+ * Filters and the period stepper above every widget they scope. Chips wrap
+ * onto more lines, so none sits off-screen on a phone.
+ */
 export function FilterBar({
   ctx,
+  customers,
   buildings,
   update,
 }: {
   readonly ctx: DashboardContext;
+  /** Names of the applied customer filters. */
+  readonly customers: readonly Option[];
   readonly buildings: readonly Option[];
   readonly update: (patch: Partial<DashboardLinkState>) => void;
 }) {
@@ -44,15 +50,8 @@ export function FilterBar({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
   const { filters, page, settings, today } = ctx;
-  // Names for customer chips; read only while a customer filter is on.
-  const customers = useByCustomer(
-    ctx,
-    filters.customerIds.length ? NO_FILTERS : "skip",
-  );
   const customerName = (id: string) =>
-    (customers.status === "ready" &&
-      customers.value.customers.find((row) => row.customerId === id)?.name) ||
-    t("customerChip");
+    customers.find((option) => option.id === id)?.label ?? t("customerChip");
   const buildingName = (id: string) =>
     buildings.find((option) => option.id === id)?.label ?? t("buildingChip");
   const setFilters = (next: DashboardFilterState) => update(pickFilters(next));
@@ -103,13 +102,14 @@ export function FilterBar({
     <div
       role="toolbar"
       aria-label={t("toolbar")}
-      className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1"
+      className="flex flex-wrap items-center gap-1.5"
     >
       <FilterSheet
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
         ctx={ctx}
         applied={filters}
+        customers={customers}
         buildings={buildings}
         onApply={setFilters}
         trigger={
@@ -175,8 +175,8 @@ export function FilterBar({
           aria-label={t("remove", { filter: item.label })}
           className={`${chip} border-accent bg-accent-surface font-semibold text-link`}
         >
-          {item.label}
-          <X aria-hidden className="size-3.5" />
+          <span className="truncate">{item.label}</span>
+          <X aria-hidden className="size-3.5 shrink-0" />
         </button>
       ))}
       {active ? (

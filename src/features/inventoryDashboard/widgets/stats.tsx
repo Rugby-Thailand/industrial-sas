@@ -16,7 +16,6 @@ import {
   WhenReady,
   WidgetCard,
   useNumbers,
-  useUnappliedNote,
   type WidgetProps,
 } from "./parts";
 
@@ -114,19 +113,8 @@ function StatsCard({
 }) {
   const t = useTranslations("InventoryDashboard.stats");
   const state = useStats(ctx);
-  const unapplied = useUnappliedNote();
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={title}
-      note={
-        state.status === "ready"
-          ? unapplied(state.value.unappliedFilters)
-          : undefined
-      }
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size} title={title}>
       <WhenReady state={state}>
         {(stats) => (
           <Covered ctx={ctx} stats={stats}>

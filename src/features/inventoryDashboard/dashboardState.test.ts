@@ -1,18 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
   INITIAL_STATE,
+  NO_FILTERS,
+  activeFilterNames,
+  appliesEveryFilter,
   decodeDashboardState,
   queryFilters,
   readPeriod,
   serializeDashboardState,
   type DashboardLinkState,
 } from "./dashboardState";
-import { defaultLayout, WIDGETS } from "./widgets/registry";
+import { ZONE_FILTERS, defaultLayout, WIDGETS } from "./widgets/registry";
+
+// IDs in the shape Convex gives them.
+const CUSTOMER_A = "k57a1siamsteel000000000000000001";
+const CUSTOMER_B = "k57a1easternwire00000000000000002";
+const BUILDING = "kd7b2buildinga000000000000000004";
+const building = (index: number) =>
+  `kd7b2building${String(index).padStart(19, "0")}`;
 
 const linked: DashboardLinkState = {
   tab: "delivery",
-  customerIds: ["customer-a", "customer-b"],
-  buildingIds: ["building-a"],
+  customerIds: [CUSTOMER_A, CUSTOMER_B],
+  buildingIds: [BUILDING],
   storageFormats: ["PALLET"],
   lateOnly: true,
   period: { mode: "cycle", year: 2026, month: 11 },
@@ -37,8 +47,16 @@ describe("dashboard link state", () => {
     const state = decodeDashboardState(
       JSON.stringify({
         tab: "admin",
-        customers: ["ok-id", "<script>", 7, "ok-id"],
-        buildings: Array.from({ length: 30 }, (_, index) => `b${index}`),
+        customers: [
+          CUSTOMER_A,
+          "<script>",
+          "abc",
+          "K57A1SIAMSTEEL000000000000000001",
+          `${CUSTOMER_B}"}`,
+          7,
+          CUSTOMER_A,
+        ],
+        buildings: Array.from({ length: 30 }, (_, index) => building(index)),
         formats: ["PALLET", "CRATE"],
         lateOnly: "yes",
         period: { mode: "month", year: 2026, month: 13 },
@@ -46,8 +64,8 @@ describe("dashboard link state", () => {
     );
     expect(state).toEqual({
       tab: null,
-      customerIds: ["ok-id"],
-      buildingIds: Array.from({ length: 20 }, (_, index) => `b${index}`),
+      customerIds: [CUSTOMER_A],
+      buildingIds: Array.from({ length: 20 }, (_, index) => building(index)),
       storageFormats: ["PALLET"],
       lateOnly: false,
       period: null,
@@ -75,11 +93,24 @@ describe("dashboard link state", () => {
   it("passes only the active filters to dashboard reads", () => {
     expect(queryFilters(INITIAL_STATE)).toEqual({});
     expect(queryFilters(linked)).toEqual({
-      customerIds: ["customer-a", "customer-b"],
-      buildingIds: ["building-a"],
+      customerIds: [CUSTOMER_A, CUSTOMER_B],
+      buildingIds: [BUILDING],
       storageFormats: ["PALLET"],
       lateOnly: true,
     });
+  });
+
+  it("names the active filters and whether a read applies them all", () => {
+    expect(activeFilterNames(linked)).toEqual([
+      "customerIds",
+      "buildingIds",
+      "storageFormats",
+      "lateOnly",
+    ]);
+    const byBuilding = { ...NO_FILTERS, buildingIds: [BUILDING] };
+    expect(appliesEveryFilter(byBuilding, ZONE_FILTERS)).toBe(true);
+    expect(appliesEveryFilter(linked, ZONE_FILTERS)).toBe(false);
+    expect(appliesEveryFilter(NO_FILTERS, ZONE_FILTERS)).toBe(true);
   });
 });
 

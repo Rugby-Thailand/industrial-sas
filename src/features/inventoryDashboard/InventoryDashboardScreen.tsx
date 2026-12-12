@@ -16,12 +16,15 @@ import { useDraftKey } from "@/hooks/useDraftKey";
 import { cn } from "@/lib/utils";
 import {
   NO_FILTERS,
+  appliesEveryFilter,
   pickFilters,
+  type DashboardFilterState,
   type DashboardLinkState,
 } from "./dashboardState";
 import {
   dashboardRefs,
   useAlerts,
+  useCustomerChoices,
   useZones,
   type DashboardContext,
 } from "./dashboardApi";
@@ -33,6 +36,7 @@ import {
   DASHBOARD_TABS,
   DEFAULT_LAYOUT,
   WIDGETS,
+  ZONE_FILTERS,
   defaultLayout,
   type DashboardTab,
 } from "./widgets/registry";
@@ -128,19 +132,68 @@ function Dashboard({
   const t = useTranslations("InventoryDashboard");
   const today = useBusinessToday(timezone);
   const { state, update } = useDashboardState(scope);
+  const linked = pickFilters(state);
   const base: DashboardContext = {
     warehouseId,
     today,
     timezone,
-    filters: pickFilters(state),
+    filters: linked,
     page: pagePeriod(state.period, today, settings.cutoffDay),
     settings,
     hasPlacements: false,
   };
   // The whole warehouse: building choices, and whether Space has anything to show.
   const warehouse = useZones(base, NO_FILTERS);
+  // Names for the customer chips, and which linked customers the backend rejects.
+  const chosen = useCustomerChoices(
+    warehouseId,
+    { selected: linked.customerIds },
+    linked.customerIds.length === 0,
+  );
+  const buildings =
+    warehouse.status === "ready"
+      ? warehouse.value.buildings.map((building) => ({
+          id: building.id,
+          label: building.name || building.code,
+        }))
+      : [];
+  const customers =
+    chosen.status === "ready"
+      ? chosen.value.selected.map((row) => ({ id: row.id, label: row.name }))
+      : [];
+  // A malformed, deleted or other warehouse's ID from a link or a remembered
+  // view is left out of every read and of the next view written.
+  const filters: DashboardFilterState = {
+    ...linked,
+    customerIds:
+      chosen.status === "ready"
+        ? linked.customerIds.filter(
+            (id) => !chosen.value.unknownIds.includes(id),
+          )
+        : linked.customerIds,
+    buildingIds:
+      warehouse.status === "ready"
+        ? linked.buildingIds.filter((id) =>
+            buildings.some((building) => building.id === id),
+          )
+        : linked.buildingIds,
+  };
+  const dropped =
+    filters.customerIds.length !== linked.customerIds.length ||
+    filters.buildingIds.length !== linked.buildingIds.length;
+  const updateView = (patch: Partial<DashboardLinkState>) =>
+    update(
+      dropped
+        ? {
+            customerIds: filters.customerIds,
+            buildingIds: filters.buildingIds,
+            ...patch,
+          }
+        : patch,
+    );
   const ctx: DashboardContext = {
     ...base,
+    filters,
     hasPlacements:
       warehouse.status === "ready" && warehouse.value.hasPlacements,
   };
@@ -149,13 +202,6 @@ function Dashboard({
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
-  const buildings =
-    warehouse.status === "ready"
-      ? warehouse.value.buildings.map((building) => ({
-          id: building.id,
-          label: building.name || building.code,
-        }))
-      : [];
   const layout = defaultLayout(ctx.hasPlacements);
   // A linked Space tab still opens, with its empty state.
   const tabs =
@@ -171,13 +217,17 @@ function Dashboard({
         }))
       : layout;
   const current = tabs.find(({ tab }) => tab === state.tab) ?? tabs[0]!;
-  const badges: Partial<Record<DashboardTab, number>> =
+  const badges: Partial<Record<DashboardTab, Badge>> =
     alerts.status === "ready"
       ? {
-          today:
-            (alerts.value.late.count ?? 0) +
-            (ctx.hasPlacements ? alerts.value.fullZones.count : 0),
-          delivery: alerts.value.late.count ?? 0,
+          // Full zones join only when they see the same filters as the jobs.
+          today: addBadges(
+            alerts.value.late.count,
+            ctx.hasPlacements && appliesEveryFilter(filters, ZONE_FILTERS)
+              ? alerts.value.fullZones.count
+              : 0,
+          ),
+          delivery: alerts.value.late.count,
         }
       : {};
   return (
@@ -187,13 +237,16 @@ function Dashboard({
         current={current.tab}
         badges={badges}
         onSelect={(tab) =>
-          update({
-            tab: tab === tabs[0]!.tab ? null : tab,
-          } satisfies Partial<DashboardLinkState>)
+          updateView({ tab: tab === tabs[0]!.tab ? null : tab })
         }
         panel={
           <>
-            <FilterBar ctx={ctx} buildings={buildings} update={update} />
+            <FilterBar
+              ctx={ctx}
+              customers={customers}
+              buildings={buildings}
+              update={updateView}
+            />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {current.widgets.map(({ key, size }) => {
                 const Widget = WIDGET_COMPONENTS[key];
@@ -222,6 +275,13 @@ function Dashboard({
   );
 }
 
+/** Alerts on a tab; null when a capped read could not count them. */
+type Badge = number | null;
+const addBadges = (...counts: readonly Badge[]): Badge =>
+  counts.some((count) => count === null)
+    ? null
+    : counts.reduce<number>((sum, count) => sum + count!, 0);
+
 function Tabs({
   tabs,
   current,
@@ -231,7 +291,7 @@ function Tabs({
 }: {
   readonly tabs: readonly DashboardTab[];
   readonly current: DashboardTab;
-  readonly badges: Partial<Record<DashboardTab, number>>;
+  readonly badges: Partial<Record<DashboardTab, Badge>>;
   readonly onSelect: (tab: DashboardTab) => void;
   readonly panel: React.ReactNode;
 }) {
@@ -259,7 +319,9 @@ function Tabs({
         className="flex gap-0.5 overflow-x-auto rounded-xl bg-raised p-1"
       >
         {tabs.map((tab) => {
-          const badge = badges[tab] ?? 0;
+          // Null (uncounted) must survive: it shows a marker, not nothing.
+          const badge = badges[tab] === undefined ? 0 : badges[tab];
+          const shown = badge === null || badge > 0;
           return (
             <button
               key={tab}
@@ -278,12 +340,16 @@ function Tabs({
               )}
             >
               {t(tab)}
-              {badge > 0 ? " " : null}
-              {badge > 0 ? (
+              {shown ? " " : null}
+              {shown ? (
                 <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-badge-danger-surface px-1 text-[11px] font-bold text-badge-danger">
-                  <span aria-hidden>{badge > 99 ? "99+" : badge}</span>
+                  <span aria-hidden>
+                    {badge === null ? "?" : badge > 99 ? "99+" : badge}
+                  </span>
                   <span className="sr-only">
-                    {t("badge", { count: badge })}
+                    {badge === null
+                      ? t("badgeUncounted")
+                      : t("badge", { count: badge })}
                   </span>
                 </span>
               ) : null}

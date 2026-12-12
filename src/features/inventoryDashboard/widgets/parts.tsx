@@ -10,10 +10,10 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { activeFilterCount } from "../dashboardState";
+import { activeFilterNames } from "../dashboardState";
 import type { DashboardContext, ReadState } from "../dashboardApi";
 import { formatDay } from "../period";
-import type { WidgetDefinition, WidgetSize } from "./registry";
+import type { FilterName, WidgetDefinition, WidgetSize } from "./registry";
 
 export interface WidgetProps {
   readonly ctx: DashboardContext;
@@ -105,25 +105,39 @@ function TimeTag({ ctx, definition }: Pick<WidgetProps, "ctx" | "definition">) {
   return <Tag tone="muted">{t("now")}</Tag>;
 }
 
+/**
+ * The active filters a read applies (the card says "Filtered") and those it
+ * cannot (a note says so).
+ */
+export function useFilterScope(
+  ctx: DashboardContext,
+  applies: readonly FilterName[],
+) {
+  const unappliedNote = useUnappliedNote();
+  const active = activeFilterNames(ctx.filters);
+  return {
+    filtered: active.some((name) => applies.includes(name)),
+    note: unappliedNote(active.filter((name) => !applies.includes(name))),
+  };
+}
+
 export function WidgetCard({
   ctx,
   definition,
   size,
   title,
-  filtered = true,
   note,
   children,
   testId,
 }: Pick<WidgetProps, "ctx" | "definition" | "size"> & {
   readonly title: string;
-  /** False when the page's filters do not apply to this widget at all. */
-  readonly filtered?: boolean;
   readonly note?: ReactNode;
   readonly children: ReactNode;
   readonly testId?: string;
 }) {
   const t = useTranslations("InventoryDashboard");
   const id = useId();
+  const scope = useFilterScope(ctx, definition.filters);
   return (
     <section
       aria-labelledby={id}
@@ -146,14 +160,15 @@ export function WidgetCard({
           {title}
         </h3>
         <span className="flex flex-wrap gap-1">
-          {filtered && activeFilterCount(ctx.filters) > 0 ? (
-            <Tag>{t("filtered")}</Tag>
-          ) : null}
+          {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
           <TimeTag ctx={ctx} definition={definition} />
         </span>
       </header>
       {children}
       {note ? <p className="mt-2 text-xs text-muted">{note}</p> : null}
+      {scope.note ? (
+        <p className="mt-2 text-xs text-muted">{scope.note}</p>
+      ) : null}
     </section>
   );
 }

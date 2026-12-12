@@ -3,12 +3,14 @@
  * and by customer. Both read the in-stock range (one per filtered customer)
  * and refuse with TOO_MANY_ROWS rather than answer from part of it.
  */
-import type { Id } from "../_generated/dataModel";
+import { v } from "convex/values";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
+import { normalizeCustomerName } from "../model/customers/customers";
 import {
   MAX_JOB_ROWS,
   daysInStock,
@@ -18,6 +20,7 @@ import {
   type Scan,
 } from "./jobReads";
 import {
+  MAX_FILTER_VALUES,
   customerNames,
   dashboardInput,
   liveArgs,
@@ -30,6 +33,11 @@ import {
 export const AGE_BUCKET_EDGES = [7, 30, 60, 90, 180, 365] as const;
 const OLDEST_LISTED = 5;
 const CUSTOMERS_LISTED = 50;
+/**
+ * Most customers one filter-choice read checks for stock in the warehouse.
+ * An index read returns at most 100 rows; the 100th only says there are more.
+ */
+export const CUSTOMER_CHOICES_CHECKED = 99;
 /** "Longer than usual" ignores jobs in stock for less than a month. */
 const MIN_LONGER_THAN_USUAL_DAYS = 30;
 
@@ -151,6 +159,68 @@ export const byCustomer = queryWithOrg({
         customers: others.length,
         jobs: others.reduce((sum, [, jobs]) => sum + jobs.length, 0),
       },
+    };
+  },
+});
+
+/**
+ * Customer filter choices: the organisation's customers, by name, that have a
+ * job in stock in the warehouse. At most CUSTOMER_CHOICES_CHECKED customers
+ * are checked (one index row each); past that `capped` says a name search
+ * may find more. `selected` names the linked filter values; any that are not
+ * the organisation's customers come back in `unknownIds` for the page to drop.
+ */
+export const customers = queryWithOrg({
+  args: {
+    warehouseId: v.id("warehouses"),
+    /** Start of the customer name, any case. */
+    search: v.optional(v.string()),
+    selected: v.optional(v.array(v.string())),
+  },
+  permissionCode: CODE.inventoryDashboard.read,
+  target: { table: "customers" },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) => {
+    const selected = [...new Set(args.selected ?? [])];
+    if (selected.length > MAX_FILTER_VALUES) return refused("FILTER_TOO_LARGE");
+    const prefix = normalizeCustomerName(args.search ?? "").slice(0, 100);
+    const candidates = await ctx.tenantDb
+      .byIndex<Doc<"customers">>(
+        "customers",
+        "by_orgId_normalizedName",
+        [],
+        prefix
+          ? {
+              field: "normalizedName",
+              lower: { value: prefix, inclusive: true },
+              upper: { value: `${prefix}\uffff`, inclusive: false },
+            }
+          : undefined,
+      )
+      .take(CUSTOMER_CHOICES_CHECKED + 1);
+    const checked = candidates.slice(0, CUSTOMER_CHOICES_CHECKED);
+    const inStock = await Promise.all(
+      checked.map(
+        async (customer) =>
+          (await stockJobs(ctx.tenantDb, args.warehouseId, [
+            customer._id,
+          ])[0]!.first()) !== null,
+      ),
+    );
+    // A malformed, foreign-table or other organisation's ID reads as absent.
+    const rows = await Promise.all(
+      selected.map((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
+    );
+    return {
+      ok: true as const,
+      customers: checked
+        .filter((_, index) => inStock[index])
+        .map((customer) => ({ id: customer._id, name: customer.name })),
+      capped: candidates.length > CUSTOMER_CHOICES_CHECKED,
+      selected: rows.flatMap((row) =>
+        row ? [{ id: row._id, name: row.name }] : [],
+      ),
+      unknownIds: selected.filter((_, index) => rows[index] === null),
     };
   },
 });

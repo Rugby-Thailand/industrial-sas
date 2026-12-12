@@ -9,7 +9,12 @@ import {
   type DashboardPeriod,
 } from "../../../convex/model/dashboard/period";
 import { inclusiveDayCount } from "../../../convex/model/hr/calendar";
-import { DASHBOARD_TABS, type DashboardTab } from "./widgets/registry";
+import {
+  DASHBOARD_TABS,
+  FILTER_NAMES,
+  type DashboardTab,
+  type FilterName,
+} from "./widgets/registry";
 
 export const STORAGE_FORMATS = ["PALLET", "BOX", "OTHER"] as const;
 export type StorageFormat = (typeof STORAGE_FORMATS)[number];
@@ -42,7 +47,11 @@ export const INITIAL_STATE: DashboardLinkState = {
   period: null,
 };
 
-const ID = /^[\w-]{1,64}$/u;
+/**
+ * The shape of a Convex document ID. The backend still checks each ID and
+ * drops one that is not a customer or building of the warehouse.
+ */
+const ID = /^[0-9a-z]{16,64}$/u;
 const ids = (value: unknown) =>
   Array.isArray(value)
     ? [
@@ -114,6 +123,19 @@ export function decodeDashboardState(encoded: string | null) {
     return INITIAL_STATE;
   }
 }
+
+/** The filters that are on, in a fixed order. */
+export const activeFilterNames = (filters: DashboardFilterState) =>
+  FILTER_NAMES.filter((name) => {
+    const value = filters[name];
+    return typeof value === "boolean" ? value : value.length > 0;
+  });
+
+/** Whether a read that applies only `applies` sees every active filter. */
+export const appliesEveryFilter = (
+  filters: DashboardFilterState,
+  applies: readonly FilterName[],
+) => activeFilterNames(filters).every((name) => applies.includes(name));
 
 export const activeFilterCount = (filters: DashboardFilterState) =>
   filters.customerIds.length +

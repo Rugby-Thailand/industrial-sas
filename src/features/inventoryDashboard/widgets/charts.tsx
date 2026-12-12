@@ -147,7 +147,9 @@ export function BarList({
           </span>
           <span
             role="tooltip"
-            className="pointer-events-none absolute -top-8 left-1/3 z-10 hidden rounded-md border border-border bg-overlay px-2 py-1 text-xs whitespace-nowrap text-text shadow-sm group-hover:block group-focus-visible:block"
+            // Kept inside the row (the chart's width) and allowed to wrap, so a
+            // long label never runs past a phone screen.
+            className="pointer-events-none absolute bottom-full left-0 z-10 mb-1 hidden w-max max-w-full rounded-md border border-border bg-overlay px-2 py-1 text-xs break-words text-text shadow-sm group-hover:block group-focus-visible:block"
           >
             {bar.detail}
           </span>
@@ -314,7 +316,7 @@ export function LineChart({
         id={`${id}-tip`}
         role="status"
         className={cn(
-          "pointer-events-none absolute top-0 right-0 rounded-md border border-border bg-overlay px-2 py-1 text-xs text-text shadow-sm",
+          "pointer-events-none absolute top-0 right-0 max-w-full rounded-md border border-border bg-overlay px-2 py-1 text-xs break-words text-text shadow-sm",
           active === null && "sr-only",
         )}
       >

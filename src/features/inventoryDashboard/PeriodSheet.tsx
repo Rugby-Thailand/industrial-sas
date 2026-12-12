@@ -16,7 +16,9 @@ import {
 } from "@/components/ui/sheet";
 import {
   MAX_PERIOD_DAYS,
+  isDashboardDate,
   periodBounds,
+  periodContaining,
   type DashboardPeriodMode,
 } from "../../../convex/model/dashboard/period";
 import {
@@ -29,6 +31,7 @@ import { formatDateRange, type DashboardPeriod } from "./period";
 
 const MODES: readonly DashboardPeriodMode[] = ["month", "cycle", "custom"];
 const FIRST_YEAR = 2000;
+const FIRST_DATE = "2000-01-01";
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
 function MonthGrid({
@@ -46,9 +49,11 @@ function MonthGrid({
 }) {
   const t = useTranslations("InventoryDashboard.period");
   const locale = useLocale();
-  const thisYear = Number(today.slice(0, 4));
+  // Late in December the ongoing cut-off cycle already belongs to next year.
+  const latest = periodContaining(mode, today, cutoffDay);
+  const lastYear = latest.mode === "custom" ? 0 : latest.year;
   const [year, setYear] = useState(
-    current.mode === "custom" ? thisYear : current.year,
+    current.mode === "custom" ? lastYear : current.year,
   );
   const yearLabel = new Intl.DateTimeFormat(
     locale === "th" ? "th-TH" : "en-GB",
@@ -73,7 +78,7 @@ function MonthGrid({
         </b>
         <IconButton
           label={t("nextYear")}
-          disabled={year >= thisYear}
+          disabled={year >= lastYear}
           onClick={() => setYear(year + 1)}
         >
           <ChevronRight aria-hidden />
@@ -132,10 +137,12 @@ function CustomRange({
     current.mode === "custom" ? current.from : addDays(today, -13),
   );
   const [to, setTo] = useState(current.mode === "custom" ? current.to : today);
-  const valid = isIsoDate(from) && isIsoDate(to);
+  const valid = isDashboardDate(from) && isDashboardDate(to);
   const days = valid ? inclusiveDayCount(from, to) : 0;
   const problem = !valid
-    ? t("chooseDates")
+    ? isIsoDate(from) && isIsoDate(to)
+      ? t("outOfRange")
+      : t("chooseDates")
     : from > to
       ? t("fromAfterTo")
       : to > today
@@ -157,7 +164,7 @@ function CustomRange({
           label={t("from")}
           value={from}
           onChange={setFrom}
-          min="2000-01-01"
+          min={FIRST_DATE}
           max={today}
           rangeStart={from}
           rangeEnd={to}
@@ -167,7 +174,7 @@ function CustomRange({
           label={t("to")}
           value={to}
           onChange={setTo}
-          min="2000-01-01"
+          min={FIRST_DATE}
           max={today}
           rangeStart={from}
           rangeEnd={to}

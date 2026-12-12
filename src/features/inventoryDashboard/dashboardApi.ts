@@ -14,6 +14,7 @@ export const dashboardRefs = {
   soon: typedClientRef(api.dashboard.delivery.soon),
   aging: typedClientRef(api.dashboard.stock.aging),
   byCustomer: typedClientRef(api.dashboard.stock.byCustomer),
+  customers: typedClientRef(api.dashboard.stock.customers),
   zones: typedClientRef(api.dashboard.space.zones),
   stats: typedClientRef(api.dashboard.stats.range),
 };
@@ -84,23 +85,36 @@ export const useLatePage = (ctx: DashboardContext, cursor: string | null) =>
 /** Jobs in stock by age; `filters` overrides the page's (the filter sheet's draft). */
 export const useAging = (
   ctx: DashboardContext,
-  filters?: DashboardFilterState | "skip",
+  filters?: DashboardFilterState,
 ) =>
   readState<Ready<"aging">>(
-    useQuery(
-      dashboardRefs.aging,
-      filters === "skip" ? "skip" : liveArgs(ctx, filters),
-    ),
+    useQuery(dashboardRefs.aging, liveArgs(ctx, filters)),
   );
 
-export const useByCustomer = (
-  ctx: DashboardContext,
-  filters?: DashboardFilterState | "skip",
-) =>
+export const useByCustomer = (ctx: DashboardContext) =>
   readState<Ready<"byCustomer">>(
+    useQuery(dashboardRefs.byCustomer, liveArgs(ctx)),
+  );
+
+/**
+ * Customers with jobs in stock (filter choices), by name. `selected` names
+ * linked filter values and reports any the backend does not know.
+ */
+export const useCustomerChoices = (
+  warehouseId: string,
+  args: { readonly search?: string; readonly selected?: readonly string[] },
+  skip = false,
+) =>
+  readState<Ready<"customers">>(
     useQuery(
-      dashboardRefs.byCustomer,
-      filters === "skip" ? "skip" : liveArgs(ctx, filters),
+      dashboardRefs.customers,
+      skip
+        ? "skip"
+        : {
+            warehouseId,
+            ...(args.search ? { search: args.search } : {}),
+            ...(args.selected?.length ? { selected: [...args.selected] } : {}),
+          },
     ),
   );
 
