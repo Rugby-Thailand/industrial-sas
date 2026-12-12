@@ -16,6 +16,9 @@ export const dashboardRefs = {
   byCustomer: typedClientRef(api.dashboard.stock.byCustomer),
   customers: typedClientRef(api.dashboard.stock.customers),
   zones: typedClientRef(api.dashboard.space.zones),
+  spaceHistory: typedClientRef(api.dashboard.spaceInsights.history),
+  spaceFit: typedClientRef(api.dashboard.spaceInsights.fit),
+  spaceZone: typedClientRef(api.dashboard.spaceInsights.zone),
   stats: typedClientRef(api.dashboard.stats.range),
 };
 
@@ -130,6 +133,25 @@ export const useZones = (
 ) =>
   readState<Ready<"zones">>(
     useQuery(dashboardRefs.zones, periodArgs(ctx, filters)),
+  );
+
+/** Each zone's last 30 days and each building's trend (the map and insights). */
+export const useSpaceHistory = (ctx: DashboardContext) =>
+  readState<Ready<"spaceHistory">>(
+    useQuery(dashboardRefs.spaceHistory, liveArgs(ctx)),
+  );
+
+/** Stacking height and storage conditions of registered pallets. */
+export const useSpaceFit = (ctx: DashboardContext) =>
+  readState<Ready<"spaceFit">>(useQuery(dashboardRefs.spaceFit, liveArgs(ctx)));
+
+/** One zone's detail sheet; `zoneId` is null (nothing is read) once the sheet has closed. */
+export const useSpaceZone = (ctx: DashboardContext, zoneId: string | null) =>
+  readState<Ready<"spaceZone">>(
+    useQuery(
+      dashboardRefs.spaceZone,
+      zoneId === null ? "skip" : { ...liveArgs(ctx), zoneId },
+    ),
   );
 
 export const useStats = (ctx: DashboardContext) =>

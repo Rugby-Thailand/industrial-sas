@@ -13,7 +13,14 @@ export type WidgetGroup = "alerts" | "delivery" | "stock" | "space" | "stats";
 export type WidgetSize = "half" | "full";
 /** The `convex/dashboard` read behind a widget; equal reads share one subscription. */
 export type WidgetQuery =
-  "alerts" | "late" | "soon" | "aging" | "byCustomer" | "zones" | "stats";
+  | "alerts"
+  | "late"
+  | "soon"
+  | "aging"
+  | "byCustomer"
+  | "zones"
+  | "spaceHistory"
+  | "stats";
 /**
  * What a widget's numbers describe: `live` answers now whatever the period,
  * `stock` is the stock on hand today, `period` sums the selected period.
@@ -165,6 +172,24 @@ export const WIDGETS = {
     time: "live",
     filters: ZONE_FILTERS,
   },
+  /** Floor plan filled to each zone's level; also reads `spaceHistory`. */
+  spaceMap: {
+    group: "space",
+    sizes: ["full"],
+    settings: ["zoneFullPct"],
+    query: "zones",
+    time: "live",
+    filters: ZONE_FILTERS,
+  },
+  /** "What it means": often full, forecast, unused, height, storage condition. */
+  spaceInsights: {
+    group: "space",
+    sizes: ["full"],
+    settings: ["zoneFullPct"],
+    query: "spaceHistory",
+    time: "live",
+    filters: ZONE_FILTERS,
+  },
   onTime: {
     group: "stats",
     sizes: ["half"],
@@ -231,7 +256,13 @@ export const DEFAULT_LAYOUT: Readonly<
     place("lateByCustomer"),
     place("longerThanUsual"),
   ],
-  space: [place("spaceUsed"), place("fullZones"), place("zoneList")],
+  space: [
+    place("spaceUsed"),
+    place("fullZones"),
+    place("spaceMap"),
+    place("spaceInsights"),
+    place("zoneList"),
+  ],
   stats: [
     place("deliveryPerformance"),
     place("flow"),

@@ -21,6 +21,7 @@ import {
 } from "@/lib/storageLayouts/storagePlacementGeometry";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type ReactNode } from "react";
+import { planFrame } from "./planFrame";
 import { metres } from "./storageLayoutShared";
 import type { EditableBlock } from "./types";
 
@@ -605,16 +606,15 @@ function FloorPlanDrawing({
   readonly zones: readonly StorageZoneRow[];
 }) {
   const t = useTranslations("StorageLayouts");
-  const drawingWidth = Math.max(widthMm + offsetXMm, baseWidthMm, 1);
-  const drawingDepth = Math.max(depthMm + offsetYMm, baseDepthMm, 1);
-  const padding = Math.max(drawingWidth, drawingDepth) * 0.09;
-  const labelSize = Math.max(drawingWidth, drawingDepth) / 38;
+  const { drawingWidth, drawingDepth, padding, labelSize, viewBox } = planFrame(
+    { widthMm, depthMm, baseWidthMm, baseDepthMm, offsetXMm, offsetYMm },
+  );
   const gridStep = 1_000;
   return (
     <svg
       role="img"
       aria-label={t("planLabel")}
-      viewBox={`${-padding} ${-padding} ${drawingWidth + padding * 2} ${drawingDepth + padding * 2}`}
+      viewBox={viewBox}
       className="h-[28rem] w-full rounded-xl border border-accent/60 bg-background"
     >
       <defs>

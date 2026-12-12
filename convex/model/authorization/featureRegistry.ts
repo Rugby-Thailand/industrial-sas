@@ -158,6 +158,7 @@ export const FEATURE_REGISTRY = {
       dashboard("delivery"),
       dashboard("stock"),
       dashboard("space"),
+      dashboard("spaceInsights"),
       dashboard("stats"),
       dashboard("settings"),
     ],

@@ -67,6 +67,7 @@ const zone = (
   extra: Record<string, unknown> = {},
 ) => ({
   id: `zone-${code}`,
+  locationId: `location-${code}`,
   buildingId: BUILDING_A,
   floorId: "floor-a",
   code,
@@ -219,6 +220,69 @@ function defaults(): Record<string, Answer> {
       ],
       floors: [],
       zones: [zone("A3", 98), zone("A1", 40)],
+    }),
+    "dashboard/spaceInsights:history": () => ({
+      ok: true,
+      zoneFullPct: 95,
+      occupancyReady: true,
+      historyStartedOn: "2026-11-01",
+      historyCapped: false,
+      unappliedFilters: [],
+      zones: [
+        { id: "zone-A3", fullDays: 12, recordedDays: 30 },
+        { id: "zone-A1", fullDays: 0, recordedDays: 30 },
+      ],
+      oftenFull: [
+        {
+          id: "zone-A3",
+          code: "A3",
+          buildingId: BUILDING_A,
+          locationId: "location-A3",
+          fullDays: 12,
+          recordedDays: 30,
+        },
+      ],
+      unused: [],
+      buildings: [],
+    }),
+    "dashboard/spaceInsights:fit": () => ({
+      ok: true,
+      occupancyReady: true,
+      unappliedFilters: [],
+      capped: false,
+      height: [],
+      wrongCondition: [],
+    }),
+    "dashboard/spaceInsights:zone": () => ({
+      ok: true,
+      zoneFullPct: 95,
+      oldStockDays: 90,
+      historyStartedOn: "2026-11-01",
+      zone: {
+        id: "zone-A3",
+        code: "A3",
+        label: "A3",
+        buildingId: BUILDING_A,
+        locationId: "location-A3",
+        storageCondition: null,
+        maxStackHeightMm: 3000,
+        pct: 98,
+        held: 2,
+      },
+      days: [
+        { date: "2026-12-10", peakPct: 90, lastPct: 88 },
+        { date: "2026-12-11", peakPct: 98, lastPct: 97 },
+      ],
+      fullDays: 1,
+      recordedDays: 2,
+      jobs: {
+        capped: false,
+        count: 2,
+        oldStock: 1,
+        oldest: [job("9", { zoneId: "zone-A3", daysInStock: 133 })],
+        customers: [{ name: "Siam Steel", jobs: 2 }],
+        otherCustomers: 0,
+      },
     }),
     "dashboard/stats:range": () => ({
       ok: true,
@@ -481,7 +545,134 @@ describe("Space", () => {
     );
     render();
     expect(tab("Space")).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("No registered pallets yet")).toBeVisible();
+    expect(
+      within(region("Fullest zones")).getByText("No registered pallets yet"),
+    ).toBeVisible();
+    expect(
+      within(region("Space map")).getByText("No registered pallets yet"),
+    ).toBeVisible();
+  });
+
+  it("fills each zone of the map to the floor its registered pallets use", () => {
+    render();
+    fireEvent.click(tab("Space"));
+    const map = region("Space map");
+    expect(
+      within(map).getByRole("group", {
+        name: "Floor plan of Building A: zones filled to the floor registered pallets use",
+      }),
+    ).toBeVisible();
+    expect(
+      within(map).getByRole("button", {
+        name: "A3: 98% of floor used by registered pallets, full",
+      }),
+    ).toBeVisible();
+    expect(
+      within(map).getByRole("button", {
+        name: "A1: 40% of floor used by registered pallets",
+      }),
+    ).toBeVisible();
+    fireEvent.click(within(map).getByRole("button", { name: "Often full" }));
+    expect(
+      within(map).getByRole("button", {
+        name: "A3: full on 12 of the last 30 days",
+      }),
+    ).toBeVisible();
+    expect(
+      within(map).getByRole("button", {
+        name: "A1: full on 0 of the last 30 days",
+      }),
+    ).toBeVisible();
+  });
+
+  it("opens a zone's sheet from the map and closes it with Back", async () => {
+    render([
+      READ,
+      "finishedGoods.scanRecords.read",
+      "masterData.storageLayout.read",
+    ]);
+    fireEvent.click(tab("Space"));
+    expect(server.calls.some((call) => call.name.endsWith(":zone"))).toBe(
+      false,
+    );
+    const a3 = within(region("Space map")).getByRole("button", {
+      name: "A3: 98% of floor used by registered pallets, full",
+    });
+    a3.focus();
+    fireEvent.keyDown(a3, { key: "Enter" });
+    const sheet = await screen.findByRole("dialog", { name: "Zone A3" });
+    expect(lastArgs("dashboard/spaceInsights:zone")).toEqual({
+      warehouseId: "warehouse-a",
+      today: "2026-12-12",
+      filters: {},
+      zoneId: "zone-A3",
+    });
+    expect(within(sheet).getByText("98%")).toBeVisible();
+    expect(within(sheet).getByText("FO-9")).toBeVisible();
+    expect(within(sheet).getByText("Siam Steel · 2 jobs")).toBeVisible();
+    expect(
+      within(sheet).getByRole("link", { name: "See jobs at this zone" }),
+    ).toHaveAttribute(
+      "href",
+      jobScanRecordsPath({
+        warehouseId: "warehouse-a",
+        search: "",
+        locationId: "location-A3",
+      }),
+    );
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(location.pathname).toBe("/en/finished-goods/dashboard");
+    await waitFor(() => expect(a3).toHaveFocus());
+    // Closed, the sheet reads nothing, even when the page renders again.
+    const zoneReads = () =>
+      server.calls.filter(({ name }) => name.endsWith(":zone")).length;
+    const before = zoneReads();
+    fireEvent.click(
+      within(region("Space map")).getByRole("button", { name: "Often full" }),
+    );
+    expect(zoneReads()).toBe(before);
+  });
+
+  it("says what the floor use means, by which rule, and what to do", () => {
+    render([READ, "masterData.storageLayout.read"]);
+    fireEvent.click(tab("Space"));
+    const insights = region("What it means");
+    expect(
+      within(insights).getByText("1 zone was full on 10+ of the last 30 days"),
+    ).toBeVisible();
+    expect(within(insights).getByText("A3 · 12 days")).toBeVisible();
+    expect(
+      within(insights).getByText(
+        "Rule: at least 10 of the last 30 days at 95%+ of the floor, by registered pallets.",
+      ),
+    ).toBeVisible();
+    expect(within(insights).getByText("Registered pallets")).toBeVisible();
+    expect(
+      within(insights).getByRole("link", { name: "Pallets in A3" }),
+    ).toHaveAttribute("href", expect.stringContaining("location-A3"));
+  });
+
+  it("leaves out insight actions the user can't open", () => {
+    render();
+    fireEvent.click(tab("Space"));
+    const insights = region("What it means");
+    expect(within(insights).getByText("A3 · 12 days")).toBeVisible();
+    expect(within(insights).queryByRole("link")).toBeNull();
+  });
+
+  it("says when nothing stands out", () => {
+    server.answers["dashboard/spaceInsights:history"] = () => ({
+      ...(defaults()["dashboard/spaceInsights:history"]!({}) as object),
+      oftenFull: [],
+    });
+    render();
+    fireEvent.click(tab("Space"));
+    expect(
+      within(region("What it means")).getByText(
+        "Nothing stands out right now.",
+      ),
+    ).toBeVisible();
   });
 });
 

@@ -113,6 +113,17 @@ export function stockJobs(
   );
 }
 
+/** One zone's jobs in stock, oldest scan first. */
+export const zoneStockJobs = (
+  db: TenantDocumentAccess,
+  zoneId: Id<"storageZones">,
+) =>
+  db.byIndex<Scan>(TABLE, "by_orgId_zoneId_voided_shippedAt_createdAt", [
+    { field: "zoneId", value: zoneId },
+    LIVE,
+    IN_STOCK,
+  ]);
+
 /** Scans before this instant have been in stock at least `days` days. */
 export const inStockSince = (timezone: string, today: string, days: number) =>
   businessDayStart(timezone, addDays(today, 1 - days));

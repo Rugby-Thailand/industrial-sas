@@ -16,7 +16,7 @@ import {
 
 type Zones = Ready<"zones">;
 /** Zones from this share show a warning before they count as full. */
-const NEARLY_FULL_PCT = 85;
+export const NEARLY_FULL_PCT = 85;
 
 /** Floor used by registered pallets, weighted by each zone's floor area. */
 export function floorUsedPct(zones: Zones["zones"]) {
@@ -31,7 +31,7 @@ export function floorUsedPct(zones: Zones["zones"]) {
   return area > 0 ? Math.round((used / area) * 100) : null;
 }
 
-function NoPallets() {
+export function NoPallets() {
   const t = useTranslations("InventoryDashboard.space");
   return (
     <EmptyState compact title={t("noPallets")} body={t("noPalletsBody")} />

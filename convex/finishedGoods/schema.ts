@@ -462,6 +462,15 @@ export const finishedGoodsTables = {
       byOrg("warehouseId", "voided", "shippedAt", "mapped", "createdAt"),
     )
     /**
+     * Inventory dashboard zone sheet (`convex/dashboard/spaceInsights.ts`):
+     * one zone's jobs still in stock, oldest scan first; like the indexes
+     * above, voided and shipped rows never consume the read.
+     */
+    .index(
+      "by_orgId_zoneId_voided_shippedAt_createdAt",
+      byOrg("zoneId", "voided", "shippedAt", "createdAt"),
+    )
+    /**
      * Inventory dashboard (`convex/dashboard/jobReads.ts`): jobs still here
      * by delivery date, so "late" and "due soon" are one range each. Jobs
      * without a readable date sort first, before every real date.
@@ -859,4 +868,24 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_businessDate",
       byOrg("warehouseId", "businessDate"),
     ),
+  /**
+   * Each zone's daily floor use by business month (`YYYY-MM`), written with
+   * every `storageZoneDailyOccupancy` row in the same transaction
+   * (`convex/lib/zoneMonthlyHistory.ts`). Slot `n` of each array is day
+   * `n + 1`, null where the zone has no daily row. Full days are counted at
+   * read time against the warehouse's current `zoneFullPct`
+   * (`convex/model/finishedGoods/zoneMonths.ts`).
+   */
+  storageZoneMonthlyOccupancy: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      buildingId: v.id("storageBuildings"),
+      zoneId: v.id("storageZones"),
+      month: v.string(),
+      peakPcts: v.array(v.union(v.number(), v.null())),
+      lastPcts: v.array(v.union(v.number(), v.null())),
+    }),
+  )
+    // Readers take one range per active zone, so archived zones cost nothing.
+    .index("by_orgId_zoneId_month", byOrg("zoneId", "month")),
 };
