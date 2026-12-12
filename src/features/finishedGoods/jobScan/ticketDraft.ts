@@ -5,6 +5,7 @@ import {
   JOB_TICKET_TEXT_LIMITS,
   MAX_JOB_TICKET_QUANTITY,
 } from "../../../../convex/model/finishedGoods/jobScans";
+import { parseTicketDate } from "../../../../convex/model/finishedGoods/ticketDates";
 
 export {
   MAX_JOB_SCAN_ITEMS,
@@ -45,6 +46,15 @@ export const NUMBER_FIELDS = new Set([
 ]);
 export type TicketField =
   (typeof REQUIRED_FIELDS)[number] | (typeof DETAIL_FIELDS)[number];
+
+/** A typed ticket date that would be saved as unreadable. Blank is allowed. */
+export const isUnreadableTicketDate = (
+  field: TicketField,
+  value: string | undefined,
+  scannedAt: number,
+) =>
+  (field === "deliveryDate" || field === "manufacturingDate") &&
+  "unreadable" in parseTicketDate(value, scannedAt);
 
 export function ticketFieldMaxLength(field: TicketField) {
   return field in JOB_TICKET_TEXT_LIMITS

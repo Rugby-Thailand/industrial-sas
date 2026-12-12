@@ -133,6 +133,7 @@
     "duplicateTickets": "Repeated job number and product barcode. Review before saving.",
     "duplicateReview": "I checked these repeated tickets: each entry represents a separate physical unit.",
     "invalidQuantity": "Enter a valid quantity from 0 to 1,000,000,000.",
+    "dateUnreadable": "Date unreadable. Use day/month/year, for example 15/9/2569.",
     "photoProcessingFailed": "The photo could not be read. Enter the ticket manually.",
     "locationNotStock": "Saving a ticket or setting its location does not confirm pallet storage.",
     "scanField": "Scan {field}",
