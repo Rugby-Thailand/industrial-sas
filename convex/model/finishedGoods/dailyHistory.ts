@@ -7,6 +7,7 @@
 import {
   businessDateOf,
   dayNumber,
+  fromLocal,
   timezoneOffsetMinutes,
   type IsoDate,
 } from "../hr/calendar";
@@ -19,8 +20,17 @@ const DEFAULT_OFFSET_MINUTES = 420;
  * support (daylight saving) falls back to the Bangkok default.
  */
 export function businessDate(timezone: string | undefined, ms: number) {
+  return businessDateOf(ms, offsetOf(timezone));
+}
+
+/** The first instant of an organisation-local date. */
+export function businessDayStart(timezone: string | undefined, date: IsoDate) {
+  return fromLocal(date, 0, offsetOf(timezone));
+}
+
+function offsetOf(timezone: string | undefined) {
   const offset = timezoneOffsetMinutes(timezone ?? "");
-  return businessDateOf(ms, offset.ok ? offset.value : DEFAULT_OFFSET_MINUTES);
+  return offset.ok ? offset.value : DEFAULT_OFFSET_MINUTES;
 }
 
 export const DAILY_STAT_FIELDS = [

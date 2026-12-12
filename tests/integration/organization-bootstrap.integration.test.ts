@@ -173,6 +173,8 @@ describe("built-in roles list their own cells (E2.1)", () => {
       "finishedGoods.scanRecords.create",
       "finishedGoods.scanRecords.update",
       "finishedGoods.scanRecords.delete",
+      "finishedGoods.dashboard.read",
+      "finishedGoods.dashboard.configure",
     ];
     const hrAdmin = [
       "hr.self.access",
@@ -206,6 +208,7 @@ describe("built-in roles list their own cells (E2.1)", () => {
         "masterData.warehouse.read",
         "masterData.storageLayout.read",
         "finishedGoods.scanRecords.read",
+        "finishedGoods.dashboard.read",
       ],
     };
     expect(Object.keys(created).sort()).toEqual(

@@ -73,6 +73,10 @@ describe("every permission has exactly one cell (E1.1)", () => {
         "hrTeamReview": {
           "reviewTeam": "hr.team.review",
         },
+        "inventoryDashboard": {
+          "read": "finishedGoods.dashboard.read",
+          "update": "finishedGoods.dashboard.configure",
+        },
         "purchaseApprovals": {
           "approve": "procurement.approval.decide",
         },

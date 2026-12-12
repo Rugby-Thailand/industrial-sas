@@ -27,6 +27,8 @@ const PLANNER = [
   "finishedGoods.scanRecords.create",
   "finishedGoods.scanRecords.update",
   "finishedGoods.scanRecords.delete",
+  "finishedGoods.dashboard.read",
+  "finishedGoods.dashboard.configure",
 ];
 const HR = [
   "hr.self.access",
@@ -60,6 +62,7 @@ const SHIPPING_ROLES: Record<string, readonly string[]> = {
     "masterData.warehouse.read",
     "masterData.storageLayout.read",
     "finishedGoods.scanRecords.read",
+    "finishedGoods.dashboard.read",
   ],
 };
 
@@ -99,6 +102,8 @@ describe("code-owned permission policy", () => {
         "finishedGoods.scanRecords.create WAREHOUSE",
         "finishedGoods.scanRecords.update WAREHOUSE",
         "finishedGoods.scanRecords.delete WAREHOUSE",
+        "finishedGoods.dashboard.read WAREHOUSE",
+        "finishedGoods.dashboard.configure WAREHOUSE",
         "customerLine.groups.read ORG",
         "customerLine.groups.manage ORG",
         "customerLine.reply.send ORG",

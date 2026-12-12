@@ -75,6 +75,7 @@ export const TENANT_TABLES = [
   "finishedGoodsHistoryStarts",
   "finishedGoodsDailyStats",
   "storageZoneDailyOccupancy",
+  "dashboardSettings",
   "hrEmployees",
   "hrCompanyProfiles",
   "hrCompanyLogos",
@@ -219,9 +220,7 @@ export type UniquenessCondition =
   | { readonly kind: "nonEmpty"; readonly field: string }
   | { readonly kind: "activePlacement" };
 
-export const ALWAYS: UniquenessCondition = Object.freeze({
-  kind: "always",
-} as const);
+export const ALWAYS: UniquenessCondition = Object.freeze({ kind: "always" });
 
 export function whenPresent(...fields: readonly string[]): UniquenessCondition {
   return { kind: "whenPresent", fields };
@@ -405,6 +404,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   { table: "finishedGoodsHistoryStarts", key: ["orgId"], condition: ALWAYS },
+  {
+    table: "dashboardSettings",
+    key: ["orgId", "warehouseId"],
+    condition: ALWAYS,
+  },
   {
     table: "finishedGoodsProducts",
     key: ["orgId", "warehouseId", "sku"],
@@ -618,11 +622,8 @@ export type IndexFacts = {
 export type TableFacts = {
   readonly name: string;
   readonly classification: TableClassification;
-
   readonly fieldNames: readonly string[];
-
   readonly optionalFieldNames: readonly string[];
-
   readonly fieldPaths: readonly string[];
   readonly indexes: readonly IndexFacts[];
 };

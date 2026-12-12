@@ -95,7 +95,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(58);
+    expect(coveredModules).toHaveLength(64);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,9 +116,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 71 representative functions, not every public export
+    // The inventory covers 77 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(71);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(77);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -269,6 +269,28 @@ describe("representative registered payloads and safe HR capability gates", () =
       "procurement/orders:getForRelease": null,
       "procurement/dispatch:listExceptions": { items: [], isDone: true },
       "procurement/releaseRules:decisions": { items: [], isDone: true },
+      // The inventory dashboard of a warehouse with no jobs or zones yet.
+      "dashboard/alerts:summary": {
+        ok: true,
+        late: { count: 0, capped: false, veryLate: 0, mostDaysLate: 0 },
+        dueSoon: { count: 0, capped: false },
+        fullZones: { count: 0, capped: false },
+      },
+      "dashboard/delivery:late": { ok: true, items: [], isDone: true },
+      "dashboard/stock:aging": { ok: true, total: 0, oldStock: 0 },
+      "dashboard/space:zones": {
+        ok: true,
+        period: { from: "2026-11-26", to: "2026-12-10" },
+        zones: [],
+        hasPlacements: false,
+      },
+      "dashboard/stats:range": {
+        ok: true,
+        period: { from: "2026-12-01", to: "2026-12-10", ongoing: true },
+        palletCounts: true,
+        totals: { jobsIn: 0, jobsShipped: 0 },
+      },
+      "dashboard/settings:save": { ok: true, version: 1, changed: true },
       // A missing (or foreign) customer is null, not an error.
       "customers/workspace:getCustomerWorkspace": null,
       "customers/workspace:getCustomerPendingReview": null,
