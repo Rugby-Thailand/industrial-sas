@@ -77,7 +77,7 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
 
@@ -168,11 +168,11 @@ function open(Screen: () => React.JSX.Element, url: string, push = true) {
   if (push) window.history.pushState({}, "", url);
   else window.history.replaceState({ appNavigationIndex: 0 }, "", url);
   return renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <Screen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false, preserveProviders: true },
   );
 }
@@ -323,11 +323,11 @@ it("a selected roster draft asks before native Back discards it and survives a r
   // A remote revision arrives: the draft selection is retained.
   state.queries.set(getFunctionName(hrRefs.roster), query(rosterValue(5)));
   view.rerender(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrRosterScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
   );
   expect(
     screen.getByRole("button", { name: /Somchai, 2026-10-21/ }),
@@ -433,11 +433,11 @@ it("a selected shift retains the template version the admin chose across a remot
   updated.shifts = [{ ...day, version: 4, startTime: "07:00" }];
   state.queries.set(getFunctionName(hrRefs.roster), query(updated));
   view.rerender(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrRosterScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
   );
   fireEvent.click(within(bar).getByRole("button", { name: "Save assignment" }));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
@@ -598,11 +598,11 @@ it("a selected cell that becomes locked can be removed while retaining the other
   };
   state.queries.set(getFunctionName(hrRefs.roster), query(locked));
   view.rerender(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrRosterScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
   );
   const cell = screen.getByRole("button", { name: /Somchai, 2026-10-21/ });
   expect(cell).toHaveAttribute("aria-pressed", "true");

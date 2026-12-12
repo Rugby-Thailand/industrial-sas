@@ -3,7 +3,7 @@ import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import {
   createConvexTenantWorld,
@@ -96,9 +96,9 @@ async function fixture() {
 
 function customize() {
   return renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrShortcutCustomizeScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", preserveProviders: true },
   );
 }
@@ -242,9 +242,9 @@ it("a clean shortcut editor must reflect a newer persisted query version", async
   state.queries[getFunctionName(hrRefs.shortcutPreferences)] =
     await backend.query(hrRefs.shortcutPreferences, {});
   view.rerender(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrShortcutCustomizeScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
   );
   expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   expect(
@@ -523,9 +523,9 @@ it("a pending preference receipt remounted before settlement supplies the next d
   state.queries[getFunctionName(hrRefs.shortcutPreferences)] =
     await backend.query(hrRefs.shortcutPreferences, {});
   second.rerender(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrShortcutCustomizeScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
   );
   // The already-consumed receipt cannot erase a later edit on rerender.
   expect(

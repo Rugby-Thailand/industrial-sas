@@ -39,7 +39,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: state.replace }),
 }));
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { HrPeriodsScreen } from "./PeriodsScreen";
 
@@ -51,9 +51,9 @@ beforeEach(() => {
 
 function openCreateForm() {
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrPeriodsScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   fireEvent.click(screen.getByTestId("hr-period-new"));

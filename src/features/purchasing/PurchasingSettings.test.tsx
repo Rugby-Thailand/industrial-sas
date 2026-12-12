@@ -83,7 +83,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { PurchasingHub } from "./PurchasingHub";
 import { PurchasingSettings } from "./PurchasingSettings";
@@ -258,7 +258,7 @@ afterEach(() => {
 });
 
 const render = (ui: ReactNode, locale: "en" | "th" = "en") =>
-  renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+  renderWithIntl(<NavigationGuardProvider>{ui}</NavigationGuardProvider>, {
     locale,
     workspace: false,
     preserveProviders: true,
@@ -776,9 +776,9 @@ describe("Purchasing settings", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingSettings />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Save supplier" }),
@@ -827,9 +827,9 @@ describe("Purchasing settings", () => {
       value: { configured: true, policyVersion: 1, suppliers: [], rules: [] },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingSettings />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await nativeBack();
     expect(dialog).toBeVisible();
@@ -904,9 +904,9 @@ describe("Purchasing settings", () => {
     );
     mocks.queries.set(RELEASE, release({ suppliers: [] }));
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingSettings />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await nativeBack();
     expect(dialog).toBeVisible();
@@ -961,9 +961,9 @@ describe("Purchasing settings", () => {
       }),
     );
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingSettings />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await nativeBack();
     expect(dialog).toBeVisible();

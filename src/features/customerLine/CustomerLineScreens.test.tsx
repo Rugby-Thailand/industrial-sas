@@ -26,7 +26,7 @@ import {
   type Mock,
 } from "vitest";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { CustomerLineGroup } from "./CustomerLineGroup";
 import { CustomerLineInbox } from "./CustomerLineInbox";
@@ -182,12 +182,15 @@ function deferred<T>() {
 }
 
 function renderScreen(ui: React.ReactElement) {
-  return renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
-    locale: "en",
-    environment: configuredEnvironment,
-    workspace: false,
-    preserveProviders: true,
-  });
+  return renderWithIntl(
+    <NavigationGuardProvider>{ui}</NavigationGuardProvider>,
+    {
+      locale: "en",
+      environment: configuredEnvironment,
+      workspace: false,
+      preserveProviders: true,
+    },
+  );
 }
 
 let stopHistory: (() => void) | undefined;
@@ -452,18 +455,18 @@ describe("CustomerLineInbox", () => {
     ).toEqual({ customerId: "cust-7", cursor: "cust-cursor-2" });
 
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineInbox />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(
       mocks.queryArgs.get(getFunctionName(customerLineRefs.listGroups)),
     ).toEqual({});
 
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineInbox customerId="archived-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(
       screen.getByTestId("line-customer-unavailable-notice"),
@@ -755,9 +758,9 @@ describe("CustomerLineGroup", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineGroup groupId="grp-dispatch" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
 
     expect(screen.getByTestId("line-replying-to")).toHaveTextContent("Wipa S.");
@@ -955,12 +958,12 @@ describe("CustomerLineGroup", () => {
     ).toBeDisabled();
     setQuery(customerLineRefs.getGroup, { ok: true, value: null });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineGroup
           groupId="grp-dispatch"
           suggestedCustomerId="cust-7"
         />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await act(async () =>
       correction.resolve({ ok: true, value: { groupId: "corrected" } }),
@@ -1054,9 +1057,9 @@ describe("CustomerLineGroup", () => {
 
     setQuery(customerLineRefs.getGroup, { ok: true, value: null });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineGroup groupId="grp-dispatch" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await act(async () => {
       finishReapproval({ ok: true, value: { groupId: "fresh-group" } });
@@ -1492,9 +1495,9 @@ describe("CustomerLineSettings", () => {
       value: { ...ACTIVE_OA, state: "setup", testSentAt: undefined },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineSettings />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByTestId("line-send-test-ping")).toBeEnabled();
 
@@ -1507,9 +1510,9 @@ describe("CustomerLineSettings", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineSettings />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
     fireEvent.click(screen.getByTestId("line-send-test-ping"));
@@ -1524,9 +1527,9 @@ describe("CustomerLineSettings", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineSettings />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
   });
@@ -1558,9 +1561,9 @@ describe("CustomerLineSettings", () => {
       value: { page: [secondPending], continueCursor: null },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineSettings />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByTestId("line-send-test-ping")).toBeDisabled();
 
@@ -1737,9 +1740,9 @@ describe("CustomerLineSettings", () => {
       },
     };
     inboxView.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineInbox />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByText("Page 2 Group")).toBeVisible();
     expect(document.activeElement).toBe(screen.getByTestId("line-groups-next"));
@@ -1842,9 +1845,9 @@ describe("CustomerLineSettings", () => {
       },
     };
     groupView.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerLineGroup groupId={ACTIVE_GROUP._id} />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByText("Contact page 2")).toBeVisible();
     expect(document.activeElement).toBe(

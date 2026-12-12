@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { appHistoryIndex, trackAppHistory } from "@/lib/browser/appHistory";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 
@@ -48,11 +48,11 @@ let stop: () => void;
 const source = "/th/hr/today?shift=night#hr-customize-shortcuts";
 function start() {
   return renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrShortcutCustomizeScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false, preserveProviders: true },
   );
 }

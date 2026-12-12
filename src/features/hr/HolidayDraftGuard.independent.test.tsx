@@ -49,7 +49,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { HrSettingsScreen } from "./SettingsScreen";
 
@@ -65,9 +65,9 @@ it("protects a second holiday draft after the previous holiday saved successfull
     value: { written: true, documentId: "holiday-qa", replayed: false },
   });
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrSettingsScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   const date = screen.getByLabelText(/^Date/);

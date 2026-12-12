@@ -189,7 +189,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { messagesFor } from "@/i18n/messages";
 import { api } from "../../../convex/_generated/api";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import {
   ConnectionStallContext,
   type ConnectionStall,
@@ -409,7 +409,7 @@ afterEach(() => {
 });
 
 const render = (ui: ReactNode) =>
-  renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+  renderWithIntl(<NavigationGuardProvider>{ui}</NavigationGuardProvider>, {
     locale: "en",
     workspace: false,
     preserveProviders: true,
@@ -538,9 +538,9 @@ describe("customer list", () => {
       );
       mocks.queries.set(LIST, page([]));
       renderWithIntl(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <CustomerCatalogue />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
         { locale, workspace: false, preserveProviders: true },
       );
       expect(screen.getByText(text.noMatches)).toBeVisible();
@@ -1025,9 +1025,9 @@ describe("new customer", () => {
     // An empty live answer is authoritative too: nothing to choose.
     mocks.queries.set(SIMILAR, { ok: true, value: [] });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <NewCustomerForm />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.queryByTestId("customer-similar")).toBeNull();
     // When it lists the newer record again, choosing it opens that record.
@@ -1036,9 +1036,9 @@ describe("new customer", () => {
       value: [match("customer-b", "NEW-2")],
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <NewCustomerForm />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await chooseExisting("/master-data/customers/customer-b");
   });
@@ -1189,9 +1189,9 @@ describe("new customer", () => {
     );
     mocks.hintError = new Error("live query failed");
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <NewCustomerForm />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.queryByText("OLD-1")).toBeNull();
   });
@@ -1677,9 +1677,9 @@ describe("customer detail", () => {
     await confirm(await open());
     mocks.auth.sessionId = "session-b";
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerDetail customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(href()).toBe(DETAIL_URL));
@@ -1833,9 +1833,9 @@ describe("edit customer", () => {
       value: { ...full, name: "Their rename", version: 4 },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <EditCustomerForm customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     // A newer saved version does not overwrite the open draft by itself.
     expect(screen.getByRole("textbox", { name: /Customer name/ })).toHaveValue(
@@ -1872,9 +1872,9 @@ describe("edit customer", () => {
     });
     mocks.queries.set(GET, { ok: true, value: { ...full, version: 4 } });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <EditCustomerForm customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -1948,9 +1948,9 @@ describe("edit customer", () => {
       const customerId = boundary === "record" ? "customer-b" : "customer-a";
       mocks.queries.set(GET, { ok: true, value: { ...full, customerId } });
       view.rerender(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <EditCustomerForm customerId={customerId} />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
       );
       expect(
         screen.getByRole("textbox", { name: /Customer name/ }),
@@ -1998,17 +1998,23 @@ describe("edit customer", () => {
     const view = render(editor());
     type(/Contact name/, "Unsaved contact");
     mocks.readiness = { kind: "ERROR", code: "WORKSPACE_UNAVAILABLE" };
-    view.rerender(<DraftGuardProvider>{editor()}</DraftGuardProvider>);
+    view.rerender(
+      <NavigationGuardProvider>{editor()}</NavigationGuardProvider>,
+    );
     expect(screen.getByTestId("customer-form")).toBeInTheDocument();
     expect(screen.queryByTestId("workspace-query-error")).toBeNull();
     expect(screen.getByDisplayValue("Unsaved contact")).toBeInTheDocument();
     mocks.readiness = { kind: "LOADING" };
-    view.rerender(<DraftGuardProvider>{editor()}</DraftGuardProvider>);
+    view.rerender(
+      <NavigationGuardProvider>{editor()}</NavigationGuardProvider>,
+    );
     expect(screen.getByDisplayValue("Unsaved contact")).toBeInTheDocument();
     // Recovery: the very same input still holds the edit, never remounted.
     const input = screen.getByRole("textbox", { name: /Contact name/ });
     mocks.readiness = { kind: "READY_TO_QUERY" };
-    view.rerender(<DraftGuardProvider>{editor()}</DraftGuardProvider>);
+    view.rerender(
+      <NavigationGuardProvider>{editor()}</NavigationGuardProvider>,
+    );
     expect(screen.getByRole("textbox", { name: /Contact name/ })).toBe(input);
     expect(input).toHaveValue("Unsaved contact");
   });
@@ -2022,9 +2028,9 @@ describe("edit customer", () => {
       value: { ...full, status: "ARCHIVED", version: 4 },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <EditCustomerForm customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByTestId("customer-archived-edit")).toBeVisible();
     expect(screen.getByRole("textbox", { name: /Contact name/ })).toHaveValue(
@@ -2034,9 +2040,9 @@ describe("edit customer", () => {
     // Restored elsewhere: the same draft can now be saved.
     mocks.queries.set(GET, { ok: true, value: { ...full, version: 5 } });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <EditCustomerForm customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByRole("textbox", { name: /Contact name/ })).toHaveValue(
       "Somchai Jaidee",
@@ -2239,11 +2245,11 @@ describe("customer v2 linking, detail activity and review queue", () => {
     };
     mocks.queries.set(LIST, empty);
     const catalogue = (stall: ConnectionStall) => (
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <ConnectionStallContext value={stall}>
           <CustomerCatalogue />
         </ConnectionStallContext>
-      </DraftGuardProvider>
+      </NavigationGuardProvider>
     );
     const view = renderWithIntl(catalogue("dropped"), {
       locale: "en",
@@ -2355,9 +2361,9 @@ describe("customer v2 linking, detail activity and review queue", () => {
     await addName();
     mocks.auth.sessionId = "session-b";
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerDetail customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(input()).toHaveValue("");
     await addName();
@@ -3174,9 +3180,9 @@ describe("customer v2 linking, detail activity and review queue", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerReviewQueue />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByTestId("review-link-button")).toHaveTextContent(
       "Retry link",
@@ -3204,9 +3210,9 @@ describe("customer v2 linking, detail activity and review queue", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerReviewQueue />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await act(async () => {
       fireEvent.click(screen.getByTestId("review-link-button"));
@@ -3255,7 +3261,9 @@ describe("customer v2 linking, detail activity and review queue", () => {
     );
 
     mocks.queries.set(OPTIONS, optionsPage("Page Two Co", "cursor-3"));
-    view.rerender(<DraftGuardProvider>{picker()}</DraftGuardProvider>);
+    view.rerender(
+      <NavigationGuardProvider>{picker()}</NavigationGuardProvider>,
+    );
     expect(screen.getByTestId("focus-picker-next")).toBe(next);
     expect(document.activeElement).toBe(next);
     expect(document.activeElement).not.toBe(document.body);
@@ -3827,9 +3835,9 @@ describe("customer workspace navigation", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerDetail customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(
       screen.getByRole("button", { name: /Linked products\s*5/ }),
@@ -4049,9 +4057,9 @@ describe("customer workspace navigation", () => {
       value: { names: 1, scans: 2, complete: false },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerDetail customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(
       screen.getByRole("link", { name: /Review names from job tickets/ }),
@@ -4109,9 +4117,9 @@ describe("customer workspace navigation", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerDetail customerId="customer-a" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     const palletLink = screen.getByRole("link", { name: /PLT-B-01/ });
     expect(palletLink).toHaveAttribute(

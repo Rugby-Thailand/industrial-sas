@@ -66,7 +66,7 @@ vi.mock("@/i18n/navigation", () => {
     useRouter: () => router,
   };
 });
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { trackAppHistory, appHistoryIndex } from "@/lib/browser/appHistory";
 import { HrPeriodsScreen } from "@/features/hr/PeriodsScreen";
@@ -145,9 +145,9 @@ it.each(["header", "native"] as const)(
   async (method) => {
     window.history.pushState({}, "", "/en/hr/periods");
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <HrPeriodsScreen />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
     fireEvent.click(screen.getByTestId("hr-period-new"));
@@ -160,9 +160,9 @@ it.each(["header", "native"] as const)(
 it("Review Back to list followed by header Back does not reopen closed detail", async () => {
   window.history.pushState({}, "", "/en/hr/review?tab=OPEN");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrReviewScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   const trace = [snapshot()];
@@ -233,9 +233,9 @@ it.each(["header", "native"] as const)(
     });
     state.queries.set(getFunctionName(hrRefs.reviewDayDetail), result(detail));
     const page = () => (
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <HrReviewScreen />
-      </DraftGuardProvider>
+      </NavigationGuardProvider>
     );
     const view = renderWithIntl(page(), {
       locale: "en",
@@ -346,9 +346,9 @@ it.each(["header", "native"] as const)(
     });
     window.history.pushState({}, "", "/en/hr/periods/p1");
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <HrPeriodDetailScreen periodId="p1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
     fireEvent.click(screen.getByTestId("hr-period-close"));
@@ -395,9 +395,9 @@ it.each(["header", "native"] as const)(
     });
     window.history.pushState({}, "", "/en/hr/periods/p2");
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <HrPeriodDetailScreen periodId="p2" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
     fireEvent.click(screen.getByTestId("hr-period-close"));
@@ -443,9 +443,9 @@ it("successful Period creation consumes its owned form before returning to the o
     }),
   );
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrPeriodsScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getByTestId("hr-period-new"));
@@ -478,9 +478,9 @@ it("dirty Period Cancel consumes its guard and creation entries before the next 
   );
   window.history.pushState({}, "", "/en/hr/periods?kept=yes#list");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrPeriodsScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getByTestId("hr-period-new"));
@@ -513,9 +513,9 @@ it("locale replacement retains Review selection ownership so Back to list and ne
   );
   window.history.pushState({}, "", "/en/hr/review?tab=OPEN&site=w1#queue");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrReviewScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getByRole("button", { name: /Somsak/ }));
@@ -555,9 +555,9 @@ it.each([
   async (pathname) => {
     window.history.pushState({}, "", "/en/hr/review?tab=OPEN&site=w1#queue");
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <HrReviewScreen />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
     fireEvent.click(screen.getByRole("button", { name: /Somsak/ }));

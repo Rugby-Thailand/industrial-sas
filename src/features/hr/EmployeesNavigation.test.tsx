@@ -76,7 +76,7 @@ vi.mock("./loadEmployeeEditingContent", async (importOriginal) => {
   };
 });
 import { loadEmployeeEditingContent } from "./loadEmployeeEditingContent";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { trackAppHistory, appHistoryIndex } from "@/lib/browser/appHistory";
 import { HrEmployeesScreen } from "@/features/hr/EmployeesScreen";
@@ -136,11 +136,11 @@ beforeEach(() => {
 
 function renderRegistry() {
   return renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
 }
@@ -290,11 +290,11 @@ it("an unavailable employee shows its error and can close without loading the ed
 it("owned editor provenance survives a remount and Cancel consumes that entry", async () => {
   window.history.pushState({}, "", "/en/hr/employees?q=Som#registry");
   const page = () => (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
   const view = renderWithIntl(page(), { locale: "en", workspace: false });
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
@@ -318,11 +318,11 @@ it("Cancel on a direct editor link cleans owned parameters and retains unrelated
     "/en/hr/employees?q=Som&selection=e7&employee=e7&mode=edit&focus=schedule#registry",
   );
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
@@ -338,11 +338,11 @@ it("an in-flight employee write disables Cancel and keeps Back guarded", async (
   state.save.mockImplementation(() => new Promise(() => {}));
   window.history.pushState({}, "", "/en/hr/employees");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
@@ -372,11 +372,11 @@ it.each([false, true])(
   async (dirty) => {
     window.history.pushState({}, "", "/en/hr/employees");
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <main>
           <HrEmployeesScreen />
         </main>
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
     const trace = [snapshot()];
@@ -414,11 +414,11 @@ it("explicit Cancel restores original list query and hash", async () => {
   const original = "/en/hr/employees?q=Som&selection=e7#registry";
   window.history.pushState({}, "", original);
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
@@ -436,11 +436,11 @@ it("explicit Cancel restores original list query and hash", async () => {
 it("locale replacement retains editor ownership so Cancel and the next native Back consume no duplicate list", async () => {
   window.history.pushState({}, "", "/en/hr/employees?q=Som#registry");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
@@ -500,11 +500,11 @@ it.each(["en", "th"] as const)(
     const list = `/${locale}/hr/employees?q=Som#registry`;
     window.history.pushState({}, "", list);
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <main>
           <HrEmployeesScreen />
         </main>
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale, workspace: false },
     );
     const copy =
@@ -595,11 +595,11 @@ it("an employee save receipt gives way to the next editor and omits the handoff 
   });
   window.history.pushState({}, "", "/en/hr/employees");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getAllByRole("button", { name: /Edit.*Somsak/ })[0]!);
@@ -641,11 +641,11 @@ it("filters employees by department through the URL and lists Department and Pos
   });
   window.history.pushState({}, "", "/en/hr/employees?q=Som#registry");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   expect(
@@ -686,11 +686,11 @@ it.each(["loading", "unknown", "refused"] as const)(
     state.args.delete(getFunctionName(hrRefs.employeesPage));
     window.history.pushState({}, "", "/en/hr/employees?dept=edited");
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <main>
           <HrEmployeesScreen />
         </main>
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
     expect(state.args.has(getFunctionName(hrRefs.employeesPage))).toBe(false);
@@ -707,9 +707,9 @@ it.each(["loading", "unknown", "refused"] as const)(
 it("Employee filter Cancel consumes the sheet entry before Back returns to the localized origin", async () => {
   window.history.pushState({}, "", "/en/hr/employees?q=Som#registry");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrEmployeesScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(screen.getByRole("button", { name: "Employee filters" }));
@@ -734,9 +734,9 @@ it("Employee filter Cancel consumes the sheet entry before Back returns to the l
 it("Employee status chips edit and remove their own condition without clearing search", async () => {
   window.history.pushState({}, "", "/en/hr/employees?q=Som#registry");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrEmployeesScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.click(
@@ -773,9 +773,9 @@ it("Employee status chips edit and remove their own condition without clearing s
 it("Employee search typing stays pending while the filter sheet owns the foreground", async () => {
   window.history.pushState({}, "", "/en/hr/employees?q=Som#registry");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrEmployeesScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   fireEvent.change(screen.getByLabelText("Search employees"), {

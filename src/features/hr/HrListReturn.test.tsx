@@ -88,7 +88,7 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrHistoryScreen } from "./HistoryScreen";
@@ -422,9 +422,9 @@ describe("Requests keep their status and page across a request visit", () => {
     window.history.pushState({}, "", "/en/hr/requests?from=2026-10-01#mine");
     try {
       renderWithIntl(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <HrRequestsScreen />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
         { locale: "en", workspace: false },
       );
       fireEvent.click(

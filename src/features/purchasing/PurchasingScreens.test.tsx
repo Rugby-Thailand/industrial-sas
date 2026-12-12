@@ -125,7 +125,7 @@ import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
 import RequestPage from "@/app/[locale]/(desktop)/purchasing/requests/[requestId]/page";
 import PurchasingPage from "@/app/[locale]/(desktop)/purchasing/page";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { GUARD_HISTORY_KEY, trackAppHistory } from "@/lib/browser/appHistory";
 import { browserQueryEvent } from "@/lib/browser/history";
 import { PurchaseRequestDetail } from "./PurchaseRequestDetail";
@@ -239,7 +239,7 @@ afterEach(() => {
 });
 
 const render = (ui: ReactNode) =>
-  renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+  renderWithIntl(<NavigationGuardProvider>{ui}</NavigationGuardProvider>, {
     locale: "en",
     workspace: false,
     preserveProviders: true,
@@ -481,9 +481,9 @@ describe("Purchasing hub", () => {
     });
     mocks.active.clear();
     hub.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingHub />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByRole("tab", { name: "My requests (PR)" })).toBe(mine);
     expect(
@@ -508,9 +508,9 @@ describe("Purchasing hub", () => {
     expect(within(panel).getByTestId("panel-DENIED")).toBeVisible();
     mocks.queries.set(LIST_ASSIGNED, new Error("queue failed"));
     hub.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingHub />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(tab).toHaveAttribute("aria-selected", "true");
     expect(within(panel).getByTestId("panel-ERROR")).toBeVisible();
@@ -823,9 +823,9 @@ describe("new purchase request", () => {
         });
       try {
         renderWithIntl(
-          <DraftGuardProvider>
+          <NavigationGuardProvider>
             <NewPurchaseRequest />
-          </DraftGuardProvider>,
+          </NavigationGuardProvider>,
           { locale, workspace: false, preserveProviders: true },
         );
         const values = [
@@ -964,9 +964,9 @@ describe("new purchase request", () => {
     });
     mocks.queries.set(GET_ASSIGNED, denied);
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseRequestDetail purchaseRequestId="pr-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       {
         locale: "th",
         workspace: false,
@@ -1152,7 +1152,9 @@ describe("purchase request detail", () => {
       mocks.queries.set(ACCESS, { ok: true, value: { permissions } });
       const redraw = () =>
         view.rerender(
-          <DraftGuardProvider>{cloneElement(page)}</DraftGuardProvider>,
+          <NavigationGuardProvider>
+            {cloneElement(page)}
+          </NavigationGuardProvider>,
         );
       redraw();
       const initial = [...mocks.active].filter((name) => name !== ACCESS);
@@ -1201,9 +1203,9 @@ describe("purchase request detail", () => {
     const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
     const redraw = () =>
       view.rerender(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <PurchaseRequestDetail purchaseRequestId="pr-1" />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
       );
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
@@ -1326,9 +1328,9 @@ describe("purchase request detail", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseRequestDetail purchaseRequestId="pr-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(dialog).toBeVisible();
     await act(async () => finish?.());
@@ -1570,9 +1572,9 @@ describe("purchase request detail", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseRequestDetail purchaseRequestId="pr-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     fireEvent.click(
       within(view.container).getByRole("button", { name: "Save draft" }),
@@ -1785,9 +1787,9 @@ describe("purchase request detail", () => {
     });
     // The live record replaces the editor before the answer arrives.
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseRequestDetail purchaseRequestId="pr-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(
       screen.queryByRole("button", { name: "Submit for approval" }),
@@ -1820,9 +1822,9 @@ describe("purchase request detail", () => {
     const view = render(<PurchaseRequestDetail purchaseRequestId="pr-1" />);
     const redraw = () =>
       view.rerender(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <PurchaseRequestDetail purchaseRequestId="pr-1" />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
       );
     const expectBlockedBack = async () => {
       // The guard's buffer and its base have the same URL. Wait for the
@@ -1916,9 +1918,9 @@ it("clears an untouched copy when its source becomes unreachable", () => {
 
   mocks.queries.set(GET_MINE, { ok: true, value: null });
   view.rerender(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <NewPurchaseRequest />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
   );
   expect(screen.getByTestId("purchase-request-copy-source")).toHaveTextContent(
     "The request to copy is no longer available.",
@@ -1938,9 +1940,9 @@ it("keeps an edited copy when its source becomes unreachable", () => {
 
   mocks.queries.set(GET_MINE, { ok: true, value: null });
   view.rerender(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <NewPurchaseRequest />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
   );
   expect(screen.getByTestId("purchase-request-copy-source")).toHaveTextContent(
     "The request to copy is no longer available.",
@@ -1999,9 +2001,9 @@ it("retains the request while same-session purchasing access reloads and clears 
   const view = render(<NewPurchaseRequest />);
   const redraw = () =>
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <NewPurchaseRequest />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
   fillNewRequest();
   const granted = mocks.queries.get(ACCESS);
@@ -2034,9 +2036,9 @@ it("keeps an unanswered save pending while access reloads and completes it once"
   const view = render(<NewPurchaseRequest />);
   const redraw = () =>
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <NewPurchaseRequest />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
   fillNewRequest();
   fireEvent.click(screen.getByRole("button", { name: "Save draft" }));

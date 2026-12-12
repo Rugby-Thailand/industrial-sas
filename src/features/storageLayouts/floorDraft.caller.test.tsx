@@ -40,7 +40,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { storageLayoutRefs } from "@/lib/convex/storageLayoutApi";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { isGuardTraversal } from "@/lib/navigationGuard";
 import type {
@@ -80,9 +80,9 @@ const floor: StorageFloorRow = {
   reservedBlocks: [],
 };
 const workspace = (nextFloor = floor, nextBuilding = building) => (
-  <DraftGuardProvider>
+  <NavigationGuardProvider>
     <BuildingModelWorkspace building={nextBuilding} floors={[nextFloor]} />
-  </DraftGuardProvider>
+  </NavigationGuardProvider>
 );
 let stop: (() => void) | undefined;
 beforeEach(() => {

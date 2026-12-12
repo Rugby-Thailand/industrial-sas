@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { getFunctionName } from "convex/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { guardedNavigate } from "@/lib/navigationGuard";
 
@@ -355,9 +355,9 @@ it("guards an in-flight publication but allows navigation after an uncertain res
     }),
   );
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrAnnouncementManageScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
@@ -479,9 +479,9 @@ it("guards pending scheduling and retries the exact uncertain command before clo
       envelope({ written: true, documentId: "notice-1", version: 4 }),
     );
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrAnnouncementManageScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
@@ -544,9 +544,9 @@ it.each(["native", "explicit"] as const)(
         "/en/hr/announcements/manage?kept=yes#list",
       );
       renderWithIntl(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <HrAnnouncementManageScreen />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
         { locale: "en" },
       );
       fireEvent.click(screen.getByRole("button", { name: "New draft" }));
@@ -594,9 +594,9 @@ it("nested receipt Back retains the announcement draft, while editor Back still 
   const stop = trackAppHistory();
   try {
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <HrAnnouncementManageScreen />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en" },
     );
     fireEvent.click(screen.getByRole("button", { name: "New draft" }));

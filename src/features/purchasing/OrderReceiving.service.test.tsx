@@ -3,7 +3,7 @@ import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { api } from "../../../convex/_generated/api";
 import { OrderReceiving, type ReceivingDetail } from "./OrderReceiving";
 
@@ -68,12 +68,12 @@ it.each([7, 10])(
     });
     registerTestMutation(api.procurement.receipts.record, record);
     const view = (accepted: number) => (
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <OrderReceiving
           receiving={detail(accepted)}
           can={{ record: true, cancel: false, resolve: false }}
         />
-      </DraftGuardProvider>
+      </NavigationGuardProvider>
     );
     const { rerender } = renderWithIntl(view(4), {
       locale: "en",

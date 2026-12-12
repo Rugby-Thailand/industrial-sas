@@ -83,7 +83,7 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrEmployeesScreen } from "@/features/hr/EmployeesScreen";
@@ -187,11 +187,11 @@ const LIST = "/en/hr/employees?status=ALL#registry";
 function screenAt(url = LIST) {
   window.history.pushState({}, "", url);
   const tree = () => (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
   return {
     view: renderWithIntl(tree(), {
@@ -1105,18 +1105,18 @@ async function reloadAt(url: string) {
   vi.resetModules();
   const [intl, guard, history, employees] = await Promise.all([
     import("@tests/fixtures/intl-render"),
-    import("@/components/providers/DraftGuardProvider"),
+    import("@/components/navigation/NavigationGuardProvider"),
     import("@/lib/browser/appHistory"),
     import("@/features/hr/EmployeesScreen"),
   ]);
   window.history.replaceState({ appNavigationIndex: 0 }, "", url);
   stopTracking = history.trackAppHistory();
   return intl.renderWithIntl(
-    <guard.DraftGuardProvider>
+    <guard.NavigationGuardProvider>
       <main>
         <employees.HrEmployeesScreen />
       </main>
-    </guard.DraftGuardProvider>,
+    </guard.NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
 }
@@ -1230,11 +1230,11 @@ it("durable payment recovery is private to its actor: another actor after reload
 it("a lost payment response retried after query refresh resends its captured revision and request instead of a new command", async () => {
   const { save, sent, view } = await loseFirstResponse(lostResponseEditors[1]!);
   const tree = () => (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
   // The live query advances while the same document is still open.
   state.queries.set(

@@ -41,7 +41,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { api } from "../../../convex/_generated/api";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { CustomerReviewQueue } from "./CustomerReviewQueue";
 
 const UNRESOLVED = getFunctionName(api.customers.linking.listUnresolvedNames);
@@ -84,17 +84,17 @@ function setup() {
   registerTestMutation(api.customers.linking.resolveUnresolvedScans, resolve);
   mocks.queries.set(UNRESOLVED, queue([group]));
   const view = renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <CustomerReviewQueue />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false, preserveProviders: true },
   );
   const update = (value: unknown) => {
     mocks.queries.set(UNRESOLVED, value);
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <CustomerReviewQueue />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
   };
   return { resolve, update };
