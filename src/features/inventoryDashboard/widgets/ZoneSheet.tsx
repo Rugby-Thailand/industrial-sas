@@ -18,7 +18,7 @@ import {
   jobScanRecordsPath,
 } from "@/lib/navigation";
 import { SPACE_INSIGHT_RULES } from "../../../../convex/model/dashboard/spaceInsights";
-import { addDays } from "../../../../convex/model/hr/calendar";
+import { addDays, dayNumber } from "../../../../convex/model/hr/calendar";
 import {
   useSpaceZone,
   type DashboardContext,
@@ -26,8 +26,9 @@ import {
 } from "../dashboardApi";
 import { formatDay } from "../period";
 import { ChartFrame } from "./charts";
+import { pctStep } from "./mapScale";
 import { Figure, WhenReady, useNumbers } from "./parts";
-import { ZoneTrend } from "./zoneTrend";
+import { Sparkline } from "./sparkline";
 
 type Detail = Extract<Ready<"spaceZone">, { days: unknown }>;
 
@@ -145,8 +146,11 @@ function ZoneDetail({
   // The pallets tab borrows the storage layout Read.
   const canSeePallets = useCan("buildings", "read");
   const { zone, jobs } = detail;
-  const from = addDays(ctx.today, 1 - SPACE_INSIGHT_RULES.windowDays);
+  const windowDays = SPACE_INSIGHT_RULES.windowDays;
+  const from = addDays(ctx.today, 1 - windowDays);
+  const start = dayNumber(from)!;
   const day = (date: string) => formatDay(date, locale, ctx.today);
+  const peaks = new Map(detail.days.map((row) => [row.date, row.peakPct]));
   const link = (href: string, label: string) => (
     <Link
       href={href}
@@ -196,15 +200,23 @@ function ZoneDetail({
             })),
           }}
         >
-          <ZoneTrend
+          <Sparkline
             label={t("trendLabel")}
-            days={detail.days}
-            from={from}
-            windowDays={SPACE_INSIGHT_RULES.windowDays}
-            fullPct={detail.zoneFullPct}
-            fullLabel={t("fullLine", { pct: detail.zoneFullPct })}
-            fromLabel={day(from)}
-            toLabel={day(ctx.today)}
+            points={detail.days.map((entry) => ({
+              x: dayNumber(entry.date)! - start,
+              pct: entry.peakPct,
+            }))}
+            xMax={windowDays - 1}
+            threshold={detail.zoneFullPct}
+            thresholdLabel={t("fullLine", { pct: detail.zoneFullPct })}
+            splitAtGaps
+            strip={Array.from({ length: windowDays }, (_, index) => {
+              const peak = peaks.get(addDays(from, index));
+              return peak === undefined
+                ? null
+                : pctStep(peak, detail.zoneFullPct);
+            })}
+            axis={{ from: day(from), to: day(ctx.today) }}
           />
           <p className="text-xs text-muted">{t("trendLabel")}</p>
         </ChartFrame>

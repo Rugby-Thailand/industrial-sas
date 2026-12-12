@@ -140,6 +140,8 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
       // The under-used step is marked only by its dashed edge.
       verify("--token-border-strong", "--token-occupancy-0", 3);
+      // Focus draws the ring on a surface halo, whatever the step's fill.
+      verify("--ring", "--token-surface", 3);
     });
 
     it("keeps chart ramps, their labels and line series visible", () => {

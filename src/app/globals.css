@@ -193,7 +193,7 @@
   --token-occupancy-2: #cbd2dc;
   --token-occupancy-2-contrast: var(--token-text);
   --token-occupancy-3: #f59e0b;
-  --token-occupancy-3-contrast: #17212f;
+  --token-occupancy-3-contrast: var(--token-text);
   --token-occupancy-4: var(--token-danger);
   --token-occupancy-4-contrast: var(--token-danger-contrast);
   /* One-hue magnitude ramp for charts other than the map (bars, meters). */

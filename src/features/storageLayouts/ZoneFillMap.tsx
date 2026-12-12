@@ -10,6 +10,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { planFrame } from "./planFrame";
+import { DISC_PX, ICON_PX, NAME_PX, VALUE_PX, labelLayout } from "./zoneLabels";
 
 /**
  * A step of the occupancy scale: 0 under-used (dashed edge), 1–2 calm greys,
@@ -48,13 +49,6 @@ const INK = [
   "fill-occupancy-4-contrast",
 ] as const;
 
-/** Label sizes in screen pixels, whatever the size of the floor. */
-const NAME_PX = 11;
-const VALUE_PX = 13;
-const PAD_PX = 4;
-const DISC_PX = 13;
-const ICON_PX = 11;
-const GAP_PX = 3;
 /** The width assumed before the map has measured itself: a phone card. */
 const FALLBACK_WIDTH_PX = 342;
 
@@ -82,81 +76,6 @@ function useRenderedSize(ref: RefObject<Element | null>) {
     return () => observer.disconnect();
   }, [ref]);
   return size;
-}
-
-/** A text's rough width: Thai combining marks take no room, spaces little. */
-const textWidth = (text: string, px: number) =>
-  [...text.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "")].reduce(
-    (sum, char) => sum + (char === " " ? 0.3 : 0.6),
-    0,
-  ) * px;
-
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
-/**
- * Where a zone's labels go, in screen px from its top-left corner: the name
- * and the status icon on a top row with the value centred below, or, in a
- * short zone, the value with the icon beside it. What does not fit is left
- * out (the zone's accessible name keeps all of it).
- */
-function labelLayout(
-  widthPx: number,
-  depthPx: number,
-  code: string,
-  value: string,
-  marked: boolean,
-): {
-  readonly name: Point | null;
-  /** The value's baseline, its text centred on `x`. */
-  readonly value: Point | null;
-  /** The centre of the icon's disc. */
-  readonly disc: Point | null;
-} {
-  const valueWidth = textWidth(value, VALUE_PX);
-  const valueFits = widthPx >= valueWidth + PAD_PX;
-  if (depthPx >= NAME_PX + VALUE_PX + PAD_PX * 3) {
-    const disc =
-      marked && widthPx >= DISC_PX + PAD_PX * 2
-        ? { x: widthPx - PAD_PX - DISC_PX / 2, y: PAD_PX + DISC_PX / 2 }
-        : null;
-    const nameFits =
-      widthPx >=
-      textWidth(code, NAME_PX) + PAD_PX * 2 + (disc ? DISC_PX + PAD_PX : 0);
-    const top = nameFits || disc ? PAD_PX * 2 + NAME_PX : 0;
-    return {
-      name: nameFits ? { x: PAD_PX, y: PAD_PX + NAME_PX * 0.85 } : null,
-      value: valueFits
-        ? { x: widthPx / 2, y: (top + depthPx) / 2 + VALUE_PX * 0.35 }
-        : null,
-      disc,
-    };
-  }
-  const middle = depthPx / 2;
-  const baseline = middle + VALUE_PX * 0.35;
-  if (depthPx < Math.max(VALUE_PX, DISC_PX) + PAD_PX * 2)
-    return { name: null, value: null, disc: null };
-  const pair = valueWidth + GAP_PX + DISC_PX;
-  if (marked && widthPx >= pair + PAD_PX) {
-    const left = (widthPx - pair) / 2;
-    return {
-      name: null,
-      value: { x: left + valueWidth / 2, y: baseline },
-      disc: { x: left + valueWidth + GAP_PX + DISC_PX / 2, y: middle },
-    };
-  }
-  if (valueFits)
-    return { name: null, value: { x: widthPx / 2, y: baseline }, disc: null };
-  return {
-    name: null,
-    value: null,
-    disc:
-      marked && widthPx >= DISC_PX + PAD_PX * 2
-        ? { x: widthPx / 2, y: middle }
-        : null,
-  };
 }
 
 /**
@@ -266,6 +185,18 @@ export function ZoneFillMap({
               height={zone.depthMm}
               className={step === null ? "fill-raised" : FILL[step]}
             />
+            {/* Focus: a ring on a halo of the surface colour, which keeps
+                3:1 against the ring on every step in both themes. */}
+            <rect
+              data-focus-halo
+              x={x}
+              y={y}
+              width={zone.widthMm}
+              height={zone.depthMm}
+              className="fill-none stroke-none group-focus-visible:stroke-surface"
+              strokeWidth={7}
+              vectorEffect="non-scaling-stroke"
+            />
             <rect
               data-edge
               x={x}
@@ -273,7 +204,7 @@ export function ZoneFillMap({
               width={zone.widthMm}
               height={zone.depthMm}
               className={cn(
-                "fill-none group-focus-visible:stroke-ring",
+                "fill-none group-focus-visible:stroke-ring group-focus-visible:[stroke-width:3px] group-focus-visible:[stroke-dasharray:none]",
                 selected ? "stroke-text" : "stroke-border-strong",
               )}
               strokeWidth={selected ? 3 : step === 0 ? 1.5 : 1}
@@ -298,7 +229,7 @@ export function ZoneFillMap({
                 textAnchor="middle"
                 fontSize={mm(VALUE_PX)}
                 fontWeight={700}
-                className={cn(ink, "tabular-nums")}
+                className={ink}
               >
                 {zone.valueLabel}
               </text>

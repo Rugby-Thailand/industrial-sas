@@ -54,6 +54,13 @@ const fill = (target: Element) => target.querySelector("rect");
 const edge = (target: Element) => target.querySelector("rect[data-edge]");
 const texts = (target: Element) => [...target.querySelectorAll("text")];
 
+/** Each label's text and its size in screen px at `scale` px/mm. */
+const sizes = (name: string, scale: number) =>
+  texts(button(name)).map((text) => [
+    text.textContent,
+    Math.round(Number(text.getAttribute("font-size")) * scale * 10) / 10,
+  ]);
+
 /** Make the map measure as `width` × `height` CSS pixels. */
 function measure(width: number, height = width) {
   vi.spyOn(SVGElement.prototype, "getBoundingClientRect").mockReturnValue({
@@ -134,34 +141,93 @@ describe("ZoneFillMap", () => {
       zone("MID", 2, { xMm: 4_000, widthMm: 3_000, depthMm: 1_100 }),
       zone("TINY", 2, { xMm: 8_000, widthMm: 500, depthMm: 500 }),
     ]);
-    const sizes = (name: string) =>
-      texts(button(name)).map((text) => [
-        text.textContent,
-        Math.round(Number(text.getAttribute("font-size")) * 0.02 * 10) / 10,
-      ]);
     // 60 × 40 px: name and value.
-    expect(sizes("BIG: step 2")).toEqual([
+    expect(sizes("BIG: step 2", 0.02)).toEqual([
       ["BIG", 11],
       ["40%", 13],
     ]);
-    // 60 × 22 px: the value only.
-    expect(sizes("MID: step 2")).toEqual([["40%", 13]]);
+    // 60 × 22 px: one row with the value only.
+    expect(sizes("MID: step 2", 0.02)).toEqual([["40%", 13]]);
     // 10 × 10 px: colour only; the zone keeps its name for screen readers.
-    expect(sizes("TINY: step 2")).toEqual([]);
+    expect(sizes("TINY: step 2", 0.02)).toEqual([]);
   });
 
-  it("sets the icon beside the value in a short zone, never over it", () => {
+  it("keeps the same screen size at another zoom", () => {
+    // 472 px across 11.8 m: 0.04 px/mm.
+    measure(472);
+    draw([zone("BIG", 2, { widthMm: 3_000, depthMm: 2_000 })]);
+    expect(sizes("BIG: step 2", 0.04)).toEqual([
+      ["BIG", 11],
+      ["40%", 13],
+    ]);
+  });
+
+  it("takes its scale from the height when the 28rem cap holds a tall floor", () => {
+    // A 10 × 40 m floor draws 17.2 × 47.2 m; at 342 px wide it is capped at
+    // 448 px tall, so the drawing scales to 448 / 47,200 px/mm.
+    measure(342, 448);
+    const scale = 448 / 47_200;
+    render(
+      <ZoneFillMap
+        label="Floor plan"
+        building={{ widthMm: 10_000, depthMm: 40_000 }}
+        floor={{ widthMm: 10_000, depthMm: 40_000, offsetXMm: 0, offsetYMm: 0 }}
+        zones={[zone("BIG", 2, { widthMm: 6_000, depthMm: 4_000 })]}
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(sizes("BIG: step 2", scale)).toEqual([
+      ["BIG", 11],
+      ["40%", 13],
+    ]);
+  });
+
+  it("keeps the code, the % and the icon in a phone-sized zone", () => {
+    // A 43 × 20 m floor of 6 × 5 m zones in a 330 px card: zones of 39 × 32 px.
+    measure(330, (330 * 27_740) / 50_740);
+    const values = [88, 96, 100];
+    render(
+      <ZoneFillMap
+        label="Floor plan"
+        building={{ widthMm: 43_000, depthMm: 20_000 }}
+        floor={{ widthMm: 43_000, depthMm: 20_000, offsetXMm: 0, offsetYMm: 0 }}
+        zones={values.map((pct, index) =>
+          zone(`A-0${index + 1}`, pct >= 95 ? 4 : 3, {
+            xMm: 1_000 + index * 7_000,
+            yMm: 1_000,
+            widthMm: 6_000,
+            depthMm: 5_000,
+            valueLabel: `${pct}%`,
+          }),
+        )}
+        onSelect={vi.fn()}
+      />,
+    );
+    values.forEach((pct, index) => {
+      const target = button(`A-0${index + 1}: step ${pct >= 95 ? 4 : 3}`);
+      expect(texts(target).map((text) => text.textContent)).toEqual([
+        `A-0${index + 1}`,
+        `${pct}%`,
+      ]);
+      expect(target.querySelector("[data-marker]")).toHaveAttribute(
+        "data-marker",
+        pct >= 95 ? "danger" : "warning",
+      );
+    });
+  });
+
+  it("sets the icon before the value in a short zone, never over it", () => {
     measure(236);
     draw([
       zone("SHORT", 4, { widthMm: 3_000, depthMm: 1_100 }),
       zone("SMALL", 4, { xMm: 4_000, widthMm: 1_200, depthMm: 1_200 }),
     ]);
-    // 60 × 22 px: "80%" then the disc, side by side.
+    // 60 × 22 px: the disc, then "80%".
     const short = button("SHORT: step 4");
     const value = Number(texts(short)[0]?.getAttribute("x"));
     const disc = Number(short.querySelector("circle")?.getAttribute("cx"));
     expect(texts(short).map((text) => text.textContent)).toEqual(["80%"]);
-    expect((disc - value) * 0.02).toBeGreaterThanOrEqual(18);
+    expect((value - disc) * 0.02).toBeGreaterThanOrEqual(20);
     // 24 × 24 px: the full icon alone still marks the zone.
     const small = button("SMALL: step 4");
     expect(texts(small)).toEqual([]);
@@ -171,8 +237,26 @@ describe("ZoneFillMap", () => {
     );
   });
 
-  it("measures again when the map is resized", () => {
+  it("shows keyboard focus as a solid ring on a surface halo, on every step", () => {
+    draw([zone("Z0", 0), zone("Z4", 4)]);
+    for (const name of ["Z0: step 0", "Z4: step 4"]) {
+      const target = button(name);
+      expect(target.querySelector("rect[data-focus-halo]")).toHaveClass(
+        "stroke-none",
+        "group-focus-visible:stroke-surface",
+      );
+      // The dashed under-used edge turns solid and 3px wide under focus.
+      expect(edge(target)).toHaveClass(
+        "group-focus-visible:stroke-ring",
+        "group-focus-visible:[stroke-width:3px]",
+        "group-focus-visible:[stroke-dasharray:none]",
+      );
+    }
+  });
+
+  it("measures again when resized, and stops observing when unmounted", () => {
     let resize: () => void = () => undefined;
+    const disconnect = vi.fn();
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -180,15 +264,26 @@ describe("ZoneFillMap", () => {
           resize = callback;
         }
         observe() {}
-        disconnect() {}
+        disconnect = disconnect;
       },
     );
     measure(118);
-    draw([zone("BIG", 2, { widthMm: 3_000, depthMm: 2_200 })]);
-    // 30 × 22 px holds only the value; 60 × 44 px holds the name too.
-    expect(texts(button("BIG: step 2"))).toHaveLength(1);
+    const { unmount } = render(
+      <ZoneFillMap
+        label="Floor plan"
+        building={BUILDING}
+        floor={FLOOR}
+        zones={[zone("BIG", 2, { widthMm: 3_000, depthMm: 2_000 })]}
+        onSelect={vi.fn()}
+      />,
+    );
+    // 30 × 20 px holds no label; 60 × 40 px holds the name and the value.
+    expect(texts(button("BIG: step 2"))).toHaveLength(0);
     measure(236);
     act(() => resize());
     expect(texts(button("BIG: step 2"))).toHaveLength(2);
+    expect(disconnect).not.toHaveBeenCalled();
+    unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
   });
 });
