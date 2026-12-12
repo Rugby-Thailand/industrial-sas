@@ -1,0 +1,228 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { useZones, type Ready } from "../dashboardApi";
+import { formatDay } from "../period";
+import { BarList, ChartFrame, type Bar } from "./charts";
+import {
+  Figure,
+  StatusIcon,
+  WhenReady,
+  WidgetCard,
+  useNumbers,
+  useUnappliedNote,
+  type WidgetProps,
+} from "./parts";
+
+type Zones = Ready<"zones">;
+/** Zones from this share show a warning before they count as full. */
+const NEARLY_FULL_PCT = 85;
+
+/** Floor used by registered pallets, weighted by each zone's floor area. */
+export function floorUsedPct(zones: Zones["zones"]) {
+  let area = 0;
+  let used = 0;
+  for (const zone of zones) {
+    if (zone.pct === null) continue;
+    const size = zone.widthMm * zone.depthMm;
+    area += size;
+    used += (zone.pct / 100) * size;
+  }
+  return area > 0 ? Math.round((used / area) * 100) : null;
+}
+
+function NoPallets() {
+  const t = useTranslations("InventoryDashboard.space");
+  return (
+    <EmptyState compact title={t("noPallets")} body={t("noPalletsBody")} />
+  );
+}
+
+/** The share of the floor that registered pallets use now. */
+export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
+  const t = useTranslations("InventoryDashboard.space");
+  const numbers = useNumbers();
+  const note = useUnappliedNote();
+  const state = useZones(ctx);
+  return (
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      title={t("usedTitle")}
+      note={
+        state.status === "ready"
+          ? note(state.value.unappliedFilters)
+          : undefined
+      }
+    >
+      <WhenReady state={state}>
+        {(space) => {
+          const pct = space.occupancyReady ? floorUsedPct(space.zones) : null;
+          return (
+            <Figure
+              value={pct === null ? "—" : numbers.pct(pct)}
+              tone={
+                pct !== null && pct >= NEARLY_FULL_PCT ? "warning" : undefined
+              }
+              unit={
+                !space.occupancyReady
+                  ? t("rebuilding")
+                  : space.zones.length === 0
+                    ? t("noZones")
+                    : t("usedUnit")
+              }
+            />
+          );
+        }}
+      </WhenReady>
+    </WidgetCard>
+  );
+}
+
+export function FullZones({ ctx, size, definition }: WidgetProps) {
+  const t = useTranslations("InventoryDashboard.space");
+  const numbers = useNumbers();
+  const state = useZones(ctx);
+  return (
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      title={t("fullTitle", { pct: ctx.settings.zoneFullPct })}
+    >
+      <WhenReady state={state}>
+        {(space) => {
+          const full = space.zones.filter((zone) => zone.full);
+          return (
+            <Figure
+              value={space.occupancyReady ? numbers.number(full.length) : "—"}
+              tone={full.length > 0 ? "danger" : undefined}
+              unit={
+                space.occupancyReady
+                  ? full.length
+                    ? t("fullCodes", {
+                        codes: full
+                          .slice(0, 6)
+                          .map((zone) => zone.code)
+                          .join(" · "),
+                      })
+                    : t("fullUnit", { count: full.length })
+                  : t("rebuilding")
+              }
+            />
+          );
+        }}
+      </WhenReady>
+    </WidgetCard>
+  );
+}
+
+/** The fullest zones now, with how many days of the period each was full. */
+export function ZoneList({ ctx, size, definition }: WidgetProps) {
+  const t = useTranslations("InventoryDashboard.space");
+  const locale = useLocale();
+  const numbers = useNumbers();
+  const unapplied = useUnappliedNote();
+  const state = useZones(ctx);
+  const fullPct = ctx.settings.zoneFullPct;
+  return (
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      title={t("listTitle")}
+      note={
+        state.status === "ready"
+          ? unapplied(state.value.unappliedFilters)
+          : undefined
+      }
+    >
+      <WhenReady state={state}>
+        {(space) => {
+          if (!space.hasPlacements) return <NoPallets />;
+          if (!space.occupancyReady)
+            return <p className="text-sm text-muted">{t("rebuilding")}</p>;
+          const zones = space.zones
+            .filter((zone) => zone.pct !== null)
+            .sort((a, b) => b.pct! - a.pct! || a.code.localeCompare(b.code))
+            .slice(0, 10);
+          const daysFull = (zone: (typeof zones)[number]) =>
+            zone.daysFull === null || zone.recordedDays === null
+              ? t("daysFullUnknown")
+              : t("daysFull", {
+                  days: zone.daysFull,
+                  recorded: zone.recordedDays,
+                });
+          const started =
+            space.historyStartedOn === null
+              ? t("historyNotStarted")
+              : space.historyStartedOn > space.period.from
+                ? t("historySince", {
+                    date: formatDay(space.historyStartedOn, locale, ctx.today),
+                  })
+                : null;
+          return (
+            <ChartFrame
+              table={{
+                caption: t("listTitle"),
+                columns: [
+                  { label: t("zone") },
+                  { label: t("usedNow"), numeric: true },
+                  { label: t("palletsColumn"), numeric: true },
+                  { label: t("daysFullColumn") },
+                ],
+                rows: zones.map((zone) => ({
+                  id: zone.id,
+                  cells: [
+                    zone.code,
+                    numbers.pct(zone.pct!),
+                    zone.held ?? "—",
+                    daysFull(zone),
+                  ],
+                })),
+              }}
+            >
+              <BarList
+                label={t("listTitle")}
+                bars={zones.map((zone) => {
+                  const level: Bar["step"] =
+                    zone.pct! >= fullPct
+                      ? 3
+                      : zone.pct! >= NEARLY_FULL_PCT
+                        ? 2
+                        : 1;
+                  return {
+                    id: zone.id,
+                    label: zone.code,
+                    value: zone.pct!,
+                    valueLabel: numbers.pct(zone.pct!),
+                    step: level,
+                    detail: t("zoneDetail", {
+                      zone: zone.code,
+                      pct: zone.pct!,
+                      days: daysFull(zone),
+                    }),
+                    ...(level === 3
+                      ? { marker: <StatusIcon tone="danger" small /> }
+                      : level === 2
+                        ? { marker: <StatusIcon tone="warning" small /> }
+                        : {}),
+                  };
+                })}
+              />
+              <p className="mt-2 text-xs text-muted">
+                {t("legend", { pct: fullPct, nearly: NEARLY_FULL_PCT })}
+              </p>
+              {space.historyCapped ? (
+                <p className="text-xs text-muted">{t("historyCapped")}</p>
+              ) : null}
+              {started ? <p className="text-xs text-muted">{started}</p> : null}
+            </ChartFrame>
+          );
+        }}
+      </WhenReady>
+    </WidgetCard>
+  );
+}

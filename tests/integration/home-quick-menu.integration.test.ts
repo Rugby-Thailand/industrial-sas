@@ -263,6 +263,7 @@ describe("workspace/quickMenus:current", () => {
       "planner.finishedGoods",
       "planner.jobScan",
       "planner.jobScanRecords",
+      "planner.inventoryDashboard",
       "planner.storageLayouts",
       "planner.storageLocations",
     ]);

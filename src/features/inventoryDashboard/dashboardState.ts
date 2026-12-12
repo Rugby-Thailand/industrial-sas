@@ -1,0 +1,143 @@
+/**
+ * The dashboard's link state (`?d=`): tab, filters and period, so a link can
+ * be shared and Back restores the earlier view. Everything read from a link
+ * is validated; anything invalid falls back to the default.
+ */
+import {
+  MAX_PERIOD_DAYS,
+  periodBounds,
+  type DashboardPeriod,
+} from "../../../convex/model/dashboard/period";
+import { inclusiveDayCount } from "../../../convex/model/hr/calendar";
+import { DASHBOARD_TABS, type DashboardTab } from "./widgets/registry";
+
+export const STORAGE_FORMATS = ["PALLET", "BOX", "OTHER"] as const;
+export type StorageFormat = (typeof STORAGE_FORMATS)[number];
+/** Most values one filter may hold (the backend's `MAX_FILTER_VALUES`). */
+export const MAX_FILTER_VALUES = 20;
+
+export interface DashboardFilterState {
+  readonly customerIds: readonly string[];
+  readonly buildingIds: readonly string[];
+  readonly storageFormats: readonly StorageFormat[];
+  readonly lateOnly: boolean;
+}
+
+export interface DashboardLinkState extends DashboardFilterState {
+  /** Null shows the first tab. */
+  readonly tab: DashboardTab | null;
+  /** Null follows today: the month that holds it. */
+  readonly period: DashboardPeriod | null;
+}
+
+export const NO_FILTERS: DashboardFilterState = {
+  customerIds: [],
+  buildingIds: [],
+  storageFormats: [],
+  lateOnly: false,
+};
+export const INITIAL_STATE: DashboardLinkState = {
+  ...NO_FILTERS,
+  tab: null,
+  period: null,
+};
+
+const ID = /^[\w-]{1,64}$/u;
+const ids = (value: unknown) =>
+  Array.isArray(value)
+    ? [
+        ...new Set(
+          value.filter(
+            (id): id is string => typeof id === "string" && ID.test(id),
+          ),
+        ),
+      ].slice(0, MAX_FILTER_VALUES)
+    : [];
+const formats = (value: unknown) =>
+  Array.isArray(value)
+    ? STORAGE_FORMATS.filter((format) => value.includes(format))
+    : [];
+
+/** A period a link may carry: valid, and no longer than a dashboard read accepts. */
+export function readPeriod(value: unknown): DashboardPeriod | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const period: DashboardPeriod | null =
+    raw.mode === "custom" &&
+    typeof raw.from === "string" &&
+    typeof raw.to === "string"
+      ? { mode: "custom", from: raw.from, to: raw.to }
+      : (raw.mode === "month" || raw.mode === "cycle") &&
+          typeof raw.year === "number" &&
+          typeof raw.month === "number"
+        ? { mode: raw.mode, year: raw.year, month: raw.month }
+        : null;
+  if (period === null) return null;
+  // The cut-off day only moves a cycle's edges; any valid day checks its month.
+  const bounds = periodBounds(period, 1);
+  return bounds && inclusiveDayCount(bounds.from, bounds.to) <= MAX_PERIOD_DAYS
+    ? period
+    : null;
+}
+
+export function readDashboardState(value: unknown): DashboardLinkState {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return INITIAL_STATE;
+  const raw = value as Record<string, unknown>;
+  return {
+    tab: DASHBOARD_TABS.find((tab) => tab === raw.tab) ?? null,
+    customerIds: ids(raw.customers),
+    buildingIds: ids(raw.buildings),
+    storageFormats: formats(raw.formats),
+    lateOnly: raw.lateOnly === true,
+    period: readPeriod(raw.period),
+  };
+}
+
+/** The compact link value, or "" for the default view. */
+export function serializeDashboardState(state: DashboardLinkState): string {
+  const compact: Record<string, unknown> = {};
+  if (state.tab) compact.tab = state.tab;
+  if (state.customerIds.length) compact.customers = state.customerIds;
+  if (state.buildingIds.length) compact.buildings = state.buildingIds;
+  if (state.storageFormats.length) compact.formats = state.storageFormats;
+  if (state.lateOnly) compact.lateOnly = true;
+  if (state.period) compact.period = state.period;
+  return Object.keys(compact).length ? JSON.stringify(compact) : "";
+}
+
+export function decodeDashboardState(encoded: string | null) {
+  if (!encoded) return INITIAL_STATE;
+  try {
+    return readDashboardState(JSON.parse(encoded));
+  } catch {
+    return INITIAL_STATE;
+  }
+}
+
+export const activeFilterCount = (filters: DashboardFilterState) =>
+  filters.customerIds.length +
+  filters.buildingIds.length +
+  filters.storageFormats.length +
+  (filters.lateOnly ? 1 : 0);
+
+export const pickFilters = (
+  state: DashboardFilterState,
+): DashboardFilterState => ({
+  customerIds: state.customerIds,
+  buildingIds: state.buildingIds,
+  storageFormats: state.storageFormats,
+  lateOnly: state.lateOnly,
+});
+
+/** The filters as dashboard reads take them: only the active ones. */
+export function queryFilters(filters: DashboardFilterState) {
+  return {
+    ...(filters.customerIds.length ? { customerIds: filters.customerIds } : {}),
+    ...(filters.buildingIds.length ? { buildingIds: filters.buildingIds } : {}),
+    ...(filters.storageFormats.length
+      ? { storageFormats: filters.storageFormats }
+      : {}),
+    ...(filters.lateOnly ? { lateOnly: true } : {}),
+  };
+}

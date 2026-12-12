@@ -4,6 +4,7 @@ import {
   PROCUREMENT_PERMISSION,
 } from "../../convex/model/authorization/navigationPermissions";
 import { CODE } from "../../convex/model/authorization/featureRegistry";
+import type { CustomerWorkspaceUrlState } from "./customerWorkspaceUrl";
 import { MODULE_ENTRY_PERMISSION } from "../../convex/model/home/quickMenu";
 import { isIsoDate } from "../../convex/model/hr/calendar";
 import {
@@ -63,6 +64,7 @@ export const ROUTES = Object.freeze({
   finishedGoods: "/finished-goods",
   jobScan: "/finished-goods/scan",
   jobScanRecords: "/finished-goods/scan/records",
+  inventoryDashboard: "/finished-goods/dashboard",
   setup: "/setup",
   signIn: "/sign-in",
   hrToday: "/hr/today",
@@ -150,6 +152,7 @@ export function isPlannerPath(pathname: string): boolean {
 export type StaticDestinationKey =
   | "admin.access"
   | "admin.aiUsage"
+  | "planner.inventoryDashboard"
   | PageKey
   | `hr.settings.${SettingsSection}`
   | "hr.task.clock"
@@ -257,6 +260,27 @@ export const STATIC_DESTINATIONS: readonly StaticDestination[] = Object.freeze([
     ],
     // Its own Read (E1.2), not Buildings Read.
     permissionCodes: [CODE.scanRecords.read],
+    menu: true,
+  },
+  {
+    key: "planner.inventoryDashboard",
+    kind: "PAGE",
+    module: "planner",
+    href: ROUTES.inventoryDashboard,
+    labelKey: "inventoryDashboard",
+    aliases: [
+      "แดชบอร์ด",
+      "แดชบอร์ดสินค้าคงคลัง",
+      "งานเลยกำหนด",
+      "สินค้าค้างนาน",
+      "พื้นที่ว่าง",
+      "inventory dashboard",
+      "late jobs",
+      "old stock",
+      "space used",
+      "warehouse stats",
+    ],
+    permissionCodes: [CODE.inventoryDashboard.read],
     menu: true,
   },
   {
@@ -1163,60 +1187,13 @@ export const PURCHASING_NEW_REQUEST_ITEM = {
 export const customerEditPath = (customerId: string): string =>
   `${customerPath(customerId)}/edit`;
 
-/** Customer workspace URL state (workspace-contract.md § URL state). */
-export const CUSTOMER_WORKSPACE_SECTIONS = [
-  "overview",
-  "jobs",
-  "products",
-  "stock",
-  "details",
-] as const;
-export type CustomerWorkspaceSection =
-  (typeof CUSTOMER_WORKSPACE_SECTIONS)[number];
-export type CustomerWorkspaceJobFilter = "all" | "mapped" | "unmapped";
-export interface CustomerWorkspaceUrlState {
-  readonly section: CustomerWorkspaceSection;
-  /** A warehouse ID, or "all" permitted warehouses. */
-  readonly warehouse: string;
-  /** Meaningful only for the jobs section. */
-  readonly filter: CustomerWorkspaceJobFilter;
-}
-const WAREHOUSE_SECTIONS: readonly CustomerWorkspaceSection[] = [
-  "jobs",
-  "products",
-  "stock",
-];
-
-/**
- * Normalized workspace state. Members without warehouse data see only the
- * overview and details; the caller replaces a URL whose normalized form differs.
- */
-export function readCustomerWorkspaceUrl(
-  params: ParamReader,
-  { canViewWarehouseData }: { readonly canViewWarehouseData: boolean },
-): CustomerWorkspaceUrlState {
-  const rawSection = params.get("section");
-  const known = (CUSTOMER_WORKSPACE_SECTIONS as readonly string[]).includes(
-    rawSection ?? "",
-  )
-    ? (rawSection as CustomerWorkspaceSection)
-    : "overview";
-  const section =
-    !canViewWarehouseData && WAREHOUSE_SECTIONS.includes(known)
-      ? "overview"
-      : known;
-  const rawWarehouse = params.get("warehouse")?.trim() ?? "";
-  const warehouse =
-    canViewWarehouseData && /^[A-Za-z0-9_-]{1,64}$/.test(rawWarehouse)
-      ? rawWarehouse
-      : "all";
-  const rawFilter = params.get("filter");
-  const filter =
-    section === "jobs" && (rawFilter === "mapped" || rawFilter === "unmapped")
-      ? rawFilter
-      : "all";
-  return { section, warehouse, filter };
-}
+export {
+  CUSTOMER_WORKSPACE_SECTIONS,
+  readCustomerWorkspaceUrl,
+  type CustomerWorkspaceJobFilter,
+  type CustomerWorkspaceSection,
+  type CustomerWorkspaceUrlState,
+} from "./customerWorkspaceUrl";
 
 /** Defaults (overview, all warehouses, all jobs) are omitted. */
 export function customerWorkspacePath(

@@ -76,6 +76,13 @@ const WORKFLOWS = {
   jobScan: jobScans,
   jobScanRecords: [...jobScans, "Customers"],
   packageScan: inventory,
+  inventoryDashboard: [
+    ...base,
+    "AuthorizationRefusal",
+    "FilterCalendar",
+    "InventoryDashboard",
+    "Table",
+  ],
 } as const satisfies Record<string, readonly MessageNamespace[]>;
 
 export type FinishedGoodsMessageWorkflow = keyof typeof WORKFLOWS;

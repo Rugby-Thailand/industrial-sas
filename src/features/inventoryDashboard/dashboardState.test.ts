@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import {
+  INITIAL_STATE,
+  decodeDashboardState,
+  queryFilters,
+  readPeriod,
+  serializeDashboardState,
+  type DashboardLinkState,
+} from "./dashboardState";
+import { defaultLayout, WIDGETS } from "./widgets/registry";
+
+const linked: DashboardLinkState = {
+  tab: "delivery",
+  customerIds: ["customer-a", "customer-b"],
+  buildingIds: ["building-a"],
+  storageFormats: ["PALLET"],
+  lateOnly: true,
+  period: { mode: "cycle", year: 2026, month: 11 },
+};
+
+describe("dashboard link state", () => {
+  it("round-trips tab, filters and period through the link", () => {
+    const encoded = serializeDashboardState(linked);
+    expect(decodeDashboardState(encoded)).toEqual(linked);
+    expect(
+      new URLSearchParams(`d=${encodeURIComponent(encoded)}`).get("d"),
+    ).toBe(encoded);
+  });
+
+  it("writes nothing for the default view", () => {
+    expect(serializeDashboardState(INITIAL_STATE)).toBe("");
+    expect(decodeDashboardState(null)).toEqual(INITIAL_STATE);
+    expect(decodeDashboardState("not json")).toEqual(INITIAL_STATE);
+  });
+
+  it("drops what a link may not carry", () => {
+    const state = decodeDashboardState(
+      JSON.stringify({
+        tab: "admin",
+        customers: ["ok-id", "<script>", 7, "ok-id"],
+        buildings: Array.from({ length: 30 }, (_, index) => `b${index}`),
+        formats: ["PALLET", "CRATE"],
+        lateOnly: "yes",
+        period: { mode: "month", year: 2026, month: 13 },
+      }),
+    );
+    expect(state).toEqual({
+      tab: null,
+      customerIds: ["ok-id"],
+      buildingIds: Array.from({ length: 20 }, (_, index) => `b${index}`),
+      storageFormats: ["PALLET"],
+      lateOnly: false,
+      period: null,
+    });
+  });
+
+  it("accepts month, cycle and custom periods up to 366 days", () => {
+    expect(readPeriod({ mode: "month", year: 2026, month: 2 })).toEqual({
+      mode: "month",
+      year: 2026,
+      month: 2,
+    });
+    expect(
+      readPeriod({ mode: "custom", from: "2026-01-01", to: "2026-12-31" }),
+    ).not.toBeNull();
+    expect(
+      readPeriod({ mode: "custom", from: "2025-01-01", to: "2026-12-31" }),
+    ).toBeNull();
+    expect(
+      readPeriod({ mode: "custom", from: "2026-12-10", to: "2026-12-01" }),
+    ).toBeNull();
+    expect(readPeriod({ mode: "week", year: 2026, month: 1 })).toBeNull();
+  });
+
+  it("passes only the active filters to dashboard reads", () => {
+    expect(queryFilters(INITIAL_STATE)).toEqual({});
+    expect(queryFilters(linked)).toEqual({
+      customerIds: ["customer-a", "customer-b"],
+      buildingIds: ["building-a"],
+      storageFormats: ["PALLET"],
+      lateOnly: true,
+    });
+  });
+});
+
+describe("widget registry", () => {
+  it("leaves Space out of the default layout without placements", () => {
+    const without = defaultLayout(false);
+    expect(without.map(({ tab }) => tab)).toEqual([
+      "today",
+      "delivery",
+      "stats",
+    ]);
+    expect(
+      without.flatMap(({ widgets }) => widgets.map(({ key }) => key)),
+    ).not.toContain("spaceUsed");
+    expect(defaultLayout(true).map(({ tab }) => tab)).toEqual([
+      "today",
+      "delivery",
+      "space",
+      "stats",
+    ]);
+  });
+
+  it("places each widget in a size it declares", () => {
+    for (const { widgets } of defaultLayout(true))
+      for (const { key, size } of widgets) {
+        expect(WIDGETS[key].sizes, key).toContain(size);
+      }
+  });
+});
