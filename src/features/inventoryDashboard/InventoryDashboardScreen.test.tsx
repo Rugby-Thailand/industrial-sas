@@ -15,6 +15,7 @@ import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsC
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { jobScanRecordsPath } from "@/lib/navigation";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import {
   finishedGoodsWorkspace,
   queryDenied,
@@ -92,6 +93,12 @@ function defaults(): Record<string, Answer> {
       version: 0,
       timezone: "Asia/Bangkok",
     }),
+    // No saved layout: the registry default (customization has its own test).
+    "dashboard/layouts:get": () => ({
+      own: { tabs: null, version: 0 },
+      warehouseDefault: { tabs: null, version: 0 },
+    }),
+    "dashboard/views:list": () => ({ views: [] }),
     "dashboard/alerts:summary": () => ({
       ok: true,
       today: "2026-12-12",
@@ -329,6 +336,8 @@ vi.mock("convex/react", () => ({
       ? querySuccess(answer(args as Record<string, unknown>))
       : undefined;
   },
+  // The page itself writes nothing; a stray write fails the test.
+  useMutation: getTestMutation,
 }));
 vi.mock("@clerk/nextjs", async (original) => ({
   ...(await original<typeof ClerkModule>()),

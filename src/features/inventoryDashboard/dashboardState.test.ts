@@ -46,7 +46,7 @@ describe("dashboard link state", () => {
   it("drops what a link may not carry", () => {
     const state = decodeDashboardState(
       JSON.stringify({
-        tab: "admin",
+        tab: "<Admin Tab>",
         customers: [
           CUSTOMER_A,
           "<script>",

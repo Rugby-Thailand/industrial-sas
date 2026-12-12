@@ -5,7 +5,6 @@
  */
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { batchFormat } from "../lib/inventorySchemaValidators";
 import {
   TenantDbError,
   type TenantIndexReader,
@@ -23,22 +22,13 @@ import {
   DEFAULT_DASHBOARD_SETTINGS,
   type DashboardSettingsValues,
 } from "../model/dashboard/settings";
+import { dashboardFilters, dashboardPeriod } from "./validators";
+
+export { dashboardFilters, dashboardPeriod };
 
 /** Most values one filter may hold. */
 export const MAX_FILTER_VALUES = 20;
 
-/**
- * Customer and building IDs arrive as plain strings: a shared or remembered
- * link may hold one that is malformed, from another table or deleted, and
- * the read drops it rather than failing argument validation.
- */
-export const dashboardFilters = v.object({
-  customerIds: v.optional(v.array(v.string())),
-  buildingIds: v.optional(v.array(v.string())),
-  storageFormats: v.optional(v.array(batchFormat)),
-  /** Only jobs past their delivery date. */
-  lateOnly: v.optional(v.boolean()),
-});
 /** The filters after unknown customer and building IDs are dropped. */
 export type DashboardFilters = Omit<
   Infer<typeof dashboardFilters>,
@@ -65,12 +55,6 @@ export const unappliedFilters = (
     const active = Array.isArray(value) ? value.length > 0 : value === true;
     return active && !applies.includes(name);
   });
-
-export const dashboardPeriod = v.union(
-  v.object({ mode: v.literal("month"), year: v.number(), month: v.number() }),
-  v.object({ mode: v.literal("cycle"), year: v.number(), month: v.number() }),
-  v.object({ mode: v.literal("custom"), from: v.string(), to: v.string() }),
-);
 
 /** Live widgets: their answer is "now", whatever period the page shows. */
 export const liveArgs = {
