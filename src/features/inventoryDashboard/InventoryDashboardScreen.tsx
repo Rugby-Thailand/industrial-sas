@@ -24,6 +24,7 @@ import {
   type DashboardFilterState,
   type DashboardLinkState,
 } from "./dashboardState";
+import { CustomizeBar } from "./CustomizeBar";
 import {
   dashboardRefs,
   useAlerts,
@@ -242,7 +243,7 @@ function Dashboard({
   // The tab shown while customizing; Back leaves customize mode, not tabs.
   const [editTab, setEditTab] = useState<string | null>(null);
   // Entering or leaving customize mode removes the focused control
-  // (Customize; Cancel, Save or Done): focus the mode's start or Customize.
+  // (Customize; ✕ or ✓): focus the mode's start or Customize.
   const root = useRef<HTMLDivElement>(null);
   const customizeButton = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(editor.active);
@@ -326,6 +327,13 @@ function Dashboard({
             </IconButton>,
             actions,
           )}
+      {editor.active ? (
+        <CustomizeBar
+          editor={editor}
+          tabName={tabName}
+          onTabChange={setEditTab}
+        />
+      ) : null}
       <Tabs
         tabs={tabs.map((tab) => ({ id: tab.id, label: tabName(tab) }))}
         current={current.id}
@@ -341,8 +349,8 @@ function Dashboard({
               editor={editor}
               tab={current}
               tabName={tabName}
+              settings={settings}
               canConfigure={canConfigure}
-              onTabChange={setEditTab}
             />
           ) : (
             <>

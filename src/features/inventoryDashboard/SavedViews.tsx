@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { Bookmark, Plus, Users } from "lucide-react";
+import { Bookmark, Plus, RefreshCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -420,10 +420,10 @@ function ManageViewsSheet({
             {views.map((view, index) => (
               <li
                 key={view.id}
-                className="space-y-2 py-3"
+                className="flex min-h-12 items-center gap-1 py-1"
                 data-view-id={view.id}
               >
-                <p className="text-sm font-semibold">
+                <p className="min-w-0 flex-1 truncate text-sm font-semibold">
                   {view.name}
                   {view.shared ? (
                     <span className="font-normal text-muted">
@@ -432,52 +432,48 @@ function ManageViewsSheet({
                     </span>
                   ) : null}
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    data-action="update"
-                    aria-label={t("updateNamed", { name: view.name })}
-                    onClick={async () => {
-                      const result = await update.run({
-                        warehouseId,
-                        viewId: view.id,
-                        expectedVersion: view.version,
-                        name: view.name,
-                        shared: view.shared,
-                        ...viewInput(current),
-                      });
-                      answered(result, () => control(view.id, "update"));
-                    }}
-                  >
-                    {t("update")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="destructive"
-                    disabled={busy}
-                    data-action="delete"
-                    aria-label={t("deleteNamed", { name: view.name })}
-                    onClick={async () => {
-                      const result = await remove.run({
-                        warehouseId,
-                        viewId: view.id,
-                        expectedVersion: view.version,
-                      });
-                      // Kept: its own Delete; gone: the next view's, or Done.
-                      const next =
-                        result.status === "saved"
-                          ? views[index + 1]?.id
-                          : view.id;
-                      answered(result, () => control(next, "delete"));
-                    }}
-                  >
-                    {t("delete")}
-                  </Button>
-                </div>
+                <IconButton
+                  label={t("updateNamed", { name: view.name })}
+                  variant="ghost"
+                  className={toolbarIcon}
+                  disabled={busy}
+                  data-action="update"
+                  onClick={async () => {
+                    const result = await update.run({
+                      warehouseId,
+                      viewId: view.id,
+                      expectedVersion: view.version,
+                      name: view.name,
+                      shared: view.shared,
+                      ...viewInput(current),
+                    });
+                    answered(result, () => control(view.id, "update"));
+                  }}
+                >
+                  <RefreshCw aria-hidden />
+                </IconButton>
+                <IconButton
+                  label={t("deleteNamed", { name: view.name })}
+                  variant="ghost"
+                  className={cn(toolbarIcon, "text-danger")}
+                  disabled={busy}
+                  data-action="delete"
+                  onClick={async () => {
+                    const result = await remove.run({
+                      warehouseId,
+                      viewId: view.id,
+                      expectedVersion: view.version,
+                    });
+                    // Kept: its own Delete; gone: the next view's, or Done.
+                    const next =
+                      result.status === "saved"
+                        ? views[index + 1]?.id
+                        : view.id;
+                    answered(result, () => control(next, "delete"));
+                  }}
+                >
+                  <Trash2 aria-hidden />
+                </IconButton>
               </li>
             ))}
           </ul>

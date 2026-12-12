@@ -1,10 +1,17 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
+  PanelTop,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { CheckboxField } from "@/components/ui/CheckboxControl";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,12 +24,14 @@ import {
   SheetTrigger,
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import {
   MAX_DASHBOARD_NAME,
   MAX_DASHBOARD_TABS,
   dashboardNameProblem,
   isBuiltInDashboardTab,
 } from "../../../convex/model/dashboard/layout";
+import { toolbarIcon } from "./FilterBar";
 import {
   addTab,
   canAddTab,
@@ -36,8 +45,9 @@ import {
 import { useFocusAfter } from "./useFocusAfter";
 
 /**
- * Reorder, rename, show or hide the tabs, add your own and remove your own.
- * Changes go into the customize draft at once; Save keeps them.
+ * Reorder, rename, show or hide the tabs, add your own and remove your own:
+ * one row per tab. Changes go into the customize draft at once; Save keeps
+ * them. Its trigger is the ▦ icon in the customize bar.
  */
 export function TabsSheet({
   open,
@@ -88,9 +98,14 @@ export function TabsSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
       <SheetTrigger asChild>
-        <Button type="button" variant="outline" disabled={disabled}>
-          {t("tabs")}
-        </Button>
+        <IconButton
+          label={t("tabs")}
+          variant="ghost"
+          className={toolbarIcon}
+          disabled={disabled}
+        >
+          <PanelTop aria-hidden />
+        </IconButton>
       </SheetTrigger>
       <SheetContent
         className="max-w-md gap-0 data-[side=right]:w-full"
@@ -100,8 +115,12 @@ export function TabsSheet({
           <SheetTitle>{t("tabsTitle")}</SheetTitle>
           <SheetDescription>{t("tabsDescription")}</SheetDescription>
         </SheetHeader>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-          <ol ref={list} className="space-y-3" aria-label={t("tabsTitle")}>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <ol
+            ref={list}
+            className="divide-y divide-border"
+            aria-label={t("tabsTitle")}
+          >
             {tabs.map((tab, index) => {
               const label = tabName(tab);
               const builtIn = isBuiltInDashboardTab(tab.id);
@@ -110,24 +129,29 @@ export function TabsSheet({
                   ? null
                   : dashboardNameProblem(tab.name ?? "");
               return (
-                <li
-                  key={tab.id}
-                  className="space-y-2 rounded-xl border border-border p-3"
-                  data-tab-id={tab.id}
-                >
+                <li key={tab.id} className="py-2" data-tab-id={tab.id}>
                   <div className="flex items-center gap-1">
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                      {label}
-                      {builtIn ? null : (
-                        <span className="font-normal text-muted">
-                          {" "}
-                          · {t("customTab")}
-                        </span>
-                      )}
-                    </span>
+                    <label className="min-w-0 flex-1">
+                      <span className="sr-only">
+                        {t("tabName", { tab: label })}
+                      </span>
+                      <Input
+                        data-action="name"
+                        value={tab.name ?? ""}
+                        maxLength={MAX_DASHBOARD_NAME * 2}
+                        placeholder={label}
+                        aria-invalid={problem !== null || undefined}
+                        onChange={(event) =>
+                          change((all) =>
+                            renameTab(all, tab.id, event.target.value),
+                          )
+                        }
+                      />
+                    </label>
                     <IconButton
                       label={t("tabUp", { tab: label })}
                       variant="ghost"
+                      className={toolbarIcon}
                       data-action="up"
                       disabled={index === 0}
                       onClick={() => {
@@ -143,6 +167,7 @@ export function TabsSheet({
                     <IconButton
                       label={t("tabDown", { tab: label })}
                       variant="ghost"
+                      className={toolbarIcon}
                       data-action="down"
                       disabled={index === tabs.length - 1}
                       onClick={() => {
@@ -157,11 +182,26 @@ export function TabsSheet({
                     >
                       <ArrowDown aria-hidden />
                     </IconButton>
+                    <IconButton
+                      label={t("showTab", { tab: label })}
+                      variant="ghost"
+                      className={toolbarIcon}
+                      aria-pressed={!tab.hidden}
+                      // The last shown tab stays.
+                      disabled={!tab.hidden && shown === 1}
+                      onClick={() => change((all) => toggleTab(all, tab.id))}
+                    >
+                      {tab.hidden ? (
+                        <EyeOff aria-hidden />
+                      ) : (
+                        <Eye aria-hidden />
+                      )}
+                    </IconButton>
                     {builtIn ? null : (
                       <IconButton
                         label={t("removeTab", { tab: label })}
                         variant="ghost"
-                        className="text-danger"
+                        className={cn(toolbarIcon, "text-danger")}
                         disabled={!tab.hidden && shown === 1}
                         onClick={() => {
                           // Focus moves on to the next tab's name, or to New tab.
@@ -178,34 +218,11 @@ export function TabsSheet({
                       </IconButton>
                     )}
                   </div>
-                  <label className="block space-y-1">
-                    <span className="sr-only">
-                      {t("tabName", { tab: label })}
-                    </span>
-                    <Input
-                      data-action="name"
-                      value={tab.name ?? ""}
-                      maxLength={MAX_DASHBOARD_NAME * 2}
-                      placeholder={label}
-                      aria-invalid={problem !== null || undefined}
-                      onChange={(event) =>
-                        change((all) =>
-                          renameTab(all, tab.id, event.target.value),
-                        )
-                      }
-                    />
-                  </label>
                   {problem !== null ? (
-                    <p className="text-xs text-danger">
+                    <p className="mt-1 text-xs text-danger">
                       {t(problem, { max: MAX_DASHBOARD_NAME })}
                     </p>
                   ) : null}
-                  <CheckboxField
-                    label={t("showTab", { tab: label })}
-                    checked={!tab.hidden}
-                    disabled={!tab.hidden && shown === 1}
-                    onChange={() => change((all) => toggleTab(all, tab.id))}
-                  />
                 </li>
               );
             })}
@@ -219,7 +236,7 @@ export function TabsSheet({
             </h3>
             {canAddTab(tabs) ? (
               <form
-                className="flex gap-2"
+                className="flex items-center gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   create();
@@ -238,7 +255,13 @@ export function TabsSheet({
                     }}
                   />
                 </label>
-                <Button type="submit">{t("addTab")}</Button>
+                <IconButton
+                  type="submit"
+                  label={t("addTab")}
+                  className={toolbarIcon}
+                >
+                  <Plus aria-hidden />
+                </IconButton>
               </form>
             ) : (
               <p className="text-sm text-muted">
