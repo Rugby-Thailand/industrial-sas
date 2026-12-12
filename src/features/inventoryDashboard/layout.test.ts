@@ -15,6 +15,7 @@ import {
   removeTab,
   renameTab,
   shownTabs,
+  toStored,
   toggleTab,
   toggleWidth,
   type SavedLayouts,
@@ -51,7 +52,7 @@ describe("dashboard layout", () => {
         { ...unset, warehouseDefault: { tabs: mine, version: 2 } },
         true,
       ),
-    ).toEqual({ tabs: mine, source: "default" });
+    ).toEqual({ tabs: fromStored(mine), source: "default" });
     expect(
       effectiveLayout(
         {
@@ -77,12 +78,45 @@ describe("dashboard layout", () => {
       ]),
     ).toEqual([
       { id: "today", hidden: false, widgets: [{ key: "doNow", size: "full" }] },
+      ...["delivery", "space", "stats"].map((id) =>
+        expect.objectContaining({ id, hidden: true }),
+      ),
+    ]);
+  });
+
+  it("keeps every built-in tab, so Space can be shown again after a save without placements", () => {
+    const standard = registryLayout(false);
+    expect(standard.map(({ id, hidden }) => ({ id, hidden }))).toEqual([
+      { id: "today", hidden: false },
+      { id: "delivery", hidden: false },
+      { id: "space", hidden: true },
+      { id: "stats", hidden: false },
+    ]);
+    expect(standard.find((tab) => tab.id === "space")!.widgets).toEqual(
+      registryLayout(true).find((tab) => tab.id === "space")!.widgets,
+    );
+    // Saved without placements, then read back: Space is still there to show.
+    const saved = fromStored(toStored(standard));
+    expect(saved).toEqual(standard);
+    expect(
+      toggleTab(saved, "space").find((tab) => tab.id === "space")!.hidden,
+    ).toBe(false);
+    // A stored layout that lacks built-in tabs gets them back, hidden, last.
+    expect(fromStored(mine).map(({ id, hidden }) => ({ id, hidden }))).toEqual([
+      { id: "today", hidden: false },
+      { id: "delivery", hidden: true },
+      { id: "space", hidden: true },
+      { id: "stats", hidden: true },
     ]);
   });
 
   it("still opens a linked built-in tab the layout hides", () => {
     const layout = registryLayout(false);
-    expect(layout.map((tab) => tab.id)).toEqual(["today", "delivery", "stats"]);
+    expect(shownTabs(layout, null).map((tab) => tab.id)).toEqual([
+      "today",
+      "delivery",
+      "stats",
+    ]);
     expect(shownTabs(layout, "space").map((tab) => tab.id)).toEqual([
       "today",
       "delivery",

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
@@ -25,10 +25,12 @@ import {
   type LayoutTab,
 } from "./layout";
 import { TabsSheet } from "./TabsSheet";
+import { useFocusAfter } from "./useFocusAfter";
 import type { LayoutTarget, useLayoutEditor } from "./useLayoutEditor";
 import { WIDGETS, type PlacedWidget, type WidgetKey } from "./widgets/registry";
 
 type Editor = ReturnType<typeof useLayoutEditor>;
+type CardAction = "up" | "down" | "hide";
 
 /**
  * Customize mode for one tab: drag a card by its ⠿ handle (or use ↑/↓),
@@ -54,8 +56,17 @@ export function LayoutEditor({
   const [tabsOpen, setTabsOpen] = useState(false);
   const name = tabName(tab);
   const keys = tab.widgets.map((widget) => widget.key);
+  const root = useRef<HTMLDivElement>(null);
+  const focusAfter = useFocusAfter();
+  /** A card's control, or Add widget when there is no card. */
+  const control = (key: WidgetKey | undefined, action: CardAction) =>
+    root.current?.querySelector<HTMLElement>(
+      key === undefined
+        ? '[data-action="add-widget"]'
+        : `[data-widget-key="${key}"] [data-action="${action}"]`,
+    );
   return (
-    <div className="space-y-3" data-testid="layout-editor">
+    <div ref={root} className="space-y-3" data-testid="layout-editor">
       {canConfigure ? (
         <TargetSwitch
           target={editor.target}
@@ -93,17 +104,26 @@ export function LayoutEditor({
               first={index === 0}
               last={index === tab.widgets.length - 1}
               disabled={editor.pending}
-              onMove={(by) =>
+              onMove={(by) => {
+                // At the top or bottom this arrow turns off: keep focus on the other.
+                const to = index + by;
+                const edge = to === 0 || to === tab.widgets.length - 1;
+                const towards = by < 0 ? "up" : "down";
+                const away = by < 0 ? "down" : "up";
+                focusAfter(() => control(widget.key, edge ? away : towards));
                 editor.change((tabs) =>
                   moveWidget(tabs, tab.id, widget.key, by),
-                )
-              }
+                );
+              }}
               onWidth={() =>
                 editor.change((tabs) => toggleWidth(tabs, tab.id, widget.key))
               }
-              onRemove={() =>
-                editor.change((tabs) => removeWidget(tabs, tab.id, widget.key))
-              }
+              onRemove={() => {
+                // Focus moves on to the next card, or to Add widget.
+                const next = tab.widgets[index + 1]?.key;
+                focusAfter(() => control(next, "hide"));
+                editor.change((tabs) => removeWidget(tabs, tab.id, widget.key));
+              }}
             />
           ))}
         </Reorder.Group>
@@ -120,6 +140,7 @@ export function LayoutEditor({
             variant="outline"
             className="w-full border-dashed"
             disabled={editor.pending}
+            data-action="add-widget"
           >
             <Plus aria-hidden />
             {t("addWidget")}
@@ -302,6 +323,7 @@ function EditCard({
         <IconButton
           label={t("moveUp", { widget: title })}
           variant="ghost"
+          data-action="up"
           disabled={disabled || first}
           onClick={() => onMove(-1)}
         >
@@ -310,6 +332,7 @@ function EditCard({
         <IconButton
           label={t("moveDown", { widget: title })}
           variant="ghost"
+          data-action="down"
           disabled={disabled || last}
           onClick={() => onMove(1)}
         >
@@ -330,6 +353,7 @@ function EditCard({
         <IconButton
           label={t("hide", { widget: title })}
           variant="ghost"
+          data-action="hide"
           className="ml-auto text-danger"
           disabled={disabled}
           onClick={onRemove}

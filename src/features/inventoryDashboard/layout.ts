@@ -46,12 +46,17 @@ export interface SavedLayouts {
 }
 export type LayoutSource = "own" | "default" | "registry";
 
-export const registryLayout = (hasPlacements: boolean): Layout =>
-  defaultLayout(hasPlacements).map(({ tab, widgets }) => ({
-    id: tab,
-    hidden: false,
-    widgets,
-  }));
+/**
+ * The registry default. Every built-in tab is in it, so a layout saved from
+ * it keeps them all: Space without placements is there, hidden.
+ */
+export function registryLayout(hasPlacements: boolean): Layout {
+  const shown = defaultLayout(hasPlacements);
+  return BUILT_IN_DASHBOARD_TABS.map((id) => {
+    const tab = shown.find((entry) => entry.tab === id);
+    return { id, hidden: !tab, widgets: tab?.widgets ?? DEFAULT_LAYOUT[id] };
+  });
+}
 
 /** A size the widget supports: a stored one it lost falls back to its first. */
 const supportedSize = (key: WidgetKey, size: WidgetSize): WidgetSize =>
@@ -59,9 +64,12 @@ const supportedSize = (key: WidgetKey, size: WidgetSize): WidgetSize =>
     ? size
     : WIDGETS[key].sizes[0];
 
-/** A stored layout as the page uses it: known widgets at supported sizes. */
-export const fromStored = (tabs: readonly DashboardLayoutTab[]): Layout =>
-  tabs.map((tab) => ({
+/**
+ * A stored layout as the page uses it: known widgets at supported sizes, and
+ * a built-in tab it lacks added hidden, so the Tabs sheet can show it again.
+ */
+export const fromStored = (tabs: readonly DashboardLayoutTab[]): Layout => [
+  ...tabs.map((tab) => ({
     id: tab.id,
     ...(tab.name ? { name: tab.name } : {}),
     hidden: tab.hidden,
@@ -75,7 +83,11 @@ export const fromStored = (tabs: readonly DashboardLayoutTab[]): Layout =>
           ]
         : [],
     ),
-  }));
+  })),
+  ...BUILT_IN_DASHBOARD_TABS.filter(
+    (id) => !tabs.some((tab) => tab.id === id),
+  ).map((id) => ({ id, hidden: true, widgets: DEFAULT_LAYOUT[id] })),
+];
 
 /** The warehouse default, or the registry's when none is set. */
 export function warehouseDefaultLayout(

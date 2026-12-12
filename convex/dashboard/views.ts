@@ -14,6 +14,7 @@ import {
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import {
+  DASHBOARD_FILTER_ID,
   MAX_DASHBOARD_VIEWS,
   cleanDashboardName,
   dashboardNameProblem,
@@ -93,12 +94,15 @@ function viewProblem(args: {
     buildingIds = [],
     storageFormats = [],
   } = args.filters;
-  if (
-    [customerIds, buildingIds, storageFormats].some(
-      (list) => list.length > MAX_FILTER_VALUES,
-    )
-  )
+  const lists = [customerIds, buildingIds, storageFormats];
+  if (lists.some((list) => list.length > MAX_FILTER_VALUES))
     return "FILTER_TOO_LARGE";
+  // What a link's filters may hold (`?d=`): ID-shaped and each value once.
+  if (
+    lists.some((list) => new Set<string>(list).size !== list.length) ||
+    [...customerIds, ...buildingIds].some((id) => !DASHBOARD_FILTER_ID.test(id))
+  )
+    return "FILTER_INVALID";
   if (args.period) {
     // The cut-off day only moves a cycle's edges; any valid day checks it.
     const bounds = periodBounds(args.period, 1);
@@ -108,11 +112,25 @@ function viewProblem(args: {
   return null;
 }
 
-/** May the caller change this view? Your own, or a shared one with Configure. */
-async function editable(ctx: TenantFunctionContext, row: View) {
-  return row.shared
-    ? await canConfigure(ctx)
-    : row.ownerUserId === ctx.tenant.actor._id;
+/**
+ * The view the caller may change: your own, or a shared one with Configure.
+ * Someone else's own view answers as missing, so its existence stays private.
+ */
+async function editableView(
+  ctx: TenantFunctionContext,
+  warehouseId: Id<"warehouses">,
+  viewId: string,
+) {
+  const row = await ctx.tenantDb.get<View>(TABLE, viewId);
+  if (
+    row === null ||
+    row.warehouseId !== warehouseId ||
+    (!row.shared && row.ownerUserId !== ctx.tenant.actor._id)
+  )
+    return { refusal: "VIEW_NOT_FOUND" } as const;
+  if (row.shared && !(await canConfigure(ctx)))
+    return { refusal: "CONFIGURE_REQUIRED" } as const;
+  return { row } as const;
 }
 
 async function audit(
@@ -199,10 +217,9 @@ export const save = mutationWithOrg({
         ...fields,
       });
     } else {
-      before = await ctx.tenantDb.get<View>(TABLE, args.viewId);
-      if (before === null || before.warehouseId !== args.warehouseId)
-        return refuse("VIEW_NOT_FOUND");
-      if (!(await editable(ctx, before))) return refuse("CONFIGURE_REQUIRED");
+      const found = await editableView(ctx, args.warehouseId, args.viewId);
+      if ("refusal" in found) return refuse(found.refusal);
+      before = found.row;
       if (before.shared !== args.shared) return refuse("SHARING_FIXED");
       if (before.version !== args.expectedVersion)
         return refuse("VERSION_STALE", { currentVersion: before.version });
@@ -253,10 +270,9 @@ export const remove = mutationWithOrg({
     if (replay.kind === "REFUSED") return refuse(replay.code);
     if (replay.kind === "CONFIRMED")
       return { ok: true as const, replayed: true };
-    const row = await ctx.tenantDb.get<View>(TABLE, args.viewId);
-    if (row === null || row.warehouseId !== args.warehouseId)
-      return refuse("VIEW_NOT_FOUND");
-    if (!(await editable(ctx, row))) return refuse("CONFIGURE_REQUIRED");
+    const found = await editableView(ctx, args.warehouseId, args.viewId);
+    if ("refusal" in found) return refuse(found.refusal);
+    const row = found.row;
     if (row.version !== args.expectedVersion)
       return refuse("VERSION_STALE", { currentVersion: row.version });
     const now = Date.now();

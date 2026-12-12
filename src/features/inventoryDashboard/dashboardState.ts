@@ -8,7 +8,10 @@ import {
   periodBounds,
   type DashboardPeriod,
 } from "../../../convex/model/dashboard/period";
-import { DASHBOARD_TAB_ID } from "../../../convex/model/dashboard/layout";
+import {
+  DASHBOARD_FILTER_ID,
+  DASHBOARD_TAB_ID,
+} from "../../../convex/model/dashboard/layout";
 import { inclusiveDayCount } from "../../../convex/model/hr/calendar";
 import { FILTER_NAMES, type FilterName } from "./widgets/registry";
 
@@ -46,17 +49,13 @@ export const INITIAL_STATE: DashboardLinkState = {
   period: null,
 };
 
-/**
- * The shape of a Convex document ID. The backend still checks each ID and
- * drops one that is not a customer or building of the warehouse.
- */
-const ID = /^[0-9a-z]{16,64}$/u;
 const ids = (value: unknown) =>
   Array.isArray(value)
     ? [
         ...new Set(
           value.filter(
-            (id): id is string => typeof id === "string" && ID.test(id),
+            (id): id is string =>
+              typeof id === "string" && DASHBOARD_FILTER_ID.test(id),
           ),
         ),
       ].slice(0, MAX_FILTER_VALUES)

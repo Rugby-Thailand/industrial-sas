@@ -33,9 +33,15 @@ import {
   type StorageFormat,
 } from "./dashboardState";
 import { useCommand } from "./useCommand";
+import { useFocusAfter } from "./useFocusAfter";
 
 type View = RefValue<typeof dashboardRefs.views>["views"][number];
 type Selection = Omit<DashboardLinkState, "tab">;
+type FocusTarget = () => HTMLElement | null | undefined;
+/** What any view command answered (`useCommand`). */
+type Outcome =
+  | { readonly status: "saved" | "denied" | "failed" }
+  | { readonly status: "refused"; readonly code: string };
 
 /** A view's filters and period as the page link holds them. */
 export const viewSelection = (view: View): Selection => ({
@@ -70,6 +76,7 @@ export function SavedViews({
   const outcome = useQuery(dashboardRefs.views, { warehouseId });
   const [saveOpen, setSaveOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
+  const group = useRef<HTMLDivElement>(null);
   if (outcome === undefined || !outcome.ok) return null;
   const views = outcome.value.views;
   const matched = views.find((view) =>
@@ -78,8 +85,24 @@ export function SavedViews({
   const manageable = views.filter((view) =>
     view.shared ? canConfigure : view.mine,
   );
+  /**
+   * A sheet whose trigger went away while it was open (the saved view now
+   * matches, or no view is left to manage) hands focus to the views instead.
+   */
+  const closeFocus = (event: Event, showTrigger: boolean) => {
+    if (showTrigger) return;
+    event.preventDefault();
+    (
+      group.current?.querySelector<HTMLElement>(
+        'button[aria-pressed="true"]',
+      ) ?? group.current?.querySelector<HTMLElement>("button")
+    )?.focus();
+  };
+  // Both sheets stay mounted while open: a save or delete that hides their
+  // trigger must not take the sheet (and its history entry) with it.
   return (
     <div
+      ref={group}
       role="group"
       aria-label={t("label")}
       className="flex flex-wrap items-center gap-1.5"
@@ -111,24 +134,24 @@ export function SavedViews({
           ) : null}
         </button>
       ))}
-      {matched ? null : (
-        <SaveViewSheet
-          open={saveOpen}
-          onOpenChange={setSaveOpen}
-          warehouseId={warehouseId}
-          current={current}
-          canConfigure={canConfigure}
-        />
-      )}
-      {manageable.length ? (
-        <ManageViewsSheet
-          open={manageOpen}
-          onOpenChange={setManageOpen}
-          warehouseId={warehouseId}
-          views={manageable}
-          current={current}
-        />
-      ) : null}
+      <SaveViewSheet
+        open={saveOpen}
+        onOpenChange={setSaveOpen}
+        showTrigger={matched === undefined}
+        onCloseAutoFocus={(event) => closeFocus(event, matched === undefined)}
+        warehouseId={warehouseId}
+        current={current}
+        canConfigure={canConfigure}
+      />
+      <ManageViewsSheet
+        open={manageOpen}
+        onOpenChange={setManageOpen}
+        showTrigger={manageable.length > 0}
+        onCloseAutoFocus={(event) => closeFocus(event, manageable.length > 0)}
+        warehouseId={warehouseId}
+        views={manageable}
+        current={current}
+      />
     </div>
   );
 }
@@ -157,12 +180,16 @@ function useRefusalText() {
 function SaveViewSheet({
   open,
   onOpenChange,
+  showTrigger,
+  onCloseAutoFocus,
   warehouseId,
   current,
   canConfigure,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  readonly showTrigger: boolean;
+  readonly onCloseAutoFocus: (event: Event) => void;
   readonly warehouseId: string;
   readonly current: Selection;
   readonly canConfigure: boolean;
@@ -175,6 +202,8 @@ function SaveViewSheet({
   const [shared, setShared] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameId = useId();
+  const nameInput = useRef<HTMLInputElement>(null);
+  const focusAfter = useFocusAfter();
   async function submit() {
     const problem = dashboardNameProblem(name);
     if (problem !== null) {
@@ -193,30 +222,36 @@ function SaveViewSheet({
       setShared(false);
       setError(null);
       completion.current?.complete(() => undefined);
-    } else
+    } else {
+      // Saving turned the buttons off; the name is what to fix or retry.
+      focusAfter(() => nameInput.current);
       setError(
         refusal(
           result.status,
           result.status === "refused" ? result.code : undefined,
         ),
       );
+    }
   }
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
-      <SheetTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="rounded-full"
-        >
-          <Plus aria-hidden />
-          {t("save")}
-        </Button>
-      </SheetTrigger>
+      {showTrigger ? (
+        <SheetTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="rounded-full"
+          >
+            <Plus aria-hidden />
+            {t("save")}
+          </Button>
+        </SheetTrigger>
+      ) : null}
       <SheetContent
         className="max-w-md gap-0 data-[side=right]:w-full"
         closeLabel={t("closeSave")}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <SheetHeader className="shrink-0 border-b border-border pr-14">
           <SheetTitle>{t("saveTitle")}</SheetTitle>
@@ -235,6 +270,7 @@ function SaveViewSheet({
                 {t("name")}
               </label>
               <Input
+                ref={nameInput}
                 id={nameId}
                 value={name}
                 placeholder={t("namePlaceholder")}
@@ -282,12 +318,16 @@ function SaveViewSheet({
 function ManageViewsSheet({
   open,
   onOpenChange,
+  showTrigger,
+  onCloseAutoFocus,
   warehouseId,
   views,
   current,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  readonly showTrigger: boolean;
+  readonly onCloseAutoFocus: (event: Event) => void;
   readonly warehouseId: string;
   readonly views: readonly View[];
   readonly current: Selection;
@@ -299,21 +339,47 @@ function ManageViewsSheet({
   const refusal = useRefusalText();
   const [message, setMessage] = useState<string | null>(null);
   const busy = remove.pending || update.pending;
+  const content = useRef<HTMLDivElement>(null);
+  const focusAfter = useFocusAfter();
+  /** A row's button by view ID; Done when the row is gone. */
+  const control = (viewId: string | undefined, action: "update" | "delete") =>
+    (viewId === undefined
+      ? null
+      : content.current?.querySelector<HTMLElement>(
+          `[data-view-id="${viewId}"] [data-action="${action}"]`,
+        )) ??
+    content.current?.querySelector<HTMLElement>('[data-action="done"]');
+  const answered = (result: Outcome, focus: FocusTarget) => {
+    // The action turned every button off while it ran: put focus back.
+    focusAfter(focus);
+    setMessage(
+      result.status === "saved"
+        ? null
+        : refusal(
+            result.status,
+            result.status === "refused" ? result.code : undefined,
+          ),
+    );
+  };
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
-      <SheetTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="rounded-full"
-        >
-          {t("manage")}
-        </Button>
-      </SheetTrigger>
+      {showTrigger ? (
+        <SheetTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="rounded-full"
+          >
+            {t("manage")}
+          </Button>
+        </SheetTrigger>
+      ) : null}
       <SheetContent
+        ref={content}
         className="max-w-md gap-0 data-[side=right]:w-full"
         closeLabel={t("closeManage")}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <SheetHeader className="shrink-0 border-b border-border pr-14">
           <SheetTitle>{t("manageTitle")}</SheetTitle>
@@ -325,9 +391,16 @@ function ManageViewsSheet({
               {message}
             </p>
           ) : null}
+          {views.length === 0 ? (
+            <p className="text-sm text-muted">{t("noneLeft")}</p>
+          ) : null}
           <ul className="divide-y divide-border">
-            {views.map((view) => (
-              <li key={view.id} className="space-y-2 py-3">
+            {views.map((view, index) => (
+              <li
+                key={view.id}
+                className="space-y-2 py-3"
+                data-view-id={view.id}
+              >
                 <p className="text-sm font-semibold">
                   {view.name}
                   {view.shared ? (
@@ -343,6 +416,7 @@ function ManageViewsSheet({
                     size="sm"
                     variant="outline"
                     disabled={busy}
+                    data-action="update"
                     aria-label={t("updateNamed", { name: view.name })}
                     onClick={async () => {
                       const result = await update.run({
@@ -353,16 +427,7 @@ function ManageViewsSheet({
                         shared: view.shared,
                         ...viewInput(current),
                       });
-                      setMessage(
-                        result.status === "saved"
-                          ? null
-                          : refusal(
-                              result.status,
-                              result.status === "refused"
-                                ? result.code
-                                : undefined,
-                            ),
-                      );
+                      answered(result, () => control(view.id, "update"));
                     }}
                   >
                     {t("update")}
@@ -372,6 +437,7 @@ function ManageViewsSheet({
                     size="sm"
                     variant="destructive"
                     disabled={busy}
+                    data-action="delete"
                     aria-label={t("deleteNamed", { name: view.name })}
                     onClick={async () => {
                       const result = await remove.run({
@@ -379,16 +445,12 @@ function ManageViewsSheet({
                         viewId: view.id,
                         expectedVersion: view.version,
                       });
-                      setMessage(
+                      // Kept: its own Delete; gone: the next view's, or Done.
+                      const next =
                         result.status === "saved"
-                          ? null
-                          : refusal(
-                              result.status,
-                              result.status === "refused"
-                                ? result.code
-                                : undefined,
-                            ),
-                      );
+                          ? views[index + 1]?.id
+                          : view.id;
+                      answered(result, () => control(next, "delete"));
                     }}
                   >
                     {t("delete")}
@@ -400,7 +462,7 @@ function ManageViewsSheet({
         </div>
         <div className="flex shrink-0 justify-end border-t border-border p-4">
           <SheetClose asChild>
-            <Button type="button" disabled={busy}>
+            <Button type="button" disabled={busy} data-action="done">
               {t("done")}
             </Button>
           </SheetClose>

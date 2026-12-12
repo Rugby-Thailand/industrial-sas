@@ -521,6 +521,7 @@
       "updateNamed": "อัปเดต {name} ให้ใช้ตัวกรองปัจจุบัน",
       "delete": "ลบ",
       "deleteNamed": "ลบ {name}",
+      "noneLeft": "ไม่มีมุมมองที่คุณเปลี่ยนได้เหลืออยู่แล้ว",
       "done": "เสร็จ",
       "NAME_REQUIRED": "กรอกชื่อ",
       "NAME_TOO_LONG": "ใช้ไม่เกิน {max} ตัวอักษร",

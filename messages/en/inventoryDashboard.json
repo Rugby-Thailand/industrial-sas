@@ -521,6 +521,7 @@
       "updateNamed": "Update {name} to the current filters",
       "delete": "Delete",
       "deleteNamed": "Delete {name}",
+      "noneLeft": "No views left that you can change.",
       "done": "Done",
       "NAME_REQUIRED": "Enter a name.",
       "NAME_TOO_LONG": "Use {max} characters or fewer.",

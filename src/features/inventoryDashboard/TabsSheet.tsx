@@ -33,6 +33,7 @@ import {
   type Layout,
   type LayoutTab,
 } from "./layout";
+import { useFocusAfter } from "./useFocusAfter";
 
 /**
  * Reorder, rename, show or hide the tabs, add your own and remove your own.
@@ -60,6 +61,13 @@ export function TabsSheet({
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const newId = useId();
+  const list = useRef<HTMLOListElement>(null);
+  const newName = useRef<HTMLInputElement>(null);
+  const focusAfter = useFocusAfter();
+  const control = (tabId: string, action: "up" | "down" | "name") =>
+    list.current?.querySelector<HTMLElement>(
+      `[data-tab-id="${tabId}"] [data-action="${action}"]`,
+    );
   const shown = tabs.filter((tab) => !tab.hidden).length;
   const create = () => {
     const problem = dashboardNameProblem(name);
@@ -68,10 +76,14 @@ export function TabsSheet({
       return;
     }
     const added = addTab(tabs, name.trim());
-    change(() => added.layout);
     setName("");
     setNameError(null);
-    completion.current?.complete(() => onTabChange(added.id));
+    // After the sheet's own entry is gone: a first change makes the draft
+    // dirty, and its guard must not take the sheet's Back for leaving.
+    completion.current?.complete(() => {
+      change(() => added.layout);
+      onTabChange(added.id);
+    });
   };
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
@@ -89,7 +101,7 @@ export function TabsSheet({
           <SheetDescription>{t("tabsDescription")}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-          <ol className="space-y-3" aria-label={t("tabsTitle")}>
+          <ol ref={list} className="space-y-3" aria-label={t("tabsTitle")}>
             {tabs.map((tab, index) => {
               const label = tabName(tab);
               const builtIn = isBuiltInDashboardTab(tab.id);
@@ -116,16 +128,32 @@ export function TabsSheet({
                     <IconButton
                       label={t("tabUp", { tab: label })}
                       variant="ghost"
+                      data-action="up"
                       disabled={index === 0}
-                      onClick={() => change((all) => moveTab(all, tab.id, -1))}
+                      onClick={() => {
+                        // At the top ↑ turns off: keep focus on ↓.
+                        focusAfter(() =>
+                          control(tab.id, index === 1 ? "down" : "up"),
+                        );
+                        change((all) => moveTab(all, tab.id, -1));
+                      }}
                     >
                       <ArrowUp aria-hidden />
                     </IconButton>
                     <IconButton
                       label={t("tabDown", { tab: label })}
                       variant="ghost"
+                      data-action="down"
                       disabled={index === tabs.length - 1}
-                      onClick={() => change((all) => moveTab(all, tab.id, 1))}
+                      onClick={() => {
+                        focusAfter(() =>
+                          control(
+                            tab.id,
+                            index === tabs.length - 2 ? "up" : "down",
+                          ),
+                        );
+                        change((all) => moveTab(all, tab.id, 1));
+                      }}
                     >
                       <ArrowDown aria-hidden />
                     </IconButton>
@@ -135,7 +163,16 @@ export function TabsSheet({
                         variant="ghost"
                         className="text-danger"
                         disabled={!tab.hidden && shown === 1}
-                        onClick={() => change((all) => removeTab(all, tab.id))}
+                        onClick={() => {
+                          // Focus moves on to the next tab's name, or to New tab.
+                          const next = tabs[index + 1]?.id;
+                          focusAfter(() =>
+                            next === undefined
+                              ? newName.current
+                              : control(next, "name"),
+                          );
+                          change((all) => removeTab(all, tab.id));
+                        }}
                       >
                         <Trash2 aria-hidden />
                       </IconButton>
@@ -146,6 +183,7 @@ export function TabsSheet({
                       {t("tabName", { tab: label })}
                     </span>
                     <Input
+                      data-action="name"
                       value={tab.name ?? ""}
                       maxLength={MAX_DASHBOARD_NAME * 2}
                       placeholder={label}
@@ -190,6 +228,7 @@ export function TabsSheet({
                 <label className="min-w-0 flex-1">
                   <span className="sr-only">{t("newTabName")}</span>
                   <Input
+                    ref={newName}
                     value={name}
                     placeholder={t("newTabPlaceholder")}
                     aria-invalid={nameError !== null || undefined}

@@ -52,6 +52,11 @@ export const MAX_DASHBOARD_VERSION = 1_000_000;
 /** Lowercase letters, digits and dashes: built-in names or `t-…` for your own. */
 export const DASHBOARD_TAB_ID = /^[a-z0-9][a-z0-9-]{0,31}$/u;
 export const DASHBOARD_REQUEST_ID = /^[A-Za-z0-9_-]{8,128}$/u;
+/**
+ * The shape of a Convex document ID, as customer and building filters carry
+ * them. Reads still drop one that is not of the warehouse.
+ */
+export const DASHBOARD_FILTER_ID = /^[0-9a-z]{16,64}$/u;
 
 export interface DashboardLayoutWidget {
   readonly key: string;

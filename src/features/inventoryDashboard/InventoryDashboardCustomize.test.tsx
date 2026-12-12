@@ -6,10 +6,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type * as ClerkModule from "@clerk/nextjs";
 import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { getFunctionName } from "convex/server";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
@@ -41,7 +46,14 @@ const server = vi.hoisted(() => ({
   calls: [] as { name: string; args: Record<string, unknown> }[],
   /** Mutation answers by name; the default saves. */
   answers: {} as Record<string, (args: Record<string, unknown>) => unknown>,
+  /** Like a Convex subscription: reads render again after a write. */
+  revision: 0,
+  listeners: new Set<() => void>(),
 }));
+const subscribe = (listener: () => void) => {
+  server.listeners.add(listener);
+  return () => void server.listeners.delete(listener);
+};
 
 const reads: Record<string, () => unknown> = {
   "dashboard/settings:get": () => ({
@@ -69,6 +81,7 @@ const reads: Record<string, () => unknown> = {
 vi.mock("convex/react", () => ({
   // Widget reads stay loading; the page itself needs only these.
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    useSyncExternalStore(subscribe, () => server.revision);
     if (args === "skip") return undefined;
     const read = reads[getFunctionName(ref)];
     return read ? querySuccess(read()) : undefined;
@@ -78,13 +91,13 @@ vi.mock("convex/react", () => ({
       const name = getFunctionName(ref);
       server.calls.push({ name, args });
       const answer = server.answers[name];
-      return {
-        ok: true,
-        requestId: "request-1",
-        value: answer
-          ? answer(args)
-          : { ok: true, replayed: false, version: 1, viewId: "view-new" },
-      };
+      const value = answer
+        ? answer(args)
+        : { ok: true, replayed: false, version: 1, viewId: "view-new" };
+      // As in Convex, reads show a write before its mutation answers.
+      server.revision += 1;
+      for (const listener of server.listeners) listener();
+      return { ok: true, requestId: "request-1", value };
     },
 }));
 vi.mock("@clerk/nextjs", async (original) => ({
@@ -129,6 +142,28 @@ beforeEach(() => {
       };
       return { ok: true, replayed: false, version: server.layouts.own.version };
     },
+    // Saved and deleted views are what the next list returns.
+    "dashboard/views:save": (args) => {
+      const id = (args.viewId as string | undefined) ?? `view-${args.name}`;
+      const version = Number(args.expectedVersion) + 1;
+      server.views = [
+        ...server.views.filter((view) => view.id !== id),
+        {
+          id,
+          name: args.name,
+          shared: args.shared,
+          mine: true,
+          filters: args.filters,
+          period: args.period ?? null,
+          version,
+        },
+      ];
+      return { ok: true, replayed: false, viewId: id, version };
+    },
+    "dashboard/views:remove": (args) => {
+      server.views = server.views.filter((view) => view.id !== args.viewId);
+      return { ok: true, replayed: false };
+    },
   };
   localStorage.clear();
   history.replaceState(
@@ -171,6 +206,8 @@ const editorKeys = () =>
 const calls = (name: string) =>
   server.calls.filter((call) => call.name === name).map((call) => call.args);
 const sheet = (name: string) => screen.getByRole("dialog", { name });
+const historyIndex = () =>
+  (history.state as { appNavigationIndex?: number } | null)?.appNavigationIndex;
 async function nativeBack() {
   await act(async () => {
     history.back();
@@ -414,6 +451,68 @@ describe("customize mode", () => {
       screen.queryByRole("button", { name: "Warehouse default" }),
     ).toBeNull();
   });
+
+  it("keeps keyboard focus on a card when a move or hide turns its control off", async () => {
+    const user = userEvent.setup();
+    render();
+    await customize();
+    button("Move Jobs in stock earlier").focus();
+    await user.keyboard("{Enter}");
+    // First now: ↑ is off, so focus is on ↓.
+    expect(button("Move Jobs in stock earlier")).toBeDisabled();
+    expect(button("Move Jobs in stock later")).toHaveFocus();
+    button("Move Shipped on time later").focus();
+    await user.keyboard("{Enter}");
+    expect(button("Move Shipped on time earlier")).toHaveFocus();
+    expect(editorKeys()).toEqual([
+      "jobsInStock",
+      "doNow",
+      "spaceUsed",
+      "daysInStock",
+      "onTime",
+    ]);
+    // Hiding moves on to the next card, and after the last to Add widget.
+    button("Hide Space used").focus();
+    await user.keyboard("{Enter}");
+    expect(button("Hide Average days in stock")).toHaveFocus();
+    button("Hide Shipped on time").focus();
+    await user.keyboard("{Enter}");
+    expect(button("Add widget")).toHaveFocus();
+    expect(editorKeys()).toEqual(["jobsInStock", "doNow", "daysInStock"]);
+  });
+
+  it("keeps keyboard focus in the Tabs sheet when a move or removal turns a control off", async () => {
+    const user = userEvent.setup();
+    render();
+    await customize();
+    press("Tabs…");
+    fireEvent.change(
+      within(sheet("Tabs")).getByRole("textbox", { name: "New tab name" }),
+      { target: { value: "Siam Steel" } },
+    );
+    press("Add tab", sheet("Tabs"));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Tabs" })).toBeNull(),
+    );
+    press("Tabs…");
+    const tabs = sheet("Tabs");
+    button("Move Delivery earlier", tabs).focus();
+    await user.keyboard("{Enter}");
+    expect(button("Move Delivery earlier", tabs)).toBeDisabled();
+    expect(button("Move Delivery later", tabs)).toHaveFocus();
+    button("Move Stats later", tabs).focus();
+    await user.keyboard("{Enter}");
+    expect(button("Move Stats earlier", tabs)).toHaveFocus();
+    // Order: Delivery, Today, Space, Siam Steel, Stats.
+    button("Remove Siam Steel", tabs).focus();
+    await user.keyboard("{Enter}");
+    expect(
+      within(tabs).getByRole("textbox", { name: "Name of Stats" }),
+    ).toHaveFocus();
+    expect(
+      within(tabs).queryByRole("button", { name: "Remove Siam Steel" }),
+    ).toBeNull();
+  });
 });
 
 describe("saved views", () => {
@@ -454,6 +553,7 @@ describe("saved views", () => {
 
     // A filter no view holds offers to save it.
     press("Remove filter: Late jobs only");
+    const index = historyIndex();
     press("Save view");
     const save = sheet("Save view");
     expect(within(save).queryByRole("checkbox")).toBeNull();
@@ -475,9 +575,17 @@ describe("saved views", () => {
       period: { mode: "cycle", year: 2026, month: 11 },
     });
 
+    // The new view now matches, which hides Save view: the sheet still
+    // closes through its own history entry, and focus lands on the view.
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Save view" })).toBeNull(),
     );
+    await waitFor(() => expect(historyIndex()).toBe(index));
+    const saved = button("November cycle", views);
+    expect(saved).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(saved).toHaveFocus());
+    expect(screen.queryByRole("button", { name: "Save view" })).toBeNull();
+
     press("Manage");
     const manage = sheet("Manage views");
     // Someone else's shared view is not yours to delete.
@@ -490,6 +598,26 @@ describe("saved views", () => {
         expect.objectContaining({ viewId: "Late only", expectedVersion: 3 }),
       ]),
     );
+    await waitFor(() =>
+      expect(button("Delete November cycle", manage)).toHaveFocus(),
+    );
+    // Deleting the last view you can change hides Manage; the sheet stays.
+    press("Delete November cycle", manage);
+    expect(
+      await within(manage).findByText("No views left that you can change."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Manage" })).toBeNull();
+    await waitFor(() => expect(button("Done", manage)).toHaveFocus());
+    press("Done", manage);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Manage views" })).toBeNull(),
+    );
+    await waitFor(() => expect(historyIndex()).toBe(index));
+    await waitFor(() =>
+      expect(button("Billing, shared with the warehouse", views)).toHaveFocus(),
+    );
+    // Nothing matches any more, so Save view is back.
+    expect(button("Save view", views)).toBeVisible();
   });
 
   it("lets Configure share a view with the warehouse", async () => {

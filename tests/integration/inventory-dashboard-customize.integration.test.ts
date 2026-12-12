@@ -371,7 +371,7 @@ describe("saved views", () => {
         ),
       ),
     ).toEqual({ ok: false, code: "CONFIGURE_REQUIRED" });
-    const [sharedId, theirsId] = await world.t.run(async (ctx) => {
+    const [sharedId, theirsId, elsewhereId] = await world.t.run(async (ctx) => {
       const ownerUserId = world.userA;
       const row = {
         orgId: world.orgA,
@@ -400,23 +400,65 @@ describe("saved views", () => {
           shared: false,
           name: "Not yours",
         }),
+        // Your own view, but in another warehouse.
+        await ctx.db.insert("dashboardViews", {
+          ...row,
+          warehouseId: world.warehouses.bravoA,
+          shared: false,
+          name: "Elsewhere",
+        }),
       ];
     });
     const views = value(
       await actor.query(api.dashboard.views.list, { warehouseId }),
     ).views as { id: string; shared: boolean }[];
     expect(views.map((view) => view.id)).toEqual([sharedId]);
-    for (const viewId of [sharedId, theirsId])
-      expect(
-        value(
-          await actor.mutation(api.dashboard.views.remove, {
-            warehouseId,
-            requestId: `remove-${viewId.slice(-8)}`,
-            viewId,
-            expectedVersion: 1,
-          }),
-        ),
-      ).toEqual({ ok: false, code: "CONFIGURE_REQUIRED" });
+    const missingId = await world.t.run(async (ctx) => {
+      const id = await ctx.db.insert("dashboardViews", {
+        orgId: world.orgA,
+        warehouseId,
+        ownerUserId: world.userA,
+        shared: false,
+        name: "Gone",
+        filters: {},
+        version: 1,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+      });
+      await ctx.db.delete("dashboardViews", id);
+      return id;
+    });
+    const attempts = (viewId: string) => [
+      actor.mutation(api.dashboard.views.remove, {
+        warehouseId,
+        requestId: `remove-${viewId.slice(-8)}`,
+        viewId,
+        expectedVersion: 1,
+      }),
+      actor.mutation(
+        api.dashboard.views.save,
+        viewArgs(warehouseId, `update-${viewId.slice(-8)}`, {
+          viewId,
+          expectedVersion: 1,
+          name: "Mine now",
+        }),
+      ),
+    ];
+    // A shared view is visible, so it says why; someone else's own view, one
+    // in another warehouse and a deleted one all answer the same.
+    for (const outcome of await Promise.all(attempts(sharedId)))
+      expect(value(outcome)).toEqual({ ok: false, code: "CONFIGURE_REQUIRED" });
+    for (const viewId of [theirsId, elsewhereId, missingId])
+      for (const outcome of await Promise.all(attempts(viewId)))
+        expect(value(outcome)).toEqual({ ok: false, code: "VIEW_NOT_FOUND" });
+    const untouched = await world.t.run(async (ctx) => [
+      await ctx.db.get("dashboardViews", theirsId),
+      await ctx.db.get("dashboardViews", elsewhereId),
+    ]);
+    expect(untouched.map((row) => row?.name)).toEqual([
+      "Not yours",
+      "Elsewhere",
+    ]);
   });
 
   it("lets Configure share a view with the warehouse, audited", async () => {
@@ -475,6 +517,21 @@ describe("saved views", () => {
         filters: { customerIds: Array.from({ length: 21 }, (_, i) => `c${i}`) },
       }),
     ).toEqual({ ok: false, code: "FILTER_TOO_LARGE" });
+    // Values are ID-shaped and listed once, as in a link: no megabyte strings.
+    const id = "k57a2b3c4d5e6f7g8h9j0kmnpqrstvwx";
+    for (const [index, filters] of [
+      { customerIds: ["x".repeat(65)] },
+      { buildingIds: ["Not an id at all"] },
+      { customerIds: [id, id] },
+      { storageFormats: ["PALLET", "PALLET"] },
+    ].entries())
+      expect(await save(`view-filter-shape-${index}`, { filters })).toEqual({
+        ok: false,
+        code: "FILTER_INVALID",
+      });
+    expect(
+      await save("view-filter-ok", { filters: { customerIds: [id] } }),
+    ).toMatchObject({ ok: true, version: 1 });
     expect(
       await save("view-period-1", {
         period: { mode: "custom", from: "2025-01-01", to: "2026-06-01" },
