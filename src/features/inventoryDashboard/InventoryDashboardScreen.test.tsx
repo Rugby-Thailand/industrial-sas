@@ -675,10 +675,14 @@ describe("period", () => {
   it("steps by month, never past today, and tags live widgets", () => {
     render();
     const period = () => screen.getByRole("button", { name: /^Period: / });
-    expect(period()).toHaveTextContent("December 2026 · to date");
+    expect(period()).toHaveAccessibleName(
+      "Period: December 2026 · to date. Change period",
+    );
     expect(screen.getByRole("button", { name: "Next period" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Previous period" }));
-    expect(period()).toHaveTextContent("November 2026");
+    expect(period()).toHaveAccessibleName(
+      "Period: November 2026. Change period",
+    );
     expect(linkState()).toEqual({
       period: { mode: "month", year: 2026, month: 11 },
     });
@@ -743,7 +747,7 @@ describe("period", () => {
 });
 
 describe("filters in the link", () => {
-  it("applies filters through the sheet with a live count, and Back restores the view", async () => {
+  it("applies filters through the sheet with a live count, in the page's own history entry", async () => {
     render();
     const start = history.state.appNavigationIndex;
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
@@ -782,20 +786,17 @@ describe("filters in the link", () => {
     expect(
       screen.getByRole("button", { name: "Remove filter: Siam Steel" }),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Filters (2 on)" }),
+    ).toBeVisible();
     expect(lastArgs("dashboard/alerts:summary")?.filters).toEqual({
       customerIds: [SIAM],
       lateOnly: true,
     });
     expect(within(region("Do now")).getByText("Filtered")).toBeVisible();
-
-    await nativeBack();
-    await waitFor(() => expect(linkState()).toBeNull());
-    expect(
-      screen.queryByRole("button", { name: "Remove filter: Siam Steel" }),
-    ).toBeNull();
-    expect(location.search).toBe("?other=keep");
-    expect(location.hash).toBe("#top");
+    // Applying replaced the page's entry: Back leaves the dashboard
+    // (InventoryDashboardToolbar.test.tsx).
+    expect(history.state.appNavigationIndex).toBe(start);
   });
 
   it("keeps a direct link's tab, filters, query and hash", () => {
@@ -967,7 +968,9 @@ describe("filter IDs from a link", () => {
     expect(
       screen.getByRole("button", { name: "Remove filter: Building A" }),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Filters (2 on)" }),
+    ).toBeVisible();
     expect(lastArgs("dashboard/alerts:summary")?.filters).toEqual({
       customerIds: [SIAM],
       buildingIds: [BUILDING_A],

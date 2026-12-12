@@ -36,7 +36,7 @@ export function PageHeader({
   /** Short identifying facts under the title, such as a record code and status. */
   readonly meta?: ReactNode;
   readonly children?: ReactNode;
-  /** Keep brief context beside a short page title on narrow screens. */
+  /** Keep brief context beside a short page title, at 20 px, on narrow screens. */
   readonly compact?: boolean;
   /** Pages above this one; top-level (sidebar) pages pass none. */
   readonly breadcrumbs?: readonly Crumb[];
@@ -75,7 +75,12 @@ export function PageHeader({
                 pending={backPending}
               />
             ) : null}
-            <h1 className="min-w-0 text-[22px] leading-8 font-semibold tracking-tight break-words text-text sm:text-2xl">
+            <h1
+              className={cn(
+                "min-w-0 font-semibold tracking-tight break-words text-text sm:text-2xl",
+                compact ? "text-xl leading-7" : "text-[22px] leading-8",
+              )}
+            >
               {title}
             </h1>
             {helpText === undefined ? null : (

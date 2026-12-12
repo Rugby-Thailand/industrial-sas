@@ -21,12 +21,23 @@ type CatalogueOptions<T> = {
   scopeField: string;
   event: string;
   codec: CatalogueCodec<T>;
+  /**
+   * `push` (default): each change is one Back step. `replace`: changes stay
+   * in the page's own entry, so Back leaves the page.
+   */
+  history?: "push" | "replace";
 };
 
 /** URL/history mechanics are shared; validation and persisted formats stay feature-owned. */
 export function useCatalogueUrlState<T extends object>(
   scope: string,
-  { parameter, scopeField, event, codec }: CatalogueOptions<T>,
+  {
+    parameter,
+    scopeField,
+    event,
+    codec,
+    history: historyMode = "push",
+  }: CatalogueOptions<T>,
 ) {
   const initial = useMemo(
     () =>
@@ -71,22 +82,30 @@ export function useCatalogueUrlState<T extends object>(
       if (value) query.set(parameter, value);
       else query.delete(parameter);
     };
+    const metadata = { [scopeField]: scope };
     // Back restores the actual starting view even when it originally came from preferences.
-    if (entry.state?.[scopeField] !== scope)
+    if (historyMode === "push" && entry.state?.[scopeField] !== scope)
       updateBrowserQuery(changeQuery(codec.encode(current)), {
-        metadata: { [scopeField]: scope },
+        metadata,
         event,
       });
     setFallback({ scope, codec, encoded: serialized });
     preferences.write(scope, codec.writePreference(next));
-    write(changeQuery(serialized), {
-      metadata: { [scopeField]: scope },
-      event,
-      typing:
-        Object.keys(patch).length === 1 &&
-        "search" in patch &&
-        patch.search !== undefined,
-    });
+    if (historyMode === "replace")
+      updateBrowserQuery(changeQuery(serialized), {
+        metadata,
+        event,
+        mode: "replace",
+      });
+    else
+      write(changeQuery(serialized), {
+        metadata,
+        event,
+        typing:
+          Object.keys(patch).length === 1 &&
+          "search" in patch &&
+          patch.search !== undefined,
+      });
   }
   return { state, update };
 }

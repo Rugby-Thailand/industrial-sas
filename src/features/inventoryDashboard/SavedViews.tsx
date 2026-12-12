@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/CheckboxControl";
+import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -15,6 +16,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
+  useSheetHandoff,
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -25,6 +27,7 @@ import {
   dashboardNameProblem,
 } from "../../../convex/model/dashboard/layout";
 import { commandRefs, dashboardRefs } from "./dashboardApi";
+import { toolbarIcon } from "./FilterBar";
 import {
   queryFilters,
   readPeriod,
@@ -57,9 +60,10 @@ const sameSelection = (left: Selection, right: Selection) =>
   serializeDashboardState({ ...right, tab: null });
 
 /**
- * Saved views: one tap puts back a named set of filters and period. Your own
- * views are yours; shared views show to the whole warehouse and need
- * Configure to save or remove.
+ * Saved views behind a bookmark icon: one tap in its sheet puts back a named
+ * set of filters and period. Your own views are yours; shared views show to
+ * the whole warehouse and need Configure to save or remove. Save and Manage
+ * open from the sheet once it has given back its history entry.
  */
 export function SavedViews({
   warehouseId,
@@ -74,9 +78,14 @@ export function SavedViews({
 }) {
   const t = useTranslations("InventoryDashboard.views");
   const outcome = useQuery(dashboardRefs.views, { warehouseId });
+  const [listOpen, setListOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
-  const group = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<SheetCompletionHandle | null>(null);
+  const { handOff, closeFocus } = useSheetHandoff(list, () =>
+    setListOpen(false),
+  );
   if (outcome === undefined || !outcome.ok) return null;
   const views = outcome.value.views;
   const matched = views.find((view) =>
@@ -85,60 +94,103 @@ export function SavedViews({
   const manageable = views.filter((view) =>
     view.shared ? canConfigure : view.mine,
   );
-  /**
-   * A sheet whose trigger went away while it was open (the saved view now
-   * matches, or no view is left to manage) hands focus to the views instead.
-   */
-  const closeFocus = (event: Event, showTrigger: boolean) => {
-    if (showTrigger) return;
+  // Save and Manage have no trigger of their own: closing hands focus back.
+  const focusTrigger = (event: Event) => {
     event.preventDefault();
-    (
-      group.current?.querySelector<HTMLElement>(
-        'button[aria-pressed="true"]',
-      ) ?? group.current?.querySelector<HTMLElement>("button")
-    )?.focus();
+    trigger.current?.focus();
   };
-  // Both sheets stay mounted while open: a save or delete that hides their
-  // trigger must not take the sheet (and its history entry) with it.
   return (
-    <div
-      ref={group}
-      role="group"
-      aria-label={t("label")}
-      className="flex flex-wrap items-center gap-1.5"
-    >
-      <span className="text-xs font-bold tracking-wide text-muted uppercase">
-        {t("label")}
-      </span>
-      {views.map((view) => (
-        <button
-          key={view.id}
-          type="button"
-          aria-pressed={view === matched}
-          onClick={() => apply(viewSelection(view))}
-          className={cn(
-            "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-            view === matched
-              ? "border-accent bg-accent text-accent-contrast"
-              : "border-border bg-surface text-text hover:bg-raised",
-          )}
+    <>
+      <Sheet open={listOpen} onOpenChange={setListOpen} completionRef={list}>
+        <SheetTrigger asChild>
+          <IconButton
+            ref={trigger}
+            label={
+              matched ? t("openMatched", { name: matched.name }) : t("open")
+            }
+            className={toolbarIcon}
+          >
+            <Bookmark
+              aria-hidden
+              className={matched ? "fill-current text-link" : undefined}
+            />
+          </IconButton>
+        </SheetTrigger>
+        <SheetContent
+          className="max-w-md gap-0 data-[side=right]:w-full"
+          closeLabel={t("close")}
+          onCloseAutoFocus={(event) => {
+            closeFocus(event);
+          }}
         >
-          {view.shared ? (
-            <Users aria-hidden className="size-3.5 shrink-0" />
-          ) : (
-            <Bookmark aria-hidden className="size-3.5 shrink-0" />
-          )}
-          <span className="truncate">{view.name}</span>
-          {view.shared ? (
-            <span className="sr-only">{`, ${t("sharedTag")}`}</span>
-          ) : null}
-        </button>
-      ))}
+          <SheetHeader className="shrink-0 border-b border-border pr-14">
+            <SheetTitle>{t("title")}</SheetTitle>
+            <SheetDescription>{t("description")}</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {views.length === 0 ? (
+              <p className="text-sm text-muted">{t("none")}</p>
+            ) : (
+              <div
+                role="group"
+                aria-label={t("label")}
+                className="flex flex-wrap gap-1.5"
+              >
+                {views.map((view) => (
+                  <button
+                    key={view.id}
+                    type="button"
+                    aria-pressed={view === matched}
+                    onClick={() =>
+                      list.current?.complete(() => apply(viewSelection(view)))
+                    }
+                    className={cn(
+                      "inline-flex min-h-touch max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      view === matched
+                        ? "border-accent bg-accent text-accent-contrast"
+                        : "border-border bg-surface text-text hover:bg-raised",
+                    )}
+                  >
+                    {view.shared ? (
+                      <Users aria-hidden className="size-3.5 shrink-0" />
+                    ) : (
+                      <Bookmark aria-hidden className="size-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">{view.name}</span>
+                    {view.shared ? (
+                      <span className="sr-only">{`, ${t("sharedTag")}`}</span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border p-4">
+            {manageable.length > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handOff(() => setManageOpen(true))}
+              >
+                {t("manage")}
+              </Button>
+            ) : null}
+            {matched === undefined ? (
+              <Button
+                type="button"
+                onClick={() => handOff(() => setSaveOpen(true))}
+              >
+                <Plus aria-hidden />
+                {t("save")}
+              </Button>
+            ) : null}
+          </div>
+        </SheetContent>
+      </Sheet>
       <SaveViewSheet
         open={saveOpen}
         onOpenChange={setSaveOpen}
-        showTrigger={matched === undefined}
-        onCloseAutoFocus={(event) => closeFocus(event, matched === undefined)}
+        onCloseAutoFocus={focusTrigger}
         warehouseId={warehouseId}
         current={current}
         canConfigure={canConfigure}
@@ -146,13 +198,12 @@ export function SavedViews({
       <ManageViewsSheet
         open={manageOpen}
         onOpenChange={setManageOpen}
-        showTrigger={manageable.length > 0}
-        onCloseAutoFocus={(event) => closeFocus(event, manageable.length > 0)}
+        onCloseAutoFocus={focusTrigger}
         warehouseId={warehouseId}
         views={manageable}
         current={current}
       />
-    </div>
+    </>
   );
 }
 
@@ -180,7 +231,6 @@ function useRefusalText() {
 function SaveViewSheet({
   open,
   onOpenChange,
-  showTrigger,
   onCloseAutoFocus,
   warehouseId,
   current,
@@ -188,7 +238,6 @@ function SaveViewSheet({
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly showTrigger: boolean;
   readonly onCloseAutoFocus: (event: Event) => void;
   readonly warehouseId: string;
   readonly current: Selection;
@@ -235,19 +284,6 @@ function SaveViewSheet({
   }
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
-      {showTrigger ? (
-        <SheetTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="rounded-full"
-          >
-            <Plus aria-hidden />
-            {t("save")}
-          </Button>
-        </SheetTrigger>
-      ) : null}
       <SheetContent
         className="max-w-md gap-0 data-[side=right]:w-full"
         closeLabel={t("closeSave")}
@@ -318,7 +354,6 @@ function SaveViewSheet({
 function ManageViewsSheet({
   open,
   onOpenChange,
-  showTrigger,
   onCloseAutoFocus,
   warehouseId,
   views,
@@ -326,7 +361,6 @@ function ManageViewsSheet({
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly showTrigger: boolean;
   readonly onCloseAutoFocus: (event: Event) => void;
   readonly warehouseId: string;
   readonly views: readonly View[];
@@ -363,18 +397,6 @@ function ManageViewsSheet({
   };
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
-      {showTrigger ? (
-        <SheetTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="rounded-full"
-          >
-            {t("manage")}
-          </Button>
-        </SheetTrigger>
-      ) : null}
       <SheetContent
         ref={content}
         className="max-w-md gap-0 data-[side=right]:w-full"

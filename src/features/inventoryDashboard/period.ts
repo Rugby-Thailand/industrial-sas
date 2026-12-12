@@ -76,20 +76,25 @@ function formatMonth(
 ) {
   return new Intl.DateTimeFormat(intlLocale(locale), {
     month: style,
-    year: "numeric",
+    // Thai writes a short month with a two-digit year: "ธ.ค. 69".
+    year: style === "short" && locale === "th" ? "2-digit" : "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
-/** The period's own name: a month, or the dates a cycle or range covers. */
+/**
+ * The period's own name: a month, or the dates a cycle or range covers.
+ * `short` months ("Dec 2026", "ธ.ค. 69") fit the toolbar chip.
+ */
 export function periodName(
   period: DashboardPeriod,
   cutoffDay: number,
   locale: string,
   today: string,
+  style: "long" | "short" = "long",
 ) {
   if (period.mode === "month")
-    return formatMonth(period.year, period.month, locale);
+    return formatMonth(period.year, period.month, locale, style);
   const bounds = periodBounds(period, cutoffDay);
   return bounds ? formatDateRange(bounds.from, bounds.to, locale, today) : "";
 }

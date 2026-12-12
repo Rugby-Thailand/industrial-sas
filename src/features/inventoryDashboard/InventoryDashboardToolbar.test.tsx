@@ -1,0 +1,288 @@
+import {
+  server,
+  nativeBack,
+  READ,
+  NOW,
+  SIAM,
+} from "@tests/fixtures/inventory-ui";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
+import { trackAppHistory } from "@/lib/browser/appHistory";
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { DEFAULT_DASHBOARD_SETTINGS } from "../../../convex/model/dashboard/settings";
+import { InventoryDashboardScreen } from "./InventoryDashboardScreen";
+
+const PREVIOUS = "/en/finished-goods";
+const DASHBOARD = "/en/finished-goods/dashboard";
+const SUMMARY =
+  "What is late or stuck, where space is running out, and how the warehouse is trending.";
+
+// The page frame only: widgets wait on reads this file leaves unanswered.
+const reads: Record<string, (args: Record<string, unknown>) => unknown> = {
+  "dashboard/settings:get": () => ({
+    settings: DEFAULT_DASHBOARD_SETTINGS,
+    version: 0,
+    timezone: "Asia/Bangkok",
+  }),
+  "dashboard/layouts:get": () => ({
+    own: { tabs: null, version: 0 },
+    warehouseDefault: { tabs: null, version: 0 },
+  }),
+  "dashboard/views:list": () => ({ views: [] }),
+  "dashboard/space:zones": () => ({
+    ok: true,
+    period: { from: "2026-12-01", to: "2026-12-12" },
+    zoneFullPct: 95,
+    occupancyReady: true,
+    historyStartedOn: null,
+    historyCapped: false,
+    unappliedFilters: [],
+    hasPlacements: true,
+    buildings: [],
+    floors: [],
+    zones: [],
+  }),
+  "dashboard/stock:customers": (args) => ({
+    ok: true,
+    customers: [],
+    capped: false,
+    selected: ((args["selected"] as string[] | undefined) ?? []).map((id) => ({
+      id,
+      name: "Siam Steel",
+    })),
+    unknownIds: [],
+  }),
+};
+
+const link = (state: object | null, extra = "?other=keep#top") =>
+  state === null
+    ? `${DASHBOARD}${extra}`
+    : `${DASHBOARD}?d=${encodeURIComponent(JSON.stringify(state))}&${extra.slice(1)}`;
+/** A dashboard reached from another app page, so Back has somewhere to go. */
+function openFrom(url = link(null)) {
+  history.replaceState({ appNavigationIndex: 0 }, "", PREVIOUS);
+  history.pushState({ appNavigationIndex: 1 }, "", url);
+}
+/** A dashboard opened directly: a bookmark or a shared link. */
+const openDirect = (url = link(null)) =>
+  history.replaceState({ appNavigationIndex: 0 }, "", url);
+
+let stop: (() => void) | undefined;
+beforeEach(() => {
+  vi.spyOn(Date, "now").mockReturnValue(NOW);
+  server.answers = reads;
+  localStorage.clear();
+  openFrom();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  cleanup();
+  stop?.();
+});
+
+function render(locale: "en" | "th" = "en") {
+  stop = trackAppHistory();
+  return renderWithIntl(
+    <EffectiveGrantsProvider value={{ ready: true, grantedCodes: [READ] }}>
+      <InventoryDashboardScreen />
+    </EffectiveGrantsProvider>,
+    { finishedGoodsWorkflow: "inventoryDashboard", locale, workspace: false },
+  );
+}
+
+const linkState = () => {
+  const value = new URLSearchParams(location.search).get("d");
+  return value ? JSON.parse(value) : null;
+};
+const historyIndex = () =>
+  (history.state as { appNavigationIndex?: number } | null)?.appNavigationIndex;
+const button = (name: string | RegExp, root: HTMLElement = document.body) =>
+  within(root).getByRole("button", { name });
+const tab = (name: string) =>
+  screen.getByRole("tab", { name: new RegExp(`^${name}`) });
+const period = () => button(/^(Period|ช่วงเวลา): /);
+const pageHeader = () =>
+  screen.getByRole("heading", { level: 1 }).closest("header")!;
+
+describe("page header", () => {
+  it("shows the title alone, the description behind ⓘ and Customize as an icon", async () => {
+    render();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Inventory dashboard" }),
+    ).toBeVisible();
+    const header = pageHeader();
+    expect(screen.queryByText(SUMMARY)).toBeNull();
+    expect(button("Customize dashboard", header)).toBeVisible();
+
+    fireEvent.click(button("About this page", header));
+    const about = screen.getByRole("dialog", { name: "Inventory dashboard" });
+    expect(within(about).getByText(SUMMARY)).toBeVisible();
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(location.pathname).toBe(DASHBOARD);
+  });
+});
+
+describe("toolbar", () => {
+  it("puts filters, the period and saved views on one row, with no chip row while nothing is filtered", () => {
+    render();
+    const toolbar = screen.getByRole("toolbar", { name: "Filters and period" });
+    expect(button("Filters", toolbar).textContent).toBe("");
+    expect(button("Previous period", toolbar)).toBeEnabled();
+    expect(period()).toHaveAccessibleName(
+      "Period: December 2026 · to date. Change period",
+    );
+    expect(button("Saved views", toolbar)).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+  });
+
+  it("counts filters on the badge and lists them in one chip row that Clear empties", async () => {
+    openFrom(link({ customers: [SIAM], lateOnly: true }));
+    render();
+    const filters = button("Filters (2 on)");
+    expect(filters).toHaveTextContent("2");
+    const chips = screen.getByRole("group", { name: "Active filters" });
+    expect(
+      within(chips).getAllByRole("button", { name: /^Remove filter: / }),
+    ).toHaveLength(2);
+
+    // Focus moves to the next chip, not to the page.
+    fireEvent.click(button("Remove filter: Siam Steel", chips));
+    expect(linkState()).toEqual({ lateOnly: true });
+    expect(filters).toHaveAccessibleName("Filters (1 on)");
+    expect(filters).toHaveTextContent("1");
+    await waitFor(() =>
+      expect(button("Remove filter: Late jobs", chips)).toHaveFocus(),
+    );
+
+    fireEvent.click(button("Clear", chips));
+    expect(linkState()).toBeNull();
+    expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+    expect(filters).toHaveAccessibleName("Filters");
+    expect(filters.textContent).toBe("");
+    await waitFor(() => expect(filters).toHaveFocus());
+  });
+
+  it("names the icons in Thai and keeps the period chip short", () => {
+    openFrom(link({ customers: [SIAM], lateOnly: true }));
+    render("th");
+    expect(button("ตัวกรอง (ใช้อยู่ 2)")).toBeVisible();
+    expect(button("ปรับแต่งแดชบอร์ด")).toBeVisible();
+    expect(button("มุมมองที่บันทึกไว้")).toBeVisible();
+    expect(
+      button("ล้าง", screen.getByRole("group", { name: "ตัวกรองที่ใช้อยู่" })),
+    ).toBeVisible();
+    expect(period()).toHaveTextContent(/^ธ\.ค\. 69$/);
+    expect(period()).toHaveAccessibleName(
+      "ช่วงเวลา: ธันวาคม 2569 · ถึงวันนี้ เปลี่ยนช่วงเวลา",
+    );
+  });
+
+  it("steps the period chip with ‹ ›, never past today, and marks the period to date", () => {
+    render();
+    expect(period()).toHaveTextContent(/^Dec 2026$/);
+    expect(within(period()).getByTitle("To date")).toBeInTheDocument();
+    expect(button("Next period")).toBeDisabled();
+
+    fireEvent.click(button("Previous period"));
+    expect(period()).toHaveTextContent(/^Nov 2026$/);
+    expect(period()).toHaveAccessibleName(
+      "Period: November 2026. Change period",
+    );
+    expect(within(period()).queryByTitle("To date")).toBeNull();
+    expect(linkState()).toEqual({
+      period: { mode: "month", year: 2026, month: 11 },
+    });
+
+    fireEvent.click(button("Next period"));
+    expect(period()).toHaveTextContent(/^Dec 2026$/);
+    expect(button("Next period")).toBeDisabled();
+  });
+});
+
+describe("Back", () => {
+  async function changeEverything() {
+    fireEvent.click(tab("Delivery"));
+    fireEvent.click(button("Previous period"));
+    fireEvent.click(button("Remove filter: Siam Steel"));
+    expect(linkState()).toEqual({
+      tab: "delivery",
+      period: { mode: "month", year: 2026, month: 11 },
+    });
+    // One entry for the page, however much changed in it.
+    expect(historyIndex()).toBe(1);
+    expect(location.search).toContain("other=keep");
+    expect(location.hash).toBe("#top");
+  }
+
+  it("leaves the dashboard after tab, period and filter changes (native Back)", async () => {
+    openFrom(link({ customers: [SIAM] }));
+    render();
+    await changeEverything();
+    await nativeBack();
+    expect(location.pathname).toBe(PREVIOUS);
+  });
+
+  it("leaves the dashboard after tab, period and filter changes (header Back)", async () => {
+    openFrom(link({ customers: [SIAM] }));
+    render();
+    await changeEverything();
+    fireEvent.click(button("Back", pageHeader()));
+    await waitFor(() => expect(location.pathname).toBe(PREVIOUS));
+  });
+
+  it("shows no Back arrow on a directly opened dashboard, even after a tab switch", () => {
+    openDirect();
+    render();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    fireEvent.click(tab("Delivery"));
+    fireEvent.click(button("Previous period"));
+    expect(linkState()).toEqual({
+      tab: "delivery",
+      period: { mode: "month", year: 2026, month: 11 },
+    });
+    expect(historyIndex()).toBe(0);
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  });
+
+  it("keeps a direct Thai link's locale, other query and hash through changes", () => {
+    openDirect(
+      `/th/finished-goods/dashboard?d=${encodeURIComponent(JSON.stringify({ tab: "delivery" }))}&other=keep#top`,
+    );
+    render("th");
+    expect(tab("การส่ง")).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(tab("วันนี้"));
+    expect(linkState()).toBeNull();
+    expect(location.pathname).toBe("/th/finished-goods/dashboard");
+    expect(location.search).toBe("?other=keep");
+    expect(location.hash).toBe("#top");
+    expect(historyIndex()).toBe(0);
+  });
+
+  it("closes an open sheet first, then leaves the dashboard", async () => {
+    render();
+    fireEvent.click(button("Filters"));
+    expect(screen.getByRole("dialog", { name: "Filters" })).toBeVisible();
+    expect(historyIndex()).toBe(2);
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(location.pathname).toBe(DASHBOARD);
+    expect(historyIndex()).toBe(1);
+
+    fireEvent.click(period());
+    expect(screen.getByRole("dialog", { name: "Period" })).toBeVisible();
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(location.pathname).toBe(DASHBOARD);
+
+    await nativeBack();
+    expect(location.pathname).toBe(PREVIOUS);
+  });
+});

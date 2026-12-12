@@ -39,7 +39,7 @@
     "filters": {
       "toolbar": "Filters and period",
       "open": "Filters",
-      "openWithCount": "Filters ({count, number})",
+      "openWithCount": "Filters ({count, number} on)",
       "title": "Filters",
       "close": "Close filters",
       "customer": "Customer",
@@ -58,6 +58,7 @@
       },
       "show": "Show",
       "lateOnly": "Late jobs only",
+      "lateChip": "Late jobs",
       "clearAll": "Clear all",
       "cancel": "Cancel",
       "apply": "Show {count, plural, one {# job} other {# jobs}}",
@@ -67,6 +68,7 @@
       "buildingChip": "Building",
       "remove": "Remove filter: {filter}",
       "clear": "Clear",
+      "active": "Active filters",
       "names": {
         "customerIds": "customer",
         "buildingIds": "building",
@@ -88,6 +90,7 @@
       "next": "Next period",
       "choose": "Period: {period}. Change period",
       "toDate": "{name} · to date",
+      "ongoing": "To date",
       "previousYear": "Previous year",
       "nextYear": "Next year",
       "cutoff": "Each cycle ends on day {day} (warehouse setting) and starts the day after the last one ended.",
@@ -402,7 +405,7 @@
       "good": "good"
     },
     "customize": {
-      "open": "Customize",
+      "open": "Customize dashboard",
       "banner": "Customizing {tab}. Drag ⠿ to move a widget, or use ↑ ↓. Nothing changes until you save.",
       "bannerDefault": "Customizing the warehouse default ({tab}). Everyone without their own layout sees it.",
       "followsDefault": "You're using the warehouse default.",
@@ -413,7 +416,7 @@
       "targetLocked": "Save or cancel your changes to switch.",
       "widgetsOf": "Widgets on {tab}",
       "emptyTab": "This tab is empty. Add widgets below.",
-      "emptyTabView": "This tab is empty. Tap Customize to add widgets.",
+      "emptyTabView": "This tab is empty. Tap Customize dashboard, top right, to add widgets.",
       "addWidget": "Add widget",
       "addTitle": "Add a widget to {tab}",
       "addDescription": "Any widget can go on any tab, once per tab.",
@@ -575,6 +578,12 @@
     },
     "views": {
       "label": "Views",
+      "open": "Saved views",
+      "openMatched": "Saved views: {name}",
+      "title": "Saved views",
+      "description": "Tap a view to put back its filters and period.",
+      "close": "Close saved views",
+      "none": "No saved views yet.",
       "sharedTag": "shared with the warehouse",
       "save": "Save view",
       "saveTitle": "Save view",

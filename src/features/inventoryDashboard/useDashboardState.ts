@@ -23,9 +23,11 @@ const options = {
   scopeField: "inventoryDashboardScope",
   event: "inventory-dashboard-state",
   codec,
+  // Tabs, filters and the period are not steps: Back leaves the dashboard.
+  history: "replace" as const,
 };
 
-/** Tab, filters and period live in the page link, so Back and shared links restore them. */
+/** Tab, filters and period live in the page link, so a reload or a shared link restores them. */
 export function useDashboardState(scope: string) {
   return useCatalogueUrlState(scope, options);
 }
