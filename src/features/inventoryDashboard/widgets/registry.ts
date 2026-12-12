@@ -8,10 +8,10 @@
 import type { DashboardWidgetKey } from "../../../../convex/model/dashboard/layout";
 import type { DashboardSettingField } from "../../../../convex/model/dashboard/settings";
 
-export const DASHBOARD_TABS = ["today", "delivery", "space", "stats"] as const;
+const DASHBOARD_TABS = ["today", "delivery", "space", "stats"] as const;
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
-type WidgetGroup = "alerts" | "delivery" | "stock" | "space" | "stats";
+export type WidgetGroup = "alerts" | "delivery" | "stock" | "space" | "stats";
 export type WidgetSize = "half" | "full";
 /** The `convex/dashboard` read behind a widget; equal reads share one subscription. */
 type WidgetQuery =

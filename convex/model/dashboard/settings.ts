@@ -24,7 +24,7 @@ export type DashboardSettingsValues = {
 
 export type DashboardSettingField = keyof DashboardSettingsValues;
 
-const DASHBOARD_SETTING_LIMITS: Readonly<
+export const DASHBOARD_SETTING_LIMITS: Readonly<
   Record<
     DashboardSettingField,
     { readonly min: number; readonly max: number; readonly integer: boolean }

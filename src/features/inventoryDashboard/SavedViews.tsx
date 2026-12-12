@@ -44,7 +44,7 @@ type Outcome =
   | { readonly status: "refused"; readonly code: string };
 
 /** A view's filters and period as the page link holds them. */
-export const viewSelection = (view: View): Selection => ({
+const viewSelection = (view: View): Selection => ({
   customerIds: view.filters.customerIds ?? [],
   buildingIds: view.filters.buildingIds ?? [],
   storageFormats: (view.filters.storageFormats ?? []) as StorageFormat[],

@@ -11,9 +11,9 @@ import {
 } from "./parts";
 
 /** A share below this needs attention (the mockups' line). */
-export const GOOD_SHARE_PCT = 90;
+const GOOD_SHARE_PCT = 90;
 
-export const sharePct = (part: number, total: number) =>
+const sharePct = (part: number, total: number) =>
   total > 0 ? Math.round((part / total) * 1000) / 10 : null;
 
 interface QualityRow {
