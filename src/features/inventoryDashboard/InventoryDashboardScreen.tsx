@@ -42,6 +42,7 @@ import { pagePeriod } from "./period";
 import { SavedViews } from "./SavedViews";
 import { SettingsSheet } from "./SettingsSheet";
 import { useDashboardState } from "./useDashboardState";
+import { afterRemoval } from "./useFocusAfter";
 import { useLayoutEditor } from "./useLayoutEditor";
 import { WIDGET_COMPONENTS } from "./widgets/components";
 import { WIDGETS, ZONE_FILTERS } from "./widgets/registry";
@@ -233,18 +234,28 @@ function Dashboard({
   useEffect(() => {
     if (wasEditing.current === editor.active) return;
     wasEditing.current = editor.active;
+    const lost = () =>
+      document.activeElement === null ||
+      document.activeElement === document.body;
+    const start = () =>
+      (editor.active
+        ? root.current?.querySelector<HTMLElement>("[data-customize-start]")
+        : customizeButton.current
+      )?.focus();
     const focused = document.activeElement;
-    // Focus elsewhere on the page (a dialog, another control) stays there.
-    if (
-      focused !== null &&
-      focused !== document.body &&
-      !root.current?.contains(focused)
-    )
-      return;
-    (editor.active
-      ? root.current?.querySelector<HTMLElement>("[data-customize-start]")
-      : customizeButton.current
-    )?.focus();
+    if (focused === null || lost() || root.current?.contains(focused)) {
+      start();
+      return undefined;
+    }
+    // Focus on another control outside the page stays there, and so does
+    // focus in a dialog (Save changes before leaving?). A closing dialog
+    // keeps its button focused while it animates out, then returns focus to
+    // a control that is gone: take focus that fell to the page.
+    const dialog = focused.closest('[role="dialog"], [role="alertdialog"]');
+    if (dialog === null) return undefined;
+    return afterRemoval(dialog, () => {
+      if (lost()) start();
+    });
   }, [editor.active]);
   if (warehouse.status === "loading")
     return (
