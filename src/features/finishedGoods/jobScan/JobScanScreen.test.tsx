@@ -1172,6 +1172,13 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
   );
   const rows = () =>
     world.t.run((ctx) => ctx.db.query("finishedGoodsJobScans").collect());
+  // convex-test loads the Convex modules on the first write, which can take
+  // over a second on a loaded CI runner: settle each write before looking for
+  // the message it produces.
+  const settled = async (calls: number) => {
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(calls));
+    await mocks.save.mock.results[calls - 1]!.value;
+  };
   const assetId = await world.t.run(async (ctx) =>
     ctx.db.insert("jobTicketAssets", {
       orgId: world.orgA,
@@ -1197,6 +1204,7 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
   start();
   addTicket();
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
+  await settled(1);
   await screen.findByText("Saved 1 ticket at DEMO-L01");
 
   addTicket();
@@ -1212,6 +1220,7 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
   );
 
   fireEvent.click(saveButton);
+  await settled(2);
   await screen.findByText(
     "The photo is no longer available. Add it again before saving.",
   );
@@ -1221,6 +1230,7 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
     screen.getByRole("button", { name: "Continue without photo" }),
   );
   fireEvent.click(saveButton);
+  await settled(3);
   await screen.findByText("Saved 2 tickets at DEMO-L01");
   expect(await rows()).toHaveLength(3);
   expect(mocks.save.mock.calls[2]![0].items[1]).not.toHaveProperty(
@@ -2054,8 +2064,11 @@ it("binds the original stored photo on retry after AI and upload acknowledgement
   await screen.findByText(
     "AI could not read this photo. Fill in the fields by hand.",
   );
+  // The upload settles independently of the AI read.
   expect(
-    screen.getByText("Local preview only. Photo storage is unconfirmed."),
+    await screen.findByText(
+      "Local preview only. Photo storage is unconfirmed.",
+    ),
   ).toBeVisible();
   expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
   fireEvent.change(screen.getByRole("textbox", { name: /Job No\./ }), {

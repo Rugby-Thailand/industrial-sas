@@ -64,6 +64,8 @@ vi.mock("convex/react", () => ({
 }));
 beforeEach(() => {
   registerTestMutation(fgRefs.createJobScanLocation, mocks.create);
+  // Some tests leave a pending request ID behind on purpose.
+  localStorage.clear();
 
   mocks.create.mockReset();
   mocks.resolve.mockReset();
