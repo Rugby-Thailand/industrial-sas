@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   makeStorageZoneCode,
   makeStorageZoneQrValue,
-  planStackPlacement,
   validateStorageZone,
 } from "./storageZone";
 
@@ -76,28 +75,6 @@ describe("storage zones", () => {
         zones: [],
       }),
     ).toEqual({ ok: false, error: { code: "ZONE_OUT_OF_BOUNDS" } });
-  });
-
-  it("places handling units from bottom to top and warns on height overflow", () => {
-    expect(
-      planStackPlacement({
-        zone: { widthMm: 1_200, depthMm: 1_000, maxStackHeightMm: 2_400 },
-        placements: [
-          { levelIndex: 1, heightMm: 1_000 },
-          { levelIndex: 2, heightMm: 900 },
-        ],
-        handlingUnit: { widthMm: 900, depthMm: 1_100, heightMm: 600 },
-      }),
-    ).toEqual({
-      ok: true,
-      value: {
-        levelIndex: 3,
-        orientation: "ROTATED",
-        occupiedHeightMm: 1_900,
-        resultingHeightMm: 2_500,
-        capacityWarning: true,
-      },
-    });
   });
 
   it("creates stable human and scanner identifiers", () => {

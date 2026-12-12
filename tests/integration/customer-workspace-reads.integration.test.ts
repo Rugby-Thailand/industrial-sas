@@ -1357,14 +1357,6 @@ describe("customer workspace reads", () => {
       isDone: true,
       continueCursor: "",
     });
-    const oldActivity = await catalogueOnly.query(
-      api.customers.linking.getCustomerActivity,
-      { customerId: world.customerId },
-    );
-    expect(allowed(oldActivity)).toMatchObject({
-      aliases: [],
-      hasMoreAliases: false,
-    });
     const noWarehouseData = {
       canViewWarehouseData: false,
       items: [],

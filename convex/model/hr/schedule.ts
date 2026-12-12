@@ -13,7 +13,6 @@ import {
   addDays,
   compareDates,
   fromLocal,
-  isIsoDate,
   isoWeekday,
   parseLocalTime,
   toLocal,
@@ -283,5 +282,3 @@ export function startBelongsToDate(
   if (plan.kind !== "SCHEDULED" || !plan.endsNextDay) return false;
   return fromLocal(date, start.minute + 1440, offset) < plan.endAt;
 }
-
-export const isValidDate = isIsoDate;

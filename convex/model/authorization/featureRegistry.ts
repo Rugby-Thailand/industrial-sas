@@ -332,8 +332,6 @@ type CodeOf<Cell> = Cell extends { readonly code: infer Code extends string }
   : Cell & string;
 
 export const STANDARD_ACTIONS = ["read", "create", "update", "delete"] as const;
-export type StandardAction = (typeof STANDARD_ACTIONS)[number];
-
 /** One grid cell, flattened for lookups. */
 export interface FeatureCell {
   readonly featureKey: FeatureKey;

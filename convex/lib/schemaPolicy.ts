@@ -148,7 +148,6 @@ export const TENANT_TABLES = [
   "procurementReleaseDecisions",
 ] as const;
 
-export type GlobalTableName = (typeof GLOBAL_TABLES)[number];
 export type TenantTableName = (typeof TENANT_TABLES)[number];
 
 export type TableClassification = "global" | "tenant" | "unclassified";

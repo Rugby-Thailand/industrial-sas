@@ -21,9 +21,6 @@ export type DecisionOutcome = (typeof DECISION_OUTCOMES)[number];
 export const isEditable = (status: RequestStatus): boolean =>
   status === "DRAFT" || status === "RETURNED";
 
-export const isTerminal = (status: RequestStatus): boolean =>
-  status === "APPROVED" || status === "REJECTED";
-
 export type TransitionRefusal = "NOT_EDITABLE" | "NOT_PENDING";
 
 export interface RequestState {

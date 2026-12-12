@@ -421,41 +421,6 @@ export const listOrphaned = queryWithOrg({
   },
 });
 
-export const getOrphaned = queryWithOrg({
-  ...POLICY_ADMIN,
-  target,
-  args: { purchaseRequestId: v.string() },
-  returns: v.union(
-    v.null(),
-    v.object({
-      request: requestDetail,
-      orphanedApproval: v.boolean(),
-      unavailableApprovers: v.array(
-        v.object({ userId: v.string(), name: v.string() }),
-      ),
-    }),
-  ),
-  handler: async (ctx, { purchaseRequestId }) => {
-    const row = await reachable(
-      ctx,
-      await loadRequest(ctx.tenantDb, purchaseRequestId),
-    );
-    if (row?.status !== "SUBMITTED") return null;
-    const assignments = await currentAssignments(ctx, row);
-    const eligible = await liveEligibleOpenApprovers(ctx, row, assignments);
-    if (eligible.length > 0) return null;
-    const names = nameReader(ctx);
-    const openIds = [...openApprovers(assignments)];
-    return {
-      request: await describeRequest(ctx, row),
-      orphanedApproval: true,
-      unavailableApprovers: await Promise.all(
-        openIds.map(async (userId) => ({ userId, name: await names(userId) })),
-      ),
-    };
-  },
-});
-
 /**
  * Audited recovery of a submitted request whose open approvers are all
  * ineligible (departed or grant revoked). Retains the original route snapshot

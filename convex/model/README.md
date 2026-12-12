@@ -95,9 +95,8 @@ const scan = 42 as unknown as string; // compiles; it is still a number
 Four rules guide this boundary. Their scope matters; the directory does not have
 one universal return type or a guarantee that every output is deeply immutable.
 
-1. **Validate at the public boundary.** `normalizeRawScan` and
-   `verifyGs1CheckDigit` check that their inputs really are strings.
-   `normalizeCode` also checks its options: the length bound must be a positive
+1. **Validate at the public boundary.** `verifyGs1CheckDigit` checks that its
+   input really is a string. `normalizeCode` also checks its options: the length bound must be a positive
    safe integer and the case-folding policy must be supported. `dayNumber`
    refuses an impossible date with `null`, and `quantityToMinor` refuses
    non-finite numbers and unsupported quantity precision with `null`. A declared
@@ -114,9 +113,8 @@ one universal return type or a guarantee that every output is deeply immutable.
    `parseLocationLabel` throws `AI_UNREADABLE` for malformed model output. Their
    callers must honor those contracts and translate failures at the I/O boundary.
 3. **What is shallow-frozen, and what is not.** `readonly` is a compile-time
-   claim. `frozenArray` copies and freezes an array; `frozenRecord` builds a
-   frozen null-prototype lookup. The timezone registry uses the same kind of
-   lookup, so inherited names cannot masquerade as supported zones. `ok` and
+   claim. The timezone registry is a frozen null-prototype lookup, so inherited
+   names cannot masquerade as supported zones. `ok` and
    `fail` freeze only the `Result` wrapper: neither freezes the value or error
    carried inside it. `validateStorageZone` explicitly freezes its returned
    candidate, while `validateSchedule` freezes the schedule record but leaves its

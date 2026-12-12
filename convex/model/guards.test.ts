@@ -1,35 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  frozenArray,
-  frozenRecord,
-  isArray,
-  isBoolean,
-  isFunction,
-  isRecord,
-  isSafeInt,
-  isString,
-  recordKeys,
-  recordValue,
-} from "./guards";
+import { isArray, isRecord, isSafeInt, isString } from "./guards";
 
 describe("guards", () => {
-  it("narrows strings, booleans, functions, and safe integers only", () => {
+  it("narrows strings and safe integers only", () => {
     expect([isString("a"), isString(1), isString(null)]).toEqual([
       true,
       false,
       false,
     ]);
-    expect([isBoolean(false), isBoolean("false"), isBoolean(0)]).toEqual([
-      true,
-      false,
-      false,
-    ]);
-    expect([
-      isFunction(() => 1),
-      isFunction("() => 1"),
-      isFunction(null),
-    ]).toEqual([true, false, false]);
     expect([
       isSafeInt(0),
       isSafeInt(-1),
@@ -54,51 +33,5 @@ describe("guards", () => {
     expect(isArray([1, 2])).toBe(true);
     expect(isArray("12")).toBe(false);
     expect(isArray({ length: 2 })).toBe(false);
-  });
-});
-
-describe("frozenArray", () => {
-  it("copies and freezes, so the source cannot be edited afterwards", () => {
-    const source = [1, 2];
-    const frozen = frozenArray(source);
-    source.push(3);
-    expect(frozen).toEqual([1, 2]);
-    expect(Object.isFrozen(frozen)).toBe(true);
-    expect(() => {
-      (frozen as number[]).push(4);
-    }).toThrow(TypeError);
-  });
-});
-
-describe("frozenRecord", () => {
-  const record = frozenRecord([
-    ["01", "gtin"],
-    ["10", "lot"],
-  ]);
-
-  it("is immutable at run time, not only in the type", () => {
-    expect(Object.isFrozen(record)).toBe(true);
-    expect(() => {
-      (record as Record<string, string>)["17"] = "expiry";
-    }).toThrow(TypeError);
-    expect(() => {
-      (record as Record<string, string>)["01"] = "changed";
-    }).toThrow(TypeError);
-    expect(record["01"]).toBe("gtin");
-  });
-
-  it("has no prototype, so a lookup answers only what was put in", () => {
-    expect(Object.getPrototypeOf(record)).toBeNull();
-    expect(record["toString"]).toBeUndefined();
-    expect(recordValue(record, "toString")).toBeNull();
-    expect(recordValue(record, "__proto__")).toBeNull();
-    expect(recordValue(record, "01")).toBe("gtin");
-    expect(recordValue(record, "99")).toBeNull();
-    expect(recordValue(record, 1 as unknown as string)).toBeNull();
-  });
-
-  it("enumerates its keys sorted and frozen", () => {
-    expect(recordKeys(record)).toEqual(["01", "10"]);
-    expect(Object.isFrozen(recordKeys(record))).toBe(true);
   });
 });

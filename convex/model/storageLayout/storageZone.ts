@@ -19,11 +19,6 @@ export interface StorageZoneCandidate extends StorageRectangle {
   readonly baseElevationMm?: number;
 }
 
-export interface StackPlacement {
-  readonly levelIndex: number;
-  readonly heightMm: number;
-}
-
 export type StorageZoneError =
   | { readonly code: "ZONE_DIMENSION_INVALID"; readonly field: string }
   | { readonly code: "ZONE_OUT_OF_BOUNDS" }
@@ -119,68 +114,6 @@ export function validateStorageZone(input: {
     return fail({ code: "ZONE_OVERLAPS_STORAGE_ZONE" });
   }
   return ok(Object.freeze({ ...candidate }));
-}
-
-export function planStackPlacement(input: {
-  readonly zone: Pick<
-    StorageZoneCandidate,
-    "widthMm" | "depthMm" | "maxStackHeightMm"
-  >;
-  readonly placements: readonly StackPlacement[];
-  readonly handlingUnit: {
-    readonly widthMm: number;
-    readonly depthMm: number;
-    readonly heightMm: number;
-  };
-}): Result<
-  {
-    readonly levelIndex: number;
-    readonly orientation: "DEFAULT" | "ROTATED";
-    readonly occupiedHeightMm: number;
-    readonly resultingHeightMm: number;
-    readonly capacityWarning: boolean;
-  },
-  StorageZoneError
-> {
-  for (const [field, value] of Object.entries(input.handlingUnit)) {
-    if (!positiveDimension(value)) {
-      return fail({ code: "ZONE_DIMENSION_INVALID", field });
-    }
-  }
-  const direct =
-    input.handlingUnit.widthMm <= input.zone.widthMm &&
-    input.handlingUnit.depthMm <= input.zone.depthMm;
-  const rotated =
-    input.handlingUnit.depthMm <= input.zone.widthMm &&
-    input.handlingUnit.widthMm <= input.zone.depthMm;
-  if (!direct && !rotated) return fail({ code: "HANDLING_UNIT_DOES_NOT_FIT" });
-
-  const ordered = [...input.placements].sort(
-    (left, right) => left.levelIndex - right.levelIndex,
-  );
-  if (
-    ordered.some(
-      (placement, index) =>
-        placement.levelIndex !== index + 1 ||
-        !positiveDimension(placement.heightMm),
-    )
-  ) {
-    return fail({ code: "STACK_SEQUENCE_INVALID" });
-  }
-  const occupiedHeightMm = ordered.reduce(
-    (total, placement) => total + placement.heightMm,
-    0,
-  );
-  const resultingHeightMm = occupiedHeightMm + input.handlingUnit.heightMm;
-  return ok(
-    Object.freeze({
-      levelIndex: ordered.length + 1,
-      orientation: direct ? "DEFAULT" : "ROTATED",
-      occupiedHeightMm,
-      resultingHeightMm,
-      capacityWarning: resultingHeightMm > input.zone.maxStackHeightMm,
-    }),
-  );
 }
 
 export function makeStorageZoneCode(

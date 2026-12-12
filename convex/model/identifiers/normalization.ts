@@ -1,16 +1,7 @@
 import { isRecord, isSafeInt, isString } from "../guards";
 import { fail, ok, type Result } from "../result";
-import { verifyGs1CheckDigit } from "../gs1/checkDigit";
-
-export const MAX_RAW_SCAN_LENGTH = 512;
 
 export const MAX_CODE_LENGTH = 64;
-
-export const MAX_LOT_CODE_LENGTH = 20;
-
-const SCANNER_TERMINATORS = /[\r\n\t]+$/;
-
-const RAW_SCAN_FORBIDDEN = /[\u0000-\u001c\u001e\u001f\u007f-\u009f]/;
 
 const CODE_FORBIDDEN = /\p{C}/u;
 
@@ -35,24 +26,6 @@ export type IdentifierError =
   | { readonly code: "CHECK_DIGIT_INVALID"; readonly raw: string };
 
 export type CaseFolding = "UPPERCASE" | "PRESERVE";
-
-export function normalizeRawScan(raw: string): Result<string, IdentifierError> {
-  if (!isString(raw)) return fail({ code: "EMPTY", raw: describe(raw) });
-  const trimmed = raw.replace(SCANNER_TERMINATORS, "");
-  if (trimmed.length === 0) return fail({ code: "EMPTY", raw });
-  if (trimmed.length > MAX_RAW_SCAN_LENGTH) {
-    return fail({
-      code: "TOO_LONG",
-      raw,
-      limit: MAX_RAW_SCAN_LENGTH,
-      actualLength: trimmed.length,
-    });
-  }
-  if (RAW_SCAN_FORBIDDEN.test(trimmed)) {
-    return fail({ code: "CONTROL_CHARACTER", raw });
-  }
-  return ok(trimmed);
-}
 
 export function normalizeCode(
   raw: string,
@@ -94,44 +67,6 @@ export function normalizeCode(
     });
   }
   return ok(folded);
-}
-
-export const normalizeSku = (raw: string): Result<string, IdentifierError> =>
-  normalizeCode(raw, {
-    maxLength: MAX_CODE_LENGTH,
-    caseFolding: "UPPERCASE",
-  });
-
-/** A lot code (`G-031`). Case-sensitive, because GS1 AI 10 is. */
-export const normalizeLotCode = (
-  raw: string,
-): Result<string, IdentifierError> =>
-  normalizeCode(raw, {
-    maxLength: MAX_LOT_CODE_LENGTH,
-    caseFolding: "PRESERVE",
-  });
-
-export function normalizeGtin(raw: string): Result<string, IdentifierError> {
-  if (!isString(raw)) return fail({ code: "EMPTY", raw: describe(raw) });
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) return fail({ code: "EMPTY", raw });
-  if (!/^[0-9]+$/.test(trimmed)) return fail({ code: "NOT_DIGITS", raw });
-  if (
-    trimmed.length !== 8 &&
-    trimmed.length !== 12 &&
-    trimmed.length !== 13 &&
-    trimmed.length !== 14
-  ) {
-    return fail({
-      code: "UNSUPPORTED_GTIN_LENGTH",
-      raw,
-      actualLength: trimmed.length,
-    });
-  }
-  if (!verifyGs1CheckDigit(trimmed).ok) {
-    return fail({ code: "CHECK_DIGIT_INVALID", raw });
-  }
-  return ok(trimmed.padStart(14, "0"));
 }
 
 const describe = (value: unknown): string =>

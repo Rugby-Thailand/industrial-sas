@@ -5,9 +5,6 @@ const BRANCH_CODE = /^[0-9]{5}$/;
 
 export const CUSTOMER_ALIAS_MAX_LENGTH = 200;
 
-export const CUSTOMER_LINK_SOURCES = ["AUTO", "MANUAL", "UNLINKED"] as const;
-export type CustomerLinkSource = (typeof CUSTOMER_LINK_SOURCES)[number];
-
 export const CUSTOMER_FIELD_LIMITS = {
   name: 200,
   legalNameTh: 200,

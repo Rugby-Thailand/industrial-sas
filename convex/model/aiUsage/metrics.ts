@@ -23,7 +23,6 @@ import {
   isUsageStatus,
   MAX_ATTEMPTS,
   type BillingStatus,
-  type Feature,
   type UsageStatus,
 } from "./usage";
 
@@ -268,16 +267,6 @@ export function projectOperation(
           : Math.max(0, (last.finishedAt ?? last.startedAt) - first.startedAt),
     }),
   );
-}
-
-/** The dimensions one daily summary row aggregates. */
-export interface SummaryDimensions {
-  readonly utcDay: number;
-  readonly feature: Feature;
-  readonly environment: string;
-  readonly actorUserId: string;
-  readonly warehouseId?: string | undefined;
-  readonly requestedModel: string;
 }
 
 /** The deterministic daily-summary key; the stored format is unchanged. */

@@ -1,13 +1,8 @@
 {
   "aiUsage/reports:configure": "no caller on 2026-12-05; review",
-  "customers/linking:getCustomerActivity": "no caller on 2026-12-05; review",
-  "customers/linking:listCustomerJobsPage": "no caller on 2026-12-05; review",
-  "customers/linking:listCustomerProductsPage": "no caller on 2026-12-05; review",
   "hr/org:managementView": "no caller on 2026-12-05; review",
-  "procurement/approvals:getOrphaned": "no caller on 2026-12-05; review",
   "procurement/policy:createDelegation": "no caller on 2026-12-05; review",
   "procurement/policy:revokeDelegation": "no caller on 2026-12-05; review",
-  "storageLayouts/catalogue:getStorageBuildingReview": "no caller on 2026-12-05; review",
   "storageLayouts/fg1Import:apply": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
   "storageLayouts/fg1Import:correctRearAisle": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
   "storageLayouts/fg1Import:expandRearCells": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",

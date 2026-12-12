@@ -238,7 +238,6 @@ export const DEFAULT_PINNED_COUNT = 6;
 /** Save bounds, checked before any hashing or database read. */
 export const MAX_QUICK_MENU_PINS = QUICK_MENU_KEYS.length;
 export const MAX_QUICK_MENU_VERSION = 100_000;
-export const MAX_QUICK_MENU_REQUEST_ID_LENGTH = 128;
 export const QUICK_MENU_REQUEST_ID = /^[A-Za-z0-9_-]{8,128}$/;
 
 /** Unread counts are read with `.take(UNREAD_BADGE_CAP)` per event. */
@@ -353,19 +352,6 @@ export function sameClerkScope(
   );
 }
 
-/** Optional read args shared by `current` and `unreadSummary`. */
-export interface ScopedReadArgs {
-  /** When given, the read throws TENANT_SCOPE_MISMATCH on another session. */
-  readonly expectedClerkScope?: QuickMenuClerkScope;
-  /** Integer 0..MAX_READ_RETRY_ATTEMPT; otherwise INVALID_INPUT. */
-  readonly readRetryAttempt?: number;
-}
-
-/** `workspace/quickMenus:current` args. */
-export type QuickMenuCurrentArgs = ScopedReadArgs & {
-  readonly includePurchasing?: boolean;
-};
-
 /** `workspace/quickMenus:current` value. */
 export interface QuickMenuCurrent {
   readonly clerkScope: QuickMenuClerkScope;
@@ -419,16 +405,6 @@ export type QuickMenuSaveResult =
       readonly currentVersion?: number;
     };
 
-/** `workspace/quickMenus:receiptStatus` args: the save's own inputs. */
-export interface QuickMenuReceiptArgs {
-  readonly requestId: string;
-  /** Required preconditions, as for `save`. */
-  readonly expectedClerkScope: QuickMenuClerkScope;
-  readonly expectedActorUserId: string;
-  readonly expectedVersion: number;
-  readonly pinnedKeys: readonly string[];
-}
-
 export type QuickMenuReceiptStatus =
   /** The save committed; it may since have been superseded. */
   | {
@@ -442,9 +418,6 @@ export type QuickMenuReceiptStatus =
   | { readonly status: "CONFLICT" }
   /** The arguments fail static bounds; nothing was looked up. */
   | { readonly status: "INVALID_INPUT" };
-
-/** `hr/notifications:unreadSummary` args. */
-export type HrUnreadSummaryArgs = ScopedReadArgs;
 
 /** `hr/notifications:unreadSummary` value. */
 export type HrUnreadCounts = Readonly<Record<HrNotificationEvent, number>>;

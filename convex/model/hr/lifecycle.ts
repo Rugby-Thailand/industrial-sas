@@ -54,9 +54,6 @@ export function employmentState(subject: LifecycleSubject): EmploymentState {
   return "ACTIVE";
 }
 
-export const isSeparated = (subject: LifecycleSubject): boolean =>
-  subject.separation !== undefined;
-
 export type LifecycleCommand =
   | { readonly kind: "CONFIRM_PROBATION"; readonly effectiveDate: string }
   | {
