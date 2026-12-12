@@ -833,9 +833,9 @@ describe("customize bar", () => {
     // Titles that name a setting show this warehouse's value.
     expect([...today, ...delivery]).toEqual(
       expect.arrayContaining([
-        "ครบกำหนดใน 3 วัน",
-        "อยู่ในสต็อก 90 วันขึ้นไป",
-        "โซนที่เต็ม 95% ขึ้นไป",
+        "ส่งใน 3 วัน",
+        "ค้าง 90 วันขึ้นไป",
+        "โซนเต็ม ≥95%",
       ]),
     );
   });

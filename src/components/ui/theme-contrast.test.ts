@@ -152,6 +152,8 @@ for (const [mode, palette] of Object.entries(themes)) {
       for (const step of [2, 3, 4]) {
         verify(`--token-heat-${step}`, "--token-surface", 3);
       }
+      // A meter's fill against its empty track.
+      verify("--token-heat-2", "--token-heat-track", 3);
       for (const series of [1, 2]) {
         verify(`--token-series-${series}`, "--token-surface", 3);
         verify(`--token-series-${series}`, "--token-overlay", 3);

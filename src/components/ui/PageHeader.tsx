@@ -1,20 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { InfoDialog } from "./InfoDialog";
 import { PageBackButton } from "./PageBackButton";
 import { PageBreadcrumbs, type Crumb } from "./PageBreadcrumbs";
-import { IconButton } from "./IconButton";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "./dialog";
 
 export function PageHeader({
   title,
@@ -117,24 +108,8 @@ function PageHelp({
 }) {
   const t = useTranslations("App");
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <IconButton
-          variant="ghost"
-          label={t("aboutPage")}
-          className="text-muted"
-        >
-          <Info aria-hidden="true" className="size-4" />
-        </IconButton>
-      </DialogTrigger>
-      <DialogContent className="max-w-lg" closeLabel={t("close")}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription className="mt-3 leading-relaxed">
-            {description}
-          </DialogDescription>
-        </DialogHeader>
-      </DialogContent>
-    </Dialog>
+    <InfoDialog label={t("aboutPage")} title={title}>
+      {description}
+    </InfoDialog>
   );
 }

@@ -64,6 +64,42 @@ describe("short period names for the toolbar chip", () => {
     },
   );
 
+  it.each([
+    ["th", "26 ธ.ค. – 25 ม.ค. 69", "26 ธ.ค. – 25 ม.ค.", "1 – 31 ธ.ค. 68"],
+    ["en", "26 Dec – 25 Jan 2026", "26 Dec – 25 Jan", "1 – 31 Dec 2025"],
+  ])(
+    "adds the year to a past period that began in an earlier year (%s)",
+    (locale, lastJanuary, comingJanuary, lastDecember) => {
+      // On 12 Dec 2026, last January's cycle must not read as the coming one.
+      expect(
+        short({ mode: "cycle", year: 2026, month: 1 }, locale, "2026-12-12"),
+      ).toBe(lastJanuary);
+      expect(
+        short({ mode: "cycle", year: 2027, month: 1 }, locale, "2026-12-12"),
+      ).toBe(comingJanuary);
+      expect(
+        short(
+          { mode: "custom", from: "2025-12-01", to: "2025-12-31" },
+          locale,
+          "2026-12-12",
+        ),
+      ).toBe(lastDecember);
+    },
+  );
+
+  it.each([
+    ["th", "26 ธ.ค. – 25 ม.ค."],
+    ["en", "26 Dec – 25 Jan"],
+  ])(
+    "leaves the year off an ongoing period that began last year (%s)",
+    (locale, name) => {
+      // 26 Dec 2026 – 25 Jan 2027, seen on 3 Jan 2027.
+      expect(
+        short({ mode: "cycle", year: 2027, month: 1 }, locale, "2027-01-03"),
+      ).toBe(name);
+    },
+  );
+
   it("keeps the long name for the period sheet and screen readers", () => {
     expect(
       periodName(

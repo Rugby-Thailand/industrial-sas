@@ -3,9 +3,9 @@
 import { useTranslations } from "next-intl";
 import { activeFilterCount } from "../dashboardState";
 import { useAging, useByCustomer, type ReadState } from "../dashboardApi";
-import { BarList, ChartFrame, type Bar } from "./charts";
+import { BarList, ChartFrame, SegmentBar, type Segment } from "./charts";
 import {
-  Figure,
+  KpiTile,
   ReadStatus,
   StatusIcon,
   WhenReady,
@@ -25,21 +25,14 @@ const MAX_JOB_ROWS = 2_000;
 function TooManyFigure({
   ctx,
   state,
-  unit,
-}: Pick<WidgetProps, "ctx"> & {
-  readonly state: ReadState<unknown>;
-  readonly unit: string;
-}) {
+}: Pick<WidgetProps, "ctx"> & { readonly state: ReadState<unknown> }) {
   const count = useCountText();
   if (state.status !== "refused" || state.code !== "TOO_MANY_ROWS")
     return <ReadStatus state={state} />;
   return activeFilterCount(ctx.filters) === 0 ? (
-    <Figure
-      value={count.figure({ count: MAX_JOB_ROWS, capped: true })}
-      unit={unit}
-    />
+    <KpiTile value={count.figure({ count: MAX_JOB_ROWS, capped: true })} />
   ) : (
-    <Figure value="—" unit={count.tooManyHint} />
+    <KpiTile value="—" sub={count.tooManyHint} />
   );
 }
 
@@ -48,18 +41,16 @@ export function JobsInStock({ ctx, size, definition }: WidgetProps) {
   const numbers = useNumbers();
   const state = useAging(ctx);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("inStockInfo")}
+    >
       {state.status === "ready" ? (
-        <Figure
-          value={numbers.number(state.value.total)}
-          unit={t("inStockUnit", { count: state.value.total })}
-        />
+        <KpiTile value={numbers.number(state.value.total)} />
       ) : (
-        <TooManyFigure
-          ctx={ctx}
-          state={state}
-          unit={t("inStockUnit", { count: MAX_JOB_ROWS })}
-        />
+        <TooManyFigure ctx={ctx} state={state} />
       )}
     </WidgetCard>
   );
@@ -72,14 +63,18 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
   const state = useAging(ctx);
   const days = ctx.settings.oldStockDays;
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("oldInfo", { days })}
+    >
       <WhenReady state={state}>
         {(aging) =>
           size === "half" ? (
-            <Figure
+            <KpiTile
               value={numbers.number(aging.oldStock)}
               tone={aging.oldStock > 0 ? "warning" : undefined}
-              unit={t("oldUnit", { count: aging.oldStock })}
             />
           ) : aging.oldStock === 0 ? (
             <p className="text-sm text-muted">{t("noOldStock")}</p>
@@ -94,7 +89,7 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
                   .map((job) => (
                     <li
                       key={job.id}
-                      className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 border-t border-border py-2 first:border-t-0"
+                      className="grid min-h-10 grid-cols-[1fr_auto] items-center gap-x-3 border-t border-border py-1.5 first:border-t-0"
                     >
                       <span className="min-w-0 text-sm">
                         <b className="font-semibold text-text">
@@ -127,28 +122,62 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
   );
 }
 
-/** Jobs by time since scan; older bands are darker steps of the one hue. */
+/**
+ * Jobs by time since scan as one bar on the heat ramp: the first two bands,
+ * the rest before the old-stock limit, and old stock (darkest, marked). The
+ * table keeps every band.
+ */
 export function StockAge({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stock");
+  const numbers = useNumbers();
+  const count = useCountText();
   const state = useAging(ctx);
   const limit = ctx.settings.oldStockDays;
+  const bandLabel = (minDays: number, maxDays: number | null) =>
+    maxDays === null
+      ? t("bandOver", { days: minDays - 1 })
+      : t("band", { from: minDays, to: maxDays });
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      count={
+        state.status === "ready" && state.value.total > 0
+          ? count.jobs({ count: state.value.total, capped: false })
+          : undefined
+      }
+      info={t("ageLegend", { days: limit })}
+    >
       <WhenReady state={state}>
         {(aging) => {
-          const bands = aging.buckets.map((bucket, index) => {
-            const label =
-              bucket.maxDays === null
-                ? t("bandOver", { days: bucket.minDays - 1 })
-                : t("band", { from: bucket.minDays, to: bucket.maxDays });
-            // Marked only when every job in the band is old stock.
-            const old = bucket.minDays >= limit;
+          if (aging.total === 0)
+            return <p className="text-sm text-muted">{t("noJobs")}</p>;
+          // Marked old only when every job in the band is old stock.
+          const old = (minDays: number) => minDays >= limit;
+          const groups: {
+            step: Segment["step"];
+            buckets: typeof aging.buckets;
+          }[] = [];
+          aging.buckets.forEach((bucket, index) => {
+            const step = old(bucket.minDays)
+              ? 3
+              : (Math.min(index, 2) as 0 | 1 | 2);
+            const last = groups.at(-1);
+            if (last?.step === step) last.buckets = [...last.buckets, bucket];
+            else groups.push({ step, buckets: [bucket] });
+          });
+          const segments = groups.map(({ step, buckets }) => {
+            const jobs = buckets.reduce((sum, bucket) => sum + bucket.jobs, 0);
             return {
-              id: String(bucket.minDays),
-              label,
-              jobs: bucket.jobs,
-              old,
-              step: Math.min(3, Math.floor(index / 2)) as Bar["step"],
+              id: String(buckets[0]!.minDays),
+              label: bandLabel(buckets[0]!.minDays, buckets.at(-1)!.maxDays),
+              value: jobs,
+              valueLabel: numbers.number(jobs),
+              step,
+              ...(step === 3
+                ? { marker: <StatusIcon tone="warning" small /> }
+                : {}),
             };
           });
           return (
@@ -159,36 +188,31 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
                   { label: t("timeSinceScan") },
                   { label: t("jobsColumn"), numeric: true },
                 ],
-                rows: bands.map((band) => ({
-                  id: band.id,
-                  cells: [
-                    band.old ? `${band.label} (${t("oldLabel")})` : band.label,
-                    band.jobs,
-                  ],
-                })),
+                rows: aging.buckets.map((bucket) => {
+                  const label = bandLabel(bucket.minDays, bucket.maxDays);
+                  return {
+                    id: String(bucket.minDays),
+                    cells: [
+                      old(bucket.minDays)
+                        ? `${label} (${t("oldLabel")})`
+                        : label,
+                      bucket.jobs,
+                    ],
+                  };
+                }),
               }}
             >
-              <BarList
-                label={t("ageTitle")}
-                bars={bands.map((band) => ({
-                  id: band.id,
-                  label: band.label,
-                  value: band.jobs,
-                  valueLabel: String(band.jobs),
-                  step: band.step,
-                  detail: t("bandDetail", {
-                    band: band.label,
-                    count: band.jobs,
-                  }),
-                  ...(band.old
-                    ? { marker: <StatusIcon tone="warning" small /> }
-                    : {}),
-                }))}
+              <SegmentBar
+                label={segments
+                  .map((part) =>
+                    t(part.step === 3 ? "bandDetailOld" : "bandDetail", {
+                      band: part.label,
+                      count: part.value,
+                    }),
+                  )
+                  .join(", ")}
+                segments={segments}
               />
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-                <StatusIcon tone="warning" small />
-                {t("ageLegend", { days: limit, total: aging.total })}
-              </p>
             </ChartFrame>
           );
         }}

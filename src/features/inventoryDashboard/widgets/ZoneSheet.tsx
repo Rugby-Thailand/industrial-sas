@@ -25,9 +25,9 @@ import {
   type Ready,
 } from "../dashboardApi";
 import { formatDay } from "../period";
-import { ChartFrame } from "./charts";
+import { ChartFrame, ChartViewScope } from "./charts";
 import { pctStep } from "./mapScale";
-import { Figure, WhenReady, useNumbers } from "./parts";
+import { KpiTile, WhenReady, useNumbers } from "./parts";
 import { Sparkline } from "./sparkline";
 
 type Detail = Extract<Ready<"spaceZone">, { days: unknown }>;
@@ -98,15 +98,18 @@ export function ZoneSheet({
           <SheetTitle>{t("title", { zone: zone?.code ?? "" })}</SheetTitle>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-          <WhenReady state={state}>
-            {(detail) =>
-              "days" in detail && detail.zone ? (
-                <ZoneDetail ctx={ctx} detail={detail} follow={follow} />
-              ) : (
-                <p className="text-sm text-muted">{t("notFound")}</p>
-              )
-            }
-          </WhenReady>
+          {/* The card's Chart / Table switch is behind this sheet: draw our own. */}
+          <ChartViewScope value={null}>
+            <WhenReady state={state}>
+              {(detail) =>
+                "days" in detail && detail.zone ? (
+                  <ZoneDetail ctx={ctx} detail={detail} follow={follow} />
+                ) : (
+                  <p className="text-sm text-muted">{t("notFound")}</p>
+                )
+              }
+            </WhenReady>
+          </ChartViewScope>
         </div>
       </SheetContent>
     </Sheet>
@@ -163,22 +166,22 @@ function ZoneDetail({
   return (
     <>
       <div className="grid grid-cols-3 gap-3">
-        <Figure
+        <KpiTile
           value={zone.pct === null ? "—" : numbers.pct(zone.pct)}
-          unit={t("usedNow")}
+          sub={t("usedNow")}
           tone={
             zone.pct !== null && zone.pct >= detail.zoneFullPct
               ? "danger"
               : undefined
           }
         />
-        <Figure
+        <KpiTile
           value={numbers.number(detail.fullDays)}
-          unit={t("daysFull", { recorded: detail.recordedDays })}
+          sub={t("daysFull", { recorded: detail.recordedDays })}
         />
-        <Figure
+        <KpiTile
           value={jobs.capped ? "—" : numbers.number(jobs.count)}
-          unit={t("jobsHere", { count: jobs.count })}
+          sub={t("jobsHere", { count: jobs.count })}
         />
       </div>
       {detail.days.length ? (

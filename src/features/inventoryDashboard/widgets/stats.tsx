@@ -1,19 +1,18 @@
 "use client";
 
-import { ArrowDown, ArrowUp } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import {
   addDays,
   inclusiveDayCount,
 } from "../../../../convex/model/hr/calendar";
-import { cn } from "@/lib/utils";
 import { useStats, type DashboardContext, type Ready } from "../dashboardApi";
 import { NO_FILTERS } from "../dashboardState";
 import { formatDay } from "../period";
 import { ChartFrame, LineChart, LineLegend } from "./charts";
 import {
-  Figure,
+  DeltaChip,
+  KpiTile,
   WhenReady,
   WidgetCard,
   useNumbers,
@@ -30,10 +29,10 @@ export const SHIPPED_COLOR = "var(--token-series-2)";
 export const MAX_DAILY_POINTS = 62;
 
 export const n = (counts: Counts, field: keyof Counts) => counts[field] ?? 0;
-const onTimePct = (c: Counts) => {
-  const judged = n(c, "shippedOnTime") + n(c, "shippedLate");
-  return judged > 0 ? Math.round((n(c, "shippedOnTime") / judged) * 100) : null;
-};
+/** Shipped jobs with a delivery date: on time or late. */
+const judged = (c: Counts) => n(c, "shippedOnTime") + n(c, "shippedLate");
+const onTimePct = (c: Counts) =>
+  judged(c) > 0 ? Math.round((n(c, "shippedOnTime") / judged(c)) * 100) : null;
 const avgDaysLate = (c: Counts) =>
   n(c, "shippedLate") > 0 ? n(c, "daysLateSum") / n(c, "shippedLate") : null;
 const avgDaysInStock = (c: Counts) =>
@@ -55,7 +54,7 @@ function useCoverage(ctx: DashboardContext, stats: Stats) {
   };
 }
 
-/** "▲ 3 points vs last month", coloured by whether the change is good. */
+/** "+3 points" against the period before, as a chip; a dash when nothing earlier was counted. */
 export function Delta({
   ctx,
   current,
@@ -75,44 +74,45 @@ export function Delta({
   const versus = t(`versus.${ctx.page.period.mode}`, {
     days: ctx.page.resolved.days,
   });
-  if (!comparable || current === null || previous === null)
-    return <p className="text-xs text-muted">{t("noComparison")}</p>;
+  if (current === null) return null;
+  if (!comparable || previous === null)
+    return <DeltaChip trend={null} change="–" label={t("noComparison")} />;
   const change = oneDecimal(current - previous);
   if (change === 0)
-    return <p className="text-xs text-muted">{t("noChange", { versus })}</p>;
+    return (
+      <p className="text-[11px] text-muted">{t("noChange", { versus })}</p>
+    );
   const up = change > 0;
   const good = up === (goodWhen === "up");
-  const Icon = up ? ArrowUp : ArrowDown;
   return (
-    <p
-      className={cn(
-        "flex items-center gap-1 text-xs font-medium",
-        good ? "text-badge-success" : "text-danger",
-      )}
-    >
-      <Icon aria-hidden className="size-3" />
-      {t(good ? "better" : "worse", {
+    <DeltaChip
+      trend={{ up, good }}
+      change={`${up ? "+" : "\u2212"}${format(Math.abs(change))}`}
+      label={t(good ? "better" : "worse", {
         change: format(Math.abs(change)),
         versus,
       })}
-    </p>
+    />
   );
 }
 
 /**
- * A card over daily history, with what its numbers mean underneath.
- * `allCustomers` reads the warehouse totals whatever the customer filter
- * (pallets are not linked to customers).
+ * A card over daily history; what its numbers mean, and what they counted,
+ * sit behind its ⓘ. `allCustomers` reads the warehouse totals whatever the
+ * customer filter (pallets are not linked to customers).
  */
 export function StatsCard({
   ctx,
   size,
   definition,
-  meaning,
+  info,
+  counted,
   allCustomers = false,
   children,
 }: WidgetProps & {
-  readonly meaning: string;
+  readonly info: string;
+  /** "From 4 shipped jobs": what the numbers counted, once read. */
+  readonly counted?: (stats: Stats) => string;
   readonly allCustomers?: boolean;
   readonly children: (
     stats: Stats,
@@ -122,7 +122,19 @@ export function StatsCard({
   const t = useTranslations("InventoryDashboard.stats");
   const state = useStats(ctx, allCustomers ? NO_FILTERS : undefined);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size} note={meaning}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={
+        <>
+          <p>{info}</p>
+          {counted && state.status === "ready" ? (
+            <p>{counted(state.value)}</p>
+          ) : null}
+        </>
+      }
+    >
       <WhenReady state={state}>
         {(stats) => (
           <Covered ctx={ctx} stats={stats}>
@@ -161,32 +173,28 @@ export function OnTime(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const numbers = useNumbers();
   return (
-    <StatsCard {...props} meaning={t("defOnTime")}>
+    <StatsCard
+      {...props}
+      info={t("defOnTime")}
+      counted={(stats) => t("onTimeUnit", { count: judged(stats.totals) })}
+    >
       {(stats, coverage) => {
         const pct = onTimePct(stats.totals);
         return (
-          <>
-            <Figure
-              value={pct === null ? "—" : numbers.pct(pct)}
-              unit={
-                pct === null
-                  ? t("nothingShipped")
-                  : t("onTimeUnit", {
-                      count:
-                        n(stats.totals, "shippedOnTime") +
-                        n(stats.totals, "shippedLate"),
-                    })
-              }
-            />
-            <Delta
-              ctx={props.ctx}
-              current={pct}
-              previous={onTimePct(stats.prevTotals)}
-              comparable={coverage.comparable}
-              goodWhen="up"
-              format={(change) => t("points", { change })}
-            />
-          </>
+          <KpiTile
+            value={pct === null ? "—" : numbers.pct(pct)}
+            sub={pct === null ? t("nothingShipped") : undefined}
+            delta={
+              <Delta
+                ctx={props.ctx}
+                current={pct}
+                previous={onTimePct(stats.prevTotals)}
+                comparable={coverage.comparable}
+                goodWhen="up"
+                format={(change) => t("points", { change })}
+              />
+            }
+          />
         );
       }}
     </StatsCard>
@@ -195,54 +203,50 @@ export function OnTime(props: WidgetProps) {
 
 export function DaysInStock(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
+  const numbers = useNumbers();
   return (
-    <StatsCard {...props} meaning={t("defDaysInStock")}>
+    <StatsCard
+      {...props}
+      info={t("defDaysInStock")}
+      counted={(stats) =>
+        t("daysInStockUnit", { count: n(stats.totals, "jobsShipped") })
+      }
+    >
       {(stats, coverage) => {
         const days = avgDaysInStock(stats.totals);
         return (
-          <>
-            <Figure
-              value={
-                days === null ? "—" : t("days", { days: oneDecimal(days) })
-              }
-              unit={
-                days === null
-                  ? t("nothingShipped")
-                  : t("daysInStockUnit", {
-                      count: n(stats.totals, "jobsShipped"),
-                    })
-              }
-            />
-            <Delta
-              ctx={props.ctx}
-              current={days}
-              previous={avgDaysInStock(stats.prevTotals)}
-              comparable={coverage.comparable}
-              goodWhen="down"
-              format={(change) => t("daysChange", { change })}
-            />
-          </>
+          <KpiTile
+            value={days === null ? "—" : numbers.number(oneDecimal(days))}
+            unit={days === null ? undefined : t("daysUnit")}
+            sub={days === null ? t("nothingShipped") : undefined}
+            delta={
+              <Delta
+                ctx={props.ctx}
+                current={days}
+                previous={avgDaysInStock(stats.prevTotals)}
+                comparable={coverage.comparable}
+                goodWhen="down"
+                format={(change) => t("daysChange", { change })}
+              />
+            }
+          />
         );
       }}
     </StatsCard>
   );
 }
 
+/** On time first and big, then days late, days in stock and shipped / in. */
 export function DeliveryPerformance(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const numbers = useNumbers();
   return (
-    <StatsCard {...props} meaning={t("onTimeDefinition")}>
-      {(stats) => {
+    <StatsCard {...props} info={t("onTimeDefinition")}>
+      {(stats, coverage) => {
         const pct = onTimePct(stats.totals);
         const late = avgDaysLate(stats.totals);
         const stay = avgDaysInStock(stats.totals);
         const items = [
-          {
-            id: "onTime",
-            value: pct === null ? "—" : numbers.pct(pct),
-            label: t("kpiOnTime"),
-          },
           {
             id: "late",
             value: late === null ? "—" : t("days", { days: oneDecimal(late) }),
@@ -253,26 +257,38 @@ export function DeliveryPerformance(props: WidgetProps) {
             value: stay === null ? "—" : t("days", { days: oneDecimal(stay) }),
             label: t("kpiInStock"),
           },
+          {
+            id: "moved",
+            value: `${numbers.number(n(stats.totals, "jobsShipped"))}/${numbers.number(n(stats.totals, "jobsIn"))}`,
+            label: t("kpiShippedIn"),
+          },
         ];
         return (
           <>
-            <dl className="grid grid-cols-3 text-center">
-              {items.map((item, index) => (
-                <div
-                  key={item.id}
-                  className={cn("px-1", index > 0 && "border-l border-border")}
-                >
-                  <dd className="text-lg font-bold text-text">{item.value}</dd>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="text-[34px] leading-10 font-semibold tracking-tight">
+                {pct === null ? "—" : numbers.pct(pct)}
+              </span>
+              <span className="text-[13px] text-muted">{t("kpiOnTime")}</span>
+              <Delta
+                ctx={props.ctx}
+                current={pct}
+                previous={onTimePct(stats.prevTotals)}
+                comparable={coverage.comparable}
+                goodWhen="up"
+                format={(change) => t("points", { change })}
+              />
+            </div>
+            <dl className="mt-1 grid grid-cols-3 gap-2">
+              {items.map((item) => (
+                <div key={item.id} className="flex flex-col-reverse">
                   <dt className="text-xs text-muted">{item.label}</dt>
+                  <dd className="text-[17px] leading-6 font-semibold text-text">
+                    {item.value}
+                  </dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-2 text-xs text-muted">
-              {t("performanceCounts", {
-                shipped: n(stats.totals, "jobsShipped"),
-                received: n(stats.totals, "jobsIn"),
-              })}
-            </p>
           </>
         );
       }}
@@ -327,7 +343,7 @@ export function usePointLabel(ctx: DashboardContext, weekly: boolean) {
 export function Flow(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   return (
-    <StatsCard {...props} meaning={t("defFlow")}>
+    <StatsCard {...props} info={t("defFlow")}>
       {(stats) => <FlowChart ctx={props.ctx} stats={stats} />}
     </StatsCard>
   );

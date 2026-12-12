@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { useCan } from "@/hooks/useCan";
@@ -8,7 +9,7 @@ import { jobScanRecordsPath } from "@/lib/navigation";
 import { useAlerts } from "../dashboardApi";
 import { BarList, ChartFrame } from "./charts";
 import {
-  Figure,
+  KpiTile,
   StatusIcon,
   WhenReady,
   WidgetCard,
@@ -20,34 +21,77 @@ import {
 } from "./parts";
 import { ZONE_FILTERS } from "./registry";
 
+const rowClass =
+  "flex min-h-11 w-full items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded";
+
+/**
+ * One line per alert: icon, short label, one muted detail, the count (its
+ * unit for screen readers only) and a chevron when the row leads somewhere.
+ */
 function AlertRow({
   tone,
   label,
-  value,
-  meta,
+  detail,
+  count,
+  countLabel,
+  to,
 }: {
   readonly tone: Tone;
   readonly label: string;
-  readonly value: string;
-  readonly meta: ReactNode;
+  readonly detail?: ReactNode;
+  /** "14", "2,000+" or "—". */
+  readonly count: string;
+  /** "14 jobs": what screen readers hear for the count. */
+  readonly countLabel: string;
+  /** A page to open, or the tab to show; none for a row that only informs. */
+  readonly to?: string | (() => void) | null | undefined;
 }) {
+  const body = (
+    <>
+      <StatusIcon tone={tone} plain />
+      <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">
+        {label}
+        {/* Spaces keep the words apart in the row's accessible name. */}
+        {detail ? (
+          <>
+            {" "}
+            <span className="ml-0.5 text-xs font-normal text-muted">
+              {detail}
+            </span>
+          </>
+        ) : null}
+      </span>{" "}
+      <b className="text-base font-semibold text-text tabular-nums">
+        <span aria-hidden>{count}</span>
+        <span className="sr-only">{countLabel}</span>
+      </b>
+      {to ? (
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" />
+      ) : (
+        <span aria-hidden className="size-4 shrink-0" />
+      )}
+    </>
+  );
   return (
-    <li className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-0.5 border-t border-border py-2 first:border-t-0">
-      <span className="row-span-2">
-        <StatusIcon tone={tone} />
-      </span>
-      <b className="min-w-0 text-sm font-semibold text-text">{label}</b>
-      <span className="row-span-2 rounded-full bg-raised px-2.5 py-0.5 text-sm font-bold text-text">
-        {value}
-      </span>
-      <span className="min-w-0 text-xs text-muted">{meta}</span>
+    <li className="border-t border-border first:border-t-0">
+      {typeof to === "string" ? (
+        <Link href={to} className={rowClass}>
+          {body}
+        </Link>
+      ) : to ? (
+        <button type="button" onClick={to} className={rowClass}>
+          {body}
+        </button>
+      ) : (
+        <div className={rowClass}>{body}</div>
+      )}
     </li>
   );
 }
 
 const hasAny = ({ count, capped }: Count) => capped || (count ?? 0) > 0;
 
-/** Everything that needs action now, worst first. */
+/** Everything that needs action now, worst first; each row leads to its list. */
 export function DoNow({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.doNow");
   const count = useCountText();
@@ -56,109 +100,104 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
   // Full zones count registered pallets: only the building filter applies.
   const zoneScope = useFilterScope(ctx, ZONE_FILTERS);
   const { soonDays, oldStockDays, zoneFullPct } = ctx.settings;
-  const fix = canFix ? (
-    <Link
-      href={jobScanRecordsPath()}
-      className="font-semibold text-link underline-offset-2 hover:underline"
-    >
-      {t("fixDates")}
-    </Link>
-  ) : (
-    t("fixDatesHint")
-  );
+  const open = ctx.openWidget ?? (() => null);
+  const records = canFix ? jobScanRecordsPath() : null;
+  const jobs = (alert: Count, tone: Tone) => ({
+    tone: hasAny(alert) ? tone : ("ok" as const),
+    count: count.figure(alert),
+    countLabel: count.jobs(alert),
+  });
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("info", { soon: soonDays, old: oldStockDays, pct: zoneFullPct })}
+    >
       <WhenReady state={state}>
         {(alerts) => (
           <ul>
             <AlertRow
-              tone={hasAny(alerts.late) ? "danger" : "ok"}
+              {...jobs(alerts.late, "danger")}
               label={t("late")}
-              value={count.jobs(alerts.late)}
-              meta={
-                !hasAny(alerts.late)
-                  ? t("none")
-                  : alerts.late.mostDaysLate === null
-                    ? count.tooManyHint
-                    : t("mostLate", { days: alerts.late.mostDaysLate })
+              detail={
+                alerts.late.count === null
+                  ? count.narrow
+                  : hasAny(alerts.late) && alerts.late.mostDaysLate !== null
+                    ? t("mostLate", { days: alerts.late.mostDaysLate })
+                    : null
               }
+              to={hasAny(alerts.late) ? open("lateList") : null}
             />
             <AlertRow
-              tone={hasAny(alerts.dueSoon) ? "warning" : "ok"}
+              {...jobs(alerts.dueSoon, "warning")}
               label={t("dueSoon", { days: soonDays })}
-              value={count.jobs(alerts.dueSoon)}
-              meta={
-                alerts.dueSoon.count === null
-                  ? count.tooManyHint
-                  : hasAny(alerts.dueSoon)
-                    ? t("dueSoonMeta")
-                    : t("none")
-              }
+              detail={alerts.dueSoon.count === null ? count.narrow : null}
+              to={hasAny(alerts.dueSoon) ? open("shipSoon") : null}
             />
             {ctx.hasPlacements ? (
               <AlertRow
                 tone={alerts.fullZones.count > 0 ? "danger" : "ok"}
-                label={t("fullZones", { pct: zoneFullPct })}
-                value={
+                label={t("fullZones")}
+                count={
                   alerts.fullZones.capped
                     ? "—"
+                    : count.figure({
+                        count: alerts.fullZones.count,
+                        capped: false,
+                      })
+                }
+                countLabel={
+                  alerts.fullZones.capped
+                    ? count.jobs({ count: null, capped: true })
                     : t("zones", { count: alerts.fullZones.count })
                 }
-                meta={
-                  <>
-                    {!alerts.fullZones.occupancyReady
-                      ? t("occupancyRebuilding")
-                      : alerts.fullZones.codes.length
-                        ? t("fullZonesMeta", {
-                            codes: alerts.fullZones.codes.join(" · "),
-                          })
-                        : t("fullZonesNone")}
-                    {zoneScope.note ? (
-                      <span className="block">{zoneScope.note}</span>
-                    ) : null}
-                  </>
+                detail={
+                  alerts.fullZones.occupancyReady
+                    ? alerts.fullZones.codes.join(" · ")
+                    : t("occupancyRebuilding")
                 }
+                to={alerts.fullZones.count > 0 ? open("spaceMap") : null}
               />
             ) : null}
             <AlertRow
-              tone={hasAny(alerts.oldStock) ? "warning" : "ok"}
+              {...jobs(alerts.oldStock, "warning")}
               label={t("oldStock", { days: oldStockDays })}
-              value={count.jobs(alerts.oldStock)}
-              meta={
-                alerts.oldStock.count === null
-                  ? count.tooManyHint
-                  : hasAny(alerts.oldStock)
-                    ? t("oldStockMeta")
-                    : t("none")
-              }
+              detail={alerts.oldStock.count === null ? count.narrow : null}
+              to={hasAny(alerts.oldStock) ? open("oldStock") : null}
             />
             {hasAny(alerts.unreadableDates) ? (
               <AlertRow
-                tone="info"
+                {...jobs(alerts.unreadableDates, "info")}
                 label={t("unreadable")}
-                value={count.jobs(alerts.unreadableDates)}
-                meta={fix}
+                detail={records ? t("fixDates") : t("fixDatesHint")}
+                to={records}
               />
             ) : null}
             {hasAny(alerts.noDeliveryDate) ? (
               <AlertRow
-                tone="info"
+                {...jobs(alerts.noDeliveryDate, "info")}
                 label={t("noDeliveryDate")}
-                value={count.jobs(alerts.noDeliveryDate)}
-                meta={t("noDeliveryDateMeta")}
+                detail={t("noDeliveryDateMeta")}
+                to={records}
               />
             ) : null}
             {hasAny(alerts.notRead) ? (
               <AlertRow
-                tone="info"
+                {...jobs(alerts.notRead, "info")}
                 label={t("notRead")}
-                value={count.jobs(alerts.notRead)}
-                meta={t("notReadMeta")}
+                detail={t("notReadMeta")}
+                to={records}
               />
             ) : null}
           </ul>
         )}
       </WhenReady>
+      {ctx.hasPlacements && zoneScope.note ? (
+        <p className="mt-1 text-xs text-muted">
+          {t("zonesNote", { note: zoneScope.note })}
+        </p>
+      ) : null}
     </WidgetCard>
   );
 }
@@ -168,17 +207,18 @@ export function LateTile({ ctx, size, definition }: WidgetProps) {
   const count = useCountText();
   const state = useAlerts(ctx);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("lateInfo")}
+    >
       <WhenReady state={state}>
         {({ late }) => (
-          <Figure
+          <KpiTile
             value={count.figure(late)}
             tone={hasAny(late) ? "danger" : undefined}
-            unit={
-              late.count === null
-                ? count.tooManyHint
-                : t("lateUnit", { count: late.count })
-            }
+            sub={late.count === null ? count.tooManyHint : undefined}
           />
         )}
       </WhenReady>
@@ -190,18 +230,20 @@ export function SoonTile({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.tiles");
   const count = useCountText();
   const state = useAlerts(ctx);
+  const days = ctx.settings.soonDays;
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("soonInfo", { days })}
+    >
       <WhenReady state={state}>
         {({ dueSoon }) => (
-          <Figure
+          <KpiTile
             value={count.figure(dueSoon)}
             tone={hasAny(dueSoon) ? "warning" : undefined}
-            unit={
-              dueSoon.count === null
-                ? count.tooManyHint
-                : t("soonUnit", { count: dueSoon.count })
-            }
+            sub={dueSoon.count === null ? count.tooManyHint : undefined}
           />
         )}
       </WhenReady>
@@ -216,7 +258,12 @@ export function HowLate({ ctx, size, definition }: WidgetProps) {
   const state = useAlerts(ctx);
   const limit = ctx.settings.veryLateDays;
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("info", { days: limit })}
+    >
       <WhenReady state={state}>
         {({ late }) => {
           if (!hasAny(late))
@@ -257,6 +304,7 @@ export function HowLate({ ctx, size, definition }: WidgetProps) {
               }}
             >
               <BarList
+                short
                 label={t("title")}
                 bars={rows.map((row) => ({
                   ...row,
@@ -264,9 +312,8 @@ export function HowLate({ ctx, size, definition }: WidgetProps) {
                   detail: t("detail", { band: row.label, count: row.value }),
                 }))}
               />
-              <p className="mt-2 text-xs text-muted">
-                {t("mostLate", { days: late.mostDaysLate ?? 0 })} ·{" "}
-                {t("darker")}
+              <p className="mt-1.5 text-xs text-muted">
+                {t("mostLate", { days: late.mostDaysLate ?? 0 })}
               </p>
             </ChartFrame>
           );
