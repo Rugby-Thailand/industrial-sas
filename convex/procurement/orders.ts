@@ -1652,7 +1652,7 @@ export async function sendBlocker(
     : null;
 }
 
-export interface IssuePlan {
+interface IssuePlan {
   readonly allocations: readonly Allocation[];
   readonly demand: ReadonlyMap<string, Demand>;
   readonly held: ReadonlyMap<string, number>;

@@ -22,7 +22,7 @@ export const OPENROUTER_CHAT_URL =
   "https://openrouter.ai/api/v1/chat/completions";
 export const SEARCH_TIMEOUT_MS = 12_000;
 
-export type ProviderFailure = "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_UNREADABLE";
+type ProviderFailure = "AI_UNAVAILABLE" | "AI_TIMEOUT" | "AI_UNREADABLE";
 
 /**
  * Exactly one request with a hard deadline; no retry and no logging of text.

@@ -19,12 +19,12 @@ export const MARITAL_STATUSES = [
 ] as const;
 export const PAY_METHODS = ["BANK", "CASH"] as const;
 
-export type Gender = (typeof GENDERS)[number];
-export type MaritalStatus = (typeof MARITAL_STATUSES)[number];
-export type PayMethod = (typeof PAY_METHODS)[number];
+type Gender = (typeof GENDERS)[number];
+type MaritalStatus = (typeof MARITAL_STATUSES)[number];
+type PayMethod = (typeof PAY_METHODS)[number];
 
 /** Text fields and their maximum lengths, in display order. */
-export const PROFILE_TEXT_FIELDS = {
+const PROFILE_TEXT_FIELDS = {
   title: 30,
   firstName: 80,
   lastName: 80,
@@ -45,7 +45,7 @@ export const PROFILE_TEXT_FIELDS = {
   emergencyPhone: 30,
 } as const;
 
-export type ProfileTextField = keyof typeof PROFILE_TEXT_FIELDS;
+type ProfileTextField = keyof typeof PROFILE_TEXT_FIELDS;
 
 export type ProfileDraft = {
   readonly [Key in ProfileTextField]?: string | undefined;
@@ -55,7 +55,7 @@ export type ProfileDraft = {
   readonly birthDate?: string | undefined;
 };
 
-export type ProfileErrorCode =
+type ProfileErrorCode =
   | "PROFILE_TEXT_TOO_LONG"
   | "PROFILE_NATIONAL_ID_INVALID"
   | "PROFILE_EMAIL_INVALID"
@@ -64,7 +64,7 @@ export type ProfileErrorCode =
   | "PROFILE_BIRTH_DATE_INVALID"
   | "PROFILE_EMERGENCY_INCOMPLETE";
 
-export interface ProfileError {
+interface ProfileError {
   readonly code: ProfileErrorCode;
   readonly field: string;
 }
@@ -153,13 +153,13 @@ export interface PaymentDraft {
   readonly bankBranchCode?: string | undefined;
 }
 
-export type PaymentErrorCode =
+type PaymentErrorCode =
   | "PAYMENT_BANK_REQUIRED"
   | "PAYMENT_ACCOUNT_INVALID"
   | "PAYMENT_TEXT_TOO_LONG"
   | "PAYMENT_BRANCH_CODE_INVALID";
 
-export interface PaymentError {
+interface PaymentError {
   readonly code: PaymentErrorCode;
   readonly field: string;
 }

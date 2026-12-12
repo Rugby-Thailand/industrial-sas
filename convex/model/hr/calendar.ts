@@ -154,10 +154,10 @@ export function parseLocalTime(value: unknown): number | null {
   return match === null ? null : Number(match[1]) * 60 + Number(match[2]);
 }
 
-export const formatLocalTime = (minutes: number): string =>
+const formatLocalTime = (minutes: number): string =>
   `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
 
-export interface LocalMoment {
+interface LocalMoment {
   readonly date: IsoDate;
   readonly minute: number;
 }

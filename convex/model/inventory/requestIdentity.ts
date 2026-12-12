@@ -42,7 +42,7 @@ function describe(value: unknown): string {
   return typeof value;
 }
 
-export const MAX_CANONICAL_DEPTH = 8;
+const MAX_CANONICAL_DEPTH = 8;
 
 export function canonicalArgumentText(
   value: unknown,

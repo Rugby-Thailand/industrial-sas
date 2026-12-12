@@ -55,7 +55,7 @@ export function normalizeJobLocationCode(raw: string): string | null {
     : code;
 }
 
-export type JobScanLocation = {
+type JobScanLocation = {
   locationId: Id<"locations">;
   zoneId?: Id<"storageZones">;
   supportPositionId?: Id<"storagePositions">;

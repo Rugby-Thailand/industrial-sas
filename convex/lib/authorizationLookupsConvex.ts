@@ -21,7 +21,7 @@ import { TenantDbError } from "./tenantDb";
 
 const EXACT_TAKE = 2;
 
-export interface AuthorizationLookupContext {
+interface AuthorizationLookupContext {
   readonly db: GenericDatabaseReader<DataModel>;
 }
 

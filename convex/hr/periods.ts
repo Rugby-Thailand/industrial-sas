@@ -84,12 +84,12 @@ import {
 const CLOSE = HR_PERMISSION.periodClose;
 const EXPORT = HR_PERMISSION.periodExport;
 /** Frozen rows a closed preview shows at once; larger versions are paged. */
-export const MAX_PREVIEW_ROWS = MAX_PREVIEW_EMPLOYEES * 31;
+const MAX_PREVIEW_ROWS = MAX_PREVIEW_EMPLOYEES * 31;
 /** Frozen rows one export part renders at most (whole employees only). */
 export const EXPORT_PART_ROWS = 2000;
 const EXPORT_SLICE_ROWS = 100;
 const MAX_VERSIONS = 50;
-export const MAX_PERIOD_LIST = 200;
+const MAX_PERIOD_LIST = 200;
 
 type Period = Doc<"hrPeriods">;
 type Version = Doc<"hrPeriodVersions">;
@@ -347,7 +347,7 @@ const failureView = (period: Period) =>
       };
 
 /** Progress of a CLOSING period's staged build (no rows). */
-export function closingView(version: Version | null) {
+function closingView(version: Version | null) {
   const build = version?.build;
   if (version === null || build === undefined)
     return { kind: "CLOSING" as const, state: "UNAVAILABLE" as const };

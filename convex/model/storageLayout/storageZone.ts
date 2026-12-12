@@ -13,13 +13,13 @@ export interface StorageRectangle {
   readonly depthMm: number;
 }
 
-export interface StorageZoneCandidate extends StorageRectangle {
+interface StorageZoneCandidate extends StorageRectangle {
   readonly maxStackHeightMm: number;
   readonly mode?: "SIMPLE" | "FLOOR_POSITIONS" | "RACK" | "PLATFORM";
   readonly baseElevationMm?: number;
 }
 
-export type StorageZoneError =
+type StorageZoneError =
   | { readonly code: "ZONE_DIMENSION_INVALID"; readonly field: string }
   | { readonly code: "ZONE_OUT_OF_BOUNDS" }
   | { readonly code: "ZONE_OVERLAPS_RESERVED_SPACE" }

@@ -106,7 +106,7 @@ export interface StatFact {
   readonly counts: Partial<DailyCounts>;
 }
 
-export interface JobFactsInput {
+interface JobFactsInput {
   readonly warehouseId: string;
   readonly customerId?: string;
   readonly createdAt: number;
@@ -159,7 +159,7 @@ export function jobFacts(
   return facts;
 }
 
-export interface PalletFactsInput {
+interface PalletFactsInput {
   readonly warehouseId: string;
   readonly status: string;
   readonly storedAt?: number;
@@ -206,7 +206,7 @@ export function palletFacts(
 }
 
 /** A zone's held floor space and placements (its occupancy summary). */
-export interface ZoneUsage {
+interface ZoneUsage {
   readonly storedFootprintAreaSqMm: number;
   readonly heldFootprintAreaSqMm: number;
   readonly held: number;

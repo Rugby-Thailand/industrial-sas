@@ -21,7 +21,7 @@ type BotInfo = {
   name: string;
 };
 
-export type LineSendResult =
+type LineSendResult =
   | { state: "accepted"; acceptedRequestId?: string }
   | { state: "failed" | "unknown" };
 

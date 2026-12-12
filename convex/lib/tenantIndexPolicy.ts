@@ -17,7 +17,7 @@ export interface TenantIndexFacts {
   readonly fieldsAfterOrg: readonly string[];
 }
 
-export type TenantIndexMetadata = ReadonlyMap<
+type TenantIndexMetadata = ReadonlyMap<
   string,
   ReadonlyMap<string, TenantIndexFacts>
 >;

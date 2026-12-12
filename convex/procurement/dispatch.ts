@@ -149,7 +149,7 @@ async function scheduleSend(
 }
 
 /** The current revision of a live order, and that it is still this send's. */
-export async function sendTarget(
+async function sendTarget(
   ctx: Store,
   row: Pick<Dispatch, "orderId" | "revision">,
 ) {

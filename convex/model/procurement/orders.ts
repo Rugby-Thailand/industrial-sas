@@ -17,7 +17,7 @@ export const ORDER_LIMITS = Object.freeze({
   recipient: 200,
   evidenceNote: 1000,
 });
-export const BASIS_POINTS = 10_000;
+const BASIS_POINTS = 10_000;
 /** A manual send may be dated this far ahead of the server clock. */
 export const SEND_CLOCK_SKEW_MS = 5 * 60_000;
 
@@ -92,7 +92,7 @@ export function applyHoldings(
   return ok(held);
 }
 
-export interface LinePriceInput {
+interface LinePriceInput {
   readonly quantityUnits: number;
   readonly quantityScale: number;
   readonly unitPriceMinor: number;
@@ -152,7 +152,7 @@ export function priceLine(input: LinePriceInput): {
   };
 }
 
-export interface SourceCandidate {
+interface SourceCandidate {
   readonly demandId: string;
   readonly description: string;
   readonly unit: string;
@@ -163,7 +163,7 @@ export interface SourceCandidate {
   readonly openUnits?: number;
 }
 
-export interface GroupedLine<Source extends SourceCandidate> {
+interface GroupedLine<Source extends SourceCandidate> {
   readonly description: string;
   readonly unit: string;
   readonly quantityScale: number;
@@ -335,7 +335,7 @@ function roundedCommitment(line: EnvelopeLine): bigint | null {
 }
 
 /** Each split order contributes at most one revision's commitment. */
-export interface OrderCommitment {
+interface OrderCommitment {
   readonly proposed: readonly EnvelopeLine[];
   readonly issued?: readonly EnvelopeLine[];
 }

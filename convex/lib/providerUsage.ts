@@ -21,7 +21,7 @@ import {
   type UsageValueError,
 } from "../model/aiUsage/usage";
 
-export type UsageDecodeError =
+type UsageDecodeError =
   { readonly code: "AI_USAGE_SOURCE_INVALID" } | UsageValueError;
 
 const record = (value: unknown): Record<string, unknown> =>

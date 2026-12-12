@@ -39,7 +39,7 @@ const eventClock = {
   eventTimestamp: v.optional(v.number()),
 };
 
-export const identityWebhookEventValidator = v.union(
+const identityWebhookEventValidator = v.union(
   v.object({
     ...eventClock,
     type: v.literal("organization.upsert"),

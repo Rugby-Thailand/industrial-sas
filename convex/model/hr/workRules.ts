@@ -18,14 +18,14 @@ export const WORK_RULE_MAX_TENURE_DAYS = 36_500;
 export const WORK_RULE_MAX_EXCLUDED_GROUPS = 50;
 export const WORK_RULE_MAX_GROUP_KEY_LENGTH = 80;
 
-export type AttendanceRules = {
+type AttendanceRules = {
   lateAfterMinutes?: number;
   veryLateAfterMinutes?: number;
   absentAfterMinutes?: number;
   /** Observed checkbox ยกเว้นนาทีที่ใช้นับเป็น สาย; its arithmetic is unknown. */
   excludeGraceMinutesFromLate?: boolean;
 };
-export type OvertimeRules = {
+type OvertimeRules = {
   /** Only `false` is accepted: automatic OT is not supported. */
   automaticCalculation?: boolean;
   beforeShiftStartMinutes?: number;

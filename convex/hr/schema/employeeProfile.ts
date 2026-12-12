@@ -6,7 +6,7 @@ export const separationType = v.union(
   v.literal("RESIGNATION"),
   v.literal("TERMINATION"),
 );
-export const employmentStateValidator = v.union(
+const employmentStateValidator = v.union(
   v.literal("PROBATION"),
   v.literal("ACTIVE"),
   v.literal("INACTIVE"),

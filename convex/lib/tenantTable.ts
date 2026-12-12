@@ -6,11 +6,11 @@ export const TENANT_DISCRIMINATOR = "orgId";
 
 type TenantDiscriminator = typeof TENANT_DISCRIMINATOR;
 
-export type TenantFieldSpec = Record<string, GenericValidator> & {
+type TenantFieldSpec = Record<string, GenericValidator> & {
   [Key in TenantDiscriminator]?: never;
 };
 
-export type TenantDocumentFields<Fields extends TenantFieldSpec> = {
+type TenantDocumentFields<Fields extends TenantFieldSpec> = {
   [Key in TenantDiscriminator]: typeof orgIdField;
 } & Fields;
 

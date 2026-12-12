@@ -7,7 +7,7 @@ const CODE_FORBIDDEN = /\p{C}/u;
 
 const ANY_WHITESPACE = /\s/u;
 
-export type IdentifierError =
+type IdentifierError =
   | { readonly code: "EMPTY"; readonly raw: string }
   | {
       readonly code: "TOO_LONG";
@@ -25,7 +25,7 @@ export type IdentifierError =
     }
   | { readonly code: "CHECK_DIGIT_INVALID"; readonly raw: string };
 
-export type CaseFolding = "UPPERCASE" | "PRESERVE";
+type CaseFolding = "UPPERCASE" | "PRESERVE";
 
 export function normalizeCode(
   raw: string,

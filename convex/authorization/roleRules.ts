@@ -24,10 +24,10 @@ import {
   type RoleCellSelectionProblem,
 } from "../model/authorization/featureRegistry";
 
-export const MAX_ROLE_NAME_LENGTH = 80;
-export const MAX_ROLE_DESCRIPTION_LENGTH = 500;
+const MAX_ROLE_NAME_LENGTH = 80;
+const MAX_ROLE_DESCRIPTION_LENGTH = 500;
 /** Roles and members an Access page read covers. */
-export const MAX_ROLES = 500;
+const MAX_ROLES = 500;
 export const MAX_MEMBERS = 500;
 
 export const roleWriteOutcome = v.union(
@@ -55,8 +55,8 @@ export const roleWriteOutcome = v.union(
 );
 
 export type RoleWriteOutcome = Infer<typeof roleWriteOutcome>;
-export type RoleWriteSuccess = Extract<RoleWriteOutcome, { ok: true }>;
-export type RoleWriteFailure = Extract<RoleWriteOutcome, { ok: false }>;
+type RoleWriteSuccess = Extract<RoleWriteOutcome, { ok: true }>;
+type RoleWriteFailure = Extract<RoleWriteOutcome, { ok: false }>;
 
 export const refuse = (code: string, field?: string): RoleWriteFailure => ({
   ok: false,
@@ -75,7 +75,7 @@ export const applied = (
   approvalIds: [...approvalIds],
 });
 
-export function selectionRefusal(
+function selectionRefusal(
   problems: readonly RoleCellSelectionProblem[],
 ): RoleWriteFailure {
   return {

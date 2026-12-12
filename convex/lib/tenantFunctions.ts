@@ -134,7 +134,7 @@ export interface TenantActionFunctionContext {
   readonly quota?: ActionQuotaVerdict;
 }
 
-export interface TenantPolicyContext {
+interface TenantPolicyContext {
   readonly requestId: string;
   readonly tenant: ActiveTenantContext;
   readonly tenantDb: TenantDocumentAccess;
@@ -143,7 +143,7 @@ export interface TenantPolicyContext {
   readonly now: number;
 }
 
-export interface PublicTenantFunctionFailure {
+interface PublicTenantFunctionFailure {
   readonly [key: string]: Value | undefined;
   readonly code: string;
   readonly requestId: string;
@@ -157,7 +157,7 @@ export type TenantFunctionOutcome<Value> =
       readonly denial: PublicAuthorizationDenial;
     };
 
-export interface TenantFunctionTarget<Args> {
+interface TenantFunctionTarget<Args> {
   readonly table: TenantTableName;
   readonly id?: (args: Args) => string | undefined;
 }
@@ -181,7 +181,7 @@ type PermissionGate =
     };
 
 /** Checked instead when `applies` holds, e.g. Update on an existing holiday (E3.3). */
-export interface PermissionOverride<Args extends readonly unknown[]> {
+interface PermissionOverride<Args extends readonly unknown[]> {
   readonly permissionCode: string;
   readonly applies: (
     ctx: TenantPolicyContext,
@@ -194,7 +194,7 @@ export interface PermissionOverride<Args extends readonly unknown[]> {
  * mismatch writes no audit row and touches no document. A selector that
  * returns undefined skips its check.
  */
-export interface TenantPreconditions<Args> {
+interface TenantPreconditions<Args> {
   /** The Clerk organization and user the caller believes is active. */
   readonly expectedClerkScope?: (args: Args) => QuickMenuClerkScope | undefined;
   /** The Convex user ID the caller believes is acting. */
@@ -546,7 +546,7 @@ const isBoundedClerkId = (value: unknown): value is string =>
   value.length <= MAX_CLERK_ID_LENGTH;
 
 /** The first failed precondition, or null; reads nothing from the database. */
-export function preconditionFailure<Args>(
+function preconditionFailure<Args>(
   preconditions: TenantPreconditions<Args> | undefined,
   args: Args,
   tenant: ActiveTenantContext,

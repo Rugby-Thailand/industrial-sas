@@ -33,14 +33,14 @@ export interface StorageFloorInput {
   readonly reservedBlocks: readonly StorageReservedBlockInput[];
 }
 
-export interface StorageLayoutInput {
+interface StorageLayoutInput {
   readonly widthMm: number;
   readonly depthMm: number;
   readonly defaultFloorHeightMm: number;
   readonly floors: readonly StorageFloorInput[];
 }
 
-export interface StorageFloorSummary {
+interface StorageFloorSummary {
   readonly floorNumber: number;
   readonly widthMm: number;
   readonly depthMm: number;
@@ -52,7 +52,7 @@ export interface StorageFloorSummary {
   readonly usableAreaSqMm: number;
 }
 
-export interface StorageLayoutSummary {
+interface StorageLayoutSummary {
   readonly totalHeightMm: number;
   readonly grossAreaSqMm: number;
   readonly reservedAreaSqMm: number;
@@ -60,7 +60,7 @@ export interface StorageLayoutSummary {
   readonly floors: readonly StorageFloorSummary[];
 }
 
-export type StorageLayoutError =
+type StorageLayoutError =
   | {
       readonly code: "RESERVED_BLOCK_COLOR_INVALID";
       readonly floorNumber: number;

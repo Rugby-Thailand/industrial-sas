@@ -19,7 +19,7 @@ type ApplyIdentityEvent = (
   event: IdentityWebhookEvent,
 ) => Promise<IdentityEventResult>;
 
-export interface ClerkWebhookHandlerDependencies {
+interface ClerkWebhookHandlerDependencies {
   readonly signingSecret: string | undefined;
   readonly verify?: (
     request: Request,

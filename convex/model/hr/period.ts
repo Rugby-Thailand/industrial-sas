@@ -36,7 +36,7 @@ export const MAX_PERIOD_DAYS = 31;
 /** Rosters up to this size get a complete single-read draft preview. */
 export const MAX_PREVIEW_EMPLOYEES = 50;
 
-export type PeriodRangeError =
+type PeriodRangeError =
   | { readonly code: "PERIOD_DATE_INVALID" }
   | { readonly code: "PERIOD_RANGE_INVALID" }
   | { readonly code: "PERIOD_TOO_LARGE"; readonly reason: "DAYS" };
@@ -97,7 +97,7 @@ export interface PeriodRow {
   readonly recorded: boolean;
 }
 
-export interface PeriodTotals {
+interface PeriodTotals {
   readonly employees: number;
   readonly days: number;
   readonly ready: number;
@@ -243,7 +243,7 @@ export function periodTotals(
   });
 }
 
-export type CloseBlocker =
+type CloseBlocker =
   | "PERIOD_INCLUDES_FUTURE"
   | "PERIOD_SHIFT_UNFINISHED"
   | "PERIOD_NOT_READY"

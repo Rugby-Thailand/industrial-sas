@@ -6,7 +6,7 @@ export interface PdRectangle {
   widthMm: number;
   depthMm: number;
 }
-export interface PdBlock extends PdRectangle {
+interface PdBlock extends PdRectangle {
   label: string;
   color: string;
   areaKind: "AISLE" | "PLATFORM" | "STAIRS" | "NO_STORAGE";

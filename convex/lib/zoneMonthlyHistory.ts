@@ -20,7 +20,7 @@ import type { TenantDocumentAccess } from "./tenantDb";
 const MONTHS = "storageZoneMonthlyOccupancy";
 type ZoneMonthRow = Doc<typeof MONTHS>;
 
-export interface ZoneKeys {
+interface ZoneKeys {
   readonly warehouseId: string;
   readonly buildingId: string;
   readonly zoneId: string;

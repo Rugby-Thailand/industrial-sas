@@ -74,7 +74,7 @@ type State = {
 };
 
 /** Index rows one filtered request may inspect (the adapter's native maximum). */
-export const BOUNDED_SCAN_CHUNK = 100;
+const BOUNDED_SCAN_CHUNK = 100;
 const MAX_PAGE_SIZE = 100;
 /** A tail holds at most one native chunk's unread rows (≤101 rows read). */
 const MAX_TAIL = 128;

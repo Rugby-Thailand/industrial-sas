@@ -1,7 +1,7 @@
 import { validDimension } from "./placement";
 
 export const MAX_FG_PACKAGES = 50;
-export const MAX_PACKING_QUANTITY = 1_000_000_000;
+const MAX_PACKING_QUANTITY = 1_000_000_000;
 export interface PackedUnit {
   quantity: number;
   lengthMm?: number;

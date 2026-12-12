@@ -6,7 +6,7 @@
  * here with each new single-row-per-key table.
  */
 
-export type UniquenessCondition =
+type UniquenessCondition =
   | { readonly kind: "always" }
   | { readonly kind: "whenPresent"; readonly fields: readonly string[] }
   | { readonly kind: "nonEmpty"; readonly field: string }

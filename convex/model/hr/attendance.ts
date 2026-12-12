@@ -45,7 +45,7 @@ export interface Certification {
   readonly revision: number;
 }
 
-export interface DayInput {
+interface DayInput {
   readonly plan: DayPlan;
   readonly now: number;
   readonly revision: number;
@@ -55,7 +55,7 @@ export interface DayInput {
   readonly pendingCorrection: boolean;
 }
 
-export interface DayEvaluation {
+interface DayEvaluation {
   readonly status: DayStatus;
   readonly issue?: DayIssue;
   readonly disposition: Disposition | null;
@@ -275,12 +275,12 @@ export function evaluateDay(input: DayInput): DayEvaluation {
 }
 
 /** One side of a proposed correction: a local time on the business date or the next day. */
-export interface LocalTimeInput {
+interface LocalTimeInput {
   readonly minute: number;
   readonly nextDay: boolean;
 }
 
-export type IntervalError =
+type IntervalError =
   | { readonly code: "CORRECTION_INCOMPLETE" }
   | { readonly code: "CORRECTION_ORDER_INVALID" }
   | { readonly code: "CORRECTION_TOO_LONG" }

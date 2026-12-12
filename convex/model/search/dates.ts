@@ -27,7 +27,7 @@ import {
 } from "../hr/calendar";
 import { normalizeSearchText } from "./text";
 
-export type DateMention =
+type DateMention =
   | {
       readonly kind: "DATE";
       readonly date: IsoDate;
@@ -47,7 +47,7 @@ export type DateMention =
       readonly text: string;
     };
 
-export interface DateScan {
+interface DateScan {
   readonly mentions: readonly DateMention[];
   /** Date-like words this parser deliberately does not interpret. */
   readonly unsupported: boolean;

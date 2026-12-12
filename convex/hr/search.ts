@@ -46,7 +46,7 @@ import {
 /** Results shown per query; more matches report `complete: false`. */
 export const MAX_SEARCH_RESULTS = 8;
 /** Employees a name search may read in one request across all scoped sites. */
-export const MAX_NAME_SCAN = 400;
+const MAX_NAME_SCAN = 400;
 const MIN_NAME_LENGTH = 2;
 
 type Match = EmployeeMatch;
@@ -60,7 +60,7 @@ export interface EmployeeHit {
   readonly match: Match;
 }
 
-export interface EmployeeSearchResult {
+interface EmployeeSearchResult {
   readonly items: readonly EmployeeHit[];
   /** Every in-scope candidate was compared and no result was cut. */
   readonly complete: boolean;

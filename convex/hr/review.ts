@@ -82,9 +82,9 @@ import {
 } from "./shared";
 
 const REVIEW = HR_PERMISSION.teamReview;
-export const MAX_QUEUE_DAYS = 31;
-export const MAX_QUEUE_EMPLOYEES = 200;
-export const MAX_QUEUE_ITEMS = 500;
+const MAX_QUEUE_DAYS = 31;
+const MAX_QUEUE_EMPLOYEES = 200;
+const MAX_QUEUE_ITEMS = 500;
 
 async function reviewableEmployees(
   ctx: TenantFunctionContext,
@@ -254,7 +254,7 @@ export const queue = queryWithOrg({
 });
 
 /** Employees whose days one review page request evaluates at most. */
-export const REVIEW_PAGE_CHUNK = 20;
+const REVIEW_PAGE_CHUNK = 20;
 
 /**
  * The review queue, paged by employee before any day is evaluated. Each

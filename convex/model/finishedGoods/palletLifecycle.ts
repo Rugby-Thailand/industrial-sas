@@ -6,7 +6,7 @@
  */
 import { measured } from "./placement";
 
-export type PalletStatus =
+type PalletStatus =
   "AWAITING_MEASUREMENT" | "AWAITING_PLACEMENT" | "RESERVED" | "STORED";
 
 export const RETIREMENT_KINDS = [
@@ -15,7 +15,7 @@ export const RETIREMENT_KINDS = [
   "CANCELLED",
   "OTHER",
 ] as const;
-export type RetirementKind = (typeof RETIREMENT_KINDS)[number];
+type RetirementKind = (typeof RETIREMENT_KINDS)[number];
 
 interface PalletTiming {
   readonly status: PalletStatus;

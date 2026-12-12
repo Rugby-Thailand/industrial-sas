@@ -31,7 +31,7 @@ import {
  */
 /** Retired support positions fall back to their area. Rebuild older postings. */
 export const LOCATION_SEARCH_VERSION = 3;
-export const MIN_INDEXED_LOCATION_NEEDLE = 2;
+const MIN_INDEXED_LOCATION_NEEDLE = 2;
 const GRAMS = "locationSearchGrams";
 const MAX_TEXT_GRAMS = 512;
 
@@ -68,7 +68,7 @@ export async function locationSearchReady(
 }
 
 /** Raw code/label texts the picker compares for this location row, if any. */
-export async function locationSourceTexts(
+async function locationSourceTexts(
   db: Pick<TenantDocumentAccess, "byIndex">,
   row: Doc<"locations">,
 ): Promise<string[]> {

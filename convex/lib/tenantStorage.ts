@@ -28,7 +28,7 @@ import { TENANT_DISCRIMINATOR } from "./tenantTable";
 
 const ORGANIZATION_TABLE = "organizations";
 
-export interface TenantQueryContext {
+interface TenantQueryContext {
   readonly db: GenericDatabaseReader<DataModel>;
 }
 
@@ -36,7 +36,7 @@ export interface TenantMutationContext {
   readonly db: GenericDatabaseWriter<DataModel>;
 }
 
-export interface TenantQueryStoragePort extends TenantStoragePort {
+interface TenantQueryStoragePort extends TenantStoragePort {
   readonly insert: (
     table: TenantTableName,
     document: TenantStorageDocument,

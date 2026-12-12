@@ -51,11 +51,11 @@ export const ROLE_PERMISSION_LIMIT = 99;
 
 export const STEP_UP_EVENT_LIMIT = 16;
 
-export const MAX_ENTITLEMENT_KEY_LENGTH = 64;
+const MAX_ENTITLEMENT_KEY_LENGTH = 64;
 
-export const MAX_INSTALLATION_ID_LENGTH = 128;
+const MAX_INSTALLATION_ID_LENGTH = 128;
 
-export const MAX_POLICY_REFERENCE_LENGTH = 128;
+const MAX_POLICY_REFERENCE_LENGTH = 128;
 
 export const AUTHORIZATION_DENIAL_MESSAGE =
   "This request was denied. Quote the request ID when asking for help.";
@@ -86,7 +86,7 @@ export function toPublicAuthorizationDenial(
 
 export type TenantFunctionKind = "query" | "mutation" | "action";
 
-export interface AuthorizationDeclaration {
+interface AuthorizationDeclaration {
   readonly permissionCode: string;
 
   readonly targetTable: string;
@@ -170,7 +170,7 @@ export function assertAuthorizationDeclaration(
   return definition;
 }
 
-export interface AnyAuthorizationDeclaration {
+interface AnyAuthorizationDeclaration {
   readonly permissionCodes: readonly string[];
   readonly targetTable: string;
   readonly hasWarehouseSelector: boolean;
@@ -182,7 +182,7 @@ export interface AnyAuthorizationDeclaration {
  * Most alternatives an OR gate may name; each costs one grant evaluation.
  * Home eligibility names 13 since the Access page joined it (Q1).
  */
-export const MAX_ANY_PERMISSION_CODES = 16;
+const MAX_ANY_PERMISSION_CODES = 16;
 
 /**
  * An OR gate ("any of these codes") is restricted to plain organization
@@ -311,7 +311,7 @@ export interface AuthorizationFactLookups {
   }) => Promise<DeviceDocument | null>;
 }
 
-export interface ResolveAuthorizationFactsInput {
+interface ResolveAuthorizationFactsInput {
   readonly permission: PermissionDefinition;
 
   readonly orgId: OrganizationId;
@@ -339,7 +339,7 @@ export interface AuthorizationFacts {
   readonly reverifiedAt?: number;
 }
 
-export type AuthorizationFactsResult =
+type AuthorizationFactsResult =
   | { readonly ok: true; readonly facts: AuthorizationFacts }
   | { readonly ok: false; readonly reason: DenialReason };
 
@@ -542,7 +542,7 @@ export function sanitizeAuthorizationPolicyFacts(
   });
 }
 
-export interface DecideAuthorizationInput {
+interface DecideAuthorizationInput {
   readonly permission: PermissionDefinition;
   readonly actorUserId: UserId;
   readonly facts: AuthorizationFacts;
@@ -598,7 +598,7 @@ export function decideAuthorization(
   return evaluateAuthorization(evaluatorInput);
 }
 
-export interface AuthorizationAuditInput {
+interface AuthorizationAuditInput {
   readonly requestId: string;
   readonly occurredAt: number;
   readonly actorUserId: UserId;
@@ -615,7 +615,7 @@ export interface AuthorizationAuditInput {
   readonly denialReason?: DenialReason;
 }
 
-export type AuthorizationAuditRow = {
+type AuthorizationAuditRow = {
   readonly occurredAt: number;
   readonly actorKind: "USER";
   readonly actorUserId: UserId;

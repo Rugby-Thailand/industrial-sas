@@ -23,10 +23,10 @@ import {
 
 type Correction = Doc<"hrCorrectionRequests">;
 
-export const MAX_DAY_EVENTS = 20;
+const MAX_DAY_EVENTS = 20;
 export const MAX_DAY_CORRECTIONS = 20;
 
-export interface DayCorrections {
+interface DayCorrections {
   readonly items: readonly Correction[];
   /** False when older requests exist beyond the newest `MAX_DAY_CORRECTIONS`. */
   readonly complete: boolean;

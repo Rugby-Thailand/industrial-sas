@@ -7,7 +7,7 @@ import type { DataModel } from "../schema";
  * Convex file storage. Storage IDs are global, not tenant-scoped: a caller
  * must bind a file to a tenant row it owns before trusting it.
  */
-export interface TenantFileStorage {
+interface TenantFileStorage {
   readonly generateUploadUrl: () => Promise<string>;
   readonly getUrl: (id: Id<"_storage">) => Promise<string | null>;
   readonly isJobTicketFileReferenced: (id: Id<"_storage">) => Promise<boolean>;

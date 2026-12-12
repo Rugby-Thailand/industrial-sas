@@ -15,8 +15,7 @@ export const STORAGE_AREA_MODES = [
 
 export type StorageAreaMode = (typeof STORAGE_AREA_MODES)[number];
 
-export type StoragePositionKind =
-  "DEFAULT" | "FLOOR" | "RACK_SLOT" | "PLATFORM";
+type StoragePositionKind = "DEFAULT" | "FLOOR" | "RACK_SLOT" | "PLATFORM";
 
 export const STORAGE_POSITION_LIMITS = Object.freeze({
   maximumPositionsPerArea: 100,
@@ -25,7 +24,7 @@ export const STORAGE_POSITION_LIMITS = Object.freeze({
   maximumRackSlotsPerBay: 10,
 });
 
-export interface StorageAreaGeometry extends StorageRectangle {
+interface StorageAreaGeometry extends StorageRectangle {
   readonly maxStackHeightMm: number;
   readonly baseElevationMm?: number;
 }
@@ -35,7 +34,7 @@ export interface StoragePositionGeometry extends StorageRectangle {
   readonly elevationMm?: number;
 }
 
-export type StoragePositionError =
+type StoragePositionError =
   | { readonly code: "POSITION_DIMENSION_INVALID"; readonly field: string }
   | { readonly code: "POSITION_OUT_OF_AREA" }
   | { readonly code: "POSITION_MODE_MISMATCH" }
@@ -126,7 +125,7 @@ export function validateStoragePosition(input: {
   return ok(Object.freeze({ ...position }));
 }
 
-export interface GeneratedRackPosition extends StoragePositionGeometry {
+interface GeneratedRackPosition extends StoragePositionGeometry {
   readonly kind: "RACK_SLOT";
   readonly fixtureCode: string;
   readonly bayIndex: number;

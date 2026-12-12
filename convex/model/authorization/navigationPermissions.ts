@@ -91,7 +91,7 @@ export const PROCUREMENT_ENTRY_PERMISSION_CODES = Object.freeze([
   PROCUREMENT_PERMISSION.policyManage,
   PROCUREMENT_PERMISSION.releaseManage,
 ] as const);
-export type ProcurementPermissionCode =
+type ProcurementPermissionCode =
   (typeof PROCUREMENT_PERMISSION)[keyof typeof PROCUREMENT_PERMISSION];
 export const PROCUREMENT_PERMISSION_CODES: readonly ProcurementPermissionCode[] =
   Object.freeze(Object.values(PROCUREMENT_PERMISSION));

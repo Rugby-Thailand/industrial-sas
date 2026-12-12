@@ -69,7 +69,7 @@ async function readiness(
 }
 
 /** Raw-writing seeds and repairs call this so readers fall back until rebuilt. */
-export async function invalidateZoneOccupancy(
+async function invalidateZoneOccupancy(
   ctx: MutationCtx,
   warehouseId: Doc<"warehouses">["_id"],
 ) {

@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../../_generated/dataModel";
 
-export const MAX_SCAN_UNITS = 50;
+const MAX_SCAN_UNITS = 50;
 export type ScanFailure = { ok: false; error: { code: string } };
 export type ScanUnit = {
   id: Id<"finishedGoodsPallets">;
@@ -24,7 +24,7 @@ export type ScanLocation = {
   name: string;
   version: string;
 };
-export type ScanAssignmentInput = {
+type ScanAssignmentInput = {
   warehouseId: Id<"warehouses">;
   requestId: string;
   units: {
@@ -42,7 +42,7 @@ export type ScanAssignmentInput = {
   sameSize: boolean;
   physicalConfirmed: boolean;
 };
-export function validFillPercent(value: number): boolean {
+function validFillPercent(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= 100;
 }
 export function scanGroupError(

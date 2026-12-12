@@ -28,7 +28,7 @@ export const decisionOutcome = v.union(
 );
 export const recordStatus = v.union(v.literal("ACTIVE"), v.literal("INACTIVE"));
 
-export const requestLine = v.object({
+const requestLine = v.object({
   /** Stable across edits and revisions (`L1`, `L2`, …); never reused. */
   lineKey: v.string(),
   description: v.string(),
@@ -41,7 +41,7 @@ export const requestLine = v.object({
   amountMinor: v.number(),
 });
 
-export const routeSnapshot = v.object({
+const routeSnapshot = v.object({
   policyVersion: v.number(),
   matchedBy: v.union(v.literal("RULE"), v.literal("POLICY_OWNER")),
   ruleId: v.optional(v.string()),
@@ -72,7 +72,7 @@ export const routeSnapshot = v.object({
   originalApproverUserIds: v.optional(v.array(v.id("users"))),
 });
 
-export const approvalReassignment = v.object({
+const approvalReassignment = v.object({
   revision: v.number(),
   fromApproverUserIds: v.array(v.id("users")),
   toApproverUserId: v.id("users"),
@@ -82,7 +82,7 @@ export const approvalReassignment = v.object({
 });
 
 /** The material content of a request; frozen per submitted revision. */
-export const requestContent = {
+const requestContent = {
   title: v.string(),
   department: v.string(),
   departmentKey: v.string(),
@@ -148,7 +148,7 @@ const attemptOutcome = v.union(
   v.literal("FAILED"),
   v.literal("UNKNOWN"),
 );
-export const dispatchAttempt = v.object({
+const dispatchAttempt = v.object({
   number: v.number(),
   leaseId: v.string(),
   claimVersion: v.number(),
@@ -228,7 +228,7 @@ export const reservationState = v.union(
   v.literal("RELEASED"),
   v.literal("KEPT"),
 );
-export const ruleRef = v.object({
+const ruleRef = v.object({
   ruleId: v.id("procurementReleaseRules"),
   version: v.number(),
 });
@@ -245,7 +245,7 @@ export const orderTerms = v.object({
 });
 
 /** A frozen supplier-facing order line and the approved demand it draws on. */
-export const orderLine = v.object({
+const orderLine = v.object({
   /** Stable across revisions (`L1`, `L2`, …). */
   lineKey: v.string(),
   description: v.string(),

@@ -167,7 +167,7 @@ export interface BasisOrder {
   readonly lines: readonly PricedLine[];
 }
 
-export interface BasisMatch {
+interface BasisMatch {
   readonly lineKey: string;
   readonly orderId: string;
   readonly orderNumber: string;

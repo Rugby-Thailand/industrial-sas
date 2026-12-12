@@ -56,7 +56,7 @@ const isCursorError = (error: unknown) =>
   (/cursor/i.test(error.message) ||
     ("code" in error && error.code === "INVALID_INDEX_QUERY"));
 
-export const resetCataloguePage = <R>(): CataloguePage<R> => ({
+const resetCataloguePage = <R>(): CataloguePage<R> => ({
   status: "reset",
   page: [],
   isDone: false,

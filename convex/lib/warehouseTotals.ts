@@ -16,7 +16,7 @@ export const TOTALS_BUILD_PAGE = 500;
 type Readiness = Doc<"finishedGoodsSummaryReadiness">;
 export type TotalsBuild = NonNullable<Readiness["totalsBuild"]>;
 /** Has the running build counted this product yet? Only then do deltas apply. */
-export function buildCounted(
+function buildCounted(
   build: TotalsBuild,
   product: { _id: string; _creationTime: number },
 ) {

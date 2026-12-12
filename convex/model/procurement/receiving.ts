@@ -163,7 +163,7 @@ export function receivingStatus(input: {
     : "AWAITING";
 }
 
-export interface ReceiptLineInput {
+interface ReceiptLineInput {
   readonly acceptedUnits: number;
   readonly exceptionUnits?: number;
   readonly exceptionReason?: ExceptionReason;
@@ -171,7 +171,7 @@ export interface ReceiptLineInput {
   readonly service?: boolean;
 }
 
-export interface RoutedLine {
+interface RoutedLine {
   readonly accepted: number;
   readonly exceptions: readonly {
     readonly reason: ExceptionReason;

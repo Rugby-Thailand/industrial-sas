@@ -94,7 +94,7 @@ async function adjust(
 }
 
 /** Idempotent reconciliation is shared by normal mutations and resumable backfill. */
-export async function reconcileUnitContribution(
+async function reconcileUnitContribution(
   db: TenantDocumentAccess,
   palletId: string,
 ) {
@@ -203,7 +203,7 @@ export async function ensureSummaryReadiness(
 export const FINISHED_GOODS_CHANGE_SHARDS = 8;
 
 /** Read-modify-write one random shard: only writers on that shard conflict. */
-export async function recordFinishedGoodsChange(
+async function recordFinishedGoodsChange(
   db: TenantDocumentAccess,
   warehouseId: string,
 ) {

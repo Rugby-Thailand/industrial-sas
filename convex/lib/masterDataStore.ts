@@ -53,7 +53,7 @@ export function normalizeField(
   return ok(normalized.value);
 }
 
-export const MAX_DISPLAY_NAME_LENGTH = 200;
+const MAX_DISPLAY_NAME_LENGTH = 200;
 
 export function normalizeDisplayName(
   field: string,
@@ -77,7 +77,7 @@ export const CODE_FIELD = Object.freeze({
   maxLength: MAX_CODE_LENGTH,
 });
 
-export interface UniquenessCheck {
+interface UniquenessCheck {
   readonly field: string;
   readonly index: string;
   readonly equality: readonly {
@@ -116,14 +116,14 @@ export interface AuditChange {
   readonly to?: string;
 }
 
-export function describeAuditValue(value: unknown): string {
+function describeAuditValue(value: unknown): string {
   if (typeof value === "object" && value !== null) {
     return JSON.stringify(value);
   }
   return String(value);
 }
 
-export function insertedFields(
+function insertedFields(
   document: Readonly<Record<string, unknown>>,
   redactedFields: readonly string[] = [],
 ): readonly AuditChange[] {
@@ -175,7 +175,7 @@ export function diffFields(
   return Object.freeze(changes);
 }
 
-export interface MasterDataWriteContext {
+interface MasterDataWriteContext {
   readonly tenantDb: TenantDocumentAccess;
   readonly table: TenantTableName;
 
@@ -197,7 +197,7 @@ export interface MasterDataOutcome {
   readonly replayed: boolean;
 }
 
-export interface CreateInput extends MasterDataWriteContext {
+interface CreateInput extends MasterDataWriteContext {
   readonly fingerprint: unknown;
   readonly uniqueness: readonly UniquenessCheck[];
 
@@ -254,7 +254,7 @@ export async function createMasterDataRow(
   return ok(Object.freeze({ documentId, replayed: false }));
 }
 
-export interface UpdateInput extends MasterDataWriteContext {
+interface UpdateInput extends MasterDataWriteContext {
   readonly documentId: string;
   readonly fingerprint: unknown;
   readonly uniqueness: readonly UniquenessCheck[];

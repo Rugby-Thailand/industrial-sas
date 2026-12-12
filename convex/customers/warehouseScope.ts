@@ -7,11 +7,11 @@ import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissi
 // Reserve one row for lookahead within the tenant accessor's take limit.
 const MAX_WAREHOUSES = TENANT_INDEX_MAX_PAGE_SIZE - 1;
 
-export interface CustomerWarehouseStart {
+interface CustomerWarehouseStart {
   readonly key: string;
 }
 
-export interface AllowedCustomerWarehouses {
+interface AllowedCustomerWarehouses {
   readonly hasWarehouseRead: boolean;
   readonly hasWarehouseManage: boolean;
   readonly orgWide: boolean;

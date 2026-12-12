@@ -3,9 +3,9 @@ import { fail, ok, type Result } from "../result";
 const ASCII_TAX_ID = /^[0-9]{13}$/;
 const BRANCH_CODE = /^[0-9]{5}$/;
 
-export const CUSTOMER_ALIAS_MAX_LENGTH = 200;
+const CUSTOMER_ALIAS_MAX_LENGTH = 200;
 
-export const CUSTOMER_FIELD_LIMITS = {
+const CUSTOMER_FIELD_LIMITS = {
   name: 200,
   legalNameTh: 200,
   legalNameEn: 200,
@@ -21,13 +21,13 @@ export const CUSTOMER_FIELD_LIMITS = {
   contact: { name: 200, role: 200, phone: 32, email: 254 },
 } as const;
 
-export type CustomerEstablishment =
+type CustomerEstablishment =
   { kind: "HEAD_OFFICE" } | { kind: "BRANCH"; code: string };
 
-export type CustomerDeliveryAddress = Partial<
+type CustomerDeliveryAddress = Partial<
   Record<keyof typeof CUSTOMER_FIELD_LIMITS.deliveryAddress, string>
 >;
-export type CustomerContact = Partial<
+type CustomerContact = Partial<
   Record<keyof typeof CUSTOMER_FIELD_LIMITS.contact, string>
 >;
 
@@ -78,7 +78,7 @@ export function normalizeTaxId(raw: string): string | null {
   return ASCII_TAX_ID.test(id) ? id : null;
 }
 
-export function normalizeCustomerAlias(raw: string): string {
+function normalizeCustomerAlias(raw: string): string {
   return normalizeCustomerName(raw);
 }
 
@@ -145,7 +145,7 @@ export function customerStemFields(input: {
   };
 }
 
-export type ExactCustomerMatch =
+type ExactCustomerMatch =
   | { readonly kind: "UNMATCHED" }
   | { readonly kind: "MATCHED"; readonly customerId: string }
   | { readonly kind: "ARCHIVED"; readonly customerId: string }
@@ -182,7 +182,7 @@ export function isValidThaiTaxIdChecksum(id: string): boolean {
   return (11 - (weightedSum % 11)) % 10 === Number(id[12]);
 }
 
-export function isValidCustomerEstablishment(
+function isValidCustomerEstablishment(
   establishment: CustomerEstablishment,
 ): boolean {
   return (

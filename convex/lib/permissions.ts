@@ -49,7 +49,7 @@ export const PERMISSION_CATALOGUE: readonly PermissionDefinition[] =
   );
 export const PERMISSIONS_BY_CODE: ReadonlyMap<string, PermissionDefinition> =
   new Map(PERMISSION_CATALOGUE.map((entry) => [entry.code, entry]));
-export interface DefaultRoleDefinition {
+interface DefaultRoleDefinition {
   readonly key: string;
   readonly name: string;
   readonly description: string;

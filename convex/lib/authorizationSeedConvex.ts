@@ -12,7 +12,7 @@ import {
   type PermissionDefinition,
 } from "./permissions";
 
-export interface AuthorizationSeedResult {
+interface AuthorizationSeedResult {
   readonly permissionsInserted: number;
   readonly permissionsUpdated: number;
   readonly rolesInserted: number;
@@ -103,9 +103,9 @@ export async function seedAuthorizationForOrganization(
   };
 }
 
-export type HrRoleUpgrade = "UPGRADED" | "CURRENT" | "CUSTOMIZED" | "MISSING";
+type HrRoleUpgrade = "UPGRADED" | "CURRENT" | "CUSTOMIZED" | "MISSING";
 
-export interface HrProvisioningResult extends AuthorizationSeedResult {
+interface HrProvisioningResult extends AuthorizationSeedResult {
   /** What happened to the existing organization administrator role. */
   readonly orgAdmin: HrRoleUpgrade;
   readonly hrPermissionsAdded: number;

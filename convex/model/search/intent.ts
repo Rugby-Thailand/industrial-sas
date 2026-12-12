@@ -30,7 +30,7 @@ export const INTENT_KINDS = [
   "CLARIFY",
   "UNSUPPORTED",
 ] as const;
-export type IntentKind = (typeof INTENT_KINDS)[number];
+type IntentKind = (typeof INTENT_KINDS)[number];
 
 /** Static pages the model may name. The client registry maps each to a route. */
 export const PAGE_KEYS = [
@@ -72,7 +72,7 @@ export const EMPLOYEE_FOCUS = ["schedule", "details"] as const;
 export type EmployeeFocus = (typeof EMPLOYEE_FOCUS)[number];
 
 export const CLARIFY_NEEDS = ["DATE", "EMPLOYEE", "SITE", "TASK"] as const;
-export type ClarifyNeed = (typeof CLARIFY_NEEDS)[number];
+type ClarifyNeed = (typeof CLARIFY_NEEDS)[number];
 
 export const UNSUPPORTED_TOPICS = [
   "OVERTIME_APPROVAL",
@@ -90,7 +90,7 @@ export const CONTEXT_PAGES = [
   "hr.period",
   "hr.day",
 ] as const;
-export type ContextPage = (typeof CONTEXT_PAGES)[number];
+type ContextPage = (typeof CONTEXT_PAGES)[number];
 
 /**
  * What the server learns about the page: its key and whether a record is
@@ -168,7 +168,7 @@ export const INTENT_JSON_SCHEMA = Object.freeze({
 
 const MODEL_KEYS = INTENT_JSON_SCHEMA.required;
 
-export type IntentParseError = "AI_UNREADABLE";
+type IntentParseError = "AI_UNREADABLE";
 
 const oneOf = <T extends string>(
   values: readonly T[],
@@ -208,7 +208,7 @@ export function parseModelIntent(
   return ok(record as unknown as ModelIntent);
 }
 
-export type GroundedEmployee =
+type GroundedEmployee =
   | {
       readonly ref: "CODE";
       readonly code: string;
@@ -221,7 +221,7 @@ export type GroundedEmployee =
   | { readonly ref: "NAME"; readonly name: string }
   | { readonly ref: "CONTEXT" };
 
-export type GroundedDate =
+type GroundedDate =
   | {
       readonly ref: "DATE";
       readonly date: IsoDate;
@@ -236,7 +236,7 @@ export type GroundedDate =
     }
   | { readonly ref: "CONTEXT" };
 
-export type DateProblem =
+type DateProblem =
   "AMBIGUOUS" | "INVALID" | "UNSUPPORTED" | "CONFLICT" | "NO_CLOCK";
 
 /** A model value that grounding refused; reported, never used. */

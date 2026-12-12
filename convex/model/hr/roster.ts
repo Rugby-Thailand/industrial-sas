@@ -33,7 +33,7 @@ import {
 
 export type { RosterProvenance };
 
-export const SHIFT_COLORS = [
+const SHIFT_COLORS = [
   "sky",
   "teal",
   "green",
@@ -44,9 +44,9 @@ export const SHIFT_COLORS = [
 ] as const;
 export type ShiftColor = (typeof SHIFT_COLORS)[number];
 
-export const MAX_SHIFT_CODE_LENGTH = 20;
-export const MAX_SHIFT_NAME_LENGTH = 120;
-export const MAX_SHIFT_DESCRIPTION_LENGTH = 500;
+const MAX_SHIFT_CODE_LENGTH = 20;
+const MAX_SHIFT_NAME_LENGTH = 120;
+const MAX_SHIFT_DESCRIPTION_LENGTH = 500;
 /** One bounded page: the catalogue read is `take(MAX_SITE_SHIFTS + 1)`. */
 export const MAX_SITE_SHIFTS = 99;
 /**
@@ -60,7 +60,7 @@ export const MAX_ROSTER_CELLS = 1550;
 const SHIFT_CODE = /^[A-Z0-9][A-Z0-9_-]*$/;
 
 /** The fixed working times a definition (and its snapshot) carries. */
-export interface FixedTimes {
+interface FixedTimes {
   readonly startTime: string;
   readonly endTime: string;
   readonly endsNextDay: boolean;
@@ -74,14 +74,14 @@ export interface ShiftDraft extends FixedTimes {
   readonly color: string;
 }
 
-export interface ValidShiftDraft extends FixedTimes {
+interface ValidShiftDraft extends FixedTimes {
   readonly code: string;
   readonly name: string;
   readonly description?: string;
   readonly color: ShiftColor;
 }
 
-export type ShiftDraftError =
+type ShiftDraftError =
   | { readonly code: "SHIFT_CODE_INVALID"; readonly field: "code" }
   | { readonly code: "SHIFT_NAME_INVALID"; readonly field: "name" }
   | {
@@ -92,10 +92,10 @@ export type ShiftDraftError =
   | (ScheduleError & { readonly field?: string });
 
 /** Canonical comparison key for duplicate-code protection within a site. */
-export const shiftCodeKey = (code: string): string => code.trim().toUpperCase();
+const shiftCodeKey = (code: string): string => code.trim().toUpperCase();
 
 /** Reuses `validateSchedule` with every weekday: a dated shift has no weekdays. */
-export function validateFixedTimes(
+function validateFixedTimes(
   times: FixedTimes,
 ): Result<FixedTimes, ScheduleError> {
   const valid = validateSchedule({
@@ -165,7 +165,7 @@ export type RosterAssignment =
     }
   | { readonly kind: "OFF"; readonly revision: number };
 
-export function provenanceOf(assignment: RosterAssignment): RosterProvenance {
+function provenanceOf(assignment: RosterAssignment): RosterProvenance {
   return assignment.kind === "SHIFT"
     ? Object.freeze({
         kind: "SHIFT",

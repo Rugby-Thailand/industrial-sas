@@ -73,13 +73,13 @@ export const TENANT_CONTEXT_DENIAL_CAUSES = [
 export type TenantContextDenialCause =
   (typeof TENANT_CONTEXT_DENIAL_CAUSES)[number];
 
-export type TenantContextDenial = {
+type TenantContextDenial = {
   readonly code: TenantContextDenialCode;
   readonly cause: TenantContextDenialCause;
   readonly requestId: string;
 };
 
-export type PublicTenantContextDenial = {
+type PublicTenantContextDenial = {
   readonly kind: "TENANT_CONTEXT_DENIED";
   readonly code: TenantContextDenialCode;
   readonly requestId: string;
@@ -130,7 +130,7 @@ export type ActiveTenantContext = {
   readonly warehouse?: WarehouseDocument;
 };
 
-export type TenantContextResult =
+type TenantContextResult =
   | { readonly ok: true; readonly context: ActiveTenantContext }
   | { readonly ok: false; readonly denial: TenantContextDenial };
 

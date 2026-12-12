@@ -16,7 +16,7 @@ export interface MeasuredSize {
   heightMm: number;
 }
 export type Rotation = 0 | 90;
-export const MAX_DIMENSION_MM = 100_000;
+const MAX_DIMENSION_MM = 100_000;
 export function validDimension(value: unknown): value is number {
   return (
     typeof value === "number" &&

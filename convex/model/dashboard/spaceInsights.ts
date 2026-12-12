@@ -25,7 +25,7 @@ export const SPACE_INSIGHT_RULES = {
   heightMinStacks: 5,
 } as const;
 
-export interface WindowStats {
+interface WindowStats {
   /** Days at or above the full threshold (by the day's peak). */
   readonly fullDays: number;
   /** Days with a recorded level. */
@@ -64,7 +64,7 @@ export const isUnused = (stats: WindowStats, nowPct: number | null) =>
   nowPct < SPACE_INSIGHT_RULES.unusedBelowPct;
 
 /** One day of a building's floor use. */
-export interface LevelPoint {
+interface LevelPoint {
   readonly date: IsoDate;
   readonly pct: number;
 }
@@ -101,7 +101,7 @@ export function buildingSeries(
     }));
 }
 
-export type Forecast =
+type Forecast =
   | { readonly kind: "collecting"; readonly days: number }
   /** Already at or above full, or the trend is: the often-full rule covers it. */
   | { readonly kind: "full" }
@@ -196,7 +196,7 @@ export function stackTops(placements: readonly StackedPlacement[]) {
     .map(({ zMm, heightMm }) => Math.max(0, zMm) + heightMm);
 }
 
-export interface HeightUse {
+interface HeightUse {
   readonly stacks: number;
   /** How much of the allowed stacking height the stacks reach (0–100). */
   readonly usedPct: number;

@@ -42,10 +42,10 @@ export const METRIC_KEYS = Object.freeze([
 export type MetricKey = (typeof METRIC_KEYS)[number];
 export type Metrics = Readonly<Record<MetricKey, number>>;
 
-export type UsageAggregateError =
+type UsageAggregateError =
   | { readonly code: "AI_USAGE_AGGREGATE_INVALID"; readonly field: string }
   | { readonly code: "AI_USAGE_LEDGER_INVALID"; readonly field: string };
-export type ReportRangeError =
+type ReportRangeError =
   | { readonly code: "TIMEZONE_UNSUPPORTED" }
   | { readonly code: "DATE_RANGE_INVALID"; readonly field: string };
 
@@ -85,7 +85,7 @@ export function readMetrics(
 }
 
 /** The projection fields a summary contribution depends on. */
-export interface OperationFacts {
+interface OperationFacts {
   readonly attemptCount: number;
   readonly knownCostUsdNano: number;
   readonly unknownAttemptCount: number;
@@ -197,7 +197,7 @@ export function replaceContribution(
 }
 
 /** The ledger fields of one provider attempt that its operation depends on. */
-export interface AttemptFacts {
+interface AttemptFacts {
   readonly attemptNo: number;
   readonly startedAt: number;
   readonly finishedAt?: number;
@@ -305,7 +305,7 @@ export function summaryKey(
 }
 
 /** Longest report range, in organization-local days after the first. */
-export const MAX_REPORT_SPAN_DAYS = 92;
+const MAX_REPORT_SPAN_DAYS = 92;
 
 export interface ReportRange {
   readonly from: string;
