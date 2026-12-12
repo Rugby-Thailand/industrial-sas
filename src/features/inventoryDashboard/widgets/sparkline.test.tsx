@@ -20,7 +20,7 @@ describe("Sparkline", () => {
     expect(container.querySelectorAll("circle")).toHaveLength(1);
   });
 
-  it("labels the full line on a backing, colours the strip and marks the ends", () => {
+  it("keys the full line under the plot, colours the strip and marks the ends", () => {
     const { container } = render(
       <Sparkline
         label="Floor used"
@@ -33,7 +33,10 @@ describe("Sparkline", () => {
       />,
     );
     expect(screen.getByRole("img", { name: "Floor used" })).toBeVisible();
-    expect(screen.getByText("Full 95%")).toHaveClass("bg-popover/90");
+    // Keyed under the plot, between the dates, so it never hides the line.
+    expect(screen.getByText("Full 95%").parentElement).toBe(
+      screen.getByText("13 Nov").parentElement,
+    );
     const strip = [...container.querySelectorAll("[aria-hidden] > span")];
     expect(strip.map((day) => day.getAttribute("data-step"))).toEqual([
       "1",

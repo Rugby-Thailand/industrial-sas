@@ -53,6 +53,9 @@ const button = (name: string) => screen.getByRole("button", { name });
 const fill = (target: Element) => target.querySelector("rect");
 const edge = (target: Element) => target.querySelector("rect[data-edge]");
 const texts = (target: Element) => [...target.querySelectorAll("text")];
+/** A zone's status disc, drawn in the top layer above every zone. */
+const marker = (code: string) =>
+  document.querySelector(`[data-marker][data-zone="zone-${code}"]`);
 
 /** Each label's text and its size in screen px at `scale` px/mm. */
 const sizes = (name: string, scale: number) =>
@@ -102,14 +105,31 @@ describe("ZoneFillMap", () => {
 
   it("marks nearly full and full zones with an icon in a disc", () => {
     draw([zone("Z2", 2), zone("Z3", 3), zone("Z4", 4)]);
-    expect(button("Z2: step 2").querySelector("[data-marker]")).toBeNull();
-    const nearly = button("Z3: step 3").querySelector("[data-marker]");
+    expect(marker("Z2")).toBeNull();
+    const nearly = marker("Z3");
     expect(nearly).toHaveAttribute("data-marker", "warning");
     expect(nearly?.querySelector("circle")).toHaveClass("fill-surface");
     expect(nearly?.querySelector("svg")).toHaveClass("text-warning");
-    const full = button("Z4: step 4").querySelector("[data-marker]");
+    const full = marker("Z4");
     expect(full).toHaveAttribute("data-marker", "danger");
     expect(full?.querySelector("svg")).toHaveClass("text-danger");
+    // The zone itself still says so, for screen readers.
+    expect(button("Z4: step 4")).toHaveAttribute("data-step", "4");
+  });
+
+  it("draws status discs above every zone, where taps pass through", () => {
+    measure(236);
+    // Two zones that share an edge: the left one's corner badge crosses it.
+    draw([
+      zone("A-02", 4, { widthMm: 1_950, depthMm: 1_650, valueLabel: "96%" }),
+      zone("A-03", 2, { xMm: 1_950, widthMm: 1_950, depthMm: 1_650 }),
+    ]);
+    const layer = marker("A-02")?.parentElement;
+    expect(layer).toHaveClass("pointer-events-none");
+    expect(layer).toHaveAttribute("aria-hidden", "true");
+    // The layer comes after every zone, so the neighbour cannot paint over it.
+    expect(layer?.previousElementSibling).toBe(button("A-03: step 2"));
+    expect(button("A-02: step 4").querySelector("circle")).toBeNull();
   });
 
   it("outlines the selected zone", () => {
@@ -209,7 +229,7 @@ describe("ZoneFillMap", () => {
         `A-0${index + 1}`,
         `${pct}%`,
       ]);
-      expect(target.querySelector("[data-marker]")).toHaveAttribute(
+      expect(marker(`A-0${index + 1}`)).toHaveAttribute(
         "data-marker",
         pct >= 95 ? "danger" : "warning",
       );
@@ -225,32 +245,42 @@ describe("ZoneFillMap", () => {
     // 60 × 22 px: the disc, then "80%".
     const short = button("SHORT: step 4");
     const value = Number(texts(short)[0]?.getAttribute("x"));
-    const disc = Number(short.querySelector("circle")?.getAttribute("cx"));
+    const disc = Number(
+      marker("SHORT")?.querySelector("circle")?.getAttribute("cx"),
+    );
     expect(texts(short).map((text) => text.textContent)).toEqual(["80%"]);
     expect((value - disc) * 0.02).toBeGreaterThanOrEqual(20);
     // 24 × 24 px: the full icon alone still marks the zone.
     const small = button("SMALL: step 4");
     expect(texts(small)).toEqual([]);
-    expect(small.querySelector("[data-marker]")).toHaveAttribute(
-      "data-marker",
-      "danger",
-    );
+    expect(marker("SMALL")).toHaveAttribute("data-marker", "danger");
   });
 
-  it("shows keyboard focus as a solid ring on a surface halo, on every step", () => {
+  it("shows keyboard focus as a solid ring on a surface halo, inside the zone", () => {
+    measure(236);
     draw([zone("Z0", 0), zone("Z4", 4)]);
     for (const name of ["Z0: step 0", "Z4: step 4"]) {
       const target = button(name);
-      expect(target.querySelector("rect[data-focus-halo]")).toHaveClass(
+      const halo = target.querySelector("rect[data-focus-halo]");
+      const ring = target.querySelector("rect[data-focus-ring]");
+      expect(halo).toHaveClass(
         "stroke-none",
         "group-focus-visible:stroke-surface",
       );
-      // The dashed under-used edge turns solid and 3px wide under focus.
-      expect(edge(target)).toHaveClass(
+      expect(halo).toHaveAttribute("stroke-width", "5");
+      expect(ring).toHaveClass(
+        "stroke-none",
         "group-focus-visible:stroke-ring",
-        "group-focus-visible:[stroke-width:3px]",
-        "group-focus-visible:[stroke-dasharray:none]",
       );
+      expect(ring).toHaveAttribute("stroke-width", "3");
+      expect(ring).not.toHaveAttribute("stroke-dasharray");
+      // Inset 2.5px, so the 5px halo stays inside the zone and no neighbour
+      // drawn later covers it.
+      const inset =
+        (Number(ring?.getAttribute("x")) -
+          Number(fill(target)?.getAttribute("x"))) *
+        0.02;
+      expect(inset).toBeCloseTo(2.5);
     }
   });
 

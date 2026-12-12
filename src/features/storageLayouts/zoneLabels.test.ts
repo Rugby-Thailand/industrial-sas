@@ -101,7 +101,17 @@ describe("zone label layout", () => {
     expect(parts(12)).toEqual([]);
   });
 
-  it("never lets labels overlap or text leave the zone", () => {
+  it("never gives a narrow zone a disc wider than itself", () => {
+    // A 1.5 m lane on a phone: 10 px wide, too narrow for the 13 px disc.
+    expect(labelLayout(10, 32, "L-1", "96%", true).disc).toBeNull();
+    expect(labelLayout(14, 32, "L-1", "96%", true).disc).toBeNull();
+    expect(labelLayout(15, 32, "L-1", "96%", true).disc).toEqual({
+      x: 15 - 1 - DISC_PX / 2,
+      y: 1 + DISC_PX / 2,
+    });
+  });
+
+  it("never lets labels overlap or leave the zone", () => {
     for (const [code, value, marked] of [
       ["A-01", "64%", false],
       ["A-02", "96%", true],
@@ -120,7 +130,12 @@ describe("zone label layout", () => {
           for (const [index, { part, box }] of found.entries()) {
             for (const other of found.slice(index + 1))
               expect(overlaps(box, other.box), `${at}: ${part}`).toBe(false);
-            if (part === "disc") continue;
+            // Only a corner badge beside a name may leave the zone.
+            const badge =
+              part === "disc" &&
+              box[0] === width - DISC_PX / 2 &&
+              box[1] === -DISC_PX / 2;
+            if (badge && found.some((other) => other.part === "name")) continue;
             expect(box[0], at).toBeGreaterThanOrEqual(0);
             expect(box[1], at).toBeGreaterThanOrEqual(0);
             expect(box[2], at).toBeLessThanOrEqual(width);

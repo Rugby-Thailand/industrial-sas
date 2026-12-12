@@ -28,10 +28,10 @@ function runsOf(points: readonly SparkPoint[]) {
 
 /**
  * A small 0–100% line over days, with an optional dashed reference line (the
- * full line, labelled when given a label), a dashed projection from the last
- * point, and a strip that colours each day with the space map's scale. Its
- * values are also in a table view beside it (`ChartFrame`), so the strip is
- * decoration for sighted readers.
+ * full line, keyed under the plot when given a label), a dashed projection
+ * from the last point, and a strip that colours each day with the space
+ * map's scale. Its values are also in a table view beside it (`ChartFrame`),
+ * so the strip is decoration for sighted readers.
  */
 export function Sparkline({
   points,
@@ -63,93 +63,92 @@ export function Sparkline({
   const y = (pct: number) =>
     PAD + (1 - Math.min(100, Math.max(0, pct)) / 100) * (H - PAD * 2);
   const last = points.at(-1);
+  // The full line's key sits under the plot, so it never hides the line.
+  const key =
+    threshold !== undefined && thresholdLabel ? (
+      <span className="flex items-center gap-1">
+        <span
+          aria-hidden
+          className="w-4 border-t-[1.5px] border-dashed border-muted"
+        />
+        {thresholdLabel}
+      </span>
+    ) : null;
   return (
     <div className="space-y-1.5">
-      <div className="relative">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          width="100%"
-          role="img"
-          aria-label={label}
-          className="block overflow-visible"
-        >
-          {threshold !== undefined ? (
-            <line
-              x1={PAD}
-              x2={W - PAD}
-              y1={y(threshold)}
-              y2={y(threshold)}
-              className="stroke-muted"
-              strokeDasharray="6 4"
-              strokeWidth={1.5}
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        role="img"
+        aria-label={label}
+        className="block overflow-visible"
+      >
+        {threshold !== undefined ? (
+          <line
+            x1={PAD}
+            x2={W - PAD}
+            y1={y(threshold)}
+            y2={y(threshold)}
+            className="stroke-muted"
+            strokeDasharray="6 4"
+            strokeWidth={1.5}
+            vectorEffect="non-scaling-stroke"
+          />
+        ) : null}
+        {(splitAtGaps ? runsOf(points) : [points]).map((run) =>
+          run.length > 1 ? (
+            <polyline
+              key={run[0]!.x}
+              points={run
+                .map((point) => `${x(point.x)},${y(point.pct)}`)
+                .join(" ")}
+              fill="none"
+              className="stroke-series-1"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
             />
-          ) : null}
-          {(splitAtGaps ? runsOf(points) : [points]).map((run) =>
-            run.length > 1 ? (
-              <polyline
-                key={run[0]!.x}
-                points={run
-                  .map((point) => `${x(point.x)},${y(point.pct)}`)
-                  .join(" ")}
-                fill="none"
-                className="stroke-series-1"
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            ) : run[0] && run[0] !== last ? (
-              <circle
-                key={run[0].x}
-                cx={x(run[0].x)}
-                cy={y(run[0].pct)}
-                r={1.75}
-                className="fill-series-1"
-              />
-            ) : null,
-          )}
-          {last ? (
+          ) : run[0] && run[0] !== last ? (
             <circle
-              cx={x(last.x)}
-              cy={y(last.pct)}
-              r={3.5}
-              className="fill-series-1 stroke-surface"
+              key={run[0].x}
+              cx={x(run[0].x)}
+              cy={y(run[0].pct)}
+              r={1.75}
+              className="fill-series-1"
+            />
+          ) : null,
+        )}
+        {last ? (
+          <circle
+            cx={x(last.x)}
+            cy={y(last.pct)}
+            r={3.5}
+            className="fill-series-1 stroke-surface"
+            strokeWidth={2}
+          />
+        ) : null}
+        {projection ? (
+          <>
+            <line
+              x1={x(projection.from.x)}
+              y1={y(projection.from.pct)}
+              x2={x(projection.to.x)}
+              y2={y(projection.to.pct)}
+              className="stroke-badge-warning"
+              strokeDasharray="4 4"
               strokeWidth={2}
             />
-          ) : null}
-          {projection ? (
-            <>
-              <line
-                x1={x(projection.from.x)}
-                y1={y(projection.from.pct)}
-                x2={x(projection.to.x)}
-                y2={y(projection.to.pct)}
-                className="stroke-badge-warning"
-                strokeDasharray="4 4"
-                strokeWidth={2}
-              />
-              <circle
-                cx={x(projection.to.x)}
-                cy={y(projection.to.pct)}
-                r={3.5}
-                className="fill-badge-warning stroke-surface"
-                strokeWidth={2}
-              />
-            </>
-          ) : null}
-        </svg>
-        {threshold !== undefined && thresholdLabel ? (
-          // HTML, so the label keeps its size at any width, on a backing the
-          // line passes behind.
-          <span
-            className="absolute left-1.5 rounded-sm bg-popover/90 px-1 text-xs leading-4 text-muted"
-            style={{ top: `calc(${(y(threshold) / H) * 100}% + 2px)` }}
-          >
-            {thresholdLabel}
-          </span>
+            <circle
+              cx={x(projection.to.x)}
+              cy={y(projection.to.pct)}
+              r={3.5}
+              className="fill-badge-warning stroke-surface"
+              strokeWidth={2}
+            />
+          </>
         ) : null}
-      </div>
+      </svg>
       {strip ? (
         <div aria-hidden className="flex gap-0.5">
           {strip.map((step, day) => (
@@ -167,10 +166,11 @@ export function Sparkline({
           ))}
         </div>
       ) : null}
-      {axis ? (
-        <div className="flex justify-between text-xs text-muted">
-          <span>{axis.from}</span>
-          <span>{axis.to}</span>
+      {axis || key ? (
+        <div className="flex items-center justify-between gap-2 text-xs text-muted">
+          <span>{axis?.from}</span>
+          {key}
+          <span>{axis?.to}</span>
         </div>
       ) : null}
     </div>

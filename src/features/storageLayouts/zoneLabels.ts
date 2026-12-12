@@ -21,19 +21,27 @@ const EM: Readonly<Record<string, number>> = {
   "—": 0.9,
   ".": 0.23,
   "%": 0.86,
+  "0": 0.7,
   "1": 0.45,
   "7": 0.55,
+  C: 0.75,
+  G: 0.76,
   I: 0.3,
   M: 0.92,
+  N: 0.76,
+  O: 0.78,
+  Q: 0.78,
   W: 1,
   f: 0.43,
   i: 0.27,
   j: 0.3,
   l: 0.27,
+  m: 0.9,
   r: 0.42,
   t: 0.43,
+  w: 0.88,
 };
-const THAI_MARKS = /[ัิ-ฺ็-๎]/g;
+const THAI_MARKS = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g;
 
 /** A text's width in px, a little generous; Thai combining marks take none. */
 export function textWidth(text: string, px: number) {
@@ -91,20 +99,25 @@ export function labelLayout(
   if (depth >= PAD * 2 + nameCap + GAP + valueCap) {
     const nameY = PAD + nameCap;
     let name: Point | null = fits(nameWidth) ? { x: PAD, y: nameY } : null;
-    // The centred value may come within 2px of the edges.
-    const valueFits = fits(valueWidth, 2);
+    // The centred value may come within 1.5px of the edges.
+    const valueFits = fits(valueWidth, 1.5);
     const pair = DISC_PX + GAP + valueWidth;
-    const nameEnd = name ? PAD + nameWidth + GAP - 1 : 0;
+    const nameRight = name ? PAD + nameWidth : 0;
+    const cornerLeft = width - 1 - DISC_PX;
+    // A badge on the zone's corner only ever sits beside a name: alone, the
+    // disc goes inside the zone or not at all.
     const place = !marked
       ? null
-      : nameEnd <= width - 1 - DISC_PX
+      : nameRight + 2 <= cornerLeft
         ? "corner"
         : valueFits && fits(pair)
           ? "beforeValue"
-          : nameEnd <= width - radius
+          : name && nameRight + 1 <= width - radius
             ? "badge"
-            : "corner";
-    if (place === "corner" && nameEnd > width - 1 - DISC_PX) name = null;
+            : width >= DISC_PX + 2
+              ? "corner"
+              : null;
+    if (place === "corner" && nameRight + 2 > cornerLeft) name = null;
     // The value is centred in the room under the top row, or in the zone.
     const top =
       place === "corner"

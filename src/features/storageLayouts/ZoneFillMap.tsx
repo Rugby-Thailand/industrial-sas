@@ -122,6 +122,24 @@ export function ZoneFillMap({
     ? Math.min(size.width / viewWidth, size.height / viewDepth)
     : FALLBACK_WIDTH_PX / viewWidth;
   const mm = (px: number) => px / pxPerMm;
+  const drawn = zones.map((zone) => {
+    const step = zone.step;
+    const marker = step === 4 ? "danger" : step === 3 ? "warning" : null;
+    return {
+      zone,
+      step,
+      marker,
+      x: floor.offsetXMm + zone.xMm,
+      y: floor.offsetYMm + zone.yMm,
+      labels: labelLayout(
+        zone.widthMm * pxPerMm,
+        zone.depthMm * pxPerMm,
+        zone.code,
+        zone.valueLabel,
+        marker !== null,
+      ),
+    } as const;
+  });
   const onKey = (event: KeyboardEvent, zoneId: string) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
@@ -152,21 +170,18 @@ export function ZoneFillMap({
         strokeWidth={2}
         vectorEffect="non-scaling-stroke"
       />
-      {zones.map((zone) => {
-        const x = floor.offsetXMm + zone.xMm;
-        const y = floor.offsetYMm + zone.yMm;
-        const step = zone.step;
-        const marker = step === 4 ? "danger" : step === 3 ? "warning" : null;
-        const Icon = marker === "danger" ? CircleAlert : AlertTriangle;
-        const labels = labelLayout(
-          zone.widthMm * pxPerMm,
-          zone.depthMm * pxPerMm,
-          zone.code,
-          zone.valueLabel,
-          marker !== null,
-        );
+      {drawn.map(({ zone, x, y, step, labels }) => {
         const ink = step === null ? "fill-text" : INK[step];
         const selected = zone.id === selectedId;
+        // Focus rings sit inside the zone, so a neighbour never covers them.
+        const inset = Math.min(mm(2.5), zone.widthMm / 2, zone.depthMm / 2);
+        const ring = {
+          x: x + inset,
+          y: y + inset,
+          width: zone.widthMm - inset * 2,
+          height: zone.depthMm - inset * 2,
+          vectorEffect: "non-scaling-stroke",
+        } as const;
         return (
           <g
             key={zone.id}
@@ -185,18 +200,6 @@ export function ZoneFillMap({
               height={zone.depthMm}
               className={step === null ? "fill-raised" : FILL[step]}
             />
-            {/* Focus: a ring on a halo of the surface colour, which keeps
-                3:1 against the ring on every step in both themes. */}
-            <rect
-              data-focus-halo
-              x={x}
-              y={y}
-              width={zone.widthMm}
-              height={zone.depthMm}
-              className="fill-none stroke-none group-focus-visible:stroke-surface"
-              strokeWidth={7}
-              vectorEffect="non-scaling-stroke"
-            />
             <rect
               data-edge
               x={x}
@@ -204,12 +207,26 @@ export function ZoneFillMap({
               width={zone.widthMm}
               height={zone.depthMm}
               className={cn(
-                "fill-none group-focus-visible:stroke-ring group-focus-visible:[stroke-width:3px] group-focus-visible:[stroke-dasharray:none]",
+                "fill-none",
                 selected ? "stroke-text" : "stroke-border-strong",
               )}
               strokeWidth={selected ? 3 : step === 0 ? 1.5 : 1}
               strokeDasharray={step === 0 && !selected ? "4 3" : undefined}
               vectorEffect="non-scaling-stroke"
+            />
+            {/* Focus: a 3px ring on a halo of the surface colour, which keeps
+                3:1 against the ring on every step in both themes. */}
+            <rect
+              data-focus-halo
+              {...ring}
+              className="fill-none stroke-none group-focus-visible:stroke-surface"
+              strokeWidth={5}
+            />
+            <rect
+              data-focus-ring
+              {...ring}
+              className="fill-none stroke-none group-focus-visible:stroke-ring"
+              strokeWidth={3}
             />
             {labels.name ? (
               <text
@@ -234,30 +251,36 @@ export function ZoneFillMap({
                 {zone.valueLabel}
               </text>
             ) : null}
-            {labels.disc ? (
-              <g data-marker={marker}>
-                <circle
-                  cx={x + mm(labels.disc.x)}
-                  cy={y + mm(labels.disc.y)}
-                  r={mm(DISC_PX / 2)}
-                  className="fill-surface"
-                />
-                <Icon
-                  aria-hidden
-                  x={x + mm(labels.disc.x - ICON_PX / 2)}
-                  y={y + mm(labels.disc.y - ICON_PX / 2)}
-                  width={mm(ICON_PX)}
-                  height={mm(ICON_PX)}
-                  strokeWidth={2.4}
-                  className={
-                    marker === "danger" ? "text-danger" : "text-warning"
-                  }
-                />
-              </g>
-            ) : null}
           </g>
         );
       })}
+      {/* Status discs above every zone, so a neighbour drawn later never
+          covers a corner badge; taps pass through to the zone underneath. The
+          zone's accessible name already says nearly full or full. */}
+      <g aria-hidden className="pointer-events-none">
+        {drawn.map(({ zone, x, y, marker, labels }) => {
+          if (!marker || !labels.disc) return null;
+          const Icon = marker === "danger" ? CircleAlert : AlertTriangle;
+          return (
+            <g key={zone.id} data-marker={marker} data-zone={zone.id}>
+              <circle
+                cx={x + mm(labels.disc.x)}
+                cy={y + mm(labels.disc.y)}
+                r={mm(DISC_PX / 2)}
+                className="fill-surface"
+              />
+              <Icon
+                x={x + mm(labels.disc.x - ICON_PX / 2)}
+                y={y + mm(labels.disc.y - ICON_PX / 2)}
+                width={mm(ICON_PX)}
+                height={mm(ICON_PX)}
+                strokeWidth={2.4}
+                className={marker === "danger" ? "text-danger" : "text-warning"}
+              />
+            </g>
+          );
+        })}
+      </g>
     </svg>
   );
 }
