@@ -342,14 +342,64 @@
       "kpiDaysLate": "average days late",
       "kpiInStock": "average days in stock",
       "performanceCounts": "{shipped, plural, one {# job} other {# jobs}} shipped · {received, plural, one {# job} other {# jobs}} scanned in",
-      "onTimeDefinition": "On time = shipped on or before its delivery date. Days in stock = from scan to shipped.",
+      "onTimeDefinition": "On time = shipped on or before its delivery date. Days late = days past it, for late jobs. Days in stock = from scan to shipped.",
       "flowTitle": "Jobs in vs shipped",
       "flowLabel": "Line chart of jobs scanned in and jobs shipped: {received} in, {shipped} shipped in the period",
       "jobsIn": "Scanned in",
       "jobsShipped": "Shipped",
       "day": "Day",
       "week": "Week",
-      "weekOf": "Week of {date}"
+      "weekOf": "Week of {date}",
+      "defOnTime": "On time = shipped on or before its delivery date. Jobs without a readable delivery date aren't counted.",
+      "defDaysInStock": "Days in stock = days from scan to shipped, for jobs shipped in this period.",
+      "defFlow": "Scanned in = jobs scanned into stock. Shipped = jobs marked as shipped out. Each counts on the day it happened.",
+      "palletFlowTitle": "Pallets in vs out",
+      "palletFlowLabel": "Line chart of registered pallets in and out: {received} in, {shipped} out in the period",
+      "palletsIn": "In",
+      "palletsOut": "Out",
+      "noPalletMoves": "No registered pallets were stored or shipped in this period.",
+      "defPalletFlow": "In = a registered pallet stored for the first time. Out = a stored pallet shipped or retired. Covers the whole warehouse.",
+      "oldShareTitle": "Old stock share over time",
+      "oldShareSeries": "Old stock",
+      "oldShareUnit": "of {count, plural, one {# job} other {# jobs}} in stock at the end of {date}",
+      "oldShareLabel": "Line chart of the share of jobs in stock that are old stock: {pct} at the last point",
+      "stockColumn": "Jobs in stock",
+      "oldColumn": "Old stock",
+      "shareColumn": "Share",
+      "noShare": "No stock recorded in this period yet. Jobs in stock are counted each night.",
+      "shareSince": "Counted each night since {date}.",
+      "defOldShare": "Old stock share = jobs in stock {days}+ days (the old-stock limit set at the time), out of all jobs in stock at the end of each day.",
+      "byCustomerTitle": "Days in stock by customer",
+      "byCustomerDetail": "{name}: {days} on average, {count, plural, one {# job} other {# jobs}} shipped",
+      "customerColumn": "Customer",
+      "avgDaysColumn": "Average days",
+      "shippedColumn": "Jobs shipped",
+      "unknownCustomer": "Customer no longer listed",
+      "noCustomerShipments": "No jobs with a customer were shipped in this period.",
+      "moreCustomers": "{count, plural, one {# more customer} other {# more customers}} shipped in this period.",
+      "defByCustomer": "Average days from scan to shipped for each customer's jobs shipped in this period, longest first."
+    },
+    "quality": {
+      "title": "Data quality",
+      "intro": "Bad data makes the alerts wrong. Jobs in stock and pallets now.",
+      "ofJobs": "{part, number} of {total, plural, one {# job} other {# jobs}} in stock",
+      "ofAiJobs": "{part, number} of {total, plural, one {# job} other {# jobs}} read by AI",
+      "ofPallets": "{part, number} of {total, plural, one {# pallet} other {# pallets}} in the warehouse",
+      "dates": "Delivery date readable",
+      "datesBreakdown": "{unreadable, number} unreadable · {missing, number} missing on the ticket · {notRead, number} not read yet",
+      "defDates": "Readable = the ticket's delivery date was read as a real date. Not read yet = saved before ticket dates were read.",
+      "located": "Location matched",
+      "defLocated": "Matched = saved at a place on the warehouse layout, not as typed text.",
+      "ai": "AI read with no fix",
+      "noAi": "No jobs in stock were read by AI.",
+      "defAi": "No fix = saved from an AI read and never corrected afterwards. Changes made before saving aren't recorded.",
+      "measured": "Pallets measured",
+      "defMeasured": "Measured = length, width and height recorded. Covers every pallet not shipped or retired; filters don't narrow it.",
+      "noJobs": "No jobs in stock.",
+      "tooManyJobs": "Too many jobs in stock to check. Narrow the filters.",
+      "tooManyPallets": "Too many pallets to check.",
+      "needsAttention": "needs attention",
+      "good": "good"
     },
     "customize": {
       "open": "Customize",
@@ -505,6 +555,22 @@
       "flow": {
         "title": "Jobs in vs shipped",
         "description": "Is stock growing or shrinking?"
+      },
+      "palletFlow": {
+        "title": "Pallets in vs out",
+        "description": "Registered pallets stored and shipped, warehouse-wide"
+      },
+      "oldStockShare": {
+        "title": "Old stock share over time",
+        "description": "How much of the stock is old, night by night"
+      },
+      "daysInStockByCustomer": {
+        "title": "Days in stock by customer",
+        "description": "Average days from scan to shipped per customer"
+      },
+      "dataQuality": {
+        "title": "Data quality",
+        "description": "Readable dates, matched locations, AI reads and measured pallets"
       }
     },
     "views": {

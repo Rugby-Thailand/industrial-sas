@@ -305,6 +305,10 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     today: "2026-12-10",
     period: { mode: "month", year: 2026, month: 12 },
   })),
+  example("dashboard/quality:summary", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
   example("dashboard/settings:save", "mutation", (w) => ({
     warehouseId: w.warehouses.alphaA,
     expectedVersion: 0,

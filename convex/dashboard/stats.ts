@@ -1,8 +1,13 @@
 /**
- * Inventory dashboard stats: daily history (`finishedGoodsDailyStats`) summed
- * over the period and the period before it. Without a customer filter it
- * reads the all-customers row per day; with one, one row per customer per
- * day. A period is at most 366 days, so a read is at most 366 rows per key.
+ * Inventory dashboard stats from daily history (`finishedGoodsDailyStats`):
+ *
+ * - `range`: the period and the period before it, summed. Without a customer
+ *   filter it reads the all-customers row per day; with one, one row per
+ *   customer per day. A period is at most 366 days, so a read is at most 366
+ *   rows per key. End-of-day stock (`stockJobs`, `oldStockJobs`) sums to
+ *   job-days, whose ratio is the old-stock share.
+ * - `byCustomer`: days in stock and on-time counts per customer, from every
+ *   customer's rows in the period (refused above `MAX_CUSTOMER_STAT_ROWS`).
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import { historyStartedAt } from "../lib/dailyHistory";
@@ -14,10 +19,13 @@ import { CODE } from "../model/authorization/featureRegistry";
 import { MAX_PERIOD_DAYS, type DateRange } from "../model/dashboard/period";
 import {
   DAILY_STAT_FIELDS,
+  STOCK_FIELDS,
   businessDate,
   type DailyStatField,
+  type StockField,
 } from "../model/finishedGoods/dailyHistory";
 import {
+  customerNames,
   dashboardPeriodInput,
   periodArgs,
   refused,
@@ -26,8 +34,43 @@ import {
 } from "./shared";
 
 type Stats = Doc<"finishedGoodsDailyStats">;
-type Counts = Partial<Record<DailyStatField, number>>;
-const PALLET_FIELDS: readonly DailyStatField[] = ["palletsIn", "palletsOut"];
+type Field = DailyStatField | StockField;
+type Counts = Partial<Record<Field, number>>;
+const PALLET_FIELDS: readonly Field[] = ["palletsIn", "palletsOut"];
+/** Most rows `byCustomer` reads: every customer's rows in the period. */
+export const MAX_CUSTOMER_STAT_ROWS = 5_000;
+/** Customers `byCustomer` returns, most days in stock first. */
+const TOP_CUSTOMERS = 20;
+const CUSTOMER_FIELDS = [
+  "jobsShipped",
+  "daysInStockSum",
+  "shippedOnTime",
+  "shippedLate",
+  "daysLateSum",
+] as const satisfies readonly DailyStatField[];
+type CustomerCounts = Record<(typeof CUSTOMER_FIELDS)[number], number>;
+const zeroCustomerCounts = (): CustomerCounts => ({
+  jobsShipped: 0,
+  daysInStockSum: 0,
+  shippedOnTime: 0,
+  shippedLate: 0,
+  daysLateSum: 0,
+});
+
+/** The first business date history counted, or null before it began. */
+async function historyStartedOn(ctx: TenantFunctionContext, timezone: string) {
+  const startedAt = await historyStartedAt(ctx.tenantDb);
+  return startedAt === null ? null : businessDate(timezone, startedAt);
+}
+
+/** The part of `dates` history counted, or null when it holds none. */
+function counted(dates: DateRange, startedOn: string | null) {
+  if (startedOn === null || dates.to < startedOn) return null;
+  return {
+    from: dates.from < startedOn ? startedOn : dates.from,
+    to: dates.to,
+  };
+}
 
 /** One key's rows in the range: the all-customers row, or one customer's. */
 function statsRows(
@@ -65,25 +108,23 @@ export const range = queryWithOrg({
     const input = await dashboardPeriodInput(ctx, args);
     if (!input.ok) return input;
     const { warehouseId, period, filters, timezone } = input;
-    const startedAt = await historyStartedAt(ctx.tenantDb);
-    const historyStartedOn =
-      startedAt === null ? null : businessDate(timezone, startedAt);
+    const startedOn = await historyStartedOn(ctx, timezone);
     const customers = [...new Set(filters.customerIds ?? [])];
     const keys = customers.length ? customers : [undefined];
     // Pallets are not linked to customers: a customer view reports none.
-    const fields = customers.length
-      ? DAILY_STAT_FIELDS.filter((field) => !PALLET_FIELDS.includes(field))
-      : DAILY_STAT_FIELDS;
+    const fields: readonly Field[] = [
+      ...(customers.length
+        ? DAILY_STAT_FIELDS.filter((field) => !PALLET_FIELDS.includes(field))
+        : DAILY_STAT_FIELDS),
+      ...STOCK_FIELDS,
+    ];
 
     /** Rows dated before history began were never counted, so none are read. */
     const read = async (dates: DateRange) => {
-      if (historyStartedOn === null || dates.to < historyStartedOn) return [];
-      const from =
-        dates.from < historyStartedOn ? historyStartedOn : dates.from;
+      const range = counted(dates, startedOn);
+      if (!range) return [];
       const parts = await Promise.all(
-        keys.map((key) =>
-          statsRows(ctx, warehouseId, key, { from, to: dates.to }),
-        ),
+        keys.map((key) => statsRows(ctx, warehouseId, key, range)),
       );
       return parts.some((part) => part === null)
         ? null
@@ -97,7 +138,8 @@ export const range = queryWithOrg({
       return refused("RANGE_TOO_LARGE");
 
     const add = (into: Counts, row: Stats) => {
-      for (const field of fields) into[field] = (into[field] ?? 0) + row[field];
+      for (const field of fields)
+        into[field] = (into[field] ?? 0) + (row[field] ?? 0);
       return into;
     };
     const zero = (): Counts =>
@@ -110,7 +152,7 @@ export const range = queryWithOrg({
       );
     return {
       ok: true as const,
-      historyStartedOn,
+      historyStartedOn: startedOn,
       period: {
         from: period.from,
         to: period.to,
@@ -126,6 +168,73 @@ export const range = queryWithOrg({
       days: [...byDay]
         .sort(([a], [b]) => (a < b ? -1 : 1))
         .map(([date, counts]) => ({ date, ...counts })),
+    };
+  },
+});
+
+export const byCustomer = queryWithOrg({
+  args: periodArgs,
+  permissionCode: CODE.inventoryDashboard.read,
+  target: { table: "finishedGoodsDailyStats" },
+  warehouseId: (args) => args.warehouseId,
+  handler: async (ctx, args) => {
+    const input = await dashboardPeriodInput(ctx, args);
+    if (!input.ok) return input;
+    const { warehouseId, period, filters, timezone } = input;
+    const startedOn = await historyStartedOn(ctx, timezone);
+    const range = counted(period, startedOn);
+    const rows = range
+      ? await rowsUpTo(
+          ctx.tenantDb.byIndex<Stats>(
+            "finishedGoodsDailyStats",
+            "by_orgId_warehouseId_businessDate",
+            [{ field: "warehouseId", value: warehouseId }],
+            {
+              field: "businessDate",
+              lower: { value: range.from, inclusive: true },
+              upper: { value: range.to, inclusive: true },
+            },
+          ),
+          MAX_CUSTOMER_STAT_ROWS,
+        )
+      : [];
+    if (rows === null) return refused("TOO_MANY_ROWS");
+    const wanted = new Set<string>(filters.customerIds ?? []);
+    const sums = new Map<string, CustomerCounts>();
+    for (const row of rows) {
+      // The all-customers row has no customer; it is the warehouse total.
+      if (!row.customerId || (wanted.size && !wanted.has(row.customerId)))
+        continue;
+      const sum = sums.get(row.customerId) ?? zeroCustomerCounts();
+      for (const field of CUSTOMER_FIELDS) sum[field] += row[field];
+      sums.set(row.customerId, sum);
+    }
+    const average = (sum: CustomerCounts) =>
+      sum.daysInStockSum / sum.jobsShipped;
+    const shipped = [...sums]
+      .filter(([, sum]) => sum.jobsShipped > 0)
+      .sort(
+        ([, a], [, b]) =>
+          average(b) - average(a) || b.jobsShipped - a.jobsShipped,
+      );
+    const top = shipped.slice(0, TOP_CUSTOMERS);
+    const names = await customerNames(
+      ctx,
+      top.map(([customerId]) => customerId as Id<"customers">),
+    );
+    return {
+      ok: true as const,
+      historyStartedOn: startedOn,
+      period: { from: period.from, to: period.to },
+      // History is kept per customer only.
+      unappliedFilters: unappliedFilters(filters, ["customerIds"]),
+      customers: top.map(([customerId, sum]) => ({
+        customerId,
+        name: names.get(customerId) ?? null,
+        ...sum,
+      })),
+      /** Customers with shipments beyond the list. */
+      moreCustomers: shipped.length - top.length,
     };
   },
 });

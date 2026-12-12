@@ -9,6 +9,7 @@ import {
 } from "../../../../convex/model/hr/calendar";
 import { cn } from "@/lib/utils";
 import { useStats, type DashboardContext, type Ready } from "../dashboardApi";
+import { NO_FILTERS } from "../dashboardState";
 import { formatDay } from "../period";
 import { ChartFrame, LineChart, LineLegend } from "./charts";
 import {
@@ -19,16 +20,16 @@ import {
   type WidgetProps,
 } from "./parts";
 
-type Stats = Ready<"stats">;
+export type Stats = Ready<"stats">;
 type Counts = Stats["totals"];
 
 /** Validated with the dataviz palette check: blue and orange, direct labels and a table view. */
-const IN_COLOR = "#1d4ed8";
-const SHIPPED_COLOR = "#e87b1c";
+export const IN_COLOR = "#1d4ed8";
+export const SHIPPED_COLOR = "#e87b1c";
 /** Longer periods plot one point per week. */
-const MAX_DAILY_POINTS = 62;
+export const MAX_DAILY_POINTS = 62;
 
-const n = (counts: Counts, field: keyof Counts) => counts[field] ?? 0;
+export const n = (counts: Counts, field: keyof Counts) => counts[field] ?? 0;
 export const onTimePct = (c: Counts) => {
   const judged = n(c, "shippedOnTime") + n(c, "shippedLate");
   return judged > 0 ? Math.round((n(c, "shippedOnTime") / judged) * 100) : null;
@@ -37,7 +38,7 @@ export const avgDaysLate = (c: Counts) =>
   n(c, "shippedLate") > 0 ? n(c, "daysLateSum") / n(c, "shippedLate") : null;
 export const avgDaysInStock = (c: Counts) =>
   n(c, "jobsShipped") > 0 ? n(c, "daysInStockSum") / n(c, "jobsShipped") : null;
-const oneDecimal = (value: number) => Math.round(value * 10) / 10;
+export const oneDecimal = (value: number) => Math.round(value * 10) / 10;
 
 /** How the period's history coverage limits what the numbers mean. */
 function useCoverage(ctx: DashboardContext, stats: Stats) {
@@ -55,7 +56,7 @@ function useCoverage(ctx: DashboardContext, stats: Stats) {
 }
 
 /** "▲ 3 points vs last month", coloured by whether the change is good. */
-function Delta({
+export function Delta({
   ctx,
   current,
   previous,
@@ -98,23 +99,38 @@ function Delta({
   );
 }
 
-function StatsCard({
+/**
+ * A card over daily history, with what its numbers mean underneath.
+ * `allCustomers` reads the warehouse totals whatever the customer filter
+ * (pallets are not linked to customers).
+ */
+export function StatsCard({
   ctx,
   size,
   definition,
   title,
+  meaning,
+  allCustomers = false,
   children,
 }: WidgetProps & {
   readonly title: string;
+  readonly meaning: string;
+  readonly allCustomers?: boolean;
   readonly children: (
     stats: Stats,
     coverage: ReturnType<typeof useCoverage>,
   ) => ReactNode;
 }) {
   const t = useTranslations("InventoryDashboard.stats");
-  const state = useStats(ctx);
+  const state = useStats(ctx, allCustomers ? NO_FILTERS : undefined);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size} title={title}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      title={title}
+      note={meaning}
+    >
       <WhenReady state={state}>
         {(stats) => (
           <Covered ctx={ctx} stats={stats}>
@@ -153,7 +169,7 @@ export function OnTime(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const numbers = useNumbers();
   return (
-    <StatsCard {...props} title={t("onTimeTitle")}>
+    <StatsCard {...props} title={t("onTimeTitle")} meaning={t("defOnTime")}>
       {(stats, coverage) => {
         const pct = onTimePct(stats.totals);
         return (
@@ -188,7 +204,11 @@ export function OnTime(props: WidgetProps) {
 export function DaysInStock(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   return (
-    <StatsCard {...props} title={t("daysInStockTitle")}>
+    <StatsCard
+      {...props}
+      title={t("daysInStockTitle")}
+      meaning={t("defDaysInStock")}
+    >
       {(stats, coverage) => {
         const days = avgDaysInStock(stats.totals);
         return (
@@ -224,7 +244,11 @@ export function DeliveryPerformance(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const numbers = useNumbers();
   return (
-    <StatsCard {...props} title={t("performanceTitle")}>
+    <StatsCard
+      {...props}
+      title={t("performanceTitle")}
+      meaning={t("onTimeDefinition")}
+    >
       {(stats) => {
         const pct = onTimePct(stats.totals);
         const late = avgDaysLate(stats.totals);
@@ -265,7 +289,6 @@ export function DeliveryPerformance(props: WidgetProps) {
                 received: n(stats.totals, "jobsIn"),
               })}
             </p>
-            <p className="text-xs text-muted">{t("onTimeDefinition")}</p>
           </>
         );
       }}
@@ -273,82 +296,107 @@ export function DeliveryPerformance(props: WidgetProps) {
   );
 }
 
-/** Daily (or weekly) jobs scanned in and shipped out over the period. */
-export function flowPoints(stats: Stats) {
-  const from =
-    stats.historyStartedOn && stats.historyStartedOn > stats.period.from
-      ? stats.historyStartedOn
-      : stats.period.from;
+type DayField = Exclude<keyof Stats["days"][number], "date">;
+
+/** The period's first day that history counted. */
+export const countedFrom = (stats: Stats) =>
+  stats.historyStartedOn && stats.historyStartedOn > stats.period.from
+    ? stats.historyStartedOn
+    : stats.period.from;
+
+/**
+ * The period's days from the history start, each summing `fields`; longer
+ * periods sum each week into its first day.
+ */
+export function periodPoints<Field extends DayField>(
+  stats: Stats,
+  fields: readonly Field[],
+) {
+  const from = countedFrom(stats);
   const days = Math.max(0, inclusiveDayCount(from, stats.period.to));
   const byDate = new Map(stats.days.map((day) => [day.date, day]));
   const step = days > MAX_DAILY_POINTS ? 7 : 1;
-  const points: { date: string; jobsIn: number; jobsShipped: number }[] = [];
+  const points: ({ date: string } & Record<Field, number>)[] = [];
   for (let offset = 0; offset < days; offset += step) {
-    const date = addDays(from, offset);
-    let jobsIn = 0;
-    let jobsShipped = 0;
+    const sums = Object.fromEntries(
+      fields.map((field) => [field, 0]),
+    ) as Record<Field, number>;
     for (let day = offset; day < Math.min(days, offset + step); day += 1) {
       const row = byDate.get(addDays(from, day));
-      jobsIn += row?.jobsIn ?? 0;
-      jobsShipped += row?.jobsShipped ?? 0;
+      for (const field of fields) sums[field] += row?.[field] ?? 0;
     }
-    points.push({ date, jobsIn, jobsShipped });
+    points.push({ date: addDays(from, offset), ...sums });
   }
   return { points, weekly: step === 7 };
 }
 
-export function Flow(props: WidgetProps) {
+/** "12 Dec", or "Week of 12 Dec" for a weekly point. */
+export function usePointLabel(ctx: DashboardContext, weekly: boolean) {
   const t = useTranslations("InventoryDashboard.stats");
   const locale = useLocale();
+  return (date: string) =>
+    weekly
+      ? t("weekOf", { date: formatDay(date, locale, ctx.today) })
+      : formatDay(date, locale, ctx.today);
+}
+
+export function Flow(props: WidgetProps) {
+  const t = useTranslations("InventoryDashboard.stats");
   return (
-    <StatsCard {...props} title={t("flowTitle")}>
-      {(stats) => {
-        const { points, weekly } = flowPoints(stats);
-        if (!points.length)
-          return <p className="text-sm text-muted">{t("noHistory")}</p>;
-        const label = (date: string) =>
-          weekly
-            ? t("weekOf", { date: formatDay(date, locale, props.ctx.today) })
-            : formatDay(date, locale, props.ctx.today);
-        const series = [
-          {
-            name: t("jobsIn"),
-            values: points.map((point) => point.jobsIn),
-            color: IN_COLOR,
-          },
-          {
-            name: t("jobsShipped"),
-            values: points.map((point) => point.jobsShipped),
-            color: SHIPPED_COLOR,
-          },
-        ];
-        return (
-          <ChartFrame
-            table={{
-              caption: t("flowTitle"),
-              columns: [
-                { label: weekly ? t("week") : t("day") },
-                { label: t("jobsIn"), numeric: true },
-                { label: t("jobsShipped"), numeric: true },
-              ],
-              rows: points.map((point) => ({
-                id: point.date,
-                cells: [label(point.date), point.jobsIn, point.jobsShipped],
-              })),
-            }}
-          >
-            <LineChart
-              label={t("flowLabel", {
-                received: n(stats.totals, "jobsIn"),
-                shipped: n(stats.totals, "jobsShipped"),
-              })}
-              labels={points.map((point) => label(point.date))}
-              series={series}
-            />
-            <LineLegend series={series} />
-          </ChartFrame>
-        );
-      }}
+    <StatsCard {...props} title={t("flowTitle")} meaning={t("defFlow")}>
+      {(stats) => <FlowChart ctx={props.ctx} stats={stats} />}
     </StatsCard>
+  );
+}
+
+function FlowChart({
+  ctx,
+  stats,
+}: {
+  readonly ctx: DashboardContext;
+  readonly stats: Stats;
+}) {
+  const t = useTranslations("InventoryDashboard.stats");
+  const { points, weekly } = periodPoints(stats, ["jobsIn", "jobsShipped"]);
+  const label = usePointLabel(ctx, weekly);
+  if (!points.length)
+    return <p className="text-sm text-muted">{t("noHistory")}</p>;
+  const series = [
+    {
+      name: t("jobsIn"),
+      values: points.map((point) => point.jobsIn),
+      color: IN_COLOR,
+    },
+    {
+      name: t("jobsShipped"),
+      values: points.map((point) => point.jobsShipped),
+      color: SHIPPED_COLOR,
+    },
+  ];
+  return (
+    <ChartFrame
+      table={{
+        caption: t("flowTitle"),
+        columns: [
+          { label: weekly ? t("week") : t("day") },
+          { label: t("jobsIn"), numeric: true },
+          { label: t("jobsShipped"), numeric: true },
+        ],
+        rows: points.map((point) => ({
+          id: point.date,
+          cells: [label(point.date), point.jobsIn, point.jobsShipped],
+        })),
+      }}
+    >
+      <LineChart
+        label={t("flowLabel", {
+          received: n(stats.totals, "jobsIn"),
+          shipped: n(stats.totals, "jobsShipped"),
+        })}
+        labels={points.map((point) => label(point.date))}
+        series={series}
+      />
+      <LineLegend series={series} />
+    </ChartFrame>
   );
 }

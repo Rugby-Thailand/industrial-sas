@@ -51,6 +51,7 @@ import type * as dashboard_commands from "../dashboard/commands.js";
 import type * as dashboard_delivery from "../dashboard/delivery.js";
 import type * as dashboard_jobReads from "../dashboard/jobReads.js";
 import type * as dashboard_layouts from "../dashboard/layouts.js";
+import type * as dashboard_quality from "../dashboard/quality.js";
 import type * as dashboard_settings from "../dashboard/settings.js";
 import type * as dashboard_shared from "../dashboard/shared.js";
 import type * as dashboard_space from "../dashboard/space.js";
@@ -130,6 +131,7 @@ import type * as lib_clerkWebhook from "../lib/clerkWebhook.js";
 import type * as lib_clerkWebhookNormalizer from "../lib/clerkWebhookNormalizer.js";
 import type * as lib_coreSchema from "../lib/coreSchema.js";
 import type * as lib_dailyHistory from "../lib/dailyHistory.js";
+import type * as lib_dailyStock from "../lib/dailyStock.js";
 import type * as lib_finishedGoodsSummary from "../lib/finishedGoodsSummary.js";
 import type * as lib_idempotency from "../lib/idempotency.js";
 import type * as lib_identityMirrorConvex from "../lib/identityMirrorConvex.js";
@@ -177,6 +179,7 @@ import type * as model_authorization_denialCodes from "../model/authorization/de
 import type * as model_authorization_featureRegistry from "../model/authorization/featureRegistry.js";
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
 import type * as model_customers_customers from "../model/customers/customers.js";
+import type * as model_dashboard_dataQuality from "../model/dashboard/dataQuality.js";
 import type * as model_dashboard_layout from "../model/dashboard/layout.js";
 import type * as model_dashboard_period from "../model/dashboard/period.js";
 import type * as model_dashboard_settings from "../model/dashboard/settings.js";
@@ -317,6 +320,7 @@ declare const fullApi: ApiFromModules<{
   "dashboard/delivery": typeof dashboard_delivery;
   "dashboard/jobReads": typeof dashboard_jobReads;
   "dashboard/layouts": typeof dashboard_layouts;
+  "dashboard/quality": typeof dashboard_quality;
   "dashboard/settings": typeof dashboard_settings;
   "dashboard/shared": typeof dashboard_shared;
   "dashboard/space": typeof dashboard_space;
@@ -396,6 +400,7 @@ declare const fullApi: ApiFromModules<{
   "lib/clerkWebhookNormalizer": typeof lib_clerkWebhookNormalizer;
   "lib/coreSchema": typeof lib_coreSchema;
   "lib/dailyHistory": typeof lib_dailyHistory;
+  "lib/dailyStock": typeof lib_dailyStock;
   "lib/finishedGoodsSummary": typeof lib_finishedGoodsSummary;
   "lib/idempotency": typeof lib_idempotency;
   "lib/identityMirrorConvex": typeof lib_identityMirrorConvex;
@@ -443,6 +448,7 @@ declare const fullApi: ApiFromModules<{
   "model/authorization/featureRegistry": typeof model_authorization_featureRegistry;
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
   "model/customers/customers": typeof model_customers_customers;
+  "model/dashboard/dataQuality": typeof model_dashboard_dataQuality;
   "model/dashboard/layout": typeof model_dashboard_layout;
   "model/dashboard/period": typeof model_dashboard_period;
   "model/dashboard/settings": typeof model_dashboard_settings;

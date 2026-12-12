@@ -1,0 +1,388 @@
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
+import type { ComponentType } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { querySuccess } from "@tests/fixtures/finished-goods-ui";
+import { renderWithIntl } from "@tests/fixtures/intl-render";
+import { DEFAULT_DASHBOARD_SETTINGS } from "../../../../convex/model/dashboard/settings";
+import type { DashboardContext } from "../dashboardApi";
+import { NO_FILTERS, type DashboardFilterState } from "../dashboardState";
+import { pagePeriod } from "../period";
+import { DataQuality } from "./dataQuality";
+import type { WidgetProps } from "./parts";
+import { WIDGETS, defaultLayout, type WidgetKey } from "./registry";
+import { OnTime } from "./stats";
+import {
+  DaysInStockByCustomer,
+  OldStockShare,
+  PalletFlow,
+  stockNights,
+} from "./statsTrends";
+
+const TODAY = "2026-12-12";
+const SIAM = "k57a1siamsteel000000000000000001";
+const EASTERN = "k57a1easternwire00000000000000002";
+const GONE = "k57a1deletedcustomer0000000000003";
+
+const server = vi.hoisted(() => ({
+  answers: {} as Record<string, (args: Record<string, unknown>) => unknown>,
+  calls: [] as { name: string; args: Record<string, unknown> }[],
+}));
+vi.mock("convex/react", () => ({
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
+    const name = getFunctionName(ref);
+    server.calls.push({ name, args: args as Record<string, unknown> });
+    const answer = server.answers[name];
+    return answer
+      ? querySuccess(answer(args as Record<string, unknown>))
+      : undefined;
+  },
+}));
+
+const zero = {
+  jobsIn: 0,
+  jobsShipped: 0,
+  shippedOnTime: 0,
+  shippedLate: 0,
+  daysLateSum: 0,
+  daysInStockSum: 0,
+  palletsIn: 0,
+  palletsOut: 0,
+  stockJobs: 0,
+  oldStockJobs: 0,
+};
+const range = (extra: Record<string, unknown> = {}) => ({
+  ok: true,
+  // Before last month: the two months compare.
+  historyStartedOn: "2026-10-01",
+  period: { from: "2026-12-01", to: TODAY, ongoing: true, days: 12 },
+  prev: { from: "2026-11-01", to: "2026-11-12" },
+  palletCounts: true,
+  unappliedFilters: [],
+  totals: {
+    ...zero,
+    shippedOnTime: 3,
+    shippedLate: 1,
+    jobsShipped: 4,
+    palletsIn: 3,
+    palletsOut: 1,
+    stockJobs: 16,
+    oldStockJobs: 6,
+  },
+  prevTotals: { ...zero, stockJobs: 20, oldStockJobs: 4 },
+  days: [
+    {
+      date: "2026-12-05",
+      ...zero,
+      palletsIn: 3,
+      stockJobs: 8,
+      oldStockJobs: 2,
+    },
+    {
+      date: "2026-12-06",
+      ...zero,
+      palletsOut: 1,
+      stockJobs: 8,
+      oldStockJobs: 4,
+    },
+  ],
+  ...extra,
+});
+const quality = (extra: Record<string, unknown> = {}) => ({
+  ok: true,
+  unappliedFilters: [],
+  jobs: {
+    total: 50,
+    dates: { readable: 48, unreadable: 1, missing: 0, notRead: 1 },
+    located: 40,
+    aiRead: 20,
+    aiAccepted: 19,
+  },
+  pallets: { total: 30, measured: 30 },
+  ...extra,
+});
+
+function context(filters: DashboardFilterState = NO_FILTERS): DashboardContext {
+  return {
+    warehouseId: "warehouse-a",
+    today: TODAY,
+    timezone: "Asia/Bangkok",
+    filters,
+    page: pagePeriod(null, TODAY, 25),
+    settings: DEFAULT_DASHBOARD_SETTINGS,
+    hasPlacements: true,
+  };
+}
+function render(
+  key: WidgetKey,
+  Widget: ComponentType<WidgetProps>,
+  { ctx = context(), locale = "en" as "en" | "th" } = {},
+) {
+  return renderWithIntl(
+    <div className="grid grid-cols-2">
+      <Widget ctx={ctx} size="full" definition={WIDGETS[key]} />
+    </div>,
+    { finishedGoodsWorkflow: "inventoryDashboard", locale, workspace: false },
+  );
+}
+const lastArgs = (name: string) =>
+  server.calls.filter((call) => call.name === name).at(-1)?.args;
+
+beforeEach(() => {
+  server.answers = {
+    "dashboard/stats:range": () => range(),
+    "dashboard/quality:summary": () => quality(),
+    "dashboard/stats:byCustomer": () => ({
+      ok: true,
+      historyStartedOn: "2026-11-25",
+      period: { from: "2026-12-01", to: TODAY },
+      unappliedFilters: [],
+      customers: [
+        {
+          customerId: GONE,
+          name: null,
+          ...zero,
+          jobsShipped: 2,
+          daysInStockSum: 20,
+        },
+        {
+          customerId: SIAM,
+          name: "Siam Steel",
+          ...zero,
+          jobsShipped: 3,
+          daysInStockSum: 18,
+        },
+        {
+          customerId: EASTERN,
+          name: "Eastern Wire",
+          ...zero,
+          jobsShipped: 1,
+          daysInStockSum: 2,
+        },
+      ],
+      moreCustomers: 4,
+    }),
+  };
+  server.calls = [];
+});
+afterEach(() => cleanup());
+
+describe("every stat says what it means", () => {
+  it("shows the on-time definition", () => {
+    render("onTime", OnTime);
+    expect(
+      screen.getByText(
+        "On time = shipped on or before its delivery date. Jobs without a readable delivery date aren't counted.",
+      ),
+    ).toBeVisible();
+  });
+});
+
+describe("old stock share over time", () => {
+  it("leads with the latest night, compares the period with the one before and plots each night", () => {
+    render("oldStockShare", OldStockShare);
+    const card = screen.getByRole("region", {
+      name: "Old stock share over time",
+    });
+    // The headline comes first; the chart's top tick repeats the number.
+    expect(within(card).getAllByText("50%")[0]).toHaveClass("text-2xl");
+    expect(
+      within(card).getByText("of 8 jobs in stock at the end of 6 Dec"),
+    ).toBeVisible();
+    // 37.5% of job-days this month against 20% last month.
+    expect(
+      within(card).getByText("17.5 points worse vs the previous month"),
+    ).toBeVisible();
+    expect(
+      within(card).getByText(/^Old stock share = jobs in stock 90\+ days/),
+    ).toBeVisible();
+    // The nightly count began after history did.
+    expect(
+      within(card).getByText("Counted each night since 5 Dec."),
+    ).toBeVisible();
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Show as table" }),
+    );
+    const rows = within(card).getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    expect(within(rows[1]!).getByText("25%")).toBeVisible();
+  });
+
+  it("keeps the last counted night of each week over a long period", () => {
+    const night = (date: string, stockJobs: number, oldStockJobs = 0) => ({
+      date,
+      ...zero,
+      stockJobs,
+      oldStockJobs,
+    });
+    const year = range({
+      historyStartedOn: "2026-01-01",
+      period: { from: "2026-01-01", to: TODAY, ongoing: true, days: 346 },
+      days: [
+        night("2026-01-02", 4, 1),
+        night("2026-01-06", 10, 5),
+        // Recorded, nothing in stock: no share that night.
+        night("2026-01-07", 0),
+        night("2026-01-08", 8, 2),
+      ],
+    }) as Parameters<typeof stockNights>[0];
+    expect(stockNights(year)).toEqual([
+      { date: "2026-01-06", stock: 10, old: 5, pct: 50 },
+      { date: "2026-01-08", stock: 8, old: 2, pct: 25 },
+    ]);
+  });
+
+  it("says when no night has been counted yet, and before history starts", () => {
+    server.answers["dashboard/stats:range"] = () =>
+      range({ totals: zero, prevTotals: zero, days: [] });
+    render("oldStockShare", OldStockShare);
+    expect(
+      screen.getByText(
+        "No stock recorded in this period yet. Jobs in stock are counted each night.",
+      ),
+    ).toBeVisible();
+    cleanup();
+    server.answers["dashboard/stats:range"] = () =>
+      range({ historyStartedOn: null, totals: {}, prevTotals: {}, days: [] });
+    render("oldStockShare", OldStockShare);
+    expect(
+      screen.getByText(
+        "Daily history hasn't started yet. Stats count from the day it starts.",
+      ),
+    ).toBeVisible();
+  });
+});
+
+describe("pallets in vs out", () => {
+  it("reads the whole warehouse whatever the customer filter, and says so", () => {
+    render("palletFlow", PalletFlow, {
+      ctx: context({ ...NO_FILTERS, customerIds: [SIAM] }),
+    });
+    expect(lastArgs("dashboard/stats:range")?.["filters"]).toEqual({});
+    const card = screen.getByRole("region", { name: "Pallets in vs out" });
+    expect(
+      within(card).getByRole("img", {
+        name: "Line chart of registered pallets in and out: 3 in, 1 out in the period",
+      }),
+    ).toBeVisible();
+    expect(
+      within(card).getByText("The customer filter doesn't apply here."),
+    ).toBeVisible();
+  });
+
+  it("says when no pallet moved", () => {
+    server.answers["dashboard/stats:range"] = () =>
+      range({ totals: { ...zero, jobsIn: 4 }, days: [] });
+    render("palletFlow", PalletFlow);
+    expect(
+      screen.getByText(
+        "No registered pallets were stored or shipped in this period.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("is left out of the default layout without registered pallets", () => {
+    const stats = (hasPlacements: boolean) =>
+      defaultLayout(hasPlacements)
+        .find(({ tab }) => tab === "stats")!
+        .widgets.map(({ key }) => key);
+    expect(stats(true)).toContain("palletFlow");
+    expect(stats(false)).not.toContain("palletFlow");
+    expect(stats(false)).toEqual(
+      expect.arrayContaining([
+        "oldStockShare",
+        "daysInStockByCustomer",
+        "dataQuality",
+      ]),
+    );
+  });
+});
+
+describe("days in stock by customer", () => {
+  it("ranks customers by average days in stock, with a table view", () => {
+    render("daysInStockByCustomer", DaysInStockByCustomer);
+    const card = screen.getByRole("region", {
+      name: "Days in stock by customer",
+    });
+    expect(
+      within(card).getByRole("listitem", {
+        name: "Customer no longer listed: 10 days on average, 2 jobs shipped",
+      }),
+    ).toBeVisible();
+    expect(
+      within(card).getByRole("listitem", {
+        name: "Siam Steel: 6 days on average, 3 jobs shipped",
+      }),
+    ).toBeVisible();
+    expect(
+      within(card).getByText("4 more customers shipped in this period."),
+    ).toBeVisible();
+    expect(
+      within(card).getByText(/^Average days from scan to shipped/),
+    ).toBeVisible();
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Show as table" }),
+    );
+    expect(within(card).getAllByRole("row")).toHaveLength(4);
+  });
+
+  it("shows the collecting-history state before history starts", () => {
+    server.answers["dashboard/stats:byCustomer"] = () => ({
+      ok: true,
+      historyStartedOn: null,
+      period: { from: "2026-12-01", to: TODAY },
+      unappliedFilters: [],
+      customers: [],
+      moreCustomers: 0,
+    });
+    render("daysInStockByCustomer", DaysInStockByCustomer);
+    expect(
+      screen.getByText(
+        "Daily history hasn't started yet. Stats count from the day it starts.",
+      ),
+    ).toBeVisible();
+  });
+});
+
+describe("data quality", () => {
+  it("shows each share with its count and meaning, marking any under 90%", () => {
+    render("dataQuality", DataQuality);
+    const row = (id: string) => screen.getByTestId(`quality-${id}`);
+    expect(within(row("dates")).getByText("96%")).toBeVisible();
+    expect(
+      within(row("dates")).getByText(
+        "48 of 50 jobs in stock · 1 unreadable · 0 missing on the ticket · 1 not read yet",
+      ),
+    ).toBeVisible();
+    expect(within(row("located")).getByText("80%")).toBeVisible();
+    expect(within(row("located")).getByText("needs attention")).toHaveClass(
+      "sr-only",
+    );
+    expect(
+      within(row("ai")).getByText("19 of 20 jobs read by AI"),
+    ).toBeVisible();
+    expect(
+      within(row("measured")).getByText("30 of 30 pallets in the warehouse"),
+    ).toBeVisible();
+    expect(
+      within(row("measured")).getByText(/^Measured = length, width and height/),
+    ).toBeVisible();
+  });
+
+  it("leaves out pallets when the warehouse has none, and says when jobs are too many to check", () => {
+    server.answers["dashboard/quality:summary"] = () =>
+      quality({ jobs: null, pallets: { total: 0, measured: 0 } });
+    render("dataQuality", DataQuality);
+    expect(
+      screen.getByText("Too many jobs in stock to check. Narrow the filters."),
+    ).toBeVisible();
+    expect(screen.queryByTestId("quality-measured")).toBeNull();
+    expect(screen.queryByTestId("quality-dates")).toBeNull();
+  });
+
+  it("renders Thai", () => {
+    render("dataQuality", DataQuality, { locale: "th" });
+    expect(screen.getByText("คุณภาพข้อมูล")).toBeVisible();
+    expect(screen.getByText("อ่านวันส่งของได้")).toBeVisible();
+  });
+});

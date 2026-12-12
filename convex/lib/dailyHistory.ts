@@ -97,7 +97,8 @@ async function ensureHistoryStart(db: TenantDocumentAccess, now: number) {
   return now;
 }
 
-async function statsRow(
+/** One stats row: the all-customers row when `customerId` is undefined. */
+export async function statsRow(
   db: TenantDocumentAccess,
   warehouseId: string,
   date: string,
@@ -114,7 +115,10 @@ async function statsRow(
     .unique();
 }
 
-/** Add `delta` to a row; a row left with nothing counted is removed. */
+/**
+ * Add `delta` to a row; a row left with nothing counted is removed, unless
+ * it holds the day's stock (`./dailyStock.ts`).
+ */
 async function applyCounts(
   db: TenantDocumentAccess,
   row: Stats | null,
@@ -126,7 +130,9 @@ async function applyCounts(
   // floor guards against rows written by raw seed scripts.
   for (const field of DAILY_STAT_FIELDS)
     next[field] = Math.max(0, (row?.[field] ?? 0) + delta[field]);
-  const empty = DAILY_STAT_FIELDS.every((field) => next[field] === 0);
+  const empty =
+    DAILY_STAT_FIELDS.every((field) => next[field] === 0) &&
+    row?.stockJobs === undefined;
   if (empty) {
     if (row) await db.delete(STATS, row._id);
   } else if (!row) await db.insert(STATS, { ...key, ...next });

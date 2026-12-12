@@ -7,6 +7,7 @@ import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import * as palletShipments from "../../convex/finishedGoods/palletShipments";
 import * as scanning from "../../convex/finishedGoods/scanning";
 import * as workflow from "../../convex/finishedGoods/workflow";
+import type * as DailyStock from "../../convex/lib/dailyStock";
 import { trackFinishedGoodsWrites } from "../../convex/lib/finishedGoodsSummary";
 import {
   createTenantDocumentAccess,
@@ -20,6 +21,18 @@ import {
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
+
+/** A stock page small enough to page through in a test; 0 keeps the real one. */
+const stockPage = vi.hoisted(() => ({ size: 0 }));
+vi.mock("../../convex/lib/dailyStock", async (importOriginal) => {
+  const actual = await importOriginal<typeof DailyStock>();
+  return {
+    ...actual,
+    get STOCK_PAGE_SIZE() {
+      return stockPage.size || actual.STOCK_PAGE_SIZE;
+    },
+  };
+});
 
 interface RuntimeFunction {
   readonly _handler: (
@@ -678,5 +691,75 @@ describe("carrying unchanged zones forward", () => {
         )
       )?.zoneId,
     ).toBe(zoneId);
+  });
+});
+
+describe("recording stock each night", () => {
+  afterEach(() => {
+    stockPage.size = 0;
+  });
+
+  it("counts jobs in stock and old stock per customer once a day, a page at a time", async () => {
+    const {
+      world: w,
+      warehouseId,
+      customerId,
+      scan,
+      tracked,
+      stats,
+    } = await setupWorld();
+    // 09:00 on the 10th: history starts with two scans.
+    const [linked] = await tracked(async (db) => [
+      (await db.insert(
+        "finishedGoodsJobScans",
+        scan(1, Date.now(), { customerId }),
+      )) as ScanId,
+      (await db.insert("finishedGoodsJobScans", scan(2, Date.now()))) as ScanId,
+    ]);
+    // Scanned before history began: one still here (old stock at the
+    // default 90-day limit), one shipped, one voided, one elsewhere.
+    await w.t.run(async (ctx) => {
+      const old = at("2026-09-01", 9);
+      for (const row of [
+        scan(3, old, { customerId }),
+        scan(4, old, { shippedAt: at("2026-12-01", 9) }),
+        scan(5, old, { voided: true as const }),
+        scan(6, old, { warehouseId: w.warehouses.bravoA }),
+      ])
+        await ctx.db.insert("finishedGoodsJobScans", { orgId: w.orgA, ...row });
+    });
+
+    // 00:05 on the 11th, one job per page; a second run writes nothing.
+    stockPage.size = 1;
+    vi.useFakeTimers();
+    vi.setSystemTime(at("2026-12-11", 0, 5));
+    for (let run = 0; run < 2; run++) {
+      await w.t.mutation(internal.finishedGoods.dailyHistorySweep.sweep, {});
+      await w.t.finishAllScheduledFunctions(() => vi.runAllTimers());
+    }
+    expect(await stats()).toEqual({
+      "2026-12-10|ALL": { jobsIn: 2, stockJobs: 3, oldStockJobs: 1 },
+      "2026-12-10|C": { jobsIn: 1, stockJobs: 2, oldStockJobs: 1 },
+    });
+    // The other warehouse's row counts its own job.
+    expect(await stats(w.warehouses.bravoA)).toEqual({
+      "2026-12-10|ALL": { stockJobs: 1, oldStockJobs: 1 },
+    });
+
+    // A day before history began is never written.
+    expect(
+      await w.t.mutation(internal.finishedGoods.dailyHistorySweep.recordStock, {
+        warehouseId,
+        businessDate: "2026-12-09",
+      }),
+    ).toEqual({ counted: 0, isDone: true });
+
+    // Deleting the customer's scan leaves its day with no counts, but the
+    // row keeps the stock recorded that night.
+    await tracked((db) => db.delete("finishedGoodsJobScans", linked!));
+    expect(await stats()).toEqual({
+      "2026-12-10|ALL": { jobsIn: 1, stockJobs: 3, oldStockJobs: 1 },
+      "2026-12-10|C": { stockJobs: 2, oldStockJobs: 1 },
+    });
   });
 });

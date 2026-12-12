@@ -1029,6 +1029,9 @@ describe("inventory dashboard stats", () => {
         daysInStockSum: 14,
         palletsIn: 3,
         palletsOut: 1,
+        // No night's stock was recorded.
+        stockJobs: 0,
+        oldStockJobs: 0,
       },
       // Before history began: nothing was counted.
       prevTotals: {
@@ -1040,6 +1043,8 @@ describe("inventory dashboard stats", () => {
         daysInStockSum: 0,
         palletsIn: 0,
         palletsOut: 0,
+        stockJobs: 0,
+        oldStockJobs: 0,
       },
       days: [
         expect.objectContaining({
