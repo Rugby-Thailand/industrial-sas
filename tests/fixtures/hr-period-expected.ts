@@ -2,12 +2,12 @@
  * No production calendar, attendance, totals or CSV helpers are used here.
  * There are 22 weekdays; the holiday on the 13th leaves 21 worked dates.
  */
-export const OCTOBER_WORK_DAYS = new Set([
+const OCTOBER_WORK_DAYS = new Set([
   1, 2, 5, 6, 7, 8, 9, 12, 14, 15, 16, 19, 20, 21, 22, 23, 26, 27, 28, 29, 30,
 ]);
 export const CORRECTION_REASON = 'แก้เวลา "อนุมัติ",\r\nตรวจแล้ว';
-export const CSV_CORRECTION_REASON = '"แก้เวลา ""อนุมัติ"",\r\nตรวจแล้ว"';
-export const CSV_HEADER =
+const CSV_CORRECTION_REASON = '"แก้เวลา ""อนุมัติ"",\r\nตรวจแล้ว"';
+const CSV_HEADER =
   "period_id,period_version,site_code,employee_code,employee_name,business_date,timezone,planned_start,planned_end,actual_start,actual_end,worked_minutes,outside_shift_minutes,disposition,correction_reason";
 
 // 08:30–17:30 minus a 60-minute break = 480; 08:15–17:45 = 510

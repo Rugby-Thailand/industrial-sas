@@ -7,7 +7,7 @@ import { failureCodeOf } from "@/lib/convex/ledgerState";
 import { api } from "../../../convex/_generated/api";
 import { clientRef } from "@/lib/convex/clientRef";
 
-export const aiUsageAccessRef = clientRef(api.aiUsage.reports.access);
+const aiUsageAccessRef = clientRef(api.aiUsage.reports.access);
 
 export interface AiUsageAccessValue {
   /** LOADING until settled; NONE when the member cannot read the report. */

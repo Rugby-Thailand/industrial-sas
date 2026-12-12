@@ -1,9 +1,9 @@
-export const DEFAULT_GRACE_MS = 5_000;
+const DEFAULT_GRACE_MS = 5_000;
 
 const hasExited = (child) =>
   child.exitCode !== null || child.signalCode !== null;
 
-export function stopChild(
+function stopChild(
   child,
   { signal = "SIGTERM", graceMs = DEFAULT_GRACE_MS } = {},
 ) {
@@ -58,53 +58,4 @@ export function createChildRegistry() {
       );
     },
   };
-}
-
-/**
- * @param {{
- *   registry: { stopAll: (options?: object) => Promise<void> },
- *   onCleanup?: () => void | Promise<void>,
- *   exit?: (code: number) => void,
- *   signals?: readonly string[],
- *   addHandler?: (signal: string, handler: () => void) => void,
- *   graceMs?: number,
- * }} options
- * @returns {(signal?: string) => Promise<void>}
- */
-export function installShutdown({
-  registry,
-  onCleanup = () => {},
-  exit = (code) => {
-    process.exit(code);
-  },
-  signals = ["SIGINT", "SIGTERM"],
-  addHandler = (signal, handler) => {
-    process.on(signal, handler);
-  },
-  graceMs = DEFAULT_GRACE_MS,
-}) {
-  let running;
-
-  const shutdown = async (signal) => {
-    if (running !== undefined) return running;
-    running = (async () => {
-      await registry.stopAll({
-        ...(signal === undefined ? {} : { signal }),
-        graceMs,
-      });
-      await onCleanup();
-    })();
-    return running;
-  };
-
-  for (const signal of signals) {
-    addHandler(signal, () => {
-      void shutdown(signal).then(
-        () => exit(1),
-        () => exit(1),
-      );
-    });
-  }
-
-  return shutdown;
 }

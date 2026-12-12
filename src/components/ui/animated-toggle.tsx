@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useCallback, useState } from "react";
 
-export interface AnimatedToggleProps {
+interface AnimatedToggleProps {
   /** Controlled checked state */
   checked?: boolean;
   /** Additional CSS classes */

@@ -10,7 +10,7 @@ import {
   type EffectiveGrantsSnapshot,
 } from "./EffectiveGrantsContext";
 
-export const effectiveGrantsRef = clientRef(
+const effectiveGrantsRef = clientRef(
   api.authorization.roles.getMyEffectiveGrants,
 );
 

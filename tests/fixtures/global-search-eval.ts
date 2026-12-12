@@ -203,7 +203,7 @@ export const contextFlags = (
   period: context?.period !== undefined,
 });
 
-export type ExpectedOutcome =
+type ExpectedOutcome =
   | { readonly kind: "NAVIGATE"; readonly target: DestinationTarget }
   | { readonly kind: "CHOOSE"; readonly reason: string }
   | { readonly kind: "CLARIFY"; readonly need: string }

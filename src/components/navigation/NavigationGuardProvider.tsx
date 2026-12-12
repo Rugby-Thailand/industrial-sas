@@ -40,7 +40,6 @@ import {
 
 export {
   useNavigationDraft,
-  type DraftRegistration,
   type NavigationDraftControl,
 } from "./navigationDraft";
 

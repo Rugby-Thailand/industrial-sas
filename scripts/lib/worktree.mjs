@@ -13,7 +13,7 @@ import { parseEnv } from "node:util";
 export const WORKTREE_FILE = ".worktree.json";
 export const MAIN_APP_PORT = 3100;
 export const MAIN_CONVEX_PORT = 3320;
-export const MAIN_LOOP_PORT = 3171;
+const MAIN_LOOP_PORT = 3171;
 const portNames = ["app", "cloud", "site", "capture"];
 const reservedPorts = [MAIN_APP_PORT, MAIN_CONVEX_PORT, 3321, MAIN_LOOP_PORT];
 const requiredAppSettings = [

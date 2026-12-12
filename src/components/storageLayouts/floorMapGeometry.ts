@@ -69,7 +69,7 @@ export const isAisleBlock = (block: Area) =>
   /^(?:พื้นที่ทางเดิน|ทางเดิน|(?:main\s+)?aisle|walkway)/i.test(
     block.label.trim(),
   );
-export function areaCategory(label: string) {
+function areaCategory(label: string) {
   const head = label.split(/[·:]/)[0]!.trim();
   return (
     head

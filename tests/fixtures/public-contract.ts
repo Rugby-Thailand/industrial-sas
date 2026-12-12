@@ -25,7 +25,7 @@ export type ExportedValidator =
       >;
     };
 
-export interface FunctionContract {
+interface FunctionContract {
   readonly kind: "query" | "mutation" | "action";
   readonly visibility: "public" | "internal";
   readonly args: ExportedValidator;

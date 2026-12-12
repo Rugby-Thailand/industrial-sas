@@ -11,17 +11,17 @@ function cursorFor(offset: number): string {
   return `${CURSOR_PREFIX}${offset}`;
 }
 
-export type TenantStorageMethod =
+type TenantStorageMethod =
   "get" | "insert" | "patch" | "replace" | "delete" | "indexedPage";
 
-export const TENANT_STORAGE_MUTATIONS: readonly TenantStorageMethod[] = [
+const TENANT_STORAGE_MUTATIONS: readonly TenantStorageMethod[] = [
   "insert",
   "patch",
   "replace",
   "delete",
 ];
 
-export interface TenantStorageCall {
+interface TenantStorageCall {
   readonly method: TenantStorageMethod;
   readonly table: string;
   readonly id?: string;
