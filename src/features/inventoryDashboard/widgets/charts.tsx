@@ -105,7 +105,7 @@ export interface Bar {
   readonly marker?: ReactNode;
 }
 
-const STEPS = ["bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"] as const;
+const STEPS = ["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"] as const;
 
 /** Horizontal bars from one baseline, scaled to the largest value. */
 export function BarList({

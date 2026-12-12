@@ -23,9 +23,9 @@ import {
 export type Stats = Ready<"stats">;
 type Counts = Stats["totals"];
 
-/** Validated with the dataviz palette check: blue and orange, direct labels and a table view. */
-export const IN_COLOR = "#1d4ed8";
-export const SHIPPED_COLOR = "#e87b1c";
+/** The series tokens (globals.css): blue and orange, direct labels and a table view. */
+export const IN_COLOR = "var(--token-series-1)";
+export const SHIPPED_COLOR = "var(--token-series-2)";
 /** Longer periods plot one point per week. */
 export const MAX_DAILY_POINTS = 62;
 

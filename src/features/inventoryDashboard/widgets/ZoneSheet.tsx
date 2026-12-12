@@ -11,6 +11,7 @@ import {
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { useCan } from "@/hooks/useCan";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   finishedGoodsAtLocationPath,
@@ -25,6 +26,7 @@ import {
 } from "../dashboardApi";
 import { formatDay } from "../period";
 import { ChartFrame } from "./charts";
+import { pctStep } from "./mapScale";
 import { Figure, WhenReady, useNumbers } from "./parts";
 import { Sparkline } from "./sparkline";
 
@@ -33,7 +35,9 @@ type Detail = Extract<Ready<"spaceZone">, { days: unknown }>;
 /**
  * One zone of the space map: its floor use over the last 30 days, the jobs
  * mapped to it, its customers and old stock. Uses the shared Back-aware
- * Sheet; a link inside it first gives the sheet's history entry back.
+ * Sheet, a half sheet from the bottom on phones (the map stays in view above)
+ * and a side sheet from 768px; a link inside it first gives the sheet's
+ * history entry back.
  */
 export function ZoneSheet({
   ctx,
@@ -62,6 +66,7 @@ export function ZoneSheet({
     onOpenChange(false),
   );
   const state = useSpaceZone(ctx, zone?.id ?? null);
+  const wide = useMediaQuery("(min-width: 768px)");
   /** A plain click leaves through the handoff; new-tab clicks stay native. */
   const follow = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -78,7 +83,8 @@ export function ZoneSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
       <SheetContent
-        className="max-w-md gap-0 data-[side=right]:w-full"
+        side={wide ? "right" : "bottom"}
+        className="max-h-[70dvh] gap-0 rounded-t-2xl data-[side=right]:max-h-none data-[side=right]:w-full data-[side=right]:max-w-md data-[side=right]:rounded-none"
         closeLabel={t("close")}
         aria-describedby={undefined}
         onCloseAutoFocus={(event) => {
@@ -140,9 +146,11 @@ function ZoneDetail({
   // The pallets tab borrows the storage layout Read.
   const canSeePallets = useCan("buildings", "read");
   const { zone, jobs } = detail;
-  const from = addDays(ctx.today, 1 - SPACE_INSIGHT_RULES.windowDays);
+  const windowDays = SPACE_INSIGHT_RULES.windowDays;
+  const from = addDays(ctx.today, 1 - windowDays);
   const start = dayNumber(from)!;
   const day = (date: string) => formatDay(date, locale, ctx.today);
+  const peaks = new Map(detail.days.map((row) => [row.date, row.peakPct]));
   const link = (href: string, label: string) => (
     <Link
       href={href}
@@ -198,9 +206,17 @@ function ZoneDetail({
               x: dayNumber(entry.date)! - start,
               pct: entry.peakPct,
             }))}
-            xMax={SPACE_INSIGHT_RULES.windowDays - 1}
+            xMax={windowDays - 1}
             threshold={detail.zoneFullPct}
             thresholdLabel={t("fullLine", { pct: detail.zoneFullPct })}
+            splitAtGaps
+            strip={Array.from({ length: windowDays }, (_, index) => {
+              const peak = peaks.get(addDays(from, index));
+              return peak === undefined
+                ? null
+                : pctStep(peak, detail.zoneFullPct);
+            })}
+            axis={{ from: day(from), to: day(ctx.today) }}
           />
           <p className="text-xs text-muted">{t("trendLabel")}</p>
         </ChartFrame>

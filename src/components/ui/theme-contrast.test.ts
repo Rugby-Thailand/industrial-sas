@@ -129,5 +129,56 @@ for (const [mode, palette] of Object.entries(themes)) {
         verify("--token-primary-border", surface, 3);
       }
     });
+
+    it("keeps space map labels readable on every occupancy step", () => {
+      for (const step of [0, 1, 2, 3, 4]) {
+        verify(
+          `--token-occupancy-${step}-contrast`,
+          `--token-occupancy-${step}`,
+          4.5,
+        );
+      }
+      // The under-used step is marked only by its dashed edge.
+      verify("--token-border-strong", "--token-occupancy-0", 3);
+      // Focus draws the ring on a surface halo, whatever the step's fill.
+      verify("--ring", "--token-surface", 3);
+    });
+
+    it("keeps chart ramps, their labels and line series visible", () => {
+      for (const step of [1, 2, 3, 4]) {
+        verify(`--token-heat-${step}-contrast`, `--token-heat-${step}`, 4.5);
+      }
+      // heat-1 is the light end of the ramp and sits below 3:1 by design.
+      for (const step of [2, 3, 4]) {
+        verify(`--token-heat-${step}`, "--token-surface", 3);
+      }
+      for (const series of [1, 2]) {
+        verify(`--token-series-${series}`, "--token-surface", 3);
+        verify(`--token-series-${series}`, "--token-overlay", 3);
+      }
+    });
+
+    it("orders map and chart steps by lightness", () => {
+      const luminance = (token: string) => {
+        const [r, g, b] = color(token, palette);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      for (const [name, steps] of [
+        ["occupancy", [0, 1, 2, 3, 4]],
+        ["heat", [1, 2, 3, 4]],
+      ] as const) {
+        const values = steps.map((step) =>
+          luminance(`--token-${name}-${step}`),
+        );
+        const rising = values[values.length - 1]! > values[0]!;
+        values.slice(1).forEach((value, index) => {
+          const previous = values[index]!;
+          expect(
+            rising ? value > previous : value < previous,
+            `${name} step ${steps[index + 1]} is not ${rising ? "lighter" : "darker"} than the step before`,
+          ).toBe(true);
+        });
+      }
+    });
   });
 }
