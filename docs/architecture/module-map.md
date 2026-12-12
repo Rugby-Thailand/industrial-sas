@@ -100,15 +100,15 @@ Run `pnpm arch:score --update` after a reduction to lower ceilings and prune res
 
 Three helpers write a business change, an audit row and an idempotency receipt in one mutation. They share request fingerprinting (`fingerprintArguments`), the replay decision (`checkIdempotency`), the receipt digest (`resultIdentityDigest`/`verifiedResultIdentity`) and `writeIdempotencyRecord` from `convex/lib/idempotency.ts`. Their policies differ deliberately:
 
-| Behavior                 | Finished goods `command()`                             | HR `hrCommand()`                                                                 | Master data `create/update/deleteMasterDataRow` |
-| ------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Request ID               | Non-blank, ≤ 200 chars                                 | `^[A-Za-z0-9_-]{8,64}$`                                                          | Not checked by the helper                       |
-| Actor in fingerprint     | Only `finishedGoods.move.*` and `finishedGoods.scan.*` | Always                                                                           | No                                              |
-| Changed payload, same ID | `REQUEST_ARGUMENT_CONFLICT`                            | `REQUEST_ARGUMENT_CONFLICT`                                                      | `REQUEST_ARGUMENT_CONFLICT`                     |
-| Replay answer            | Stored document ID                                     | Rebuilt by the feature's `replay()` under current access; refused if unavailable | Stored ID, only if the target row still exists  |
-| Missing receipt digest   | Unverifiable                                           | Unverifiable                                                                     | Accepted (older receipts)                       |
-| Retired request          | —                                                      | Actor-scoped fence returns `REQUEST_RETIRED`                                     | —                                               |
-| Refusal                  | Returned with a DENIED audit row                       | Returned with a DENIED audit row                                                 | Returned as `Result`                            |
+| Behavior                 | Finished goods `command()`                             | HR `hrCommand()`                                                                 | Master data `create/updateMasterDataRow`       |
+| ------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Request ID               | Non-blank, ≤ 200 chars                                 | `^[A-Za-z0-9_-]{8,64}$`                                                          | Not checked by the helper                      |
+| Actor in fingerprint     | Only `finishedGoods.move.*` and `finishedGoods.scan.*` | Always                                                                           | No                                             |
+| Changed payload, same ID | `REQUEST_ARGUMENT_CONFLICT`                            | `REQUEST_ARGUMENT_CONFLICT`                                                      | `REQUEST_ARGUMENT_CONFLICT`                    |
+| Replay answer            | Stored document ID                                     | Rebuilt by the feature's `replay()` under current access; refused if unavailable | Stored ID, only if the target row still exists |
+| Missing receipt digest   | Unverifiable                                           | Unverifiable                                                                     | Accepted (older receipts)                      |
+| Retired request          | —                                                      | Actor-scoped fence returns `REQUEST_RETIRED`                                     | —                                              |
+| Refusal                  | Returned with a DENIED audit row                       | Returned with a DENIED audit row                                                 | Returned as `Result`                           |
 
 Client callers unwrap these outcomes in `src/lib/convex/mutationOutcome.ts`. `writeFailure()` builds one `WriteOutcomeError` for a denial or refusal: the existing copy key as `message`, plus the code, field, request ID and replay flag. `requireWritten()` throws it or returns the receipt, and `written()` returns only the document ID. The job-scan location and record editors read the refused field and `STALE_REVISION` from it.
 
