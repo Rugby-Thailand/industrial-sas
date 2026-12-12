@@ -43,6 +43,7 @@ import {
   remainingBatchQuantity,
 } from "../../../convex/model/finishedGoods/packing";
 import { PalletScene } from "./PalletScene";
+import { shippedText } from "./batchShippedText";
 import { useCan } from "@/hooks/useCan";
 import {
   Loading,
@@ -145,6 +146,7 @@ export function BatchManager({
     setDiscardOpen(true);
   };
   const result = useQuery(fgRefs.getManagedBatch, { warehouseId, batchId });
+  const managed = result?.ok ? result.value : null;
   return (
     <Dialog
       open
@@ -169,8 +171,8 @@ export function BatchManager({
         <DialogHeader>
           <DialogTitle>{t("copy.batch-details")}</DialogTitle>
           <DialogDescription>
-            {result?.ok && result.value
-              ? `${result.value.batch.lot || batchId.slice(-8)} · ${result.value.batch.totalQuantity ?? "—"} ${result.value.product.unit}`
+            {managed
+              ? `${managed.batch.lot || batchId.slice(-8)} · ${remainingBatchQuantity(managed.batch) ?? "—"} ${managed.product.unit}${shippedText(t("copy.shipped"), managed.batch, managed.product.unit)}`
               : t("copy.storage-and-packing")}
           </DialogDescription>
         </DialogHeader>

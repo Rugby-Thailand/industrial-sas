@@ -35,6 +35,16 @@ export const rowFromPackage = (unit: PackageDraft): PackingRow => ({
     ? {}
     : { fillPercent: String(unit.fillPercent) }),
 });
+/**
+ * Shift the decimal before parsing, so binary multiplication cannot move a
+ * measurement across a half-millimetre rounding boundary.
+ */
+export function scaleMeasurement(value: string, places: number): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || value.trim() === "") return parsed;
+  const [coefficient, exponent = "0"] = value.trim().toLowerCase().split("e");
+  return Number(`${coefficient}e${Number(exponent) + places}`);
+}
 /** Remove floating-point noise, but preserve sub-mm values so validation rejects them. */
 export const millimetres = (value: string) => {
   const n = Number(value) * 1000;

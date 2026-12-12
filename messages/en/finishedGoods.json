@@ -496,6 +496,26 @@
       "replace-retired-package-labels-before-storage": "Replace retired package labels before storage.",
       "labels-map-to-replacement-group": "Retired labels map to this complete replacement group. Quantities may be split or combined."
     },
+    "palletShip": {
+      "action": "Ship out",
+      "title": "Ship out pallet {code}?",
+      "description": "{quantity} {unit} leave stock. The pallet is retired and its storage space is freed. This cannot be undone.",
+      "frees": "Frees {location}",
+      "confirm": "Ship out pallet",
+      "shipping": "Shipping out…",
+      "cancel": "Cancel",
+      "shippedTitle": "Pallet shipped out",
+      "shippedNotice": "{code} · {quantity} {unit} left stock.",
+      "shippedBody": "Its storage space is free, and the pallet no longer counts as stock.",
+      "productAndBatches": "Product and batches",
+      "errors": {
+        "NOT_FOUND": "This pallet has already shipped out or was removed. Close this to see its current state.",
+        "STALE_REVISION": "This pallet changed in another session. Close this, check the pallet and try again.",
+        "RELEASE_RESERVATION_FIRST": "This pallet has a storage reservation. Cancel the reservation before shipping it out.",
+        "MOVE_ALREADY_ACTIVE": "This pallet is being moved. Finish or cancel the move before shipping it out.",
+        "PALLET_SUPPORTING_STACK": "Another pallet is stacked on this one. Move the upper pallet before shipping this one out."
+      }
+    },
     "paging": {
       "historyPages": "Movement history pages",
       "historyFailed": "Movement history could not be loaded.",

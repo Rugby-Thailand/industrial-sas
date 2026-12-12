@@ -47,6 +47,7 @@ import {
 } from "./shared";
 import { summaryFormatText } from "./productPalletSummary";
 import { remainingBatchQuantity } from "../../../convex/model/finishedGoods/packing";
+import { shippedText } from "./batchShippedText";
 
 export function ProductBatches({
   warehouseId,
@@ -618,16 +619,6 @@ export function ProductBatches({
   );
 }
 
-/** Batch summaries show what is left, with what has shipped out beside it. */
-function shippedText(
-  label: string,
-  row: { shippedQuantity?: number | undefined },
-  unit: string,
-) {
-  return row.shippedQuantity
-    ? ` · ${label} ${row.shippedQuantity} ${unit}`
-    : "";
-}
 function BatchHistory({
   warehouseId,
   batchId,

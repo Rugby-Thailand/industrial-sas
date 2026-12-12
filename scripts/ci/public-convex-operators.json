@@ -3,7 +3,6 @@
   "customers/linking:getCustomerActivity": "no caller on 2026-12-05; review",
   "customers/linking:listCustomerJobsPage": "no caller on 2026-12-05; review",
   "customers/linking:listCustomerProductsPage": "no caller on 2026-12-05; review",
-  "finishedGoods/palletShipments:shipPallet": "Added 2026-12-12 without a screen (inventory dashboard PR 3); a Ship out action on the pallet detail screens is the follow-up caller.",
   "hr/org:managementView": "no caller on 2026-12-05; review",
   "procurement/approvals:getOrphaned": "no caller on 2026-12-05; review",
   "procurement/policy:createDelegation": "no caller on 2026-12-05; review",

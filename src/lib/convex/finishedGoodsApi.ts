@@ -97,6 +97,7 @@ export const fgRefs = Object.freeze({
   cancelReservation: clientRef(api.finishedGoods.workflow.cancelReservation),
   verifyDestination: clientRef(api.finishedGoods.workflow.verifyDestination),
   confirmStored: clientRef(api.finishedGoods.workflow.confirmStored),
+  shipPallet: clientRef(api.finishedGoods.palletShipments.shipPallet),
 });
 export type Product = NonNullable<RefValue<typeof fgRefs.getProduct>>;
 export type PalletDetail = NonNullable<RefValue<typeof fgRefs.getPallet>>;
