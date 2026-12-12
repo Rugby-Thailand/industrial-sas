@@ -101,15 +101,42 @@ const shipped = (batch?: Batch) => Boolean(batch?.shippedQuantity);
 /**
  * Shipping a unit keeps the batch revision, so a draft made before it (open
  * here or saved on this device) cannot tell it is out of date. A shipped
- * batch shows its latest server state instead, except while a pending request
- * needs its own draft for recovery or a completed result is shown.
+ * batch shows its latest server state instead, except where the saved draft
+ * still has a job: a pending request or a blocked recovery needs it, and a
+ * completed result is checked by `changedCompletion`.
  */
 export function useShippedBatchView(draft: Draft, batch?: Batch): Draft {
   const live = useMemo(
     () => (shipped(batch) ? initialDraft(batch) : null),
     [batch],
   );
-  return live && !draft.pending && !draft.completed ? live : draft;
+  return live && !draft.pending && !draft.recoveryBlocked && !draft.completed
+    ? live
+    : draft;
+}
+
+/**
+ * Why a completed result no longer describes its batch, as notice copy keys;
+ * null while it still does. A newer revision replaced its units, or some of
+ * them shipped out. Shipping keeps the revision, and a batch with shipped
+ * units refuses a whole-batch commit, so any shipped quantity came after it.
+ */
+export function changedCompletion(
+  draft: Draft,
+  batch: { revision: number; shippedQuantity?: number | undefined } | undefined,
+) {
+  if (!draft.completed || !batch) return null;
+  if (batch.revision > (draft.revision ?? 0))
+    return {
+      title: "copy.a-newer-packing-revision-is-available",
+      body: "copy.the-previous-result-is-part-of-history-load-the-latest-batch-before-choo",
+    } as const;
+  return batch.shippedQuantity
+    ? ({
+        title: "copy.some-units-of-this-batch-have-shipped-out",
+        body: "copy.this-result-lists-units-that-have-since-shipped-out-load-the-latest-batch",
+      } as const)
+    : null;
 }
 
 /** The units a split makes. A shipped batch previews its live units. */

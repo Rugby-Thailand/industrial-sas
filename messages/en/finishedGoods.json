@@ -227,6 +227,7 @@
       "this-batch-has-changed": "This batch has changed",
       "a-newer-packing-revision-is-available": "A newer packing revision is available.",
       "the-previous-result-is-part-of-history-load-the-latest-batch-before-choo": "The previous result is part of history. Load the latest batch before choosing storage so replaced units are not used.",
+      "this-result-lists-units-that-have-since-shipped-out-load-the-latest-batch": "This result lists units that have since shipped out. Load the latest batch to see what is left before choosing storage.",
       "load-latest-batch": "Load latest batch",
       "storage-units-created": "Storage units created",
       "scan-the-package-labels-in-order-then-scan-their-location": "Scan the package labels in order, then scan their location.",

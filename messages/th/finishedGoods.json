@@ -227,6 +227,7 @@
       "this-batch-has-changed": "ชุดนี้มีการเปลี่ยนแปลงแล้ว",
       "a-newer-packing-revision-is-available": "มีการแบ่งบรรจุฉบับใหม่แล้ว",
       "the-previous-result-is-part-of-history-load-the-latest-batch-before-choo": "ผลเดิมอยู่ในประวัติแล้ว โหลดชุดล่าสุดก่อนเลือกที่จัดเก็บ เพื่อไม่ใช้หน่วยที่ถูกแทนที่",
+      "this-result-lists-units-that-have-since-shipped-out-load-the-latest-batch": "ผลนี้มีหน่วยที่จัดส่งออกไปแล้ว โหลดชุดล่าสุดเพื่อดูหน่วยที่เหลือก่อนเลือกที่จัดเก็บ",
       "load-latest-batch": "โหลดชุดล่าสุด",
       "storage-units-created": "สร้างหน่วยจัดเก็บแล้ว",
       "scan-the-package-labels-in-order-then-scan-their-location": "สแกนป้ายบรรจุภัณฑ์ตามลำดับ แล้วสแกนจุดจัดเก็บ",

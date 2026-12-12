@@ -24,7 +24,7 @@
     "src/components/storageLayouts/FloorMapDrawing.tsx": 1198,
     "src/features/customerLine/CustomerLineGroup.tsx": 1305,
     "src/features/finishedGoods/MoveScreen.tsx": 1105,
-    "src/features/finishedGoods/PackingScreen.tsx": 1424,
+    "src/features/finishedGoods/PackingScreen.tsx": 1419,
     "src/features/finishedGoods/PalletScene.tsx": 1189,
     "src/features/finishedGoods/PalletScreens.tsx": 1639,
     "src/features/finishedGoods/jobScan/JobScanRecords.tsx": 1178,

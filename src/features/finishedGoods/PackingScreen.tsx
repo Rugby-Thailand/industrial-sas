@@ -69,6 +69,7 @@ import {
   type PackingRow as Row,
 } from "./packingRows";
 import {
+  changedCompletion,
   initialDraft,
   packingPreview,
   readDraft,
@@ -269,11 +270,7 @@ function PackingForm({
   const currentBatch =
     batch ??
     (completedBatchResult?.ok ? completedBatchResult.value?.batch : undefined);
-  const completionStale = Boolean(
-    draft.completed &&
-    currentBatch &&
-    currentBatch.revision > (draft.revision ?? 0),
-  );
+  const completionChange = changedCompletion(draft, currentBatch);
   const [localError, setLocalError] = useState("");
   const [storageWarning, setStorageWarning] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -550,7 +547,7 @@ function PackingForm({
   )
     return <Loading />;
   if (draft.completed && !currentBatch) return <Missing />;
-  if (completionStale)
+  if (completionChange)
     return (
       <>
         <Heading
@@ -560,10 +557,8 @@ function PackingForm({
         />
         <Notice
           tone="warning"
-          title={t("copy.a-newer-packing-revision-is-available")}
-          body={t(
-            "copy.the-previous-result-is-part-of-history-load-the-latest-batch-before-choo",
-          )}
+          title={t(completionChange.title)}
+          body={t(completionChange.body)}
           action={
             <Button
               onClick={() => {

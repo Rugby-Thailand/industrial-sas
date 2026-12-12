@@ -263,6 +263,59 @@ it.each([
   ).toBeNull();
 });
 
+it("shows a pallet that left during a refused shipment as missing once the refusal closes", async () => {
+  const user = userEvent.setup();
+  let refuse!: () => void;
+  mocks.ship.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        refuse = () => resolve(writeFailure("NOT_FOUND"));
+      }),
+  );
+  const view = render();
+  await user.click(shipOut()!);
+  await user.click(
+    within(review()).getByRole("button", { name: "Ship out pallet" }),
+  );
+  // Another session ships or removes the pallet while this write is in flight.
+  mocks.detail = null;
+  view.rerender(page());
+  expect(screen.queryByText("This record is unavailable")).toBeNull();
+  await act(async () => refuse());
+  expect(
+    await within(review()).findByText(
+      "This pallet has already shipped out or was removed. Close this to see its current state.",
+    ),
+  ).toBeVisible();
+  await user.click(within(review()).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByText("This record is unavailable")).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: "Pallet shipped out" }),
+  ).toBeNull();
+});
+
+it("resends the same request ID after a transport failure", async () => {
+  mocks.ship.mockRejectedValueOnce(new Error("Connection lost"));
+  const user = userEvent.setup();
+  render();
+  await user.click(shipOut()!);
+  const confirm = () =>
+    within(review()).getByRole("button", { name: "Ship out pallet" });
+  await user.click(confirm());
+  await waitFor(() => expect(confirm()).toBeEnabled());
+  expect(within(review()).getByRole("alert")).toBeVisible();
+  await user.click(confirm());
+  expect(
+    await screen.findByRole("heading", { name: "Pallet shipped out" }),
+  ).toBeVisible();
+  const [first, second] = mocks.ship.mock.calls.map(
+    ([args]) => (args as { requestId: string }).requestId,
+  );
+  expect(mocks.ship).toHaveBeenCalledTimes(2);
+  expect(second).toBe(first);
+});
+
 it("offers Ship out only where the server accepts it, to managers", () => {
   const cases: [PalletDetail, boolean][] = [
     [stored, true],
