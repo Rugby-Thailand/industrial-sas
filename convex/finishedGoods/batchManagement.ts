@@ -1,4 +1,4 @@
-import { currentBatchUnits as activeUnits } from "./batches";
+import { currentBatchUnits as activeUnits, packagesOf } from "./batches";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -201,26 +201,14 @@ export const repackAvailable = mutationWithOrg({
           newIds.push(id as Id<"finishedGoodsPallets">);
         }
         // Receipt is a complete snapshot of this revision, including unchanged physical units.
-        const packages = [
-          ...retained.map((p) => ({
-            ...compact({
-              quantity: p.quantity,
-              lengthMm: p.lengthMm,
-              widthMm: p.widthMm,
-              heightMm: p.heightMm,
-              weightKg: p.weightKg,
-              fillPercent: p.fillPercent,
-            }),
-            dimensionsChecked: Boolean(p.lengthMm && p.widthMm && p.heightMm),
-          })),
-          ...args.packages,
-        ];
+        const packages = [...packagesOf(retained), ...args.packages];
         const fields = {
           warehouseId: batch.warehouseId,
           productId: batch.productId,
           revision,
           status: "CREATED" as const,
           totalQuantity: batch.totalQuantity,
+          shippedQuantity: batch.shippedQuantity,
           storageFormat: batch.storageFormat,
           simplePacking: args.simplePacking ?? batch.simplePacking,
           sameSize: args.sameSize ?? batch.sameSize,

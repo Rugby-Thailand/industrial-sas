@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_FG_PACKAGES,
   quantityToMinor,
+  remainingBatchQuantity,
   splitEqually,
   splitPackages,
   validatePacking,
@@ -84,5 +85,18 @@ describe("packing quantities and measurements", () => {
     expect(validatePacking(500, [{ ...row, quantity: 0.1 }], "PCS")).toBe(
       "QUANTITY_INVALID",
     );
+  });
+});
+describe("remainingBatchQuantity", () => {
+  it("is the batch total less what has shipped out, in thousandths", () => {
+    expect(remainingBatchQuantity({ totalQuantity: 100 })).toBe(100);
+    expect(
+      remainingBatchQuantity({ totalQuantity: 100, shippedQuantity: 33.333 }),
+    ).toBe(66.667);
+    expect(
+      remainingBatchQuantity({ totalQuantity: 0.3, shippedQuantity: 0.1 }),
+    ).toBe(0.2);
+    expect(remainingBatchQuantity({ shippedQuantity: 5 })).toBeUndefined();
+    expect(remainingBatchQuantity()).toBeUndefined();
   });
 });

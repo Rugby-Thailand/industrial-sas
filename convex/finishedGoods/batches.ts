@@ -96,6 +96,20 @@ export async function currentBatchUnits(
     )
     .all(MAX_FG_PACKAGES);
 }
+/** A batch's `packages` describe its live units once they exist. */
+export function packagesOf(units: readonly Doc<"finishedGoodsPallets">[]) {
+  return units.map((p) => ({
+    ...compact({
+      quantity: p.quantity,
+      lengthMm: p.lengthMm,
+      widthMm: p.widthMm,
+      heightMm: p.heightMm,
+      weightKg: p.weightKg,
+      fillPercent: p.fillPercent,
+    }),
+    dimensionsChecked: Boolean(p.lengthMm && p.widthMm && p.heightMm),
+  }));
+}
 /** Every physical hold is inspected independently of the convenience pallet status. */
 async function editableUnit(
   ctx: TenantFunctionContext,
@@ -159,12 +173,16 @@ async function detail(
       };
     }),
   );
-  const editable = managedUnits.every((unit) => unit.editable);
+  // Whole-batch replacement is refused once any unit has shipped out.
+  const shipped = Boolean(batch.shippedQuantity);
+  const editable = !shipped && managedUnits.every((unit) => unit.editable);
   return {
     batch,
     units: managedUnits,
     editable,
-    ...(!editable ? { blockedReason: "BATCH_NOT_EDITABLE" } : {}),
+    ...(!editable
+      ? { blockedReason: shipped ? "BATCH_SHIPPED" : "BATCH_NOT_EDITABLE" }
+      : {}),
   };
 }
 function validateDraft(args: BatchInput, unit: string) {

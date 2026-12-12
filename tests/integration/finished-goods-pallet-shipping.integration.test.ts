@@ -450,6 +450,31 @@ async function batchWorld() {
       }),
     );
   };
+  // What the batch list and the packing screen read about this batch.
+  const summary = async () => {
+    const detail = value(
+      await call(world, batches.getBatch, { warehouseId, batchId }),
+    );
+    const listed = (
+      value(
+        await call(world, batches.pageProductBatches, {
+          warehouseId,
+          productId,
+          pageSize: 20,
+        }),
+      )["page"] as { batch: Record<string, unknown>; unitCount: number }[]
+    )[0]!;
+    const batch = detail["batch"] as { packages: { quantity: number }[] };
+    return {
+      editable: detail["editable"],
+      blockedReason: detail["blockedReason"],
+      packages: batch.packages.map((row) => row.quantity),
+      units: (detail["units"] as unknown[]).length,
+      unitCount: listed.unitCount,
+      totalQuantity: listed.batch["totalQuantity"],
+      shippedQuantity: listed.batch["shippedQuantity"],
+    };
+  };
   // An editor that loaded revision 1 before anything shipped.
   const staleEditor = {
     ...commit,
@@ -457,16 +482,46 @@ async function batchWorld() {
     batchId,
     expectedRevision: 1,
   };
-  return { world, warehouseId, batchId, row, live, ship, staleEditor };
+  return {
+    world,
+    warehouseId,
+    batchId,
+    row,
+    live,
+    ship,
+    staleEditor,
+    summary,
+  };
 }
 
 describe("shipping batch units", () => {
   it("refuses a whole-batch replacement after a partial shipment", async () => {
-    const { world, batchId, row, live, ship, staleEditor } = await batchWorld();
+    const { world, batchId, row, live, ship, staleEditor, summary } =
+      await batchWorld();
     const [shipped, kept] = await live();
+    expect(await summary()).toEqual({
+      editable: true,
+      blockedReason: undefined,
+      packages: [50, 50],
+      units: 2,
+      unitCount: 2,
+      totalQuantity: 100,
+      shippedQuantity: undefined,
+    });
     await ship(shipped!._id);
     expect(await world.t.run((ctx) => ctx.db.get(batchId))).toMatchObject({
       revision: 1,
+      totalQuantity: 100,
+      shippedQuantity: 50,
+    });
+    // Count and packages follow the live units; the packing screen stops
+    // offering the whole-batch replacement the server would refuse.
+    expect(await summary()).toEqual({
+      editable: false,
+      blockedReason: "BATCH_SHIPPED",
+      packages: [50],
+      units: 1,
+      unitCount: 1,
       totalQuantity: 100,
       shippedQuantity: 50,
     });
@@ -486,9 +541,19 @@ describe("shipping batch units", () => {
   });
 
   it("refuses a whole-batch replacement after every unit shipped", async () => {
-    const { world, batchId, live, ship, staleEditor } = await batchWorld();
+    const { world, batchId, live, ship, staleEditor, summary } =
+      await batchWorld();
     for (const pallet of await live()) await ship(pallet._id);
     expect(await world.t.run((ctx) => ctx.db.get(batchId))).toMatchObject({
+      shippedQuantity: 100,
+    });
+    expect(await summary()).toEqual({
+      editable: false,
+      blockedReason: "BATCH_SHIPPED",
+      packages: [],
+      units: 0,
+      unitCount: 0,
+      totalQuantity: 100,
       shippedQuantity: 100,
     });
     error(await call(world, batches.commitBatch, staleEditor), "BATCH_SHIPPED");
@@ -496,7 +561,8 @@ describe("shipping batch units", () => {
   });
 
   it("repacks the units left after a partial shipment", async () => {
-    const { world, warehouseId, batchId, row, live, ship } = await batchWorld();
+    const { world, warehouseId, batchId, row, live, ship, summary } =
+      await batchWorld();
     const [shipped, kept] = await live();
     await ship(shipped!._id);
     const repack = {
@@ -527,6 +593,23 @@ describe("shipping batch units", () => {
       totalQuantity: 100,
       shippedQuantity: 50,
     });
+    expect(await summary()).toEqual({
+      editable: false,
+      blockedReason: "BATCH_SHIPPED",
+      packages: [25, 25],
+      units: 2,
+      unitCount: 2,
+      totalQuantity: 100,
+      shippedQuantity: 50,
+    });
+    // The revision 2 receipt records what had shipped by then.
+    const receipt = await world.t.run(async (ctx) =>
+      (await ctx.db.query("finishedGoodsBatchRevisions").collect()).find(
+        (row) => row.revision === 2,
+      ),
+    );
+    expect(receipt).toMatchObject({ totalQuantity: 100, shippedQuantity: 50 });
+    expect(receipt?.palletIds).toHaveLength(2);
     // The replacement labels name the repacked unit, not the shipped one.
     const labels = value(
       await call(world, batchManagement.replacementLabels, {

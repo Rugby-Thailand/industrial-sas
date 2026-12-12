@@ -40,6 +40,7 @@ import {
   quantityToMinor,
   validatePacking,
   MAX_FG_PACKAGES,
+  remainingBatchQuantity,
 } from "../../../convex/model/finishedGoods/packing";
 import { PalletScene } from "./PalletScene";
 import { useCan } from "@/hooks/useCan";
@@ -718,13 +719,17 @@ function AvailableEditor({
             {data.batch.totalQuantity} {data.product.unit}
           </b>
         </span>
+        {data.batch.shippedQuantity ? (
+          <span>
+            {t("copy.shipped")}{" "}
+            <b>
+              {data.batch.shippedQuantity} {data.product.unit}
+            </b>
+          </span>
+        ) : null}
         <span>
           {t("copy.kept-unchanged")}{" "}
-          <b>
-            {(data.batch.totalQuantity ?? 0) -
-              (data.batch.shippedQuantity ?? 0) -
-              base.total}
-          </b>
+          <b>{(remainingBatchQuantity(data.batch) ?? 0) - base.total}</b>
         </span>
         <span className="text-link">
           {t("copy.editing")} <b>{base.total}</b>

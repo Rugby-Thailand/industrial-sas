@@ -46,6 +46,7 @@ import {
   written,
 } from "./shared";
 import { summaryFormatText } from "./productPalletSummary";
+import { remainingBatchQuantity } from "../../../convex/model/finishedGoods/packing";
 
 export function ProductBatches({
   warehouseId,
@@ -396,10 +397,11 @@ export function ProductBatches({
                 {t("copy.batch")} · {batch._id.slice(-8)}
               </h3>
               <p className="mt-1 text-sm text-muted">
-                {batch.totalQuantity ?? "—"} {product.unit} ·{" "}
+                {remainingBatchQuantity(batch) ?? "—"} {product.unit} ·{" "}
                 {batch.status === "DRAFT"
                   ? t("copy.draft-no-units-created")
                   : unitCountLabel(batch.storageFormat, unitCount, tr)}
+                {shippedText(t("copy.shipped"), batch, product.unit)}
                 {batch.lot ? ` · ${t("copy.lot")} ${batch.lot}` : ""}
               </p>
             </div>
@@ -616,6 +618,16 @@ export function ProductBatches({
   );
 }
 
+/** Batch summaries show what is left, with what has shipped out beside it. */
+function shippedText(
+  label: string,
+  row: { shippedQuantity?: number | undefined },
+  unit: string,
+) {
+  return row.shippedQuantity
+    ? ` · ${label} ${row.shippedQuantity} ${unit}`
+    : "";
+}
 function BatchHistory({
   warehouseId,
   batchId,
@@ -666,7 +678,7 @@ function BatchHistory({
                   className="rounded-lg border border-border p-3"
                 >
                   {t("copy.revision")} {revision.revision} ·{" "}
-                  {revision.totalQuantity ?? "—"} {unit} ·{" "}
+                  {remainingBatchQuantity(revision) ?? "—"} {unit} ·{" "}
                   {revision.status === "DRAFT"
                     ? t("copy.draft")
                     : unitCountLabel(
@@ -674,6 +686,7 @@ function BatchHistory({
                         revision.palletIds.length,
                         tr,
                       )}
+                  {shippedText(t("copy.shipped"), revision, unit)}
                   <span className="mt-1 block text-xs text-muted">
                     {revision.packages
                       .map((row) => `${row.quantity ?? "—"} ${unit}`)

@@ -280,6 +280,9 @@ it("does not count shipped units as kept unchanged", () => {
   };
   render(component("edit"));
   expect(
+    screen.getByText("Shipped", { exact: false, selector: "span" }),
+  ).toHaveTextContent(/^Shipped\s*50 pieces$/);
+  expect(
     screen.getByText("Kept unchanged", { exact: false, selector: "span" }),
   ).toHaveTextContent(/^Kept unchanged\s*50$/);
   expect(

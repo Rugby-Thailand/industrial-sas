@@ -2,7 +2,7 @@
  * Shipping a pallet out of the warehouse: release the space it holds and
  * retire it as SHIPPED in one command, so zone occupancy frees up and the
  * pallet leaves stock. A batch unit also counts toward its batch's
- * `shippedQuantity`. Jobs ship separately; pallets and jobs are not linked.
+ * `shippedQuantity` and leaves its `packages`. Jobs ship separately; pallets and jobs are not linked.
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
@@ -14,6 +14,7 @@ import {
   palletStatusPatch,
   unplacedStatus,
 } from "../model/finishedGoods/palletLifecycle";
+import { currentBatchUnits, packagesOf } from "./batches";
 import { command, failure, stamp } from "./commands";
 import { firstActiveMove, hasHeldPlacement, palletOf } from "./records";
 
@@ -80,8 +81,9 @@ export const shipPallet = mutationWithOrg({
           ...palletRetirementPatch("SHIPPED", now),
           ...stamp(ctx),
         });
-        // The batch keeps its total; repacking then accounts for what left,
-        // and a whole-batch replacement is refused (`BATCH_SHIPPED`).
+        // The batch keeps its total and revision; `packages` again describes
+        // its live units, repacking accounts for what left, and a whole-batch
+        // replacement is refused (`BATCH_SHIPPED`).
         const batch = pallet.preparationBatchId
           ? await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
               "finishedGoodsBatches",
@@ -94,6 +96,7 @@ export const shipPallet = mutationWithOrg({
               (Math.round((batch.shippedQuantity ?? 0) * 1000) +
                 Math.round(pallet.quantity * 1000)) /
               1000,
+            packages: packagesOf(await currentBatchUnits(ctx, batch._id)),
             ...stamp(ctx),
           });
         const changes: AuditChange[] = [
