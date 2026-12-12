@@ -502,10 +502,14 @@ describe("Space", () => {
     ).toBeVisible();
   });
 
-  it("fills each zone of the map to the floor its registered pallets use", () => {
+  it("colours each zone of the map by the floor its registered pallets use", () => {
     render();
     fireEvent.click(tab("Space"));
     const map = region("Space map");
+    const legend = () =>
+      within(map)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
     expect(
       within(map).getByRole("group", {
         name: "Floor plan of Building A: zones filled to the floor registered pallets use",
@@ -515,22 +519,31 @@ describe("Space", () => {
       within(map).getByRole("button", {
         name: "A3: 98% of floor used by registered pallets, full",
       }),
-    ).toBeVisible();
+    ).toHaveAttribute("data-step", "4");
     expect(
       within(map).getByRole("button", {
         name: "A1: 40% of floor used by registered pallets",
       }),
+    ).toHaveAttribute("data-step", "1");
+    expect(
+      within(map).getByRole("list", { name: "Colour scale" }),
     ).toBeVisible();
+    expect(legend()).toEqual(["<20%", "20–49", "50–84", "85–94", "≥95%"]);
     fireEvent.click(within(map).getByRole("button", { name: "Often full" }));
+    // The same five steps, by days full of the last 30.
     expect(
       within(map).getByRole("button", {
         name: "A3: full on 12 of the last 30 days",
       }),
-    ).toBeVisible();
+    ).toHaveAttribute("data-step", "4");
     expect(
       within(map).getByRole("button", {
         name: "A1: full on 0 of the last 30 days",
       }),
+    ).toHaveAttribute("data-step", "1");
+    expect(legend()).toEqual(["0 d", "1–4", "5–9", "≥10"]);
+    expect(
+      within(map).getByText("Days at 95%+ in the last 30 days"),
     ).toBeVisible();
   });
 
@@ -550,6 +563,8 @@ describe("Space", () => {
     a3.focus();
     fireEvent.keyDown(a3, { key: "Enter" });
     const sheet = await screen.findByRole("dialog", { name: "Zone A3" });
+    // A half sheet on a phone, so the map stays in view above it.
+    expect(sheet).toHaveAttribute("data-side", "bottom");
     expect(lastArgs("dashboard/spaceInsights:zone")).toEqual({
       warehouseId: "warehouse-a",
       today: "2026-12-12",
@@ -581,6 +596,36 @@ describe("Space", () => {
       within(region("Space map")).getByRole("button", { name: "Often full" }),
     );
     expect(zoneReads()).toBe(before);
+  });
+
+  it("charts a zone's 30 days against a labelled full line, in a side sheet when wide", async () => {
+    const matchMedia = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...matchMedia(query),
+      matches: query === "(min-width: 768px)",
+    }));
+    render();
+    fireEvent.click(tab("Space"));
+    fireEvent.click(
+      within(region("Space map")).getByRole("button", {
+        name: "A3: 98% of floor used by registered pallets, full",
+      }),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Zone A3" });
+    expect(sheet).toHaveAttribute("data-side", "right");
+    expect(
+      within(sheet).getByRole("img", {
+        name: "Floor used by registered pallets each day, last 30 days",
+      }),
+    ).toBeVisible();
+    expect(within(sheet).getByText("Full 95%")).toBeVisible();
+    expect(within(sheet).getByText("13 Nov")).toBeVisible();
+    expect(within(sheet).getByText("12 Dec")).toBeVisible();
+    // The strip colours each recorded day with the map's scale.
+    const days = [...sheet.querySelectorAll("[data-step]")].map((day) =>
+      day.getAttribute("data-step"),
+    );
+    expect(days).toEqual(["3", "4"]);
   });
 
   it("says what the floor use means, by which rule, and what to do", () => {

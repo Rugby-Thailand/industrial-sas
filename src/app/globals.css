@@ -47,6 +47,26 @@
   --color-warning-surface: var(--token-warning-surface);
   --color-danger-surface: var(--token-danger-surface);
   --color-pending-surface: var(--token-pending-surface);
+  --color-occupancy-0: var(--token-occupancy-0);
+  --color-occupancy-0-contrast: var(--token-occupancy-0-contrast);
+  --color-occupancy-1: var(--token-occupancy-1);
+  --color-occupancy-1-contrast: var(--token-occupancy-1-contrast);
+  --color-occupancy-2: var(--token-occupancy-2);
+  --color-occupancy-2-contrast: var(--token-occupancy-2-contrast);
+  --color-occupancy-3: var(--token-occupancy-3);
+  --color-occupancy-3-contrast: var(--token-occupancy-3-contrast);
+  --color-occupancy-4: var(--token-occupancy-4);
+  --color-occupancy-4-contrast: var(--token-occupancy-4-contrast);
+  --color-heat-1: var(--token-heat-1);
+  --color-heat-1-contrast: var(--token-heat-1-contrast);
+  --color-heat-2: var(--token-heat-2);
+  --color-heat-2-contrast: var(--token-heat-2-contrast);
+  --color-heat-3: var(--token-heat-3);
+  --color-heat-3-contrast: var(--token-heat-3-contrast);
+  --color-heat-4: var(--token-heat-4);
+  --color-heat-4-contrast: var(--token-heat-4-contrast);
+  --color-series-1: var(--token-series-1);
+  --color-series-2: var(--token-series-2);
 
   --spacing-touch: 3rem;
   --spacing-control: 2.25rem;
@@ -162,6 +182,32 @@
   --token-badge-danger-surface: var(--token-danger-surface);
   --token-pending-surface: #eeeaff;
   --token-badge-pending-surface: var(--token-pending-surface);
+
+  /* Space map scale, calm until it matters: under-used (white, dashed edge),
+     two greys, nearly full (amber) and full (danger red). Each step names its
+     label ink. */
+  --token-occupancy-0: #ffffff;
+  --token-occupancy-0-contrast: var(--token-text);
+  --token-occupancy-1: #eef1f5;
+  --token-occupancy-1-contrast: var(--token-text);
+  --token-occupancy-2: #cbd2dc;
+  --token-occupancy-2-contrast: var(--token-text);
+  --token-occupancy-3: #f59e0b;
+  --token-occupancy-3-contrast: #17212f;
+  --token-occupancy-4: var(--token-danger);
+  --token-occupancy-4-contrast: var(--token-danger-contrast);
+  /* One-hue magnitude ramp for charts other than the map (bars, meters). */
+  --token-heat-1: #60a5fa;
+  --token-heat-1-contrast: var(--token-text);
+  --token-heat-2: #2563eb;
+  --token-heat-2-contrast: #ffffff;
+  --token-heat-3: #1e40af;
+  --token-heat-3-contrast: #ffffff;
+  --token-heat-4: #172554;
+  --token-heat-4-contrast: #ffffff;
+  /* Line chart series: scanned in, then shipped. */
+  --token-series-1: #1d4ed8;
+  --token-series-2: #c2410c;
 
   --scene-floor: #e8edf3;
   --scene-floor-side: #cbd5e1;
@@ -323,6 +369,20 @@ body {
   --token-badge-danger-surface: var(--token-danger-surface);
   --token-pending-surface: #312b50;
   --token-badge-pending-surface: var(--token-pending-surface);
+  /* Calm steps stay near the surface; the ramps get lighter as they rise. */
+  --token-occupancy-0: #141619;
+  --token-occupancy-1: #262b33;
+  --token-occupancy-2: #3b4350;
+  --token-occupancy-3: #b45309;
+  --token-occupancy-3-contrast: #ffffff;
+  --token-heat-1: #1e40af;
+  --token-heat-1-contrast: #ffffff;
+  --token-heat-3: #60a5fa;
+  --token-heat-3-contrast: #17212f;
+  --token-heat-4: #bfdbfe;
+  --token-heat-4-contrast: #17212f;
+  --token-series-1: #7c9dff;
+  --token-series-2: #fb923c;
   --scene-floor: #19272d;
   --scene-floor-side: #253443;
   --scene-grid: #617482;

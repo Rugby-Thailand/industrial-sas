@@ -11,13 +11,14 @@ import {
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { useCan } from "@/hooks/useCan";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   finishedGoodsAtLocationPath,
   jobScanRecordsPath,
 } from "@/lib/navigation";
 import { SPACE_INSIGHT_RULES } from "../../../../convex/model/dashboard/spaceInsights";
-import { addDays, dayNumber } from "../../../../convex/model/hr/calendar";
+import { addDays } from "../../../../convex/model/hr/calendar";
 import {
   useSpaceZone,
   type DashboardContext,
@@ -26,14 +27,16 @@ import {
 import { formatDay } from "../period";
 import { ChartFrame } from "./charts";
 import { Figure, WhenReady, useNumbers } from "./parts";
-import { Sparkline } from "./sparkline";
+import { ZoneTrend } from "./zoneTrend";
 
 type Detail = Extract<Ready<"spaceZone">, { days: unknown }>;
 
 /**
  * One zone of the space map: its floor use over the last 30 days, the jobs
  * mapped to it, its customers and old stock. Uses the shared Back-aware
- * Sheet; a link inside it first gives the sheet's history entry back.
+ * Sheet, a half sheet from the bottom on phones (the map stays in view above)
+ * and a side sheet from 768px; a link inside it first gives the sheet's
+ * history entry back.
  */
 export function ZoneSheet({
   ctx,
@@ -62,6 +65,7 @@ export function ZoneSheet({
     onOpenChange(false),
   );
   const state = useSpaceZone(ctx, zone?.id ?? null);
+  const wide = useMediaQuery("(min-width: 768px)");
   /** A plain click leaves through the handoff; new-tab clicks stay native. */
   const follow = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -78,7 +82,8 @@ export function ZoneSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
       <SheetContent
-        className="max-w-md gap-0 data-[side=right]:w-full"
+        side={wide ? "right" : "bottom"}
+        className="max-h-[70dvh] gap-0 rounded-t-2xl data-[side=right]:max-h-none data-[side=right]:w-full data-[side=right]:max-w-md data-[side=right]:rounded-none"
         closeLabel={t("close")}
         aria-describedby={undefined}
         onCloseAutoFocus={(event) => {
@@ -141,7 +146,6 @@ function ZoneDetail({
   const canSeePallets = useCan("buildings", "read");
   const { zone, jobs } = detail;
   const from = addDays(ctx.today, 1 - SPACE_INSIGHT_RULES.windowDays);
-  const start = dayNumber(from)!;
   const day = (date: string) => formatDay(date, locale, ctx.today);
   const link = (href: string, label: string) => (
     <Link
@@ -192,15 +196,15 @@ function ZoneDetail({
             })),
           }}
         >
-          <Sparkline
+          <ZoneTrend
             label={t("trendLabel")}
-            points={detail.days.map((entry) => ({
-              x: dayNumber(entry.date)! - start,
-              pct: entry.peakPct,
-            }))}
-            xMax={SPACE_INSIGHT_RULES.windowDays - 1}
-            threshold={detail.zoneFullPct}
-            thresholdLabel={t("fullLine", { pct: detail.zoneFullPct })}
+            days={detail.days}
+            from={from}
+            windowDays={SPACE_INSIGHT_RULES.windowDays}
+            fullPct={detail.zoneFullPct}
+            fullLabel={t("fullLine", { pct: detail.zoneFullPct })}
+            fromLabel={day(from)}
+            toLabel={day(ctx.today)}
           />
           <p className="text-xs text-muted">{t("trendLabel")}</p>
         </ChartFrame>
