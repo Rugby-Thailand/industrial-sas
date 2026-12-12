@@ -25,7 +25,8 @@
       "jobs": "{count, plural, one {# job} other {# jobs}}",
       "jobsAtLeast": "{count, number}+ jobs",
       "tooMany": "Too many to count",
-      "narrowFilters": "Too many to count. Narrow the filters."
+      "narrowFilters": "Too many to count. Narrow the filters.",
+      "narrow": "Narrow the filters."
     },
     "read": {
       "loading": "Loading…",
@@ -279,6 +280,7 @@
     "spaceInsights": {
       "title": "What it means",
       "info": "Counts registered pallets only. Each insight follows its rule:",
+      "count": "{count, plural, one {# insight} other {# insights}}",
       "none": "Nothing stands out right now.",
       "historyNotStarted": "Insights from history start once daily history begins.",
       "collecting": "Some insights need more history: collecting since {date}.",
@@ -328,6 +330,7 @@
       "noChange": "No change {versus}",
       "better": "{change} better {versus}",
       "worse": "{change} worse {versus}",
+      "noComparison": "No earlier history to compare with.",
       "points": "{change, plural, one {# point} other {# points}}",
       "daysChange": "{change, plural, one {# day} other {# days}}",
       "days": "{days, plural, one {# day} other {# days}}",

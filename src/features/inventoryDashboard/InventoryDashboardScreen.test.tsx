@@ -474,7 +474,8 @@ describe("Today", () => {
     ).toBeVisible();
     expect(
       within(doNow).getByRole("button", {
-        name: "Ship in 3 days Too many to count. Narrow the filters. Too many to count",
+        // "Too many to count" once, as the count; the detail only says what to do.
+        name: "Ship in 3 days Narrow the filters. Too many to count",
       }),
     ).toBeVisible();
   });
@@ -700,6 +701,21 @@ describe("Space", () => {
       day.getAttribute("data-step"),
     );
     expect(days).toEqual(["3", "4"]);
+    // The card's Chart / Table switch is behind the sheet: it has its own.
+    const view = within(sheet).getByRole("group", { name: "Show as" });
+    fireEvent.click(within(view).getByRole("button", { name: "Table" }));
+    expect(within(view).getByRole("button", { name: "Table" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      within(sheet).getByRole("table", {
+        name: "Floor used by registered pallets each day, last 30 days",
+      }),
+    ).toBeVisible();
+    expect(
+      within(sheet).queryByRole("img", { name: /^Floor used/ }),
+    ).toBeNull();
   });
 
   it("says what the floor use means, by which rule, and what to do", async () => {
@@ -710,6 +726,7 @@ describe("Space", () => {
       within(insights).getByText("1 zone was full on 10+ of the last 30 days"),
     ).toBeVisible();
     expect(within(insights).getByText("A3 · 12 days")).toBeVisible();
+    expect(within(insights).getByText("1 insight")).toBeVisible();
     expect(
       within(insights).getByRole("link", { name: "Pallets in A3" }),
     ).toHaveAttribute("href", expect.stringContaining("location-A3"));
@@ -759,6 +776,10 @@ describe("Stats", () => {
     fireEvent.click(tab("Stats"));
     const performance = region("Delivery performance");
     expect(within(performance).getByText("75%")).toBeVisible();
+    // History began after the period before: a dash says why there is no change.
+    expect(
+      within(performance).getByTitle("No earlier history to compare with."),
+    ).toHaveTextContent("–");
     expect(
       within(performance).getByText(
         "Collecting history since 5 Dec; earlier days aren't counted.",
@@ -775,7 +796,7 @@ describe("Stats", () => {
     // Job age: one bar on the heat ramp, old stock darkest; the total by
     // the title and every band in the table.
     const age = region("Jobs by time since scan");
-    expect(within(age).getByText("10")).toBeVisible();
+    expect(within(age).getByText("10 jobs")).toBeVisible();
     const bar = within(age).getByRole("img", {
       name: "0–7 days: 2 jobs, 8–30 days: 3 jobs, 31–90 days: 4 jobs, Over 90 days (old stock): 1 job",
     });
@@ -786,6 +807,28 @@ describe("Stats", () => {
     expect(within(age).getAllByRole("row")).toHaveLength(8);
     expect(within(age).getByText("Over 365 days (old stock)")).toBeVisible();
     expect(within(age).queryByText("As of 12 Dec")).toBeNull();
+  });
+
+  it("says there are no jobs instead of an empty job-age bar", () => {
+    server.answers["dashboard/stock:aging"] = () => ({
+      ok: true,
+      total: 0,
+      buckets: [
+        { minDays: 0, maxDays: 7, jobs: 0 },
+        { minDays: 8, maxDays: 30, jobs: 0 },
+        { minDays: 31, maxDays: null, jobs: 0 },
+      ],
+      oldStockDays: 90,
+      oldStock: 0,
+      oldest: [],
+    });
+    render();
+    fireEvent.click(tab("Stats"));
+    const age = region("Jobs by time since scan");
+    expect(within(age).getByText("No jobs in stock.")).toBeVisible();
+    expect(within(age).queryByRole("img")).toBeNull();
+    expect(within(age).queryByRole("group", { name: "Show as" })).toBeNull();
+    expect(within(age).queryByText(/jobs?$/)).toBeNull();
   });
 
   it("shows the collecting-history state before history starts", () => {

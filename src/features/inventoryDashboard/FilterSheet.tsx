@@ -47,7 +47,7 @@ export function OptionButton({
   readonly pressed: boolean;
   readonly onClick: () => void;
   readonly disabled?: boolean;
-  /** Names an icon-only option: 32 px to see, 48 px tall to tap. */
+  /** Names an icon-only option: 32 px to see, 48 px to tap (leave 16 px around it). */
   readonly label?: string;
   readonly children: ReactNode;
 }) {
@@ -63,7 +63,7 @@ export function OptionButton({
         "rounded-full border text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40",
         label === undefined
           ? "min-h-9 px-3 py-1.5"
-          : "relative grid size-8 place-items-center rounded-lg after:absolute after:-inset-y-2 [&_svg]:size-4",
+          : "relative grid size-8 place-items-center rounded-lg after:absolute after:-inset-2 [&_svg]:size-4",
         pressed
           ? "border-accent bg-accent text-accent-contrast"
           : "border-border bg-surface text-text hover:bg-raised",

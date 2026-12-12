@@ -122,7 +122,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
               label={t("late")}
               detail={
                 alerts.late.count === null
-                  ? count.tooManyHint
+                  ? count.narrow
                   : hasAny(alerts.late) && alerts.late.mostDaysLate !== null
                     ? t("mostLate", { days: alerts.late.mostDaysLate })
                     : null
@@ -132,7 +132,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             <AlertRow
               {...jobs(alerts.dueSoon, "warning")}
               label={t("dueSoon", { days: soonDays })}
-              detail={alerts.dueSoon.count === null ? count.tooManyHint : null}
+              detail={alerts.dueSoon.count === null ? count.narrow : null}
               to={hasAny(alerts.dueSoon) ? open("shipSoon") : null}
             />
             {ctx.hasPlacements ? (
@@ -163,7 +163,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             <AlertRow
               {...jobs(alerts.oldStock, "warning")}
               label={t("oldStock", { days: oldStockDays })}
-              detail={alerts.oldStock.count === null ? count.tooManyHint : null}
+              detail={alerts.oldStock.count === null ? count.narrow : null}
               to={hasAny(alerts.oldStock) ? open("oldStock") : null}
             />
             {hasAny(alerts.unreadableDates) ? (

@@ -63,7 +63,7 @@ function InsightCard({ insight }: { readonly insight: Insight }) {
         {insight.action ? (
           <Link
             href={insight.action.href}
-            className="inline-flex min-h-8 items-center gap-0.5 text-[13px] font-semibold text-link underline-offset-2 hover:underline"
+            className="relative inline-flex min-h-8 items-center gap-0.5 text-[13px] font-semibold text-link underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-2 hover:underline"
           >
             {insight.action.label}
             <ChevronRight aria-hidden className="size-4" />
@@ -96,7 +96,7 @@ export function SpaceInsights({ ctx, size, definition }: WidgetProps) {
       ctx={ctx}
       definition={definition}
       size={size}
-      count={cards.length ? String(cards.length) : undefined}
+      count={cards.length ? t("count", { count: cards.length }) : undefined}
       info={
         <>
           <p>{t("info")}</p>

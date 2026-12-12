@@ -130,6 +130,7 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
 export function StockAge({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stock");
   const numbers = useNumbers();
+  const count = useCountText();
   const state = useAging(ctx);
   const limit = ctx.settings.oldStockDays;
   const bandLabel = (minDays: number, maxDays: number | null) =>
@@ -142,12 +143,16 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
       definition={definition}
       size={size}
       count={
-        state.status === "ready" ? numbers.number(state.value.total) : undefined
+        state.status === "ready" && state.value.total > 0
+          ? count.jobs({ count: state.value.total, capped: false })
+          : undefined
       }
       info={t("ageLegend", { days: limit })}
     >
       <WhenReady state={state}>
         {(aging) => {
+          if (aging.total === 0)
+            return <p className="text-sm text-muted">{t("noJobs")}</p>;
           // Marked old only when every job in the band is old stock.
           const old = (minDays: number) => minDays >= limit;
           const groups: {

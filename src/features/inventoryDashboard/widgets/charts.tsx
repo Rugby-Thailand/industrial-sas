@@ -69,7 +69,7 @@ export function useChartView() {
   };
 }
 
-/** Chart and Table icons, each saying whether it is shown. */
+/** Chart and Table icons, each saying whether it is shown; 16 px apart, so their tap areas just meet. */
 function ChartToggle({
   asTable,
   onChange,
@@ -79,7 +79,7 @@ function ChartToggle({
 }) {
   const t = useTranslations("InventoryDashboard.chart");
   return (
-    <span role="group" aria-label={t("view")} className="flex gap-1">
+    <span role="group" aria-label={t("view")} className="flex gap-4">
       <OptionButton
         pressed={!asTable}
         label={t("chart")}
@@ -100,7 +100,9 @@ function ChartToggle({
 
 /**
  * A chart and its table view, which holds every value. Inside a widget card
- * the card header switches them; elsewhere (a sheet) the switch sits above.
+ * the card header switches them; elsewhere the switch sits above. A sheet
+ * opened from a card covers its header, so it resets the scope with
+ * `<ChartViewScope value={null}>`.
  */
 export function ChartFrame({
   table,

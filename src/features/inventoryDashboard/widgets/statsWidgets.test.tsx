@@ -264,8 +264,11 @@ describe("old stock share over time", () => {
       name: "Old stock share over time",
     });
     expect(within(card).getByText("37.5%")).toHaveClass("text-[26px]");
-    // Nothing to compare with: no chip.
+    // Nothing to compare with: a muted dash that says so, neither good nor bad.
     expect(card.querySelector("[data-tone]")).toBeNull();
+    expect(
+      within(card).getByTitle("No earlier history to compare with."),
+    ).toHaveTextContent("–");
     expect(
       within(card).getByText("Counted each night since 5 Dec."),
     ).toBeVisible();

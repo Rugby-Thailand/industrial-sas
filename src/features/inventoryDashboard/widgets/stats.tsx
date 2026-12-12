@@ -54,7 +54,7 @@ function useCoverage(ctx: DashboardContext, stats: Stats) {
   };
 }
 
-/** "+3 points" against the period before, as a chip; nothing to compare, nothing shown. */
+/** "+3 points" against the period before, as a chip; a dash when nothing earlier was counted. */
 export function Delta({
   ctx,
   current,
@@ -74,7 +74,9 @@ export function Delta({
   const versus = t(`versus.${ctx.page.period.mode}`, {
     days: ctx.page.resolved.days,
   });
-  if (!comparable || current === null || previous === null) return null;
+  if (current === null) return null;
+  if (!comparable || previous === null)
+    return <DeltaChip trend={null} change="–" label={t("noComparison")} />;
   const change = oneDecimal(current - previous);
   if (change === 0)
     return (
@@ -84,8 +86,7 @@ export function Delta({
   const good = up === (goodWhen === "up");
   return (
     <DeltaChip
-      up={up}
-      good={good}
+      trend={{ up, good }}
       change={`${up ? "+" : "\u2212"}${format(Math.abs(change))}`}
       label={t(good ? "better" : "worse", {
         change: format(Math.abs(change)),

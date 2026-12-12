@@ -7,20 +7,11 @@ import {
   CircleAlert,
   CircleCheck,
   CircleHelp,
-  Info,
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { IconButton } from "@/components/ui/IconButton";
+import { InfoDialog } from "@/components/ui/InfoDialog";
 import { cn } from "@/lib/utils";
 import { activeFilterNames } from "../dashboardState";
 import type { DashboardContext, ReadState } from "../dashboardApi";
@@ -151,45 +142,11 @@ export function useFilterScope(
   };
 }
 
-/** A card's ⓘ: its definition in the shared Back-aware dialog. */
-export function InfoButton({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  const t = useTranslations("InventoryDashboard");
-  const app = useTranslations("App");
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <IconButton
-          variant="ghost"
-          label={t("about", { title })}
-          className="relative size-8 min-h-8! min-w-8! rounded-lg text-muted after:absolute after:-inset-2"
-        >
-          <Info aria-hidden className="size-4" />
-        </IconButton>
-      </DialogTrigger>
-      <DialogContent className="max-w-lg" closeLabel={app("close")}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription asChild>
-            <div className="mt-3 space-y-2 leading-relaxed">
-              {typeof children === "string" ? <p>{children}</p> : children}
-            </div>
-          </DialogDescription>
-        </DialogHeader>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /**
  * A widget's card, titled from its registry entry: 12 px padding on a phone,
  * a 4 px header gap. `info` is the definition behind its ⓘ; a chart inside
- * adds a Chart / Table switch.
+ * adds a Chart / Table switch. The header's 32 px icons sit 16 px apart and
+ * 8 px above the body, so their 48 px tap areas never overlap.
  */
 export function WidgetCard({
   ctx,
@@ -200,7 +157,7 @@ export function WidgetCard({
   children,
   testId,
 }: Pick<WidgetProps, "ctx" | "definition" | "size"> & {
-  /** A muted total beside the title. */
+  /** A muted total beside the title, with its unit: "10 jobs". */
   readonly count?: string | undefined;
   readonly info?: ReactNode;
   readonly children: ReactNode;
@@ -220,8 +177,8 @@ export function WidgetCard({
         size === "full" ? "col-span-2" : "col-span-1",
       )}
     >
-      <header className="-mt-1.5 -mr-1.5 mb-1 flex min-h-8 flex-wrap items-center gap-x-1 gap-y-0.5">
-        <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+      <header className="-mt-1.5 -mr-1.5 mb-2 flex min-h-8 flex-wrap items-center gap-x-1 gap-y-0.5">
+        <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
           <h3
             id={id}
             className={cn(
@@ -238,11 +195,19 @@ export function WidgetCard({
               {count}
             </span>
           ) : null}
-        </span>
+        </div>
         {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
         <TimeTag ctx={ctx} definition={definition} />
-        {chart.toggle}
-        {info ? <InfoButton title={title}>{info}</InfoButton> : null}
+        {chart.toggle || info ? (
+          <div className="flex items-center gap-4">
+            {chart.toggle}
+            {info ? (
+              <InfoDialog compact label={t("about", { title })} title={title}>
+                {info}
+              </InfoDialog>
+            ) : null}
+          </div>
+        ) : null}
       </header>
       <ChartViewScope value={chart.view}>{children}</ChartViewScope>
       {scope.note ? (
@@ -294,34 +259,35 @@ export function KpiTile({
 
 /**
  * The change since the period before: its direction as an arrow and a sign,
- * green when it is good and red when it is bad. Screen readers hear `label`.
+ * green when it is good and red when it is bad; a muted dash when there is
+ * nothing to compare with. Screen readers hear `label`.
  */
 export function DeltaChip({
-  up,
-  good,
+  trend,
   change,
   label,
 }: {
-  readonly up: boolean;
-  readonly good: boolean;
+  readonly trend: { readonly up: boolean; readonly good: boolean } | null;
   /** "+3 points": signed, short. */
   readonly change: string;
   /** "3 points better vs the previous month". */
   readonly label: string;
 }) {
-  const Icon = up ? ArrowUp : ArrowDown;
+  const Icon = trend?.up ? ArrowUp : ArrowDown;
   return (
     <span
-      data-tone={good ? "good" : "bad"}
+      data-tone={trend ? (trend.good ? "good" : "bad") : undefined}
       title={label}
       className={cn(
         "mt-0.5 inline-flex items-center gap-0.5 rounded-[5px] px-1.5 py-px text-[11px] font-semibold",
-        good
-          ? "bg-success-surface text-badge-success"
-          : "bg-danger-surface text-badge-danger",
+        !trend
+          ? "bg-raised text-muted"
+          : trend.good
+            ? "bg-success-surface text-badge-success"
+            : "bg-danger-surface text-badge-danger",
       )}
     >
-      <Icon aria-hidden className="size-3" />
+      {trend ? <Icon aria-hidden className="size-3" /> : null}
       <span aria-hidden>{change}</span>
       <span className="sr-only">{label}</span>
     </span>
@@ -361,6 +327,8 @@ export function useCountText() {
           ? t("jobsAtLeast", { count })
           : t("jobs", { count }),
     tooManyHint: t("narrowFilters"),
+    /** The hint alone, beside a count that already says "Too many to count". */
+    narrow: t("narrow"),
   };
 }
 

@@ -25,7 +25,7 @@ import {
   type Ready,
 } from "../dashboardApi";
 import { formatDay } from "../period";
-import { ChartFrame } from "./charts";
+import { ChartFrame, ChartViewScope } from "./charts";
 import { pctStep } from "./mapScale";
 import { KpiTile, WhenReady, useNumbers } from "./parts";
 import { Sparkline } from "./sparkline";
@@ -98,15 +98,18 @@ export function ZoneSheet({
           <SheetTitle>{t("title", { zone: zone?.code ?? "" })}</SheetTitle>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-          <WhenReady state={state}>
-            {(detail) =>
-              "days" in detail && detail.zone ? (
-                <ZoneDetail ctx={ctx} detail={detail} follow={follow} />
-              ) : (
-                <p className="text-sm text-muted">{t("notFound")}</p>
-              )
-            }
-          </WhenReady>
+          {/* The card's Chart / Table switch is behind this sheet: draw our own. */}
+          <ChartViewScope value={null}>
+            <WhenReady state={state}>
+              {(detail) =>
+                "days" in detail && detail.zone ? (
+                  <ZoneDetail ctx={ctx} detail={detail} follow={follow} />
+                ) : (
+                  <p className="text-sm text-muted">{t("notFound")}</p>
+                )
+              }
+            </WhenReady>
+          </ChartViewScope>
         </div>
       </SheetContent>
     </Sheet>
