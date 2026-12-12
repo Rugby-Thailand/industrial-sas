@@ -34,19 +34,6 @@ From a linked Git worktree:
 
 Use Ctrl+C in the worktree's dev terminal to stop its stack.
 
-`ALLOW_LOCAL_TEST_SEED=true pnpm dev:seed --storage-ui` adds the local UI B
-review profile without replacing existing records. `UI-B-DEMO` has four floors,
-34 locations, 15 grouped positions, reserved areas, and 10 pallets (stored,
-reserved, and unmeasured). Floor 3 is empty; floor 4 has a smaller footprint.
-`UI-B-NO-FLOORS` and `UI-B-ARCHIVED` cover empty and read-only buildings.
-`UI-B-REFERENCE` adds a 12.26 × 29.93 m floor with 15 locations and 24 stored
-pallets for comparison with the canvas reference; its ID is
-`storageUiProfile.referenceBuildingId`.
-The profile is repeatable and requires the enabled loopback Convex backend.
-Building IDs are written to `output/local-test-data.json` under
-`storageUiProfile`. After `pnpm dev:login`, open the building from the catalogue
-or `/th/master-data/storage-layouts/<buildingId>`.
-
 Run `pnpm check`, `pnpm build`, and `pnpm audit:prod` before releasing.
 `pnpm format:check` checks formatting. Physical camera scanning still requires
 a device check.
@@ -72,13 +59,11 @@ resolve the same cached pin automatically. `pnpm build` and `pnpm start` need
 Bun first on `PATH`. The installer prints that entry, and CI runs the same
 installer. Bare `bun check` runs the aggregate `check` script.
 `pnpm typecheck:ts6` generates the same Next route
-types and runs TypeScript 6.0.3 with `tsc --noEmit`. Both checkers are required
-in the CI contracts lane. TypeScript 6 remains installed for the editor,
-typescript-eslint and ordinary local builds. Anonymous CI smoke delegates
-type validation to the required contracts lane through the guarded
-`CI_EXTERNAL_TYPECHECK` contract; the aggregate gate waits for both checkers.
-Production builds use that contract only after the aggregate quality gate
-passes. The navigation harness keeps its own build typecheck.
+types and runs TypeScript 6.0.3 with `tsc --noEmit`; CI does not run it. TypeScript 6
+remains installed for the editor, typescript-eslint and ordinary local builds.
+CI smoke delegates type validation to the contracts lane through the guarded
+`CI_EXTERNAL_TYPECHECK` contract, and production builds use that contract only
+after the aggregate quality gate passes.
 
 Next.js runs on Bun: `pnpm dev` runs its Next half directly with the cached
 pin (Convex stays on Node); `pnpm dev:web`, `pnpm build` and `pnpm start` use
@@ -110,13 +95,13 @@ JWKS request. Maintain that configuration when Clerk rotates its signing key.
 
 `Planner quality` runs once per pull request update and on pushes to `main`.
 Use its manual GitHub Actions trigger to check a branch before opening a PR.
-Three validation lanes preserve independent failure reporting: static runs
-lint and navigation; contracts runs formatting, the Bun typecheck, workflow,
-dependency, release compatibility and discovery checks, codegen, and an advisory
-workspace impact report; types runs the TypeScript 6 app and Convex gates and
-the Convex deployment compiler. See [validation lanes](docs/operations/ci-validation-lanes.md).
-They run alongside six Vitest shards and eight browser jobs: the production-mode
-smoke, four navigation legs and three workspace shards. The shared setup action installs the pinned
+Two validation lanes preserve independent failure reporting: static runs
+lint, the architecture scorecard and the unused-code report; contracts runs
+workflow lint and pins, formatting, the Bun typecheck, the Convex deployment
+compiler, the production dependency audit, test discovery and codegen freshness.
+They run alongside three Vitest shards and the production-mode browser smoke.
+The full storage-workspace suite runs in the scheduled or manual
+`Workspace matrix` workflow. The shared setup action installs the pinned
 Bun from its checksum-verified release archive (no third-party action) right
 after the frozen install, so `pnpm typecheck`, the Bun-run production build and
 the Bun-served browser smoke all use it. Every Vitest project remains included. The

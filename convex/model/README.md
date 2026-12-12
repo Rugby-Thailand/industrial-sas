@@ -94,8 +94,7 @@ const scan = 42 as unknown as string; // compiles; it is still a number
 Four rules guide this boundary. Their scope matters; the directory does not have
 one universal return type or a guarantee that every output is deeply immutable.
 
-1. **Validate at the public boundary.** `verifyGs1CheckDigit` checks that its
-   input really is a string. `normalizeCode` also checks its options: the length bound must be a positive
+1. **Validate at the public boundary.** `normalizeCode` checks its options: the length bound must be a positive
    safe integer and the case-folding policy must be supported. `dayNumber`
    refuses an impossible date with `null`, and `quantityToMinor` refuses
    non-finite numbers and unsupported quantity precision with `null`. A declared

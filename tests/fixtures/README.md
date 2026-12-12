@@ -20,12 +20,6 @@ Current checked-in fixtures:
   locations, aisles, and mixed or full pallet occupancy for the floor map,
   selection, and preview-harness tests
 
-Planned contents, per `PROJECT_PLAN.md`:
-
-- Supplier barcode corpus and GS1 parser fixtures
-- Sample purchase order and receiving payloads
-- UoM conversion tables used by property tests
-
 Rules:
 
 - Fixtures must be deterministic and free of real customer or supplier data.

@@ -63,8 +63,6 @@
     ".next-preview/dev/types/**/*.ts",
     ".next-e2e/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts",
-    ".next-evidence/types/**/*.ts",
-    ".next-evidence/dev/types/**/*.ts",
     ".next-build/types/**/*.ts",
     ".next-build/dev/types/**/*.ts"
   ],

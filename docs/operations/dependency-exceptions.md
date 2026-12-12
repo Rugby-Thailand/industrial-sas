@@ -38,10 +38,4 @@ PR CI runs `pnpm audit:prod` (high and critical, runtime dependencies, no
 exceptions). The scheduled `Security audit` workflow repeats it and reports
 every severity for all dependencies. Fix a high or critical finding with a
 pnpm override in `pnpm-workspace.yaml`; there is no exception list.
-With pinned pnpm 10, the npm quick-audit response counts **findings**, not
-advisory keys, in each severity total. One advisory can contain several
-installed-location findings, including repeated versions on different chains.
-The gate reconciles high and critical separately against those finding counts;
-it still checks every finding's version and paths before allowing an exception.
-See the [current baseline and registry reproduction](https://github.com/Rugby-Thailand/industrial-sas/blob/c62834f568d244288f51e650105f4298094641bc/docs/reviews/architecture-current-2026-11-09/tooling-baseline.md).
 The PR dependency review is a separate check.
