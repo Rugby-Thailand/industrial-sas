@@ -161,6 +161,8 @@ export const FEATURE_REGISTRY = {
       dashboard("spaceInsights"),
       dashboard("stats"),
       dashboard("settings"),
+      dashboard("layouts"),
+      dashboard("views"),
     ],
     cells: {
       read: "finishedGoods.dashboard.read",

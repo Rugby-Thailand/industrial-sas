@@ -317,6 +317,21 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
       zoneFullPct: 95,
     },
   })),
+  example("dashboard/layouts:save", "mutation", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    requestId: "public-api-layout-1",
+    expectedVersion: 0,
+    tabs: [
+      {
+        id: "today",
+        hidden: false,
+        widgets: [{ key: "doNow", size: "full" }],
+      },
+    ],
+  })),
+  example("dashboard/views:list", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+  })),
   example("hr/access:display", "query", () => ({})),
   example("hr/access:sitesPage", "query", () => ({ search: "a" })),
   example("hr/navigationIntent:interpret", "action", () => ({

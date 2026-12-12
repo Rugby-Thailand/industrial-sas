@@ -2,7 +2,9 @@
  * The inventory dashboard's widgets and its default layout. Pure data: each
  * widget names its group, the widths it supports, the warehouse settings it
  * reads and the dashboard query that feeds it. The screen maps keys to
- * components; customization (PR 7) validates saved layouts against these keys.
+ * components. Saved layouts hold these keys, so the server checks them
+ * against `convex/model/dashboard/layout.ts`; `../layout.ts` keeps the two
+ * lists equal.
  */
 import type { DashboardSettingField } from "../../../../convex/model/dashboard/settings";
 
@@ -62,7 +64,7 @@ export const WIDGETS = {
   },
   lateTile: {
     group: "alerts",
-    sizes: ["half"],
+    sizes: ["half", "full"],
     settings: ["veryLateDays"],
     query: "alerts",
     time: "live",
@@ -70,7 +72,7 @@ export const WIDGETS = {
   },
   soonTile: {
     group: "alerts",
-    sizes: ["half"],
+    sizes: ["half", "full"],
     settings: ["soonDays"],
     query: "alerts",
     time: "live",
@@ -118,7 +120,7 @@ export const WIDGETS = {
   },
   jobsInStock: {
     group: "stock",
-    sizes: ["half"],
+    sizes: ["half", "full"],
     settings: [],
     query: "aging",
     time: "stock",
@@ -192,7 +194,7 @@ export const WIDGETS = {
   },
   onTime: {
     group: "stats",
-    sizes: ["half"],
+    sizes: ["half", "full"],
     settings: [],
     query: "stats",
     time: "period",
@@ -200,7 +202,7 @@ export const WIDGETS = {
   },
   daysInStock: {
     group: "stats",
-    sizes: ["half"],
+    sizes: ["half", "full"],
     settings: [],
     query: "stats",
     time: "period",

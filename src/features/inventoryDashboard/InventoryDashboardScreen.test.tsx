@@ -92,6 +92,12 @@ function defaults(): Record<string, Answer> {
       version: 0,
       timezone: "Asia/Bangkok",
     }),
+    // No saved layout: the registry default (customization has its own test).
+    "dashboard/layouts:get": () => ({
+      own: { tabs: null, version: 0 },
+      warehouseDefault: { tabs: null, version: 0 },
+    }),
+    "dashboard/views:list": () => ({ views: [] }),
     "dashboard/alerts:summary": () => ({
       ok: true,
       today: "2026-12-12",
@@ -329,6 +335,7 @@ vi.mock("convex/react", () => ({
       ? querySuccess(answer(args as Record<string, unknown>))
       : undefined;
   },
+  useMutation: () => vi.fn(),
 }));
 vi.mock("@clerk/nextjs", async (original) => ({
   ...(await original<typeof ClerkModule>()),

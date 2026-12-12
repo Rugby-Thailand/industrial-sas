@@ -8,13 +8,9 @@ import {
   periodBounds,
   type DashboardPeriod,
 } from "../../../convex/model/dashboard/period";
+import { DASHBOARD_TAB_ID } from "../../../convex/model/dashboard/layout";
 import { inclusiveDayCount } from "../../../convex/model/hr/calendar";
-import {
-  DASHBOARD_TABS,
-  FILTER_NAMES,
-  type DashboardTab,
-  type FilterName,
-} from "./widgets/registry";
+import { FILTER_NAMES, type FilterName } from "./widgets/registry";
 
 export const STORAGE_FORMATS = ["PALLET", "BOX", "OTHER"] as const;
 export type StorageFormat = (typeof STORAGE_FORMATS)[number];
@@ -29,8 +25,11 @@ export interface DashboardFilterState {
 }
 
 export interface DashboardLinkState extends DashboardFilterState {
-  /** Null shows the first tab. */
-  readonly tab: DashboardTab | null;
+  /**
+   * A built-in tab or one of your own (`t-…`). Null, or a tab this layout
+   * does not have, shows the first tab.
+   */
+  readonly tab: string | null;
   /** Null follows today: the month that holds it. */
   readonly period: DashboardPeriod | null;
 }
@@ -94,7 +93,10 @@ export function readDashboardState(value: unknown): DashboardLinkState {
     return INITIAL_STATE;
   const raw = value as Record<string, unknown>;
   return {
-    tab: DASHBOARD_TABS.find((tab) => tab === raw.tab) ?? null,
+    tab:
+      typeof raw.tab === "string" && DASHBOARD_TAB_ID.test(raw.tab)
+        ? raw.tab
+        : null,
     customerIds: ids(raw.customers),
     buildingIds: ids(raw.buildings),
     storageFormats: formats(raw.formats),

@@ -209,6 +209,16 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     condition: ALWAYS,
   },
   {
+    table: "dashboardLayouts",
+    key: ["orgId", "userId", "warehouseId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "dashboardDefaultLayouts",
+    key: ["orgId", "warehouseId"],
+    condition: ALWAYS,
+  },
+  {
     table: "finishedGoodsProducts",
     key: ["orgId", "warehouseId", "sku"],
     condition: { kind: "nonEmpty", field: "sku" },

@@ -350,6 +350,223 @@
       "day": "Day",
       "week": "Week",
       "weekOf": "Week of {date}"
+    },
+    "customize": {
+      "open": "Customize",
+      "banner": "Customizing {tab}. Drag ⠿ to move a widget, or use ↑ ↓. Nothing changes until you save.",
+      "bannerDefault": "Customizing the warehouse default ({tab}). Everyone without their own layout sees it.",
+      "followsDefault": "You're using the warehouse default.",
+      "followsRegistry": "The warehouse uses the standard layout.",
+      "target": "Layout to change",
+      "targetOwn": "My dashboard",
+      "targetDefault": "Warehouse default",
+      "targetLocked": "Save or cancel your changes to switch.",
+      "widgetsOf": "Widgets on {tab}",
+      "emptyTab": "This tab is empty. Add widgets below.",
+      "emptyTabView": "This tab is empty. Tap Customize to add widgets.",
+      "addWidget": "Add widget",
+      "addTitle": "Add a widget to {tab}",
+      "addDescription": "Any widget can go on any tab, once per tab.",
+      "tabFull": "This tab already has {count, plural, one {# widget} other {# widgets}}, the most it can hold. Hide one to add another.",
+      "closeAdd": "Close the widget list",
+      "add": "Add {widget}",
+      "addShort": "Add",
+      "onTab": "{widget} is on this tab",
+      "onTabShort": "On this tab",
+      "drag": "Drag {widget} to move it",
+      "moveUp": "Move {widget} earlier",
+      "moveDown": "Move {widget} later",
+      "makeFull": "Make {widget} full width",
+      "makeHalf": "Make {widget} half width",
+      "hide": "Hide {widget}",
+      "sizeHalf": "Half width",
+      "sizeFull": "Full width",
+      "tabs": "Tabs…",
+      "tabsTitle": "Tabs",
+      "tabsDescription": "Reorder, rename, show or hide tabs, or add your own.",
+      "closeTabs": "Close tabs",
+      "customTab": "your tab",
+      "tabUp": "Move {tab} earlier",
+      "tabDown": "Move {tab} later",
+      "removeTab": "Remove {tab}",
+      "tabName": "Name of {tab}",
+      "showTab": "Show {tab}",
+      "newTab": "New tab",
+      "newTabName": "New tab name",
+      "newTabPlaceholder": "e.g. Siam Steel",
+      "addTab": "Add tab",
+      "tooManyTabs": "You already have {count, plural, one {# tab} other {# tabs}}, the most allowed.",
+      "tabsDone": "Done",
+      "NAME_REQUIRED": "Enter a name.",
+      "NAME_TOO_LONG": "Use {max} characters or fewer.",
+      "reset": "Reset to warehouse default",
+      "resetDefault": "Reset to standard layout",
+      "cancel": "Cancel",
+      "save": "Save",
+      "done": "Done",
+      "saving": "Saving…",
+      "staleTitle": "This layout changed somewhere else",
+      "staleBody": "It was saved on another device or tab after you started. Load the saved one, or save yours over it.",
+      "staleBodyDefault": "Someone else saved the warehouse default after you started. Load theirs, or save yours over it.",
+      "loadSaved": "Load saved",
+      "saveOver": "Save mine over it",
+      "invalid": "This layout can't be saved. Check that each tab of your own has a name.",
+      "denied": "You can't change this layout any more. Reload the page to see your access.",
+      "failed": "Couldn't save. Check the connection and press Save again."
+    },
+    "groups": {
+      "alerts": "Alerts",
+      "delivery": "Delivery",
+      "stock": "Stock",
+      "space": "Space",
+      "stats": "Stats"
+    },
+    "widgets": {
+      "doNow": {
+        "title": "Do now",
+        "description": "Everything that needs action, worst first"
+      },
+      "lateTile": {
+        "title": "Late",
+        "description": "Jobs past their delivery date"
+      },
+      "soonTile": {
+        "title": "Ship soon",
+        "description": "Jobs due in the next few days"
+      },
+      "howLate": {
+        "title": "How late?",
+        "description": "Late jobs grouped by days late"
+      },
+      "lateList": {
+        "title": "Late jobs",
+        "description": "Every late job, most late first"
+      },
+      "shipSoon": {
+        "title": "Ship in the next few days",
+        "description": "What to ship, by delivery date"
+      },
+      "lateByCustomer": {
+        "title": "Late jobs by customer",
+        "description": "Which customers have the most late jobs"
+      },
+      "longerThanUsual": {
+        "title": "Staying longer than usual",
+        "description": "Jobs staying longer than the customer's usual"
+      },
+      "jobsInStock": {
+        "title": "Jobs in stock",
+        "description": "Jobs not shipped yet"
+      },
+      "oldStock": {
+        "title": "Old stock",
+        "description": "Jobs in stock past your limit"
+      },
+      "stockAge": {
+        "title": "Jobs by time since scan",
+        "description": "How long jobs have been in stock"
+      },
+      "byCustomer": {
+        "title": "Who has the most jobs",
+        "description": "Jobs in stock by customer"
+      },
+      "spaceUsed": {
+        "title": "Space used",
+        "description": "Zone floor used by registered pallets"
+      },
+      "fullZones": {
+        "title": "Full zones",
+        "description": "Zones at or over the full limit"
+      },
+      "zoneList": {
+        "title": "Fullest zones",
+        "description": "Zones by floor used"
+      },
+      "onTime": {
+        "title": "Shipped on time",
+        "description": "Share of jobs shipped by their delivery date"
+      },
+      "daysInStock": {
+        "title": "Average days in stock",
+        "description": "Days from scan to shipped"
+      },
+      "deliveryPerformance": {
+        "title": "Delivery performance",
+        "description": "On time and late over the period"
+      },
+      "flow": {
+        "title": "Jobs in vs shipped",
+        "description": "Is stock growing or shrinking?"
+      }
+    },
+    "views": {
+      "label": "Views",
+      "sharedTag": "shared with the warehouse",
+      "save": "Save view",
+      "saveTitle": "Save view",
+      "saveDescription": "Saves the current filters and period, so you can come back with one tap.",
+      "closeSave": "Close save view",
+      "name": "Name",
+      "namePlaceholder": "e.g. Siam Steel billing",
+      "share": "Share with the warehouse",
+      "shareHint": "Everyone who can see this dashboard gets it.",
+      "cancel": "Cancel",
+      "saveSubmit": "Save",
+      "saving": "Saving…",
+      "manage": "Manage",
+      "manageTitle": "Manage views",
+      "manageDescription": "Update a view to the current filters and period, or delete it.",
+      "closeManage": "Close manage views",
+      "update": "Use current filters",
+      "updateNamed": "Update {name} to the current filters",
+      "delete": "Delete",
+      "deleteNamed": "Delete {name}",
+      "done": "Done",
+      "NAME_REQUIRED": "Enter a name.",
+      "NAME_TOO_LONG": "Use {max} characters or fewer.",
+      "tooMany": "You already have {count, plural, one {# view} other {# views}}, the most allowed. Delete one first.",
+      "stale": "This view changed or was deleted somewhere else. Check the list and try again.",
+      "denied": "You can't change this view.",
+      "failed": "Couldn't save. Check the connection and try again."
+    },
+    "settings": {
+      "open": "Alert limits",
+      "title": "Alert limits and cut-off day",
+      "description": "Shared by every widget and everyone in this warehouse.",
+      "close": "Close alert limits",
+      "range": "From {min} to {max}.",
+      "fields": {
+        "cutoffDay": {
+          "label": "Cut-off day (วันตัดรอบ)",
+          "hint": "A cycle ends on this day of the month; a shorter month ends on its last day."
+        },
+        "soonDays": {
+          "label": "Ship soon within (days)",
+          "hint": "Jobs due today or within this many days."
+        },
+        "veryLateDays": {
+          "label": "Very late after (days)",
+          "hint": "Jobs more than this many days past their delivery date."
+        },
+        "oldStockDays": {
+          "label": "Old stock after (days)",
+          "hint": "Jobs in stock at least this many days."
+        },
+        "longerThanUsual": {
+          "label": "Longer than usual at (times)",
+          "hint": "Times the customer's usual stay."
+        },
+        "zoneFullPct": {
+          "label": "Zone counts as full at (%)",
+          "hint": "Share of a zone's floor used by registered pallets."
+        }
+      },
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "stale": "Someone else saved these settings while you were editing. Their values are shown; check them and save again.",
+      "denied": "You can't change these settings.",
+      "failed": "Couldn't save. Check the connection and try again."
     }
   }
 }

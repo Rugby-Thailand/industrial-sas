@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import { LayoutGrid } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { businessDate } from "../../../convex/model/finishedGoods/dailyHistory";
@@ -9,6 +10,7 @@ import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContex
 import { DataGate } from "@/components/system/DataGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
+import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useCan } from "@/hooks/useCan";
@@ -29,17 +31,21 @@ import {
   type DashboardContext,
 } from "./dashboardApi";
 import { FilterBar } from "./FilterBar";
-import { pagePeriod } from "./period";
-import { useDashboardState } from "./useDashboardState";
-import { WIDGET_COMPONENTS } from "./widgets/components";
 import {
-  DASHBOARD_TABS,
-  DEFAULT_LAYOUT,
-  WIDGETS,
-  ZONE_FILTERS,
-  defaultLayout,
-  type DashboardTab,
-} from "./widgets/registry";
+  effectiveLayout,
+  shownTabs,
+  type LayoutTab,
+  type SavedLayouts,
+} from "./layout";
+import { LayoutEditor } from "./LayoutEditor";
+import { pagePeriod } from "./period";
+import { SavedViews } from "./SavedViews";
+import { SettingsSheet } from "./SettingsSheet";
+import { useDashboardState } from "./useDashboardState";
+import { useLayoutEditor } from "./useLayoutEditor";
+import { WIDGET_COMPONENTS } from "./widgets/components";
+import { WIDGETS, ZONE_FILTERS } from "./widgets/registry";
+import { isBuiltInDashboardTab } from "../../../convex/model/dashboard/layout";
 
 /** The page header stays while grants, the session and the warehouse load. */
 export function InventoryDashboardScreen() {
@@ -86,15 +92,22 @@ function WarehouseDashboard({
   readonly scope: string;
 }) {
   const settings = useQuery(dashboardRefs.settings, { warehouseId });
+  const layouts = useQuery(dashboardRefs.layouts, { warehouseId });
   return (
     <DataGate outcome={settings}>
       {(value) => (
-        <Dashboard
-          warehouseId={warehouseId}
-          scope={scope}
-          settings={value.settings}
-          timezone={value.timezone}
-        />
+        <DataGate outcome={layouts}>
+          {(saved) => (
+            <Dashboard
+              warehouseId={warehouseId}
+              scope={scope}
+              settings={value.settings}
+              settingsVersion={value.version}
+              timezone={value.timezone}
+              saved={saved}
+            />
+          )}
+        </DataGate>
       )}
     </DataGate>
   );
@@ -122,14 +135,20 @@ function Dashboard({
   warehouseId,
   scope,
   settings,
+  settingsVersion,
   timezone,
+  saved,
 }: {
   readonly warehouseId: string;
   readonly scope: string;
   readonly settings: DashboardSettingsValues;
+  readonly settingsVersion: number;
   readonly timezone: string;
+  readonly saved: SavedLayouts;
 }) {
   const t = useTranslations("InventoryDashboard");
+  const tt = useTranslations("InventoryDashboard.tabs");
+  const canConfigure = useCan("inventoryDashboard", "update");
   const today = useBusinessToday(timezone);
   const { state, update } = useDashboardState(scope);
   const linked = pickFilters(state);
@@ -198,26 +217,35 @@ function Dashboard({
       warehouse.status === "ready" && warehouse.value.hasPlacements,
   };
   const alerts = useAlerts(ctx);
+  const editor = useLayoutEditor({
+    warehouseId,
+    scope,
+    saved,
+    hasPlacements: ctx.hasPlacements,
+  });
+  // The tab shown while customizing; Back leaves customize mode, not tabs.
+  const [editTab, setEditTab] = useState<string | null>(null);
   if (warehouse.status === "loading")
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
     );
-  const layout = defaultLayout(ctx.hasPlacements);
-  // A linked Space tab still opens, with its empty state.
-  const tabs =
-    state.tab && !layout.some(({ tab }) => tab === state.tab)
-      ? DASHBOARD_TABS.filter(
-          (tab) =>
-            tab === state.tab || layout.some((entry) => entry.tab === tab),
-        ).map((tab) => ({
-          tab,
-          widgets:
-            layout.find((entry) => entry.tab === tab)?.widgets ??
-            DEFAULT_LAYOUT[tab],
-        }))
-      : layout;
-  const current = tabs.find(({ tab }) => tab === state.tab) ?? tabs[0]!;
-  const badges: Partial<Record<DashboardTab, Badge>> =
+  const tabName = (tab: LayoutTab) =>
+    tab.name || (isBuiltInDashboardTab(tab.id) ? tt(tab.id) : tab.id);
+  const viewTabs = shownTabs(
+    effectiveLayout(saved, ctx.hasPlacements).tabs,
+    state.tab,
+  );
+  const viewCurrent =
+    viewTabs.find((tab) => tab.id === state.tab) ?? viewTabs[0]!;
+  const tabs = editor.active
+    ? editor.tabs.filter((tab) => !tab.hidden)
+    : viewTabs;
+  const current = editor.active
+    ? (tabs.find((tab) => tab.id === editTab) ??
+      tabs.find((tab) => tab.id === viewCurrent.id) ??
+      tabs[0]!)
+    : viewCurrent;
+  const badges: Partial<Record<string, Badge>> =
     alerts.status === "ready"
       ? {
           // Full zones join only when they see the same filters as the jobs.
@@ -235,43 +263,92 @@ function Dashboard({
       : {};
   return (
     <div className="space-y-3">
+      {editor.active ? null : (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setEditTab(current.id);
+              editor.enter();
+            }}
+          >
+            <LayoutGrid aria-hidden />
+            {t("customize.open")}
+          </Button>
+        </div>
+      )}
       <Tabs
-        tabs={tabs.map(({ tab }) => tab)}
-        current={current.tab}
-        badges={badges}
+        tabs={tabs.map((tab) => ({ id: tab.id, label: tabName(tab) }))}
+        current={current.id}
+        badges={editor.active ? {} : badges}
         onSelect={(tab) =>
-          updateView({ tab: tab === tabs[0]!.tab ? null : tab })
+          editor.active
+            ? setEditTab(tab)
+            : updateView({ tab: tab === tabs[0]!.id ? null : tab })
         }
         panel={
-          <>
-            <FilterBar
-              ctx={ctx}
-              customers={customers}
-              buildings={buildings}
-              update={updateView}
+          editor.active ? (
+            <LayoutEditor
+              editor={editor}
+              tab={current}
+              tabName={tabName}
+              canConfigure={canConfigure}
+              onTabChange={setEditTab}
             />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {current.widgets.map(({ key, size }) => {
-                const Widget = WIDGET_COMPONENTS[key];
-                return (
-                  <Widget
-                    key={key}
-                    ctx={ctx}
-                    size={size}
-                    definition={WIDGETS[key]}
+          ) : (
+            <>
+              <FilterBar
+                ctx={ctx}
+                customers={customers}
+                buildings={buildings}
+                update={updateView}
+              />
+              <SavedViews
+                warehouseId={warehouseId}
+                current={{ ...filters, period: state.period }}
+                canConfigure={canConfigure}
+                apply={updateView}
+              />
+              {current.widgets.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">
+                  {t("customize.emptyTabView")}
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {current.widgets.map(({ key, size }) => {
+                    const Widget = WIDGET_COMPONENTS[key];
+                    return (
+                      <Widget
+                        key={key}
+                        ctx={ctx}
+                        size={size}
+                        definition={WIDGETS[key]}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted">
+                  {t("settingsSummary", {
+                    cutoff: settings.cutoffDay,
+                    soon: settings.soonDays,
+                    old: settings.oldStockDays,
+                    full: settings.zoneFullPct,
+                  })}
+                </p>
+                {canConfigure ? (
+                  <SettingsSheet
+                    warehouseId={warehouseId}
+                    settings={settings}
+                    version={settingsVersion}
                   />
-                );
-              })}
-            </div>
-            <p className="text-xs text-muted">
-              {t("settingsSummary", {
-                cutoff: settings.cutoffDay,
-                soon: settings.soonDays,
-                old: settings.oldStockDays,
-                full: settings.zoneFullPct,
-              })}
-            </p>
-          </>
+                ) : null}
+              </div>
+            </>
+          )
         }
       />
     </div>
@@ -286,20 +363,23 @@ const addBadges = (...counts: readonly Badge[]): Badge =>
     : counts.reduce<number>((sum, count) => sum + count!, 0);
 
 function Tabs({
-  tabs,
+  tabs: entries,
   current,
   badges,
   onSelect,
   panel,
 }: {
-  readonly tabs: readonly DashboardTab[];
-  readonly current: DashboardTab;
-  readonly badges: Partial<Record<DashboardTab, Badge>>;
-  readonly onSelect: (tab: DashboardTab) => void;
+  readonly tabs: readonly { readonly id: string; readonly label: string }[];
+  readonly current: string;
+  readonly badges: Partial<Record<string, Badge>>;
+  readonly onSelect: (tab: string) => void;
   readonly panel: React.ReactNode;
 }) {
   const t = useTranslations("InventoryDashboard.tabs");
   const id = useId();
+  const tabs = entries.map((entry) => entry.id);
+  const label = (tab: string) =>
+    entries.find((entry) => entry.id === tab)?.label ?? tab;
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = tabs.indexOf(current);
     const next =
@@ -342,7 +422,7 @@ function Tabs({
                   : "text-muted hover:text-text",
               )}
             >
-              {t(tab)}
+              {label(tab)}
               {shown ? " " : null}
               {shown ? (
                 <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-badge-danger-surface px-1 text-[11px] font-bold text-badge-danger">

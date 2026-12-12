@@ -95,7 +95,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(65);
+    expect(coveredModules).toHaveLength(67);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,9 +116,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 80 representative functions, not every public export
+    // The inventory covers 82 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(80);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(82);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -305,6 +305,8 @@ describe("representative registered payloads and safe HR capability gates", () =
         totals: { jobsIn: 0, jobsShipped: 0 },
       },
       "dashboard/settings:save": { ok: true, version: 1, changed: true },
+      "dashboard/layouts:save": { ok: true, replayed: false, version: 1 },
+      "dashboard/views:list": { views: [] },
       // A missing (or foreign) customer is null, not an error.
       "customers/workspace:getCustomerWorkspace": null,
       "customers/workspace:getCustomerPendingReview": null,

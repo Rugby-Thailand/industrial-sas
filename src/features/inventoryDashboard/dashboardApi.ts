@@ -20,6 +20,17 @@ export const dashboardRefs = {
   spaceFit: typedClientRef(api.dashboard.spaceInsights.fit),
   spaceZone: typedClientRef(api.dashboard.spaceInsights.zone),
   stats: typedClientRef(api.dashboard.stats.range),
+  layouts: typedClientRef(api.dashboard.layouts.get),
+  views: typedClientRef(api.dashboard.views.list),
+};
+
+/** Customization saves (`./useCommand.ts`). */
+export const commandRefs = {
+  saveLayout: typedClientRef(api.dashboard.layouts.save),
+  saveDefaultLayout: typedClientRef(api.dashboard.layouts.saveDefault),
+  saveView: typedClientRef(api.dashboard.views.save),
+  removeView: typedClientRef(api.dashboard.views.remove),
+  saveSettings: typedClientRef(api.dashboard.settings.save),
 };
 
 type Answer<Key extends keyof typeof dashboardRefs> = RefValue<

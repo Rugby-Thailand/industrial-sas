@@ -3,7 +3,6 @@
   "customers/linking:getCustomerActivity": "no caller on 2026-12-05; review",
   "customers/linking:listCustomerJobsPage": "no caller on 2026-12-05; review",
   "customers/linking:listCustomerProductsPage": "no caller on 2026-12-05; review",
-  "dashboard/settings:save": "Added 2026-12-12 with the inventory dashboard backend (PR 5); the settings editor in PR 7 (customization) is the caller.",
   "hr/org:managementView": "no caller on 2026-12-05; review",
   "procurement/approvals:getOrphaned": "no caller on 2026-12-05; review",
   "procurement/policy:createDelegation": "no caller on 2026-12-05; review",
