@@ -311,9 +311,7 @@ export const storageLayoutTables = {
       createdAt: v.number(),
       updatedAt: v.number(),
     }),
-  )
-    .index("by_orgId_floorId", byOrg("floorId"))
-    .index("by_orgId_buildingId_floorId", byOrg("buildingId", "floorId")),
+  ).index("by_orgId_floorId", byOrg("floorId")),
   storageZones: defineTable(
     tenantFields({
       buildingId: v.id("storageBuildings"),

@@ -353,8 +353,7 @@ export const procurementTables = {
     .index(
       "by_orgId_delegateUserId_revokedAt_endsAt",
       byOrg("delegateUserId", "revokedAt", "endsAt"),
-    )
-    .index("by_orgId_delegatorUserId", byOrg("delegatorUserId")),
+    ),
   procurementRequests: defineTable(
     tenantFields({
       number: v.string(),
@@ -484,7 +483,6 @@ export const procurementTables = {
     }),
   )
     .index("by_orgId_requestId_lineKey", byOrg("requestId", "lineKey"))
-    .index("by_orgId_state_approvedAt", byOrg("state", "approvedAt"))
     .index(
       "by_orgId_state_currency_approvedAt",
       byOrg("state", "currency", "approvedAt"),

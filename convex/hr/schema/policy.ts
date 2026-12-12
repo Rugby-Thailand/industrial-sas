@@ -242,12 +242,10 @@ export const hrPolicyTables = {
       reconciledByUserId: v.id("users"),
       reconciledAt: v.number(),
     }),
-  )
-    .index(
-      "by_orgId_employeeId_type_periodStart",
-      byOrg("employeeId", "type", "periodStart"),
-    )
-    .index("by_orgId_employeeId", byOrg("employeeId")),
+  ).index(
+    "by_orgId_employeeId_type_periodStart",
+    byOrg("employeeId", "type", "periodStart"),
+  ),
   hrLeaveLedger: defineTable(
     tenantFields({
       accountId: v.id("hrLeaveAccounts"),

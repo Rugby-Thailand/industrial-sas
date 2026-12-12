@@ -48,8 +48,7 @@ export const coreTables = {
   })
     // The only supported way to resolve a tenant from a webhook or token claim.
     // Without this index, provisioning replay would scan every tenant (§5 Q2).
-    .index("by_clerkOrganizationId", ["clerkOrganizationId"])
-    .index("by_status", ["status"]),
+    .index("by_clerkOrganizationId", ["clerkOrganizationId"]),
   users: defineTable({
     clerkUserId: v.string(),
 
@@ -79,8 +78,7 @@ export const coreTables = {
   })
     // Permission checks resolve by code, never by document ID, because the code
     // is the stable identifier that functions, tests, and audit rows cite.
-    .index("by_code", ["code"])
-    .index("by_scope_code", ["scope", "code"]),
+    .index("by_code", ["code"]),
   warehouses: defineTable(
     tenantFields({
       // Retain optional metadata already stored by production deployments.
@@ -313,9 +311,7 @@ export const coreTables = {
     }),
   )
     .index("by_orgId_installationId", byOrg("installationId"))
-    .index("by_orgId_label", byOrg("label"))
-    .index("by_orgId_status_label", byOrg("status", "label"))
-    .index("by_orgId_warehouseId_status", byOrg("warehouseId", "status")),
+    .index("by_orgId_label", byOrg("label")),
   sessionsAudit: defineTable(
     tenantFields({
       userId: v.id("users"),
@@ -331,9 +327,7 @@ export const coreTables = {
     }),
   )
     .index("by_orgId_occurredAt", byOrg("occurredAt"))
-    .index("by_orgId_userId_occurredAt", byOrg("userId", "occurredAt"))
-    .index("by_orgId_clerkSessionId", byOrg("clerkSessionId"))
-    .index("by_orgId_deviceId_occurredAt", byOrg("deviceId", "occurredAt")),
+    .index("by_orgId_userId_occurredAt", byOrg("userId", "occurredAt")),
   supportGrants: defineTable(
     tenantFields({
       status: supportGrantStatus,
@@ -362,8 +356,6 @@ export const coreTables = {
       rejectedReason: v.optional(v.string()),
     }),
   )
-    // Expiry sweep and "is there an active grant right now" both read this.
-    .index("by_orgId_status_expiresAt", byOrg("status", "expiresAt"))
     // Ticket history: every grant raised against one ticket, bounded. A lookup
     // index, not a uniqueness index — see `ticketRef` above.
     .index("by_orgId_ticketRef", byOrg("ticketRef"))
