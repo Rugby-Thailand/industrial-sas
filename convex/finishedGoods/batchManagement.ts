@@ -156,9 +156,10 @@ export const repackAvailable = mutationWithOrg({
           (args.simplePacking ?? batch.simplePacking) ? "SIMPLE" : "GEOMETRIC",
         );
         if (invalid) return failure(invalid);
+        // Live units carry the batch total less what has shipped out.
         const fullMinor = units.reduce(
           (sum, p) => sum + (quantityToMinor(p.quantity, product.unit) ?? NaN),
-          0,
+          Math.round((batch.shippedQuantity ?? 0) * 1000),
         );
         if (
           fullMinor !==
@@ -291,20 +292,23 @@ export const replacementLabels = queryWithOrg({
       .first();
     const before = new Set(previous?.palletIds ?? []);
     const after = new Set(receipt.palletIds);
-    const describe = async (id: string) => {
+    const describe = async (id: string, skipShipped = false) => {
       const unit = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
         "finishedGoodsPallets",
         id,
       );
-      return unit
+      return unit && !(skipShipped && unit.retirementKind === "SHIPPED")
         ? { id: unit._id, code: unit.code, quantity: unit.quantity }
         : null;
     };
+    // A unit shipped between revisions left on its own, not through this one.
     const retired = await Promise.all(
-      [...before].filter((id) => !after.has(id)).map(describe),
+      [...before]
+        .filter((id) => !after.has(id))
+        .map((id) => describe(id, true)),
     );
     const replacements = await Promise.all(
-      [...after].filter((id) => !before.has(id)).map(describe),
+      [...after].filter((id) => !before.has(id)).map((id) => describe(id)),
     );
     return {
       revision: receipt.revision,

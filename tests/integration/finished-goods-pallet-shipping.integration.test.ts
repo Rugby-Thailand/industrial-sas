@@ -1,6 +1,8 @@
 import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
+import * as batchManagement from "../../convex/finishedGoods/batchManagement";
+import * as batches from "../../convex/finishedGoods/batches";
 import * as palletShipments from "../../convex/finishedGoods/palletShipments";
 import * as scanning from "../../convex/finishedGoods/scanning";
 import * as workflow from "../../convex/finishedGoods/workflow";
@@ -393,5 +395,149 @@ describe("shipping a pallet", () => {
       ),
     ).toMatchObject({ ok: false });
     expect(await world.t.run((ctx) => ctx.db.get(pallet!._id))).toEqual(pallet);
+  });
+});
+
+/** A created batch of two measured 50-piece units, before any storage. */
+async function batchWorld() {
+  const world = await createConvexTenantWorld({});
+  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  const warehouseId = world.warehouses.alphaA;
+  const productId = id(
+    await call(world, workflow.saveProduct, {
+      warehouseId,
+      requestId: "batch-product",
+      sku: "BATCH",
+      name: "Batched boxes",
+      unit: "pieces",
+      storageFormat: "PALLET",
+      storageCondition: "ANY",
+      draft: false,
+    }),
+  );
+  const row = {
+    quantity: 50,
+    lengthMm: 1200,
+    widthMm: 1000,
+    heightMm: 1400,
+    dimensionsChecked: true,
+  };
+  const commit = {
+    warehouseId,
+    productId,
+    requestId: "batch-1",
+    totalQuantity: 100,
+    storageFormat: "PALLET",
+    packages: [row, row],
+  };
+  const batchId = value(await call(world, batches.commitBatch, commit))[
+    "batchId"
+  ] as Id<"finishedGoodsBatches">;
+  const live = () =>
+    world.t.run(async (ctx) =>
+      (await ctx.db.query("finishedGoodsPallets").collect()).filter(
+        (pallet) => pallet.retiredAt === undefined,
+      ),
+    );
+  const ship = async (palletId: Id<"finishedGoodsPallets">) => {
+    const pallet = await world.t.run((ctx) => ctx.db.get(palletId));
+    return id(
+      await call(world, palletShipments.shipPallet, {
+        warehouseId,
+        requestId: `ship-${palletId}`,
+        palletId,
+        expectedUpdatedAt: pallet!.updatedAt,
+      }),
+    );
+  };
+  // An editor that loaded revision 1 before anything shipped.
+  const staleEditor = {
+    ...commit,
+    requestId: "batch-stale",
+    batchId,
+    expectedRevision: 1,
+  };
+  return { world, warehouseId, batchId, row, live, ship, staleEditor };
+}
+
+describe("shipping batch units", () => {
+  it("refuses a whole-batch replacement after a partial shipment", async () => {
+    const { world, batchId, row, live, ship, staleEditor } = await batchWorld();
+    const [shipped, kept] = await live();
+    await ship(shipped!._id);
+    expect(await world.t.run((ctx) => ctx.db.get(batchId))).toMatchObject({
+      revision: 1,
+      totalQuantity: 100,
+      shippedQuantity: 50,
+    });
+
+    error(await call(world, batches.commitBatch, staleEditor), "BATCH_SHIPPED");
+    // Replacing only what is left is still a whole-batch replacement.
+    error(
+      await call(world, batches.commitBatch, {
+        ...staleEditor,
+        requestId: "batch-remaining",
+        totalQuantity: 50,
+        packages: [row],
+      }),
+      "BATCH_SHIPPED",
+    );
+    expect((await live()).map((pallet) => pallet._id)).toEqual([kept!._id]);
+  });
+
+  it("refuses a whole-batch replacement after every unit shipped", async () => {
+    const { world, batchId, live, ship, staleEditor } = await batchWorld();
+    for (const pallet of await live()) await ship(pallet._id);
+    expect(await world.t.run((ctx) => ctx.db.get(batchId))).toMatchObject({
+      shippedQuantity: 100,
+    });
+    error(await call(world, batches.commitBatch, staleEditor), "BATCH_SHIPPED");
+    expect(await live()).toEqual([]);
+  });
+
+  it("repacks the units left after a partial shipment", async () => {
+    const { world, warehouseId, batchId, row, live, ship } = await batchWorld();
+    const [shipped, kept] = await live();
+    await ship(shipped!._id);
+    const repack = {
+      warehouseId,
+      batchId,
+      requestId: "repack-left",
+      expectedRevision: 1,
+      unitIds: [kept!._id],
+      packages: [
+        { ...row, quantity: 25 },
+        { ...row, quantity: 25 },
+      ],
+    };
+    // A stale editor that still lists the shipped unit is refused.
+    error(
+      await call(world, batchManagement.repackAvailable, {
+        ...repack,
+        requestId: "repack-stale",
+        unitIds: [shipped!._id, kept!._id],
+        packages: [row, row],
+      }),
+      "STALE_REVISION",
+    );
+    id(await call(world, batchManagement.repackAvailable, repack));
+    expect((await live()).map((pallet) => pallet.quantity)).toEqual([25, 25]);
+    expect(await world.t.run((ctx) => ctx.db.get(batchId))).toMatchObject({
+      revision: 2,
+      totalQuantity: 100,
+      shippedQuantity: 50,
+    });
+    // The replacement labels name the repacked unit, not the shipped one.
+    const labels = value(
+      await call(world, batchManagement.replacementLabels, {
+        warehouseId,
+        batchId,
+        revision: 2,
+      }),
+    );
+    expect(labels["retired"]).toEqual([
+      { id: kept!._id, code: kept!.code, quantity: 50 },
+    ]);
+    expect(labels["replacements"]).toHaveLength(2);
   });
 });

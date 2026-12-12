@@ -720,7 +720,11 @@ function AvailableEditor({
         </span>
         <span>
           {t("copy.kept-unchanged")}{" "}
-          <b>{(data.batch.totalQuantity ?? 0) - base.total}</b>
+          <b>
+            {(data.batch.totalQuantity ?? 0) -
+              (data.batch.shippedQuantity ?? 0) -
+              base.total}
+          </b>
         </span>
         <span className="text-link">
           {t("copy.editing")} <b>{base.total}</b>

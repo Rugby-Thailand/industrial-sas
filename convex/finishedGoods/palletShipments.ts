@@ -1,7 +1,8 @@
 /**
  * Shipping a pallet out of the warehouse: release the space it holds and
  * retire it as SHIPPED in one command, so zone occupancy frees up and the
- * pallet leaves stock. Jobs ship separately; pallets and jobs are not linked.
+ * pallet leaves stock. A batch unit also counts toward its batch's
+ * `shippedQuantity`. Jobs ship separately; pallets and jobs are not linked.
  */
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
@@ -79,6 +80,22 @@ export const shipPallet = mutationWithOrg({
           ...palletRetirementPatch("SHIPPED", now),
           ...stamp(ctx),
         });
+        // The batch keeps its total; repacking then accounts for what left,
+        // and a whole-batch replacement is refused (`BATCH_SHIPPED`).
+        const batch = pallet.preparationBatchId
+          ? await ctx.tenantDb.get<Doc<"finishedGoodsBatches">>(
+              "finishedGoodsBatches",
+              pallet.preparationBatchId,
+            )
+          : null;
+        if (batch?.warehouseId === args.warehouseId)
+          await ctx.tenantDb.patch("finishedGoodsBatches", batch._id, {
+            shippedQuantity:
+              (Math.round((batch.shippedQuantity ?? 0) * 1000) +
+                Math.round(pallet.quantity * 1000)) /
+              1000,
+            ...stamp(ctx),
+          });
         const changes: AuditChange[] = [
           { field: "status", from: pallet.status, to: status },
           { field: "retirementKind", to: "SHIPPED" },

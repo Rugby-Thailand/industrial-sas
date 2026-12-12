@@ -254,6 +254,9 @@ async function save(
       }
       const oldUnits = before ? await currentBatchUnits(ctx, before._id) : [];
       if (before?.status === "CREATED") {
+        // Shipped units are gone; replacing the whole batch would recreate
+        // them. Repack the remaining units instead (`repackAvailable`).
+        if (before.shippedQuantity) return failure("BATCH_SHIPPED");
         if (
           quantityToMinor(args.totalQuantity!, product.unit) !==
           quantityToMinor(before.totalQuantity!, product.unit)

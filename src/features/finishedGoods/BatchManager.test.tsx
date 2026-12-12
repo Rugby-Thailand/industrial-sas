@@ -273,6 +273,19 @@ it("edits only the free 60 and requires review plus measurement confirmation", a
   );
   expect(await screen.findByText("Packing updated")).toBeVisible();
 });
+it("does not count shipped units as kept unchanged", () => {
+  data = {
+    ...data,
+    batch: { ...data.batch, totalQuantity: 160, shippedQuantity: 50 },
+  };
+  render(component("edit"));
+  expect(
+    screen.getByText("Kept unchanged", { exact: false, selector: "span" }),
+  ).toHaveTextContent(/^Kept unchanged\s*50$/);
+  expect(
+    screen.getByText("Editing", { exact: false, selector: "span" }),
+  ).toHaveTextContent(/^Editing\s*60$/);
+});
 it("opens a unit correction directly and focuses its identifiable replacement row", async () => {
   mocks.search = new URLSearchParams("editUnit=free-b");
   window.history.replaceState(

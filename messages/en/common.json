@@ -217,6 +217,7 @@
     "FG_BATCH_NOT_EDITABLE": "This batch has reserved, moving or stored units. Finish the move or release reservations before changing eligible units.",
     "FG_BATCH_TOTAL_LOCKED": "Repacking must preserve the batch total. Prepare a new batch for additional goods.",
     "FG_BATCH_ALREADY_CREATED": "This batch has been created. Review a repacking change instead of saving it as a draft.",
+    "FG_BATCH_SHIPPED": "Some units of this batch have shipped out. Repack the remaining units instead of replacing the whole batch.",
     "FG_STALE_REVISION": "This record changed in another session. Reload the latest version before saving.",
     "FG_REASON_REQUIRED": "Enter a reason for cancelling this legacy record.",
     "FG_LEGACY_UNIT_REQUIRED": "This unit belongs to a preparation batch. Open that batch to review changes.",
