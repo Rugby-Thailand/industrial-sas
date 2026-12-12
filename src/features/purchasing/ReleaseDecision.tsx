@@ -21,11 +21,7 @@ const TONE: Readonly<Record<Decision["outcome"], BadgeTone>> = {
   HELD: "warning",
 };
 
-export function DecisionBadge({
-  outcome,
-}: {
-  readonly outcome: Decision["outcome"];
-}) {
+function DecisionBadge({ outcome }: { readonly outcome: Decision["outcome"] }) {
   const t = useTranslations("Purchasing.automatic");
   return <StatusBadge tone={TONE[outcome]} label={t(`outcome.${outcome}`)} />;
 }

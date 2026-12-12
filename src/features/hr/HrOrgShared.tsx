@@ -19,7 +19,7 @@ import type { HrWriteState } from "./useHrWrite";
 
 export type OrgStatus = "ACTIVE" | "INACTIVE";
 
-export const ADDRESS_KEYS = [
+const ADDRESS_KEYS = [
   "address",
   "addressEn",
   "province",

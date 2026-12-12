@@ -24,7 +24,7 @@ export class UploadLimitError extends Error {
     super("Ticket upload limit reached");
   }
 }
-export type UploadAttempt = {
+type UploadAttempt = {
   assetId?: string;
   /** Set once the file reached storage, so a retry only binds it. */
   storageId?: string;

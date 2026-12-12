@@ -65,7 +65,7 @@ export function PackageScanScreen(context: Context) {
   );
 }
 
-export function PackageAssignment({
+function PackageAssignment({
   warehouseId,
   scope,
   unitId,

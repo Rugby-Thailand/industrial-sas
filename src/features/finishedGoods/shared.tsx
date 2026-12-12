@@ -19,7 +19,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 export { ErrorNotice } from "@/components/ui/Notice";
 import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
-import { Panel } from "@/components/ui/Panel";
 import type { RequestIdentityPolicy } from "@/hooks/useRequestIdentity";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 
@@ -36,8 +35,7 @@ export {
   storagePath,
 } from "@/lib/navigation";
 export const panel = "rounded-lg border border-border bg-surface p-4";
-export { Panel };
-export const STATUS_TONES: Readonly<Record<string, BadgeTone>> = {
+const STATUS_TONES: Readonly<Record<string, BadgeTone>> = {
   DRAFT: "pending",
   ACTIVE: "success",
   AWAITING_MEASUREMENT: "pending",

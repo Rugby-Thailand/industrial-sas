@@ -22,7 +22,7 @@ export class ImageScanError extends Error {
     super(code);
   }
 }
-export const IMAGE_LIMIT_BYTES = 25 * 1024 * 1024;
+const IMAGE_LIMIT_BYTES = 25 * 1024 * 1024;
 export function validateBarcodeFile(file: File) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
     throw new ImageScanError("TYPE");

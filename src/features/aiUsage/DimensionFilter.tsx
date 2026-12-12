@@ -13,11 +13,9 @@ import { useDebouncedSearch } from "@/hooks/useScanContinuation";
 import { useScanRecovery } from "@/hooks/useScanRecovery";
 import { clientRef } from "@/lib/convex/clientRef";
 
-export const actorOptionsRef = clientRef(api.aiUsage.dimensions.actorOptions);
-export const warehouseOptionsRef = clientRef(
-  api.aiUsage.dimensions.warehouseOptions,
-);
-export const labelsRef = clientRef(api.aiUsage.dimensions.labels);
+const actorOptionsRef = clientRef(api.aiUsage.dimensions.actorOptions);
+const warehouseOptionsRef = clientRef(api.aiUsage.dimensions.warehouseOptions);
+const labelsRef = clientRef(api.aiUsage.dimensions.labels);
 /** Matches the server's per-request label bound. */
 const MAX_LABEL_IDS = 100;
 

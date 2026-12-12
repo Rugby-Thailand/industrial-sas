@@ -22,7 +22,7 @@ export type CatalogueFilters = {
   height: Range;
   sort: string;
 };
-export type CatalogueLocation = {
+type CatalogueLocation = {
   warehouseId: string;
   locationId: string;
   supportPositionId?: string;
@@ -277,10 +277,9 @@ const conditionFields: Record<FilterCondition, (keyof CatalogueFilters)[]> = {
   lot: ["lot"],
 };
 export const conditionsOf = (column: FilterColumn) => columnConditions[column];
-export const conditions = (tab: CatalogueTab) =>
-  columns(tab).flatMap(conditionsOf);
+const conditions = (tab: CatalogueTab) => columns(tab).flatMap(conditionsOf);
 const hasRange = (r: Range) => Boolean(r.min || r.max);
-export function conditionActive(f: CatalogueFilters, c: FilterCondition) {
+function conditionActive(f: CatalogueFilters, c: FilterCondition) {
   if (c === "record" || c === "lot" || c === "measurement")
     return Boolean(f[c].trim());
   // The counting unit and its quantity span form one condition.

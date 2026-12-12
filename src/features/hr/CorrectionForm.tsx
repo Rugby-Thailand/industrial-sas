@@ -21,7 +21,7 @@ import {
 } from "./TimeSideField";
 import { useHrWrite } from "./useHrWrite";
 
-export const REASON_MAX = 500;
+const REASON_MAX = 500;
 
 export function ReasonField({
   label,

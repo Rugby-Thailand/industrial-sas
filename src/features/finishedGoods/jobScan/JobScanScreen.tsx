@@ -2,13 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
-import {
-  Camera,
-  CheckCircle2,
-  CircleAlert,
-  Keyboard,
-  MapPin,
-} from "lucide-react";
+import { Camera, CheckCircle2, CircleAlert, Keyboard } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   customerWorkspacePath,
@@ -202,31 +196,6 @@ function JobScanWarehouseView({
       key={`${scope}:${warehouseId}`}
       warehouseId={warehouseId}
     />
-  );
-}
-
-export function LocationSummary({
-  code,
-  name,
-  mapped,
-}: {
-  code: string;
-  name?: string | undefined;
-  mapped: boolean;
-}) {
-  const t = useTranslations("JobScan");
-  return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-      <MapPin className="size-4 shrink-0 text-muted" aria-hidden="true" />
-      <span className="font-mono font-semibold break-all">{code}</span>
-      <StatusBadge
-        tone={mapped ? "success" : "warning"}
-        label={mapped ? t("mapped") : t("unmapped")}
-      />
-      {name && name !== code && (
-        <span className="w-full truncate pl-6 text-sm text-muted">{name}</span>
-      )}
-    </span>
   );
 }
 

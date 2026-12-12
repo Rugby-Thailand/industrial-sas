@@ -37,7 +37,7 @@ import { useCursorPagination } from "@/hooks/useCursorPagination";
 import { updateHistoryMetadata } from "@/lib/browser/history";
 import { useScanRecovery } from "@/hooks/useScanRecovery";
 
-export const HR_PAGE_SIZES = [20, 50] as const;
+const HR_PAGE_SIZES = [20, 50] as const;
 export type HrPageSize = (typeof HR_PAGE_SIZES)[number];
 /** Props a paging hook prepares for the shared control; callers add `label`. */
 type Controls<Component extends (props: never) => unknown> = Omit<
@@ -63,7 +63,7 @@ export type HrPageRow<Ref extends PageQuery> =
     : never;
 
 /** Why a page could not be completed automatically. */
-export type HrInterruption = "reset" | "stalled" | "paused";
+type HrInterruption = "reset" | "stalled" | "paused";
 
 export type HrPagedView<Ref extends PageQuery> =
   | { readonly kind: "loading"; readonly searching: boolean }

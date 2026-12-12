@@ -13,7 +13,7 @@ export type CustomerWriteResult =
   | { readonly ok: false; readonly failure: CustomerWriteFailure };
 
 /** Customer error codes with their own copy; anything else reads as UNKNOWN. */
-export const CUSTOMER_WRITE_CODES = [
+const CUSTOMER_WRITE_CODES = [
   "FIELD_INVALID",
   "DUPLICATE_KEY",
   "VERSION_CONFLICT",

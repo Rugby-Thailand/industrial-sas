@@ -60,8 +60,6 @@ export async function createBarcodeReader(primary = false) {
   };
 }
 
-export { linearBarcodeRegions } from "./barcodeRegions";
-
 function canvasFor(
   source: CanvasImageSource,
   width: number,

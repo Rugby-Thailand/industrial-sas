@@ -45,7 +45,7 @@ export interface AnnouncementRow {
   };
   readonly replacesId?: string;
 }
-export interface AnnouncementReceipt {
+interface AnnouncementReceipt {
   readonly _id: string;
   readonly contentVersion: number;
   readonly readAt?: number;

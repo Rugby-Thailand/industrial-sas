@@ -11,7 +11,8 @@ const sound = vi.hoisted(() => ({
 }));
 vi.mock("./playShutterSound", () => ({ createShutterSound: () => sound }));
 import { renderWithIntl } from "@tests/fixtures/intl-render";
-import { MAX_PHOTOS, PhotoCapture } from "./PhotoCapture";
+import { PhotoCapture } from "./PhotoCapture";
+import { MAX_PHOTOS } from "./usePhotoSelection";
 
 let blobs: Array<(blob: Blob | null) => void> = [];
 let urls = 0;

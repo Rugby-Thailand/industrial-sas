@@ -13,8 +13,6 @@ import {
 } from "./StillPhotoCamera";
 import { usePhotoSelection } from "./usePhotoSelection";
 
-export { MAX_PHOTOS } from "./usePhotoSelection";
-
 const ticketFileName = () => `job-ticket-${Date.now()}.jpg`;
 
 /** Camera and multi-select for collecting one photo per AI ticket. */

@@ -39,12 +39,11 @@ import {
 } from "./usageExport";
 
 /** Translation key of each feature's label. */
-export const FEATURE_LABEL_KEYS: Readonly<Record<Feature, string>> =
-  Object.freeze({
-    JOB_TICKET_SCAN: "image",
-    LOCATION_LABEL_SCAN: "locationScan",
-    AI_SEARCH: "search",
-  });
+const FEATURE_LABEL_KEYS: Readonly<Record<Feature, string>> = Object.freeze({
+  JOB_TICKET_SCAN: "image",
+  LOCATION_LABEL_SCAN: "locationScan",
+  AI_SEARCH: "search",
+});
 
 /**
  * The AI usage report. `estimate` is the server-loaded automatic estimate

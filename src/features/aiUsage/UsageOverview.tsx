@@ -44,7 +44,7 @@ const TONES: Readonly<Record<Tone, string>> = {
   amber: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
 };
 
-export const FEATURE_ICONS: Readonly<
+const FEATURE_ICONS: Readonly<
   Record<Feature, { icon: LucideIcon; tone: Tone }>
 > = {
   JOB_TICKET_SCAN: { icon: ImageIcon, tone: "accent" },

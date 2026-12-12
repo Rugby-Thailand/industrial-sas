@@ -5,7 +5,7 @@ import { useCatalogueUrlState } from "@/hooks/useCatalogueUrlState";
 
 export type CustomerStatusFilter = "ACTIVE" | "ARCHIVED" | "ALL";
 
-export interface CustomerCatalogueState {
+interface CustomerCatalogueState {
   search: string;
   status: CustomerStatusFilter;
 }
