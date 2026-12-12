@@ -6,11 +6,11 @@ export const AUTHORIZATION_REFUSAL_REASONS = [
   "SELF_APPROVAL",
 ] as const;
 
-export type AuthorizationRefusalReason =
+type AuthorizationRefusalReason =
   (typeof AUTHORIZATION_REFUSAL_REASONS)[number];
 
 /** The code of a server denial that does not name its reason. */
-export const UNDISCLOSED_DENIAL = "AUTHORIZATION_DENIED";
+const UNDISCLOSED_DENIAL = "AUTHORIZATION_DENIED";
 
 const REFUSAL_REASONS: ReadonlySet<string> = new Set([
   ...AUTHORIZATION_REFUSAL_REASONS,
@@ -113,7 +113,7 @@ export interface FormatAuthorizationRefusalInput {
  * The arguments of the `AuthorizationRefusal.message` ICU select: the reason
  * (`other` when the client has no copy for it) and which labels it may name.
  */
-export function refusalMessageValues({
+function refusalMessageValues({
   reason,
   actionLabel,
   featureLabel,

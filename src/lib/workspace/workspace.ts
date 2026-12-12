@@ -52,6 +52,3 @@ const chooseWarehouse = (
 
 export const warehouseLabel = (warehouse: WarehouseOption): string =>
   `${warehouse.code} · ${warehouse.name}`;
-
-export const organizationLabel = (organization: OrganizationSummary): string =>
-  organization.name;

@@ -1,18 +1,6 @@
 import { redactDimensions, type DimensionValue } from "./dimensions";
 
-export {
-  MAX_DIMENSION_LENGTH,
-  OBSERVABILITY_DIMENSION_KEYS,
-  redactDimensions,
-} from "./dimensions";
-export type { DimensionValue } from "./dimensions";
-
-export const OBSERVABILITY_SEVERITIES = [
-  "debug",
-  "info",
-  "warning",
-  "error",
-] as const;
+const OBSERVABILITY_SEVERITIES = ["debug", "info", "warning", "error"] as const;
 
 export type ObservabilitySeverity = (typeof OBSERVABILITY_SEVERITIES)[number];
 

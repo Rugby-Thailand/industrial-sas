@@ -78,13 +78,3 @@ export type RefValue<Reference extends AnyReference> =
       ? Value
       : never
     : never;
-
-export type RefPageItem<Reference extends AnyReference> =
-  RefValue<Reference> extends infer Page
-    ? Page extends {
-        readonly ok: true;
-        readonly items: readonly (infer Item)[];
-      }
-      ? Item
-      : never
-    : never;

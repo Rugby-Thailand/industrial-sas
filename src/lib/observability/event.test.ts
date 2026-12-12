@@ -9,6 +9,7 @@ import {
 import {
   normalizeRoute,
   OBSERVABILITY_DIMENSION_KEYS,
+  redactDimensions,
   ROUTE_PLACEHOLDER,
   STATIC_ROUTE_SEGMENTS,
 } from "./dimensions";
@@ -18,7 +19,6 @@ import {
   observabilityEvent,
   OBSERVABILITY_EVENT_CODES,
   REJECTED_EVENT_CODE,
-  redactDimensions,
   sanitizeObservabilityEvent,
   type ObservabilityEvent,
 } from "./event";

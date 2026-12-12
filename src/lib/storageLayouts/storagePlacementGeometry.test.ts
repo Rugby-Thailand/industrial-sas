@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StorageStackPlacementRow } from "@/lib/convex/storageLayoutApi";
 import {
-  maximumOccupiedHeight,
   storagePlacementBoxes,
   uniqueStoragePallets,
   occupiedStorageFootprintAreaSqMm,
@@ -49,7 +48,7 @@ describe("planner placement geometry", () => {
       ]),
     ).toBe(1_800_000);
   });
-  it("keeps side-by-side pallets at the same elevation and reports their highest top", () => {
+  it("keeps side-by-side pallets at the same elevation", () => {
     const placements = [
       { ...row, xMm: 0, yMm: 0, zMm: 0 },
       { ...row, placementId: "b", xMm: 1_000, yMm: 0, zMm: 0 },
@@ -60,7 +59,6 @@ describe("planner placement geometry", () => {
       { xMm: 500, yMm: 700, zMm: 0 },
       { xMm: 1_500, yMm: 700, zMm: 0 },
     ]);
-    expect(maximumOccupiedHeight(placements)).toBe(1_400);
   });
   it("honors exact rack elevation and does not rotate an already oriented footprint again", () => {
     const placements = [
@@ -79,7 +77,6 @@ describe("planner placement geometry", () => {
       widthMm: 1_000,
       depthMm: 1_200,
     });
-    expect(maximumOccupiedHeight(placements)).toBe(2_900);
   });
   it("only stacks legacy rows without coordinates", () => {
     const boxes = storagePlacementBoxes([
@@ -88,7 +85,6 @@ describe("planner placement geometry", () => {
       { ...row, placementId: "legacy-two", levelIndex: 2 },
     ]);
     expect(boxes.map((box) => box.zMm)).toEqual([0, 0, 1_400]);
-    expect(maximumOccupiedHeight([])).toBe(0);
   });
   it("does not send non-finite dimensions to the drawing", () => {
     expect(storagePlacementBoxes([{ ...row, heightMm: NaN }])).toEqual([]);

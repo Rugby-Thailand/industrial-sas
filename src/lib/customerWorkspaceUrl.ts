@@ -5,7 +5,7 @@ interface ParamReader {
 }
 
 /** Customer workspace URL state (workspace-contract.md § URL state). */
-export const CUSTOMER_WORKSPACE_SECTIONS = [
+const CUSTOMER_WORKSPACE_SECTIONS = [
   "overview",
   "jobs",
   "products",

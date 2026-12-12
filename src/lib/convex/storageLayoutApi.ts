@@ -164,15 +164,6 @@ export type StorageBuildingDetail =
     }
   | { readonly found: false };
 
-export type StorageLocationMapDetail =
-  | {
-      readonly found: true;
-      readonly building: StorageBuildingRow;
-      readonly floor: StorageFloorRow;
-      readonly zone: StorageZoneRow;
-    }
-  | { readonly found: false };
-
 export const storageLayoutRefs = Object.freeze({
   statusControl: clientRef(api.storageLayouts.catalogue.buildingStatusControl),
   returnToDraft: clientRef(

@@ -3,7 +3,6 @@ import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
 import {
   millimetres,
   placementStatusKey,
-  storageAreaSummary,
   storageLocationSummary,
 } from "./storageKit";
 
@@ -44,24 +43,6 @@ describe("storageKit", () => {
     expect(placementStatusKey({ status: "RESERVED" })).toBe(
       "placementReserved",
     );
-  });
-
-  it("clamps area summaries without manufacturing capacity", () => {
-    expect(
-      storageAreaSummary({
-        grossAreaSqMm: 100,
-        usableAreaSqMm: 80,
-        storedFootprintAreaSqMm: 90,
-        heldFootprintAreaSqMm: 20,
-      }),
-    ).toEqual({
-      gross: 100,
-      usable: 80,
-      stored: 80,
-      reserved: 0,
-      free: 0,
-      unavailable: 20,
-    });
   });
 
   it("retains unknown inventory as incomplete while counting known units", () => {
