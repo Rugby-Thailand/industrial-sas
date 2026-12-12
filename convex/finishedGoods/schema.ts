@@ -823,8 +823,7 @@ export const finishedGoodsTables = {
   /**
    * Daily totals per warehouse and business date (`convex/lib/dailyHistory.ts`):
    * one row without `customerId` for all customers, plus one per customer
-   * with job activity or (from the midnight sweep) stock that day. No row
-   * means nothing counted that day.
+   * with job activity that day. No row means nothing counted that day.
    */
   finishedGoodsDailyStats: defineTable(
     tenantFields({
@@ -843,13 +842,6 @@ export const finishedGoodsTables = {
        */
       palletsIn: v.number(),
       palletsOut: v.number(),
-      /**
-       * End-of-day stock from the midnight sweep (`convex/lib/dailyStock.ts`):
-       * jobs in stock and those at least the old-stock limit old. Absent on
-       * days it did not record; customer rows only for customers with stock.
-       */
-      stockJobs: v.optional(v.number()),
-      oldStockJobs: v.optional(v.number()),
     }),
   )
     .index(
@@ -861,6 +853,25 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_businessDate",
       byOrg("warehouseId", "businessDate"),
     ),
+  /**
+   * End-of-day stock per warehouse and business date, counted by the
+   * midnight sweep (`convex/lib/dailyStock.ts`): one row without
+   * `customerId` for all customers, plus one per customer with stock. No
+   * all-customers row means that night was not counted.
+   */
+  finishedGoodsDailyStock: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      businessDate: v.string(),
+      customerId: v.optional(v.id("customers")),
+      /** Jobs in stock, and those at least the old-stock limit old then. */
+      stockJobs: v.number(),
+      oldStockJobs: v.number(),
+    }),
+  ).index(
+    "by_orgId_warehouseId_customerId_businessDate",
+    byOrg("warehouseId", "customerId", "businessDate"),
+  ),
   /**
    * Each zone's floor use per business date: written when its occupancy
    * changes, and carried forward at midnight for zones that did not change.

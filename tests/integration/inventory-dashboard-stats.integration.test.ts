@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type * as JobReads from "../../convex/dashboard/jobReads";
+import type * as Shared from "../../convex/dashboard/shared";
 import { fromLocal } from "../../convex/model/hr/calendar";
 import {
   createConvexTenantWorld,
@@ -16,14 +17,23 @@ type Stats = Omit<
   "_id" | "_creationTime" | "orgId" | "warehouseId" | "businessDate"
 >;
 const identity = { subject: "user_fixture_a", org_id: "org_fixture_a" };
-/** A job-read limit small enough to reach in a test; 0 keeps the real one. */
-const cap = vi.hoisted(() => ({ rows: 0 }));
+/** Read limits small enough to reach in a test; 0 keeps the real ones. */
+const cap = vi.hoisted(() => ({ rows: 0, customerRows: 0 }));
 vi.mock("../../convex/dashboard/jobReads", async (importOriginal) => {
   const actual = await importOriginal<typeof JobReads>();
   return {
     ...actual,
     get MAX_JOB_ROWS() {
       return cap.rows || actual.MAX_JOB_ROWS;
+    },
+  };
+});
+vi.mock("../../convex/dashboard/shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof Shared>();
+  return {
+    ...actual,
+    get MAX_CUSTOMER_STAT_ROWS() {
+      return cap.customerRows || actual.MAX_CUSTOMER_STAT_ROWS;
     },
   };
 });
@@ -42,6 +52,7 @@ const CYCLE = { mode: "cycle", year: 2026, month: 12 } as const;
 
 afterEach(() => {
   cap.rows = 0;
+  cap.customerRows = 0;
 });
 
 function value(outcome: unknown) {
@@ -121,14 +132,29 @@ async function seed(
       ...zero,
       ...counts,
     });
+  const stock = (
+    date: string,
+    stockJobs: number,
+    oldStockJobs: number,
+    customerId?: Id<"customers">,
+  ) =>
+    ctx.db.insert("finishedGoodsDailyStock", {
+      orgId,
+      warehouseId,
+      businessDate: date,
+      ...(customerId ? { customerId } : {}),
+      stockJobs,
+      oldStockJobs,
+    });
   // Before history began: never read.
-  await stats("2026-11-24", { jobsIn: 50, stockJobs: 99, oldStockJobs: 99 });
-  // The seven days before the week.
-  await stats("2026-11-28", { jobsIn: 2, stockJobs: 10, oldStockJobs: 1 });
+  await stats("2026-11-24", { jobsIn: 50 });
+  // The seven days before the week. Nightly counts began on the 28th.
+  await stats("2026-11-28", { jobsIn: 2 });
+  await stock("2026-11-28", 10, 1);
   await stats("2026-11-28", { jobsShipped: 1, daysInStockSum: 1 }, beta);
   // Counts but no stock: the night's count had not run that day.
   await stats("2026-12-02", { jobsIn: 1 });
-  await stats("2026-12-03", { stockJobs: 10, oldStockJobs: 3 });
+  await stock("2026-12-03", 10, 3);
   // The week.
   await stats("2026-12-05", {
     jobsIn: 1,
@@ -138,10 +164,10 @@ async function seed(
     daysLateSum: 2,
     daysInStockSum: 28,
     palletsIn: 2,
-    stockJobs: 8,
-    oldStockJobs: 2,
   });
-  await stats("2026-12-06", { stockJobs: 8, oldStockJobs: 4, palletsOut: 1 });
+  await stock("2026-12-05", 8, 2);
+  await stats("2026-12-06", { palletsOut: 1 });
+  await stock("2026-12-06", 8, 4);
   await stats(
     "2026-12-05",
     {
@@ -149,25 +175,21 @@ async function seed(
       shippedLate: 1,
       daysLateSum: 2,
       daysInStockSum: 6,
-      stockJobs: 5,
-      oldStockJobs: 2,
     },
     alpha,
   );
-  await stats("2026-12-06", { stockJobs: 5, oldStockJobs: 3 }, alpha);
+  await stock("2026-12-05", 5, 2, alpha);
+  await stock("2026-12-06", 5, 3, alpha);
   await stats(
     "2026-12-05",
-    {
-      jobsShipped: 1,
-      shippedOnTime: 1,
-      daysInStockSum: 2,
-      stockJobs: 3,
-    },
+    { jobsShipped: 1, shippedOnTime: 1, daysInStockSum: 2 },
     beta,
   );
+  await stock("2026-12-05", 3, 0, beta);
   await stats("2026-12-06", { jobsShipped: 2, daysInStockSum: 20 }, gone);
-  // Stock with nothing shipped: not ranked by days in stock.
-  await stats("2026-12-07", { jobsIn: 1, stockJobs: 1 }, beta);
+  // Activity with nothing shipped: not ranked by days in stock.
+  await stats("2026-12-07", { jobsIn: 1 }, beta);
+  await stock("2026-12-07", 1, 0, beta);
   // Another warehouse.
   await stats(
     "2026-12-05",
@@ -287,6 +309,7 @@ describe("inventory dashboard stats: stock and comparison", () => {
       await actor.query(api.dashboard.stats.range, args(WEEK) as never),
     );
     expect(week).toMatchObject({
+      stockStartedOn: "2026-11-28",
       period: { from: "2026-12-04", to: TODAY },
       prev: { from: "2026-11-27", to: "2026-12-03" },
       totals: {
@@ -416,6 +439,26 @@ describe("inventory dashboard days in stock by customer", () => {
     expect(
       value(await actor.query(api.dashboard.stats.range, args(WEEK) as never)),
     ).toMatchObject({ historyStartedOn: null, totals: { stockJobs: 0 } });
+  });
+  it("refuses too many customer rows with a shorter period to try, unless customers are chosen", async () => {
+    const { actor, args, alpha } = await seedWorld();
+    // The week has six rows: two all-customer rows and four customer rows.
+    cap.customerRows = 5;
+    expect(
+      value(
+        await actor.query(api.dashboard.stats.byCustomer, args(WEEK) as never),
+      ),
+    ).toEqual({ ok: false, code: "HISTORY_TOO_LARGE" });
+    // A chosen customer is read by its own rows, at most one a day.
+    cap.customerRows = 1;
+    expect(
+      value(
+        await actor.query(
+          api.dashboard.stats.byCustomer,
+          args(WEEK, { customerIds: [alpha] }) as never,
+        ),
+      ),
+    ).toMatchObject({ customers: [{ customerId: alpha, jobsShipped: 1 }] });
   });
 });
 

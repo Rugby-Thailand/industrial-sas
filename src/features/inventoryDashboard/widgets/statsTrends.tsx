@@ -131,7 +131,10 @@ function PalletChart({
   );
 }
 
-/** The share of jobs in stock that are old stock, at the end of each day. */
+/**
+ * The share of jobs in stock that are old stock: over the period (all its
+ * counted nights together), with each night plotted.
+ */
 export function OldStockShare(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   return (
@@ -165,9 +168,15 @@ function ShareChart({
   const numbers = useNumbers();
   const nights = stockNights(stats);
   const label = (date: string) => formatDay(date, locale, ctx.today);
+  const share = oldSharePct(
+    n(stats.totals, "stockJobs"),
+    n(stats.totals, "oldStockJobs"),
+  );
   const last = nights.at(-1);
-  if (!last) return <p className="text-sm text-muted">{t("noShare")}</p>;
-  const first = nights[0]!;
+  if (!last || share === null)
+    return <p className="text-sm text-muted">{t("noShare")}</p>;
+  const counted = stats.days.filter((day) => (day.stockJobs ?? 0) > 0).length;
+  const started = stats.stockStartedOn;
   const series = [
     {
       name: t("oldShareSeries"),
@@ -178,20 +187,20 @@ function ShareChart({
   return (
     <>
       <Figure
-        value={numbers.pct(last.pct)}
-        unit={t("oldShareUnit", { count: last.stock, date: label(last.date) })}
+        value={numbers.pct(share)}
+        unit={t("oldShareUnit", { count: counted })}
       />
       <Delta
         ctx={ctx}
-        current={oldSharePct(
-          n(stats.totals, "stockJobs"),
-          n(stats.totals, "oldStockJobs"),
-        )}
+        current={share}
         previous={oldSharePct(
           n(stats.prevTotals, "stockJobs"),
           n(stats.prevTotals, "oldStockJobs"),
         )}
-        comparable={comparable}
+        // Only once nightly counts began by the start of the period before.
+        comparable={
+          comparable && started !== null && started <= stats.prev.from
+        }
         goodWhen="down"
         format={(change) => t("points", { change })}
       />
@@ -225,10 +234,10 @@ function ShareChart({
           />
         </ChartFrame>
       </div>
-      {/* Counting began after the period (and history) started. */}
-      {first.date > countedFrom(stats) ? (
+      {/* Nightly counts began after the period (and history) started. */}
+      {started !== null && started > countedFrom(stats) ? (
         <p className="mt-1 text-xs text-muted">
-          {t("shareSince", { date: label(first.date) })}
+          {t("shareSince", { date: label(started) })}
         </p>
       ) : null}
     </>

@@ -253,6 +253,7 @@ export function ReadStatus({ state }: { readonly state: ReadState<unknown> }) {
     );
   const known = [
     "TOO_MANY_ROWS",
+    "HISTORY_TOO_LARGE",
     "RANGE_TOO_LARGE",
     "FILTER_TOO_LARGE",
     "PERIOD_IN_FUTURE",

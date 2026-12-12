@@ -55,6 +55,7 @@ const range = (extra: Record<string, unknown> = {}) => ({
   ok: true,
   // Before last month: the two months compare.
   historyStartedOn: "2026-10-01",
+  stockStartedOn: "2026-10-15",
   period: { from: "2026-12-01", to: TODAY, ongoing: true, days: 12 },
   prev: { from: "2026-11-01", to: "2026-11-12" },
   palletCounts: true,
@@ -179,33 +180,49 @@ describe("every stat says what it means", () => {
 });
 
 describe("old stock share over time", () => {
-  it("leads with the latest night, compares the period with the one before and plots each night", () => {
+  it("leads with the period's share, compares it with the period before and plots each night", () => {
     render("oldStockShare", OldStockShare);
     const card = screen.getByRole("region", {
       name: "Old stock share over time",
     });
-    // The headline comes first; the chart's top tick repeats the number.
-    expect(within(card).getAllByText("50%")[0]).toHaveClass("text-2xl");
+    // 6 old of 16 job-nights this month against 4 of 20 last month.
+    expect(within(card).getByText("37.5%")).toHaveClass("text-2xl");
     expect(
-      within(card).getByText("of 8 jobs in stock at the end of 6 Dec"),
+      within(card).getByText("of jobs in stock, across 2 counted nights"),
     ).toBeVisible();
-    // 37.5% of job-days this month against 20% last month.
     expect(
       within(card).getByText("17.5 points worse vs the previous month"),
     ).toBeVisible();
     expect(
-      within(card).getByText(/^Old stock share = jobs in stock 90\+ days/),
+      within(card).getByText(
+        /^Old stock share for the period = jobs in stock 90\+ days/,
+      ),
     ).toBeVisible();
-    // The nightly count began after history did.
     expect(
-      within(card).getByText("Counted each night since 5 Dec."),
-    ).toBeVisible();
+      within(card).queryByText(/^Counted each night since/),
+    ).not.toBeInTheDocument();
     fireEvent.click(
       within(card).getByRole("button", { name: "Show as table" }),
     );
     const rows = within(card).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(within(rows[1]!).getByText("25%")).toBeVisible();
+  });
+
+  it("compares only once the period before was counted every night", () => {
+    server.answers["dashboard/stats:range"] = () =>
+      range({ stockStartedOn: "2026-12-05" });
+    render("oldStockShare", OldStockShare);
+    const card = screen.getByRole("region", {
+      name: "Old stock share over time",
+    });
+    expect(within(card).getByText("37.5%")).toHaveClass("text-2xl");
+    expect(
+      within(card).getByText("No earlier history to compare with."),
+    ).toBeVisible();
+    expect(
+      within(card).getByText("Counted each night since 5 Dec."),
+    ).toBeVisible();
   });
 
   it("keeps the last counted night of each week over a long period", () => {
@@ -324,6 +341,19 @@ describe("days in stock by customer", () => {
       within(card).getByRole("button", { name: "Show as table" }),
     );
     expect(within(card).getAllByRole("row")).toHaveLength(4);
+  });
+
+  it("asks for a shorter period when the period holds too much history", () => {
+    server.answers["dashboard/stats:byCustomer"] = () => ({
+      ok: false,
+      code: "HISTORY_TOO_LARGE",
+    });
+    render("daysInStockByCustomer", DaysInStockByCustomer);
+    expect(
+      screen.getByText(
+        "Too much history to add up here. Choose a shorter period.",
+      ),
+    ).toBeVisible();
   });
 
   it("shows the collecting-history state before history starts", () => {

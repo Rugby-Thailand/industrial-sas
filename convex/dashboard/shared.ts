@@ -28,6 +28,11 @@ export { dashboardFilters, dashboardPeriod };
 
 /** Most values one filter may hold. */
 export const MAX_FILTER_VALUES = 20;
+/**
+ * Most daily stats rows `stats.byCustomer` reads without a customer filter:
+ * every customer's rows in the period.
+ */
+export const MAX_CUSTOMER_STAT_ROWS = 5_000;
 
 /** The filters after unknown customer and building IDs are dropped. */
 export type DashboardFilters = Omit<
@@ -70,7 +75,12 @@ export const liveArgs = {
 export const periodArgs = { ...liveArgs, period: dashboardPeriod };
 
 export type DashboardRefusal =
-  PeriodProblem | "DATE_INVALID" | "FILTER_TOO_LARGE" | "TOO_MANY_ROWS";
+  | PeriodProblem
+  | "DATE_INVALID"
+  | "FILTER_TOO_LARGE"
+  | "TOO_MANY_ROWS"
+  /** Too many daily rows in the period: a shorter period reads fewer. */
+  | "HISTORY_TOO_LARGE";
 export const refused = (code: DashboardRefusal) => ({
   ok: false as const,
   code,

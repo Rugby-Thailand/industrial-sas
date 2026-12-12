@@ -1016,6 +1016,7 @@ describe("inventory dashboard stats", () => {
     expect(cycle).toEqual({
       ok: true,
       historyStartedOn: "2026-11-25",
+      stockStartedOn: null,
       period: { from: "2026-11-26", to: TODAY, ongoing: true, days: 15 },
       prev: { from: "2026-10-26", to: "2026-11-09" },
       palletCounts: true,

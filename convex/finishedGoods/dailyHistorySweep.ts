@@ -8,7 +8,7 @@
  *
  * Bounded and idempotent: one page of warehouses, zones or jobs per
  * transaction; a zone with a row for the day, or a warehouse whose stock is
- * recorded, is left alone, so a repeated run writes nothing (two stock counts
+ * counted, is left alone, so a repeated run writes nothing (two stock counts
  * that overlap both write their totals; the later one stands). Days before
  * the organisation's history start are never written.
  */
@@ -20,8 +20,8 @@ import { carryZoneDayForward, historyStartedAt } from "../lib/dailyHistory";
 import {
   STOCK_PAGE_SIZE,
   countStockPage,
-  oldStockCutoff,
   stockRecorded,
+  stockWindow,
   writeStock,
 } from "../lib/dailyStock";
 import {
@@ -62,6 +62,8 @@ export const sweep = internalMutation({
           (await ctx.db.get(warehouse.orgId))?.settings.timezone,
         );
       // The organisation's day that just ended, fixed for every page of it.
+      // Assumes the cron runs just after the organisation's local midnight
+      // (00:05 Bangkok); elsewhere it can pick a day that has not ended.
       const day = addDays(
         businessDate(timezones.get(warehouse.orgId), now),
         -1,
@@ -151,7 +153,7 @@ const stockTally = v.array(
 
 /**
  * Count the warehouse's jobs in stock a page at a time, carrying the tally
- * to the next page, then write it into the day's stats rows.
+ * to the next page, then write it into `finishedGoodsDailyStock`.
  */
 export const recordStock = internalMutation({
   args: {
@@ -175,7 +177,7 @@ export const recordStock = internalMutation({
       (await stockRecorded(db, args.warehouseId, args.businessDate))
     )
       return { counted: 0, isDone: true };
-    const oldBefore = await oldStockCutoff(
+    const window = await stockWindow(
       db,
       args.warehouseId,
       timezone,
@@ -184,7 +186,7 @@ export const recordStock = internalMutation({
     const page = await countStockPage(
       db,
       args.warehouseId,
-      oldBefore,
+      window,
       args.tally ?? [],
       { cursor: args.cursor, limit: STOCK_PAGE_SIZE },
     );
