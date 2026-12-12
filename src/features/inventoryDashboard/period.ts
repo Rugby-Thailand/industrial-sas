@@ -83,8 +83,9 @@ function formatMonth(
 }
 
 /**
- * Day and month only ("26 Dec – 25 Jan", "1–12 Dec"); a range that began
- * more than 12 months ago adds its end's year once ("… 2025", "… 68").
+ * Day and month only ("26 Dec – 25 Jan", "1–12 Dec"). The end's year comes
+ * once ("… 2026", "… 69") when the range could pass for a current one: it
+ * began in an earlier year and has ended, or began more than 12 months ago.
  */
 function shortDateRange(
   from: string,
@@ -103,7 +104,8 @@ function shortDateRange(
       ? dayMonth.formatRange(utc(from), utc(to))
       : `${dayMonth.format(utc(from))} – ${dayMonth.format(utc(to))}`;
   const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
-  if (from > yearAgo) return range;
+  const endedInAnotherYear = from.slice(0, 4) < today.slice(0, 4) && to < today;
+  if (from > yearAgo && !endedInAnotherYear) return range;
   const year = new Intl.DateTimeFormat(intlLocale(locale), {
     year: locale === "th" ? "2-digit" : "numeric",
     timeZone: "UTC",

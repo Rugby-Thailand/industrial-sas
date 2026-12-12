@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useQuality } from "../dashboardApi";
+import { useQuality, type Ready } from "../dashboardApi";
 import {
   StatusIcon,
   WhenReady,
@@ -27,85 +27,107 @@ interface QualityRow {
   readonly meaning: string;
 }
 
+type Quality = Ready<"quality">;
+
+/** Each check with its share, count and meaning; pallets only when there are any. */
+function useQualityRows(quality: Quality | null): QualityRow[] {
+  const t = useTranslations("InventoryDashboard.quality");
+  if (quality === null) return [];
+  const { jobs, pallets } = quality;
+  const rows: QualityRow[] = [];
+  if (jobs && jobs.total > 0) {
+    const { dates } = jobs;
+    const ofJobs = (part: number) => t("ofJobs", { part, total: jobs.total });
+    rows.push(
+      {
+        id: "dates",
+        label: t("dates"),
+        pct: sharePct(dates.readable, jobs.total),
+        count: ofJobs(dates.readable),
+        breakdown: t("datesBreakdown", dates),
+        meaning: t("defDates"),
+      },
+      {
+        id: "located",
+        label: t("located"),
+        pct: sharePct(jobs.located, jobs.total),
+        count: ofJobs(jobs.located),
+        meaning: t("defLocated"),
+      },
+      {
+        id: "ai",
+        label: t("ai"),
+        pct: sharePct(jobs.aiAccepted, jobs.aiRead),
+        count:
+          jobs.aiRead > 0
+            ? t("ofAiJobs", { part: jobs.aiAccepted, total: jobs.aiRead })
+            : t("noAi"),
+        meaning: t("defAi"),
+      },
+    );
+  }
+  if (pallets && pallets.total > 0)
+    rows.push({
+      id: "measured",
+      label: t("measured"),
+      pct: sharePct(pallets.measured, pallets.total),
+      count: t("ofPallets", { part: pallets.measured, total: pallets.total }),
+      meaning: t("defMeasured"),
+    });
+  return rows;
+}
+
 /**
- * Data quality now: each row a share with its count and what it means. A
- * share under 90% carries a warning icon and says so to screen readers.
+ * Data quality now: one meter per check. A share under 90% carries a warning
+ * icon and says so to screen readers; counts and meanings sit behind the ⓘ.
  */
 export function DataQuality({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.quality");
   const state = useQuality(ctx);
+  const rows = useQualityRows(state.status === "ready" ? state.value : null);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size} note={t("intro")}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={
+        <>
+          <p>{t("intro")}</p>
+          <dl className="space-y-2">
+            {rows.map((row) => (
+              <div key={row.id}>
+                <dt className="font-medium text-text">{row.label}</dt>
+                <dd>
+                  {row.count}
+                  {row.breakdown ? ` · ${row.breakdown}` : null}
+                </dd>
+                <dd>{row.meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      }
+    >
       <WhenReady state={state}>
-        {({ jobs, pallets }) => {
-          const rows: QualityRow[] = [];
-          if (jobs && jobs.total > 0) {
-            const { dates } = jobs;
-            const ofJobs = (part: number) =>
-              t("ofJobs", { part, total: jobs.total });
-            rows.push(
-              {
-                id: "dates",
-                label: t("dates"),
-                pct: sharePct(dates.readable, jobs.total),
-                count: ofJobs(dates.readable),
-                breakdown: t("datesBreakdown", dates),
-                meaning: t("defDates"),
-              },
-              {
-                id: "located",
-                label: t("located"),
-                pct: sharePct(jobs.located, jobs.total),
-                count: ofJobs(jobs.located),
-                meaning: t("defLocated"),
-              },
-              {
-                id: "ai",
-                label: t("ai"),
-                pct: sharePct(jobs.aiAccepted, jobs.aiRead),
-                count:
-                  jobs.aiRead > 0
-                    ? t("ofAiJobs", {
-                        part: jobs.aiAccepted,
-                        total: jobs.aiRead,
-                      })
-                    : t("noAi"),
-                meaning: t("defAi"),
-              },
-            );
-          }
-          // Shown only when the warehouse has pallets.
-          if (pallets && pallets.total > 0)
-            rows.push({
-              id: "measured",
-              label: t("measured"),
-              pct: sharePct(pallets.measured, pallets.total),
-              count: t("ofPallets", {
-                part: pallets.measured,
-                total: pallets.total,
-              }),
-              meaning: t("defMeasured"),
-            });
-          return (
-            <>
-              {jobs === null ? (
-                <p className="text-sm text-muted">{t("tooManyJobs")}</p>
-              ) : jobs.total === 0 ? (
-                <p className="text-sm text-muted">{t("noJobs")}</p>
-              ) : null}
-              {rows.length ? (
-                <ul className="space-y-3">
-                  {rows.map((row) => (
-                    <QualityItem key={row.id} row={row} />
-                  ))}
-                </ul>
-              ) : null}
-              {pallets === null ? (
-                <p className="mt-2 text-sm text-muted">{t("tooManyPallets")}</p>
-              ) : null}
-            </>
-          );
-        }}
+        {({ jobs, pallets }) => (
+          <>
+            {jobs === null ? (
+              <p className="text-sm text-muted">{t("tooManyJobs")}</p>
+            ) : jobs.total === 0 ? (
+              <p className="text-sm text-muted">{t("noJobs")}</p>
+            ) : null}
+            {rows.length ? (
+              <ul>
+                {rows.map((row) => (
+                  <QualityItem key={row.id} row={row} />
+                ))}
+              </ul>
+            ) : null}
+            {pallets === null ? (
+              <p className="mt-2 text-sm text-muted">{t("tooManyPallets")}</p>
+            ) : null}
+          </>
+        )}
       </WhenReady>
     </WidgetCard>
   );
@@ -116,29 +138,36 @@ function QualityItem({ row }: { readonly row: QualityRow }) {
   const numbers = useNumbers();
   const low = row.pct !== null && row.pct < GOOD_SHARE_PCT;
   return (
-    <li data-testid={`quality-${row.id}`}>
-      <div className="flex items-center gap-2">
+    <li
+      data-testid={`quality-${row.id}`}
+      title={row.count}
+      className="grid grid-cols-[18px_1fr_auto] items-center gap-x-2 py-1.5"
+    >
+      {row.pct === null ? (
+        <span />
+      ) : (
+        <StatusIcon tone={low ? "warning" : "ok"} plain />
+      )}
+      <span className="min-w-0 text-[13px] text-text">
+        {row.label}
         {row.pct === null ? null : (
-          <StatusIcon tone={low ? "warning" : "ok"} small />
+          <span className="sr-only">
+            {" "}
+            {low ? t("needsAttention") : t("good")}
+          </span>
         )}
-        <span className="min-w-0 flex-1 text-sm font-medium text-text">
-          {row.label}
-          {row.pct === null ? null : (
-            <span className="sr-only">
-              {" "}
-              {low ? t("needsAttention") : t("good")}
-            </span>
-          )}
-        </span>
-        <span className="text-sm font-semibold text-text tabular-nums">
-          {row.pct === null ? "—" : numbers.pct(row.pct)}
-        </span>
-      </div>
+      </span>
+      <span className="text-[13px] font-semibold text-text tabular-nums">
+        {row.pct === null ? "—" : numbers.pct(row.pct)}
+      </span>
       {row.pct === null ? null : (
-        // The share is printed beside it; the bar only shows it at a glance.
-        <span aria-hidden className="mt-1 block h-2 rounded-r-[4px] bg-raised">
+        // The share is printed beside it; the meter only shows it at a glance.
+        <span
+          aria-hidden
+          className="col-span-2 col-start-2 mt-1 block h-1.5 rounded-[3px] bg-heat-track"
+        >
           <span
-            className="block h-2 rounded-r-[4px] bg-chart-3"
+            className="block h-1.5 rounded-[3px] bg-heat-2"
             style={{
               width: `${row.pct}%`,
               minWidth: row.pct > 0 ? 3 : 0,
@@ -146,11 +175,6 @@ function QualityItem({ row }: { readonly row: QualityRow }) {
           />
         </span>
       )}
-      <p className="mt-1 text-xs text-muted">
-        {row.count}
-        {row.breakdown ? ` · ${row.breakdown}` : null}
-      </p>
-      <p className="text-xs text-muted">{row.meaning}</p>
     </li>
   );
 }

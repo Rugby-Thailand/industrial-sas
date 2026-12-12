@@ -6,7 +6,7 @@ import { useZones, type Ready } from "../dashboardApi";
 import { formatDay } from "../period";
 import { BarList, ChartFrame, type Bar } from "./charts";
 import {
-  Figure,
+  KpiTile,
   StatusIcon,
   WhenReady,
   WidgetCard,
@@ -44,22 +44,27 @@ export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
   const numbers = useNumbers();
   const state = useZones(ctx);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("usedInfo")}
+    >
       <WhenReady state={state}>
         {(space) => {
           const pct = space.occupancyReady ? floorUsedPct(space.zones) : null;
           return (
-            <Figure
+            <KpiTile
               value={pct === null ? "—" : numbers.pct(pct)}
               tone={
                 pct !== null && pct >= NEARLY_FULL_PCT ? "warning" : undefined
               }
-              unit={
+              sub={
                 !space.occupancyReady
                   ? t("rebuilding")
                   : space.zones.length === 0
                     ? t("noZones")
-                    : t("usedUnit")
+                    : undefined
               }
             />
           );
@@ -74,24 +79,25 @@ export function FullZones({ ctx, size, definition }: WidgetProps) {
   const numbers = useNumbers();
   const state = useZones(ctx);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("fullInfo", { pct: ctx.settings.zoneFullPct })}
+    >
       <WhenReady state={state}>
         {(space) => {
           const full = space.zones.filter((zone) => zone.full);
           return (
-            <Figure
+            <KpiTile
               value={space.occupancyReady ? numbers.number(full.length) : "—"}
               tone={full.length > 0 ? "danger" : undefined}
-              unit={
+              sub={
                 space.occupancyReady
-                  ? full.length
-                    ? t("fullCodes", {
-                        codes: full
-                          .slice(0, 6)
-                          .map((zone) => zone.code)
-                          .join(" · "),
-                      })
-                    : t("fullUnit", { count: full.length })
+                  ? full
+                      .slice(0, 6)
+                      .map((zone) => zone.code)
+                      .join(" · ") || undefined
                   : t("rebuilding")
               }
             />
@@ -110,7 +116,12 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
   const state = useZones(ctx);
   const fullPct = ctx.settings.zoneFullPct;
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("legend", { pct: fullPct, nearly: NEARLY_FULL_PCT })}
+    >
       <WhenReady state={state}>
         {(space) => {
           if (!space.hasPlacements) return <NoPallets />;
@@ -184,13 +195,14 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
                   };
                 })}
               />
-              <p className="mt-2 text-xs text-muted">
-                {t("legend", { pct: fullPct, nearly: NEARLY_FULL_PCT })}
-              </p>
               {space.historyCapped ? (
-                <p className="text-xs text-muted">{t("historyCapped")}</p>
+                <p className="mt-1.5 text-xs text-muted">
+                  {t("historyCapped")}
+                </p>
               ) : null}
-              {started ? <p className="text-xs text-muted">{started}</p> : null}
+              {started ? (
+                <p className="mt-1.5 text-xs text-muted">{started}</p>
+              ) : null}
             </ChartFrame>
           );
         }}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { useCan } from "@/hooks/useCan";
@@ -48,30 +49,24 @@ interface Insight {
   readonly action?: { readonly href: string; readonly label: string } | null;
 }
 
+/** One insight: icon, what stands out, why, its chart and what to do. */
 function InsightCard({ insight }: { readonly insight: Insight }) {
-  const t = useTranslations("InventoryDashboard.spaceInsights");
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-3 first:pt-0 last:pb-0">
-      <StatusIcon tone={insight.tone} />
-      <div className="min-w-0 space-y-1">
-        <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-muted">
-          <span>{insight.tag}</span>
-          <span className="rounded bg-raised px-1.5 py-0.5 text-[11px]">
-            {t("registered")}
-          </span>
-        </p>
-        <p className="text-sm font-semibold text-text">{insight.title}</p>
+    <li className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-2.5 py-2 first:pt-0 last:pb-0">
+      <span className="pt-px">
+        <StatusIcon tone={insight.tone} plain />
+      </span>
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-sm font-medium text-text">{insight.title}</p>
         <p className="text-xs text-muted">{insight.why}</p>
         {insight.chart}
-        <p className="text-[11px] text-muted">
-          {t("rule", { rule: insight.rule })}
-        </p>
         {insight.action ? (
           <Link
             href={insight.action.href}
-            className="inline-block text-sm font-semibold text-link underline-offset-2 hover:underline"
+            className="inline-flex min-h-8 items-center gap-0.5 text-[13px] font-semibold text-link underline-offset-2 hover:underline"
           >
             {insight.action.label}
+            <ChevronRight aria-hidden className="size-4" />
           </Link>
         ) : null}
       </div>
@@ -97,7 +92,26 @@ export function SpaceInsights({ ctx, size, definition }: WidgetProps) {
     started !== null &&
     started > addDays(ctx.today, 1 - RULES.windowDays);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      count={cards.length ? String(cards.length) : undefined}
+      info={
+        <>
+          <p>{t("info")}</p>
+          {cards.length ? (
+            <ul className="list-disc space-y-1 pl-4">
+              {cards.map((insight) => (
+                <li key={insight.id}>
+                  {t("rule", { tag: insight.tag, rule: insight.rule })}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      }
+    >
       {history.status !== "ready" ? <ReadStatus state={history} /> : null}
       {cards.length ? (
         <ul className="divide-y divide-border">

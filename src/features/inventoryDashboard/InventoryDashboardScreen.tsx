@@ -44,7 +44,7 @@ import { pagePeriod } from "./period";
 import { SavedViews } from "./SavedViews";
 import { SettingsSheet } from "./SettingsSheet";
 import { useDashboardState } from "./useDashboardState";
-import { afterRemoval } from "./useFocusAfter";
+import { afterRemoval, useFocusAfter } from "./useFocusAfter";
 import { useLayoutEditor } from "./useLayoutEditor";
 import { WIDGET_COMPONENTS } from "./widgets/components";
 import { WIDGETS, ZONE_FILTERS } from "./widgets/registry";
@@ -246,6 +246,7 @@ function Dashboard({
   // (Customize; ✕ or ✓): focus the mode's start or Customize.
   const root = useRef<HTMLDivElement>(null);
   const customizeButton = useRef<HTMLButtonElement>(null);
+  const focusAfter = useFocusAfter();
   const wasEditing = useRef(editor.active);
   useEffect(() => {
     if (wasEditing.current === editor.active) return;
@@ -293,6 +294,25 @@ function Dashboard({
       tabs.find((tab) => tab.id === viewCurrent.id) ??
       tabs[0]!)
     : viewCurrent;
+  // A do-now row shows the tab that lists its jobs, as a tab press would
+  // (replacing the view, not adding a Back step), and focuses that tab.
+  const widgetCtx: DashboardContext = {
+    ...ctx,
+    openWidget: (key) => {
+      const target = viewTabs.find((tab) =>
+        tab.widgets.some((widget) => widget.key === key),
+      );
+      if (!target || target.id === current.id) return null;
+      return () => {
+        updateView({ tab: target.id === viewTabs[0]!.id ? null : target.id });
+        focusAfter(() =>
+          root.current?.querySelector<HTMLElement>(
+            '[role="tab"][aria-selected="true"]',
+          ),
+        );
+      };
+    },
+  };
   const badges: Partial<Record<string, Badge>> =
     alerts.status === "ready"
       ? {
@@ -380,13 +400,13 @@ function Dashboard({
                   {t("customize.emptyTabView")}
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                   {current.widgets.map(({ key, size }) => {
                     const Widget = WIDGET_COMPONENTS[key];
                     return (
                       <Widget
                         key={key}
-                        ctx={ctx}
+                        ctx={widgetCtx}
                         size={size}
                         definition={WIDGETS[key]}
                       />

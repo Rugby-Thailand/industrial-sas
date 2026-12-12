@@ -371,33 +371,37 @@ describe("access", () => {
 });
 
 describe("Today", () => {
-  it("lists what needs action with what each number counts", () => {
+  it("lists what needs action, one line each, units for screen readers only", () => {
     render();
     expect(
       screen.getByRole("heading", { level: 1, name: "Inventory dashboard" }),
     ).toBeVisible();
     expect(tab("Today")).toHaveAttribute("aria-selected", "true");
     const doNow = region("Do now");
-    expect(within(doNow).getByText("Past delivery date")).toBeVisible();
-    expect(within(doNow).getByText("3 jobs")).toBeVisible();
-    expect(within(doNow).getByText("Most late: 12 days")).toBeVisible();
-    expect(within(doNow).getByText("Zones 95%+ full")).toBeVisible();
-    expect(within(doNow).getByText("Registered pallets: A3")).toBeVisible();
+    const late = within(doNow).getByRole("button", {
+      name: "Late up to 12 days 3 jobs",
+    });
+    expect(within(late).getByText("3")).toHaveAttribute("aria-hidden");
+    expect(within(late).getByText("3 jobs")).toHaveClass("sr-only");
+    expect(
+      within(doNow).getByRole("button", { name: "Ship in 3 days 2 jobs" }),
+    ).toBeVisible();
+    expect(
+      within(doNow).getByRole("button", { name: "Full zones A3 1 zone" }),
+    ).toBeVisible();
     expect(
       within(doNow).getByRole("link", {
-        name: "Fix the dates in scanned records",
+        name: "Date unreadable Fix in scan records 1 job",
       }),
     ).toHaveAttribute("href", jobScanRecordsPath());
     expect(within(region("Jobs in stock")).getByText("10")).toBeVisible();
-    expect(
-      within(region("Jobs in stock")).getByText("jobs not shipped yet"),
-    ).toBeVisible();
     expect(within(region("Space used")).getByText("69%")).toBeVisible();
+    // Definitions sit behind each card's ⓘ.
     expect(
-      within(region("Space used")).getByText(
-        "of zone floor, by registered pallets",
+      within(region("Jobs in stock")).queryByText(
+        "Jobs scanned in and not shipped yet.",
       ),
-    ).toBeVisible();
+    ).toBeNull();
     // Late (3) plus full zones (1).
     expect(tab("Today")).toHaveAccessibleName("Today 4 alerts");
     expect(lastArgs("dashboard/alerts:summary")).toEqual({
@@ -405,6 +409,53 @@ describe("Today", () => {
       today: "2026-12-12",
       filters: {},
     });
+  });
+
+  it("opens a card's definition in a Back-aware dialog", async () => {
+    render();
+    const about = within(region("Jobs in stock")).getByRole("button", {
+      name: "About Jobs in stock",
+    });
+    fireEvent.click(about);
+    const dialog = await screen.findByRole("dialog", { name: "Jobs in stock" });
+    expect(
+      within(dialog).getByText("Jobs scanned in and not shipped yet."),
+    ).toBeVisible();
+    await nativeBack();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(location.pathname).toBe("/en/finished-goods/dashboard");
+    expect(location.search).toBe("?other=keep");
+    await waitFor(() => expect(about).toHaveFocus());
+  });
+
+  it("opens the list behind a do-now row like a tab press, adding no Back step", async () => {
+    render([READ]);
+    const entries = history.length;
+    const row = (name: RegExp) =>
+      within(region("Do now")).getByRole("button", { name });
+    fireEvent.click(row(/^Late /));
+    expect(tab("Delivery")).toHaveAttribute("aria-selected", "true");
+    expect(linkState()).toEqual({ tab: "delivery" });
+    expect(history.length).toBe(entries);
+    await waitFor(() => expect(tab("Delivery")).toHaveFocus());
+    expect(region("Late jobs")).toBeVisible();
+    fireEvent.click(tab("Today"));
+    fireEvent.click(row(/^Full zones /));
+    expect(tab("Space")).toHaveAttribute("aria-selected", "true");
+    expect(region("Space map")).toBeVisible();
+    fireEvent.click(tab("Today"));
+    fireEvent.click(row(/^90\+ days in stock /));
+    expect(tab("Stats")).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(tab("Today"));
+    // Without scan records Read, fixing dates leads nowhere: no link.
+    expect(
+      within(region("Do now")).queryByRole("link", {
+        name: /^Date unreadable/,
+      }),
+    ).toBeNull();
+    expect(
+      within(region("Do now")).getByText("Fix so alerts work"),
+    ).toBeVisible();
   });
 
   it("is honest about capped counts", () => {
@@ -416,10 +467,15 @@ describe("Today", () => {
     });
     render();
     const doNow = region("Do now");
-    expect(within(doNow).getByText("2,000+ jobs")).toBeVisible();
-    expect(within(doNow).getByText("Too many to count")).toBeVisible();
     expect(
-      within(doNow).getByText("Too many to count. Narrow the filters."),
+      within(doNow).getByRole("button", {
+        name: "Late up to 40 days 2,000+ jobs",
+      }),
+    ).toBeVisible();
+    expect(
+      within(doNow).getByRole("button", {
+        name: "Ship in 3 days Too many to count. Narrow the filters. Too many to count",
+      }),
     ).toBeVisible();
   });
 
@@ -433,7 +489,9 @@ describe("Today", () => {
     render();
     expect(screen.queryByRole("tab", { name: /^Space/ })).toBeNull();
     expect(screen.queryByRole("region", { name: "Space used" })).toBeNull();
-    expect(within(region("Do now")).queryByText("Zones 95%+ full")).toBeNull();
+    expect(
+      within(region("Do now")).queryByRole("button", { name: /^Full zones/ }),
+    ).toBeNull();
   });
 });
 
@@ -443,9 +501,6 @@ describe("Delivery", () => {
     fireEvent.click(tab("Delivery"));
     expect(linkState()).toEqual({ tab: "delivery" });
     expect(within(region("Late")).getByText("3")).toBeVisible();
-    expect(
-      within(region("Late")).getByText("jobs past their delivery date"),
-    ).toBeVisible();
     const late = region("Late jobs");
     expect(within(late).getByText("FO-1")).toBeVisible();
     expect(within(late).getByText("12 days late")).toBeVisible();
@@ -454,10 +509,29 @@ describe("Delivery", () => {
     expect(within(soon).getByText("In 2 days")).toBeVisible();
     expect(within(soon).getByText("Eastern Wire (1)")).toBeVisible();
     const how = region("How late?");
-    expect(within(how).getByText("1–7 days late")).toBeVisible();
-    expect(within(how).getByText("Over 7 days late")).toBeVisible();
-    fireEvent.click(within(how).getByRole("button", { name: "Show as table" }));
+    const bands = within(how).getAllByRole("listitem");
+    expect(bands.map((band) => band.getAttribute("aria-label"))).toEqual([
+      "1–7 days: 2 jobs",
+      "Over 7 days: 1 job",
+    ]);
+    // Short labels in a fixed 5.5 rem column, so neither is cut off.
+    for (const band of bands)
+      expect(band).toHaveClass("grid-cols-[5.5rem_1fr_auto]");
+    expect(within(how).getByText("Over 7 days")).not.toHaveClass("truncate");
+    expect(within(how).getByText("Most late: 12 days")).toBeVisible();
+    // The card header switches chart and table with two pressed icons.
+    const chart = within(how).getByRole("button", { name: "Chart" });
+    const table = within(how).getByRole("button", { name: "Table" });
+    expect(table.closest("header")).not.toBeNull();
+    expect(chart).toHaveAttribute("aria-pressed", "true");
+    expect(table).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(table);
     expect(within(how).getByRole("table")).toBeVisible();
+    expect(within(how).queryByRole("list")).toBeNull();
+    expect(table).toHaveAttribute("aria-pressed", "true");
+    expect(chart).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(chart);
+    expect(within(how).queryByRole("table")).toBeNull();
     expect(
       within(region("Late jobs by customer")).getByText("Siam Steel"),
     ).toBeVisible();
@@ -628,7 +702,7 @@ describe("Space", () => {
     expect(days).toEqual(["3", "4"]);
   });
 
-  it("says what the floor use means, by which rule, and what to do", () => {
+  it("says what the floor use means, by which rule, and what to do", async () => {
     render([READ, "masterData.storageLayout.read"]);
     fireEvent.click(tab("Space"));
     const insights = region("What it means");
@@ -637,14 +711,23 @@ describe("Space", () => {
     ).toBeVisible();
     expect(within(insights).getByText("A3 · 12 days")).toBeVisible();
     expect(
-      within(insights).getByText(
-        "Rule: at least 10 of the last 30 days at 95%+ of the floor, by registered pallets.",
-      ),
-    ).toBeVisible();
-    expect(within(insights).getByText("Registered pallets")).toBeVisible();
-    expect(
       within(insights).getByRole("link", { name: "Pallets in A3" }),
     ).toHaveAttribute("href", expect.stringContaining("location-A3"));
+    // What it counts and each rule sit behind the ⓘ.
+    fireEvent.click(
+      within(insights).getByRole("button", { name: "About What it means" }),
+    );
+    const about = await screen.findByRole("dialog", { name: "What it means" });
+    expect(
+      within(about).getByText(
+        "Counts registered pallets only. Each insight follows its rule:",
+      ),
+    ).toBeVisible();
+    expect(
+      within(about).getByText(
+        "Needs more space. Rule: at least 10 of the last 30 days at 95%+ of the floor, by registered pallets.",
+      ),
+    ).toBeVisible();
   });
 
   it("leaves out insight actions the user can't open", () => {
@@ -687,16 +770,22 @@ describe("Stats", () => {
         name: "Line chart of jobs scanned in and jobs shipped: 5 in, 4 shipped in the period",
       }),
     ).toBeVisible();
-    fireEvent.click(
-      within(flow).getByRole("button", { name: "Show as table" }),
-    );
+    fireEvent.click(within(flow).getByRole("button", { name: "Table" }));
     expect(within(flow).getAllByRole("row")).toHaveLength(9);
+    // Job age: one bar on the heat ramp, old stock darkest; the total by
+    // the title and every band in the table.
+    const age = region("Jobs by time since scan");
+    expect(within(age).getByText("10")).toBeVisible();
+    const bar = within(age).getByRole("img", {
+      name: "0–7 days: 2 jobs, 8–30 days: 3 jobs, 31–90 days: 4 jobs, Over 90 days (old stock): 1 job",
+    });
     expect(
-      within(region("Jobs by time since scan")).getByText("Over 365 days"),
-    ).toBeVisible();
-    expect(
-      within(region("Jobs by time since scan")).queryByText("As of 12 Dec"),
-    ).toBeNull();
+      [...bar.children].map((part) => part.className.match(/bg-heat-\d/)?.[0]),
+    ).toEqual(["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"]);
+    fireEvent.click(within(age).getByRole("button", { name: "Table" }));
+    expect(within(age).getAllByRole("row")).toHaveLength(8);
+    expect(within(age).getByText("Over 365 days (old stock)")).toBeVisible();
+    expect(within(age).queryByText("As of 12 Dec")).toBeNull();
   });
 
   it("shows the collecting-history state before history starts", () => {
@@ -891,7 +980,7 @@ describe("filters a read cannot apply", () => {
         expect(within(region("Do now")).getByText("Filtered")).toBeVisible();
         expect(
           within(region("Do now")).getByText(
-            "The customer filter doesn't apply here.",
+            "Full zones: The customer filter doesn't apply here.",
           ),
         ).toBeVisible();
         const space = region("Space used");
@@ -1111,10 +1200,14 @@ it("renders Thai first", () => {
   expect(
     screen.getByRole("heading", { level: 1, name: "แดชบอร์ดสินค้าคงคลัง" }),
   ).toBeVisible();
-  expect(within(region("ต้องทำตอนนี้")).getByText("3 งาน")).toBeVisible();
+  expect(
+    within(region("ต้องทำตอนนี้")).getByRole("button", {
+      name: "เลยกำหนด นานสุด 12 วัน 3 งาน",
+    }),
+  ).toBeVisible();
   expect(screen.getByRole("tab", { name: /^การส่ง/ })).toBeVisible();
 
   fireEvent.click(tab("สถิติ"));
   expect(screen.getByText("คุณภาพข้อมูล")).toBeVisible();
-  expect(screen.getByText("อ่านวันส่งของได้")).toBeVisible();
+  expect(screen.getByText("อ่านวันส่งได้")).toBeVisible();
 });

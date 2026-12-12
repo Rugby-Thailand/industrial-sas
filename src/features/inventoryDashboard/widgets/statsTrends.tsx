@@ -6,7 +6,7 @@ import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
 import { formatDay } from "../period";
 import { BarList, ChartFrame, LineChart, LineLegend } from "./charts";
 import {
-  Figure,
+  KpiTile,
   WhenReady,
   WidgetCard,
   useNumbers,
@@ -67,7 +67,7 @@ interface StockNight {
 export function PalletFlow(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   return (
-    <StatsCard {...props} allCustomers meaning={t("defPalletFlow")}>
+    <StatsCard {...props} allCustomers info={t("defPalletFlow")}>
       {(stats) => <PalletChart ctx={props.ctx} stats={stats} />}
     </StatsCard>
   );
@@ -135,7 +135,12 @@ export function OldStockShare(props: WidgetProps) {
   return (
     <StatsCard
       {...props}
-      meaning={t("defOldShare", { days: props.ctx.settings.oldStockDays })}
+      info={t("defOldShare", { days: props.ctx.settings.oldStockDays })}
+      counted={(stats) =>
+        t("oldShareUnit", {
+          count: stats.days.filter((day) => (day.stockJobs ?? 0) > 0).length,
+        })
+      }
     >
       {(stats, coverage) => (
         <ShareChart
@@ -169,7 +174,6 @@ function ShareChart({
   const last = nights.at(-1);
   if (!last || share === null)
     return <p className="text-sm text-muted">{t("noShare")}</p>;
-  const counted = stats.days.filter((day) => (day.stockJobs ?? 0) > 0).length;
   const started = stats.stockStartedOn;
   const series = [
     {
@@ -180,23 +184,24 @@ function ShareChart({
   ];
   return (
     <>
-      <Figure
+      <KpiTile
         value={numbers.pct(share)}
-        unit={t("oldShareUnit", { count: counted })}
-      />
-      <Delta
-        ctx={ctx}
-        current={share}
-        previous={oldSharePct(
-          n(stats.prevTotals, "stockJobs"),
-          n(stats.prevTotals, "oldStockJobs"),
-        )}
-        // Only once nightly counts began by the start of the period before.
-        comparable={
-          comparable && started !== null && started <= stats.prev.from
+        delta={
+          <Delta
+            ctx={ctx}
+            current={share}
+            previous={oldSharePct(
+              n(stats.prevTotals, "stockJobs"),
+              n(stats.prevTotals, "oldStockJobs"),
+            )}
+            // Only once nightly counts began by the start of the period before.
+            comparable={
+              comparable && started !== null && started <= stats.prev.from
+            }
+            goodWhen="down"
+            format={(change) => t("points", { change })}
+          />
         }
-        goodWhen="down"
-        format={(change) => t("points", { change })}
       />
       <div className="mt-2">
         <ChartFrame
@@ -248,7 +253,7 @@ export function DaysInStockByCustomer({ ctx, size, definition }: WidgetProps) {
       ctx={ctx}
       definition={definition}
       size={size}
-      note={t("defByCustomer")}
+      info={t("defByCustomer")}
     >
       <WhenReady state={state}>
         {(stats) => {

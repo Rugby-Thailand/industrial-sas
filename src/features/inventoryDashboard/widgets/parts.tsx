@@ -2,17 +2,30 @@
 
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   CircleAlert,
   CircleCheck,
   CircleHelp,
+  Info,
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/utils";
 import { activeFilterNames } from "../dashboardState";
 import type { DashboardContext, ReadState } from "../dashboardApi";
 import { formatDay } from "../period";
+import { ChartViewScope, useChartView } from "./charts";
 import type { FilterName, WidgetDefinition, WidgetSize } from "./registry";
 import { useWidgetTitle } from "./title";
 
@@ -29,31 +42,47 @@ export interface Count {
 }
 
 export type Tone = "danger" | "warning" | "info" | "ok";
-const TONES: Readonly<Record<Tone, { icon: LucideIcon; className: string }>> = {
+const TONES: Readonly<
+  Record<Tone, { icon: LucideIcon; className: string; ink: string }>
+> = {
   danger: {
     icon: CircleAlert,
     className: "bg-badge-danger-surface text-badge-danger",
+    ink: "text-danger",
   },
   warning: {
     icon: AlertTriangle,
     className: "bg-badge-warning-surface text-badge-warning",
+    ink: "text-warning",
   },
-  info: { icon: CircleHelp, className: "bg-accent-surface text-link" },
+  info: {
+    icon: CircleHelp,
+    className: "bg-accent-surface text-link",
+    ink: "text-link",
+  },
   ok: {
     icon: CircleCheck,
     className: "bg-badge-success-surface text-badge-success",
+    ink: "text-success",
   },
 };
 
-/** A status colour never stands alone: the icon carries it, the label names it. */
+/**
+ * A status colour never stands alone: the icon carries it, the label names
+ * it. `plain` draws the 18 px icon in its status ink, without a tile.
+ */
 export function StatusIcon({
   tone,
   small = false,
+  plain = false,
 }: {
   readonly tone: Tone;
   readonly small?: boolean;
+  readonly plain?: boolean;
 }) {
-  const { icon: Icon, className } = TONES[tone];
+  const { icon: Icon, className, ink } = TONES[tone];
+  if (plain)
+    return <Icon aria-hidden className={cn("size-[18px] shrink-0", ink)} />;
   return (
     <span
       aria-hidden
@@ -122,16 +151,58 @@ export function useFilterScope(
   };
 }
 
-/** A widget's card, titled from its registry entry. */
+/** A card's ⓘ: its definition in the shared Back-aware dialog. */
+export function InfoButton({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  const t = useTranslations("InventoryDashboard");
+  const app = useTranslations("App");
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <IconButton
+          variant="ghost"
+          label={t("about", { title })}
+          className="relative size-8 min-h-8! min-w-8! rounded-lg text-muted after:absolute after:-inset-2"
+        >
+          <Info aria-hidden className="size-4" />
+        </IconButton>
+      </DialogTrigger>
+      <DialogContent className="max-w-lg" closeLabel={app("close")}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription asChild>
+            <div className="mt-3 space-y-2 leading-relaxed">
+              {typeof children === "string" ? <p>{children}</p> : children}
+            </div>
+          </DialogDescription>
+        </DialogHeader>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * A widget's card, titled from its registry entry: 12 px padding on a phone,
+ * a 4 px header gap. `info` is the definition behind its ⓘ; a chart inside
+ * adds a Chart / Table switch.
+ */
 export function WidgetCard({
   ctx,
   definition,
   size,
-  note,
+  count,
+  info,
   children,
   testId,
 }: Pick<WidgetProps, "ctx" | "definition" | "size"> & {
-  readonly note?: ReactNode;
+  /** A muted total beside the title. */
+  readonly count?: string | undefined;
+  readonly info?: ReactNode;
   readonly children: ReactNode;
   readonly testId?: string;
 }) {
@@ -139,64 +210,121 @@ export function WidgetCard({
   const title = useWidgetTitle(ctx.settings)(definition);
   const id = useId();
   const scope = useFilterScope(ctx, definition.filters);
+  const chart = useChartView();
   return (
     <section
       aria-labelledby={id}
       data-testid={testId}
       className={cn(
-        "min-w-0 rounded-xl border border-border bg-surface p-4",
+        "min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-4",
         size === "full" ? "col-span-2" : "col-span-1",
       )}
     >
-      <header className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-        <h3
-          id={id}
-          className={cn(
-            "min-w-0",
-            size === "half"
-              ? "text-xs font-medium text-muted"
-              : "text-sm font-semibold text-text",
-          )}
-        >
-          {title}
-        </h3>
-        <span className="flex flex-wrap gap-1">
-          {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
-          <TimeTag ctx={ctx} definition={definition} />
+      <header className="-mt-1.5 -mr-1.5 mb-1 flex min-h-8 flex-wrap items-center gap-x-1 gap-y-0.5">
+        <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+          <h3
+            id={id}
+            className={cn(
+              "min-w-0",
+              size === "half"
+                ? "text-xs font-medium text-muted"
+                : "text-sm font-semibold text-text",
+            )}
+          >
+            {title}
+          </h3>
+          {count ? (
+            <span className="text-sm font-medium text-muted tabular-nums">
+              {count}
+            </span>
+          ) : null}
         </span>
+        {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
+        <TimeTag ctx={ctx} definition={definition} />
+        {chart.toggle}
+        {info ? <InfoButton title={title}>{info}</InfoButton> : null}
       </header>
-      {children}
-      {note ? <p className="mt-2 text-xs text-muted">{note}</p> : null}
+      <ChartViewScope value={chart.view}>{children}</ChartViewScope>
       {scope.note ? (
-        <p className="mt-2 text-xs text-muted">{scope.note}</p>
+        <p className="mt-1 text-xs text-muted">{scope.note}</p>
       ) : null}
     </section>
   );
 }
 
-/** One headline number and the line that says what it counts. */
-export function Figure({
+/**
+ * A key number: the value first, big, with an optional unit, one muted line
+ * and one delta chip. The card title is its short label; the definition sits
+ * behind the card's ⓘ.
+ */
+export function KpiTile({
   value,
   unit,
   tone,
+  sub,
+  delta,
 }: {
   readonly value: ReactNode;
-  readonly unit: ReactNode;
+  readonly unit?: ReactNode;
   readonly tone?: "danger" | "warning" | undefined;
+  readonly sub?: ReactNode;
+  readonly delta?: ReactNode;
 }) {
   return (
     <div className="min-w-0">
       <div
         className={cn(
-          "text-2xl leading-tight font-bold tracking-tight",
+          "text-[26px] leading-8 font-semibold tracking-tight",
           tone === "danger" && "text-danger",
           tone === "warning" && "text-badge-warning",
         )}
       >
         {value}
+        {unit ? (
+          <span className="ml-1 text-[13px] font-medium tracking-normal text-muted">
+            {unit}
+          </span>
+        ) : null}
       </div>
-      <div className="text-xs text-muted">{unit}</div>
+      {sub ? <div className="text-xs text-muted">{sub}</div> : null}
+      {delta}
     </div>
+  );
+}
+
+/**
+ * The change since the period before: its direction as an arrow and a sign,
+ * green when it is good and red when it is bad. Screen readers hear `label`.
+ */
+export function DeltaChip({
+  up,
+  good,
+  change,
+  label,
+}: {
+  readonly up: boolean;
+  readonly good: boolean;
+  /** "+3 points": signed, short. */
+  readonly change: string;
+  /** "3 points better vs the previous month". */
+  readonly label: string;
+}) {
+  const Icon = up ? ArrowUp : ArrowDown;
+  return (
+    <span
+      data-tone={good ? "good" : "bad"}
+      title={label}
+      className={cn(
+        "mt-0.5 inline-flex items-center gap-0.5 rounded-[5px] px-1.5 py-px text-[11px] font-semibold",
+        good
+          ? "bg-success-surface text-badge-success"
+          : "bg-danger-surface text-badge-danger",
+      )}
+    >
+      <Icon aria-hidden className="size-3" />
+      <span aria-hidden>{change}</span>
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }
 

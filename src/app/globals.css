@@ -65,6 +65,7 @@
   --color-heat-3-contrast: var(--token-heat-3-contrast);
   --color-heat-4: var(--token-heat-4);
   --color-heat-4-contrast: var(--token-heat-4-contrast);
+  --color-heat-track: var(--token-heat-track);
   --color-series-1: var(--token-series-1);
   --color-series-2: var(--token-series-2);
 
@@ -205,6 +206,8 @@
   --token-heat-3-contrast: #ffffff;
   --token-heat-4: #172554;
   --token-heat-4-contrast: #ffffff;
+  /* A meter's empty track, under a heat-2 fill. */
+  --token-heat-track: #dbeafe;
   /* Line chart series: scanned in, then shipped. */
   --token-series-1: #1d4ed8;
   --token-series-2: #c2410c;
@@ -381,6 +384,7 @@ body {
   --token-heat-3-contrast: #17212f;
   --token-heat-4: #bfdbfe;
   --token-heat-4-contrast: #17212f;
+  --token-heat-track: #13203f;
   --token-series-1: #7c9dff;
   --token-series-2: #fb923c;
   --scene-floor: #19272d;

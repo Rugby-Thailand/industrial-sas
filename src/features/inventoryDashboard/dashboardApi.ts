@@ -6,6 +6,7 @@ import type { DashboardSettingsValues } from "../../../convex/model/dashboard/se
 import { typedClientRef, type RefValue } from "@/lib/convex/clientRef";
 import { queryFilters, type DashboardFilterState } from "./dashboardState";
 import type { PagePeriod } from "./period";
+import type { WidgetKey } from "./widgets/registry";
 
 export const dashboardRefs = {
   settings: typedClientRef(api.dashboard.settings.get),
@@ -54,6 +55,11 @@ export interface DashboardContext {
   readonly settings: DashboardSettingsValues;
   /** Registered pallets hold floor space somewhere in the warehouse. */
   readonly hasPlacements: boolean;
+  /**
+   * Shows another tab that holds `key`; null when no other shown tab does.
+   * Only the dashboard page sets it.
+   */
+  readonly openWidget?: (key: WidgetKey) => (() => void) | null;
 }
 
 export type ReadState<Value> =

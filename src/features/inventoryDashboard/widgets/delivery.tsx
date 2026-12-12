@@ -18,7 +18,7 @@ import {
 } from "./parts";
 
 const listClass =
-  "grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 border-t border-border py-2 first:border-t-0";
+  "grid min-h-10 grid-cols-[1fr_auto] items-center gap-x-3 border-t border-border py-1.5 first:border-t-0";
 
 /** Every late job still here, most days late first, a page at a time. */
 export function LateList({ ctx, size, definition }: WidgetProps) {
@@ -165,7 +165,12 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.lateByCustomer");
   const state = useByCustomer(ctx);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      info={t("legend")}
+    >
       <WhenReady state={state}>
         {(stock) => {
           const rows = stock.customers
@@ -209,7 +214,6 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
                   }),
                 }))}
               />
-              <p className="mt-2 text-xs text-muted">{t("legend")}</p>
             </ChartFrame>
           );
         }}
@@ -228,7 +232,7 @@ export function LongerThanUsual({ ctx, size, definition }: WidgetProps) {
       ctx={ctx}
       definition={definition}
       size={size}
-      note={t("definition", { times })}
+      info={t("definition", { times })}
     >
       <WhenReady state={state}>
         {(stock) => {

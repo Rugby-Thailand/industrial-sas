@@ -1,8 +1,18 @@
 "use client";
 
+import { ChartColumn, Table2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   Table,
   TableBody,
@@ -12,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { OptionButton } from "../FilterSheet";
 
 /**
  * Charts follow the dataviz rules: one hue for magnitude (severity steps get
@@ -28,7 +39,69 @@ export interface TableView {
   }[];
 }
 
-/** A chart with a Chart / Table switch; the table holds every value. */
+interface ChartView {
+  readonly asTable: boolean;
+  /** A chart joins its card's switch while it is on screen. */
+  readonly join: () => () => void;
+}
+const ChartViewContext = createContext<ChartView | null>(null);
+/** Wraps a card's charts, so they follow its switch. */
+export const ChartViewScope = ChartViewContext.Provider;
+
+/**
+ * A card's one Chart / Table switch for every chart in it. `toggle` is null
+ * until a chart is on screen (loading and empty states have none).
+ */
+export function useChartView() {
+  const [asTable, setAsTable] = useState(false);
+  const [charts, setCharts] = useState(0);
+  const join = useCallback(() => {
+    setCharts((count) => count + 1);
+    return () => setCharts((count) => count - 1);
+  }, []);
+  const view = useMemo(() => ({ asTable, join }), [asTable, join]);
+  return {
+    view,
+    toggle:
+      charts > 0 ? (
+        <ChartToggle asTable={asTable} onChange={setAsTable} />
+      ) : null,
+  };
+}
+
+/** Chart and Table icons, each saying whether it is shown. */
+function ChartToggle({
+  asTable,
+  onChange,
+}: {
+  readonly asTable: boolean;
+  readonly onChange: (asTable: boolean) => void;
+}) {
+  const t = useTranslations("InventoryDashboard.chart");
+  return (
+    <span role="group" aria-label={t("view")} className="flex gap-1">
+      <OptionButton
+        pressed={!asTable}
+        label={t("chart")}
+        onClick={() => onChange(false)}
+      >
+        <ChartColumn aria-hidden />
+      </OptionButton>
+      <OptionButton
+        pressed={asTable}
+        label={t("table")}
+        onClick={() => onChange(true)}
+      >
+        <Table2 aria-hidden />
+      </OptionButton>
+    </span>
+  );
+}
+
+/**
+ * A chart and its table view, which holds every value. Inside a widget card
+ * the card header switches them; elsewhere (a sheet) the switch sits above.
+ */
 export function ChartFrame({
   table,
   children,
@@ -36,21 +109,18 @@ export function ChartFrame({
   readonly table: TableView;
   readonly children: ReactNode;
 }) {
-  const t = useTranslations("InventoryDashboard.chart");
-  const [asTable, setAsTable] = useState(false);
+  const card = useContext(ChartViewContext);
+  const [own, setOwn] = useState(false);
+  const join = card?.join;
+  useEffect(() => join?.(), [join]);
+  const asTable = card ? card.asTable : own;
   return (
     <div className="space-y-2">
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-pressed={asTable}
-          onClick={() => setAsTable((value) => !value)}
-        >
-          {asTable ? t("showChart") : t("showTable")}
-        </Button>
-      </div>
+      {card ? null : (
+        <div className="flex justify-end">
+          <ChartToggle asTable={own} onChange={setOwn} />
+        </div>
+      )}
       {asTable ? (
         <Table>
           <caption className="sr-only">{table.caption}</caption>
@@ -107,13 +177,18 @@ export interface Bar {
 
 const STEPS = ["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"] as const;
 
-/** Horizontal bars from one baseline, scaled to the largest value. */
+/**
+ * Horizontal bars from one baseline, scaled to the largest value. `short`
+ * labels ("1–7 days") get a fixed 5.5 rem column, so none is cut off.
+ */
 export function BarList({
   bars,
   label,
+  short = false,
 }: {
   readonly bars: readonly Bar[];
   readonly label: string;
+  readonly short?: boolean;
 }) {
   const max = Math.max(1, ...bars.map((bar) => bar.value));
   return (
@@ -123,11 +198,18 @@ export function BarList({
           key={bar.id}
           tabIndex={0}
           aria-label={bar.detail}
-          className="group relative grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-2 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "group relative grid items-center gap-2 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            short
+              ? "grid-cols-[5.5rem_1fr_auto]"
+              : "grid-cols-[minmax(0,7rem)_1fr_auto]",
+          )}
         >
           <span className="flex min-w-0 items-center gap-1 text-xs text-muted">
             {bar.marker}
-            <span className="truncate">{bar.label}</span>
+            <span className={short ? "whitespace-nowrap" : "truncate"}>
+              {bar.label}
+            </span>
           </span>
           <span className="h-3 min-w-0">
             <span
@@ -156,6 +238,76 @@ export function BarList({
         </li>
       ))}
     </ul>
+  );
+}
+
+export interface Segment {
+  readonly id: string;
+  readonly label: string;
+  readonly value: number;
+  readonly valueLabel: string;
+  /** 0 (lightest) to 3 (darkest) on the heat ramp. */
+  readonly step: 0 | 1 | 2 | 3;
+  /** Status marker in the key, never colour alone. */
+  readonly marker?: ReactNode;
+}
+
+const SEGMENT_STEPS = [
+  "bg-heat-1 text-heat-1-contrast",
+  "bg-heat-2 text-heat-2-contrast",
+  "bg-heat-3 text-heat-3-contrast",
+  "bg-heat-4 text-heat-4-contrast",
+] as const;
+
+/**
+ * One bar split into parts on the heat ramp. A part wide enough prints its
+ * count; the key under it gives the rest. `label` reads every part.
+ */
+export function SegmentBar({
+  segments,
+  label,
+}: {
+  readonly segments: readonly Segment[];
+  readonly label: string;
+}) {
+  const total = segments.reduce((sum, part) => sum + part.value, 0);
+  const printed = (part: Segment) => part.value / Math.max(1, total) >= 0.1;
+  return (
+    <div>
+      <div role="img" aria-label={label} className="flex h-7 gap-0.5">
+        {segments
+          .filter((part) => part.value > 0)
+          .map((part) => (
+            <span
+              key={part.id}
+              className={cn(
+                "grid min-w-1 place-items-center overflow-hidden rounded text-xs font-bold tabular-nums",
+                SEGMENT_STEPS[part.step],
+              )}
+              style={{ flex: `${part.value} 1 0` }}
+            >
+              {printed(part) ? part.valueLabel : null}
+            </span>
+          ))}
+      </div>
+      <ul
+        aria-hidden
+        className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-muted"
+      >
+        {segments.map((part) => (
+          <li key={part.id} className="flex items-center gap-1">
+            {part.marker}
+            <span
+              className={cn(
+                "size-3 rounded-[3px] border border-border-strong",
+                SEGMENT_STEPS[part.step],
+              )}
+            />
+            {printed(part) ? part.label : `${part.label} · ${part.valueLabel}`}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

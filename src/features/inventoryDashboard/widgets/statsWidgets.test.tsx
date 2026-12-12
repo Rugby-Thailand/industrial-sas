@@ -1,5 +1,6 @@
 import {
   server,
+  nativeBack,
   lastArgs,
   SIAM,
   EASTERN,
@@ -18,7 +19,7 @@ import { pagePeriod } from "../period";
 import { DataQuality } from "./dataQuality";
 import type { WidgetProps } from "./parts";
 import { WIDGETS, defaultLayout, type WidgetKey } from "./registry";
-import { OnTime } from "./stats";
+import { DaysInStock, OnTime } from "./stats";
 import {
   DaysInStockByCustomer,
   OldStockShare,
@@ -134,41 +135,122 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("every stat says what it means", () => {
-  it("shows the on-time definition", () => {
+  it("puts the on-time definition and what it counted behind the ⓘ", async () => {
     render("onTime", OnTime);
+    const card = screen.getByRole("region", { name: "Shipped on time" });
+    expect(within(card).getByText("75%")).toHaveClass("text-[26px]");
+    fireEvent.click(
+      within(card).getByRole("button", { name: "About Shipped on time" }),
+    );
+    const about = await screen.findByRole("dialog", {
+      name: "Shipped on time",
+    });
     expect(
-      screen.getByText(
+      within(about).getByText(
         "On time = shipped on or before its delivery date. Jobs without a readable delivery date aren't counted.",
       ),
+    ).toBeVisible();
+    expect(
+      within(about).getByText("Counts 4 jobs shipped with a delivery date."),
     ).toBeVisible();
   });
 });
 
+describe("delta chips", () => {
+  const chip = (card: HTMLElement) =>
+    card.querySelector<HTMLElement>("[data-tone]");
+
+  it.each([
+    {
+      name: "on time up 25 points is good",
+      key: "onTime" as const,
+      Widget: OnTime,
+      title: "Shipped on time",
+      totals: {},
+      prevTotals: { shippedOnTime: 1, shippedLate: 1 },
+      shown: "+25 points",
+      tone: "good",
+      heard: "25 points better vs the previous month",
+    },
+    {
+      name: "days in stock up 1 day is bad",
+      key: "daysInStock" as const,
+      Widget: DaysInStock,
+      title: "Average days in stock",
+      totals: { daysInStockSum: 8 },
+      prevTotals: { jobsShipped: 2, daysInStockSum: 2 },
+      shown: "+1 day",
+      tone: "bad",
+      heard: "1 day worse vs the previous month",
+    },
+    {
+      name: "days in stock down 1 day is good",
+      key: "daysInStock" as const,
+      Widget: DaysInStock,
+      title: "Average days in stock",
+      totals: { daysInStockSum: 8 },
+      prevTotals: { jobsShipped: 2, daysInStockSum: 6 },
+      shown: "\u22121 day",
+      tone: "good",
+      heard: "1 day better vs the previous month",
+    },
+  ])(
+    "$name",
+    ({ key, Widget, title, totals, prevTotals, shown, tone, heard }) => {
+      const base = range();
+      server.answers["dashboard/stats:range"] = () => ({
+        ...base,
+        totals: { ...base.totals, ...totals },
+        prevTotals: { ...base.prevTotals, ...prevTotals },
+      });
+      render(key, Widget);
+      const card = screen.getByRole("region", { name: title });
+      const delta = chip(card)!;
+      expect(delta).toHaveAttribute("data-tone", tone);
+      expect(delta).toHaveClass(
+        tone === "good" ? "text-badge-success" : "text-badge-danger",
+      );
+      expect(within(delta).getByText(shown)).toHaveAttribute("aria-hidden");
+      expect(within(delta).getByText(heard)).toHaveClass("sr-only");
+      // The arrow shows the direction, the colour whether that is good.
+      expect(delta.querySelector("svg")).toHaveClass(
+        shown.startsWith("+") ? "lucide-arrow-up" : "lucide-arrow-down",
+      );
+    },
+  );
+});
+
 describe("old stock share over time", () => {
-  it("leads with the period's share, compares it with the period before and plots each night", () => {
+  it("leads with the period's share, compares it with the period before and plots each night", async () => {
     render("oldStockShare", OldStockShare);
     const card = screen.getByRole("region", {
       name: "Old stock share over time",
     });
     // 6 old of 16 job-nights this month against 4 of 20 last month.
-    expect(within(card).getByText("37.5%")).toHaveClass("text-2xl");
-    expect(
-      within(card).getByText("of jobs in stock, across 2 counted nights"),
-    ).toBeVisible();
+    expect(within(card).getByText("37.5%")).toHaveClass("text-[26px]");
+    expect(within(card).getByText("+17.5 points")).toBeVisible();
     expect(
       within(card).getByText("17.5 points worse vs the previous month"),
-    ).toBeVisible();
-    expect(
-      within(card).getByText(
-        /^Old stock share for the period = jobs in stock 90\+ days/,
-      ),
-    ).toBeVisible();
+    ).toHaveClass("sr-only");
     expect(
       within(card).queryByText(/^Counted each night since/),
     ).not.toBeInTheDocument();
     fireEvent.click(
-      within(card).getByRole("button", { name: "Show as table" }),
+      within(card).getByRole("button", {
+        name: "About Old stock share over time",
+      }),
     );
+    const about = await screen.findByRole("dialog", {
+      name: "Old stock share over time",
+    });
+    expect(
+      within(about).getByText(
+        /^Old stock share for the period = jobs in stock 90\+ days/,
+      ),
+    ).toBeVisible();
+    expect(within(about).getByText("Across 2 counted nights.")).toBeVisible();
+    await nativeBack();
+    fireEvent.click(within(card).getByRole("button", { name: "Table" }));
     const rows = within(card).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(within(rows[1]!).getByText("25%")).toBeVisible();
@@ -181,10 +263,9 @@ describe("old stock share over time", () => {
     const card = screen.getByRole("region", {
       name: "Old stock share over time",
     });
-    expect(within(card).getByText("37.5%")).toHaveClass("text-2xl");
-    expect(
-      within(card).getByText("No earlier history to compare with."),
-    ).toBeVisible();
+    expect(within(card).getByText("37.5%")).toHaveClass("text-[26px]");
+    // Nothing to compare with: no chip.
+    expect(card.querySelector("[data-tone]")).toBeNull();
     expect(
       within(card).getByText("Counted each night since 5 Dec."),
     ).toBeVisible();
@@ -300,11 +381,9 @@ describe("days in stock by customer", () => {
       within(card).getByText("4 more customers shipped in this period."),
     ).toBeVisible();
     expect(
-      within(card).getByText(/^Average days from scan to shipped/),
-    ).toBeVisible();
-    fireEvent.click(
-      within(card).getByRole("button", { name: "Show as table" }),
-    );
+      within(card).queryByText(/^Average days from scan to shipped/),
+    ).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: "Table" }));
     expect(within(card).getAllByRole("row")).toHaveLength(4);
   });
 
@@ -340,27 +419,35 @@ describe("days in stock by customer", () => {
 });
 
 describe("data quality", () => {
-  it("shows each share with its count and meaning, marking any under 90%", () => {
+  it("shows one meter per share, marking any under 90%, with counts and meanings behind the ⓘ", async () => {
     render("dataQuality", DataQuality);
     const row = (id: string) => screen.getByTestId(`quality-${id}`);
     expect(within(row("dates")).getByText("96%")).toBeVisible();
-    expect(
-      within(row("dates")).getByText(
-        "48 of 50 jobs in stock · 1 unreadable · 0 missing on the ticket · 1 not read yet",
-      ),
-    ).toBeVisible();
+    expect(row("dates")).toHaveAttribute("title", "48 of 50 jobs in stock");
     expect(within(row("located")).getByText("80%")).toBeVisible();
     expect(within(row("located")).getByText("needs attention")).toHaveClass(
       "sr-only",
     );
+    // The meter: heat-2 on its track.
+    expect(row("ai").querySelector(".bg-heat-track > .bg-heat-2")).toHaveStyle({
+      width: "95%",
+    });
     expect(
-      within(row("ai")).getByText("19 of 20 jobs read by AI"),
+      screen.queryByText("30 of 30 pallets in the warehouse"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "About Data quality" }));
+    const about = await screen.findByRole("dialog", { name: "Data quality" });
+    expect(
+      within(about).getByText(
+        "48 of 50 jobs in stock · 1 unreadable · 0 missing on the ticket · 1 not read yet",
+      ),
+    ).toBeVisible();
+    expect(within(about).getByText("19 of 20 jobs read by AI")).toBeVisible();
+    expect(
+      within(about).getByText("30 of 30 pallets in the warehouse"),
     ).toBeVisible();
     expect(
-      within(row("measured")).getByText("30 of 30 pallets in the warehouse"),
-    ).toBeVisible();
-    expect(
-      within(row("measured")).getByText(/^Measured = length, width and height/),
+      within(about).getByText(/^Measured = length, width and height/),
     ).toBeVisible();
   });
 

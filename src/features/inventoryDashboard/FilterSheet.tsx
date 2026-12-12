@@ -41,21 +41,29 @@ export function OptionButton({
   pressed,
   onClick,
   disabled,
+  label,
   children,
 }: {
   readonly pressed: boolean;
   readonly onClick: () => void;
   readonly disabled?: boolean;
+  /** Names an icon-only option: 32 px to see, 48 px tall to tap. */
+  readonly label?: string;
   readonly children: ReactNode;
 }) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
+      aria-label={label}
+      title={label}
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "min-h-9 rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40",
+        "rounded-full border text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40",
+        label === undefined
+          ? "min-h-9 px-3 py-1.5"
+          : "relative grid size-8 place-items-center rounded-lg after:absolute after:-inset-y-2 [&_svg]:size-4",
         pressed
           ? "border-accent bg-accent text-accent-contrast"
           : "border-border bg-surface text-text hover:bg-raised",
