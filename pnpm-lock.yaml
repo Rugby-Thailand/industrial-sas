@@ -27,9 +27,9 @@ patchedDependencies:
   convex-test@0.0.54:
     hash: 0a2336c299adb343a844675ec039cb13cab7407f8222c0d75230e2d9d8f530a0
     path: patches/convex-test@0.0.54.patch
-  convex@1.46.0:
+  convex@1.48.0:
     hash: 6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0
-    path: patches/convex@1.46.0.patch
+    path: patches/convex@1.48.0.patch
 
 importers:
 
@@ -72,8 +72,8 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
       convex:
-        specifier: 1.46.0
-        version: 1.46.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+        specifier: 1.48.0
+        version: 1.48.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
       lucide-react:
         specifier: 1.31.0
         version: 1.31.0(react@19.2.8)
@@ -173,7 +173,7 @@ importers:
         version: 1.0.0
       convex-test:
         specifier: 0.0.54
-        version: 0.0.54(patch_hash=0a2336c299adb343a844675ec039cb13cab7407f8222c0d75230e2d9d8f530a0)(convex@1.46.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))
+        version: 0.0.54(patch_hash=0a2336c299adb343a844675ec039cb13cab7407f8222c0d75230e2d9d8f530a0)(convex@1.48.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3
@@ -3702,8 +3702,8 @@ packages:
     peerDependencies:
       convex: ^1.32.0
 
-  convex@1.46.0:
-    resolution: {integrity: sha512-dhBwDQTZDOhi5SUGAX17EWNehCdNq6/UFrSL0eLZuGfMkdsQbCVWVRZCzbZ5CF+/pgvoGxtApbEoTSipqL4JTw==}
+  convex@1.48.0:
+    resolution: {integrity: sha512-M9jEgTvCN8ziP/VgQQUH+j0ijM7g+NmQd8tFlvETK8/HMC/aaqHZwcu4hBO30X5DV2VIyYK4mOoLQGIb1766ew==}
     engines: {node: '>=20.0.0', npm: '>=7.0.0'}
     hasBin: true
     peerDependencies:
@@ -9197,11 +9197,11 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  convex-test@0.0.54(patch_hash=0a2336c299adb343a844675ec039cb13cab7407f8222c0d75230e2d9d8f530a0)(convex@1.46.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)):
+  convex-test@0.0.54(patch_hash=0a2336c299adb343a844675ec039cb13cab7407f8222c0d75230e2d9d8f530a0)(convex@1.48.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)):
     dependencies:
-      convex: 1.46.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      convex: 1.48.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
 
-  convex@1.46.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8):
+  convex@1.48.0(patch_hash=6e19f4aaa3014537d2148af562536e21de10bd971eb7fe4ac51f6749c1fddac0)(@clerk/react@6.14.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8):
     dependencies:
       esbuild: 0.27.0
       prettier: 3.9.6
