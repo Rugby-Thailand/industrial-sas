@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   CAPABILITY_FLAGS,
   DEFAULT_ORGANIZATION_SETTINGS,
-  enabledCapabilityFlags,
   DEFAULT_TIMEZONE,
 } from "../../convex/lib/organizationDefaults";
 import {
@@ -301,10 +300,6 @@ describe("organization defaults", () => {
     expect(DEFAULT_TIMEZONE).toBe("Asia/Bangkok");
     expect(DEFAULT_ORGANIZATION_SETTINGS.locale).toBe("th");
     expect(DEFAULT_ORGANIZATION_SETTINGS.currency).toBe("THB");
-  });
-
-  it("enables no capability by default", () => {
-    expect(enabledCapabilityFlags(DEFAULT_ORGANIZATION_SETTINGS)).toEqual([]);
   });
 
   it("keeps serial, mixed content, consignment, negative stock, and support grants off", () => {

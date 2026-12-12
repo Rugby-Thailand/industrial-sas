@@ -6,7 +6,6 @@ import { storageRecordRevision } from "../../convex/model/storageLayout/storageZ
 import type { DataModel } from "../../convex/schema";
 import {
   activateStorageBuilding,
-  approveF1F2Schematic,
   archiveStorageBuilding,
   changeStorageFloorCount,
   createStorageBuilding,
@@ -29,7 +28,6 @@ import {
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
-import { trackDocumentReads } from "../fixtures/document-reads";
 
 interface RuntimeFunction {
   readonly _handler: (
@@ -55,32 +53,6 @@ async function call(
         args,
       ),
     )) as Record<string, unknown>;
-}
-
-/** Run one call through a read-counting database; report query rows per table. */
-async function callCountingRows(
-  world: ConvexTenantWorld,
-  fn: unknown,
-  args: unknown,
-) {
-  const result = (await world.t.withIdentity(orgA).run(async (ctx) => {
-    const tracked = trackDocumentReads(ctx.db);
-    const outcome = await (fn as RuntimeFunction)._handler(
-      { ...ctx, db: tracked.db } as GenericMutationCtx<DataModel>,
-      args,
-    );
-    const rowsByTable: Record<string, number> = {};
-    for (const entry of tracked.queryRows)
-      rowsByTable[entry.table] = (rowsByTable[entry.table] ?? 0) + entry.count;
-    return { outcome, rowsByTable } as never;
-  })) as {
-    outcome: Record<string, unknown>;
-    rowsByTable: Record<string, number>;
-  };
-  return {
-    outcome: result.outcome,
-    rows: (table: string) => result.rowsByTable[table] ?? 0,
-  };
 }
 
 function value(outcome: Record<string, unknown>): Record<string, unknown> {
@@ -389,151 +361,6 @@ describe("storage layout write replay", () => {
     expect(
       await call(world, updateStorageBuilding, buildingArgs),
     ).toMatchObject({ ok: false });
-    expect(await layoutState(world)).toEqual(archived);
-  });
-
-  it("recovers an F1/F2 schematic approval receipt after the version advanced, without rereading zones", async () => {
-    const { world, warehouseId } = await plannerWorld();
-    const buildingId = await createBuilding(world, warehouseId, {
-      requestId: "schematic-building",
-      code: "F1-F2-SB",
-      name: "F1 F2",
-      widthMm: 600_000,
-      floorCount: 2,
-    });
-    for (const floorNumber of [1, 2]) {
-      value(
-        await call(world, createStorageZone, {
-          warehouseId,
-          buildingId,
-          floorNumber,
-          requestId: `schematic-zone-${floorNumber}`,
-          label: `Floor ${floorNumber}`,
-          xMm: 0,
-          yMm: 0,
-          widthMm: 1_000,
-          depthMm: 1_000,
-          maxStackHeightMm: 3_000,
-        }),
-      );
-    }
-    // Clone enough active zones to satisfy the reference zone counts.
-    await world.t.run(async (ctx) => {
-      const originals = await ctx.db.query("storageZones").collect();
-      const locations = await ctx.db.query("locations").collect();
-      for (const original of originals) {
-        const floor = await ctx.db.get(original.floorId);
-        const clones = floor!.floorNumber === 1 ? 299 : 149;
-        const { _id: zoneId, _creationTime: zoneTime, ...zone } = original;
-        const {
-          _id: locationId,
-          _creationTime: locationTime,
-          ...location
-        } = locations.find((row) => row._id === original.locationId)!;
-        void zoneId;
-        void zoneTime;
-        void locationId;
-        void locationTime;
-        for (let i = 1; i <= clones; i++) {
-          const code = `${original.code}-${String(i).padStart(4, "0")}`;
-          const cloned = await ctx.db.insert("locations", {
-            ...location,
-            code,
-          });
-          await ctx.db.insert("storageZones", {
-            ...zone,
-            locationId: cloned,
-            code,
-            label: code,
-            qrValue: `zone:${cloned}`,
-            xMm: i * 1_000,
-          });
-        }
-      }
-    });
-
-    const approveArgs = {
-      warehouseId,
-      buildingId,
-      requestId: "lost-schematic-reply",
-      expectedVersion: 1,
-    };
-    const fresh = await callCountingRows(
-      world,
-      approveF1F2Schematic,
-      approveArgs,
-    );
-    expect(value(fresh.outcome)).toEqual({
-      written: true,
-      documentId: buildingId,
-      replayed: false,
-    });
-    // The fresh approval counts every active zone on both floors.
-    expect(fresh.rows("storageZones")).toBe(450);
-    const committed = await layoutState(world);
-
-    // The lost-reply retry answers from its receipt: no VERSION_CONFLICT, and
-    // no floor or zone scan for a decision that was already made.
-    const retry = await callCountingRows(
-      world,
-      approveF1F2Schematic,
-      approveArgs,
-    );
-    expect(value(retry.outcome)).toEqual({
-      written: true,
-      documentId: buildingId,
-      replayed: true,
-    });
-    expect(retry.rows("storageZones")).toBe(0);
-    expect(retry.rows("storageFloors")).toBe(0);
-    expect(await layoutState(world)).toEqual(committed);
-
-    refused(
-      await call(world, approveF1F2Schematic, {
-        ...approveArgs,
-        expectedVersion: 2,
-      }),
-      "REQUEST_ARGUMENT_CONFLICT",
-    );
-    refused(
-      await call(world, approveF1F2Schematic, {
-        ...approveArgs,
-        requestId: "fresh-stale-schematic",
-      }),
-      "VERSION_CONFLICT",
-    );
-    expect(await layoutState(world)).toEqual(committed);
-
-    // Archived buildings refuse fresh approval; the exact retry still replays.
-    value(
-      await call(world, archiveStorageBuilding, {
-        warehouseId,
-        buildingId,
-        requestId: "schematic-archive",
-        expectedVersion: 2,
-      }),
-    );
-    const archived = await layoutState(world);
-    refused(
-      await call(world, approveF1F2Schematic, {
-        ...approveArgs,
-        requestId: "fresh-archived-schematic",
-        expectedVersion: 3,
-      }),
-      "LAYOUT_NOT_EDITABLE",
-    );
-    expect(
-      value(await call(world, approveF1F2Schematic, approveArgs)),
-    ).toMatchObject({ written: true, replayed: true });
-    expect(await layoutState(world)).toEqual(archived);
-
-    await expect(
-      call(world, approveF1F2Schematic, approveArgs, orgB),
-    ).rejects.toThrow(/TENANT_CONTEXT_DENIED/);
-    await revokeLayoutManage(world);
-    expect(await call(world, approveF1F2Schematic, approveArgs)).toMatchObject({
-      ok: false,
-    });
     expect(await layoutState(world)).toEqual(archived);
   });
 });

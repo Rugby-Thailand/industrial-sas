@@ -48,7 +48,6 @@ That is not stylistic. Three things depend on it:
 | `finishedGoods/placement.ts`             | Millimetre boxes and surfaces, overlap and placement errors, and first-fit placement    |
 | `finishedGoods/scanning.ts`              | Scan-assignment types and group/fill checks; imports `Doc`/`Id` types from `_generated` |
 | `finishedGoods/ticketDates.ts`           | Printed ticket delivery/manufacturing dates read into ISO dates (D/M/Y, ISO, BE years)  |
-| `gs1/checkDigit.ts`                      | The GS1 modulo-10 check digit (GTIN, SSCC)                                              |
 | `home/quickMenu.ts`                      | Home quick-menu catalog, module entry permissions, pin bounds and public payload types  |
 | `hr/calendar.ts`                         | ISO business dates, local minutes, and instants in fixed-offset organization zones      |
 | `hr/schedule.ts`                         | One-shift-per-day schedules and the planned day they produce                            |
@@ -105,9 +104,8 @@ one universal return type or a guarantee that every output is deeply immutable.
    lexicographically. Callers must validate before using that ordering.
 2. **Domain errors are values, and work must terminate.** Validators commonly
    return a `Result`, an error code, or `null`; callers handle the failure rather
-   than discovering it in arithmetic or rendering. `gs1CheckDigit` bounds its
-   input before iterating, and `canonicalArgumentText` caps recursive depth and
-   rejects non-finite numbers and unsupported values. A limit is a rejection,
+   than discovering it in arithmetic or rendering. `canonicalArgumentText` caps
+   recursive depth and rejects non-finite numbers and unsupported values. A limit is a rejection,
    not permission to return a partial answer. This is not a claim that nothing
    throws: `addDays` and `fromLocal` throw on invalid arguments, and
    `parseLocationLabel` throws `AI_UNREADABLE` for malformed model output. Their

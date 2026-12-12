@@ -107,7 +107,7 @@ async function replayed(
     : success(replay.value.documentId, replay.value.replayed);
 }
 
-export async function readLayout(
+async function readLayout(
   ctx: TenantFunctionContext,
   building: BuildingDocument,
 ): Promise<{ floors: StorageFloorInput[]; documents: FloorDocument[] }> {
@@ -428,106 +428,6 @@ export const updateStorageBuilding = mutationWithOrg({
   },
 });
 
-/** Publish the approved F1/F2 schematic without rewriting operational zones or QR codes. */
-export const approveF1F2Schematic = mutationWithOrg({
-  writer: inventoryWriter,
-  args: {
-    warehouseId: v.id("warehouses"),
-    buildingId: v.id("storageBuildings"),
-    requestId: v.string(),
-    expectedVersion: v.number(),
-  },
-  returns: outcome,
-  permissionCode: CODE.buildings.update,
-  target: { table: "storageBuildings", id: ({ buildingId }) => buildingId },
-  warehouseId: ({ warehouseId }) => warehouseId,
-  handler: async (ctx, args) => {
-    // The approval advances the version, so a lost-reply retry must answer
-    // from its receipt before the version check and the zone-count scan.
-    const replay = await replayed(
-      ctx,
-      "storageBuildings",
-      "storageLayout.approveF1F2Schematic",
-      args,
-    );
-    if (replay !== null) return replay;
-    const building = await ctx.tenantDb.get<BuildingDocument>(
-      "storageBuildings",
-      args.buildingId,
-    );
-    if (building === null || building.warehouseId !== args.warehouseId)
-      return failure("NOT_FOUND");
-    if (building.code !== "F1-F2-SB" || building.floorCount !== 2)
-      return failure("REFERENCE_BUILDING_MISMATCH");
-    if (building.status === "ARCHIVED") return failure("LAYOUT_NOT_EDITABLE");
-    if (building.version !== args.expectedVersion)
-      return failure("VERSION_CONFLICT");
-    const floors = await ctx.tenantDb
-      .byIndex<FloorDocument>(
-        "storageFloors",
-        "by_orgId_buildingId_floorNumber",
-        [{ field: "buildingId", value: args.buildingId }],
-      )
-      .all(2);
-    if (
-      floors.length !== 2 ||
-      floors[0]?.floorNumber !== 1 ||
-      floors[1]?.floorNumber !== 2
-    )
-      return failure("REFERENCE_FLOORS_MISMATCH");
-    const zoneCounts = await Promise.all(
-      floors.map(
-        async (floor) =>
-          (
-            await ctx.tenantDb
-              .byIndex<ZoneDocument>(
-                "storageZones",
-                "by_orgId_floorId_status_code",
-                [
-                  { field: "floorId", value: floor._id },
-                  { field: "status", value: "ACTIVE" },
-                ],
-              )
-              .all(STORAGE_ZONE_LIMITS.maximumZonesPerFloor)
-          ).length,
-      ),
-    );
-    if ((zoneCounts[0] ?? 0) < 300 || (zoneCounts[1] ?? 0) < 150)
-      return failure("REFERENCE_ZONES_MISMATCH");
-    const name = normalizeDisplayName("name", "อาคาร F1 + F2");
-    if (!name.ok) return failure(name.error.code, "name");
-    const now = Date.now();
-    const updated = await updateMasterDataRow({
-      ...writeContext(
-        ctx,
-        "storageBuildings",
-        "storageLayout.approveF1F2Schematic",
-        args.requestId,
-        args.warehouseId,
-      ),
-      documentId: args.buildingId,
-      fingerprint: args,
-      uniqueness: [],
-      patch: {
-        name: name.value,
-        approvedSchematic: {
-          revision: "f1-f2-2026-09-25",
-          sourcePages: [3, 4],
-          blueBayCodes: ["F2-S01", "F2-S02", "F2-S03", "F2-S04"],
-          floor1ZoneCount: zoneCounts[0]!,
-          floor2ZoneCount: zoneCounts[1]!,
-          approvedAt: now,
-        },
-        version: building.version + 1,
-        updatedAt: now,
-        updatedByUserId: ctx.tenant.actor._id,
-      },
-    });
-    if (!updated.ok) return failure(updated.error.code);
-    return success(updated.value.documentId, updated.value.replayed);
-  },
-});
-
 export const changeStorageFloorCount = mutationWithOrg({
   writer: inventoryWriter,
   args: {
@@ -800,7 +700,7 @@ export const saveStorageFloor = mutationWithOrg({
 });
 
 /** One activation-preflight finding; the UI translates `code`. */
-export const layoutReadinessIssueValidator = v.object({
+const layoutReadinessIssueValidator = v.object({
   code: v.string(),
   /** Blocking issues refuse activation; others are advisory. */
   blocking: v.boolean(),
@@ -835,10 +735,10 @@ const layoutReadinessResult = v.union(
 // Reserve transaction headroom for authorization, floor geometry, indexed
 // leaf reads and the owned-location reads required by lifecycle patches.
 // Limits apply to the whole building, not independently to each area.
-export const STORAGE_LAYOUT_ACTIVATION_ADDRESS_LIMIT = 1800;
+const STORAGE_LAYOUT_ACTIVATION_ADDRESS_LIMIT = 1800;
 const CAPACITY_ISSUE = "LAYOUT_CAPACITY_LIMIT";
 
-export async function assessLayoutReadiness(
+async function assessLayoutReadiness(
   ctx: TenantFunctionContext,
   building: BuildingDocument,
 ) {

@@ -419,7 +419,6 @@
   "storageLayouts/pdImport:preflight": "public",
   "storageLayouts/pdImport:rollback": "public",
   "storageLayouts/writes:activateStorageBuilding": "public",
-  "storageLayouts/writes:approveF1F2Schematic": "public",
   "storageLayouts/writes:archiveStorageBuilding": "public",
   "storageLayouts/writes:buildingLifecycleImpact": "public",
   "storageLayouts/writes:changeStorageFloorCount": "public",

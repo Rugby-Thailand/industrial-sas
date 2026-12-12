@@ -10,6 +10,5 @@
   "storageLayouts/fg1Import:rollback": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
   "storageLayouts/pdImport:apply": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
   "storageLayouts/pdImport:preflight": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
-  "storageLayouts/pdImport:rollback": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md).",
-  "storageLayouts/writes:approveF1F2Schematic": "no caller on 2026-12-05; review"
+  "storageLayouts/pdImport:rollback": "One-off production layout import, already applied; run only from the archived operator scripts at c62834f56 (scripts/import-*-production.mjs, docs/pd-production-import.md)."
 }
