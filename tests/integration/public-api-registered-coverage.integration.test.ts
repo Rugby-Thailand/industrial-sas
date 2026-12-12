@@ -95,7 +95,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(56);
+    expect(coveredModules).toHaveLength(57);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,9 +116,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 69 representative functions, not every public export
+    // The inventory covers 70 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(69);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(70);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -386,6 +386,12 @@ describe("representative registered payloads and safe HR capability gates", () =
         items: [],
         continueCursor: expect.any(String),
         isDone: true,
+      },
+      // A stale version is refused before any write, so the pallet stays
+      // available to the examples after it.
+      "finishedGoods/palletShipments:shipPallet": {
+        written: false,
+        error: { code: "STALE_REVISION" },
       },
       "finishedGoods/scanning:resolvePackageCode": {
         ok: true,

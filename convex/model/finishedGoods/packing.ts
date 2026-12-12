@@ -20,6 +20,15 @@ export function quantityPrecision(unit: string): 0 | 3 {
     ? 0
     : 3;
 }
+/** Batch quantity still in live units: the total less what has shipped out. */
+export function remainingBatchQuantity(batch?: {
+  totalQuantity?: number | undefined;
+  shippedQuantity?: number | undefined;
+}) {
+  if (batch?.totalQuantity === undefined) return undefined;
+  const shipped = Math.round((batch.shippedQuantity ?? 0) * 1000);
+  return (Math.round(batch.totalQuantity * 1000) - shipped) / 1000;
+}
 export function quantityToMinor(value: number, unit: string): number | null {
   if (!Number.isFinite(value) || value <= 0 || value > MAX_PACKING_QUANTITY)
     return null;

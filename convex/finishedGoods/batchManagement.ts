@@ -1,4 +1,4 @@
-import { currentBatchUnits as activeUnits } from "./batches";
+import { currentBatchUnits as activeUnits, packagesOf } from "./batches";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
@@ -12,6 +12,10 @@ import {
   validatePacking,
   MAX_FG_PACKAGES,
 } from "../model/finishedGoods/packing";
+import {
+  palletRetirementPatch,
+  palletStatusPatch,
+} from "../model/finishedGoods/palletLifecycle";
 import {
   canReadCustomers,
   projectProductCustomerFields,
@@ -152,9 +156,10 @@ export const repackAvailable = mutationWithOrg({
           (args.simplePacking ?? batch.simplePacking) ? "SIMPLE" : "GEOMETRIC",
         );
         if (invalid) return failure(invalid);
+        // Live units carry the batch total less what has shipped out.
         const fullMinor = units.reduce(
           (sum, p) => sum + (quantityToMinor(p.quantity, product.unit) ?? NaN),
-          0,
+          Math.round((batch.shippedQuantity ?? 0) * 1000),
         );
         if (
           fullMinor !==
@@ -165,8 +170,11 @@ export const repackAvailable = mutationWithOrg({
         const newIds: Id<"finishedGoodsPallets">[] = [];
         for (const unit of replacing)
           await ctx.tenantDb.patch("finishedGoodsPallets", unit._id, {
-            retiredAt: Date.now(),
-            retirementReason: `Replaced by preparation batch revision ${revision}`,
+            ...palletRetirementPatch(
+              "REPACKED",
+              Date.now(),
+              `Replaced by preparation batch revision ${revision}`,
+            ),
             ...stamp(ctx),
           });
         for (const row of args.packages) {
@@ -187,32 +195,20 @@ export const repackAvailable = mutationWithOrg({
               sameSize: args.sameSize ?? batch.sameSize,
               fillPercent: row.fillPercent,
             }),
-            status: "AWAITING_PLACEMENT",
+            ...palletStatusPatch("AWAITING_PLACEMENT", Date.now()),
             ...created(ctx),
           });
           newIds.push(id as Id<"finishedGoodsPallets">);
         }
         // Receipt is a complete snapshot of this revision, including unchanged physical units.
-        const packages = [
-          ...retained.map((p) => ({
-            ...compact({
-              quantity: p.quantity,
-              lengthMm: p.lengthMm,
-              widthMm: p.widthMm,
-              heightMm: p.heightMm,
-              weightKg: p.weightKg,
-              fillPercent: p.fillPercent,
-            }),
-            dimensionsChecked: Boolean(p.lengthMm && p.widthMm && p.heightMm),
-          })),
-          ...args.packages,
-        ];
+        const packages = [...packagesOf(retained), ...args.packages];
         const fields = {
           warehouseId: batch.warehouseId,
           productId: batch.productId,
           revision,
           status: "CREATED" as const,
           totalQuantity: batch.totalQuantity,
+          shippedQuantity: batch.shippedQuantity,
           storageFormat: batch.storageFormat,
           simplePacking: args.simplePacking ?? batch.simplePacking,
           sameSize: args.sameSize ?? batch.sameSize,
@@ -284,20 +280,23 @@ export const replacementLabels = queryWithOrg({
       .first();
     const before = new Set(previous?.palletIds ?? []);
     const after = new Set(receipt.palletIds);
-    const describe = async (id: string) => {
+    const describe = async (id: string, skipShipped = false) => {
       const unit = await ctx.tenantDb.get<Doc<"finishedGoodsPallets">>(
         "finishedGoodsPallets",
         id,
       );
-      return unit
+      return unit && !(skipShipped && unit.retirementKind === "SHIPPED")
         ? { id: unit._id, code: unit.code, quantity: unit.quantity }
         : null;
     };
+    // A unit shipped between revisions left on its own, not through this one.
     const retired = await Promise.all(
-      [...before].filter((id) => !after.has(id)).map(describe),
+      [...before]
+        .filter((id) => !after.has(id))
+        .map((id) => describe(id, true)),
     );
     const replacements = await Promise.all(
-      [...after].filter((id) => !before.has(id)).map(describe),
+      [...after].filter((id) => !before.has(id)).map((id) => describe(id)),
     );
     return {
       revision: receipt.revision,

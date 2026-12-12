@@ -26,6 +26,10 @@ import {
   type ZonePreviewField,
 } from "../model/finishedGoods/recommendationView";
 import { identifiesPallet } from "../model/finishedGoods/palletIdentity";
+import {
+  palletStatusPatch,
+  unplacedStatus,
+} from "../model/finishedGoods/palletLifecycle";
 import { boundedRecordPage } from "../lib/boundedRecordPage";
 import {
   quantityToMinor,
@@ -326,7 +330,7 @@ export const createPallet = mutationWithOrg({
             productId: product._id,
             code: await nextCode(ctx, args.warehouseId, "pallet"),
             quantity: product.defaultQuantity ?? 1,
-            status: "AWAITING_MEASUREMENT",
+            ...palletStatusPatch("AWAITING_MEASUREMENT", Date.now()),
             ...created(ctx),
           }),
         };
@@ -384,7 +388,7 @@ export const createPacking = mutationWithOrg({
             heightMm: row.heightMm,
             ...compact({ weightKg: row.weightKg }),
             ...(firstId ? { packingBatchId: firstId } : {}),
-            status: "AWAITING_PLACEMENT",
+            ...palletStatusPatch("AWAITING_PLACEMENT", Date.now()),
             ...created(ctx),
           });
           if (!firstId) {
@@ -486,9 +490,7 @@ export const saveMeasurement = mutationWithOrg({
           widthMm: args.widthMm,
           heightMm: args.heightMm,
           weightKg: args.weightKg,
-          status: measured(args)
-            ? "AWAITING_PLACEMENT"
-            : "AWAITING_MEASUREMENT",
+          ...palletStatusPatch(unplacedStatus(args), Date.now(), pallet),
           ...stamp(ctx),
           updatedAt: Math.max(Date.now(), (pallet.updatedAt ?? 0) + 1),
         });
@@ -1748,7 +1750,7 @@ export const reserve = mutationWithOrg({
           });
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
           placementId: documentId,
-          status: "RESERVED",
+          ...palletStatusPatch("RESERVED", Date.now(), pallet),
           ...stamp(ctx),
         });
         return { documentId };
@@ -1788,9 +1790,7 @@ export const cancelReservation = mutationWithOrg({
           });
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
           placementId: undefined,
-          status: measured(pallet)
-            ? "AWAITING_PLACEMENT"
-            : "AWAITING_MEASUREMENT",
+          ...palletStatusPatch(unplacedStatus(pallet), Date.now(), pallet),
           ...stamp(ctx),
         });
         return { documentId: pallet._id };
@@ -1966,7 +1966,7 @@ export const confirmStored = mutationWithOrg({
           ...stamp(ctx),
         });
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
-          status: "STORED",
+          ...palletStatusPatch("STORED", Date.now(), pallet),
           ...stamp(ctx),
         });
         return { documentId: pallet._id };

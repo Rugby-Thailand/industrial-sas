@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   batch: null as unknown,
   batchEditable: true,
+  blockedReason: "BATCH_UNITS_RESERVED",
   deniedRead: undefined as string | undefined,
   realScene: false,
 }));
@@ -81,7 +82,7 @@ vi.mock("convex/react", () => ({
               editable: mocks.batchEditable,
               blockedReason: mocks.batchEditable
                 ? undefined
-                : "BATCH_UNITS_RESERVED",
+                : mocks.blockedReason,
             })
           : querySuccess({
               ...finishedGoodProduct,
@@ -262,6 +263,7 @@ beforeEach(() => {
   mocks.unit = "pieces";
   mocks.batch = null;
   mocks.batchEditable = true;
+  mocks.blockedReason = "BATCH_UNITS_RESERVED";
   mocks.deniedRead = undefined;
   mocks.realScene = false;
   mocks.save.mockReset().mockResolvedValue(success());
@@ -573,6 +575,32 @@ describe("batch packing", () => {
         "This batch cannot be repacked while its units are reserved, moving or stored.",
       ),
     ).toBeVisible();
+  });
+  it("sends a batch with shipped units to repacking instead", () => {
+    mocks.batch = {
+      ...serverBatch("CREATED"),
+      shippedQuantity: 50,
+      packages: [packageValue],
+    };
+    mocks.batchEditable = false;
+    mocks.blockedReason = "BATCH_SHIPPED";
+    show("batch-a");
+    expect(getButton("Review repacking")).toBeDisabled();
+    expect(
+      screen.getByText("Some units of this batch have shipped out."),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Repack the remaining units instead of replacing the whole batch.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(
+        "This batch cannot be repacked while its units are reserved, moving or stored.",
+      ),
+    ).toBeNull();
+    // The form shows what is left, matching its one remaining unit.
+    expect(getInput("Batch total quantity")).toHaveValue(50);
   });
   it("does not reuse a different actor’s unsaved draft", () => {
     const view = show();

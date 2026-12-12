@@ -26,6 +26,11 @@ export const batchFields = {
   revision: v.number(),
   status: v.union(v.literal("DRAFT"), v.literal("CREATED")),
   totalQuantity: v.optional(v.number()),
+  /**
+   * Part of `totalQuantity` whose units shipped out. Live units carry the
+   * rest. Absent: nothing shipped. Set on the batch, not its revisions.
+   */
+  shippedQuantity: v.optional(v.number()),
   storageFormat: batchFormat,
   lot: v.optional(v.string()),
   splitMode: v.optional(

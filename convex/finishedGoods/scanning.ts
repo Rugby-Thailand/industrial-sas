@@ -7,7 +7,10 @@ import {
 } from "../lib/tenantFunctions";
 import { inventoryWriter } from "../lib/inventoryWriter";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
-import { measured } from "../model/finishedGoods/placement";
+import {
+  palletStatusPatch,
+  unplacedStatus,
+} from "../model/finishedGoods/palletLifecycle";
 import { command, created, failure, stamp } from "./commands";
 import {
   firstActiveMove,
@@ -496,7 +499,7 @@ export const confirmScanAssignment = mutationWithOrg({
           placementIds.push(placementId);
           await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
             placementId,
-            status: "STORED",
+            ...palletStatusPatch("STORED", Date.now(), pallet),
             sameSize: args.sameSize,
             fillPercent: args.units[index]!.fillPercent,
             ...stamp(ctx),
@@ -568,18 +571,14 @@ export const releaseLocationOnly = mutationWithOrg({
           }))
         )
           return failure("UNIT_UNAVAILABLE");
-        // Batch packages can be assigned by label before they have dimensions.
-        const status =
-          pallet.preparationBatchId || measured(pallet)
-            ? "AWAITING_PLACEMENT"
-            : "AWAITING_MEASUREMENT";
+        const status = unplacedStatus(pallet);
         await ctx.tenantDb.patch("finishedGoodsPlacements", placement._id, {
           status: "RELEASED",
           ...stamp(ctx),
         });
         await ctx.tenantDb.patch("finishedGoodsPallets", pallet._id, {
           placementId: undefined,
-          status,
+          ...palletStatusPatch(status, Date.now(), pallet),
           ...stamp(ctx),
         });
         return {

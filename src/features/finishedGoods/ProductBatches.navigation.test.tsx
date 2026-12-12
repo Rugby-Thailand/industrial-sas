@@ -81,13 +81,14 @@ const unit = {
   preparationBatchId: "batch-a",
   editable: true,
 };
-function batches(editable = true) {
+function batches(editable = true, shippedQuantity?: number) {
   return querySuccess({
     batches: [
       {
         batch: {
           _id: "batch-a",
           totalQuantity: 500,
+          ...(shippedQuantity ? { shippedQuantity } : {}),
           storageFormat: "PALLET",
           status: "CREATED",
         },
@@ -464,6 +465,41 @@ it("does not navigate to a retired or foreign return unit", () => {
   expect(mocks.replace).not.toHaveBeenCalled();
 });
 
+it("shows what is left of a batch, with what has shipped beside it", async () => {
+  navigate("");
+  const shipped = batches(true, 200);
+  mocks.query.mockImplementation((name) =>
+    name.endsWith(":pageBatchRevisions")
+      ? querySuccess({
+          page: [
+            {
+              _id: "revision-2",
+              revision: 2,
+              totalQuantity: 500,
+              shippedQuantity: 200,
+              storageFormat: "PALLET",
+              palletIds: ["unit-a"],
+              packages: [],
+            },
+          ],
+          isDone: true,
+          continueCursor: "",
+        })
+      : shipped,
+  );
+  render(component());
+  expect(
+    screen.getByText(/^300 pieces · 1 \S+ · Shipped 200 pieces$/),
+  ).toBeVisible();
+  const disclosure = screen.getByText("Packing history").closest("details")!;
+  disclosure.open = true;
+  fireEvent(disclosure, new Event("toggle"));
+  expect(
+    await screen.findByText(
+      /^Revision 2 · 300 pieces · 1 \S+ · Shipped 200 pieces/,
+    ),
+  ).toBeVisible();
+});
 it("loads revision history only when expanded and pages without changing locale query or hash", async () => {
   navigate("?filter=keep#history");
   mocks.query.mockImplementation((name, args) => {

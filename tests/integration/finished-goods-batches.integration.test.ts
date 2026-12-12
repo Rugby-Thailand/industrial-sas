@@ -303,7 +303,11 @@ describe("preparation batches", () => {
     ).toBe(true);
     expect(current.reduce((sum, p) => sum + p.quantity, 0)).toBe(100);
     expect(await active(world)).toHaveLength(4);
-    expect((await pallets(world)).filter((p) => p.retiredAt)).toHaveLength(4);
+    expect(
+      (await pallets(world))
+        .filter((p) => p.retiredAt)
+        .map((p) => p.retirementKind),
+    ).toEqual(Array(4).fill("REPACKED"));
     expect(await call(world, batches.commitBatch, first)).toMatchObject({
       ok: true,
       value: {
@@ -463,6 +467,7 @@ describe("preparation batches", () => {
     expect(await active(world)).toHaveLength(0);
     expect((await pallets(world))[0]).toMatchObject({
       retirementReason: "Duplicate reviewed",
+      retirementKind: "CANCELLED",
       retiredAt: expect.any(Number),
     });
     expect(

@@ -23,6 +23,10 @@ import {
 } from "../model/finishedGoods/packing";
 import { validDimension } from "../model/finishedGoods/placement";
 import {
+  palletRetirementPatch,
+  palletStatusPatch,
+} from "../model/finishedGoods/palletLifecycle";
+import {
   canReadCustomers,
   projectProductCustomerFields,
 } from "../customers/warehouseScope";
@@ -92,6 +96,20 @@ export async function currentBatchUnits(
     )
     .all(MAX_FG_PACKAGES);
 }
+/** A batch's `packages` describe its live units once they exist. */
+export function packagesOf(units: readonly Doc<"finishedGoodsPallets">[]) {
+  return units.map((p) => ({
+    ...compact({
+      quantity: p.quantity,
+      lengthMm: p.lengthMm,
+      widthMm: p.widthMm,
+      heightMm: p.heightMm,
+      weightKg: p.weightKg,
+      fillPercent: p.fillPercent,
+    }),
+    dimensionsChecked: Boolean(p.lengthMm && p.widthMm && p.heightMm),
+  }));
+}
 /** Every physical hold is inspected independently of the convenience pallet status. */
 async function editableUnit(
   ctx: TenantFunctionContext,
@@ -155,12 +173,16 @@ async function detail(
       };
     }),
   );
-  const editable = managedUnits.every((unit) => unit.editable);
+  // Whole-batch replacement is refused once any unit has shipped out.
+  const shipped = Boolean(batch.shippedQuantity);
+  const editable = !shipped && managedUnits.every((unit) => unit.editable);
   return {
     batch,
     units: managedUnits,
     editable,
-    ...(!editable ? { blockedReason: "BATCH_NOT_EDITABLE" } : {}),
+    ...(!editable
+      ? { blockedReason: shipped ? "BATCH_SHIPPED" : "BATCH_NOT_EDITABLE" }
+      : {}),
   };
 }
 function validateDraft(args: BatchInput, unit: string) {
@@ -250,6 +272,9 @@ async function save(
       }
       const oldUnits = before ? await currentBatchUnits(ctx, before._id) : [];
       if (before?.status === "CREATED") {
+        // Shipped units are gone; replacing the whole batch would recreate
+        // them. Repack the remaining units instead (`repackAvailable`).
+        if (before.shippedQuantity) return failure("BATCH_SHIPPED");
         if (
           quantityToMinor(args.totalQuantity!, product.unit) !==
           quantityToMinor(before.totalQuantity!, product.unit)
@@ -287,8 +312,11 @@ async function save(
       if (commit) {
         for (const unit of oldUnits)
           await ctx.tenantDb.patch("finishedGoodsPallets", unit._id, {
-            retiredAt: Date.now(),
-            retirementReason: `Replaced by preparation batch revision ${revision}`,
+            ...palletRetirementPatch(
+              "REPACKED",
+              Date.now(),
+              `Replaced by preparation batch revision ${revision}`,
+            ),
             ...stamp(ctx),
           });
         for (const row of args.packages) {
@@ -309,7 +337,7 @@ async function save(
               sameSize: args.sameSize,
               fillPercent: row.fillPercent,
             }),
-            status: "AWAITING_PLACEMENT",
+            ...palletStatusPatch("AWAITING_PLACEMENT", Date.now()),
             ...created(ctx),
           });
           palletIds.push(palletId as Id<"finishedGoodsPallets">);
@@ -439,8 +467,7 @@ export const cancelLegacyUnit = mutationWithOrg({
         if (!(await editableUnits(ctx, [unit])))
           return failure("BATCH_NOT_EDITABLE");
         await ctx.tenantDb.patch("finishedGoodsPallets", unit._id, {
-          retiredAt: Date.now(),
-          retirementReason: args.reason.trim(),
+          ...palletRetirementPatch("CANCELLED", Date.now(), args.reason.trim()),
           ...stamp(ctx),
         });
         return { documentId: unit._id };

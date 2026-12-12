@@ -33,11 +33,13 @@ import {
   MAX_FG_PACKAGES,
   quantityPrecision,
   quantityToMinor,
+  remainingBatchQuantity,
   splitPackages,
   splitEqually,
   validatePacking,
 } from "../../../convex/model/finishedGoods/packing";
 import { PalletScene } from "./PalletScene";
+import { BatchBlockedNotice } from "./BatchBlockedNotice";
 import { useCan } from "@/hooks/useCan";
 import {
   ErrorNotice,
@@ -132,7 +134,7 @@ function initialDraft(_product: Product, batch?: Batch): Draft {
     simplePacking: batch ? (batch.simplePacking ?? false) : true,
     sameSize: batch?.sameSize ?? true,
     groupFill: "100",
-    total: textNumber(batch?.totalQuantity),
+    total: textNumber(remainingBatchQuantity(batch)),
     capacity: textNumber(batch?.capacity),
     count: textNumber(batch?.unitCount ?? 2),
     storageFormat: batch?.storageFormat ?? "PALLET",
@@ -848,21 +850,7 @@ function PackingForm({
             title={t("copy.activate-this-product-before-preparing-a-batch")}
           />
         )}
-        {!batchEditable && (
-          <Notice
-            tone="warning"
-            title={t(
-              "copy.this-batch-cannot-be-repacked-while-its-units-are-reserved-moving-or-sto",
-            )}
-            body={
-              blockedReason
-                ? t(
-                    "copy.finish-the-move-or-release-reservations-first-stored-units-require-a-phy",
-                  )
-                : ""
-            }
-          />
-        )}
+        {!batchEditable && <BatchBlockedNotice reason={blockedReason} />}
         {stale && (
           <Notice
             tone="warning"
