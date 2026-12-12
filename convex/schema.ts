@@ -9,6 +9,7 @@ import {
   customerLineTables,
 } from "./customerLine/schema";
 import { customerTables } from "./customers/schema";
+import { dashboardTables } from "./dashboard/schema";
 import { finishedGoodsTables } from "./finishedGoods/schema";
 import { hrTables } from "./hr/schema";
 import { coreTables } from "./lib/coreSchema";
@@ -25,6 +26,7 @@ const schema = defineSchema({
   ...procurementTables,
   ...finishedGoodsTables,
   ...storageLayoutTables,
+  ...dashboardTables,
 });
 
 export default schema;

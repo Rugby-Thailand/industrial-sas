@@ -2,11 +2,11 @@ import { v } from "convex/values";
 import { internalQuery } from "../_generated/server";
 import { createTenantDocumentAccess, type TenantOrgId } from "../lib/tenantDb";
 import { createQueryTenantStorage } from "../lib/tenantStorage";
+import type { TenantTableName } from "../lib/schemaPolicy";
 import {
   UNIQUENESS_CONTRACTS,
   uniquenessIndexName,
-  type TenantTableName,
-} from "../lib/schemaPolicy";
+} from "../lib/uniquenessContracts";
 
 const supported = [
   "finishedGoodsProducts",

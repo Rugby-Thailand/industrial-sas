@@ -37,6 +37,7 @@ const layouts = (name: string) => `convex/storageLayouts/${name}.ts`;
 const customers = (name: string) => `convex/customers/${name}.ts`;
 const hr = (name: string) => `convex/hr/${name}.ts`;
 const procurement = (name: string) => `convex/procurement/${name}.ts`;
+const dashboard = (name: string) => `convex/dashboard/${name}.ts`;
 const purchasing = { section: "purchasing", scope: "ORG" } as const;
 
 /**
@@ -146,6 +147,23 @@ export const FEATURE_REGISTRY = {
       create: "finishedGoods.scanRecords.create",
       update: "finishedGoods.scanRecords.update",
       delete: { code: "finishedGoods.scanRecords.delete", mode: "permanent" },
+    },
+  },
+  inventoryDashboard: {
+    route: "/finished-goods/dashboard",
+    section: "planner",
+    scope: "WAREHOUSE",
+    modules: [
+      dashboard("alerts"),
+      dashboard("delivery"),
+      dashboard("stock"),
+      dashboard("space"),
+      dashboard("stats"),
+      dashboard("settings"),
+    ],
+    cells: {
+      read: "finishedGoods.dashboard.read",
+      update: "finishedGoods.dashboard.configure",
     },
   },
   customerLine: {

@@ -60,6 +60,7 @@
       "customers": "ลูกค้า",
       "buildings": "อาคาร",
       "scanRecords": "รายการที่สแกนแล้ว",
+      "inventoryDashboard": "แดชบอร์ดสินค้าคงคลัง",
       "customerLine": "LINE ลูกค้า",
       "hrSelfService": "บริการตนเอง HR",
       "hrTeamReview": "ตรวจสอบทีม HR",

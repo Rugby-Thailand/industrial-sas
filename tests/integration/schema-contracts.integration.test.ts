@@ -8,13 +8,13 @@ import {
 } from "../../convex/lib/organizationDefaults";
 import {
   BOUNDED_LOOKUP_CONTRACTS,
-  UNIQUENESS_CONTRACTS,
   cardinalityContradictions,
   closedValueSet,
   describeSchema,
   lookupContractViolations,
   uniquenessContractViolations,
 } from "../../convex/lib/schemaPolicy";
+import { UNIQUENESS_CONTRACTS } from "../../convex/lib/uniquenessContracts";
 import schema from "../../convex/schema";
 
 const facts = describeSchema(schema);

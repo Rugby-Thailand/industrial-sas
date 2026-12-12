@@ -39,6 +39,8 @@ That is not stylistic. Three things depend on it:
 | `result.ts`                              | Shared `Result<T, E>` success/failure values with shallow-frozen wrappers               |
 | `guards.ts`                              | Structural guards and the shallow-frozen containers a `readonly` type cannot give       |
 | `authorization/navigationPermissions.ts` | Storage-layout and HR permission codes that gate navigation and handlers                |
+| `dashboard/period.ts`                    | Inventory dashboard periods (month, cut-off cycle, custom) as date ranges with a prev   |
+| `dashboard/settings.ts`                  | Inventory dashboard settings: defaults, limits and the first out-of-range field         |
 | `finishedGoods/jobScans.ts`              | Job-ticket (FM-PD-02) AI schema, prompt, field parsing, and barcode/code checks         |
 | `finishedGoods/locationImage.ts`         | Location-label photo AI schema, prompt, candidate parsing, and image-size validation    |
 | `finishedGoods/packing.ts`               | Packing quantities in integer thousandths, package splits, and packing validation       |

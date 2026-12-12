@@ -462,6 +462,15 @@ export const finishedGoodsTables = {
       byOrg("warehouseId", "voided", "shippedAt", "mapped", "createdAt"),
     )
     /**
+     * Inventory dashboard (`convex/dashboard/jobReads.ts`): jobs still here
+     * by delivery date, so "late" and "due soon" are one range each. Jobs
+     * without a readable date sort first, before every real date.
+     */
+    .index(
+      "by_orgId_warehouseId_voided_shippedAt_deliveryOn",
+      byOrg("warehouseId", "voided", "shippedAt", "deliveryOn"),
+    )
+    /**
      * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed
      * or created since the search watermark, whoever wrote them.
      */

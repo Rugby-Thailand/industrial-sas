@@ -1,5 +1,5 @@
 import { page as auditDuplicates } from "../../convex/operations/duplicateAudit";
-import { UNIQUENESS_CONTRACTS } from "../../convex/lib/schemaPolicy";
+import { UNIQUENESS_CONTRACTS } from "../../convex/lib/uniquenessContracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   getStorageBuilding,

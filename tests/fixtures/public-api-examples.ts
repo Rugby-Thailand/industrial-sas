@@ -269,6 +269,41 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("customers/workspace:getCustomerPendingReview", "query", () => ({
     customerId: "missing-customer",
   })),
+  example("dashboard/alerts:summary", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
+  example("dashboard/delivery:late", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+    pageSize: 20,
+  })),
+  example("dashboard/stock:aging", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
+  example("dashboard/space:zones", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+    period: { mode: "cycle", year: 2026, month: 12 },
+  })),
+  example("dashboard/stats:range", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+    period: { mode: "month", year: 2026, month: 12 },
+  })),
+  example("dashboard/settings:save", "mutation", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    expectedVersion: 0,
+    settings: {
+      cutoffDay: 20,
+      soonDays: 3,
+      veryLateDays: 7,
+      oldStockDays: 90,
+      longerThanUsual: 2,
+      zoneFullPct: 95,
+    },
+  })),
   example("hr/access:display", "query", () => ({})),
   example("hr/access:sitesPage", "query", () => ({ search: "a" })),
   example("hr/navigationIntent:interpret", "action", () => ({
