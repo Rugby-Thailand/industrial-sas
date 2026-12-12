@@ -540,14 +540,6 @@ describe("customer v2 linking model and backend", () => {
       name: "Corrugated Box v2",
     });
 
-    // Customer detail activity reports the linked product.
-    const activity = allowed(
-      await actorA.query(linking.getCustomerActivity, { customerId }),
-    );
-    expect(activity?.linkedProducts).toMatchObject([
-      { productId, sku: "SKU-001", name: "Corrugated Box v2" },
-    ]);
-
     // Explicit CLEAR unlinks product.
     const cleared = allowed(
       await actorA.mutation(workflow.saveProduct, {
@@ -955,15 +947,6 @@ describe("customer v2 linking model and backend", () => {
       org_id: "org_fixture_a",
     });
 
-    const activity = allowed(
-      await customerOnly.query(linking.getCustomerActivity, { customerId }),
-    );
-    expect(activity).toMatchObject({
-      canViewWarehouseData: false,
-      recentJobs: [],
-      linkedProducts: [],
-    });
-
     const review = allowed(await customerOnly.query(linking.reviewSummary, {}));
     expect(review).toMatchObject({
       canViewWarehouseData: false,
@@ -1336,18 +1319,18 @@ describe("customer v2 linking model and backend", () => {
     if (!added.ok) throw new Error(added.code);
     const aliasId = added.aliasId as Id<"customerAliases">;
 
-    // getCustomerActivity omits exampleJobScanId from public aliases.
-    const activity = allowed(
-      await actorA.query(linking.getCustomerActivity, { customerId }),
+    // The alias page omits exampleJobScanId from public aliases.
+    const aliases = allowed(
+      await actorA.query(linking.listCustomerAliasesPage, { customerId }),
     );
-    expect(activity?.aliases).toEqual([
+    expect(aliases?.items).toEqual([
       {
         aliasId,
         alias: "Secret OCR Nickname 123",
         approvedAt: expect.any(Number),
       },
     ]);
-    expect(activity?.aliases[0]).not.toHaveProperty("exampleJobScanId");
+    expect(aliases?.items[0]).not.toHaveProperty("exampleJobScanId");
 
     // Delete alias and replay the exact same requestId — must succeed with replayed: true!
     const removed1 = allowed(

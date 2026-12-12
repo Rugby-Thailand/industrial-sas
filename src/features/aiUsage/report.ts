@@ -78,7 +78,7 @@ export function presetDateRange(
 }
 
 /** Formats a canonical YYYY-MM-DD date in the active locale without timezone drift. */
-export function formatIsoDate(iso: string, locale: string): string {
+function formatIsoDate(iso: string, locale: string): string {
   if (dayNumber(iso) === null) return iso;
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",

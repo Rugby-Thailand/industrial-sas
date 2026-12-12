@@ -34,21 +34,6 @@ prove the observed empty inventories at the recorded times. No customer
 records, file names, identifiers, URLs, signed links or credentials were
 published, and no objects were downloaded, modified or deleted.
 
-Repeat the aggregate inventory using an explicitly supplied operator
-`CONVEX_INVENTORY_ADMIN_KEY` and one reviewed target:
-
-```sh
-node scripts/operations/inventory-file-storage.mjs --target=production
-node scripts/operations/inventory-file-storage.mjs --target=staging
-```
-
-The command does not load `.env.local`, select an ambient developer deployment,
-or obtain account credentials. Supply the target's authorized credential at
-runtime through a private secret store. Output is aggregate JSON only. Any
-provider failure, repeated pagination cursor, page limit, deadline or changing
-storage inventory returns failure without publishing partial clearance. A
-credential-free run refuses before any network request.
-
 ## Retired UploadThing store
 
 Job-ticket photos were previously uploaded to UploadThing. On 2026-10-13 the

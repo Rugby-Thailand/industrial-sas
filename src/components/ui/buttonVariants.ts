@@ -11,8 +11,6 @@ export const buttonVariants = cva(
           "bg-success text-success-contrast hover:bg-success/90 disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-disabled:border-border aria-disabled:bg-disabled-surface",
         outline:
           "border-input bg-surface text-text hover:bg-raised aria-expanded:bg-raised disabled:border-border disabled:bg-disabled-surface disabled:text-disabled aria-disabled:border-border aria-disabled:bg-disabled-surface",
-        secondary:
-          "border-border bg-secondary text-secondary-foreground hover:border-border-strong hover:bg-overlay aria-expanded:bg-overlay disabled:bg-disabled-surface disabled:text-disabled aria-disabled:bg-disabled-surface",
         ghost:
           "text-text hover:bg-raised aria-expanded:bg-raised disabled:bg-transparent disabled:text-disabled aria-disabled:bg-transparent",
         active:

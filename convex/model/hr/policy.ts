@@ -23,7 +23,7 @@ export type PolicyConfig = {
   workRules?: WorkRules;
 };
 /** Statutory leave floors only; work rules never receive defaults. */
-export type LegacyPolicyConfig = Omit<PolicyConfig, "workRules">;
+type LegacyPolicyConfig = Omit<PolicyConfig, "workRules">;
 export const thailandDefaults = (): LegacyPolicyConfig => ({
   annualDays: 6,
   firstYearAnnualDays: 0,

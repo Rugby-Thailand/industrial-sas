@@ -47,13 +47,13 @@ import { staticLanes, type HrLane, type HrLaneSource } from "./pagination";
 
 export type Employee = Doc<"hrEmployees">;
 export type AttendanceDay = Doc<"hrAttendanceDays">;
-export type StoredPlan = Doc<"hrAttendanceDays">["plan"];
+type StoredPlan = Doc<"hrAttendanceDays">["plan"];
 
-export const MAX_SCOPE_SITES = 50;
+const MAX_SCOPE_SITES = 50;
 export const MAX_SITE_EMPLOYEES = 99;
 export const MAX_HR_EMPLOYEE_SCAN = TENANT_INDEX_MAX_BATCH_SIZE;
-export const MAX_HR_IDENTITY_SCAN = TENANT_INDEX_MAX_BATCH_SIZE;
-export const MAX_SITE_PERIODS = 1000;
+const MAX_HR_IDENTITY_SCAN = TENANT_INDEX_MAX_BATCH_SIZE;
+const MAX_SITE_PERIODS = 1000;
 
 export const fail = (code: string, field?: string, reason?: string) =>
   refusal({ code, field, reason });
@@ -178,7 +178,7 @@ export async function siteAllowed(
 }
 
 /** A bounded site list; `complete: false` means more sites exist than shown. */
-export interface SiteList {
+interface SiteList {
   readonly sites: readonly Doc<"warehouses">[];
   readonly complete: boolean;
 }
@@ -631,7 +631,7 @@ export async function linkedEmployee(
     .unique();
 }
 
-export const scheduleOf = (employee: Employee): Schedule | undefined =>
+const scheduleOf = (employee: Employee): Schedule | undefined =>
   employee.schedule;
 
 export const employmentOf = (employee: Employee) => ({
@@ -843,7 +843,7 @@ export function rosterAssignment(
   };
 }
 
-export async function rosterRowOf(
+async function rosterRowOf(
   ctx: TenantFunctionContext,
   employeeId: string,
   date: IsoDate,
@@ -1251,7 +1251,7 @@ export const employedInRange = (
   endDate: IsoDate,
 ) => isEmployedInRange(employmentOf(employee), startDate, endDate);
 
-export interface EmployeeScanBudget {
+interface EmployeeScanBudget {
   remaining: number;
 }
 
@@ -1535,7 +1535,7 @@ export const diff = (
       ...(after[key] === undefined ? {} : { to: JSON.stringify(after[key]) }),
     }));
 
-export interface CommandSuccess<Extra> {
+interface CommandSuccess<Extra> {
   readonly documentId: string;
   readonly extra?: Extra;
   readonly changes?: readonly AuditChange[];

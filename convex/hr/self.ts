@@ -79,12 +79,12 @@ import {
 } from "./shared";
 
 const SELF = HR_PERMISSION.selfAccess;
-export const MAX_HISTORY_DAYS = 31;
+const MAX_HISTORY_DAYS = 31;
 /** Resubmissions stop here; every earlier entry is kept, never truncated. */
-export const MAX_CORRECTION_HISTORY = 200;
+const MAX_CORRECTION_HISTORY = 200;
 export const MIN_HOLIDAY_YEAR = 1900;
 export const MAX_HOLIDAY_YEAR = 2200;
-export const MAX_REQUEST_PAGE_SIZE = 50;
+const MAX_REQUEST_PAGE_SIZE = 50;
 const REQUEST_DATE_CURSOR_PREFIX = "date-range:";
 
 type SelfState =
@@ -380,7 +380,7 @@ const MAX_YEAR_HOLIDAYS = 366;
  * first), so other years are never read. ISO date strings order
  * chronologically, so no time-zone arithmetic is involved.
  */
-export async function yearHolidays(
+async function yearHolidays(
   ctx: TenantFunctionContext,
   warehouseId: string,
   year: number,

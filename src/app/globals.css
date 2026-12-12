@@ -23,7 +23,6 @@
   --color-muted: var(--token-muted);
   --color-accent: var(--token-accent);
   --color-accent-contrast: var(--token-accent-contrast);
-  --color-accent-hover: var(--token-accent-hover);
   --color-link: var(--token-link);
   --color-selected: var(--accent);
   --color-selected-foreground: var(--accent-foreground);
@@ -41,7 +40,6 @@
   --color-badge-danger-surface: var(--token-badge-danger-surface);
   --color-badge-pending: var(--token-badge-pending);
   --color-badge-pending-surface: var(--token-badge-pending-surface);
-  --color-qc-hold: var(--token-qc-hold);
   --color-disabled: var(--token-disabled);
   --color-disabled-surface: var(--token-disabled-surface);
   --color-accent-surface: var(--token-accent-surface);
@@ -49,11 +47,6 @@
   --color-warning-surface: var(--token-warning-surface);
   --color-danger-surface: var(--token-danger-surface);
   --color-pending-surface: var(--token-pending-surface);
-
-  --color-band-empty: var(--token-band-empty);
-  --color-band-light: var(--token-band-light);
-  --color-band-busy: var(--token-band-busy);
-  --color-band-full: var(--token-band-full);
 
   --spacing-touch: 3rem;
   --spacing-control: 2.25rem;
@@ -89,12 +82,6 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-invert-foreground: var(--invert-foreground);
-  --color-invert: var(--invert);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-info-foreground: var(--info-foreground);
-  --color-info: var(--info);
-  --color-success-foreground: var(--success-foreground);
   --font-serif: Noto Serif Georgian, ui-serif, serif;
   --radius: 0.5rem;
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
@@ -163,7 +150,6 @@
   --token-badge-warning: #643900;
   --token-badge-danger: #851c16;
   --token-badge-pending: #3e258a;
-  --token-qc-hold: #92400e;
   --token-disabled: var(--muted-foreground);
   --token-disabled-surface: var(--muted);
 
@@ -183,19 +169,6 @@
   --scene-boundary: #64748b;
   --scene-dimension: #475569;
 
-  --token-band-empty: var(--card);
-  --token-band-light: var(--token-accent-surface);
-  --token-band-busy: #fbe6c2;
-  --token-band-full: #f8d2cd;
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-900);
-  --info: var(--color-violet-500);
-  --info-foreground: var(--color-violet-900);
-  --warning: var(--color-yellow-500);
-  --warning-foreground: var(--color-yellow-900);
-  --invert: var(--color-zinc-900);
-  --invert-foreground: var(--color-zinc-50);
   --background: #ffffff;
   --foreground: #17212f;
   --card: oklch(1 0 0);
@@ -210,9 +183,7 @@
   --muted-foreground: #475569;
   --accent: #eff6ff;
   --accent-foreground: #1d4ed8;
-  --destructive: oklch(0.63 0.19 23.03);
   --border: oklch(0.92 0 0);
-  --input: oklch(0.94 0 0);
   --ring: #1d4ed8;
   --chart-1: oklch(0.92 0.04 272);
   --chart-2: oklch(0.75 0.13 269);
@@ -344,7 +315,6 @@ body {
   --token-badge-warning: #ffd08a;
   --token-badge-danger: #ffbbb4;
   --token-badge-pending: #d0c0ff;
-  --token-qc-hold: #f0b357;
   --token-success-surface: #183c2e;
   --token-badge-success-surface: var(--token-success-surface);
   --token-warning-surface: #49361c;
@@ -358,17 +328,6 @@ body {
   --scene-grid: #617482;
   --scene-boundary: #829aa8;
   --scene-dimension: #a7bfd6;
-  --token-band-busy: #49361c;
-  --token-band-full: #492725;
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-600);
-  --info: var(--color-violet-500);
-  --info-foreground: var(--color-violet-600);
-  --warning: var(--color-yellow-500);
-  --warning-foreground: var(--color-yellow-600);
-  --invert: var(--color-zinc-700);
-  --invert-foreground: var(--color-zinc-50);
   --background: oklch(0 0 0);
   --foreground: oklch(0.946 0 0);
   --card: oklch(0.145 0 0);
@@ -383,9 +342,7 @@ body {
   --muted-foreground: oklch(0.72 0 0);
   --accent: oklch(0.32 0 0);
   --accent-foreground: oklch(0.92 0.04 272);
-  --destructive: oklch(0.69 0.2 23.91);
   --border: oklch(0.26 0 0);
-  --input: oklch(0.32 0 0);
   --ring: #a9baff;
   --chart-1: oklch(0.21 0.06 268);
   --chart-2: oklch(0.42 0.15 266);

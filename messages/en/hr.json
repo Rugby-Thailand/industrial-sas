@@ -110,7 +110,6 @@
       "confirmShortClockOut": "You clocked in less than a minute ago. Record your departure now?",
       "clockOut": "Clock out",
       "submitting": "Saving…",
-      "actual": "Today's recorded events",
       "clockInLabel": "Clock-in",
       "clockOutLabel": "Clock-out",
       "dayDetail": "View this day",
@@ -896,7 +895,6 @@
       "newCorrection": "Request a correction",
       "filters": "Request filters",
       "status": "Status",
-      "pageFilter": "Filters apply to your retained requests. Continue to the next batch when no match is found.",
       "filter": {
         "ALL": "All statuses",
         "PENDING": "Pending",
@@ -926,7 +924,6 @@
       "from": "From date",
       "to": "To date",
       "text": "Search requests",
-      "applyFilters": "Apply filters",
       "scanEmpty": "No matches in this batch",
       "scanHint": "More retained requests remain. Continue searching with Next."
     },
@@ -1109,7 +1106,6 @@
       "submit": "Submit request",
       "submitting": "Submitting…",
       "invalid": "Choose a leave type, valid dates and a reason.",
-      "countHint": "The server counts days using your work calendar and the active policy. Paid allowance and leave entitlement are separate.",
       "requests": "Your leave requests",
       "empty": "No leave requests",
       "emptyQueue": "No requests waiting for review",

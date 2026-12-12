@@ -36,16 +36,12 @@ export const roleChangeApprovalKind = literalUnion(
   "ROLE_EDIT",
   "ROLE_ASSIGNMENT",
 );
-export type RoleChangeApprovalKind = Infer<typeof roleChangeApprovalKind>;
-
 export const roleChangeApprovalStatus = literalUnion(
   "PENDING",
   "APPROVED",
   "REJECTED",
   "EXPIRED",
 );
-export type RoleChangeApprovalStatus = Infer<typeof roleChangeApprovalStatus>;
-
 /** An audit row an operator must look at, such as an orphaned Access page (E6.2). */
 export const auditSeverity = literalUnion("HIGH");
 

@@ -30,13 +30,13 @@ export const SHIPPED_COLOR = "#e87b1c";
 export const MAX_DAILY_POINTS = 62;
 
 export const n = (counts: Counts, field: keyof Counts) => counts[field] ?? 0;
-export const onTimePct = (c: Counts) => {
+const onTimePct = (c: Counts) => {
   const judged = n(c, "shippedOnTime") + n(c, "shippedLate");
   return judged > 0 ? Math.round((n(c, "shippedOnTime") / judged) * 100) : null;
 };
-export const avgDaysLate = (c: Counts) =>
+const avgDaysLate = (c: Counts) =>
   n(c, "shippedLate") > 0 ? n(c, "daysLateSum") / n(c, "shippedLate") : null;
-export const avgDaysInStock = (c: Counts) =>
+const avgDaysInStock = (c: Counts) =>
   n(c, "jobsShipped") > 0 ? n(c, "daysInStockSum") / n(c, "jobsShipped") : null;
 export const oneDecimal = (value: number) => Math.round(value * 10) / 10;
 

@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 export const selectTrigger = (label: string): HTMLElement =>
   screen.getByLabelText(label);
 
-export const openMenu = (): HTMLElement => screen.getByRole("listbox");
+const openMenu = (): HTMLElement => screen.getByRole("listbox");
 
 export function openSelect(label: string): HTMLElement {
   fireEvent.keyDown(selectTrigger(label), { key: "Enter" });

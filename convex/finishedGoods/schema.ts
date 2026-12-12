@@ -220,8 +220,7 @@ export const finishedGoodsTables = {
     .index(
       "by_orgId_warehouseId_customerId",
       byOrg("warehouseId", "customerId"),
-    )
-    .index("by_orgId_customerId", byOrg("customerId")),
+    ),
   finishedGoodsPallets: defineTable(
     tenantFields({
       legacyRecovery: v.optional(
@@ -312,7 +311,6 @@ export const finishedGoodsTables = {
       v.object(tenantFields(locationOnlyPlacementFields)),
     ),
   )
-    .index("by_orgId_supportPalletId", byOrg("supportPalletId"))
     .index(
       "by_orgId_supportPalletId_status",
       byOrg("supportPalletId", "status"),
@@ -324,7 +322,6 @@ export const finishedGoodsTables = {
       byOrg("zoneId", "supportPositionId", "status", "locationId"),
     )
     .index("by_orgId_buildingId_status", byOrg("buildingId", "status"))
-    .index("by_orgId_palletId", byOrg("palletId"))
     .index("by_orgId_assignmentId_sequence", byOrg("assignmentId", "sequence"))
     .index(
       "by_orgId_warehouseId_positionCode",
@@ -351,9 +348,7 @@ export const finishedGoodsTables = {
       createdAt: v.number(),
       createdByUserId: v.id("users"),
     }),
-  )
-    .index("by_orgId_warehouseId", byOrg("warehouseId"))
-    .index("by_orgId_warehouseId_requestId", byOrg("warehouseId", "requestId")),
+  ).index("by_orgId_warehouseId", byOrg("warehouseId")),
   /** Job tickets captured by the scan page. Location stays free text until mapped to a zone. */
   jobTicketAssets: defineTable(
     tenantFields({

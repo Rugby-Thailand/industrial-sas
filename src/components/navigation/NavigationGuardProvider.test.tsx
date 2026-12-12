@@ -31,11 +31,11 @@ import {
   registerHistoryBackHandler,
 } from "@/lib/navigationGuard";
 
+import { NavigationGuardProvider } from "./NavigationGuardProvider";
 import {
-  NavigationGuardProvider,
   useNavigationDraft,
   type NavigationDraftControl,
-} from "./NavigationGuardProvider";
+} from "./navigationDraft";
 
 const PAGE = "/en/master-data/storage-layouts/building";
 const save = vi.fn<() => Promise<boolean>>();

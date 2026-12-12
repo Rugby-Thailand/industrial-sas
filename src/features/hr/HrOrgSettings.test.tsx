@@ -92,7 +92,7 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { appHistoryIndex, trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
 
@@ -197,11 +197,11 @@ const here = () =>
 function openSettings(url = "/en/hr/settings?section=branches#org") {
   window.history.pushState({}, "", url);
   return renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrSettingsScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     {
       locale: "en",
       hrWorkflow: "settings",
@@ -335,11 +335,11 @@ it("a direct ?section=branches link focuses Branches and Cancel keeps the link w
     "/en/hr/settings?section=branches&keep=1#org",
   );
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrSettingsScreen />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", hrWorkflow: "settings", workspace: false },
   );
   await waitFor(() =>
@@ -638,11 +638,11 @@ it("company logo previews the stored image even before the first profile save, c
 
 function settingsTree() {
   return (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrSettingsScreen />
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
 }
 const deferred = () => {

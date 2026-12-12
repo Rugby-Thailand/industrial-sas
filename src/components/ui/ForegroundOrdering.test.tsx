@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLayoutEffect, useState, type ComponentProps } from "react";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { trackAppHistory } from "@/lib/browser/appHistory";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
@@ -112,7 +112,7 @@ function AlwaysMounted({
     </>
   );
   return (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <PageHeader title="Building" />
         <Dialog open={first} onOpenChange={setFirst} backPending={pending}>
@@ -146,7 +146,7 @@ function AlwaysMounted({
           </Dialog>
         )}
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
 }
 async function nativeBack() {
@@ -329,7 +329,7 @@ function NestedCaller() {
   const [editor, setEditor] = useState(false);
   const [review, setReview] = useState(false);
   return (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <PageHeader title="Building" />
         <button onClick={() => setEditor(true)}>Edit plan</button>
@@ -348,7 +348,7 @@ function NestedCaller() {
           </DialogContent>
         </Dialog>
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
 }
 it("actual nested lazy portal review dismisses while retaining dirty parent editor, then parent close is guarded", async () => {

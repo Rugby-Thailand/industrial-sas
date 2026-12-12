@@ -130,7 +130,7 @@ async function readBoundedBody(
   return new TextDecoder().decode(bytes);
 }
 
-export interface ImageProviderAdapter {
+interface ImageProviderAdapter {
   readonly provider: Provider;
   readonly content: (body: unknown) => string | null;
   readonly usage: (body: unknown) => ProviderUsage;
@@ -343,7 +343,7 @@ export const ACCOUNTING_WINDOW_MS = ACCOUNTING_WRITE_BUDGET_MS + 1_000;
  * Usage recording for one tracked operation. The feature is explicit: the
  * helper serves several paid image features and must not assume one.
  */
-export interface ImageProviderTracking {
+interface ImageProviderTracking {
   readonly port: Pick<AiUsagePort, "begin" | "finish" | "abandon">;
   readonly feature: Feature;
   readonly model: string;

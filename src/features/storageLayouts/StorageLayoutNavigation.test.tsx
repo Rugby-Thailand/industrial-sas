@@ -79,7 +79,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { messagesFor } from "@/i18n/messages";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import type {
@@ -135,7 +135,7 @@ async function nativeForward() {
   });
 }
 const guarded = (ui: ReactNode) =>
-  renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+  renderWithIntl(<NavigationGuardProvider>{ui}</NavigationGuardProvider>, {
     locale: "en",
     workspace: false,
     preserveProviders: true,
@@ -400,12 +400,12 @@ describe("floor draft nested steps", () => {
       target: { value: "19.995" },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         {workspace([floor({ version: 4, widthMm: 18_000 })], {
           ...building,
           version: 6,
         })}
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
       19.995,
@@ -451,9 +451,9 @@ describe("floor draft nested steps", () => {
       layout(4),
     );
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <StorageFloorEditor buildingId="pd" floorNumber={1} />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(screen.getByRole("spinbutton", { name: "Width (m)" })).toHaveValue(
       19.995,
@@ -792,11 +792,14 @@ describe("registered location layout completion", () => {
           continueCursor: "",
         },
       });
-      renderWithIntl(<DraftGuardProvider>{catalogue()}</DraftGuardProvider>, {
-        locale,
-        workspace: false,
-        preserveProviders: true,
-      });
+      renderWithIntl(
+        <NavigationGuardProvider>{catalogue()}</NavigationGuardProvider>,
+        {
+          locale,
+          workspace: false,
+          preserveProviders: true,
+        },
+      );
       const rows = within(
         screen.getByRole("region", {
           name:
@@ -1571,7 +1574,7 @@ describe("compact workspace spot completion", () => {
   const en = messagesFor("en").StorageLayouts;
   const th = messagesFor("th").StorageLayouts;
   const guardedIn = (locale: "en" | "th", ui: ReactNode) =>
-    renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+    renderWithIntl(<NavigationGuardProvider>{ui}</NavigationGuardProvider>, {
       locale,
       workspace: false,
       preserveProviders: true,
@@ -1761,7 +1764,7 @@ describe("compact workspace spot completion", () => {
     expect(archive).toHaveBeenCalledOnce();
     // The live subscription then drops the archived spot from the floor.
     view.rerender(
-      <DraftGuardProvider>{workspace([floor()])}</DraftGuardProvider>,
+      <NavigationGuardProvider>{workspace([floor()])}</NavigationGuardProvider>,
     );
     expect(screen.getByTestId("storage-zone-receipt")).toHaveTextContent(
       "Storage spot archived.",

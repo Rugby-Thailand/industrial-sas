@@ -31,9 +31,18 @@ import { api } from "../../../convex/_generated/api";
 import {
   MAX_QUICK_MENU_VERSION,
   ZERO_UNREAD_COUNTS,
+  type QuickMenuClerkScope,
 } from "../../../convex/model/home/quickMenu";
 import { DashboardScreen } from "./DashboardScreen";
-import { readQuickMenuCommand, storeQuickMenuCommand } from "./quickMenuStore";
+import {
+  inspectQuickMenuCommand,
+  storeQuickMenuCommand,
+} from "./quickMenuStore";
+
+const readQuickMenuCommand = (scope: QuickMenuClerkScope, actor: string) => {
+  const state = inspectQuickMenuCommand(scope, actor);
+  return state.status === "command" ? state.command : null;
+};
 
 const mocks = vi.hoisted(() => ({
   activeOrg: "org-a",

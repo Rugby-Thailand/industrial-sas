@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  organizationLabel,
   resolveWorkspace,
   warehouseLabel,
   type WorkspaceSnapshot,
@@ -56,9 +55,5 @@ describe("resolveWorkspace", () => {
 describe("workspace labels", () => {
   it("puts the scannable warehouse code first", () => {
     expect(warehouseLabel(snapshot.warehouses[0]!)).toBe("BPU · Bang Pu");
-  });
-
-  it("uses the tenant-owned organization name", () => {
-    expect(organizationLabel(snapshot.organization)).toBe("Siam Industrial");
   });
 });

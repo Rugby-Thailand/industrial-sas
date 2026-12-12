@@ -5,7 +5,7 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { seedAuthorizationForOrganization } from "../lib/authorizationSeedConvex";
 import { DEFAULT_ORGANIZATION_SETTINGS } from "../lib/organizationDefaults";
 
-export const LOCAL_BOOTSTRAP_CONFIRMATION = "SEED_DEMO_ANNEX_REALISTIC_2026_09";
+const LOCAL_BOOTSTRAP_CONFIRMATION = "SEED_DEMO_ANNEX_REALISTIC_2026_09";
 const ANNEX_BUILDING_CODE = "DEMO-ANNEX";
 
 function assertConfirmation(confirmation: string) {

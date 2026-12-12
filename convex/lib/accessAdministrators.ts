@@ -10,7 +10,7 @@ import type { TenantDocumentAccess } from "./tenantDb";
 const LIMIT = 2_000;
 
 /** The reads the last-administrator guard needs, from either database. */
-export interface AccessAdministratorReader {
+interface AccessAdministratorReader {
   readonly rolesGranting: (code: string) => Promise<readonly Id<"roles">[]>;
   readonly role: (roleId: Id<"roles">) => Promise<Doc<"roles"> | null>;
   readonly holdersOf: (

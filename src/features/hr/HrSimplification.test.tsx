@@ -80,7 +80,7 @@ vi.mock("next/navigation", async (original) => ({
   useSearchParams: () => state.params,
 }));
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { guardedNavigate } from "@/lib/navigationGuard";
 
@@ -175,9 +175,9 @@ function reviewDay(detail: Record<string, unknown> = {}, linked = true) {
 
 const renderReview = () =>
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <ReviewDetail employeeId="e1" businessDate="2026-10-08" />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
 
@@ -490,9 +490,9 @@ const closedView = (version: number) => ({
 
 const renderPeriod = () =>
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrPeriodDetailScreen periodId="p1" />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
 
@@ -779,9 +779,9 @@ describe("staged period close", () => {
       value: { written: true, documentId: "p1", replayed: false },
     });
     const page = () => (
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <HrPeriodDetailScreen periodId="p1" />
-      </DraftGuardProvider>
+      </NavigationGuardProvider>
     );
     const view = renderWithIntl(page(), {
       locale: "en",

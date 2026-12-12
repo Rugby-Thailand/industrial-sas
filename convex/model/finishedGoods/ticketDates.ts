@@ -12,9 +12,9 @@
  */
 import { businessDateOf, isIsoDate, type IsoDate } from "../hr/calendar";
 
-export type TicketDateStatus = "OK" | "UNREADABLE" | "MISSING";
-export type TicketDateUnreadableReason = "FORMAT" | "NOT_A_DATE" | "YEAR";
-export type ParsedTicketDate =
+type TicketDateStatus = "OK" | "UNREADABLE" | "MISSING";
+type TicketDateUnreadableReason = "FORMAT" | "NOT_A_DATE" | "YEAR";
+type ParsedTicketDate =
   | { readonly date: IsoDate }
   | { readonly unreadable: TicketDateUnreadableReason }
   | { readonly missing: true };

@@ -15,7 +15,7 @@ import {
 } from "./estimateSources";
 
 /** The deadline of one upstream request, body included. */
-export const SOURCE_TIMEOUT_MS = 4000;
+const SOURCE_TIMEOUT_MS = 4000;
 /** After a failed refresh, this process makes no new request for a while. */
 export const FAILURE_BACKOFF_MS = 10 * 60_000;
 export const ESTIMATE_CACHE_TAG = "ai-usage-estimate";

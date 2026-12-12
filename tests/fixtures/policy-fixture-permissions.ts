@@ -38,7 +38,7 @@ const definition = (
     requiresThreshold: flags.includes("THRESHOLD"),
   });
 
-export const FIXTURE_PERMISSIONS = Object.freeze([
+const FIXTURE_PERMISSIONS = Object.freeze([
   definition("fixture.audit.read", "ORG"),
   definition("fixture.device.manage", "ORG"),
   definition("fixture.organization.update", "ORG", ["STEP_UP"]),
@@ -68,8 +68,8 @@ export const FIXTURE_PERMISSIONS = Object.freeze([
  * the recovered suites were written against. `VIEWER` is a fixture role with
  * no grants, used to prove denial and cross-tenant non-inheritance.
  */
-export const FIXTURE_AUTHORIZATION_OPTIONS: ConvexAuthorizationOptions =
-  Object.freeze({
+const FIXTURE_AUTHORIZATION_OPTIONS: ConvexAuthorizationOptions = Object.freeze(
+  {
     extraRoles: [{ key: "VIEWER", permissionCodes: [] }],
     extraGrants: {
       ORG_ADMIN: [
@@ -104,7 +104,8 @@ export const FIXTURE_AUTHORIZATION_OPTIONS: ConvexAuthorizationOptions =
         "fixture.statusChange.approve",
       ],
     },
-  });
+  },
+);
 
 export async function seedFixtureAuthorization(
   world: ConvexTenantWorld,

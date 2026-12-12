@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buttonVariants } from "./button";
+import { buttonVariants } from "./buttonVariants";
 
 describe("buttonVariants disabled colours", () => {
-  it.each([
-    "default",
-    "success",
-    "outline",
-    "secondary",
-    "destructive",
-  ] as const)(
+  it.each(["default", "success", "outline", "destructive"] as const)(
     "moves the %s variant off its active fill when disabled",
     (variant) => {
       const classes = buttonVariants({ variant });

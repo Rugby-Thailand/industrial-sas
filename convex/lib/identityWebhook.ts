@@ -1,4 +1,4 @@
-export const IDENTITY_EVENT_TYPES = [
+const IDENTITY_EVENT_TYPES = [
   "organization.upsert",
   "organization.delete",
   "user.upsert",
@@ -7,9 +7,9 @@ export const IDENTITY_EVENT_TYPES = [
   "membership.delete",
 ] as const;
 
-export type IdentityEventType = (typeof IDENTITY_EVENT_TYPES)[number];
-export type IdentityEventOutcome = "APPLIED" | "REPLAY" | "STALE";
-export type IdentityEntityKind = "ORGANIZATION" | "USER" | "MEMBERSHIP";
+type IdentityEventType = (typeof IDENTITY_EVENT_TYPES)[number];
+type IdentityEventOutcome = "APPLIED" | "REPLAY" | "STALE";
+type IdentityEntityKind = "ORGANIZATION" | "USER" | "MEMBERSHIP";
 
 export const MAX_IDENTITY_REFERENCE_LENGTH = 128;
 export const MAX_IDENTITY_DISPLAY_NAME_LENGTH = 256;
@@ -54,7 +54,7 @@ type MembershipEvent =
   | EventEnvelope<"membership.upsert", MembershipIdentity>
   | EventEnvelope<"membership.delete", MembershipIdentity>;
 
-export interface IdentityWatermark {
+interface IdentityWatermark {
   readonly clerkLastEventId?: string;
   readonly clerkLastEventAt?: number;
   readonly clerkLastEventTimestamp?: number;

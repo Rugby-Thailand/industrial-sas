@@ -44,7 +44,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrDayScreen } from "./DayScreen";
@@ -134,11 +134,11 @@ function setSelf(detail: ReturnType<typeof day>) {
 }
 function mountReview() {
   const page = () => (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <ReviewDetail employeeId="e1" businessDate={businessDate} />
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
   const view = renderWithIntl(page(), {
     locale: "en",
@@ -148,11 +148,11 @@ function mountReview() {
 }
 function mountDay() {
   const page = () => (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrDayScreen businessDate={businessDate} />
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
   const view = renderWithIntl(page(), {
     locale: "en",

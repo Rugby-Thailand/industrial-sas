@@ -7,7 +7,7 @@ import {
   type IdentityWebhookEvent,
 } from "./identityWebhook";
 
-export interface ClerkWebhookDelivery {
+interface ClerkWebhookDelivery {
   readonly eventId: string;
 }
 

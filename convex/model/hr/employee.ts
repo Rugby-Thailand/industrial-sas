@@ -10,10 +10,10 @@ import { compareDates, isIsoDate } from "./calendar";
 
 const CODE_PATTERN = /^[A-Z0-9][A-Z0-9._-]{0,31}$/;
 export const MAX_NAME_LENGTH = 120;
-export const MAX_REASON_LENGTH = 500;
-export const MIN_REASON_LENGTH = 3;
+const MAX_REASON_LENGTH = 500;
+const MIN_REASON_LENGTH = 3;
 
-export type EmployeeFieldError = {
+type EmployeeFieldError = {
   readonly code:
     | "EMPLOYEE_CODE_INVALID"
     | "EMPLOYEE_NAME_INVALID"
@@ -23,7 +23,7 @@ export type EmployeeFieldError = {
   readonly field: string;
 };
 
-export interface EmployeeDraft {
+interface EmployeeDraft {
   readonly code: string;
   readonly displayName: string;
   readonly employmentStartDate: string;

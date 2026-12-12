@@ -7,7 +7,7 @@
 
 export type DimensionValue = string | number | boolean;
 
-export const MAX_DIMENSION_LENGTH = 64;
+const MAX_DIMENSION_LENGTH = 64;
 
 /** Placeholder for a dynamic or unrecognised route segment. */
 export const ROUTE_PLACEHOLDER = "[id]";
@@ -142,7 +142,7 @@ export function isFailureReference(value: unknown): value is string {
   );
 }
 
-export const OBSERVABILITY_DIMENSIONS: Readonly<Record<string, DimensionRule>> =
+const OBSERVABILITY_DIMENSIONS: Readonly<Record<string, DimensionRule>> =
   Object.freeze({
     // Error boundaries (`applicationError.ts`).
     boundary: oneOf("locale", "global"),

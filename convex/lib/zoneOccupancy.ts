@@ -59,7 +59,7 @@ export type HeldPlacement = PickPresent<
 >;
 type Held = { placements: readonly HeldPlacement[]; complete: boolean };
 export type ZoneOccupancySummary = Doc<"storageZoneOccupancy">;
-export type ZoneOccupancyEntries = Doc<"storageZoneOccupancyEntries">;
+type ZoneOccupancyEntries = Doc<"storageZoneOccupancyEntries">;
 type StoredPallet = ZoneOccupancyEntries["pallets"][number];
 /**
  * The pallet fields occupancy readers use. Everything else stays on the

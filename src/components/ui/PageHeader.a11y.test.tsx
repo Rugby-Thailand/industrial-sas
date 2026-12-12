@@ -12,7 +12,7 @@ const LOCALES = ["th", "en"] as const;
 describe("PageHeader accessibility", () => {
   it.each(LOCALES)("is clean while collapsed in %s", async (locale) => {
     const { baseElement } = renderWithIntl(
-      <PageHeader title="Stock counts" description="What this page is for." />,
+      <PageHeader title="Stock counts" helpText="What this page is for." />,
       { locale },
     );
     expect(await axe(baseElement)).toHaveNoViolations();
@@ -22,10 +22,7 @@ describe("PageHeader accessibility", () => {
     "is clean with the help dialog open in %s",
     async (locale) => {
       const { baseElement } = renderWithIntl(
-        <PageHeader
-          title="Stock counts"
-          description="What this page is for."
-        />,
+        <PageHeader title="Stock counts" helpText="What this page is for." />,
         { locale },
       );
       fireEvent.click(

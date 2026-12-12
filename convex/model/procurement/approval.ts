@@ -21,10 +21,7 @@ export type DecisionOutcome = (typeof DECISION_OUTCOMES)[number];
 export const isEditable = (status: RequestStatus): boolean =>
   status === "DRAFT" || status === "RETURNED";
 
-export const isTerminal = (status: RequestStatus): boolean =>
-  status === "APPROVED" || status === "REJECTED";
-
-export type TransitionRefusal = "NOT_EDITABLE" | "NOT_PENDING";
+type TransitionRefusal = "NOT_EDITABLE" | "NOT_PENDING";
 
 export interface RequestState {
   readonly status: RequestStatus;
@@ -72,7 +69,7 @@ export interface RoutingFacts {
   readonly totalMinor: number;
 }
 
-export interface RouteSnapshot {
+interface RouteSnapshot {
   readonly policyVersion: number;
   readonly matchedBy: "RULE" | "POLICY_OWNER";
   readonly ruleId?: string;
@@ -143,7 +140,7 @@ export function routeRequest(input: {
 
 /* Decisions ----------------------------------------------------------- */
 
-export type DecisionRefusal =
+type DecisionRefusal =
   | "VERSION_CONFLICT"
   | "NOT_PENDING"
   | "REASON_REQUIRED"
@@ -167,7 +164,7 @@ export interface DecisionInput {
   readonly conflictedUserIds: ReadonlySet<string>;
 }
 
-export interface AcceptedDecision {
+interface AcceptedDecision {
   readonly outcome: DecisionOutcome;
   readonly reason?: string;
   /** The approver the actor decided for, when acting as a delegate. */
@@ -213,7 +210,7 @@ export function authorizeDecision(
   return ok({ ...base, onBehalfOfUserId: principal });
 }
 
-export interface Delegation {
+interface Delegation {
   readonly delegatorUserId: string;
   readonly delegateUserId: string;
   readonly startsAt: number;

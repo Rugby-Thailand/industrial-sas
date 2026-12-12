@@ -56,7 +56,7 @@ export type LineQuestionState = LineQuestion["state"];
 export type LineContactState = LineContact["state"];
 export type LineConnectionState = LinePrimaryConnectionSummary["state"];
 
-export const LINE_ERROR_CODES = [
+const LINE_ERROR_CODES = [
   "DENIED",
   "FORBIDDEN",
   "VERSION_CONFLICT",

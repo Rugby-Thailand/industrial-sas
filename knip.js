@@ -18,7 +18,7 @@ const config = {
     config: ["playwright.config.ts", "playwright.!(hr-local).config.ts"],
   },
   // These dependencies are loaded from CSS or through the native checker.
-  ignoreDependencies: ["tw-animate-css", "shadcn", "@typescript/native"],
+  ignoreDependencies: ["@typescript/native"],
   // A trailing `!` marks shipped code for the production pass
   // (`knip --production`), which then reports code that only tests keep alive.
   entry: [

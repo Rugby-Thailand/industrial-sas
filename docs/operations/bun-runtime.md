@@ -92,9 +92,7 @@ and includes `.bun-version` in its key.
   spawn in `scripts/dev.mjs`.
 - Hosted: make a reviewed forward-fix PR through the normal pipeline. Set the
   `build` script back to `next build`. Then remove `bunVersion` from
-  `vercel.json`, `gatedVercelConfig()` and the `cutoverState` check together;
-  changing only one of them returns `NOT_READY`. Remove the Bun expectations
-  from both the local and production runtime smoke tests as well. `vercel rollback` restores a previous
+  `vercel.json` and the Bun expectations from the runtime smoke tests. `vercel rollback` restores a previous
   Node-built frontend only when it is compatible with the current backend
   (README, Production).
 

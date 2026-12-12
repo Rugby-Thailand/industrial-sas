@@ -35,7 +35,7 @@ import {
  * - Floors, buildings and reserved blocks are not copied: readers read them
  *   (one each per floor or building) and check them as before.
  */
-export const MAX_ZONE_SURFACE_POSITIONS = 500;
+const MAX_ZONE_SURFACE_POSITIONS = 500;
 /**
  * Per-mutation maintenance budgets. Beyond them a mutation defers: it marks
  * the warehouse's occupancy readiness stale and schedules a rebuild, so a
@@ -45,18 +45,18 @@ export const MAX_ZONE_SURFACE_POSITIONS = 500;
 /** Zones one mutation may rebuild. */
 export const SURFACE_REFRESH_ZONE_BUDGET = 60;
 /** Documents one mutation may read rebuilding zones' rows. */
-export const SURFACE_REFRESH_READ_BUDGET = 1_200;
+const SURFACE_REFRESH_READ_BUDGET = 1_200;
 /** Locations one mutation may write (each may need a zone rebuilt). */
 export const SURFACE_REFRESH_LOCATION_BUDGET = 300;
 /** Written locations of zones not otherwise rebuilt, each found by two lookups. */
-export const SURFACE_LOOKUP_LOCATION_BUDGET = 50;
+const SURFACE_LOOKUP_LOCATION_BUDGET = 50;
 
 type Zone = Doc<"storageZones">;
 type Position = Doc<"storagePositions">;
 type Building = Doc<"storageBuildings">;
 type Location = Doc<"locations">;
 export type ZoneSurfaceRow = Doc<"storageZoneSurfaces">;
-export type SurfacePosition = ZoneSurfaceRow["positions"][number];
+type SurfacePosition = ZoneSurfaceRow["positions"][number];
 
 /** The zone fields recommendations read; a zone document satisfies it. */
 export type SurfaceZone = Pick<
@@ -102,10 +102,7 @@ export const usableLocation = (
   location.status === "ACTIVE" &&
   location.warehouseId === warehouseId;
 
-export function surfacePosition(
-  position: Position,
-  usable: boolean,
-): SurfacePosition {
+function surfacePosition(position: Position, usable: boolean): SurfacePosition {
   return {
     _id: position._id,
     code: position.code,

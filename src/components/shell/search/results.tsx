@@ -361,7 +361,7 @@ export interface RecordState {
   readonly incomplete: boolean;
 }
 
-export const IDLE_RECORDS: RecordState = {
+const IDLE_RECORDS: RecordState = {
   results: [],
   loading: false,
   failed: false,

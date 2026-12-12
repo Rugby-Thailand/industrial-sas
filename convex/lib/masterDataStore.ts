@@ -1,6 +1,5 @@
 import {
   MAX_CODE_LENGTH,
-  MAX_LOT_CODE_LENGTH,
   normalizeCode,
 } from "../model/identifiers/normalization";
 import { canonicalArgumentText } from "../model/inventory/requestIdentity";
@@ -10,7 +9,6 @@ import {
   checkIdempotency,
   fingerprintArguments,
   resultIdentityDigest,
-  sha256Hex,
   writeIdempotencyRecord,
   type IdempotencyError,
 } from "./idempotency";
@@ -55,7 +53,7 @@ export function normalizeField(
   return ok(normalized.value);
 }
 
-export const MAX_DISPLAY_NAME_LENGTH = 200;
+const MAX_DISPLAY_NAME_LENGTH = 200;
 
 export function normalizeDisplayName(
   field: string,
@@ -79,12 +77,7 @@ export const CODE_FIELD = Object.freeze({
   maxLength: MAX_CODE_LENGTH,
 });
 
-export const LOT_CODE_FIELD = Object.freeze({
-  caseFolding: "PRESERVE" as const,
-  maxLength: MAX_LOT_CODE_LENGTH,
-});
-
-export interface UniquenessCheck {
+interface UniquenessCheck {
   readonly field: string;
   readonly index: string;
   readonly equality: readonly {
@@ -123,14 +116,14 @@ export interface AuditChange {
   readonly to?: string;
 }
 
-export function describeAuditValue(value: unknown): string {
+function describeAuditValue(value: unknown): string {
   if (typeof value === "object" && value !== null) {
     return JSON.stringify(value);
   }
   return String(value);
 }
 
-export function insertedFields(
+function insertedFields(
   document: Readonly<Record<string, unknown>>,
   redactedFields: readonly string[] = [],
 ): readonly AuditChange[] {
@@ -182,7 +175,7 @@ export function diffFields(
   return Object.freeze(changes);
 }
 
-export interface MasterDataWriteContext {
+interface MasterDataWriteContext {
   readonly tenantDb: TenantDocumentAccess;
   readonly table: TenantTableName;
 
@@ -204,7 +197,7 @@ export interface MasterDataOutcome {
   readonly replayed: boolean;
 }
 
-export interface CreateInput extends MasterDataWriteContext {
+interface CreateInput extends MasterDataWriteContext {
   readonly fingerprint: unknown;
   readonly uniqueness: readonly UniquenessCheck[];
 
@@ -261,7 +254,7 @@ export async function createMasterDataRow(
   return ok(Object.freeze({ documentId, replayed: false }));
 }
 
-export interface UpdateInput extends MasterDataWriteContext {
+interface UpdateInput extends MasterDataWriteContext {
   readonly documentId: string;
   readonly fingerprint: unknown;
   readonly uniqueness: readonly UniquenessCheck[];
@@ -329,101 +322,6 @@ export async function updateMasterDataRow(
 
   return ok(Object.freeze({ documentId, replayed: false }));
 }
-
-export interface DeleteInput<
-  Block extends { readonly code: string },
-> extends MasterDataWriteContext {
-  readonly documentId: string;
-  readonly fingerprint: unknown;
-  /**
-   * The domain's own reasons to keep the row, checked on the fresh path only.
-   *
-   * It has to run after the replay branch, not before: a retried delete finds
-   * nothing to inspect, and a second call must answer "already gone", never
-   * "no such row".
-   */
-  readonly precondition?: (
-    before: Readonly<Record<string, unknown>>,
-  ) => Promise<Block | null>;
-}
-
-/**
- * Hard-delete one master-data row, idempotently.
- *
- * A delete cannot replay the way a create or an update does: there is no
- * surviving row to re-read, so the stored record itself is the answer. The
- * digest is taken over a removal-flavoured identity, which keeps a replayed
- * delete from ever being mistaken for a replayed create of the same id.
- */
-export async function deleteMasterDataRow<
-  Block extends { readonly code: string },
->(
-  input: DeleteInput<Block>,
-): Promise<Result<MasterDataOutcome, MasterDataError | Block>> {
-  const { tenantDb, table, operation, requestId, documentId, now } = input;
-
-  const fingerprint = await fingerprintArguments(input.fingerprint);
-  if (!fingerprint.ok) return fingerprint;
-
-  const decision = await checkIdempotency({
-    tenantDb,
-    operation,
-    requestId,
-    requestHash: fingerprint.value,
-  });
-  if (!decision.ok) return decision;
-
-  if (decision.value.kind === "REPLAY") {
-    const record = decision.value.record;
-    if (record.resultRef === undefined || record.status !== "SUCCEEDED") {
-      return fail({
-        code: "REPLAY_TARGET_MISSING",
-        requestId: record.requestId,
-      });
-    }
-    const expected = await removalDigest(table, record.resultRef);
-    if (record.resultHash !== undefined && record.resultHash !== expected) {
-      return fail({
-        code: "REPLAY_RESULT_UNVERIFIABLE",
-        requestId: record.requestId,
-      });
-    }
-    return ok(Object.freeze({ documentId: record.resultRef, replayed: true }));
-  }
-
-  const before = await tenantDb.get<OwnedRow & Record<string, unknown>>(
-    table,
-    documentId,
-  );
-  if (before === null) return fail({ code: "NOT_FOUND", table });
-
-  const blocked = await input.precondition?.(before);
-  if (blocked !== undefined && blocked !== null) return fail(blocked);
-
-  await tenantDb.delete(table, documentId);
-
-  await appendMasterDataAudit(input, {
-    entityId: documentId,
-    changes: removedFields(before),
-  });
-
-  await writeIdempotencyRecord({
-    tenantDb,
-    operation,
-    requestId,
-    requestHash: fingerprint.value,
-    resultRef: documentId,
-    resultHash: await removalDigest(table, documentId),
-    actorUserId: input.actorUserId,
-    ...(input.deviceId === undefined ? {} : { deviceId: input.deviceId }),
-    now,
-  });
-
-  return ok(Object.freeze({ documentId, replayed: false }));
-}
-
-const removalDigest = (table: string, documentId: string): Promise<string> =>
-  sha256Hex(`${table}:${documentId}:deleted`);
 
 async function replayStoredMasterDataWrite(
   tenantDb: TenantDocumentAccess,

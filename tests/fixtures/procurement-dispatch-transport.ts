@@ -10,7 +10,7 @@ import type {
  * message and never delivered twice. `delivered` is what suppliers actually
  * received; `attempts` is every call the worker made.
  */
-export type FakeSendStep =
+type FakeSendStep =
   /** Delivered and acknowledged. */
   | "ACCEPT"
   /** A definite rejection: nothing was delivered. */

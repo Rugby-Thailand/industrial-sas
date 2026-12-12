@@ -19,9 +19,6 @@ graphify-out/
 next-env.d.ts
 pnpm-lock.yaml
 
-# Approved planning document: must stay byte-for-byte identical.
-PROJECT_PLAN.md
-
 .cache/
 
 # Reference pages served byte-for-byte as same-origin frames;

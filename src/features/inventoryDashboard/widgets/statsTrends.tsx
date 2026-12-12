@@ -27,7 +27,7 @@ import {
 } from "./stats";
 
 /** Old stock as a share of jobs in stock (0–100), or null with no stock. */
-export const oldSharePct = (stock: number, old: number) =>
+const oldSharePct = (stock: number, old: number) =>
   stock > 0 ? oneDecimal((old / stock) * 100) : null;
 
 /**

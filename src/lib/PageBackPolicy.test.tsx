@@ -11,7 +11,7 @@ import { HrShortcutCustomizeScreen } from "@/features/hr/ShortcutCustomizeScreen
 import { PageHeader } from "@/components/ui/PageHeader";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { useDraftGuard } from "@/components/providers/draftGuard";
 import { moduleBackFallback } from "@/lib/pageBackFallback";
 import { renderToString } from "react-dom/server";
@@ -239,10 +239,10 @@ describe("module Back policy at actual callers", () => {
       );
     }
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PageHeader title="Period" backFallbackHref="/hr/periods" />
         <Draft />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en", workspace: false },
     );
     fireEvent.click(screen.getByRole("button", { name: "Back" }));

@@ -58,7 +58,7 @@ export function historyFor(ctx: TenantFunctionContext, entityTable: string) {
     .take(HISTORY_LIMIT, "desc");
 }
 
-export interface ChangePlan {
+interface ChangePlan {
   readonly admins: Awaited<ReturnType<typeof administrators>>;
   readonly now: number;
 }

@@ -58,7 +58,7 @@ import {
 const SELF = HR_PERMISSION.selfAccess,
   REVIEW = HR_PERMISSION.teamReview;
 type Request = Doc<"hrLeaveRequests">;
-export const LEAVE_TYPES: LeaveType[] = [
+const LEAVE_TYPES: LeaveType[] = [
   "ANNUAL",
   "SICK",
   "PERSONAL",

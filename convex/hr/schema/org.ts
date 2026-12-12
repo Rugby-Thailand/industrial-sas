@@ -15,7 +15,7 @@ export const employeeOrgFields = {
   employmentType: v.optional(employmentType),
   probationEndDate: v.optional(v.string()),
 };
-export const addressFields = {
+const addressFields = {
   address: v.string(),
   addressEn: v.optional(v.string()),
   province: v.string(),

@@ -135,7 +135,7 @@ function compareRows(keyField: string) {
 }
 
 /** Smallest string greater than every string that starts with `prefix`, by code point. */
-export function prefixSuccessor(prefix: string): string | undefined {
+function prefixSuccessor(prefix: string): string | undefined {
   const points = [...prefix].map((char) => char.codePointAt(0)!);
   while (points.length) {
     const last = points.pop()!;

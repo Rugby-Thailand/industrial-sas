@@ -97,7 +97,7 @@ export const ROUTES = Object.freeze({
  * signed-in member, never the warehouse workspace, so a refused or failing
  * warehouse read must not replace them.
  */
-export const ORGANIZATION_RECORD_PATHS: readonly string[] = Object.freeze([
+const ORGANIZATION_RECORD_PATHS: readonly string[] = Object.freeze([
   ROUTES.customers,
   ROUTES.access,
 ]);
@@ -860,7 +860,7 @@ export const DESKTOP_NAVIGATION: readonly NavigationSection[] = Object.freeze([
 
 export type DayFocus = "correction";
 export type ReviewFocus = "decision";
-export type PeriodFocus = "export";
+type PeriodFocus = "export";
 export type ReviewTab = "OPEN" | "CERTIFIED";
 
 export type DestinationTarget =
@@ -902,13 +902,12 @@ export const FOCUS_TARGET_IDS = Object.freeze({
   branches: "hr-settings-branches",
   organization: "hr-settings-organization",
 } as const);
-export type FocusKey = keyof typeof FOCUS_TARGET_IDS;
 
 /**
  * A record identifier safe to place in a URL. The server still resolves it
  * through the tenant boundary; this only refuses shapes no ID can have.
  */
-export const isRecordId = (value: unknown): value is string =>
+const isRecordId = (value: unknown): value is string =>
   typeof value === "string" && /^[A-Za-z0-9_;-]{1,64}$/.test(value);
 
 const isVersion = (value: unknown): value is number =>
@@ -918,9 +917,7 @@ const isVersion = (value: unknown): value is number =>
   value <= 100_000;
 
 /** The permission a typed destination's page requires. */
-export function targetPermissions(
-  target: DestinationTarget,
-): readonly string[] {
+function targetPermissions(target: DestinationTarget): readonly string[] {
   switch (target.key) {
     case "hr.selfDay":
       return [HR_CODES.self];
@@ -1102,7 +1099,7 @@ export function readPeriodUrl(params: ParamReader): PeriodUrlState {
  * deep-linkable but not (yet) search intents, so they extend the AI-search
  * section list here rather than in the shared search contract.
  */
-export const HR_SETTINGS_PANELS = [
+const HR_SETTINGS_PANELS = [
   ...SETTINGS_SECTIONS,
   "company",
   "branches",
@@ -1188,7 +1185,6 @@ export const customerEditPath = (customerId: string): string =>
   `${customerPath(customerId)}/edit`;
 
 export {
-  CUSTOMER_WORKSPACE_SECTIONS,
   readCustomerWorkspaceUrl,
   type CustomerWorkspaceJobFilter,
   type CustomerWorkspaceSection,

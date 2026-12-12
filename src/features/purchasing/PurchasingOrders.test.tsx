@@ -118,7 +118,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { chooseOption } from "@tests/fixtures/select-control";
 import { api } from "../../../convex/_generated/api";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { WorkspaceAccessBoundary } from "@/components/providers/WorkspaceAccessBoundary";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import OrderPage from "@/app/[locale]/(desktop)/purchasing/orders/[orderId]/page";
@@ -314,7 +314,7 @@ afterEach(() => {
 });
 
 const render = (ui: ReactNode, locale: "en" | "th" = "en") =>
-  renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+  renderWithIntl(<NavigationGuardProvider>{ui}</NavigationGuardProvider>, {
     locale,
     workspace: false,
     preserveProviders: true,
@@ -416,7 +416,7 @@ it.each([
     mocks.queries.set(ACCESS, { ok: true, value: { permissions } });
     const redraw = () =>
       view.rerender(
-        <DraftGuardProvider>{cloneElement(page)}</DraftGuardProvider>,
+        <NavigationGuardProvider>{cloneElement(page)}</NavigationGuardProvider>,
       );
     redraw();
     const activated = [...mocks.active].filter((name) => name !== ACCESS);
@@ -461,9 +461,9 @@ describe("Purchasing Orders queue", () => {
       sessionId: "session-a",
     };
     hub.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingHub />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(
       screen.getByRole("checkbox", { name: /Order Nitrile/ }),
@@ -570,9 +570,9 @@ describe("Purchasing Orders queue", () => {
     const hub = render(<PurchasingHub />);
     const refresh = () =>
       hub.rerender(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <PurchasingHub />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
       );
     fireEvent.click(screen.getByRole("checkbox", { name: /Order Nitrile/ }));
     fireEvent.click(screen.getByRole("button", { name: "Create order draft" }));
@@ -641,7 +641,9 @@ describe("Purchasing Orders queue", () => {
       const hub = render(screenWithBoundary());
       const refresh = () =>
         hub.rerender(
-          <DraftGuardProvider>{screenWithBoundary()}</DraftGuardProvider>,
+          <NavigationGuardProvider>
+            {screenWithBoundary()}
+          </NavigationGuardProvider>,
         );
       fireEvent.click(screen.getByRole("checkbox", { name: /Order Nitrile/ }));
       fireEvent.click(
@@ -726,9 +728,9 @@ describe("Purchasing Orders queue", () => {
       const hub = render(<PurchasingHub />);
       const refresh = () =>
         hub.rerender(
-          <DraftGuardProvider>
+          <NavigationGuardProvider>
             <PurchasingHub />
-          </DraftGuardProvider>,
+          </NavigationGuardProvider>,
         );
       fireEvent.click(screen.getByRole("checkbox", { name: /Order Nitrile/ }));
       fireEvent.click(
@@ -760,9 +762,9 @@ describe("Purchasing Orders queue", () => {
     const hub = render(<PurchasingHub />);
     const refresh = () =>
       hub.rerender(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <PurchasingHub />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
       );
     const supplierArgs = { currency: "THB", namePrefix: "", retryKey: 0 };
     expect(readQueue).toHaveBeenLastCalledWith({
@@ -1029,9 +1031,9 @@ describe("Purchasing Orders queue", () => {
       },
     });
     hub.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingHub />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
 
     expect(screen.getByText("Destination closed")).toBeVisible();
@@ -1150,9 +1152,9 @@ describe("purchase order detail", () => {
     const view = renderOrder();
     const redraw = (orderId: string) =>
       view.rerender(
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <PurchaseOrderDetail orderId={orderId} />
-        </DraftGuardProvider>,
+        </NavigationGuardProvider>,
       );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Siam Safety",
@@ -1301,9 +1303,9 @@ describe("purchase order detail", () => {
       ]),
     );
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(dialog).toBeVisible();
     await act(async () => finish?.());
@@ -1456,9 +1458,9 @@ describe("purchase order detail", () => {
     );
     registerTestMutation(CANCEL, discard);
     const tree = (
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>
+      </NavigationGuardProvider>
     );
     const view = render(<PurchaseOrderDetail orderId="po-1" />, "th");
     expect(screen.getByTestId("purchase-order-comparison")).toHaveTextContent(
@@ -3048,9 +3050,9 @@ describe("purchase order receiving", () => {
       ),
     );
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(
       screen.getByRole("button", { name: "Resolve the exception on L1" }),
@@ -3090,9 +3092,9 @@ describe("purchase order receiving", () => {
       value: receivingDetail(60, { receivingStatus: "CLOSED" }),
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await act(async () => finish?.());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -3350,9 +3352,9 @@ describe("supplier delivery from the order", () => {
     expect(dialog).toBeVisible();
     mocks.queries.set(GET_ORDER, sending(send()));
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     await act(async () => finish?.());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -3461,9 +3463,9 @@ describe("supplier delivery from the order", () => {
     });
     mocks.queries.set(GET_ORDER, sending(unknown));
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(panel).toHaveTextContent(
       "Next: check the delivery status before anything is sent again.",
@@ -3495,9 +3497,9 @@ describe("supplier delivery from the order", () => {
     // Another releaser sees the state but not the owner's recovery actions.
     mocks.queries.set(GET_ORDER, sending({ ...unknown, ownedByViewer: false }));
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(
       within(panel).queryByRole("button", { name: "Check delivery status" }),
@@ -3620,9 +3622,9 @@ describe("supplier delivery from the order", () => {
       ),
     );
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(dialog).toBeVisible();
     await nativeBack();
@@ -3671,9 +3673,9 @@ describe("supplier delivery from the order", () => {
           value: { items: [], isDone: true },
         });
         hub.rerender(
-          <DraftGuardProvider>
+          <NavigationGuardProvider>
             <PurchasingHub />
-          </DraftGuardProvider>,
+          </NavigationGuardProvider>,
         );
         expect(
           within(panel).getByText("No sends or receipts need attention."),
@@ -3740,9 +3742,9 @@ describe("supplier delivery from the order", () => {
     });
     mocks.active.clear();
     hub.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingHub />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect([...mocks.active]).toEqual([ACCESS, LIST_EXCEPTIONS, LIST_SENDS]);
     const panel = screen.getByRole("tabpanel", { name: "Items to review" });
@@ -3752,9 +3754,9 @@ describe("supplier delivery from the order", () => {
     ).toBeVisible();
     mocks.queries.set(LIST_EXCEPTIONS, new Error("receipts failed"));
     hub.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingHub />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     expect(within(panel).getByTestId("panel-ERROR")).toBeVisible();
     expect(
@@ -3786,9 +3788,9 @@ describe("round 9 audit regressions", () => {
       value: receivingDetail(60, { receivingStatus: "CLOSED", version: 5 }),
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchaseOrderDetail orderId="po-1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     // The flag the next send would carry stays in reach.
     expect(service).toBeChecked();
@@ -3842,9 +3844,9 @@ describe("round 9 audit regressions", () => {
       },
     });
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <PurchasingHub />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     const confirm = within(dialog).getByRole("button", {
       name: "Create draft",

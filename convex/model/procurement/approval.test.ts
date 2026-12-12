@@ -7,7 +7,6 @@ import {
   decisionTransition,
   delegationActive,
   isEditable,
-  isTerminal,
   routeRequest,
   submitTransition,
   type ApprovalRule,
@@ -277,7 +276,7 @@ describe("purchase request status machine", () => {
           } else {
             expect(state.revision).toBe(before.revision);
           }
-          expect(isTerminal(before.status)).toBe(false);
+          expect(["APPROVED", "REJECTED"]).not.toContain(before.status);
         }
         // The revision counts submitted versions exactly.
         expect(state.revision).toBe(submits);

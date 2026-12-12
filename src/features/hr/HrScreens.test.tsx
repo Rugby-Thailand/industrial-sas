@@ -55,7 +55,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/hr/today",
 }));
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { HrProfileScreen } from "./ProfileScreen";
@@ -381,9 +381,9 @@ describe("review decisions (HR-031, HR-032, A9)", () => {
       }),
     );
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <ReviewDetail employeeId="e1" businessDate="2026-10-08" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en" },
     );
     // No comment: the form is clean, but the decision is being sent.

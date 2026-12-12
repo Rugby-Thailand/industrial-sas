@@ -22,7 +22,7 @@ import {
 
 import type { DroppedValue } from "../../../../convex/model/search/intent";
 
-export type AiErrorCode =
+type AiErrorCode =
   | "AI_UNAVAILABLE"
   | "AI_TIMEOUT"
   | "AI_UNREADABLE"

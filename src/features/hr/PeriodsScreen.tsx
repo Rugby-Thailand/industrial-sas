@@ -251,7 +251,7 @@ function PeriodsContent({
   );
 }
 
-export function PeriodStatus({ status }: { readonly status: string }) {
+function PeriodStatus({ status }: { readonly status: string }) {
   const t = useTranslations("Hr.periods");
   return (
     <StatusBadge

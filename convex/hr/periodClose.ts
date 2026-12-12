@@ -399,7 +399,7 @@ async function applyStep(ctx: TenantFunctionContext, periodId: string) {
  * transaction; otherwise later `advance` calls continue the build.
  */
 /** The begin command, shared with the deprecated one-step `periods:close`. */
-export const beginCloseCommand = (
+const beginCloseCommand = (
   ctx: TenantFunctionContext,
   args: {
     readonly requestId: string;

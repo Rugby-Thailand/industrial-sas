@@ -16,7 +16,7 @@ export interface TimeSide {
   readonly untouched?: boolean;
 }
 
-export const EMPTY_SIDE: TimeSide = { value: "", nextDay: false };
+const EMPTY_SIDE: TimeSide = { value: "", nextDay: false };
 
 /** A local time for a business date, as the server expects it. */
 export function toLocalTimeInput(

@@ -63,7 +63,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { EmployeeForm } from "./EmployeeForm";
 import { HrPeriodDetailScreen } from "./PeriodDetailScreen";
@@ -338,9 +338,9 @@ describe("older closed versions stay selectable (HR-042)", () => {
       },
     });
     renderWithIntl(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <HrPeriodDetailScreen periodId="p1" />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
       { locale: "en" },
     );
     fireEvent.click(screen.getByTestId("hr-period-revise"));

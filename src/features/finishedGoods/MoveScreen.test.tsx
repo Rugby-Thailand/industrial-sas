@@ -1131,7 +1131,7 @@ describe("native move foreground Back", () => {
   );
 });
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 describe("native move pending departure", () => {
   it("blocks native Back while Start move is in flight", async () => {
     currentDetail = active();
@@ -1155,9 +1155,9 @@ describe("native move pending departure", () => {
         }}
         timeZone="Asia/Bangkok"
       >
-        <DraftGuardProvider>
+        <NavigationGuardProvider>
           <MoveScreen palletId="pallet-a" />
-        </DraftGuardProvider>
+        </NavigationGuardProvider>
       </NextIntlClientProvider>,
     );
     fireEvent.click(screen.getByRole("checkbox"));
@@ -1313,9 +1313,9 @@ it("explicit issue Close protects its unsent description and discarding consumes
       }}
       timeZone="Asia/Bangkok"
     >
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <MoveScreen palletId="pallet-a" />
-      </DraftGuardProvider>
+      </NavigationGuardProvider>
     </NextIntlClientProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Report an issue" }));

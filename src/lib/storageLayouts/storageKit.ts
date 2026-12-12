@@ -86,37 +86,3 @@ export function storageLocationSummary(zone: StorageZoneRow) {
       (zone.palletCount ?? knownUnitCount) > knownUnitCount,
   };
 }
-
-export interface StorageAreaSummary {
-  readonly gross: number;
-  readonly usable: number;
-  readonly stored: number;
-  readonly reserved: number;
-  readonly free: number;
-  readonly unavailable: number;
-}
-
-export function storageAreaSummary(input: {
-  grossAreaSqMm: number;
-  usableAreaSqMm: number;
-  storedFootprintAreaSqMm?: number;
-  heldFootprintAreaSqMm?: number;
-}): StorageAreaSummary {
-  const finite = (value: number) =>
-    Number.isFinite(value) ? Math.max(0, value) : 0;
-  const gross = finite(input.grossAreaSqMm);
-  const usable = Math.min(gross, finite(input.usableAreaSqMm));
-  const stored = Math.min(usable, finite(input.storedFootprintAreaSqMm ?? 0));
-  const reserved = Math.min(
-    usable - stored,
-    finite(input.heldFootprintAreaSqMm ?? 0),
-  );
-  return {
-    gross,
-    usable,
-    stored,
-    reserved,
-    free: usable - stored - reserved,
-    unavailable: gross - usable,
-  };
-}

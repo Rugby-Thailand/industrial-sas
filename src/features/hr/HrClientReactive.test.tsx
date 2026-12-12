@@ -68,7 +68,7 @@ vi.mock("@/i18n/navigation", () => {
   };
 });
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrEmployeesScreen } from "@/features/hr/EmployeesScreen";
@@ -125,11 +125,11 @@ it("KIRO-10 an unsaved employee edit survives another admin's save of the same r
   });
   window.history.pushState({}, "", "/en/hr/employees");
   const page = () => (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
   const view = renderWithIntl(page(), {
     locale: "en",
@@ -254,11 +254,11 @@ it("KIRO-11 the draft period work list shows every unresolved exception (or says
   });
   window.history.pushState({}, "", "/en/hr/periods/p1");
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrPeriodDetailScreen periodId="p1" />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en", workspace: false },
   );
   const heading = await screen.findByRole("heading", {
@@ -294,11 +294,11 @@ it("a clean employee editor adopts a newer version without remounting and saves 
   });
   window.history.pushState({}, "", "/en/hr/employees?employee=e7&mode=edit");
   const page = () => (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrEmployeesScreen />
       </main>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
   const view = renderWithIntl(page(), {
     locale: "en",

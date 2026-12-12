@@ -26,8 +26,8 @@ const DIVIDED_PADDINGS = {
   none: "",
 } as const;
 
-export type PanelAppearance = keyof typeof APPEARANCES;
-export type PanelPadding = keyof typeof PADDINGS;
+type PanelAppearance = keyof typeof APPEARANCES;
+type PanelPadding = keyof typeof PADDINGS;
 
 export interface PanelStyle {
   readonly appearance?: PanelAppearance;

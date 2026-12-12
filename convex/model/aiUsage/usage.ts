@@ -38,10 +38,7 @@ export const isUsageStatus = (value: unknown): value is UsageStatus =>
 
 export type Provider = "OPENROUTER" | "OPENAI";
 export type BillingStatus = "REPORTED" | "ESTIMATED" | "UNKNOWN";
-export const USAGE_SOURCES = Object.freeze([
-  "RESPONSE",
-  "GENERATION_LOOKUP",
-] as const);
+const USAGE_SOURCES = Object.freeze(["RESPONSE", "GENERATION_LOOKUP"] as const);
 export type UsageSource = (typeof USAGE_SOURCES)[number];
 export const isUsageSource = (value: unknown): value is UsageSource =>
   (USAGE_SOURCES as readonly unknown[]).includes(value);

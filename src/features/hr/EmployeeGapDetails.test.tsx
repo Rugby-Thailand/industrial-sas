@@ -34,7 +34,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: (props: ComponentProps<"a">) => <a {...props} />,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { HrDayScreen } from "./DayScreen";
 import { ReviewDetail } from "./ReviewDetail";
@@ -52,11 +52,11 @@ const outside = {
 it("self day outside employment explains the gap without correction controls", () => {
   state.queries.set(getFunctionName(hrRefs.selfDayDetail), outside);
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <HrDayScreen businessDate="2026-10-05" />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   expect(screen.getByRole("alert")).toHaveTextContent(
@@ -69,11 +69,11 @@ it("self day outside employment explains the gap without correction controls", (
 it("review day outside employment explains the gap without disposition controls", () => {
   state.queries.set(getFunctionName(hrRefs.reviewDayDetail), outside);
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <main>
         <ReviewDetail employeeId="e2" businessDate="2026-10-05" />
       </main>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   expect(screen.getByRole("alert")).toHaveTextContent(

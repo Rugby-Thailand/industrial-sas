@@ -8,13 +8,13 @@
 import type { DashboardWidgetKey } from "../../../../convex/model/dashboard/layout";
 import type { DashboardSettingField } from "../../../../convex/model/dashboard/settings";
 
-export const DASHBOARD_TABS = ["today", "delivery", "space", "stats"] as const;
+const DASHBOARD_TABS = ["today", "delivery", "space", "stats"] as const;
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 
 export type WidgetGroup = "alerts" | "delivery" | "stock" | "space" | "stats";
 export type WidgetSize = "half" | "full";
 /** The `convex/dashboard` read behind a widget; equal reads share one subscription. */
-export type WidgetQuery =
+type WidgetQuery =
   | "alerts"
   | "late"
   | "soon"
@@ -29,7 +29,7 @@ export type WidgetQuery =
  * What a widget's numbers describe: `live` answers now whatever the period,
  * `stock` is the stock on hand today, `period` sums the selected period.
  */
-export type WidgetTime = "live" | "stock" | "period";
+type WidgetTime = "live" | "stock" | "period";
 
 export const FILTER_NAMES = [
   "customerIds",

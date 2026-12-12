@@ -13,7 +13,7 @@ import {
 import { toCsv } from "@/lib/csv";
 import { estimateThb } from "./estimate";
 
-export const operationsRef = clientRef(api.aiUsage.reports.operations),
+const operationsRef = clientRef(api.aiUsage.reports.operations),
   attemptsRef = clientRef(api.aiUsage.reports.attempts);
 type SummaryRef = ReturnType<
   typeof clientRef<typeof api.aiUsage.reports.summary>
@@ -25,7 +25,7 @@ type AttemptsAnswer = FunctionReturnType<typeof attemptsRef>;
 type Filter = Omit<OperationArgs, "utcDay" | "from" | "to" | "cursor">;
 
 /** The most operations one CSV may contain. */
-export const EXPORT_OPERATION_LIMIT = 3000;
+const EXPORT_OPERATION_LIMIT = 3000;
 
 /** Where an export reads its rows; bound to the report's Convex client. */
 export interface UsageExportSource {
@@ -178,7 +178,7 @@ const failed = (
   reason: "DENIED" | "LIMIT" | "ERROR" | "CHANGED",
 ): UsageExportResult => Object.freeze({ kind: "FAILED", reason });
 
-export const USAGE_CSV_HEADERS = Object.freeze([
+const USAGE_CSV_HEADERS = Object.freeze([
   "operation_id",
   "feature",
   "environment",

@@ -63,7 +63,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { api } from "../../../convex/_generated/api";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { PurchaseOrderDetail } from "./PurchaseOrderDetail";
 import { NewPurchaseRequest } from "./PurchaseRequestForm";
@@ -164,7 +164,7 @@ afterEach(() => {
 });
 
 const render = (ui: ReactNode, locale: "en" | "th") =>
-  renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+  renderWithIntl(<NavigationGuardProvider>{ui}</NavigationGuardProvider>, {
     locale,
     workspace: false,
     preserveProviders: true,

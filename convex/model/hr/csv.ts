@@ -26,7 +26,7 @@ export const CSV_V1_COLUMNS = Object.freeze([
   "correction_reason",
 ] as const);
 
-export interface CsvRow {
+interface CsvRow {
   readonly employeeCode: string;
   readonly employeeName: string;
   readonly businessDate: string;
@@ -40,7 +40,7 @@ export interface CsvRow {
   readonly correctionReason?: string | undefined;
 }
 
-export interface CsvVersion {
+interface CsvVersion {
   readonly periodId: string;
   readonly version: number;
   readonly siteCode: string;
@@ -56,7 +56,7 @@ export function formulaSafe(value: string): string {
   return FORMULA_PREFIX.test(value) ? `'${value}` : value;
 }
 
-export function csvField(value: string): string {
+function csvField(value: string): string {
   return /[",\r\n]/.test(value) || value !== value.trim()
     ? `"${value.replaceAll('"', '""')}"`
     : value;

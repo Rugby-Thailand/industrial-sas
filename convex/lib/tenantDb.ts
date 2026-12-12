@@ -43,12 +43,12 @@ export const TENANT_DB_ERROR_CODES = [
   "CAPACITY_DATA_LIMIT",
 ] as const;
 
-export type TenantDbErrorCode = (typeof TENANT_DB_ERROR_CODES)[number];
+type TenantDbErrorCode = (typeof TENANT_DB_ERROR_CODES)[number];
 
 export const TENANT_DB_ERROR_MESSAGE =
   "This request was denied. Quote the request ID when asking for help.";
 
-export interface PublicTenantDbError {
+interface PublicTenantDbError {
   readonly code: TenantDbErrorCode;
   readonly requestId: string;
 }
@@ -86,7 +86,7 @@ export interface TenantOwnedDocument {
   readonly orgId: TenantOrgId;
 }
 
-export function assertOwnedDocument<
+function assertOwnedDocument<
   Document extends TenantOwnedDocument = TenantOwnedDocument,
 >(document: unknown, expectedOrgId: TenantOrgId, requestId: string): Document {
   // Constructed lazily: every read passes through here, and an `Error` built on
@@ -122,11 +122,11 @@ export const FORBIDDEN_WRITE_FIELDS = [
 
 type ForbiddenWriteField = (typeof FORBIDDEN_WRITE_FIELDS)[number];
 
-export type TenantWritePayload = Record<string, unknown> & {
+type TenantWritePayload = Record<string, unknown> & {
   readonly [Key in ForbiddenWriteField]?: never;
 };
 
-export type TenantInsertPayload<Payload extends TenantWritePayload> = {
+type TenantInsertPayload<Payload extends TenantWritePayload> = {
   readonly orgId: TenantOrgId;
 } & Payload;
 
@@ -147,7 +147,7 @@ function assertWritableFields(
   return payload as Record<string, unknown>;
 }
 
-export function tenantInsertPayload<Payload extends TenantWritePayload>(
+function tenantInsertPayload<Payload extends TenantWritePayload>(
   payload: Payload,
   orgId: TenantOrgId,
   requestId: string,
@@ -166,7 +166,7 @@ export function tenantInsertPayload<Payload extends TenantWritePayload>(
   return Object.freeze(document) as TenantInsertPayload<Payload>;
 }
 
-export function tenantUpdatePayload<Payload extends TenantWritePayload>(
+function tenantUpdatePayload<Payload extends TenantWritePayload>(
   payload: Payload,
   requestId: string,
 ): Payload {
@@ -263,7 +263,7 @@ export const TENANT_INDEX_MAX_BATCH_SIZE = 10_000;
 
 export const TENANT_INDEX_MAX_CURSOR_LENGTH = 4096;
 
-export interface TenantIndexPageRequest {
+interface TenantIndexPageRequest {
   readonly limit: number;
   /** An opaque cursor from a previous page. Absent means the first page. */
   readonly cursor?: string | undefined;
@@ -327,7 +327,7 @@ export interface TenantStoragePort {
   ) => Promise<unknown>;
 }
 
-export interface TenantDocumentAccessScope {
+interface TenantDocumentAccessScope {
   readonly orgId: TenantOrgId;
 
   readonly requestId: string;

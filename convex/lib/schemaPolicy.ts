@@ -148,10 +148,9 @@ export const TENANT_TABLES = [
   "procurementReleaseDecisions",
 ] as const;
 
-export type GlobalTableName = (typeof GLOBAL_TABLES)[number];
 export type TenantTableName = (typeof TENANT_TABLES)[number];
 
-export type TableClassification = "global" | "tenant" | "unclassified";
+type TableClassification = "global" | "tenant" | "unclassified";
 
 export function classifyTable(name: string): TableClassification {
   if ((GLOBAL_TABLES as readonly string[]).includes(name)) return "global";
@@ -278,7 +277,7 @@ export const BOUNDED_LOOKUP_CONTRACTS: readonly LookupContract[] = [
   },
 ] as const;
 
-export type IndexFacts = {
+type IndexFacts = {
   readonly name: string;
   readonly fields: readonly string[];
 };

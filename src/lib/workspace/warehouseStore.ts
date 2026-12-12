@@ -4,7 +4,7 @@ import {
 } from "@/lib/navigationGuard";
 
 export const WAREHOUSE_STORAGE_KEY = "industrial-sas.warehouse";
-export const LEGACY_WAREHOUSE_STORAGE_KEY = "industrial-ssa.warehouse";
+const LEGACY_WAREHOUSE_STORAGE_KEY = "industrial-ssa.warehouse";
 type Listener = () => void;
 const listeners = new Set<Listener>();
 // A tab owns its accepted scope. Another tab changing localStorage cannot

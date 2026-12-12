@@ -40,13 +40,7 @@ import {
   type UnavailablePalletArea,
 } from "./palletGeometry";
 
-export type {
-  OccupiedPallet,
-  PalletDimensions,
-  PalletPlacement,
-  PalletSupport,
-  UnavailablePalletArea,
-} from "./palletGeometry";
+export type { PalletPlacement } from "./palletGeometry";
 
 export interface PalletSceneProps {
   readonly measuredAreaPartial?: boolean;

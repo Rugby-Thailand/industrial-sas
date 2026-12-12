@@ -51,7 +51,8 @@ import {
   querySuccess,
   savedProductOutcome,
 } from "@tests/fixtures/finished-goods-ui";
-import { FinishedGoodsCatalogue, NewProductScreen } from "./ProductScreens";
+import { FinishedGoodsCatalogue } from "./FinishedGoodsCatalogue";
+import { NewProductScreen } from "./NewProductScreen";
 
 beforeEach(() => {
   clearCursorPositions();

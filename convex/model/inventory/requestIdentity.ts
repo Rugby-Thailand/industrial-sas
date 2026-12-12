@@ -1,12 +1,5 @@
-import { isArray, isRecord, isSafeInt, isString } from "../guards";
+import { isArray, isRecord, isString } from "../guards";
 import { fail, ok, type Result } from "../result";
-
-const UUID_PATTERN =
-  /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})$/i;
-
-const UUID_VERSION_7 = "7";
-
-const UUID_VARIANT_NIBBLES: ReadonlySet<string> = new Set(["8", "9", "a", "b"]);
 
 export type RequestIdentityError =
   | { readonly code: "REQUEST_ID_NOT_A_STRING"; readonly received: string }
@@ -49,105 +42,7 @@ function describe(value: unknown): string {
   return typeof value;
 }
 
-export function validateRequestId(
-  requestId: string,
-): Result<string, RequestIdentityError> {
-  if (!isString(requestId)) {
-    return fail({
-      code: "REQUEST_ID_NOT_A_STRING",
-      received: describe(requestId),
-    });
-  }
-  const match = UUID_PATTERN.exec(requestId);
-  if (match === null) {
-    return fail({ code: "REQUEST_ID_MALFORMED", received: requestId });
-  }
-  const normalized = requestId.toLowerCase();
-  const version = normalized[14]!;
-  if (version !== UUID_VERSION_7) {
-    return fail({
-      code: "REQUEST_ID_WRONG_VERSION",
-      received: normalized,
-      version,
-      expected: UUID_VERSION_7,
-    });
-  }
-  const variant = normalized[19]!;
-  if (!UUID_VARIANT_NIBBLES.has(variant)) {
-    return fail({
-      code: "REQUEST_ID_WRONG_VARIANT",
-      received: normalized,
-      variant,
-    });
-  }
-  return ok(normalized);
-}
-
-export function requestIdTimestamp(
-  requestId: string,
-): Result<number, RequestIdentityError> {
-  const validated = validateRequestId(requestId);
-  if (!validated.ok) return validated;
-  const hex = validated.value.slice(0, 8) + validated.value.slice(9, 13);
-  const milliseconds = Number.parseInt(hex, 16);
-  return isSafeInt(milliseconds)
-    ? ok(milliseconds)
-    : fail({ code: "REQUEST_ID_MALFORMED", received: validated.value });
-}
-
-const OPERATION_PATTERN = /^[a-z][A-Za-z]*(?:\.[a-z][A-Za-z]*){1,4}$/;
-
-export const LEDGER_OPERATIONS = Object.freeze({
-  post: "inventory.transaction.post",
-  reverse: "inventory.transaction.reverse",
-} as const);
-
-export type LedgerOperation =
-  (typeof LEDGER_OPERATIONS)[keyof typeof LEDGER_OPERATIONS];
-
-export function validateOperation(
-  operation: string,
-): Result<string, RequestIdentityError> {
-  if (!isString(operation) || !OPERATION_PATTERN.test(operation)) {
-    return fail({ code: "OPERATION_MALFORMED", received: describe(operation) });
-  }
-  return ok(operation);
-}
-
-export const REQUEST_NAMESPACE_PREFIX = "RQ1";
-
-const NAMESPACE_COMPONENT_PATTERN = /^[A-Za-z0-9_.-]+$/;
-const MAX_NAMESPACE_COMPONENT_LENGTH = 96;
-
-export function encodeRequestNamespace(input: {
-  readonly orgId: string;
-  readonly operation: string;
-  readonly requestId: string;
-}): Result<string, RequestIdentityError> {
-  if (!isRecord(input)) {
-    return fail({ code: "NAMESPACE_COMPONENT_INVALID", component: "input" });
-  }
-  if (
-    !isString(input.orgId) ||
-    input.orgId.length === 0 ||
-    input.orgId.length > MAX_NAMESPACE_COMPONENT_LENGTH ||
-    !NAMESPACE_COMPONENT_PATTERN.test(input.orgId)
-  ) {
-    return fail({ code: "NAMESPACE_COMPONENT_INVALID", component: "orgId" });
-  }
-  const operation = validateOperation(input.operation);
-  if (!operation.ok) return operation;
-  const requestId = validateRequestId(input.requestId);
-  if (!requestId.ok) return requestId;
-
-  const fields = [input.orgId, operation.value, requestId.value];
-  return ok(
-    REQUEST_NAMESPACE_PREFIX +
-      fields.map((value) => `|${value.length}:${value}`).join(""),
-  );
-}
-
-export const MAX_CANONICAL_DEPTH = 8;
+const MAX_CANONICAL_DEPTH = 8;
 
 export function canonicalArgumentText(
   value: unknown,

@@ -134,11 +134,9 @@ import {
   savedProductOutcome,
   writeFailure,
 } from "@tests/fixtures/finished-goods-ui";
-import {
-  FinishedGoodsCatalogue,
-  NewProductScreen,
-  ProductScreen,
-} from "./ProductScreens";
+import { FinishedGoodsCatalogue } from "./FinishedGoodsCatalogue";
+import { NewProductScreen } from "./NewProductScreen";
+import { ProductScreen } from "./ProductScreen";
 import { ProductBatches } from "./ProductBatches";
 
 async function chooseStatus(label: string) {

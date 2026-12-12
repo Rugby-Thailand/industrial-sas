@@ -8,7 +8,7 @@ import { PageHeader } from "./PageHeader";
 
 describe("PageHeader", () => {
   it("keeps the title as the single h1 and hides the description by default", () => {
-    renderWithIntl(<PageHeader title="งานคลัง" description="คำอธิบายหน้า" />);
+    renderWithIntl(<PageHeader title="งานคลัง" helpText="คำอธิบายหน้า" />);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "งานคลัง" }),
@@ -18,7 +18,7 @@ describe("PageHeader", () => {
 
   it("opens help in a labelled dialog and closes it without expanding the header", () => {
     const { container } = renderWithIntl(
-      <PageHeader title="งานคลัง" description="คำอธิบายหน้า" />,
+      <PageHeader title="งานคลัง" helpText="คำอธิบายหน้า" />,
     );
     const trigger = screen.getByRole("button", { name: "เกี่ยวกับหน้านี้" });
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");

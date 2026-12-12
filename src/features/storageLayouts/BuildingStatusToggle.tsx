@@ -276,7 +276,6 @@ export function BuildingStatusToggle({
         }}
         disabled={operation.busy || !control || control.blocked}
         label={t("statusToggleLabel", { code })}
-        size="md"
       />
       <span className="text-xs font-medium">{label}</span>
       <span className="flex size-12 shrink-0 items-center justify-center">

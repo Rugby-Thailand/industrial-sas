@@ -63,7 +63,7 @@ export const isDashboardDate = (date: string): date is IsoDate => {
   const year = Number(date.slice(0, 4));
   return year >= MIN_YEAR && year <= MAX_YEAR;
 };
-export const isCutoffDay = (day: number) =>
+const isCutoffDay = (day: number) =>
   Number.isSafeInteger(day) && day >= 1 && day <= 31;
 
 function shiftMonth(year: number, month: number, delta: number) {

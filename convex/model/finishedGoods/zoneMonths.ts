@@ -17,14 +17,14 @@ import type { ZoneDay } from "./dailyHistory";
 /** A business month, `YYYY-MM`. */
 export type MonthKey = string;
 
-export interface ZoneMonthSlots {
+interface ZoneMonthSlots {
   /** Each day's peak floor use (0–100); null: no row that day. */
   readonly peakPcts: readonly (number | null)[];
   /** Each day's last (end-of-day) floor use. */
   readonly lastPcts: readonly (number | null)[];
 }
 
-export interface ZoneMonth extends ZoneMonthSlots {
+interface ZoneMonth extends ZoneMonthSlots {
   readonly month: MonthKey;
 }
 

@@ -51,7 +51,7 @@ export interface PeriodHit {
   readonly status: "DRAFT" | "CLOSING" | "CLOSED";
   readonly latestClosedVersion: number;
 }
-export interface PeriodLookup {
+interface PeriodLookup {
   readonly items: readonly PeriodHit[];
   readonly complete: boolean;
 }

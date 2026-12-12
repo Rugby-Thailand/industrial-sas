@@ -42,7 +42,7 @@ import {
   configuredEnvironment,
   renderWithIntl,
 } from "@tests/fixtures/intl-render";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { storageLayoutRefs } from "@/lib/convex/storageLayoutApi";
 import { WAREHOUSE_STORAGE_KEY } from "@/lib/workspace/warehouseStore";
@@ -126,7 +126,7 @@ function open(url: string, origin?: string) {
   if (origin) window.history.pushState({}, "", url);
 }
 const render = (ui: React.ReactElement, locale: "en" | "th" = "en") =>
-  renderWithIntl(<DraftGuardProvider>{ui}</DraftGuardProvider>, {
+  renderWithIntl(<NavigationGuardProvider>{ui}</NavigationGuardProvider>, {
     locale,
     environment: configuredEnvironment,
     preserveProviders: true,

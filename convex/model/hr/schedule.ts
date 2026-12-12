@@ -13,7 +13,6 @@ import {
   addDays,
   compareDates,
   fromLocal,
-  isIsoDate,
   isoWeekday,
   parseLocalTime,
   toLocal,
@@ -23,7 +22,7 @@ import {
 /** Longest shift or attendance interval treated as plausible (16 hours). */
 export const MAX_PLAUSIBLE_MINUTES = 16 * 60;
 /** An open day becomes an exception this long after its planned end. */
-export const OPEN_DAY_GRACE_MINUTES = 4 * 60;
+const OPEN_DAY_GRACE_MINUTES = 4 * 60;
 /** Early arrivals can cross midnight into the next scheduled shift. */
 export const EARLY_ARRIVAL_MINUTES = 30;
 
@@ -51,9 +50,7 @@ export type ScheduleError =
   | { readonly code: "SCHEDULE_DURATION_INVALID" }
   | { readonly code: "SCHEDULE_BREAK_INVALID" };
 
-export function shiftMinutes(
-  schedule: Schedule | ValidatedSchedule,
-): number | null {
+function shiftMinutes(schedule: Schedule | ValidatedSchedule): number | null {
   const start = parseLocalTime(schedule.startTime);
   const end = parseLocalTime(schedule.endTime);
   if (start === null || end === null) return null;
@@ -61,7 +58,7 @@ export function shiftMinutes(
 }
 
 /** ISO weekday (1–7); `0` is accepted as the JavaScript spelling of Sunday. */
-export const normalizeWeekday = (day: number): number => (day === 0 ? 7 : day);
+const normalizeWeekday = (day: number): number => (day === 0 ? 7 : day);
 
 export function validateSchedule(
   schedule: Schedule | ValidatedSchedule,
@@ -103,8 +100,7 @@ export function validateSchedule(
 }
 
 /** `OFF` is an explicit dated roster override (see `./roster`). */
-export type NonworkingReason =
-  "HOLIDAY" | "UNSCHEDULED" | "NO_SCHEDULE" | "OFF";
+type NonworkingReason = "HOLIDAY" | "UNSCHEDULED" | "NO_SCHEDULE" | "OFF";
 
 /**
  * Which dated roster assignment produced a plan: its cell revision and, for
@@ -283,5 +279,3 @@ export function startBelongsToDate(
   if (plan.kind !== "SCHEDULED" || !plan.endsNextDay) return false;
   return fromLocal(date, start.minute + 1440, offset) < plan.endAt;
 }
-
-export const isValidDate = isIsoDate;

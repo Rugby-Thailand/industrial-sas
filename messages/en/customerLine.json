@@ -14,7 +14,6 @@
     "openSettings": "OA settings",
     "viewAllGroups": "View all LINE groups",
     "viewCustomer": "Open customer",
-    "primaryAccountLabel": "Primary account",
     "primaryAccountBadge": "Primary OA",
     "oaMissingTitle": "No primary LINE Official Account connected",
     "oaMissingBody": "Connect the organization's primary Official Account before inviting the bot to customer groups.",

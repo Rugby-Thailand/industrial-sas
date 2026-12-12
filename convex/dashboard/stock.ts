@@ -35,11 +35,11 @@ import {
 } from "./shared";
 
 /** Upper edges (days since scan, inclusive) of the aging buckets; the last is open. */
-export const AGE_BUCKET_EDGES = [7, 30, 60, 90, 180, 365] as const;
+const AGE_BUCKET_EDGES = [7, 30, 60, 90, 180, 365] as const;
 const OLDEST_LISTED = 5;
 const CUSTOMERS_LISTED = 50;
 /** Most customers linked to the warehouse one filter-choice read considers. */
-export const CUSTOMERS_LINKED_READ = 300;
+const CUSTOMERS_LINKED_READ = 300;
 /** Most matching customers one filter-choice read checks for stock (one row each). */
 export const CUSTOMER_CHOICES_CHECKED = 100;
 /** "Longer than usual" ignores jobs in stock for less than a month. */

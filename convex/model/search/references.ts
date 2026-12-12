@@ -72,7 +72,7 @@ const NOT_CODES = new Set([
   "THE",
 ]);
 
-export interface QueryReferences {
+interface QueryReferences {
   /** Dates of the query (see `readDates`). */
   readonly dates: DateReading;
   /** An explicit period version, e.g. `v1`, `ฉบับ 1`. */

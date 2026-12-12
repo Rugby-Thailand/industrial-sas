@@ -196,7 +196,6 @@ import type * as model_finishedGoods_recommendationView from "../model/finishedG
 import type * as model_finishedGoods_scanning from "../model/finishedGoods/scanning.js";
 import type * as model_finishedGoods_ticketDates from "../model/finishedGoods/ticketDates.js";
 import type * as model_finishedGoods_zoneMonths from "../model/finishedGoods/zoneMonths.js";
-import type * as model_gs1_checkDigit from "../model/gs1/checkDigit.js";
 import type * as model_guards from "../model/guards.js";
 import type * as model_home_quickMenu from "../model/home/quickMenu.js";
 import type * as model_hr_attendance from "../model/hr/attendance.js";
@@ -465,7 +464,6 @@ declare const fullApi: ApiFromModules<{
   "model/finishedGoods/scanning": typeof model_finishedGoods_scanning;
   "model/finishedGoods/ticketDates": typeof model_finishedGoods_ticketDates;
   "model/finishedGoods/zoneMonths": typeof model_finishedGoods_zoneMonths;
-  "model/gs1/checkDigit": typeof model_gs1_checkDigit;
   "model/guards": typeof model_guards;
   "model/home/quickMenu": typeof model_home_quickMenu;
   "model/hr/attendance": typeof model_hr_attendance;

@@ -926,7 +926,7 @@ type ResolvedContext<Position extends PositionView> = NonNullable<
 type LocationContext = ResolvedContext<Doc<"storagePositions">>;
 /** What recommendations need of a context, from documents or surface rows. */
 type RecommendationContext = ResolvedContext<PositionView>;
-export interface PreviewSupport {
+interface PreviewSupport {
   supportPositionId?: Id<"storagePositions">;
   supportPalletId?: Id<"finishedGoodsPallets">;
   baseSupportPositionId?: Id<"storagePositions">;
@@ -2810,7 +2810,7 @@ async function stackChildren(
  * Reserved and stored placements in creation order. Released placements are
  * history: reading them only grows the cost of every occupancy check.
  */
-export async function heldPlacements(
+async function heldPlacements(
   ctx: TenantFunctionContext,
   index: "by_orgId_supportPalletId_status" | "by_orgId_palletId_status",
   owner: { field: "supportPalletId" | "palletId"; value: string },

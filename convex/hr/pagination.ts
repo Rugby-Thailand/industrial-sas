@@ -92,7 +92,7 @@ export function staticLanes(lanes: readonly HrLane[]): HrLaneSource {
   };
 }
 
-export interface HrPage<Row> {
+interface HrPage<Row> {
   readonly status: "ready" | "scanning" | "reset";
   readonly page: Row[];
   readonly isDone: boolean;
@@ -114,7 +114,7 @@ type State = {
   readonly ids: readonly string[];
 };
 
-export const resetHrPage = <Row>(): HrPage<Row> => ({
+const resetHrPage = <Row>(): HrPage<Row> => ({
   status: "reset",
   page: [],
   isDone: false,
@@ -446,7 +446,7 @@ export async function hrScanPage<
 }
 
 /** Case-insensitive, whitespace-normalized contains matching. */
-export function normalizeSearch(text: string | undefined): string {
+function normalizeSearch(text: string | undefined): string {
   return (text ?? "")
     .normalize("NFC")
     .trim()
@@ -463,7 +463,7 @@ export const containsSearch = (search: string, ...fields: readonly string[]) =>
     .toLocaleLowerCase()
     .includes(search);
 
-export const MAX_HR_SEARCH_LENGTH = 100;
+const MAX_HR_SEARCH_LENGTH = 100;
 
 /** Arguments shared by the paged HR list endpoints. */
 export const hrPageArgs = {

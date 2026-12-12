@@ -802,8 +802,6 @@ export const getStorageBuildingInventory = queryWithOrg({
   },
 });
 
-export const getStorageBuildingReview = getStorageBuilding;
-
 export const getStorageLocationMap = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),

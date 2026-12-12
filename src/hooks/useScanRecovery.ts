@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /** Automatic continuations of one logical page before asking the user. */
-export const MAX_AUTOMATIC_SCAN_STEPS = 50;
+const MAX_AUTOMATIC_SCAN_STEPS = 50;
 
 type ScanValue = {
   readonly status: string;

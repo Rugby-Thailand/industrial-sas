@@ -1,9 +1,9 @@
 import { decodeProviderUsage } from "../lib/providerUsage";
 import type { Provider, ProviderUsage } from "../model/aiUsage/usage";
 
-export const GENERATION_LOOKUP_TIMEOUT_MS = 10_000;
+const GENERATION_LOOKUP_TIMEOUT_MS = 10_000;
 
-export type GenerationLookup =
+type GenerationLookup =
   | { readonly kind: "REPORTED"; readonly usage: ProviderUsage }
   | { readonly kind: "UNCONFIGURED" }
   | { readonly kind: "UNSUPPORTED" }

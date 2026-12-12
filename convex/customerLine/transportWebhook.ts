@@ -104,7 +104,7 @@ function normalizeEvent(value: unknown): LineWebhookEvent | null {
 
 type WebhookContext = Pick<ActionCtx, "runQuery" | "runMutation" | "scheduler">;
 
-export async function handleLineWebhook(
+async function handleLineWebhook(
   ctx: WebhookContext,
   request: Request,
 ): Promise<Response> {

@@ -6,10 +6,10 @@ const routing = vi.hoisted(() => ({ router: { push: vi.fn() }, locale: "en" }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => routing.router }));
 vi.mock("next-intl", () => ({ useLocale: () => routing.locale }));
 
-import { useNavigationDraft } from "@/components/navigation/NavigationGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { guardedNavigate } from "@/lib/navigationGuard";
 
-import { DraftGuardProvider } from "./DraftGuardProvider";
 import { useDraftGuard, usePendingGuard } from "./draftGuard";
 
 function Draft() {
@@ -58,9 +58,9 @@ describe("navigation guard bridge", () => {
 describe("HR draft guard", () => {
   it("passes navigation through when no form holds unsent details", () => {
     render(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <Draft />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     const action = vi.fn();
     act(() => guardedNavigate(action));
@@ -70,9 +70,9 @@ describe("HR draft guard", () => {
 
   it("keeps the draft on Keep editing and discards it only on request", async () => {
     render(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <Draft />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     const input = screen.getByRole("textbox", { name: "Reason" });
     fireEvent.change(input, { target: { value: "Forgot to clock out" } });
@@ -106,10 +106,10 @@ describe("HR draft guard", () => {
 
   it("asks once for a dirty storage editor and an HR draft together", async () => {
     render(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <StorageEditor dirty />
         <Draft />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     const action = vi.fn();
     act(() => guardedNavigate(action));
@@ -139,10 +139,10 @@ describe("HR draft guard", () => {
 
   it("blocks leaving while any HR write is pending, even with nothing typed", async () => {
     const view = render(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <Draft />
         <Sending pending />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     const input = screen.getByRole("textbox", { name: "Reason" });
     fireEvent.change(input, { target: { value: "Typed" } });
@@ -159,10 +159,10 @@ describe("HR draft guard", () => {
 
     // The write settles: the remaining draft can be discarded on request.
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <Draft />
         <Sending pending={false} />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     act(() => guardedNavigate(action));
     expect(screen.queryByTestId("navigation-guard-pending")).toBeNull();
@@ -178,18 +178,18 @@ describe("HR draft guard", () => {
 
   it("passes navigation once a pending-only write settles", () => {
     const view = render(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <Sending pending />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     const action = vi.fn();
     act(() => guardedNavigate(action));
     expect(action).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     view.rerender(
-      <DraftGuardProvider>
+      <NavigationGuardProvider>
         <Sending pending={false} />
-      </DraftGuardProvider>,
+      </NavigationGuardProvider>,
     );
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate", { state: null }));

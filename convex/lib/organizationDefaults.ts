@@ -21,9 +21,3 @@ export const CAPABILITY_FLAGS = [
   "negativeAvailableAllowed",
   "supportGrantsEnabled",
 ] as const satisfies readonly (keyof OrganizationSettings)[];
-
-export function enabledCapabilityFlags(
-  settings: OrganizationSettings,
-): readonly (typeof CAPABILITY_FLAGS)[number][] {
-  return CAPABILITY_FLAGS.filter((flag) => settings[flag]);
-}

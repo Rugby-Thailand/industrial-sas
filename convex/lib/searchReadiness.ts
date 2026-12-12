@@ -29,8 +29,8 @@ import type { TenantDocumentAccess } from "./tenantDb";
  * index (a rollback to `main`) is findable again once reconcile has run,
  * within about two minutes; `invalidate` makes readers fall back at once.
  */
-export type SearchKind = "jobScans" | "locations";
-export type SearchReadiness = Doc<"searchIndexReadiness">;
+type SearchKind = "jobScans" | "locations";
+type SearchReadiness = Doc<"searchIndexReadiness">;
 export type CurrentSearchReadiness = SearchReadiness & {
   layoutGeneration: number;
 };

@@ -68,8 +68,8 @@ describe("Table options", () => {
 });
 
 describe("TableScroller options", () => {
-  it("shows the scroll hint by default and hides it on request", () => {
-    const { rerender } = renderWithIntl(
+  it("shows the scroll hint below the focusable region", () => {
+    renderWithIntl(
       <TableScroller label="Rows">
         <Table scroll={false} />
       </TableScroller>,
@@ -78,14 +78,5 @@ describe("TableScroller options", () => {
     const region = screen.getByRole("region", { name: "Rows" });
     expect(region).toHaveAttribute("tabindex", "0");
     expect(region.nextElementSibling).not.toBeNull();
-
-    rerender(
-      <TableScroller label="Rows" scrollHint={false} className="max-h-80">
-        <Table scroll={false} />
-      </TableScroller>,
-    );
-    const quiet = screen.getByRole("region", { name: "Rows" });
-    expect(quiet.nextElementSibling).toBeNull();
-    expect(quiet).toHaveClass("max-h-80");
   });
 });

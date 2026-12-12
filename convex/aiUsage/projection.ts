@@ -39,7 +39,7 @@ export async function operationAttempts(
     .take(MAX_ATTEMPTS + 1);
 }
 
-export async function projectionOf(
+async function projectionOf(
   ctx: MutationCtx,
   orgId: Operation["orgId"],
   operationId: string,

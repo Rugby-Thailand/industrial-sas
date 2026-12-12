@@ -31,21 +31,21 @@ export function fixtureId<Table extends string>(
 
 export const FIXTURE_CREATION_TIME = 1_767_225_600_000;
 
-export type OrganizationSpec = {
+type OrganizationSpec = {
   readonly key: string;
   readonly clerkOrganizationId: string;
   readonly name: string;
   readonly status: OrganizationStatus;
 };
 
-export type UserSpec = {
+type UserSpec = {
   readonly key: string;
   readonly clerkUserId: string;
   readonly displayName: string;
   readonly status: UserStatus;
 };
 
-export type MembershipSpec = {
+type MembershipSpec = {
   readonly key: string;
 
   readonly organization: string;
@@ -56,7 +56,7 @@ export type MembershipSpec = {
   readonly scopeMode: MembershipScopeMode;
 };
 
-export type WarehouseSpec = {
+type WarehouseSpec = {
   readonly key: string;
   readonly organization: string;
 
@@ -65,7 +65,7 @@ export type WarehouseSpec = {
   readonly status: WarehouseStatus;
 };
 
-export type MembershipWarehouseSpec = {
+type MembershipWarehouseSpec = {
   readonly membership: string;
   readonly warehouse: string;
 };
@@ -78,7 +78,7 @@ export type WorldSpec = {
   readonly membershipWarehouses?: readonly MembershipWarehouseSpec[];
 };
 
-export type LookupCall =
+type LookupCall =
   | "findUserByClerkUserId"
   | "findOrganizationByClerkOrganizationId"
   | "findMembershipByOrganizationAndUser"
@@ -239,9 +239,9 @@ export function createFakeWorld(spec: WorldSpec): FakeWorld {
   };
 }
 
-export const FIXTURE_IDENTITY_EMAIL = "siriwan.t@example.com";
+const FIXTURE_IDENTITY_EMAIL = "siriwan.t@example.com";
 
-export const FIXTURE_ISSUER = "https://clerk.example.com";
+const FIXTURE_ISSUER = "https://clerk.example.com";
 
 export function fixtureIdentity(
   subject: string,

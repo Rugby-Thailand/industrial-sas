@@ -135,7 +135,7 @@ async function ensureRole(
   return roleId;
 }
 
-export const enableResult = v.object({
+const enableResult = v.object({
   orgAdmin: v.union(
     v.literal("upgraded"),
     v.literal("current"),

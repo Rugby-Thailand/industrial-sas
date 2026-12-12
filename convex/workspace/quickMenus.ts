@@ -78,7 +78,7 @@ const commandPreconditions = {
     args.expectedActorUserId,
 };
 
-export const clerkScopeOf = (ctx: TenantFunctionContext): ClerkScope => ({
+const clerkScopeOf = (ctx: TenantFunctionContext): ClerkScope => ({
   clerkOrgId: ctx.tenant.organization.clerkOrganizationId,
   clerkUserId: ctx.tenant.actor.clerkUserId,
 });

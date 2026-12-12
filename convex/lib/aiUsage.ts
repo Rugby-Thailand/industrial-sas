@@ -50,7 +50,7 @@ const abandonRef = makeFunctionReference<
 >("aiUsage/internal:abandon");
 
 /** Database writes one finalization may make; never a provider request. */
-export const FINALIZE_ATTEMPTS = 3;
+const FINALIZE_ATTEMPTS = 3;
 
 /**
  * The finite accounting budget of one finish or abandon, retries and their
@@ -113,7 +113,7 @@ function writeBudget(ms: number) {
  * when the accounting budget ended with a write still outstanding (it may
  * still commit; recovery then answers `CURRENT`).
  */
-export function finalizeFailedRecord(
+function finalizeFailedRecord(
   scope: Pick<Scope, "orgId" | "operationId">,
   feature: Feature | undefined,
   attemptNo: number,

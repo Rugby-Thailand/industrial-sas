@@ -2,10 +2,6 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
 import {
-  readProductSummary,
-  summaryReadiness,
-} from "../lib/finishedGoodsSummary";
-import {
   checkIdempotency,
   fingerprintArguments,
   resultIdentityDigest,
@@ -14,7 +10,6 @@ import {
   writeIdempotencyRecord,
 } from "../lib/idempotency";
 import { inventoryWriter } from "../lib/inventoryWriter";
-import { customerStockJobs } from "../lib/jobScanStock";
 import { replayTenantWriteIfPresent } from "../lib/masterDataStore";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import {
@@ -35,7 +30,6 @@ import {
   removeCustomerAliasFromSearchText,
 } from "./activitySummary";
 import {
-  pageWarehouseActivity,
   scanVisible,
   type ScanBudget,
   type ScanPosition,
@@ -44,7 +38,6 @@ import { bumpCustomerCatalogueGeneration } from "./catalogueGeneration";
 import { approveCustomerAlias, createReviewCandidateReader } from "./matching";
 import {
   customerLatestJob,
-  customerLinkSource,
   customerStatus,
   customerSummary,
 } from "./validators";
@@ -58,8 +51,6 @@ const readCustomers = {
   target: { table: "customers" },
 } as const;
 
-const RECENT_JOBS_LIMIT = 10;
-const LINKED_PRODUCTS_LIMIT = 50;
 const CUSTOMER_ALIASES_PREVIEW_LIMIT = 50;
 const REVIEW_SCAN_BUDGET = 300;
 const REVIEW_PAGE_SCAN_LIMIT = 50;
@@ -76,22 +67,6 @@ const aliasItemValidator = v.object({
   aliasId: v.id("customerAliases"),
   alias: v.string(),
   approvedAt: v.number(),
-});
-
-const linkedProductItemValidator = v.object({
-  productId: v.id("finishedGoodsProducts"),
-  sku: v.string(),
-  name: v.string(),
-  unit: v.string(),
-  status: v.union(
-    v.literal("DRAFT"),
-    v.literal("ACTIVE"),
-    v.literal("ARCHIVED"),
-  ),
-  warehouseId: v.id("warehouses"),
-  warehouseName: v.string(),
-  customerReference: v.optional(v.string()),
-  totalQuantity: v.optional(v.number()),
 });
 
 const aliasWriteOutcome = v.union(
@@ -139,47 +114,6 @@ function toSummary(row: Doc<"customers">) {
       ? {}
       : { province: row.deliveryAddress.province }),
   };
-}
-
-async function hydrateLinkedProducts(
-  ctx: TenantFunctionContext,
-  products: readonly {
-    product: Doc<"finishedGoodsProducts">;
-    warehouseName: string;
-  }[],
-) {
-  const touchedWarehouses = [
-    ...new Set(products.map(({ product }) => product.warehouseId)),
-  ];
-  const readinessEntries = await Promise.all(
-    touchedWarehouses.map(
-      async (warehouseId): Promise<[Id<"warehouses">, boolean]> => [
-        warehouseId,
-        Boolean((await summaryReadiness(ctx.tenantDb, warehouseId))?.ready),
-      ],
-    ),
-  );
-  const readyByWarehouse = new Map(readinessEntries);
-  return Promise.all(
-    products.map(async ({ product, warehouseName }) => {
-      const summary = readyByWarehouse.get(product.warehouseId)
-        ? await readProductSummary(ctx, product)
-        : null;
-      return {
-        productId: product._id,
-        sku: product.sku,
-        name: product.name,
-        unit: product.unit,
-        status: product.status,
-        warehouseId: product.warehouseId,
-        warehouseName,
-        ...(product.customerReference === undefined
-          ? {}
-          : { customerReference: product.customerReference }),
-        ...(summary !== null ? { totalQuantity: summary.quantity } : {}),
-      };
-    }),
-  );
 }
 
 interface ReviewScanCursor {
@@ -480,140 +414,6 @@ export const listCustomerActivitySummaries = queryWithOrg({
   },
 });
 
-const jobItemValidator = v.object({
-  jobScanId: v.id("finishedGoodsJobScans"),
-  factoryOrder: v.string(),
-  partName: v.optional(v.string()),
-  warehouseId: v.id("warehouses"),
-  warehouseName: v.string(),
-  createdAt: v.number(),
-  customerLinkSource: v.optional(customerLinkSource),
-  capturedName: v.optional(v.string()),
-});
-
-export const getCustomerActivity = queryWithOrg({
-  ...readCustomers,
-  args: { customerId: v.string() },
-  returns: v.union(
-    v.null(),
-    v.object({
-      canViewWarehouseData: v.boolean(),
-      aliases: v.array(aliasItemValidator),
-      hasMoreAliases: v.boolean(),
-      recentJobs: v.array(jobItemValidator),
-      hasMoreJobs: v.boolean(),
-      linkedProducts: v.array(linkedProductItemValidator),
-      hasMoreProducts: v.boolean(),
-    }),
-  ),
-  handler: async (ctx, { customerId }) => {
-    const customer = await ctx.tenantDb.get<Doc<"customers">>(
-      "customers",
-      customerId,
-    );
-    if (!customer) return null;
-
-    const allowed = await allowedCustomerWarehouses(ctx);
-    const aliasRows = allowed.hasWarehouseRead
-      ? await ctx.tenantDb
-          .byIndex<Doc<"customerAliases">>(
-            "customerAliases",
-            "by_orgId_customerId_normalizedAlias",
-            [{ field: "customerId", value: customer._id }],
-          )
-          .take(CUSTOMER_ALIASES_PREVIEW_LIMIT + 1)
-      : [];
-
-    const hasMoreAliases = aliasRows.length > CUSTOMER_ALIASES_PREVIEW_LIMIT;
-    const aliases = aliasRows
-      .slice(0, CUSTOMER_ALIASES_PREVIEW_LIMIT)
-      .map((row) => ({
-        aliasId: row._id,
-        alias: row.alias,
-        approvedAt: row.approvedAt,
-      }));
-
-    if (
-      !allowed.hasWarehouseRead ||
-      (allowed.complete && allowed.warehouses.length === 0)
-    ) {
-      return {
-        canViewWarehouseData: allowed.hasWarehouseRead,
-        aliases,
-        hasMoreAliases,
-        recentJobs: [],
-        hasMoreJobs: false,
-        linkedProducts: [],
-        hasMoreProducts: false,
-      };
-    }
-
-    const jobs = await Promise.all(
-      allowed.warehouses.map(async (warehouse) =>
-        (
-          await customerStockJobs(
-            ctx.tenantDb,
-            customer._id,
-            warehouse._id,
-          ).take(RECENT_JOBS_LIMIT + 1, "desc")
-        ).map((scan) => ({ scan, warehouseName: warehouse.name })),
-      ),
-    );
-    const visibleJobs = jobs
-      .flat()
-      .sort(
-        ({ scan: a }, { scan: b }) =>
-          b.createdAt - a.createdAt ||
-          b._creationTime - a._creationTime ||
-          b._id.localeCompare(a._id),
-      );
-    const hasMoreJobs =
-      !allowed.complete || visibleJobs.length > RECENT_JOBS_LIMIT;
-    const recentJobs = visibleJobs
-      .slice(0, RECENT_JOBS_LIMIT)
-      .map(({ scan, warehouseName }) => jobItem(scan, warehouseName));
-
-    const visibleProducts: {
-      product: Doc<"finishedGoodsProducts">;
-      warehouseName: string;
-    }[] = [];
-    for (const warehouse of allowed.warehouses) {
-      const remaining = LINKED_PRODUCTS_LIMIT + 1 - visibleProducts.length;
-      if (remaining === 0) break;
-      const products = await customerProductRange(
-        ctx,
-        customer._id,
-        warehouse._id,
-      ).take(remaining);
-      visibleProducts.push(
-        ...products.map((product) => ({
-          product,
-          warehouseName: warehouse.name,
-        })),
-      );
-    }
-    visibleProducts.sort((a, b) =>
-      a.product.name.localeCompare(b.product.name),
-    );
-    const hasMoreProducts =
-      !allowed.complete || visibleProducts.length > LINKED_PRODUCTS_LIMIT;
-    const linkedProducts = await hydrateLinkedProducts(
-      ctx,
-      visibleProducts.slice(0, LINKED_PRODUCTS_LIMIT),
-    );
-
-    return {
-      canViewWarehouseData: true,
-      aliases,
-      hasMoreAliases,
-      recentJobs,
-      hasMoreJobs,
-      linkedProducts,
-      hasMoreProducts,
-    };
-  },
-});
-
 export const listCustomerAliasesPage = queryWithOrg({
   ...readCustomers,
   args: {
@@ -667,54 +467,6 @@ export const listCustomerAliasesPage = queryWithOrg({
   },
 });
 
-export const listCustomerProductsPage = queryWithOrg({
-  ...readCustomers,
-  args: {
-    customerId: v.id("customers"),
-    cursor: v.optional(v.string()),
-    pageSize: v.optional(v.number()),
-  },
-  returns: v.union(
-    v.null(),
-    v.object({
-      canViewWarehouseData: v.boolean(),
-      items: v.array(linkedProductItemValidator),
-      isDone: v.boolean(),
-      continueCursor: v.string(),
-    }),
-  ),
-  handler: async (ctx, { customerId, cursor, pageSize }) => {
-    const limit = pageSize ?? LINKED_PRODUCTS_LIMIT;
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-      throw new Error("INVALID_PAGE_SIZE");
-    }
-    const customer = await ctx.tenantDb.get<Doc<"customers">>(
-      "customers",
-      customerId,
-    );
-    if (!customer) return null;
-
-    const { items, ...page } = await pageWarehouseActivity(
-      ctx,
-      customer._id,
-      cursor,
-      limit,
-      (warehouseId) => customerProductRange(ctx, customer._id, warehouseId),
-      "asc",
-    );
-    return {
-      ...page,
-      items: await hydrateLinkedProducts(
-        ctx,
-        items.map(({ row, warehouseName }) => ({
-          product: row,
-          warehouseName,
-        })),
-      ),
-    };
-  },
-});
-
 export function customerProductRange(
   ctx: TenantFunctionContext,
   customerId: Id<"customers">,
@@ -729,55 +481,6 @@ export function customerProductRange(
     ],
   );
 }
-
-function jobItem(scan: Doc<"finishedGoodsJobScans">, warehouseName: string) {
-  return {
-    jobScanId: scan._id,
-    factoryOrder: scan.factoryOrder,
-    ...(scan.partName === undefined ? {} : { partName: scan.partName }),
-    warehouseId: scan.warehouseId,
-    warehouseName,
-    createdAt: scan.createdAt,
-    ...(scan.customerLinkSource === undefined
-      ? {}
-      : { customerLinkSource: scan.customerLinkSource }),
-    ...(scan.customer === undefined ? {} : { capturedName: scan.customer }),
-  };
-}
-
-export const listCustomerJobsPage = queryWithOrg({
-  ...readCustomers,
-  args: { customerId: v.id("customers"), cursor: v.optional(v.string()) },
-  returns: v.union(
-    v.null(),
-    v.object({
-      canViewWarehouseData: v.boolean(),
-      items: v.array(jobItemValidator),
-      isDone: v.boolean(),
-      continueCursor: v.string(),
-    }),
-  ),
-  handler: async (ctx, { customerId, cursor }) => {
-    const customer = await ctx.tenantDb.get<Doc<"customers">>(
-      "customers",
-      customerId,
-    );
-    if (!customer) return null;
-    const { items, ...page } = await pageWarehouseActivity(
-      ctx,
-      customer._id,
-      cursor,
-      RECENT_JOBS_LIMIT,
-      (warehouseId) =>
-        customerStockJobs(ctx.tenantDb, customer._id, warehouseId),
-      "desc",
-    );
-    return {
-      ...page,
-      items: items.map(({ row, warehouseName }) => jobItem(row, warehouseName)),
-    };
-  },
-});
 
 export const searchCustomerOptions = queryWithOrg({
   ...readCustomers,

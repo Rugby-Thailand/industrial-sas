@@ -63,7 +63,7 @@ export const JOB_SCAN_SEARCH_FIELDS = [
   "locationCode",
   "locationName",
 ] as const;
-export const JOB_SCAN_EXACT_CODE_FIELDS = [
+const JOB_SCAN_EXACT_CODE_FIELDS = [
   "factoryOrder",
   "productBarcodeText",
   "locationText",
@@ -77,7 +77,7 @@ const EXACT_CODE_FIELD_INDICES: ReadonlySet<number> = new Set(
 const SLOTS = ["t0", "t1", "t2", "t3", "t4", "t5", "t6"] as const;
 export const BUILDING_FIELD = 7;
 /** A term linked by more scans than this is shared (posted once, as a term). */
-export const SHARED_AFTER = 8;
+const SHARED_AFTER = 8;
 /** Longer terms are listed under the unposted gram instead of gram by gram. */
 const MAX_TERM_GRAMS = 512;
 const MAX_KEY_LENGTH = 256;
@@ -87,7 +87,7 @@ const MAX_KEY_LENGTH = 256;
  * Search rows (one per written scan) and unposted rows are always written.
  */
 export const SEARCH_WRITE_BUDGET = 1_500;
-export const MIN_INDEXED_NEEDLE = 3;
+const MIN_INDEXED_NEEDLE = 3;
 
 type Scan = Doc<"finishedGoodsJobScans">;
 type SearchRow = Doc<"finishedGoodsJobScanSearchRows">;
@@ -405,7 +405,7 @@ async function dropScanGrams(
   return false;
 }
 
-export interface SearchMaintenanceResult {
+interface SearchMaintenanceResult {
   /** Scans whose gram postings were deferred to an unposted row. */
   deferredScans: string[];
   /** Shared terms whose term postings were deferred. */
@@ -824,9 +824,9 @@ class Stream<T> implements CandidateStream {
   }
 }
 
-export type JobScanExactCodeField = "factoryOrder" | "productBarcodeText";
+type JobScanExactCodeField = "factoryOrder" | "productBarcodeText";
 
-export interface JobScanSearchOptions<Row> {
+interface JobScanSearchOptions<Row> {
   warehouseId: Id<"warehouses">;
   /** The warehouse's current readiness row (`jobScanSearchIndex`). */
   readiness: CurrentSearchReadiness;

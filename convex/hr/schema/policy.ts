@@ -19,13 +19,13 @@ export const capabilityValidator = v.union(
   v.literal("ANNOUNCEMENTS"),
   v.literal("PAYSLIPS"),
 );
-export const attendanceRulesValidator = v.object({
+const attendanceRulesValidator = v.object({
   lateAfterMinutes: v.optional(v.number()),
   veryLateAfterMinutes: v.optional(v.number()),
   absentAfterMinutes: v.optional(v.number()),
   excludeGraceMinutesFromLate: v.optional(v.boolean()),
 });
-export const overtimeRulesValidator = v.object({
+const overtimeRulesValidator = v.object({
   automaticCalculation: v.optional(v.boolean()),
   beforeShiftStartMinutes: v.optional(v.number()),
   afterShiftEndMinutes: v.optional(v.number()),
@@ -43,7 +43,7 @@ export const overtimeRulesValidator = v.object({
   ),
 });
 /** Inert slice-02 settings; see `convex/model/hr/workRules.ts`. */
-export const workRulesValidator = v.object({
+const workRulesValidator = v.object({
   attendance: v.optional(attendanceRulesValidator),
   overtime: v.optional(overtimeRulesValidator),
 });
@@ -242,12 +242,10 @@ export const hrPolicyTables = {
       reconciledByUserId: v.id("users"),
       reconciledAt: v.number(),
     }),
-  )
-    .index(
-      "by_orgId_employeeId_type_periodStart",
-      byOrg("employeeId", "type", "periodStart"),
-    )
-    .index("by_orgId_employeeId", byOrg("employeeId")),
+  ).index(
+    "by_orgId_employeeId_type_periodStart",
+    byOrg("employeeId", "type", "periodStart"),
+  ),
   hrLeaveLedger: defineTable(
     tenantFields({
       accountId: v.id("hrLeaveAccounts"),

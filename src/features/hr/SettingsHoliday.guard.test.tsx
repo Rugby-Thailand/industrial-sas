@@ -49,7 +49,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { guardedNavigate } from "@/lib/navigationGuard";
 
 import { HrSettingsScreen } from "./SettingsScreen";
@@ -70,9 +70,9 @@ const settle = () =>
   });
 function openSettings() {
   renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <HrSettingsScreen />
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     { locale: "en" },
   );
   return {

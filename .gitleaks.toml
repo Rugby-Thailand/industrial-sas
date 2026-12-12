@@ -52,17 +52,3 @@ regexTarget = "secret"
 regexes = [
   '''^sk\x5flive\x5fSentinelTokenValue123$''',
 ]
-
-[[allowlists]]
-description = "Synthetic Clerk secrets for release environment validation"
-targetRules = ["stripe-access-token"]
-condition = "AND"
-paths = [
-  '''^tests/integration/release-env-contract\.integration\.test\.ts$''',
-]
-regexTarget = "secret"
-regexes = [
-  '''^sk\x5flive\x5fplaceholder$''',
-  '''^sk\x5ftest\x5fplaceholder$''',
-  '''^sk\x5ftest\x5fSUPERSECRETVALUE$''',
-]

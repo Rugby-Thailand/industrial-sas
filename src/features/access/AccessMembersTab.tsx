@@ -273,7 +273,6 @@ export function AccessMembersTab({
       >
         <SheetContent
           side="right"
-          size="md"
           closeLabel={t("roles.close")}
           data-testid="access-member-roles-sheet"
         >

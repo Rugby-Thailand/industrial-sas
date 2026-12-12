@@ -7,9 +7,9 @@
  */
 
 export type FeatureScope = "ORG" | "WAREHOUSE";
-export type FeatureSection = "planner" | "hr" | "purchasing" | "admin";
+type FeatureSection = "planner" | "hr" | "purchasing" | "admin";
 /** What the Delete column does on a row (Q2). */
-export type DeleteMode = "permanent" | "archive";
+type DeleteMode = "permanent" | "archive";
 
 interface FeatureRow {
   readonly route: string;
@@ -44,7 +44,7 @@ const purchasing = { section: "purchasing", scope: "ORG" } as const;
  * Every module `masterData.storageLayout.manage` gates outside Buildings, so
  * the bundled row is transparent until a follow-up splits Finished Goods (Q9).
  */
-export const BUNDLED_OPERATIONS_GATES = [
+const BUNDLED_OPERATIONS_GATES = [
   layouts("zones"),
   layouts("fg1Import"),
   layouts("pdImport"),
@@ -332,8 +332,6 @@ type CodeOf<Cell> = Cell extends { readonly code: infer Code extends string }
   : Cell & string;
 
 export const STANDARD_ACTIONS = ["read", "create", "update", "delete"] as const;
-export type StandardAction = (typeof STANDARD_ACTIONS)[number];
-
 /** One grid cell, flattened for lookups. */
 export interface FeatureCell {
   readonly featureKey: FeatureKey;

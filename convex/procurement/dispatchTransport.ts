@@ -8,7 +8,7 @@ import type { SendOutcome, StatusOutcome } from "../model/procurement/dispatch";
  * sender is a separate, reviewed change (see the implementation plan).
  */
 
-export interface SupplierOrderLine {
+interface SupplierOrderLine {
   readonly lineKey: string;
   readonly description: string;
   readonly unit: string;

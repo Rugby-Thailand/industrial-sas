@@ -122,7 +122,6 @@
       "seededBadge": "Built-in",
       "customBadge": "Custom",
       "archivedBadge": "Archived",
-      "activeBadge": "Active",
       "memberCount": "{count, plural, one {# member} other {# members}}",
       "permissionCount": "{count, plural, one {# permission} other {# permissions}}",
       "nameLabel": "Role name",

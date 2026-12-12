@@ -2,9 +2,9 @@ import { expect, it } from "vitest";
 import {
   barcodeImageProblem,
   decodeBarcodeCanvas,
-  linearBarcodeRegions,
   MAX_BARCODE_IMAGE_BYTES,
 } from "./barcodeDecoder";
+import { linearBarcodeRegions } from "./barcodeRegions";
 
 it("isolates offset bars with white margins and ignores blank backgrounds", () => {
   const width = 480,

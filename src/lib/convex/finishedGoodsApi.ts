@@ -119,7 +119,7 @@ export type ZonePreview = NonNullable<
 export type Candidate = Destination;
 type CataloguePage = RefValue<typeof fgRefs.cataloguePage>;
 /** A hydrated product row of `finishedGoods/catalogue:page`, products tab. */
-export type CatalogueProduct = CataloguePage["products"][number];
+type CatalogueProduct = CataloguePage["products"][number];
 /** A hydrated unit row of `finishedGoods/catalogue:page`, units tab. */
 export type CatalogueUnit = CataloguePage["pallets"][number];
 /**
@@ -131,8 +131,5 @@ export interface FinishedGoodsRows {
   readonly products: readonly Omit<CatalogueProduct, "summary">[];
   readonly pallets: readonly CatalogueUnit[];
 }
-
-export type BatchDetail = NonNullable<RefValue<typeof fgRefs.getBatch>>;
-export type PreparationBatch = BatchDetail["batch"];
 
 export type ManagedBatch = NonNullable<RefValue<typeof fgRefs.getManagedBatch>>;

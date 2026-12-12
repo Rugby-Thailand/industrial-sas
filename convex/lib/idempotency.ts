@@ -53,7 +53,7 @@ export async function fingerprintArguments(
   return ok(await sha256Hex(text.value));
 }
 
-export type IdempotencyDecision =
+type IdempotencyDecision =
   | { readonly kind: "FRESH" }
   | { readonly kind: "REPLAY"; readonly record: IdempotencyRecord };
 
@@ -85,7 +85,7 @@ export async function verifiedResultIdentity(
     : null;
 }
 
-export interface IdempotencyCheckInput {
+interface IdempotencyCheckInput {
   readonly tenantDb: TenantDocumentAccess;
 
   readonly operation: string;
@@ -122,7 +122,7 @@ export async function checkIdempotency(
   return ok(Object.freeze({ kind: "REPLAY" as const, record: existing }));
 }
 
-export interface IdempotencyWriteInput {
+interface IdempotencyWriteInput {
   readonly tenantDb: TenantDocumentAccess;
   readonly operation: string;
   readonly requestId: string;

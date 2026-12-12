@@ -30,7 +30,7 @@ type ScopeContext = Pick<TenantFunctionContext, "tenant" | "tenantDb">;
 /** Scoped warehouses read up front; any further grant is looked up exactly. */
 const MAX_SCOPED = TENANT_INDEX_MAX_PAGE_SIZE - 1;
 
-export type DestinationScope =
+type DestinationScope =
   | { readonly all: true; readonly complete: true }
   | {
       readonly all: false;
@@ -39,9 +39,7 @@ export type DestinationScope =
       readonly complete: boolean;
     };
 
-export async function destinationScope(
-  ctx: ScopeContext,
-): Promise<DestinationScope> {
+async function destinationScope(ctx: ScopeContext): Promise<DestinationScope> {
   if (ctx.tenant.membership.scopeMode === "ORG_WIDE")
     return { all: true, complete: true };
   const rows = await ctx.tenantDb
@@ -176,7 +174,7 @@ const SCAN_PAGE = TENANT_INDEX_MAX_PAGE_SIZE;
 const SCAN_LIMIT = 3 * SCAN_PAGE;
 
 /** One queue index range: its equality prefix and the field ordering it. */
-export interface QueueRange {
+interface QueueRange {
   readonly table: TenantTableName;
   readonly index: string;
   readonly equality: TenantIndexEquality;
@@ -240,7 +238,7 @@ async function queuePage<Row extends QueueRow>(
  * `SCAN_LIMIT` rows are read; `complete` is false when the scan stopped
  * before the range ended.
  */
-export async function scanRange<Row extends QueueRow>(
+async function scanRange<Row extends QueueRow>(
   ctx: ScopeContext,
   range: QueueRange,
   keep: (row: Row) => Promise<boolean>,

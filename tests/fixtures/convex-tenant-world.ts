@@ -32,7 +32,7 @@ function harness(
   });
 }
 
-export type ConvexTenantHarness = ReturnType<typeof harness>;
+type ConvexTenantHarness = ReturnType<typeof harness>;
 
 export const FIXTURE_REQUEST_ID = "req_01JBZ0000000000000000000";
 

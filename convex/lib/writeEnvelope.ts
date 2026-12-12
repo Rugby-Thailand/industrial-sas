@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import type { TenantDocumentAccess } from "./tenantDb";
 import type { TenantFunctionContext } from "./tenantFunctions";
 
-export const writeErrorValidator = v.object({
+const writeErrorValidator = v.object({
   code: v.string(),
   field: v.optional(v.string()),
   reason: v.optional(v.string()),
@@ -23,7 +23,7 @@ export const writeOutcomeValidator = v.union(
   v.object({ written: v.literal(false), error: writeErrorValidator }),
 );
 
-export interface StructuredError {
+interface StructuredError {
   readonly code: string;
   readonly field?: unknown;
   readonly reason?: unknown;

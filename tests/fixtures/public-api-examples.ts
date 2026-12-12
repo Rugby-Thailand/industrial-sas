@@ -14,7 +14,7 @@ export const PUBLIC_API_ACTOR = {
   subject: "user_fixture_a",
   org_id: "org_fixture_a",
 };
-export const PUBLIC_API_CLERK_SCOPE = {
+const PUBLIC_API_CLERK_SCOPE = {
   clerkOrgId: PUBLIC_API_ACTOR.org_id,
   clerkUserId: PUBLIC_API_ACTOR.subject,
 };

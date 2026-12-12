@@ -103,7 +103,7 @@ export async function actorHoldsAll(
   return true;
 }
 
-export interface TrustedActor {
+interface TrustedActor {
   readonly orgId: Id<"organizations">;
   readonly actorId: Id<"users">;
 }

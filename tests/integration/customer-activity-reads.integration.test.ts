@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import {
-  getCustomerActivity,
-  listCustomerActivitySummaries,
-  listCustomerProductsPage,
-} from "../../convex/customers/linking";
+import { listCustomerActivitySummaries } from "../../convex/customers/linking";
 import {
   createConvexTenantWorld,
   seedConvexAuthorization,
@@ -22,7 +18,6 @@ const MODULES: ConvexTestModuleMap = {
   "../convex/finishedGoods/jobScans.ts": () =>
     import("../../convex/finishedGoods/jobScans"),
 };
-const linking = api.customers.linking;
 
 type Outcome<T> = { ok: true; value: T } | { ok: false };
 function allowed<T>(outcome: Outcome<T>): T {
@@ -39,17 +34,6 @@ type Summaries = {
     linkedProductCount: number;
     latestJob?: { factoryOrder: string; createdAt: number };
   }[];
-};
-type Activity = {
-  recentJobs: { factoryOrder: string; warehouseId: Id<"warehouses"> }[];
-  hasMoreJobs: boolean;
-  linkedProducts: { sku: string; warehouseId: Id<"warehouses"> }[];
-  hasMoreProducts: boolean;
-};
-type ProductsPage = {
-  items: { sku: string; productId: Id<"finishedGoodsProducts"> }[];
-  isDone: boolean;
-  continueCursor: string;
 };
 
 async function setup() {
@@ -127,34 +111,6 @@ async function setup() {
       return ids;
     });
 
-  const insertProducts = (
-    warehouseId: Id<"warehouses">,
-    customerId: Id<"customers">,
-    prefix: string,
-    count: number,
-  ) =>
-    t.run(async (ctx) => {
-      const now = Date.now();
-      for (let i = 0; i < count; i += 1) {
-        await ctx.db.insert("finishedGoodsProducts", {
-          orgId: orgA,
-          warehouseId,
-          sku: `${prefix}-${String(i).padStart(3, "0")}`,
-          name: `${prefix} product ${i}`,
-          unit: "PCS",
-          storageFormat: "BOX",
-          storageCondition: "AMBIENT",
-          customerId,
-          customerLinkSource: "MANUAL",
-          status: "ACTIVE",
-          createdAt: now,
-          createdByUserId: userA,
-          updatedAt: now,
-          updatedByUserId: userA,
-        });
-      }
-    });
-
   /** Extend the fixture actor's orgA warehouse scope (it starts at alpha). */
   const grantActorWarehouses = (warehouseIds: readonly Id<"warehouses">[]) =>
     t.run(async (ctx) => {
@@ -176,68 +132,13 @@ async function setup() {
       }
     });
 
-  /** A warehouse-scoped storage reader limited to `warehouseIds`. */
-  const scopedReader = async (warehouseIds: readonly Id<"warehouses">[]) => {
-    await t.run(async (ctx) => {
-      const userId = await ctx.db.insert("users", {
-        clerkUserId: "user_scoped_reader",
-        displayName: "Scoped Reader",
-        status: "ACTIVE",
-      });
-      const roleId = await ctx.db.insert("roles", {
-        orgId: orgA,
-        key: "SCOPED_READER",
-        name: "Scoped reader",
-        status: "ACTIVE",
-        seeded: false,
-      });
-      for (const permissionCode of [
-        "masterData.customer.read",
-        "masterData.storageLayout.read",
-      ]) {
-        await ctx.db.insert("rolePermissions", {
-          orgId: orgA,
-          roleId,
-          permissionCode,
-        });
-      }
-      const membershipId = await ctx.db.insert("memberships", {
-        orgId: orgA,
-        userId,
-        clerkMembershipId: "mem_scoped_reader",
-        status: "ACTIVE",
-        scopeMode: "WAREHOUSE_SCOPED",
-        effectiveFrom: 0,
-      });
-      for (const warehouseId of warehouseIds) {
-        await ctx.db.insert("membershipWarehouses", {
-          orgId: orgA,
-          membershipId,
-          warehouseId,
-        });
-      }
-      await ctx.db.insert("membershipRoles", {
-        orgId: orgA,
-        membershipId,
-        roleId,
-        grantedAt: 0,
-      });
-    });
-    return t.withIdentity({
-      subject: "user_scoped_reader",
-      org_id: "org_fixture_a",
-    });
-  };
-
   return {
     ...world,
     actorA,
     createCustomer,
     insertWarehouses,
     insertScans,
-    insertProducts,
     grantActorWarehouses,
-    scopedReader,
   };
 }
 
@@ -389,7 +290,7 @@ describe("customer activity reads stay truthful at high cardinality", () => {
     expect(run.stats.rangeDocs.finishedGoodsProducts ?? 0).toBe(0);
   });
 
-  it("never lets newer voided scans hide the latest live job in refresh or detail", async () => {
+  it("never lets newer voided scans hide the latest live job in refresh", async () => {
     const world = await setup();
     const { t, warehouses, actorA } = world;
     const alpha = warehouses.alphaA;
@@ -454,229 +355,5 @@ describe("customer activity reads stay truthful at high cardinality", () => {
       latestJobFactoryOrder: "FO-LIVE",
       latestJobCreatedAt: 1_000,
     });
-
-    const run = await measured<Activity | null>(world, getCustomerActivity, {
-      customerId,
-    });
-    const activity = run.value!;
-    expect(activity.recentJobs.map((job) => job.factoryOrder)).toEqual([
-      "FO-LIVE",
-    ]);
-    expect(activity.hasMoreJobs).toBe(false);
-    // Voided rows are excluded by the index: nothing beyond live scans is read.
-    expect(run.stats.rangeDocs.finishedGoodsJobScans ?? 0).toBe(1);
-  });
-
-  it("finds in-scope jobs and products behind many out-of-scope rows and pages them to the end", async () => {
-    const world = await setup();
-    const { warehouses } = world;
-    const alpha = warehouses.alphaA;
-    const bravo = warehouses.bravoA;
-    const customerId = await world.createCustomer("Scoped Buyer", "scoped-1");
-    // 21 readable warehouses exceed the old detail fan-out cutoff.
-    const extra = await world.insertWarehouses(20, "ACTIVE");
-    const reader = await world.scopedReader([bravo, ...extra]);
-
-    await world.insertProducts(alpha, customerId, "ALPHA", 520);
-    await world.insertProducts(bravo, customerId, "BRAVO", 3);
-    await world.insertScans([
-      {
-        warehouseId: bravo,
-        customerId,
-        factoryOrder: "FO-BRAVO",
-        createdAt: 100,
-      },
-      ...Array.from({ length: 320 }, (_, i) => ({
-        warehouseId: alpha,
-        customerId,
-        factoryOrder: `FO-ALPHA-${i}`,
-        createdAt: 1_000 + i,
-      })),
-    ]);
-
-    const activity = allowed(
-      (await reader.query(linking.getCustomerActivity, {
-        customerId,
-      })) as Outcome<Activity | null>,
-    )!;
-    expect(activity.recentJobs.map((job) => job.factoryOrder)).toEqual([
-      "FO-BRAVO",
-    ]);
-    expect(activity.hasMoreJobs).toBe(false);
-    expect(activity.linkedProducts.map((p) => p.sku).sort()).toEqual([
-      "BRAVO-000",
-      "BRAVO-001",
-      "BRAVO-002",
-    ]);
-    expect(activity.hasMoreProducts).toBe(false);
-
-    const hiddenProducts = await world.t.run((ctx) =>
-      ctx.db
-        .query("finishedGoodsProducts")
-        .withIndex("by_orgId_warehouseId_customerId", (q) =>
-          q
-            .eq("orgId", world.orgA)
-            .eq("warehouseId", alpha)
-            .eq("customerId", customerId),
-        )
-        .collect(),
-    );
-    const skus: string[] = [];
-    let cursor: string | undefined;
-    for (let pages = 0; pages < 10; pages += 1) {
-      const page = allowed(
-        (await reader.query(linking.listCustomerProductsPage, {
-          customerId,
-          pageSize: 2,
-          ...(cursor ? { cursor } : {}),
-        })) as Outcome<ProductsPage | null>,
-      )!;
-      const position = JSON.parse(page.continueCursor || "{}");
-      expect(position).not.toHaveProperty("k");
-      expect(position).not.toHaveProperty("ids");
-      // convex-test stores the native index values as JSON within its cursor.
-      const nativeKeys: string[] = position.nativeCursor
-        ? JSON.parse(position.nativeCursor)
-        : [];
-      for (const product of hiddenProducts) {
-        expect(JSON.stringify(page)).not.toContain(product._id);
-        expect(nativeKeys).not.toContain(JSON.stringify(product._id));
-        expect(nativeKeys).not.toContain(JSON.stringify(product._creationTime));
-      }
-      if (position.nativeCursor) expect(position.warehouseId).toBe(bravo);
-      skus.push(...page.items.map((item) => item.sku));
-      if (page.isDone) break;
-      cursor = page.continueCursor;
-    }
-    expect(skus).toEqual(["BRAVO-000", "BRAVO-001", "BRAVO-002"]);
-  });
-
-  it("pages tied older jobs beyond the warehouse inventory boundary within customer and warehouse scope", async () => {
-    const world = await setup();
-    const customerId = await world.createCustomer(
-      "Large Scope Buyer",
-      "large-scope",
-    );
-    const otherCustomerId = await world.createCustomer(
-      "Other Buyer",
-      "other-buyer",
-    );
-    const warehouses = (await world.insertWarehouses(105, "ACTIVE")).sort();
-    const lastWarehouse = warehouses.at(-1)!;
-    const reader = await world.scopedReader(warehouses);
-    const [hiddenJob, otherJob, ...visibleJobs] = await world.insertScans([
-      {
-        warehouseId: world.warehouses.alphaA,
-        customerId,
-        factoryOrder: "HIDDEN",
-        createdAt: 973412345678,
-      },
-      {
-        warehouseId: lastWarehouse,
-        customerId: otherCustomerId,
-        factoryOrder: "OTHER",
-        createdAt: 876512345678,
-      },
-      ...Array.from({ length: 23 }, (_, i) => ({
-        warehouseId: lastWarehouse,
-        customerId,
-        factoryOrder: `TIED-${i}`,
-        createdAt: 100,
-      })),
-    ]);
-    const detail = allowed(
-      await reader.query(linking.getCustomerActivity, { customerId }),
-    )!;
-    expect(detail.recentJobs).toEqual([]);
-    expect(detail.hasMoreJobs).toBe(true);
-
-    const found: string[] = [];
-    let cursor: string | undefined;
-    let done = false;
-    for (let i = 0; i < 5 && !done; i += 1) {
-      const page = allowed(
-        await reader.query(linking.listCustomerJobsPage, {
-          customerId,
-          ...(cursor && { cursor }),
-        }),
-      )!;
-      expect(JSON.stringify(page)).not.toMatch(
-        new RegExp(`${hiddenJob}|${otherJob}|973412345678|876512345678`),
-      );
-      found.push(...page.items.map((job) => job.jobScanId));
-      if (cursor) expect(page.continueCursor).not.toBe(cursor);
-      cursor = page.continueCursor;
-      done = page.isDone;
-    }
-    expect(done).toBe(true);
-    expect(found.sort()).toEqual(visibleJobs.sort());
-  });
-
-  it("reads one product page plus one lookahead row and rejects foreign cursors", async () => {
-    const world = await setup();
-    const customerId = await world.createCustomer("Paged Buyer", "paged-1");
-    await world.insertProducts(world.warehouses.alphaA, customerId, "P", 30);
-
-    const first = await measured<ProductsPage | null>(
-      world,
-      listCustomerProductsPage,
-      { customerId, pageSize: 10 },
-    );
-    const page = first.value!;
-    expect(page.items).toHaveLength(10);
-    expect(page.isDone).toBe(false);
-    expect(first.stats.rangeDocs.finishedGoodsProducts).toBe(11);
-
-    const otherCustomer = await world.createCustomer(
-      "Other Buyer",
-      "paged-other",
-    );
-    await expect(
-      world.actorA.query(linking.listCustomerProductsPage, {
-        customerId: otherCustomer,
-        cursor: page.continueCursor,
-      }),
-    ).rejects.toThrow();
-
-    const seen = new Set(page.items.map((item) => item.sku));
-    let cursor = page.continueCursor;
-    for (;;) {
-      const next = allowed(
-        (await world.actorA.query(linking.listCustomerProductsPage, {
-          customerId,
-          pageSize: 10,
-          cursor,
-        })) as Outcome<ProductsPage | null>,
-      )!;
-      for (const item of next.items) {
-        expect(seen.has(item.sku)).toBe(false);
-        seen.add(item.sku);
-      }
-      if (next.isDone) break;
-      cursor = next.continueCursor;
-    }
-    expect(seen.size).toBe(30);
-
-    const deleted = page.items[0]!;
-    await world.t.run((ctx) =>
-      ctx.db.delete("finishedGoodsProducts", deleted.productId),
-    );
-    const revisited = allowed(
-      await world.actorA.query(linking.listCustomerProductsPage, {
-        customerId,
-        pageSize: 10,
-      }),
-    )!;
-    expect(revisited.items).toHaveLength(10);
-    expect(revisited.items.map(({ productId }) => productId)).not.toContain(
-      deleted.productId,
-    );
-
-    await expect(
-      world.actorA.query(linking.listCustomerProductsPage, {
-        customerId,
-        cursor: "not-a-cursor",
-      }),
-    ).rejects.toThrow();
   });
 });

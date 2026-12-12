@@ -8,7 +8,7 @@ import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import { allowedCustomerWarehouses } from "./warehouseScope";
 
 /** Bounded keyset reads for the internal activity summary scan. */
-export type ScanKey = string | number;
+type ScanKey = string | number;
 
 /** Resume point: last consumed key plus IDs already consumed at that key. */
 export interface ScanPosition {

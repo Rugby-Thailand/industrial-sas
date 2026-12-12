@@ -248,8 +248,8 @@ export const summary = queryWithOrg({
 });
 
 /** Operations shown per request, and index rows one request may read. */
-export const RECENT_PAGE_SIZE = 25;
-export const RECENT_SCAN_LIMIT = 99;
+const RECENT_PAGE_SIZE = 25;
+const RECENT_SCAN_LIMIT = 99;
 
 type RecentCursor = { readonly day: number; readonly cursor: string | null };
 function readRecentCursor(

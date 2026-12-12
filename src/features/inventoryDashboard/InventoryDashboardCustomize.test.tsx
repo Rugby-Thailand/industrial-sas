@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import {
@@ -194,11 +194,11 @@ afterEach(() => {
 
 function render(grants: readonly string[] = [READ]) {
   return renderWithIntl(
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <EffectiveGrantsProvider value={{ ready: true, grantedCodes: grants }}>
         <InventoryDashboardScreen />
       </EffectiveGrantsProvider>
-    </DraftGuardProvider>,
+    </NavigationGuardProvider>,
     {
       finishedGoodsWorkflow: "inventoryDashboard",
       locale: "en",

@@ -209,7 +209,7 @@ it("ships the reviewed selection out of stock and Undo returns it", async () => 
   });
   expect(screen.queryByText("FO001")).not.toBeInTheDocument();
   expect(screen.queryByText("FO002")).not.toBeInTheDocument();
-  expect(screen.getByText("2 jobs shipped out.")).toBeInTheDocument();
+  expect(await screen.findByText("2 jobs shipped out.")).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(() =>
@@ -274,7 +274,7 @@ it("keeps a pending ship-out confirmation through native Back, then consumes it 
     expect(mocks.ship).toHaveBeenCalledOnce();
     await act(async () => finish());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByText("1 job shipped out.")).toBeInTheDocument();
+    expect(await screen.findByText("1 job shipped out.")).toBeInTheDocument();
     await waitFor(() =>
       expect(window.location.pathname + window.location.hash).toBe(
         "/en/finished-goods/scan/records#rows",

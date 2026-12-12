@@ -1,69 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { expectError, expectOk } from "../../../tests/fixtures/domain-results";
-import {
-  MAX_CODE_LENGTH,
-  MAX_LOT_CODE_LENGTH,
-  MAX_RAW_SCAN_LENGTH,
-  normalizeCode,
-  normalizeGtin,
-  normalizeLotCode,
-  normalizeRawScan,
-  normalizeSku,
-} from "./normalization";
+import { MAX_CODE_LENGTH, normalizeCode } from "./normalization";
 
-const GROUP_SEPARATOR = "\u001d";
+/** The uppercase code policy master data uses for SKUs and codes. */
+const normalizeSku = (raw: string) =>
+  normalizeCode(raw, { maxLength: MAX_CODE_LENGTH, caseFolding: "UPPERCASE" });
 
-describe("normalizeRawScan", () => {
-  it("strips the wedge terminator and keeps FNC1", () => {
-    expect(normalizeRawScan("0110614141999993\r\n")).toEqual({
-      ok: true,
-      value: "0110614141999993",
-    });
-    const withSeparator = `10L1${GROUP_SEPARATOR}21S1`;
-    expect(normalizeRawScan(`${withSeparator}\r`)).toEqual({
-      ok: true,
-      value: withSeparator,
-    });
-  });
-
-  it("keeps leading zeros and internal spaces untouched", () => {
-    expect(normalizeRawScan("000123")).toEqual({ ok: true, value: "000123" });
-    expect(normalizeRawScan("A B")).toEqual({ ok: true, value: "A B" });
-  });
-
-  it("rejects an empty scan and a control character other than FNC1", () => {
-    expect(normalizeRawScan("\r\n")).toEqual({
-      ok: false,
-      error: { code: "EMPTY", raw: "\r\n" },
-    });
-    expect(expectError(normalizeRawScan("AB\u0000CD")).code).toBe(
-      "CONTROL_CHARACTER",
-    );
-    expect(expectError(normalizeRawScan("AB\u0007CD")).code).toBe(
-      "CONTROL_CHARACTER",
-    );
-    expect(expectError(normalizeRawScan("AB\u007fCD")).code).toBe(
-      "CONTROL_CHARACTER",
-    );
-  });
-
-  it("bounds the length", () => {
-    const overLong = "A".repeat(MAX_RAW_SCAN_LENGTH + 1);
-    expect(normalizeRawScan(overLong)).toEqual({
-      ok: false,
-      error: {
-        code: "TOO_LONG",
-        raw: overLong,
-        limit: MAX_RAW_SCAN_LENGTH,
-        actualLength: MAX_RAW_SCAN_LENGTH + 1,
-      },
-    });
-    expect(normalizeRawScan("A".repeat(MAX_RAW_SCAN_LENGTH)).ok).toBe(true);
-  });
-});
-
-describe("normalizeSku", () => {
+describe("normalizeCode with the uppercase code policy", () => {
   it("never destroys a leading zero", () => {
     expect(normalizeSku("0001")).toEqual({ ok: true, value: "0001" });
     expect(normalizeSku("0")).toEqual({ ok: true, value: "0" });
@@ -137,22 +81,6 @@ describe("normalizeSku", () => {
   });
 });
 
-describe("normalizeLotCode", () => {
-  it("preserves case, because GS1 AI 10 is case-sensitive", () => {
-    expect(normalizeLotCode("a1")).toEqual({ ok: true, value: "a1" });
-    expect(expectOk(normalizeLotCode("A1"))).not.toBe(
-      expectOk(normalizeLotCode("a1")),
-    );
-  });
-
-  it("bounds the code at the GS1 AI 10 limit", () => {
-    expect(normalizeLotCode("L".repeat(MAX_LOT_CODE_LENGTH)).ok).toBe(true);
-    expect(normalizeLotCode("L".repeat(MAX_LOT_CODE_LENGTH + 1)).ok).toBe(
-      false,
-    );
-  });
-});
-
 describe("normalizeCode", () => {
   it("takes its bound and folding policy from the caller", () => {
     expect(
@@ -161,52 +89,5 @@ describe("normalizeCode", () => {
     expect(
       normalizeCode("abc", { maxLength: 2, caseFolding: "UPPERCASE" }).ok,
     ).toBe(false);
-  });
-});
-
-describe("normalizeGtin", () => {
-  it("pads every supported length to 14 and keeps the zeros meaningful", () => {
-    expect(normalizeGtin("4006381333931")).toEqual({
-      ok: true,
-      value: "04006381333931",
-    });
-    expect(normalizeGtin("036000291452")).toEqual({
-      ok: true,
-      value: "00036000291452",
-    });
-    expect(normalizeGtin("10614141999993")).toEqual({
-      ok: true,
-      value: "10614141999993",
-    });
-  });
-
-  it("accepts an already-padded GTIN-14 and normalizes to the same value", () => {
-    expect(expectOk(normalizeGtin("04006381333931"))).toBe(
-      expectOk(normalizeGtin("4006381333931")),
-    );
-  });
-
-  it("rejects a bad check digit", () => {
-    expect(expectError(normalizeGtin("4006381333932"))).toEqual({
-      code: "CHECK_DIGIT_INVALID",
-      raw: "4006381333932",
-    });
-  });
-
-  it("rejects an unsupported length rather than padding it", () => {
-    expect(expectError(normalizeGtin("40063813339"))).toEqual({
-      code: "UNSUPPORTED_GTIN_LENGTH",
-      raw: "40063813339",
-      actualLength: 11,
-    });
-    expect(expectError(normalizeGtin("106141411234567897")).code).toBe(
-      "UNSUPPORTED_GTIN_LENGTH",
-    );
-  });
-
-  it("rejects non-digits and emptiness", () => {
-    expect(expectError(normalizeGtin("400638133393X")).code).toBe("NOT_DIGITS");
-    expect(expectError(normalizeGtin("")).code).toBe("EMPTY");
-    expect(expectError(normalizeGtin("   ")).code).toBe("EMPTY");
   });
 });

@@ -29,7 +29,7 @@ export const REQUEST_LIMITS = Object.freeze({
   reason: 1000,
 });
 
-export interface RequestLineInput {
+interface RequestLineInput {
   /** An existing line's stable key; absent for a new line. */
   readonly lineKey?: string;
   readonly description: string;
@@ -39,7 +39,7 @@ export interface RequestLineInput {
   readonly unitPriceMinor: number;
 }
 
-export interface RequestDraftInput {
+interface RequestDraftInput {
   readonly title: string;
   readonly department: string;
   readonly category: string;
@@ -49,7 +49,7 @@ export interface RequestDraftInput {
   readonly lines: readonly RequestLineInput[];
 }
 
-export interface RequestLine {
+interface RequestLine {
   readonly lineKey: string;
   readonly description: string;
   readonly quantityUnits: number;
@@ -59,7 +59,7 @@ export interface RequestLine {
   readonly amountMinor: number;
 }
 
-export interface RequestDraft {
+interface RequestDraft {
   readonly title: string;
   readonly department: string;
   readonly departmentKey: string;
@@ -73,7 +73,7 @@ export interface RequestDraft {
   readonly nextLineNumber: number;
 }
 
-export interface DraftRefusal {
+interface DraftRefusal {
   readonly code: "FIELD_INVALID";
   readonly field: string;
 }

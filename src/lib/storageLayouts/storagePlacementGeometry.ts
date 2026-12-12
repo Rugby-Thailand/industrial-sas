@@ -73,15 +73,6 @@ export function storagePlacementBoxes(
     });
 }
 
-export function maximumOccupiedHeight(
-  placements: readonly StorageStackPlacementRow[],
-) {
-  return Math.max(
-    0,
-    ...storagePlacementBoxes(placements).map((box) => box.zMm + box.heightMm),
-  );
-}
-
 export function storagePlacementCorners(
   box: Omit<StoragePlacementBox, "placement">,
 ) {

@@ -47,11 +47,11 @@ import { historyFrom, historyMonths, zoneMonthRows } from "./zoneMonthReads";
 import { zoneUse, type ZoneUse } from "./zoneReads";
 
 /** Most held placements `fit` reads (about 2 MB of occupancy entries). */
-export const MAX_FIT_PLACEMENTS = 5_000;
+const MAX_FIT_PLACEMENTS = 5_000;
 /** Most distinct products `fit` checks for their storage condition. */
-export const MAX_FIT_PRODUCTS = 300;
+const MAX_FIT_PRODUCTS = 300;
 /** Most jobs in stock one zone's sheet reads (its own index range). */
-export const MAX_ZONE_JOB_ROWS = 1_000;
+const MAX_ZONE_JOB_ROWS = 1_000;
 const ZONE_CUSTOMERS = 3;
 const ZONE_OLDEST = 5;
 const ZONE_FILTERS = ["buildingIds"] as const;

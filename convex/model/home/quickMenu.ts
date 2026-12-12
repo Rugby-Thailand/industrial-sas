@@ -25,7 +25,7 @@ export const MODULE_ENTRY_PERMISSION = Object.freeze({
   hr: HR_PERMISSION.selfAccess,
   admin: NAVIGATION_PERMISSION.aiUsage,
 } as const);
-export type QuickMenuModule = keyof typeof MODULE_ENTRY_PERMISSION;
+type QuickMenuModule = keyof typeof MODULE_ENTRY_PERMISSION;
 
 /** Home is also available to members who work only in Purchasing. */
 export const HOME_ELIGIBILITY_PERMISSIONS: readonly string[] = Object.freeze([
@@ -56,7 +56,7 @@ export const HR_NOTIFICATION_EVENTS = [
 export type HrNotificationEvent = (typeof HR_NOTIFICATION_EVENTS)[number];
 
 /** A tile's badge: one event's unread count, or the sum of all of them. */
-export type QuickMenuBadge = HrNotificationEvent | "AGGREGATE";
+type QuickMenuBadge = HrNotificationEvent | "AGGREGATE";
 
 const STANDARD_QUICK_MENU_KEYS = [
   "planner.finishedGoods",
@@ -113,7 +113,7 @@ interface PurchasingQuickMenuEntry {
   readonly permissionCodes: readonly string[];
   readonly badge?: never;
 }
-export type QuickMenuEntry = StandardQuickMenuEntry | PurchasingQuickMenuEntry;
+type QuickMenuEntry = StandardQuickMenuEntry | PurchasingQuickMenuEntry;
 
 const STORAGE_READ = NAVIGATION_PERMISSION.storageLayouts;
 const planner = (
@@ -233,12 +233,11 @@ export const DEFAULT_QUICK_MENU_ORDER: readonly QuickMenuKey[] = Object.freeze([
       ].includes(key),
   ),
 ]);
-export const DEFAULT_PINNED_COUNT = 6;
+const DEFAULT_PINNED_COUNT = 6;
 
 /** Save bounds, checked before any hashing or database read. */
 export const MAX_QUICK_MENU_PINS = QUICK_MENU_KEYS.length;
 export const MAX_QUICK_MENU_VERSION = 100_000;
-export const MAX_QUICK_MENU_REQUEST_ID_LENGTH = 128;
 export const QUICK_MENU_REQUEST_ID = /^[A-Za-z0-9_-]{8,128}$/;
 
 /** Unread counts are read with `.take(UNREAD_BADGE_CAP)` per event. */
@@ -316,7 +315,7 @@ export function defaultPinnedKeys(
     : pinned;
 }
 
-export type PinnedKeysProblem = "TOO_MANY" | "UNKNOWN_KEY" | "DUPLICATE_KEY";
+type PinnedKeysProblem = "TOO_MANY" | "UNKNOWN_KEY" | "DUPLICATE_KEY";
 
 /** Static shape check; availability is checked against live grants later. */
 export function pinnedKeysProblem(
@@ -352,19 +351,6 @@ export function sameClerkScope(
     left.clerkUserId === right.clerkUserId
   );
 }
-
-/** Optional read args shared by `current` and `unreadSummary`. */
-export interface ScopedReadArgs {
-  /** When given, the read throws TENANT_SCOPE_MISMATCH on another session. */
-  readonly expectedClerkScope?: QuickMenuClerkScope;
-  /** Integer 0..MAX_READ_RETRY_ATTEMPT; otherwise INVALID_INPUT. */
-  readonly readRetryAttempt?: number;
-}
-
-/** `workspace/quickMenus:current` args. */
-export type QuickMenuCurrentArgs = ScopedReadArgs & {
-  readonly includePurchasing?: boolean;
-};
 
 /** `workspace/quickMenus:current` value. */
 export interface QuickMenuCurrent {
@@ -419,16 +405,6 @@ export type QuickMenuSaveResult =
       readonly currentVersion?: number;
     };
 
-/** `workspace/quickMenus:receiptStatus` args: the save's own inputs. */
-export interface QuickMenuReceiptArgs {
-  readonly requestId: string;
-  /** Required preconditions, as for `save`. */
-  readonly expectedClerkScope: QuickMenuClerkScope;
-  readonly expectedActorUserId: string;
-  readonly expectedVersion: number;
-  readonly pinnedKeys: readonly string[];
-}
-
 export type QuickMenuReceiptStatus =
   /** The save committed; it may since have been superseded. */
   | {
@@ -443,11 +419,8 @@ export type QuickMenuReceiptStatus =
   /** The arguments fail static bounds; nothing was looked up. */
   | { readonly status: "INVALID_INPUT" };
 
-/** `hr/notifications:unreadSummary` args. */
-export type HrUnreadSummaryArgs = ScopedReadArgs;
-
 /** `hr/notifications:unreadSummary` value. */
-export type HrUnreadCounts = Readonly<Record<HrNotificationEvent, number>>;
+type HrUnreadCounts = Readonly<Record<HrNotificationEvent, number>>;
 export interface HrUnreadSummary {
   /** The session these counts belong to; drop them on any other session. */
   readonly clerkScope: QuickMenuClerkScope;

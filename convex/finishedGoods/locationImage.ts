@@ -14,7 +14,7 @@ import {
   type LocationLabelCandidate,
 } from "../model/finishedGoods/locationImage";
 
-export const LOCATION_IMAGE_RATE_LIMIT = Object.freeze({
+const LOCATION_IMAGE_RATE_LIMIT = Object.freeze({
   key: "finishedGoods.locationLabel.ai",
   limit: 20,
   windowMs: 10 * 60_000,

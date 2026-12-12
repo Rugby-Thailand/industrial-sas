@@ -18,9 +18,9 @@ import { compareDates, isIsoDate } from "./calendar";
 import type { EmploymentInterval } from "./schedule";
 import { normalizeReason } from "./employee";
 
-export type SeparationType = "RESIGNATION" | "TERMINATION";
+type SeparationType = "RESIGNATION" | "TERMINATION";
 
-export interface Separation {
+interface Separation {
   readonly type: SeparationType;
   readonly lastWorkingDate: string;
   readonly reason: string;
@@ -54,9 +54,6 @@ export function employmentState(subject: LifecycleSubject): EmploymentState {
   return "ACTIVE";
 }
 
-export const isSeparated = (subject: LifecycleSubject): boolean =>
-  subject.separation !== undefined;
-
 export type LifecycleCommand =
   | { readonly kind: "CONFIRM_PROBATION"; readonly effectiveDate: string }
   | {
@@ -71,7 +68,7 @@ export type LifecycleCommand =
       readonly reason: string;
     };
 
-export type LifecycleErrorCode =
+type LifecycleErrorCode =
   | "LIFECYCLE_NOT_ON_PROBATION"
   | "LIFECYCLE_ALREADY_SEPARATED"
   | "LIFECYCLE_NOT_SEPARATED"
@@ -83,13 +80,13 @@ export type LifecycleErrorCode =
   | "LIFECYCLE_REINSTATE_BEFORE_EXIT"
   | "LIFECYCLE_REASON_REQUIRED";
 
-export interface LifecycleError {
+interface LifecycleError {
   readonly code: LifecycleErrorCode;
   readonly field: string;
 }
 
 /** The changed employee fields and the immutable event a command records. */
-export interface LifecycleTransition {
+interface LifecycleTransition {
   readonly patch: {
     readonly status?: "ACTIVE" | "INACTIVE";
     readonly employmentIntervals?: readonly EmploymentInterval[];
@@ -282,7 +279,7 @@ export function replaceEmploymentBounds(
   }));
 }
 
-export interface EmploymentDateBounds {
+interface EmploymentDateBounds {
   readonly first?: string | undefined;
   readonly last?: string | undefined;
 }

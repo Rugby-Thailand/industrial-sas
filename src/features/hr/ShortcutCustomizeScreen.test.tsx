@@ -3,7 +3,7 @@ import { getFunctionName } from "convex/server";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { hrRefs } from "@/lib/convex/hrApi";
 import { guardedNavigate } from "@/lib/navigationGuard";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
@@ -82,7 +82,7 @@ const cancelButton = () => screen.getByRole("button", { name: "Cancel" });
 
 function Harness({ shellScrolls = false }: { shellScrolls?: boolean }) {
   return (
-    <DraftGuardProvider>
+    <NavigationGuardProvider>
       <div
         data-slot="sidebar-inset"
         style={shellScrolls ? { overflowY: "auto" } : undefined}
@@ -91,7 +91,7 @@ function Harness({ shellScrolls = false }: { shellScrolls?: boolean }) {
           <HrShortcutCustomizeScreen />
         </main>
       </div>
-    </DraftGuardProvider>
+    </NavigationGuardProvider>
   );
 }
 function start(shellScrolls = false) {
