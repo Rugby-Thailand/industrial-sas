@@ -290,8 +290,14 @@ describe("inventory dashboard days in stock by customer", () => {
     });
   });
 
-  it("reports no history before it starts", async () => {
-    const { byCustomer, range } = await statsWorld();
+  it("reports no history before it starts, even with daily rows stored", async () => {
+    const { world, byCustomer, range } = await seedWorld();
+    await world.t.run(async (ctx) => {
+      for (const row of await ctx.db
+        .query("finishedGoodsHistoryStarts")
+        .collect())
+        await ctx.db.delete(row._id);
+    });
     expect(await byCustomer(WEEK)).toMatchObject({
       historyStartedOn: null,
       customers: [],

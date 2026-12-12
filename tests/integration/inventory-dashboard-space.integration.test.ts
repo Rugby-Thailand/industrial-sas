@@ -398,6 +398,45 @@ it("uses live and historical levels over the same floor area, from history start
   ]);
 });
 
+it("forecasts over the same zones every day when only some have history", async () => {
+  const { world, actor, live } = await dashboardWorld();
+  /** 50% on 1 November, one point more each day. */
+  const level = (date: string) =>
+    50 + (Date.parse(`${date}T00:00:00Z`) - Date.UTC(2026, 10, 1)) / 86_400_000;
+  const buildingId = await world.t.run(async (ctx) => {
+    const seed = dashboardRows(ctx, world);
+    const floor = await seed.building("P");
+    await seed.ready();
+    await seed.historyFrom("2026-11-01");
+    // P-1 holds pallets; P-2 – P-5 never held one (no rows at all).
+    const zone = await seed.zone(floor, "P-1");
+    await seed.occupancy(zone, level(TODAY) * PCT_AREA);
+    for (const key of ["2026-11", "2026-12"])
+      await seed.month(zone, key, level);
+    for (const code of ["P-2", "P-3", "P-4", "P-5"])
+      await seed.zone(floor, code);
+    return floor.buildingId;
+  });
+  const [building] = expectAllowed(
+    await actor.query(api.dashboard.spaceInsights.history, live()),
+  ).buildings as {
+    id: string;
+    points: { date: string; pct: number }[];
+    forecast: Record<string, unknown>;
+  }[];
+  expect(building!.id).toBe(buildingId);
+  // Each day, P-1's level over five zones' floor: today (live) included.
+  expect(building!.points).toHaveLength(40);
+  for (const point of building!.points)
+    expect(point.pct).toBeCloseTo(level(point.date) / 5, 5);
+  expect(building!.points.at(-1)).toEqual({ date: TODAY, pct: 17.8 });
+  expect(building!.forecast).toMatchObject({
+    kind: "filling",
+    perWeekPct: 1.4,
+    trendPct: 17.8,
+  });
+});
+
 describe("space fit and zone detail", () => {
   async function smallWarehouse() {
     const base = await dashboardWorld();

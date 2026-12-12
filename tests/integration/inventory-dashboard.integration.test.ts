@@ -727,6 +727,11 @@ const endpoints = Object.entries(registrations)
       name.startsWith("dashboard/") && visibility === "public",
   )
   .map(([name]) => name as keyof ReturnType<typeof accessCases>);
+it("checks access for every public dashboard function", async () => {
+  // An empty or partial list would silently drop role cases below.
+  const cases = accessCases(await dashboardWorld());
+  expect([...endpoints].sort()).toEqual(Object.keys(cases).sort());
+});
 describe.each([
   { roleA: "HR_ADMIN", read: false, configure: false },
   { roleA: VIEWER.roleA, read: true, configure: false },
