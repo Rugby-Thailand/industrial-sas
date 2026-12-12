@@ -624,6 +624,14 @@ describe("Space", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(location.pathname).toBe("/en/finished-goods/dashboard");
     await waitFor(() => expect(a3).toHaveFocus());
+    // Closed, the sheet reads nothing, even when the page renders again.
+    const zoneReads = () =>
+      server.calls.filter(({ name }) => name.endsWith(":zone")).length;
+    const before = zoneReads();
+    fireEvent.click(
+      within(region("Space map")).getByRole("button", { name: "Often full" }),
+    );
+    expect(zoneReads()).toBe(before);
   });
 
   it("says what the floor use means, by which rule, and what to do", () => {

@@ -7,7 +7,8 @@
  * - `fit`: how much of the allowed stacking height pallets reach, and pallets
  *   kept in a zone of another storage condition, from the zones' occupancy
  *   entries (refused above `MAX_FIT_PLACEMENTS` held placements).
- * - `zone`: one zone's detail sheet: its 30 days, and the jobs mapped to it.
+ * - `zone`: one zone's detail sheet: its 30 days, and the jobs mapped to it
+ *   (that zone's own index range, up to `MAX_ZONE_JOB_ROWS`).
  *
  * Rules live in `convex/model/dashboard/spaceInsights.ts`. Only the building
  * filter applies.
@@ -33,7 +34,7 @@ import {
 } from "../model/dashboard/spaceInsights";
 import { businessDate, zoneLevel } from "../model/finishedGoods/dailyHistory";
 import { recordedDays, windowStart } from "../model/finishedGoods/zoneMonths";
-import { MAX_JOB_ROWS, daysInStock, jobRow, mappedStockJobs } from "./jobReads";
+import { daysInStock, jobRow, zoneStockJobs } from "./jobReads";
 import {
   customerNames,
   dashboardInput,
@@ -49,6 +50,8 @@ import { zoneUse, type ZoneUse } from "./zoneReads";
 export const MAX_FIT_PLACEMENTS = 5_000;
 /** Most distinct products `fit` checks for their storage condition. */
 export const MAX_FIT_PRODUCTS = 300;
+/** Most jobs in stock one zone's sheet reads (its own index range). */
+export const MAX_ZONE_JOB_ROWS = 1_000;
 const ZONE_CUSTOMERS = 3;
 const ZONE_OLDEST = 5;
 const ZONE_FILTERS = ["buildingIds"] as const;
@@ -61,7 +64,10 @@ const historyStart = async (
   return startedAt === null ? null : businessDate(timezone, startedAt);
 };
 
-/** Floor used now over these zones, weighted by floor area; null when none is known. */
+/**
+ * Floor used now over these zones, weighted by floor area (the same
+ * weighting as `buildingSeries`); null when none is known.
+ */
 function liveLevel(zones: readonly ZoneUse[]) {
   let area = 0;
   let used = 0;
@@ -97,9 +103,8 @@ export const history = queryWithOrg({
     // At most three months of one row per zone: never over the read cap.
     const months = await zoneMonthRows(
       ctx.tenantDb,
-      warehouseId,
+      use.zones.map(({ zone }) => zone._id),
       historyMonths(from, today, historyStartedOn),
-      null,
     );
     const fullPct = settings.zoneFullPct;
     const zones = use.zones.map((entry) => {
@@ -155,8 +160,11 @@ export const history = queryWithOrg({
           ),
         })),
       buildings: use.buildings.map((building) => {
+        // One set of zones for every point: those whose level is known now
+        // (all of them while occupancy rebuilds, when today is left out).
         const own = zones.filter(
-          ({ zone }) => zone.buildingId === building._id,
+          ({ zone, level }) =>
+            zone.buildingId === building._id && (!use.ready || level !== null),
         );
         // Recorded days before today, then today's level as it stands now.
         const points = buildingSeries(
@@ -347,7 +355,7 @@ export const zone = queryWithOrg({
             },
           )
           .all(SPACE_INSIGHT_RULES.windowDays),
-        rowsUpTo(mappedStockJobs(db, warehouseId), MAX_JOB_ROWS),
+        rowsUpTo(zoneStockJobs(db, row._id), MAX_ZONE_JOB_ROWS),
         historyStart(ctx, timezone),
       ],
     );
@@ -364,9 +372,10 @@ export const zone = queryWithOrg({
       lastPct,
     }));
     const stats = windowStats(days, settings.zoneFullPct);
-    const here = (jobs ?? [])
-      .filter((scan) => scan.zoneId === row._id)
-      .sort((a, b) => a.createdAt - b.createdAt);
+    // Oldest scan first, as the index keeps them.
+    const here = (jobs ?? []).filter(
+      (scan) => scan.warehouseId === warehouseId,
+    );
     const names = await customerNames(
       ctx,
       here.map((scan) => scan.customerId),

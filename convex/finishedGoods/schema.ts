@@ -462,6 +462,15 @@ export const finishedGoodsTables = {
       byOrg("warehouseId", "voided", "shippedAt", "mapped", "createdAt"),
     )
     /**
+     * Inventory dashboard zone sheet (`convex/dashboard/spaceInsights.ts`):
+     * one zone's jobs still in stock, oldest scan first; like the indexes
+     * above, voided and shipped rows never consume the read.
+     */
+    .index(
+      "by_orgId_zoneId_voided_shippedAt_createdAt",
+      byOrg("zoneId", "voided", "shippedAt", "createdAt"),
+    )
+    /**
      * Inventory dashboard (`convex/dashboard/jobReads.ts`): jobs still here
      * by delivery date, so "late" and "due soon" are one range each. Jobs
      * without a readable date sort first, before every real date.
@@ -877,6 +886,6 @@ export const finishedGoodsTables = {
       lastPcts: v.array(v.union(v.number(), v.null())),
     }),
   )
-    .index("by_orgId_zoneId_month", byOrg("zoneId", "month"))
-    .index("by_orgId_warehouseId_month", byOrg("warehouseId", "month")),
+    // Readers take one range per active zone, so archived zones cost nothing.
+    .index("by_orgId_zoneId_month", byOrg("zoneId", "month")),
 };

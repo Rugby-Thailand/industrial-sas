@@ -41,6 +41,7 @@ export function ZoneSheet({
   open,
   onOpenChange,
   onClosed,
+  onExited,
 }: {
   readonly ctx: DashboardContext;
   readonly zone: { readonly id: string; readonly code: string } | null;
@@ -48,6 +49,11 @@ export function ZoneSheet({
   readonly onOpenChange: (open: boolean) => void;
   /** Where focus goes back to when the sheet closes by itself. */
   readonly onClosed: () => void;
+  /**
+   * The sheet has finished closing, however it closed: clear `zone` so the
+   * zone read stops (it stays through the closing animation).
+   */
+  readonly onExited: () => void;
 }) {
   const t = useTranslations("InventoryDashboard.spaceMap.zone");
   const router = useRouter();
@@ -76,6 +82,7 @@ export function ZoneSheet({
         closeLabel={t("close")}
         aria-describedby={undefined}
         onCloseAutoFocus={(event) => {
+          onExited();
           if (closeFocus(event)) return;
           event.preventDefault();
           onClosed();

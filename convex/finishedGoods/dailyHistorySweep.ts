@@ -18,7 +18,10 @@ import { businessDate } from "../model/finishedGoods/dailyHistory";
 import { addDays } from "../model/hr/calendar";
 
 const WAREHOUSES_PER_PAGE = 50;
-/** Up to three index reads, one zone read and one write each. */
+/**
+ * Up to four reads (three index ranges and one zone) and two writes (the
+ * day row and its month row) each.
+ */
 const ZONES_PER_PAGE = 50;
 
 export const sweep = internalMutation({

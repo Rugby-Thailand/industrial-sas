@@ -113,16 +113,16 @@ export function stockJobs(
   );
 }
 
-/** Jobs in stock with a mapped location (zone), oldest scan first. */
-export const mappedStockJobs = (
+/** One zone's jobs in stock, oldest scan first. */
+export const zoneStockJobs = (
   db: TenantDocumentAccess,
-  warehouseId: Id<"warehouses">,
+  zoneId: Id<"storageZones">,
 ) =>
-  db.byIndex<Scan>(
-    TABLE,
-    "by_orgId_warehouseId_voided_shippedAt_mapped_createdAt",
-    [warehouse(warehouseId), LIVE, IN_STOCK, { field: "mapped", value: true }],
-  );
+  db.byIndex<Scan>(TABLE, "by_orgId_zoneId_voided_shippedAt_createdAt", [
+    { field: "zoneId", value: zoneId },
+    LIVE,
+    IN_STOCK,
+  ]);
 
 /** Scans before this instant have been in stock at least `days` days. */
 export const inStockSince = (timezone: string, today: string, days: number) =>

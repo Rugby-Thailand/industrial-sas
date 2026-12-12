@@ -279,8 +279,9 @@ async function recordZoneChange(
 
 /**
  * Write a row for `date` for a zone that has none: the level it held all
- * day. Idempotent (a zone with a row for that day is left alone). Returns
- * whether it wrote one. The caller checks `date` is not before history began.
+ * day. Idempotent (a zone with a row for that day keeps it; only its month
+ * slot is written when missing). Returns whether it wrote a day row. The
+ * caller checks `date` is not before history began.
  */
 export async function carryZoneDayForward(
   db: TenantDocumentAccess,
@@ -296,7 +297,12 @@ export async function carryZoneDayForward(
       { field: "businessDate", upper: { value: date, inclusive: true } },
     )
     .take(1, "desc");
-  if (latest?.businessDate === date) return false;
+  if (latest?.businessDate === date) {
+    // The zone changed that day: its row is there, and its month slot is
+    // made sure of too (the day this rollup was deployed, or a gap).
+    await recordZoneMonthDays(db, summary, [{ date, day: latest }]);
+    return false;
+  }
   let level: ZoneLevel;
   if (latest) level = { pct: latest.lastPct, held: latest.lastHeldCount };
   else {

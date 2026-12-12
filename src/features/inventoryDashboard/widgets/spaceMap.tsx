@@ -87,6 +87,7 @@ export function SpaceMap({ ctx, size, definition }: WidgetProps) {
           if (target instanceof HTMLElement || target instanceof SVGElement)
             target.focus();
         }}
+        onExited={() => setZone(null)}
       />
     </WidgetCard>
   );

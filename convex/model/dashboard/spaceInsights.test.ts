@@ -154,6 +154,13 @@ describe("forecast", () => {
     expect(far.kind).toBe("filling");
     expect(showsForecast(far)).toBe(false);
   });
+
+  it("calls a trend already past full today full, not one day away", () => {
+    // Climbing 1% a day, then one dip to 90%: the line is at 97.9% today.
+    const dipped = points(30, (i) => (i === 29 ? 90 : 70 + i));
+    expect(dipped.at(-1)!.pct).toBeLessThan(95);
+    expect(forecast(dipped, TODAY, 95)).toEqual({ kind: "full" });
+  });
 });
 
 describe("building series", () => {
@@ -171,10 +178,26 @@ describe("building series", () => {
         ],
       },
     ]);
+    // The 3-unit zone has no row on the 10th: it counts as empty that day.
     expect(series).toEqual([
-      { date: "2026-12-10", pct: 20 },
+      { date: "2026-12-10", pct: 5 },
       { date: "2026-12-11", pct: 75 },
     ]);
+  });
+
+  it("compares the same zones every day when only some have history", () => {
+    // 100 equal zones: 20 hold pallets at 80%, 80 never held one (no rows).
+    const zones = Array.from({ length: 100 }, (_, index) => ({
+      areaSqMm: 4,
+      days: index < 20 ? days(30, () => 80) : [],
+    }));
+    const series = buildingSeries(zones);
+    expect(series).toHaveLength(30);
+    expect(series.every(({ pct }) => pct === 16)).toBe(true);
+    // Today's live level over the same zones is also 16%: flat, not falling.
+    expect(
+      forecast([...series.slice(0, -1), { date: TODAY, pct: 16 }], TODAY, 95),
+    ).toMatchObject({ kind: "steady", perWeekPct: 0 });
   });
 });
 

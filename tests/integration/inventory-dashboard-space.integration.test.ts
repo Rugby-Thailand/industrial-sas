@@ -3,7 +3,12 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import * as space from "../../convex/dashboard/space";
 import * as spaceInsights from "../../convex/dashboard/spaceInsights";
-import { MAX_ZONE_MONTH_ROWS } from "../../convex/dashboard/zoneMonthReads";
+import {
+  MAX_ZONE_MONTH_ROWS,
+  zoneMonthRows,
+} from "../../convex/dashboard/zoneMonthReads";
+import { createTenantDocumentAccess } from "../../convex/lib/tenantDb";
+import { createMutationTenantStorage } from "../../convex/lib/tenantStorage";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../convex/model/dashboard/settings";
 import { showsForecast } from "../../convex/model/dashboard/spaceInsights";
@@ -261,7 +266,7 @@ describe("space zones at 800 zones", () => {
   });
 
   it("caps a building filter by the months since history began, not the period's days", async () => {
-    const { world, warehouseId, a, b, zones } = await bigWarehouse();
+    const { world, warehouseId, a, zones } = await bigWarehouse();
     const year = { mode: "custom", from: "2026-01-01", to: TODAY } as const;
     // 400 zones × 344 days would be far over any read cap; 400 × 2 months is not.
     const filtered = await measured<Record<string, unknown>>(
@@ -281,28 +286,63 @@ describe("space zones at 800 zones", () => {
         ({ id }) => id === zones["A-000"],
       ),
     ).toMatchObject({ daysFull: 22 });
+  });
 
-    // History since January: 800 zones × 12 months is over the cap.
+  it("reads a whole year of 800 zones, one range per active zone", async () => {
+    const { world, warehouseId, zones } = await bigWarehouse();
+    // History since January: 800 zones × 12 months fits the cap.
     await world.t.run(async (ctx) => {
       const start = await ctx.db.query("finishedGoodsHistoryStarts").first();
       await ctx.db.patch(start!._id, {
         startedAt: fromLocal("2026-01-01", 600, 420),
       });
+      // An inactive zone keeps its rows, but no read covers it.
+      await ctx.db.patch(zones["A-001"]!, { status: "INACTIVE" });
     });
-    expect(800 * 12).toBeGreaterThan(MAX_ZONE_MONTH_ROWS);
-    const both = await measured<Record<string, unknown>>(world, space.zones, {
-      warehouseId,
-      today: TODAY,
-      period: year,
-      filters: { buildingIds: [a.buildingId, b.buildingId] },
+    expect(800 * 12).toBeLessThanOrEqual(MAX_ZONE_MONTH_ROWS);
+    const { value: result, stats } = await measured<Record<string, unknown>>(
+      world,
+      space.zones,
+      {
+        warehouseId,
+        today: TODAY,
+        period: { mode: "custom", from: "2025-12-10", to: TODAY },
+      },
+    );
+    expect(result).toMatchObject({ ok: true, historyCapped: false });
+    const rows = result["zones"] as { id: string; daysFull: number }[];
+    expect(rows).toHaveLength(799);
+    expect(rows.some(({ id }) => id === zones["A-001"])).toBe(false);
+    // Only November and December rows exist, and none of the inactive zone.
+    expect(stats.ranges["storageZoneMonthlyOccupancy"]).toBe(799);
+    expect(stats.rangeDocs["storageZoneMonthlyOccupancy"]).toBe(1_598);
+    expect(rows.find(({ id }) => id === zones["A-000"])).toMatchObject({
+      daysFull: 22,
     });
-    expect(both.value).toMatchObject({ historyCapped: true });
-    expect(
-      (both.value["zones"] as { daysFull: number | null }[]).every(
-        ({ daysFull }) => daysFull === null,
-      ),
-    ).toBe(true);
-    expect(both.stats.rangeDocs["storageZoneMonthlyOccupancy"]).toBeUndefined();
+    // A full month row stays under 1 KB, so the cap stays under 13 MB.
+    const perRow = stats.bytes["storageZoneMonthlyOccupancy"]! / 1_598;
+    expect(perRow).toBeLessThan(1_024);
+  });
+
+  it("refuses zones × months over the cap before reading", async () => {
+    const { world, zones } = await bigWarehouse();
+    const ids = [zones["A-000"]!, zones["A-001"]!, zones["B-000"]!];
+    const read = (limit: number) =>
+      world.t.run(async (ctx) => {
+        const db = createTenantDocumentAccess(
+          { orgId: world.orgA, requestId: "zone-month-cap" },
+          createMutationTenantStorage(ctx, "zone-month-cap"),
+        );
+        const rows = await zoneMonthRows(
+          db,
+          ids,
+          ["2026-11", "2026-12"],
+          limit,
+        );
+        return rows === null ? null : [...rows.values()].flat().length;
+      });
+    expect(await read(5)).toBeNull();
+    expect(await read(6)).toBe(6);
   });
 
   it("counts full days against the warehouse's current threshold", async () => {
@@ -372,6 +412,53 @@ describe("space insights from history", () => {
     const zoneRows = result["zones"] as { id: string; fullDays: number }[];
     expect(zoneRows).toHaveLength(800);
     expect(zoneRows.find(({ id }) => id === zones["A-000"])!.fullDays).toBe(12);
+  });
+
+  it("forecasts over the same zones every day when only some have history", async () => {
+    const world = await createConvexTenantWorld(MODULES);
+    await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+    const seed = await base(world);
+    /** 50% on 1 November, one point more each day. */
+    const level = (date: string) =>
+      50 +
+      (Date.parse(`${date}T00:00:00Z`) - Date.UTC(2026, 10, 1)) / 86_400_000;
+    const buildingId = await world.t.run(async (ctx) => {
+      const at = await seed.building(ctx, "P");
+      await seed.ready(ctx);
+      await seed.historyFrom(ctx, "2026-11-01");
+      // P-1 holds pallets; P-2 – P-5 never held one (no rows at all).
+      const { zoneId } = await seed.zone(ctx, at, "P-1");
+      await seed.occupancy(ctx, zoneId, at.buildingId, level(TODAY));
+      for (const key of ["2026-11", "2026-12"])
+        await seed.month(ctx, zoneId, at.buildingId, key, level);
+      for (const code of ["P-2", "P-3", "P-4", "P-5"])
+        await seed.zone(ctx, at, code);
+      return at.buildingId;
+    });
+    const result = value(
+      await world.t
+        .withIdentity(identity)
+        .query(api.dashboard.spaceInsights.history, {
+          warehouseId: seed.warehouseId,
+          today: TODAY,
+        }),
+    );
+    const [building] = result["buildings"] as {
+      id: string;
+      points: { date: string; pct: number }[];
+      forecast: Record<string, unknown>;
+    }[];
+    expect(building!.id).toBe(buildingId);
+    // Each day, P-1's level over five zones' floor: today (live) included.
+    expect(building!.points).toHaveLength(40);
+    for (const point of building!.points)
+      expect(point.pct).toBeCloseTo(level(point.date) / 5, 5);
+    expect(building!.points.at(-1)).toEqual({ date: TODAY, pct: 17.8 });
+    expect(building!.forecast).toMatchObject({
+      kind: "filling",
+      perWeekPct: 1.4,
+      trendPct: 17.8,
+    });
   });
 
   it("hides the forecast until 21 days of history", async () => {
@@ -621,14 +708,14 @@ describe("space fit and zone detail", () => {
   });
 
   it("describes one zone: its 30 days and the jobs mapped to it", async () => {
-    const { actor, warehouseId, dry } = await smallWarehouse();
-    const result = value(
-      await actor.query(api.dashboard.spaceInsights.zone, {
-        warehouseId,
-        today: TODAY,
-        zoneId: dry.zoneId,
-      }),
+    const { world, actor, warehouseId, dry } = await smallWarehouse();
+    const { value: result, stats } = await measured<Record<string, unknown>>(
+      world,
+      spaceInsights.zone,
+      { warehouseId, today: TODAY, zoneId: dry.zoneId },
     );
+    // Only this zone's jobs in stock: not the other zone's, not shipped ones.
+    expect(stats.rangeDocs["finishedGoodsJobScans"]).toBe(3);
     expect(result).toMatchObject({
       ok: true,
       zone: { id: dry.zoneId, code: "F-DRY", pct: 75, held: 3 },

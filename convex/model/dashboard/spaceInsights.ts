@@ -70,8 +70,11 @@ export interface LevelPoint {
 }
 
 /**
- * A building's end-of-day floor use: each zone's last share weighted by its
- * floor area, over the zones recorded that day. Days without any are left out.
+ * A building's end-of-day floor use over one fixed set of zones: each zone's
+ * last share weighted by its floor area, against the floor of every zone in
+ * the set. A zone without a value that day counts as empty (a zone that never
+ * held a pallet has no rows at all), so every day compares the same zones.
+ * Days no zone recorded are left out.
  */
 export function buildingSeries(
   zones: readonly {
@@ -79,27 +82,28 @@ export function buildingSeries(
     readonly days: readonly ZoneDayValue[];
   }[],
 ): LevelPoint[] {
-  const byDate = new Map<string, { used: number; area: number }>();
+  let area = 0;
+  const used = new Map<string, number>();
   for (const zone of zones) {
     if (zone.areaSqMm <= 0) continue;
-    for (const day of zone.days) {
-      const total = byDate.get(day.date) ?? { used: 0, area: 0 };
-      total.used += (day.lastPct / 100) * zone.areaSqMm;
-      total.area += zone.areaSqMm;
-      byDate.set(day.date, total);
-    }
+    area += zone.areaSqMm;
+    for (const day of zone.days)
+      used.set(
+        day.date,
+        (used.get(day.date) ?? 0) + (day.lastPct / 100) * zone.areaSqMm,
+      );
   }
-  return [...byDate]
+  return [...used]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, { used, area }]) => ({
+    .map(([date, total]) => ({
       date,
-      pct: Math.round((used / area) * 1000) / 10,
+      pct: Math.round((total / area) * 1000) / 10,
     }));
 }
 
 export type Forecast =
   | { readonly kind: "collecting"; readonly days: number }
-  /** Already at or above full: the often-full rule covers it. */
+  /** Already at or above full, or the trend is: the often-full rule covers it. */
   | { readonly kind: "full" }
   /** Flat or falling. */
   | { readonly kind: "steady"; readonly perWeekPct: number }
@@ -148,6 +152,8 @@ export function forecast(
   const perWeekPct = Math.round(slope * 7 * 10) / 10;
   if (slope <= FLAT_PER_DAY) return { kind: "steady", perWeekPct };
   const trendPct = meanY - slope * meanX;
+  // The trend line is already at full today (the last day dipped below it).
+  if (trendPct >= fullPct) return { kind: "full" };
   return {
     kind: "filling",
     // The epsilon keeps float noise from adding a day.

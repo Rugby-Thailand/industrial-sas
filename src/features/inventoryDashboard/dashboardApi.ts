@@ -145,7 +145,7 @@ export const useSpaceHistory = (ctx: DashboardContext) =>
 export const useSpaceFit = (ctx: DashboardContext) =>
   readState<Ready<"spaceFit">>(useQuery(dashboardRefs.spaceFit, liveArgs(ctx)));
 
-/** One zone's detail sheet; nothing is read while no zone is open. */
+/** One zone's detail sheet; `zoneId` is null (nothing is read) once the sheet has closed. */
 export const useSpaceZone = (ctx: DashboardContext, zoneId: string | null) =>
   readState<Ready<"spaceZone">>(
     useQuery(

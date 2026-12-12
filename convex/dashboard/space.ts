@@ -46,15 +46,12 @@ export const zones = queryWithOrg({
     if (use === null || floors === null) return refused("TOO_MANY_ROWS");
     const historyStartedOn =
       startedAt === null ? null : businessDate(timezone, startedAt);
-    // The months since history began: a building filter reads its zones'
-    // rows, capped by zones × those months only.
+    // The active zones' rows for the months since history began, capped by
+    // zones × those months only (a full year of 1,000 zones fits).
     const months = await zoneMonthRows(
       db,
-      warehouseId,
+      use.zones.map(({ zone }) => zone._id),
       historyMonths(period.from, period.to, historyStartedOn),
-      filters.buildingIds?.length
-        ? use.zones.map(({ zone }) => zone._id)
-        : null,
     );
     const from = historyFrom(period.from, historyStartedOn);
     const history = new Map<string, { full: number; recorded: number }>();

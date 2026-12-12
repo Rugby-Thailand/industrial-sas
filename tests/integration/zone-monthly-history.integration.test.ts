@@ -295,4 +295,34 @@ describe("monthly zone rollup", () => {
     ]);
     expect(slots((await months())[0]!)).toEqual({ 10: [50, 50] });
   });
+
+  it("fills a changed day's month slot in the nightly sweep (the deploy day)", async () => {
+    const { world, warehouseId, summary, change, months, days, slots } =
+      await setup();
+    vi.setSystemTime(at("2026-12-10", 9));
+    await change(null, 70);
+    await world.t.run(async (ctx) => {
+      await ctx.db.insert("storageZoneOccupancy", {
+        orgId: world.orgA,
+        ...summary(70),
+      });
+      // As if the zone changed before this deploy: a day row, no month row.
+      for (const row of await ctx.db
+        .query("storageZoneMonthlyOccupancy")
+        .collect())
+        await ctx.db.delete(row._id);
+    });
+    vi.setSystemTime(at("2026-12-11", 0, 5));
+    expect(
+      await world.t.mutation(
+        internal.finishedGoods.dailyHistorySweep.carryForward,
+        { warehouseId, businessDate: "2026-12-10" },
+      ),
+    ).toEqual({ written: 0, isDone: true });
+    // The day row stays as it was; its month slot is filled from it.
+    expect(await days()).toEqual([
+      { date: "2026-12-10", peakPct: 70, lastPct: 70 },
+    ]);
+    expect(slots((await months())[0]!)).toEqual({ 10: [70, 70] });
+  });
 });
