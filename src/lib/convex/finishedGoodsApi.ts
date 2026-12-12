@@ -40,6 +40,10 @@ export const fgRefs = Object.freeze({
   ),
   saveJobScans: typedClientRef(api.finishedGoods.jobScans.saveJobScans),
   deleteJobScans: clientRef(api.finishedGoods.jobScans.deleteJobScans),
+  shipJobScans: typedClientRef(api.finishedGoods.jobShipments.shipJobScans),
+  returnJobScansToStock: typedClientRef(
+    api.finishedGoods.jobShipments.returnJobScansToStock,
+  ),
   assignJobScanLocation: clientRef(
     api.finishedGoods.jobScans.assignJobScanLocation,
   ),

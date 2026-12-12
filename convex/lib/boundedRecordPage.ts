@@ -162,8 +162,6 @@ export async function boundedRecordPage<
     scanCursor?: string | undefined;
     /** True when `accept` may reject rows, so reads use the full chunk. */
     filtering: boolean;
-    /** A legacy plain native cursor is accepted only when not filtering. */
-    acceptNativeCursor?: boolean;
     /** Answer `scanning` progress instead of short pages (see above). */
     progressive?: boolean;
     read: (
@@ -197,15 +195,7 @@ export async function boundedRecordPage<
       ? decode(options.scanCursor, scope, "scan", pageSize)
       : null;
   else if (options.cursor) {
-    const decoded = decode(options.cursor, scope, "page", pageSize);
-    state =
-      decoded ??
-      (options.acceptNativeCursor &&
-      !options.filtering &&
-      options.cursor.length <= 4096 &&
-      !options.cursor.startsWith("{")
-        ? { ...state, range: { raw: options.cursor } }
-        : null);
+    state = decode(options.cursor, scope, "page", pageSize);
   }
   if (!state) return resetPage();
   const accepted = async (document: T | null) =>

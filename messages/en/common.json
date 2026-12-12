@@ -284,7 +284,11 @@
     "FG_STORED_PALLET": "A stored pallet cannot be measured or reserved again.",
     "FG_UNKNOWN": "The change could not be saved. Check your input and connection, then retry.",
     "FG_VERSION_CONFLICT": "This product changed or its edit version is missing. Your draft is retained. Reload the current product and review your changes before saving.",
-    "FG_QUANTITY_INVALID": "Enter positive quantities with the precision allowed for this unit."
+    "FG_QUANTITY_INVALID": "Enter positive quantities with the precision allowed for this unit.",
+    "FG_SHIPPED_RECORD": "A selected job was shipped out. Return it to stock before deleting it.",
+    "FG_ALREADY_SHIPPED": "A selected job was already shipped out. Refresh the list and review the selection.",
+    "FG_NOT_SHIPPED": "A selected job is already in stock. Refresh the list and review the selection.",
+    "FG_RETURN_WINDOW_CLOSED": "A selected job shipped more than 24 hours ago and can no longer return to stock."
   },
   "Search": {
     "trigger": "Search pages…",

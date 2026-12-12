@@ -3,7 +3,7 @@
 import { Spinner } from "@/components/ui/spinner";
 import { useRef, useState } from "react";
 import { useConvex, useQuery } from "convex/react";
-import { MapPin, Trash2, XIcon } from "lucide-react";
+import { MapPin, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { QueryGate } from "@/components/system/QueryGate";
@@ -45,6 +45,12 @@ import { pickedLocationPayload, type PickedLocation } from "./ticketDraft";
 import { LocationPicker } from "./LocationPicker";
 import { useJobScanRecordState } from "./useJobScanRecordState";
 import { useScanWrite } from "./scanWrite";
+import {
+  RecordCommandButtons,
+  recordActionable,
+  useReturnClock,
+  useJobScanRecordCommands,
+} from "./useJobScanRecordCommands";
 
 const hasRecordRows = (value: object) =>
   "items" in value && Array.isArray(value.items) && value.items.length > 0;
@@ -130,7 +136,6 @@ function Records({
   const convex = useConvex();
   const operation = useOperation();
   const assign = useScanWrite(fgRefs.assignJobScanLocation, "changeLocation");
-  const deleteScans = useScanWrite(fgRefs.deleteJobScans, "delete");
   const { state: criteria, update: updateCriteria } =
     useJobScanRecordState(viewKey);
   const { filter, search, searchField, exactCode, locationId, facets } =
@@ -155,8 +160,6 @@ function Records({
   const [locationEpoch, setLocationEpoch] = useState(0);
   const [assigning, setAssigning] = useState(false);
   const remapCompletion = useRef<DialogCompletionHandle>(null);
-  const deletionCompletion = useRef<DialogCompletionHandle>(null);
-  const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState<RecordPage["items"][number] | null>(
     null,
   );
@@ -176,11 +179,6 @@ function Records({
     review: NonNullable<typeof remapReview>;
   } | null>(null);
   const [remapEpoch, setRemapEpoch] = useState(0);
-  const [deletion, setDeletion] = useState<{
-    expectedVersions: { id: string; version: number }[];
-    ids: string[];
-    requestId: string;
-  } | null>(null);
   const typedSearch = search.trim();
   const searching = Boolean(typedSearch || facets);
   const settledSearch = useDebouncedSearch(typedSearch);
@@ -277,19 +275,27 @@ function Records({
   // Every mutation entry point requires fresh rows and an idle operation.
   const actionable = canSelectRows && fresh && !operation.busy;
   const records = result?.items;
-  const visibleIds = records?.map((record) => record.id) ?? [];
+  const returnClock = useReturnClock(records);
+  // Only rows that can be acted on are selectable: Select All and bulk Return
+  // skip expired shipments, and a selected row drops out when it expires.
+  const visibleIds =
+    records
+      ?.filter((record) => recordActionable(record, returnClock, canUpdate))
+      .map((record) => record.id) ?? [];
   const visibleIdSet = new Set(visibleIds);
-  const deletionVisible =
-    deletion !== null && deletion.ids.every((id) => visibleIdSet.has(id));
-  const changedDeleteRows =
-    records?.filter((record) =>
-      deletion?.expectedVersions.some(
-        (snapshot) =>
-          snapshot.id === record.id && snapshot.version !== record.version,
-      ),
-    ) ?? [];
-  if (deletion && fresh && !operation.busy && !deleting && !deletionVisible)
-    setDeletion(null);
+  const commands = useJobScanRecordCommands({
+    warehouseId,
+    records,
+    fresh,
+    actionable,
+    operation,
+    onSettled: (ids) => {
+      updateSelection((current) => current.filter((id) => !ids.includes(id)));
+      setLocationSelection(null);
+      paging.reset();
+    },
+  });
+  const shippedView = filter === "SHIPPED";
   const selectionScope = requestKey;
   if (selection.scope !== selectionScope) {
     setSelection({ scope: selectionScope, ids: [] });
@@ -412,61 +418,15 @@ function Records({
       discardRemapReview();
   }
 
-  const confirmDelete = (ids: string[]) => {
-    if (!actionable || !ids.length) return;
-    operation.setError("");
-    const expectedVersions = records
-      ?.filter((record) => ids.includes(record.id))
-      .map(({ id, version }) => ({ id, version }));
-    if (expectedVersions?.length !== ids.length) return;
-    setDeletion({
-      ids: [...ids],
-      expectedVersions,
-      requestId: crypto.randomUUID(),
-    });
-  };
-
-  async function onDelete() {
-    // A confirmation opened on fresh rows waits while they are being updated.
-    if (
-      !deletion ||
-      !actionable ||
-      !deletionVisible ||
-      changedDeleteRows.length
-    )
-      return;
-    // Live query rows can disappear as soon as the delete commits. Preserve the
-    // owned confirmation until the successful operation consumes its entry.
-    setDeleting(true);
-    const saved = await operation.run(
-      async () =>
-        requireWritten(await deleteScans({ warehouseId, ...deletion })),
-      () => {
-        operation.complete(() =>
-          deletionCompletion.current?.complete(() => {
-            updateSelection((current) =>
-              current.filter((id) => !deletion.ids.includes(id)),
-            );
-            setLocationSelection(null);
-            setDeletion(null);
-            setDeleting(false);
-            paging.reset();
-          }),
-        );
-      },
-    );
-    if (saved === null) setDeleting(false);
-  }
-
   return (
     <>
       <div className="space-y-3">
         <div
           role="group"
           aria-label={t("recordList.status")}
-          className="grid grid-cols-3 border-b border-border sm:flex"
+          className="grid grid-cols-4 border-b border-border sm:flex"
         >
-          {(["UNMAPPED", "MAPPED", "ALL"] as const).map((value) => (
+          {(["UNMAPPED", "MAPPED", "ALL", "SHIPPED"] as const).map((value) => (
             <button
               key={value}
               type="button"
@@ -485,9 +445,11 @@ function Records({
             >
               {value === "ALL"
                 ? t("all")
-                : value === "MAPPED"
-                  ? t("mapped")
-                  : t("unmapped")}
+                : value === "SHIPPED"
+                  ? t("shipped")
+                  : value === "MAPPED"
+                    ? t("mapped")
+                    : t("unmapped")}
             </button>
           ))}
         </div>
@@ -520,6 +482,7 @@ function Records({
       </div>
 
       <div>
+        {commands.notice}
         {canSelectRows && records && records.length > 0 && (
           <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border py-2">
             <label className="flex min-h-touch min-w-0 cursor-pointer items-center gap-4 text-sm sm:text-base">
@@ -532,7 +495,7 @@ function Records({
                     input.indeterminate =
                       someVisibleSelected && !allVisibleSelected;
                 }}
-                disabled={!actionable || isPicking}
+                disabled={!actionable || isPicking || !visibleIds.length}
                 onChange={() => {
                   if (actionable)
                     updateSelection(() =>
@@ -546,18 +509,14 @@ function Records({
                   : t("selectAll")}
               </span>
             </label>
-            {canDelete && selected.length > 0 && (
-              <Button
-                variant="destructive"
-                className="bg-danger text-destructive-foreground hover:bg-danger/90"
-                aria-label={t("deleteSelected", { count: selected.length })}
-                disabled={!actionable || isPicking}
-                onClick={() => confirmDelete(selected)}
-              >
-                <Trash2 aria-hidden="true" className="size-5" />
-                {t("deleteCount", { count: selected.length })}
-              </Button>
-            )}
+            <RecordCommandButtons
+              shipped={shippedView}
+              count={selected.length}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
+              disabled={!actionable || isPicking}
+              onConfirm={(kind) => commands.confirm(kind, selected)}
+            />
           </div>
         )}
         {outcome && !outcome.ok ? (
@@ -653,7 +612,13 @@ function Records({
                     onChangeLocation={(opener) =>
                       openLocationPicker([record.id], opener)
                     }
-                    onDelete={() => confirmDelete([record.id])}
+                    actionable={recordActionable(
+                      record,
+                      returnClock,
+                      canUpdate,
+                    )}
+                    onDelete={() => commands.confirm("delete", [record.id])}
+                    onReturn={() => commands.confirm("return", [record.id])}
                     onEdit={() => {
                       if (actionable) setEditing(record);
                     }}
@@ -706,7 +671,7 @@ function Records({
         />
       )}
 
-      {!deletion && <ErrorNotice message={operation.error} />}
+      {!commands.reviewing && <ErrorNotice message={operation.error} />}
 
       {assisting && (
         <JobScanRecordAssist
@@ -1099,66 +1064,9 @@ function Records({
         )}
       </Dialog>
 
-      <Dialog
-        open={deletion !== null}
-        completionRef={deletionCompletion}
-        backPending={operation.busy}
-        onOpenChange={(open) => {
-          if (!open && !operation.busy) setDeletion(null);
-        }}
-      >
-        {deletion && (
-          <DialogContent
-            size="sm"
-            closeLabel={t("cancel")}
-            showCloseButton={false}
-          >
-            <DialogHeader className="pr-0">
-              <DialogTitle>
-                {t("deleteTitle", { count: deletion.ids.length })}
-              </DialogTitle>
-              <DialogDescription>{t("deleteDescription")}</DialogDescription>
-            </DialogHeader>
-            <ErrorNotice message={operation.error} />
-            {fresh && changedDeleteRows.length > 0 && (
-              <div role="alert" className="text-sm text-warning">
-                <p>{t("deleteReviewChanged")}</p>
-                <ul>
-                  {changedDeleteRows.map((row) => (
-                    <li key={row.id}>
-                      {row.factoryOrder} · {t("quantity")} {row.quantity ?? "—"}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!fresh && (
-              <p role="status" className="text-sm text-muted">
-                {t("recordList.actionsWait")}
-              </p>
-            )}
-            <DialogFooter>
-              <Button
-                variant="outline"
-                disabled={operation.busy || editing !== null}
-                onClick={() => setDeletion(null)}
-              >
-                {t("cancel")}
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={!actionable || changedDeleteRows.length > 0}
-                onClick={onDelete}
-              >
-                <Trash2 aria-hidden="true" />
-                {operation.busy ? t("deleting") : t("delete")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        )}
-      </Dialog>
+      {commands.dialog}
 
-      {canUpdate && selected.length > 0 && (
+      {canUpdate && selected.length > 0 && !shippedView && (
         <StickyActionBar placement="responsive">
           <div className="mx-auto max-w-3xl">
             <Button

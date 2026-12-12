@@ -17,6 +17,11 @@ import {
 import type { BoundedRecordPage } from "./boundedRecordPage";
 import type { TenantFunctionContext } from "./tenantFunctions";
 import { catalogueScope } from "./cataloguePagination";
+import { jobScanHistoryRange } from "./jobScanStock";
+import {
+  inJobScanListFilter,
+  type JobScanListFilter,
+} from "../model/finishedGoods/jobShipments";
 import {
   currentSearchReadiness,
   layoutGeneration,
@@ -181,6 +186,8 @@ export async function scanSourceHash(scan: Scan) {
       scan.buildingId ?? null,
       scan.zoneId ?? null,
       ...JOB_SCAN_SEARCH_FIELDS.map((field) => scan[field] ?? null),
+      // Only shipped scans add a value, so in-stock digests stay unchanged.
+      ...(scan.shippedAt === undefined ? [] : [scan.shippedAt]),
     ]),
   );
 }
@@ -474,6 +481,7 @@ export async function indexJobScans(
       createdAt: scan.createdAt,
       scanCreationTime: scan._creationTime,
       mapped: scan.mapped,
+      shippedAt: scan.shippedAt,
       buildingId,
       ...Object.fromEntries(
         SLOTS.map((slot, index) => [slot, slots[index]?._id]),
@@ -822,7 +830,7 @@ export interface JobScanSearchOptions<Row> {
   warehouseId: Id<"warehouses">;
   /** The warehouse's current readiness row (`jobScanSearchIndex`). */
   readiness: CurrentSearchReadiness;
-  filter: "ALL" | "MAPPED" | "UNMAPPED";
+  filter: JobScanListFilter;
   needle: string;
   /** True when only whole normalized factoryOrder/barcode/location text or code match. */
   exactCode?: boolean;
@@ -1088,8 +1096,7 @@ export async function searchJobScans<Row>(
     scanCreationTime: number;
     scanId: string;
   }): Key => [row.createdAt, row.scanCreationTime, row.scanId];
-  const mappedOk = (row: SearchRow) =>
-    filter === "ALL" || row.mapped === (filter === "MAPPED");
+  const mappedOk = (row: SearchRow) => inJobScanListFilter(row, filter);
   const textOk = (row: ScanGram) =>
     exactCode
       ? row.texts.some((text) => text === needle)
@@ -1103,14 +1110,7 @@ export async function searchJobScans<Row>(
     add<Scan>(
       {
         table: "finishedGoodsJobScans",
-        index:
-          filter === "ALL"
-            ? "by_orgId_warehouseId_createdAt"
-            : "by_orgId_warehouseId_mapped_createdAt",
-        equality:
-          filter === "ALL"
-            ? [wh]
-            : [wh, { field: "mapped", value: filter === "MAPPED" }],
+        ...jobScanHistoryRange(warehouseId, filter),
         timeField: TENANT_INDEX_TIEBREAKER,
         key: scanKey,
         propose: () => true,
