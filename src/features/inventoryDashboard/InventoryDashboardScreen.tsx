@@ -1,16 +1,17 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { LayoutGrid } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { businessDate } from "../../../convex/model/finishedGoods/dailyHistory";
 import type { DashboardSettingsValues } from "../../../convex/model/dashboard/settings";
 import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContext";
 import { DataGate } from "@/components/system/DataGate";
 import { LedgerPanelStatus } from "@/components/system/LedgerPanelStatus";
 import { QueryGate } from "@/components/system/QueryGate";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useCan } from "@/hooks/useCan";
@@ -30,7 +31,7 @@ import {
   useZones,
   type DashboardContext,
 } from "./dashboardApi";
-import { FilterBar } from "./FilterBar";
+import { FilterBar, toolbarIcon } from "./FilterBar";
 import {
   effectiveLayout,
   shownTabs,
@@ -48,19 +49,26 @@ import { WIDGET_COMPONENTS } from "./widgets/components";
 import { WIDGETS, ZONE_FILTERS } from "./widgets/registry";
 import { isBuiltInDashboardTab } from "../../../convex/model/dashboard/layout";
 
-/** The page header stays while grants, the session and the warehouse load. */
+/**
+ * The page header stays while grants, the session and the warehouse load;
+ * the loaded dashboard puts its Customize icon in the header's slot.
+ */
 export function InventoryDashboardScreen() {
   const t = useTranslations("InventoryDashboard");
   const grants = useEffectiveGrants();
   const canRead = useCan("inventoryDashboard", "read");
   const scope = useDraftKey("inventory-dashboard");
+  const [actions, setActions] = useState<HTMLElement | null>(null);
   return (
     <>
       <PageHeader
         title={t("title")}
-        summary={t("summary")}
+        helpText={t("summary")}
         backFallbackHref={null}
-      />
+        compact
+      >
+        <span ref={setActions} className="contents" />
+      </PageHeader>
       {grants?.ready !== true || scope === null ? (
         <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
       ) : !canRead ? (
@@ -77,6 +85,7 @@ export function InventoryDashboardScreen() {
               key={warehouseId}
               warehouseId={warehouseId}
               scope={`${scope}:${warehouseId}`}
+              actions={actions}
             />
           )}
         </QueryGate>
@@ -88,9 +97,11 @@ export function InventoryDashboardScreen() {
 function WarehouseDashboard({
   warehouseId,
   scope,
+  actions,
 }: {
   readonly warehouseId: string;
   readonly scope: string;
+  readonly actions: HTMLElement | null;
 }) {
   const settings = useQuery(dashboardRefs.settings, { warehouseId });
   const layouts = useQuery(dashboardRefs.layouts, { warehouseId });
@@ -106,6 +117,7 @@ function WarehouseDashboard({
               settingsVersion={value.version}
               timezone={value.timezone}
               saved={saved}
+              actions={actions}
             />
           )}
         </DataGate>
@@ -139,6 +151,7 @@ function Dashboard({
   settingsVersion,
   timezone,
   saved,
+  actions,
 }: {
   readonly warehouseId: string;
   readonly scope: string;
@@ -146,6 +159,8 @@ function Dashboard({
   readonly settingsVersion: number;
   readonly timezone: string;
   readonly saved: SavedLayouts;
+  /** The page header's slot for the Customize icon. */
+  readonly actions: HTMLElement | null;
 }) {
   const t = useTranslations("InventoryDashboard");
   const tt = useTranslations("InventoryDashboard.tabs");
@@ -295,23 +310,22 @@ function Dashboard({
       : {};
   return (
     <div ref={root} className="space-y-3">
-      {editor.active ? null : (
-        <div className="flex justify-end">
-          <Button
-            ref={customizeButton}
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setEditTab(current.id);
-              editor.enter();
-            }}
-          >
-            <LayoutGrid aria-hidden />
-            {t("customize.open")}
-          </Button>
-        </div>
-      )}
+      {actions === null || editor.active
+        ? null
+        : createPortal(
+            <IconButton
+              ref={customizeButton}
+              label={t("customize.open")}
+              className={toolbarIcon}
+              onClick={() => {
+                setEditTab(current.id);
+                editor.enter();
+              }}
+            >
+              <SlidersHorizontal aria-hidden />
+            </IconButton>,
+            actions,
+          )}
       <Tabs
         tabs={tabs.map((tab) => ({ id: tab.id, label: tabName(tab) }))}
         current={current.id}
@@ -337,12 +351,14 @@ function Dashboard({
                 customers={customers}
                 buildings={buildings}
                 update={updateView}
-              />
-              <SavedViews
-                warehouseId={warehouseId}
-                current={{ ...filters, period: state.period }}
-                canConfigure={canConfigure}
-                apply={updateView}
+                views={
+                  <SavedViews
+                    warehouseId={warehouseId}
+                    current={{ ...filters, period: state.period }}
+                    canConfigure={canConfigure}
+                    apply={updateView}
+                  />
+                }
               />
               {current.widgets.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">

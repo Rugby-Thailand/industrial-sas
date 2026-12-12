@@ -172,7 +172,7 @@ const sheet = (name: string) => screen.getByRole("dialog", { name });
 const historyIndex = () =>
   (history.state as { appNavigationIndex?: number } | null)?.appNavigationIndex;
 async function customize() {
-  press("Customize");
+  press("Customize dashboard");
   await screen.findByTestId("layout-editor");
   expect(new URLSearchParams(location.search).get("customize")).toBe("1");
 }
@@ -385,6 +385,42 @@ describe("customize mode", () => {
     expect(new URLSearchParams(location.search).has("customize")).toBe(false);
   });
 
+  it("still guards unsaved changes after tab changes, and Back then leaves the dashboard", async () => {
+    // Reached from another page, so Back has somewhere to go.
+    history.replaceState({ appNavigationIndex: 0 }, "", "/en/finished-goods");
+    history.pushState(null, "", "/en/finished-goods/dashboard?other=keep#top");
+    render();
+    const page = historyIndex();
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
+    // A tab is not a step: it stays in the page's entry.
+    expect(historyIndex()).toBe(page);
+    await customize();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /^Move .+ later$/ })[0]!,
+    );
+    await nativeBack();
+    press(
+      "Discard changes",
+      await screen.findByRole("dialog", {
+        name: "Save changes before leaving?",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId("layout-editor")).toBeNull(),
+    );
+    expect(calls("dashboard/layouts:save")).toEqual([]);
+    expect(historyIndex()).toBe(page);
+    expect(screen.getByRole("tab", { name: /^Delivery/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(location.search).toContain("other=keep");
+    expect(location.hash).toBe("#top");
+
+    await nativeBack();
+    expect(location.pathname).toBe("/en/finished-goods");
+  });
+
   it("lets Configure change the warehouse default, and only Configure", async () => {
     expectWrites("saveDefaultLayout");
     render([READ, CONFIGURE]);
@@ -423,7 +459,9 @@ describe("customize mode", () => {
     const user = userEvent.setup();
     render();
     const banner = () => screen.getByText(/^Customizing Today\./u);
-    (await screen.findByRole("button", { name: "Customize" })).focus();
+    (
+      await screen.findByRole("button", { name: "Customize dashboard" })
+    ).focus();
     await user.keyboard("{Enter}");
     await screen.findByTestId("layout-editor");
     expect(banner()).toHaveFocus();
@@ -433,7 +471,14 @@ describe("customize mode", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("layout-editor")).toBeNull(),
     );
-    await waitFor(() => expect(button("Customize")).toHaveFocus());
+    await waitFor(() => expect(button("Customize dashboard")).toHaveFocus());
+    // Returned focus must not pop a tooltip over the header on a phone: the
+    // icon's hover text is its native title.
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(button("Customize dashboard")).toHaveAttribute(
+      "title",
+      "Customize dashboard",
+    );
 
     await user.keyboard("{Enter}");
     await screen.findByTestId("layout-editor");
@@ -451,7 +496,7 @@ describe("customize mode", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("layout-editor")).toBeNull(),
     );
-    await waitFor(() => expect(button("Customize")).toHaveFocus());
+    await waitFor(() => expect(button("Customize dashboard")).toHaveFocus());
   });
 
   it("returns focus to Customize when the unsaved-changes question closes after its exit animation", async () => {
@@ -491,7 +536,7 @@ describe("customize mode", () => {
     Object.defineProperty(end, "animationName", { value: "dialog-exit" });
     fireEvent(guard, end);
     await waitFor(() => expect(guard).not.toBeInTheDocument());
-    await waitFor(() => expect(button("Customize")).toHaveFocus());
+    await waitFor(() => expect(button("Customize dashboard")).toHaveFocus());
     expect(calls("dashboard/layouts:save")).toEqual([]);
   });
 
@@ -578,25 +623,56 @@ describe("saved views", () => {
       }),
     ];
     render();
-    const views = await screen.findByRole("group", { name: "Views" });
+    const start = historyIndex();
+    // The bookmark names the view the page matches.
+    const bookmark = await screen.findByRole("button", {
+      name: "Saved views: Billing",
+    });
+    press("Saved views: Billing");
+    let views = within(sheet("Saved views")).getByRole("group", {
+      name: "Views",
+    });
     expect(button("Billing, shared with the warehouse", views)).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    press("Late only", views);
+    // Back closes the sheet and changes nothing.
+    await nativeBack();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Saved views" })).toBeNull(),
+    );
+    expect(historyIndex()).toBe(start);
+    expect(location.search).toBe("");
+
+    // A tap applies the view, gives back the sheet's entry and returns focus.
+    press("Saved views: Billing");
+    press("Late only", sheet("Saved views"));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Saved views" })).toBeNull(),
+    );
+    expect(historyIndex()).toBe(start);
     expect(
       JSON.parse(new URLSearchParams(location.search).get("d")!),
     ).toMatchObject({
       lateOnly: true,
       period: { mode: "cycle", year: 2026, month: 11 },
     });
-    expect(button("Late only", views)).toHaveAttribute("aria-pressed", "true");
+    expect(bookmark).toHaveAccessibleName("Saved views: Late only");
+    await waitFor(() => expect(bookmark).toHaveFocus());
 
-    // A filter no view holds offers to save it.
-    press("Remove filter: Late jobs only");
-    const index = historyIndex();
-    press("Save view");
-    const save = sheet("Save view");
+    // A filter no view holds offers to save it, from the sheet.
+    press("Remove filter: Late");
+    expect(bookmark).toHaveAccessibleName("Saved views");
+    press("Saved views");
+    expect(button("Late only", sheet("Saved views"))).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    press("Save view", sheet("Saved views"));
+    const save = await screen.findByRole("dialog", { name: "Save view" });
+    expect(screen.queryByRole("dialog", { name: "Saved views" })).toBeNull();
+    // Only the Save view sheet holds an entry.
+    expect(historyIndex()).toBe(start! + 1);
     expect(within(save).queryByRole("checkbox")).toBeNull();
     fireEvent.change(within(save).getByRole("textbox", { name: "Name" }), {
       target: { value: "  " },
@@ -615,20 +691,28 @@ describe("saved views", () => {
       filters: {},
       period: { mode: "cycle", year: 2026, month: 11 },
     });
-
-    // The new view now matches, which hides Save view: the sheet still
-    // closes through its own history entry, and focus lands on the view.
+    // The sheet closes through its own history entry; focus is back on the
+    // bookmark, which now names the new view.
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Save view" })).toBeNull(),
     );
-    await waitFor(() => expect(historyIndex()).toBe(index));
-    const saved = button("November cycle", views);
-    expect(saved).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() => expect(saved).toHaveFocus());
-    expect(screen.queryByRole("button", { name: "Save view" })).toBeNull();
+    await waitFor(() => expect(historyIndex()).toBe(start));
+    await waitFor(() => expect(bookmark).toHaveFocus());
+    expect(bookmark).toHaveAccessibleName("Saved views: November cycle");
 
-    press("Manage");
-    const manage = sheet("Manage views");
+    press("Saved views: November cycle");
+    views = within(sheet("Saved views")).getByRole("group", { name: "Views" });
+    expect(button("November cycle", views)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // The page already matches a view: nothing to save.
+    expect(
+      within(sheet("Saved views")).queryByRole("button", { name: "Save view" }),
+    ).toBeNull();
+    press("Manage", sheet("Saved views"));
+    const manage = await screen.findByRole("dialog", { name: "Manage views" });
+    expect(historyIndex()).toBe(start! + 1);
     // Someone else's shared view is not yours to delete.
     expect(
       within(manage).queryByRole("button", { name: "Delete Billing" }),
@@ -642,30 +726,36 @@ describe("saved views", () => {
     await waitFor(() =>
       expect(button("Delete November cycle", manage)).toHaveFocus(),
     );
-    // Deleting the last view you can change hides Manage; the sheet stays.
+    // Deleting the last view you can change leaves the sheet open.
     press("Delete November cycle", manage);
     expect(
       await within(manage).findByText("No views left that you can change."),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Manage" })).toBeNull();
     await waitFor(() => expect(button("Done", manage)).toHaveFocus());
     press("Done", manage);
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Manage views" })).toBeNull(),
     );
-    await waitFor(() => expect(historyIndex()).toBe(index));
-    await waitFor(() =>
-      expect(button("Billing, shared with the warehouse", views)).toHaveFocus(),
-    );
-    // Nothing matches any more, so Save view is back.
-    expect(button("Save view", views)).toBeVisible();
+    await waitFor(() => expect(historyIndex()).toBe(start));
+    await waitFor(() => expect(bookmark).toHaveFocus());
+    // Nothing matches any more, so Save view is back and Manage is gone.
+    expect(bookmark).toHaveAccessibleName("Saved views");
+    press("Saved views");
+    expect(button("Save view", sheet("Saved views"))).toBeVisible();
+    expect(
+      within(sheet("Saved views")).queryByRole("button", { name: "Manage" }),
+    ).toBeNull();
   });
 
   it("lets Configure share a view with the warehouse", async () => {
     expectWrites("saveView");
     render([READ, CONFIGURE]);
-    fireEvent.click(await screen.findByRole("button", { name: "Save view" }));
-    const save = sheet("Save view");
+    fireEvent.click(await screen.findByRole("button", { name: "Saved views" }));
+    expect(
+      within(sheet("Saved views")).getByText("No saved views yet."),
+    ).toBeVisible();
+    press("Save view", sheet("Saved views"));
+    const save = await screen.findByRole("dialog", { name: "Save view" });
     fireEvent.change(within(save).getByRole("textbox", { name: "Name" }), {
       target: { value: "Billing" },
     });
@@ -739,7 +829,7 @@ describe("alert limits", () => {
 
   it("are not offered without Configure", async () => {
     render([READ]);
-    await screen.findByRole("button", { name: "Customize" });
+    await screen.findByRole("button", { name: "Customize dashboard" });
     expect(screen.queryByRole("button", { name: "Alert limits" })).toBeNull();
   });
 });

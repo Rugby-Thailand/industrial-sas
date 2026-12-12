@@ -674,11 +674,15 @@ describe("Stats", () => {
 describe("period", () => {
   it("steps by month, never past today, and tags live widgets", () => {
     render();
-    const period = () => screen.getByRole("button", { name: /^Period: / });
-    expect(period()).toHaveTextContent("December 2026 · to date");
+    const period = () => screen.getByRole("button", { name: /· Period: / });
+    expect(period()).toHaveAccessibleName(
+      "Dec 2026 · Period: December 2026 · to date. Change period",
+    );
     expect(screen.getByRole("button", { name: "Next period" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Previous period" }));
-    expect(period()).toHaveTextContent("November 2026");
+    expect(period()).toHaveAccessibleName(
+      "Nov 2026 · Period: November 2026. Change period",
+    );
     expect(linkState()).toEqual({
       period: { mode: "month", year: 2026, month: 11 },
     });
@@ -696,7 +700,7 @@ describe("period", () => {
 
   it("chooses a cut-off cycle or a custom range in the period sheet", async () => {
     render();
-    fireEvent.click(screen.getByRole("button", { name: /^Period: / }));
+    fireEvent.click(screen.getByRole("button", { name: /· Period: / }));
     const sheet = screen.getByRole("dialog", { name: "Period" });
     fireEvent.click(
       within(sheet).getByRole("button", { name: "Cut-off cycle" }),
@@ -712,11 +716,11 @@ describe("period", () => {
     expect(linkState()).toEqual({
       period: { mode: "cycle", year: 2026, month: 11 },
     });
-    expect(screen.getByRole("button", { name: /^Period: / })).toHaveTextContent(
-      /26 Oct.*25 Nov/,
-    );
+    expect(
+      screen.getByRole("button", { name: /· Period: / }),
+    ).toHaveTextContent(/26 Oct.*25 Nov/);
 
-    fireEvent.click(screen.getByRole("button", { name: /^Period: / }));
+    fireEvent.click(screen.getByRole("button", { name: /· Period: / }));
     const again = screen.getByRole("dialog", { name: "Period" });
     fireEvent.click(
       within(again).getByRole("button", { name: "Custom range" }),
@@ -743,7 +747,7 @@ describe("period", () => {
 });
 
 describe("filters in the link", () => {
-  it("applies filters through the sheet with a live count, and Back restores the view", async () => {
+  it("applies filters through the sheet with a live count, in the page's own history entry", async () => {
     render();
     const start = history.state.appNavigationIndex;
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
@@ -782,20 +786,17 @@ describe("filters in the link", () => {
     expect(
       screen.getByRole("button", { name: "Remove filter: Siam Steel" }),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Filters (2 on)" }),
+    ).toBeVisible();
     expect(lastArgs("dashboard/alerts:summary")?.filters).toEqual({
       customerIds: [SIAM],
       lateOnly: true,
     });
     expect(within(region("Do now")).getByText("Filtered")).toBeVisible();
-
-    await nativeBack();
-    await waitFor(() => expect(linkState()).toBeNull());
-    expect(
-      screen.queryByRole("button", { name: "Remove filter: Siam Steel" }),
-    ).toBeNull();
-    expect(location.search).toBe("?other=keep");
-    expect(location.hash).toBe("#top");
+    // Applying replaced the page's entry: Back leaves the dashboard
+    // (InventoryDashboardToolbar.test.tsx).
+    expect(history.state.appNavigationIndex).toBe(start);
   });
 
   it("keeps a direct link's tab, filters, query and hash", () => {
@@ -967,7 +968,9 @@ describe("filter IDs from a link", () => {
     expect(
       screen.getByRole("button", { name: "Remove filter: Building A" }),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Filters (2 on)" }),
+    ).toBeVisible();
     expect(lastArgs("dashboard/alerts:summary")?.filters).toEqual({
       customerIds: [SIAM],
       buildingIds: [BUILDING_A],
@@ -1021,7 +1024,7 @@ describe("period edges", () => {
   it("offers next year's cut-off cycle once it has started in late December", async () => {
     vi.mocked(Date.now).mockReturnValue(Date.UTC(2026, 11, 27, 3));
     render();
-    fireEvent.click(screen.getByRole("button", { name: /^Period: / }));
+    fireEvent.click(screen.getByRole("button", { name: /· Period: / }));
     const sheet = screen.getByRole("dialog", { name: "Period" });
     fireEvent.click(
       within(sheet).getByRole("button", { name: "Cut-off cycle" }),
@@ -1042,7 +1045,7 @@ describe("period edges", () => {
 
   it("refuses a custom range that starts before 2000", () => {
     render();
-    fireEvent.click(screen.getByRole("button", { name: /^Period: / }));
+    fireEvent.click(screen.getByRole("button", { name: /· Period: / }));
     const sheet = screen.getByRole("dialog", { name: "Period" });
     fireEvent.click(
       within(sheet).getByRole("button", { name: "Custom range" }),

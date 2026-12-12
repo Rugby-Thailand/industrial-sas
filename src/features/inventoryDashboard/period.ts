@@ -76,20 +76,60 @@ function formatMonth(
 ) {
   return new Intl.DateTimeFormat(intlLocale(locale), {
     month: style,
-    year: "numeric",
+    // Thai writes a short month with a two-digit year: "ธ.ค. 69".
+    year: style === "short" && locale === "th" ? "2-digit" : "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
-/** The period's own name: a month, or the dates a cycle or range covers. */
+/**
+ * Day and month only ("26 Dec – 25 Jan", "1–12 Dec"); a range that began
+ * more than 12 months ago adds its end's year once ("… 2025", "… 68").
+ */
+function shortDateRange(
+  from: string,
+  to: string,
+  locale: string,
+  today: string,
+) {
+  const dayMonth = new Intl.DateTimeFormat(intlLocale(locale), {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  // Across New Year, formatRange would print both years.
+  const range =
+    from.slice(0, 4) === to.slice(0, 4)
+      ? dayMonth.formatRange(utc(from), utc(to))
+      : `${dayMonth.format(utc(from))} – ${dayMonth.format(utc(to))}`;
+  const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+  if (from > yearAgo) return range;
+  const year = new Intl.DateTimeFormat(intlLocale(locale), {
+    year: locale === "th" ? "2-digit" : "numeric",
+    timeZone: "UTC",
+  })
+    .formatToParts(utc(to))
+    .find((part) => part.type === "year")?.value;
+  return `${range} ${year}`;
+}
+
+/**
+ * The period's own name: a month, or the dates a cycle or range covers.
+ * `short` names ("Dec 2026", "ธ.ค. 69", "26 ธ.ค. – 25 ม.ค.") fit the
+ * toolbar chip on a phone.
+ */
 export function periodName(
   period: DashboardPeriod,
   cutoffDay: number,
   locale: string,
   today: string,
+  style: "long" | "short" = "long",
 ) {
   if (period.mode === "month")
-    return formatMonth(period.year, period.month, locale);
+    return formatMonth(period.year, period.month, locale, style);
   const bounds = periodBounds(period, cutoffDay);
-  return bounds ? formatDateRange(bounds.from, bounds.to, locale, today) : "";
+  if (!bounds) return "";
+  return style === "short"
+    ? shortDateRange(bounds.from, bounds.to, locale, today)
+    : formatDateRange(bounds.from, bounds.to, locale, today);
 }
