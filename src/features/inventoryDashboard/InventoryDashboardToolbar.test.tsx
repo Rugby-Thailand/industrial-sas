@@ -107,7 +107,7 @@ const button = (name: string | RegExp, root: HTMLElement = document.body) =>
   within(root).getByRole("button", { name });
 const tab = (name: string) =>
   screen.getByRole("tab", { name: new RegExp(`^${name}`) });
-const period = () => button(/^(Period|ช่วงเวลา): /);
+const period = () => button(/ · (Period|ช่วงเวลา): /);
 const pageHeader = () =>
   screen.getByRole("heading", { level: 1 }).closest("header")!;
 
@@ -137,7 +137,7 @@ describe("toolbar", () => {
     expect(button("Filters", toolbar).textContent).toBe("");
     expect(button("Previous period", toolbar)).toBeEnabled();
     expect(period()).toHaveAccessibleName(
-      "Period: December 2026 · to date. Change period",
+      "Dec 2026 · Period: December 2026 · to date. Change period",
     );
     expect(button("Saved views", toolbar)).toBeVisible();
     expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
@@ -159,7 +159,7 @@ describe("toolbar", () => {
     expect(filters).toHaveAccessibleName("Filters (1 on)");
     expect(filters).toHaveTextContent("1");
     await waitFor(() =>
-      expect(button("Remove filter: Late jobs", chips)).toHaveFocus(),
+      expect(button("Remove filter: Late", chips)).toHaveFocus(),
     );
 
     fireEvent.click(button("Clear", chips));
@@ -181,7 +181,21 @@ describe("toolbar", () => {
     ).toBeVisible();
     expect(period()).toHaveTextContent(/^ธ\.ค\. 69$/);
     expect(period()).toHaveAccessibleName(
-      "ช่วงเวลา: ธันวาคม 2569 · ถึงวันนี้ เปลี่ยนช่วงเวลา",
+      "ธ.ค. 69 · ช่วงเวลา: ธันวาคม 2569 · ถึงวันนี้ เปลี่ยนช่วงเวลา",
+    );
+  });
+
+  it("names a cycle across New Year by day and month only", () => {
+    // 10:00 on 27 December 2026 in Bangkok: the January cycle has started.
+    vi.mocked(Date.now).mockReturnValue(Date.UTC(2026, 11, 27, 3));
+    openFrom(link({ period: { mode: "cycle", year: 2027, month: 1 } }));
+    render("th");
+    expect(period().textContent?.replace(/\s+/gu, " ")).toBe(
+      "26 ธ.ค. – 25 ม.ค.",
+    );
+    expect(within(period()).getByTitle("ถึงวันนี้")).toBeInTheDocument();
+    expect(period()).toHaveAccessibleName(
+      /^26 ธ\.ค\.\s–\s25 ม\.ค\. · ช่วงเวลา: 26 ธ\.ค\. 2569\s–\s25 ม\.ค\. 2570 · ถึงวันนี้ เปลี่ยนช่วงเวลา$/u,
     );
   });
 
@@ -194,7 +208,7 @@ describe("toolbar", () => {
     fireEvent.click(button("Previous period"));
     expect(period()).toHaveTextContent(/^Nov 2026$/);
     expect(period()).toHaveAccessibleName(
-      "Period: November 2026. Change period",
+      "Nov 2026 · Period: November 2026. Change period",
     );
     expect(within(period()).queryByTitle("To date")).toBeNull();
     expect(linkState()).toEqual({

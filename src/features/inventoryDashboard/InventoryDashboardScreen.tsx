@@ -316,7 +316,6 @@ function Dashboard({
             <IconButton
               ref={customizeButton}
               label={t("customize.open")}
-              tooltip={t("customize.open")}
               className={toolbarIcon}
               onClick={() => {
                 setEditTab(current.id);

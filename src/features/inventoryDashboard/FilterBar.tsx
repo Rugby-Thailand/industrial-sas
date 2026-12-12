@@ -30,11 +30,16 @@ import { useFocusAfter } from "./useFocusAfter";
 /** An icon action: 40 px to see, and its ::after keeps the 48 px tap target. */
 export const toolbarIcon =
   "relative size-10 min-h-10! min-w-10! rounded-lg after:absolute after:-inset-1";
-/** The period arrows: 32 px to see, 48 px to tap. */
+/**
+ * The period arrows: 32 px to see, 48 px tall to tap. The tap area grows away
+ * from the period chip, never over it: ‹ to the left (as far as the filter
+ * icon's), › to the right.
+ */
 const stepIcon =
-  "relative size-8 min-h-8! min-w-8! text-muted after:absolute after:-inset-2";
+  "relative size-8 min-h-8! min-w-8! text-muted after:absolute after:-inset-y-2";
+/** Filter chips and Clear: 36 px to see, 48 px tall to tap. */
 const chip =
-  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full text-sm after:absolute after:inset-x-0 after:-inset-y-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 /**
  * Filters, the period stepper and saved views on one row above every widget
@@ -127,7 +132,7 @@ export function FilterBar({
     "short",
   );
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-1">
       <div
         role="toolbar"
         aria-label={t("toolbar")}
@@ -167,7 +172,7 @@ export function FilterBar({
           <IconButton
             label={tp("previous")}
             variant="ghost"
-            className={stepIcon}
+            className={cn(stepIcon, "after:right-0 after:-left-1")}
             disabled={
               periodBounds(stepPeriod(page.period, -1), settings.cutoffDay) ===
               null
@@ -188,8 +193,8 @@ export function FilterBar({
                 <Button
                   type="button"
                   variant="outline"
-                  className="relative h-10 min-h-10! min-w-0 shrink gap-1.5 rounded-full px-3 after:absolute after:-inset-y-1"
-                  aria-label={tp("choose", { period: label })}
+                  className="relative h-10 min-h-10! min-w-0 shrink gap-1.5 rounded-full px-3 after:absolute after:inset-x-0 after:-inset-y-1"
+                  aria-label={tp("choose", { short, period: label })}
                 >
                   <CalendarDays aria-hidden className="text-muted" />
                   <span className="truncate">{short}</span>
@@ -207,7 +212,7 @@ export function FilterBar({
           <IconButton
             label={tp("next")}
             variant="ghost"
-            className={stepIcon}
+            className={cn(stepIcon, "after:-right-2 after:left-0")}
             disabled={!canStepForward(page.period, settings.cutoffDay, today)}
             onClick={() => update({ period: stepPeriod(page.period, 1) })}
           >
@@ -222,7 +227,8 @@ export function FilterBar({
           ref={strip}
           role="group"
           aria-label={t("active")}
-          className="flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto"
+          // The padding holds the chips' tap areas inside the scroller.
+          className="-mb-1.5 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto py-1.5"
         >
           {chips.map((item, index) => (
             <button
@@ -233,7 +239,7 @@ export function FilterBar({
               aria-label={t("remove", { filter: item.label })}
               className={cn(
                 chip,
-                "max-w-[80%] border-accent bg-accent-surface font-semibold text-link",
+                "max-w-[80%] border border-accent bg-accent-surface px-3 font-semibold text-link",
               )}
             >
               <span className="truncate">{item.label}</span>
@@ -246,7 +252,10 @@ export function FilterBar({
               setFilters(NO_FILTERS);
               focusAfter(() => filterButton.current);
             }}
-            className="min-h-9 shrink-0 rounded-md px-2 text-sm font-semibold text-link focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className={cn(
+              chip,
+              "min-w-12 justify-center px-3 font-semibold text-link",
+            )}
           >
             {t("clear")}
           </button>

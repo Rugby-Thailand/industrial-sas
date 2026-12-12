@@ -472,6 +472,13 @@ describe("customize mode", () => {
       expect(screen.queryByTestId("layout-editor")).toBeNull(),
     );
     await waitFor(() => expect(button("Customize dashboard")).toHaveFocus());
+    // Returned focus must not pop a tooltip over the header on a phone: the
+    // icon's hover text is its native title.
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(button("Customize dashboard")).toHaveAttribute(
+      "title",
+      "Customize dashboard",
+    );
 
     await user.keyboard("{Enter}");
     await screen.findByTestId("layout-editor");
@@ -654,7 +661,7 @@ describe("saved views", () => {
     await waitFor(() => expect(bookmark).toHaveFocus());
 
     // A filter no view holds offers to save it, from the sheet.
-    press("Remove filter: Late jobs");
+    press("Remove filter: Late");
     expect(bookmark).toHaveAccessibleName("Saved views");
     press("Saved views");
     expect(button("Late only", sheet("Saved views"))).toHaveAttribute(
