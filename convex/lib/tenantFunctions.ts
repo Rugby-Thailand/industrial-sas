@@ -243,6 +243,7 @@ export type TenantWriteOwner = (input: {
   readonly db: TenantDocumentAccess;
   readonly orgId: OrganizationId;
   readonly scheduler: GenericMutationCtx<DataModel>["scheduler"];
+  readonly timezone: string;
 }) => {
   readonly db: TenantDocumentAccess;
   readonly flush: () => Promise<void>;
@@ -629,6 +630,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
             db: sourceDb,
             orgId: resolved.context.organization._id,
             scheduler: rawContext.scheduler,
+            timezone: resolved.context.organization.settings.timezone,
           })
         : undefined;
     const tenantDb =

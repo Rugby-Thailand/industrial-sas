@@ -52,6 +52,7 @@ import type * as finishedGoods_batches from "../finishedGoods/batches.js";
 import type * as finishedGoods_catalogue from "../finishedGoods/catalogue.js";
 import type * as finishedGoods_catalogueFilters from "../finishedGoods/catalogueFilters.js";
 import type * as finishedGoods_commands from "../finishedGoods/commands.js";
+import type * as finishedGoods_dailyHistorySweep from "../finishedGoods/dailyHistorySweep.js";
 import type * as finishedGoods_history from "../finishedGoods/history.js";
 import type * as finishedGoods_jobScanDates from "../finishedGoods/jobScanDates.js";
 import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLocations.js";
@@ -113,6 +114,7 @@ import type * as lib_cataloguePagination from "../lib/cataloguePagination.js";
 import type * as lib_clerkWebhook from "../lib/clerkWebhook.js";
 import type * as lib_clerkWebhookNormalizer from "../lib/clerkWebhookNormalizer.js";
 import type * as lib_coreSchema from "../lib/coreSchema.js";
+import type * as lib_dailyHistory from "../lib/dailyHistory.js";
 import type * as lib_finishedGoodsSummary from "../lib/finishedGoodsSummary.js";
 import type * as lib_idempotency from "../lib/idempotency.js";
 import type * as lib_identityMirrorConvex from "../lib/identityMirrorConvex.js";
@@ -158,6 +160,7 @@ import type * as model_authorization_denialCodes from "../model/authorization/de
 import type * as model_authorization_featureRegistry from "../model/authorization/featureRegistry.js";
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
 import type * as model_customers_customers from "../model/customers/customers.js";
+import type * as model_finishedGoods_dailyHistory from "../model/finishedGoods/dailyHistory.js";
 import type * as model_finishedGoods_jobScans from "../model/finishedGoods/jobScans.js";
 import type * as model_finishedGoods_jobShipments from "../model/finishedGoods/jobShipments.js";
 import type * as model_finishedGoods_locationImage from "../model/finishedGoods/locationImage.js";
@@ -293,6 +296,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/catalogue": typeof finishedGoods_catalogue;
   "finishedGoods/catalogueFilters": typeof finishedGoods_catalogueFilters;
   "finishedGoods/commands": typeof finishedGoods_commands;
+  "finishedGoods/dailyHistorySweep": typeof finishedGoods_dailyHistorySweep;
   "finishedGoods/history": typeof finishedGoods_history;
   "finishedGoods/jobScanDates": typeof finishedGoods_jobScanDates;
   "finishedGoods/jobScanLocations": typeof finishedGoods_jobScanLocations;
@@ -354,6 +358,7 @@ declare const fullApi: ApiFromModules<{
   "lib/clerkWebhook": typeof lib_clerkWebhook;
   "lib/clerkWebhookNormalizer": typeof lib_clerkWebhookNormalizer;
   "lib/coreSchema": typeof lib_coreSchema;
+  "lib/dailyHistory": typeof lib_dailyHistory;
   "lib/finishedGoodsSummary": typeof lib_finishedGoodsSummary;
   "lib/idempotency": typeof lib_idempotency;
   "lib/identityMirrorConvex": typeof lib_identityMirrorConvex;
@@ -399,6 +404,7 @@ declare const fullApi: ApiFromModules<{
   "model/authorization/featureRegistry": typeof model_authorization_featureRegistry;
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
   "model/customers/customers": typeof model_customers_customers;
+  "model/finishedGoods/dailyHistory": typeof model_finishedGoods_dailyHistory;
   "model/finishedGoods/jobScans": typeof model_finishedGoods_jobScans;
   "model/finishedGoods/jobShipments": typeof model_finishedGoods_jobShipments;
   "model/finishedGoods/locationImage": typeof model_finishedGoods_locationImage;

@@ -146,7 +146,7 @@ Totals: **16 durable + 8 ephemeral = 24**. The package-assignment ephemeral regi
 
 ## Projections inside tenant mutations
 
-Finished-goods and storage-layout source rows (`PROJECTED_SOURCE_TABLES` in `convex/lib/schemaPolicy.ts`: locations, layout rows, products, batches, units, placements, moves, job scans) have derived rows maintained in the same transaction: unit contributions, product summaries, warehouse totals, zone occupancy and surfaces, catalogue signals, change shards and search indexes.
+Finished-goods and storage-layout source rows (`PROJECTED_SOURCE_TABLES` in `convex/lib/schemaPolicy.ts`: locations, layout rows, products, batches, units, placements, moves, job scans) have derived rows maintained in the same transaction: unit contributions, product summaries, warehouse totals, zone occupancy and surfaces, daily history (`convex/lib/dailyHistory.ts`), catalogue signals, change shards and search indexes.
 
 - The owner is `inventoryWriter` (`convex/lib/inventoryWriter.ts`). It composes `trackFinishedGoodsWrites` and then `trackSearchIndexWrites`, and flushes them in that order before the mutation returns.
 - Every finished-goods and storage-layout tenant mutation declares `writer: inventoryWriter`, so its projection effects are visible in its definition.

@@ -169,6 +169,41 @@ one. The hourly `finishedGoods/totalsBackfill:sweep` starts a build where
 totals are missing or suspect, and restarts one whose chain stopped for an
 hour.
 
+## Daily history
+
+`convex/lib/dailyHistory.ts` adds two history tables for the inventory
+dashboard, maintained in the same `trackFinishedGoodsWrites` flush:
+
+- `storageZoneDailyOccupancy`: per zone and business date, the peak and last
+  floor use (stored plus reserved footprint as a share of the zone) and held
+  placement count. A write that changes a zone's `storageZoneOccupancy` row
+  upserts today's row; the first change of a day counts the level the zone
+  held since midnight toward the peak. If that first change finds no row for
+  the day before (on or after the history start), it writes that day from the
+  level the zone held, so a change just after midnight, before the sweep, loses
+  nothing. Overflowed zones (no floor numbers) get no rows. At 00:05 Bangkok,
+  `finishedGoods/dailyHistorySweep:sweep` writes the day that just ended for
+  every zone that did not change, from its latest row (or its current summary
+  when it has none). It is idempotent: a zone with a row for that day is
+  skipped.
+- `finishedGoodsDailyStats`: per warehouse, business date and customer, plus
+  one all-customers row: jobs in (scan date), shipped, on time, late, days
+  late and days in stock (ship date). The all-customers row also counts
+  pallets in (first stored) and out (retired after being stored, or shipped);
+  pallets are not linked to customers, so customer rows keep 0. Each tracked
+  job-scan write adds the difference between the scan before and after it, so
+  deletes, returns to stock and moves to another warehouse reverse what they
+  undo, creating the other row when needed. A row that drops back to all zeros
+  is deleted.
+
+History starts when an organisation's first tracked write after the deploy
+stores `finishedGoodsHistoryStarts.startedAt`. A fact counts only when its own
+event time (scan time, ship time, stored or retired time) is on or after that
+start, and a reversal only undoes a counted fact, so events from before the
+deploy, the start day included, never count. The sweep writes nothing for an
+organisation without a start or for days before it. Business dates use the
+organisation timezone (default `Asia/Bangkok`). There is no backfill.
+
 ## Release constraint: squash-merge
 
 Both derived stores detect writes by `main`-era code through the legacy

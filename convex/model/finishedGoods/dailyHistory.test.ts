@@ -1,0 +1,222 @@
+import { describe, expect, it } from "vitest";
+import { fromLocal } from "../hr/calendar";
+import {
+  businessDate,
+  jobFacts,
+  palletFacts,
+  zoneDayAfterChange,
+  zoneLevel,
+} from "./dailyHistory";
+
+const BANGKOK = 420;
+const TZ = "Asia/Bangkok";
+const at = (date: string, hour: number, minute = 0) =>
+  fromLocal(date, hour * 60 + minute, BANGKOK);
+const scan = {
+  warehouseId: "w1",
+  customerId: "c1",
+  createdAt: at("2026-12-10", 9),
+};
+
+describe("businessDate", () => {
+  it("splits days at Bangkok midnight, not UTC midnight", () => {
+    expect(businessDate(TZ, at("2026-12-10", 23, 59))).toBe("2026-12-10");
+    expect(businessDate(TZ, at("2026-12-11", 0, 1))).toBe("2026-12-11");
+    // 00:01 Bangkok is still the previous day in UTC.
+    expect(new Date(at("2026-12-11", 0, 1)).toISOString()).toMatch(
+      /^2026-12-10T17:01/,
+    );
+  });
+
+  it("uses the organisation's fixed offset and falls back to Bangkok", () => {
+    const instant = Date.UTC(2026, 11, 10, 16, 30);
+    expect(businessDate("Asia/Tokyo", instant)).toBe("2026-12-11");
+    expect(businessDate("UTC", instant)).toBe("2026-12-10");
+    expect(businessDate("Europe/London", instant)).toBe("2026-12-10");
+    expect(businessDate(undefined, Date.UTC(2026, 11, 10, 17, 0))).toBe(
+      "2026-12-11",
+    );
+  });
+});
+
+describe("jobFacts", () => {
+  it("counts a job in on its scan date", () => {
+    expect(jobFacts(scan, TZ)).toEqual([
+      {
+        warehouseId: "w1",
+        customerId: "c1",
+        businessDate: "2026-12-10",
+        at: scan.createdAt,
+        counts: { jobsIn: 1 },
+      },
+    ]);
+  });
+
+  it("counts nothing for a voided or missing scan", () => {
+    expect(jobFacts({ ...scan, voided: true }, TZ)).toEqual([]);
+    expect(jobFacts(null, TZ)).toEqual([]);
+  });
+
+  it("leaves out the customer of an unlinked job", () => {
+    expect(
+      jobFacts({ warehouseId: "w1", createdAt: scan.createdAt }, TZ)[0],
+    ).not.toHaveProperty("customerId");
+  });
+
+  it("counts a shipment on time on or before the delivery date", () => {
+    const shippedAt = at("2026-12-12", 23, 59);
+    const facts = jobFacts(
+      { ...scan, deliveryOn: "2026-12-12", shippedAt },
+      TZ,
+    );
+    // The shipment happened when it shipped, whenever the job was scanned.
+    expect(facts[1]).toEqual({
+      warehouseId: "w1",
+      customerId: "c1",
+      businessDate: "2026-12-12",
+      at: shippedAt,
+      counts: { jobsShipped: 1, daysInStockSum: 2, shippedOnTime: 1 },
+    });
+  });
+
+  it("counts days late from the delivery date to the Bangkok ship date", () => {
+    // 00:01 on the 14th Bangkok is 17:01 UTC on the 13th: two days late.
+    const facts = jobFacts(
+      { ...scan, deliveryOn: "2026-12-12", shippedAt: at("2026-12-14", 0, 1) },
+      TZ,
+    );
+    expect(facts[1]?.counts).toEqual({
+      jobsShipped: 1,
+      daysInStockSum: 4,
+      shippedLate: 1,
+      daysLateSum: 2,
+    });
+  });
+
+  it("counts a job without a readable delivery date as neither on time nor late", () => {
+    for (const deliveryOn of [undefined, "2026-02-30"])
+      expect(
+        jobFacts(
+          {
+            ...scan,
+            ...(deliveryOn ? { deliveryOn } : {}),
+            shippedAt: at("2026-12-10", 15),
+          },
+          TZ,
+        )[1]?.counts,
+      ).toEqual({ jobsShipped: 1, daysInStockSum: 0 });
+  });
+});
+
+describe("palletFacts", () => {
+  const base = { warehouseId: "w1", status: "RESERVED" };
+  const now = at("2026-12-10", 10);
+
+  it("counts a pallet in the first time it is stored", () => {
+    expect(
+      palletFacts(base, { ...base, status: "STORED", storedAt: now }, TZ),
+    ).toEqual([
+      {
+        warehouseId: "w1",
+        businessDate: "2026-12-10",
+        at: now,
+        counts: { palletsIn: 1 },
+      },
+    ]);
+    const stored = { ...base, status: "STORED", storedAt: now - 1 };
+    expect(palletFacts(stored, { ...stored, status: "STORED" }, TZ)).toEqual(
+      [],
+    );
+  });
+
+  it("counts a stored or shipped pallet out when it retires", () => {
+    const stored = { ...base, status: "STORED", storedAt: now - 1 };
+    const out = [
+      {
+        warehouseId: "w1",
+        businessDate: "2026-12-10",
+        at: now,
+        counts: { palletsOut: 1 },
+      },
+    ];
+    expect(
+      palletFacts(
+        stored,
+        {
+          ...base,
+          status: "AWAITING_PLACEMENT",
+          retiredAt: now,
+          retirementKind: "SHIPPED",
+        },
+        TZ,
+      ),
+    ).toEqual(out);
+    expect(
+      palletFacts(
+        { ...base, status: "AWAITING_PLACEMENT" },
+        { ...base, retiredAt: now, retirementKind: "SHIPPED" },
+        TZ,
+      ),
+    ).toEqual(out);
+    // A label repacked before it was ever stored moves nothing.
+    expect(
+      palletFacts(
+        { ...base, status: "AWAITING_PLACEMENT" },
+        { ...base, retiredAt: now, retirementKind: "REPACKED" },
+        TZ,
+      ),
+    ).toEqual([]);
+    expect(palletFacts(stored, null, TZ)).toEqual([]);
+  });
+});
+
+describe("zone days", () => {
+  const zone = { widthMm: 2000, depthMm: 1000 };
+
+  it("measures stored and reserved floor as a share of the zone", () => {
+    expect(
+      zoneLevel(
+        { storedFootprintAreaSqMm: 1e6, heldFootprintAreaSqMm: 2.5e5, held: 3 },
+        zone,
+      ),
+    ).toEqual({ pct: 62.5, held: 3 });
+    expect(
+      zoneLevel(
+        { storedFootprintAreaSqMm: 3e6, heldFootprintAreaSqMm: 0, held: 9 },
+        zone,
+      ).pct,
+    ).toBe(100);
+    expect(
+      zoneLevel(
+        { storedFootprintAreaSqMm: 1, heldFootprintAreaSqMm: 0, held: 1 },
+        { widthMm: 0, depthMm: 0 },
+      ).pct,
+    ).toBe(0);
+  });
+
+  it("keeps the day's peak and its last level", () => {
+    const first = zoneDayAfterChange(
+      null,
+      { pct: 80, held: 8 },
+      { pct: 40, held: 4 },
+    );
+    // The zone sat at 80% since midnight before the first change today.
+    expect(first).toEqual({
+      peakPct: 80,
+      lastPct: 40,
+      peakHeldCount: 8,
+      lastHeldCount: 4,
+    });
+    const second = zoneDayAfterChange(
+      first,
+      { pct: 40, held: 4 },
+      { pct: 90, held: 6 },
+    );
+    expect(second).toEqual({
+      peakPct: 90,
+      lastPct: 90,
+      peakHeldCount: 8,
+      lastHeldCount: 6,
+    });
+  });
+});

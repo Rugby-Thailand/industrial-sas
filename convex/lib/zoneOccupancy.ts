@@ -391,18 +391,25 @@ function summaryFields(
   };
 }
 
+/** A zone whose summary one write changed: its summary before and after. */
+export type ZoneOccupancyChange = {
+  readonly zone: Zone;
+  readonly before: ZoneOccupancySummary | null;
+  readonly after: Omit<ZoneOccupancySummary, "_id" | "_creationTime" | "orgId">;
+};
+
 async function write(
   db: TenantDocumentAccess,
   zone: Zone,
   held: Held,
   pallets: ReadonlyMap<string, OccupancyPallet>,
   existing: Awaited<ReturnType<typeof rowsOf>>,
-) {
+): Promise<ZoneOccupancyChange | null> {
   const ordered = [...held.placements].sort(indexOrder);
   const { complete } = held;
   // A zone that never held anything needs no rows: readers treat absence as empty.
   if (complete && !ordered.length && !existing.summary && !existing.entries)
-    return;
+    return null;
   const summary = {
     warehouseId: zone.warehouseId,
     buildingId: zone.buildingId,
@@ -411,8 +418,9 @@ async function write(
     complete,
     ...summaryFields(zone, ordered, complete),
   };
+  const changed = !existing.summary || !sameFields(existing.summary, summary);
   if (!existing.summary) await db.insert("storageZoneOccupancy", summary);
-  else if (!sameFields(existing.summary, summary))
+  else if (changed)
     await db.replace("storageZoneOccupancy", existing.summary._id, summary);
   if (summary.buildingMismatch)
     await flagReadiness(db, zone.warehouseId, "blocked");
@@ -443,6 +451,7 @@ async function write(
       existing.entries._id,
       entries,
     );
+  return changed ? { zone, before: existing.summary, after: summary } : null;
 }
 
 async function factsFor(
@@ -515,6 +524,7 @@ export async function overflowedZones(
 /**
  * Apply one mutation's placement and pallet writes to every affected zone.
  * Called from trackFinishedGoodsWrites().flush(), after all source writes.
+ * Returns the zones whose summary changed.
  */
 export async function refreshZoneOccupancy(
   db: TenantDocumentAccess,
@@ -523,9 +533,10 @@ export async function refreshZoneOccupancy(
     readonly placements: ReadonlySet<string>;
     readonly pallets: ReadonlySet<string>;
   },
-) {
+): Promise<ZoneOccupancyChange[]> {
+  const changes: ZoneOccupancyChange[] = [];
   if (!touched.zones.size && !touched.placements.size && !touched.pallets.size)
-    return;
+    return changes;
   // A pallet's facts live on the entries of its held placements.
   const placementIds = new Set(touched.placements);
   const zones = new Set(touched.zones);
@@ -573,13 +584,14 @@ export async function refreshZoneOccupancy(
       continue;
     if (!currentVersion || !existing.summary || !existing.entries) {
       const held = await heldPlacementsOfZone(db, zoneId);
-      await write(
+      const change = await write(
         db,
         zone,
         held,
         await factsFor(db, held, changedPallets),
         existing,
       );
+      if (change) changes.push(change);
       continue;
     }
     const placements = [
@@ -598,8 +610,16 @@ export async function refreshZoneOccupancy(
         .map((pallet) => [pallet._id as string, pallet] as const),
     );
     for (const [id, pallet] of changedPallets) known.set(id, pallet);
-    await write(db, zone, held, await factsFor(db, held, known), existing);
+    const change = await write(
+      db,
+      zone,
+      held,
+      await factsFor(db, held, known),
+      existing,
+    );
+    if (change) changes.push(change);
   }
+  return changes;
 }
 
 async function readinessRow(

@@ -794,4 +794,60 @@ export const finishedGoodsTables = {
       positionSequence: v.number(),
     }),
   ).index("by_orgId_warehouseId", byOrg("warehouseId")),
+  /**
+   * When daily history began for an organisation: its first history write
+   * after this was deployed. Events before it were never counted, so history
+   * never counts or reverses them. One row per organisation.
+   */
+  finishedGoodsHistoryStarts: defineTable(
+    tenantFields({ startedAt: v.number() }),
+  ).index("by_orgId", byOrg()),
+  /**
+   * Daily totals per warehouse and business date (`convex/lib/dailyHistory.ts`):
+   * one row without `customerId` for all customers, plus one per customer
+   * with job activity that day. No row means nothing counted that day.
+   */
+  finishedGoodsDailyStats: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      businessDate: v.string(),
+      customerId: v.optional(v.id("customers")),
+      jobsIn: v.number(),
+      jobsShipped: v.number(),
+      shippedOnTime: v.number(),
+      shippedLate: v.number(),
+      daysLateSum: v.number(),
+      daysInStockSum: v.number(),
+      /**
+       * Pallets count on the all-customers row only (pallets are not linked
+       * to customers); customer rows keep 0, so a customer filter has none.
+       */
+      palletsIn: v.number(),
+      palletsOut: v.number(),
+    }),
+  ).index(
+    "by_orgId_warehouseId_customerId_businessDate",
+    byOrg("warehouseId", "customerId", "businessDate"),
+  ),
+  /**
+   * Each zone's floor use per business date: written when its occupancy
+   * changes, and carried forward at midnight for zones that did not change.
+   */
+  storageZoneDailyOccupancy: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      buildingId: v.id("storageBuildings"),
+      zoneId: v.id("storageZones"),
+      businessDate: v.string(),
+      peakPct: v.number(),
+      lastPct: v.number(),
+      peakHeldCount: v.number(),
+      lastHeldCount: v.number(),
+    }),
+  )
+    .index("by_orgId_zoneId_businessDate", byOrg("zoneId", "businessDate"))
+    .index(
+      "by_orgId_warehouseId_businessDate",
+      byOrg("warehouseId", "businessDate"),
+    ),
 };
