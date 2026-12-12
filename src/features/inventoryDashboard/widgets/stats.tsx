@@ -15,9 +15,12 @@ import {
   KpiTile,
   WhenReady,
   WidgetCard,
+  isFolded,
+  useFold,
   useNumbers,
   type WidgetProps,
 } from "./parts";
+import { SmallTrend, Sparkline } from "./sparkline";
 
 export type Stats = Ready<"stats">;
 type Counts = Stats["totals"];
@@ -99,7 +102,8 @@ export function Delta({
 /**
  * A card over daily history; what its numbers mean, and what they counted,
  * sit behind its ⓘ. `allCustomers` reads the warehouse totals whatever the
- * customer filter (pallets are not linked to customers).
+ * customer filter (pallets are not linked to customers). A `folds` card
+ * starts folded on a phone and reads nothing until opened.
  */
 export function StatsCard({
   ctx,
@@ -108,24 +112,32 @@ export function StatsCard({
   info,
   counted,
   allCustomers = false,
+  folds = false,
   children,
 }: WidgetProps & {
   readonly info: string;
   /** "From 4 shipped jobs": what the numbers counted, once read. */
   readonly counted?: (stats: Stats) => string;
   readonly allCustomers?: boolean;
+  readonly folds?: boolean;
   readonly children: (
     stats: Stats,
     coverage: ReturnType<typeof useCoverage>,
   ) => ReactNode;
 }) {
   const t = useTranslations("InventoryDashboard.stats");
-  const state = useStats(ctx, allCustomers ? NO_FILTERS : undefined);
+  const fold = useFold(folds);
+  const state = useStats(
+    ctx,
+    allCustomers ? NO_FILTERS : undefined,
+    isFolded(fold),
+  );
   return (
     <WidgetCard
       ctx={ctx}
       definition={definition}
       size={size}
+      fold={fold}
       info={
         <>
           <p>{info}</p>
@@ -388,15 +400,41 @@ function FlowChart({
         })),
       }}
     >
-      <LineChart
-        label={t("flowLabel", {
-          received: n(stats.totals, "jobsIn"),
-          shipped: n(stats.totals, "jobsShipped"),
-        })}
-        labels={points.map((point) => label(point.date))}
-        series={series}
-      />
+      <SmallTrend preview={<SeriesSparkline series={series} />}>
+        <LineChart
+          label={t("flowLabel", {
+            received: n(stats.totals, "jobsIn"),
+            shipped: n(stats.totals, "jobsShipped"),
+          })}
+          labels={points.map((point) => label(point.date))}
+          series={series}
+        />
+      </SmallTrend>
       <LineLegend series={series} />
     </ChartFrame>
+  );
+}
+
+/**
+ * A trend's one or two lines as a small line in the series colours, scaled
+ * to their largest value: the phone's first look, inside `SmallTrend`'s
+ * toggle (which names it), so it has no name of its own.
+ */
+export function SeriesSparkline({
+  series,
+}: {
+  readonly series: readonly { readonly values: readonly number[] }[];
+}) {
+  const [first, second] = series.map((line) =>
+    line.values.map((value, x) => ({ x, pct: value })),
+  );
+  return (
+    <Sparkline
+      label=""
+      points={first ?? []}
+      second={second}
+      max={Math.max(1, ...series.flatMap((line) => line.values))}
+      xMax={Math.max(0, (first?.length ?? 1) - 1)}
+    />
   );
 }

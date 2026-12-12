@@ -1,10 +1,18 @@
 "use client";
 
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { useCollapsible } from "@/components/ui/CollapsibleSection";
 import type { OccupancyStep } from "@/features/storageLayouts";
 import { cn } from "@/lib/utils";
 import { STEP_SWATCH } from "./mapScale";
+import { useCardTitle, usePhone } from "./parts";
 
-/** A point of a share-of-floor line: `x` in days from the line's start. */
+/**
+ * A point of a small line: `x` in days (or points) from the line's start,
+ * `pct` its value on the 0–`max` scale (a share, 0–100, by default).
+ */
 export interface SparkPoint {
   readonly x: number;
   readonly pct: number;
@@ -31,10 +39,14 @@ function runsOf(points: readonly SparkPoint[]) {
  * full line, keyed under the plot when given a label), a dashed projection
  * from the last point, and a strip that colours each day with the space
  * map's scale. Its values are also in a table view beside it (`ChartFrame`),
- * so the strip is decoration for sighted readers.
+ * so the strip is decoration for sighted readers. `max` rescales it for
+ * counts; `second` adds a line in the second series colour. Phrasing
+ * elements only, so it can sit inside a button (`SmallTrend`).
  */
 export function Sparkline({
   points,
+  second,
+  max = 100,
   xMax,
   threshold,
   thresholdLabel,
@@ -45,6 +57,9 @@ export function Sparkline({
   label,
 }: {
   readonly points: readonly SparkPoint[];
+  readonly second?: readonly SparkPoint[] | undefined;
+  /** The top of the scale. */
+  readonly max?: number | undefined;
   readonly xMax: number;
   readonly threshold?: number | undefined;
   readonly thresholdLabel?: string | undefined;
@@ -61,8 +76,9 @@ export function Sparkline({
   const x = (value: number) =>
     PAD + (xMax > 0 ? Math.min(1, value / xMax) : 0) * (W - PAD * 2);
   const y = (pct: number) =>
-    PAD + (1 - Math.min(100, Math.max(0, pct)) / 100) * (H - PAD * 2);
+    PAD + (1 - Math.min(max, Math.max(0, pct)) / max) * (H - PAD * 2);
   const last = points.at(-1);
+  const secondLast = second?.at(-1);
   // The full line's key sits under the plot, so it never hides the line.
   const key =
     threshold !== undefined && thresholdLabel ? (
@@ -75,7 +91,7 @@ export function Sparkline({
       </span>
     ) : null;
   return (
-    <div className="space-y-1.5">
+    <span className="block space-y-1.5">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
@@ -119,6 +135,28 @@ export function Sparkline({
             />
           ) : null,
         )}
+        {second && second.length > 1 ? (
+          <polyline
+            points={second
+              .map((point) => `${x(point.x)},${y(point.pct)}`)
+              .join(" ")}
+            fill="none"
+            className="stroke-series-2"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ) : null}
+        {secondLast ? (
+          <circle
+            cx={x(secondLast.x)}
+            cy={y(secondLast.pct)}
+            r={3.5}
+            className="fill-series-2 stroke-surface"
+            strokeWidth={2}
+          />
+        ) : null}
         {last ? (
           <circle
             cx={x(last.x)}
@@ -150,7 +188,7 @@ export function Sparkline({
         ) : null}
       </svg>
       {strip ? (
-        <div aria-hidden className="flex gap-0.5">
+        <span aria-hidden className="flex gap-0.5">
           {strip.map((step, day) => (
             <span
               key={day}
@@ -164,15 +202,61 @@ export function Sparkline({
               )}
             />
           ))}
-        </div>
+        </span>
       ) : null}
       {axis || key ? (
-        <div className="flex items-center justify-between gap-2 text-xs text-muted">
+        <span className="flex items-center justify-between gap-2 text-xs text-muted">
           <span>{axis?.from}</span>
           {key}
           <span>{axis?.to}</span>
-        </div>
+        </span>
       ) : null}
+    </span>
+  );
+}
+
+/**
+ * A trend card's chart on a phone: a small line first, which a tap expands
+ * to the full chart in place (no foreground, so no Back step) and folds
+ * again. One toggle with `aria-expanded`, named with the card's title. From
+ * `sm` up the full chart shows as before. Inside a `ChartFrame`, so the
+ * card's Chart / Table switch still reaches the table.
+ */
+export function SmallTrend({
+  preview,
+  children,
+}: {
+  /** The small line: decoration, as the toggle names what it opens. */
+  readonly preview: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const t = useTranslations("InventoryDashboard.trend");
+  const title = useCardTitle();
+  const phone = usePhone();
+  const { open, panelId, toggle } = useCollapsible();
+  if (!phone) return <>{children}</>;
+  const Chevron = open ? ChevronUp : ChevronDown;
+  return (
+    <div className="space-y-2">
+      <button
+        {...toggle}
+        aria-label={t(open ? "hideLabel" : "showLabel", { title })}
+        className={cn(
+          "w-full rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          open && "flex min-h-touch items-center justify-end",
+        )}
+      >
+        {open ? null : (
+          <span aria-hidden className="block">
+            {preview}
+          </span>
+        )}
+        <span className="flex min-h-8 items-center justify-end gap-1 text-xs font-semibold text-link">
+          {t(open ? "hide" : "show")}
+          <Chevron aria-hidden className="size-4" />
+        </span>
+      </button>
+      {open ? <div id={panelId}>{children}</div> : null}
     </div>
   );
 }

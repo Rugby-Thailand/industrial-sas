@@ -1,6 +1,5 @@
 import type { OccupancyStep } from "@/features/storageLayouts";
 import { SPACE_INSIGHT_RULES } from "../../../../convex/model/dashboard/spaceInsights";
-import { NEARLY_FULL_PCT } from "./space";
 
 /**
  * The space map's one scale, used for floor use now, for days full in the
@@ -8,6 +7,8 @@ import { NEARLY_FULL_PCT } from "./space";
  * mobile redesign: calm greys until a zone needs action).
  */
 
+/** Zones from this share show a warning before they count as full. */
+export const NEARLY_FULL_PCT = 85;
 export const OFTEN_FULL_DAYS = SPACE_INSIGHT_RULES.oftenFullDays;
 const SOME_FULL_DAYS = Math.ceil(OFTEN_FULL_DAYS / 2);
 
