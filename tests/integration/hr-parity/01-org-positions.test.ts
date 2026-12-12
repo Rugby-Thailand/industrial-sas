@@ -144,7 +144,7 @@ const storeSnapshot = (world: ConvexTenantWorld) =>
     levels: await ctx.db.query("hrPositionLevels").collect(),
   }));
 
-// Proposed functional contracts for OUR app; none claims an observed HRZoft
+// Proposed functional contracts for OUR app; none claims an observed reference-product
 // write or validation message. Unknown rows S01-24 and S01-25 intentionally
 // have no tests; S01-20 is DUP → S06-13 (tested there). Field names (companyProfile, branch.branchCode / ssoBranchCode,
 // employee.departmentId / positionId / levelId / supervisorUserId) are proposed.
@@ -154,7 +154,7 @@ Given a company-profile save. When taxId is "0105500000001" (13 digits), then
 accept it. When taxId is "010550000001" (12 digits), "01055000000011" (14),
 or "010550000000A" (non-digit), then reject with a tax-ID format error and
 persist no change. Digits only; no check-digit algorithm is asserted here.
-HRZoft's exact error wording was not observed.
+The reference product's exact error wording was not observed.
 */
 it("[guess] S01-06 company tax ID is validated as exactly 13 digits", async () => {
   const world = await fixture();
@@ -409,7 +409,7 @@ assigned to B2. When listing branch options for a NEW assignment, then B1 is
 offered and B2 is not. When reading the existing employee, then B2 still
 resolves to its name/codes (history is not broken) and the employee remains
 valid. Deactivating a branch must not silently reassign or orphan employees.
-Mirrors our HrSiteSelect includeInactive behavior; HRZoft behavior unverified.
+Mirrors our HrSiteSelect includeInactive behavior; reference-product behavior unverified.
 */
 it("[guess] S01-12 an inactive branch is hidden from new assignment but kept for history", async () => {
   const world = await fixture();
@@ -562,7 +562,7 @@ in the tenant, then accept. Compatibility decision (2026-11-01, unconfirmed
 P1-2): an ACTIVE employee saved before masters existed may keep saving without
 them; the requirement applies on create, on becoming ACTIVE, and once a value
 is held (it cannot be cleared). Department and position are required (both shown
-with "*" in HRZoft's Employment-info editor); level and supervisor are optional.
+with "*" in the reference product's Employment-info editor); level and supervisor are optional.
 */
 it("[guess] S01-19 department and position are required to save an employee", async () => {
   const world = await fixture();
@@ -736,7 +736,7 @@ Given an employee E001 whose linked account is U1. When saving with
 supervisorUserId = U1 (its own account), then reject with a self-supervision
 error. When supervisorUserId references an inactive or non-member user, then
 reject as an invalid supervisor. When it references an active member other than
-U1, then accept. This matches our existing saveEmployee rule; HRZoft's wording
+U1, then accept. This matches our existing saveEmployee rule; the reference product's wording
 and inactivity handling were not observed.
 */
 it("[guess] S01-21 supervisor must be an active member and cannot be the employee's own account", async () => {
@@ -797,7 +797,7 @@ Given department Sales with employees E001, E003 and E004; E002 is the
 supervisor of E001 and E003 and also the responsible manager of department
 Sales. When deriving E002's management view, then responsible departments
 contains exactly "Sales" and subordinates contains exactly {E001, E003}
-(not E004, who reports elsewhere), each listed once. Mirrors HRZoft's employee
+(not E004, who reports elsewhere), each listed once. Mirrors the reference product's employee
 filters "แผนกที่รับผิดชอบ (D)" and "ใต้บังคับบัญชา (S)".
 */
 it("[guess] S01-22 a manager's responsible departments and subordinates are derived from the reporting line", async () => {
