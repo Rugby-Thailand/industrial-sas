@@ -22,6 +22,8 @@ export const DASHBOARD_WIDGET_KEYS = [
   "spaceUsed",
   "fullZones",
   "zoneList",
+  "spaceMap",
+  "spaceInsights",
   "onTime",
   "daysInStock",
   "deliveryPerformance",

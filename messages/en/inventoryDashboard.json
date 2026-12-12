@@ -482,6 +482,14 @@
         "title": "Fullest zones",
         "description": "Zones by floor used"
       },
+      "spaceMap": {
+        "title": "Space map",
+        "description": "The floor plan, each zone shaded by how full it is"
+      },
+      "spaceInsights": {
+        "title": "What it means",
+        "description": "Often-full and unused zones, the space forecast and storage checks"
+      },
       "onTime": {
         "title": "Shipped on time",
         "description": "Share of jobs shipped by their delivery date"

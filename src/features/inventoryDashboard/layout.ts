@@ -9,7 +9,6 @@ import {
   MAX_TAB_WIDGETS,
   isBuiltInDashboardTab,
   type DashboardLayoutTab,
-  type DashboardWidgetKey,
 } from "../../../convex/model/dashboard/layout";
 import {
   DEFAULT_LAYOUT,
@@ -19,11 +18,6 @@ import {
   type WidgetKey,
   type WidgetSize,
 } from "./widgets/registry";
-
-/** Compile-time check: the registry lists exactly the keys the server accepts. */
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const registryMatchesServer: Same<WidgetKey, DashboardWidgetKey> = true;
-void registryMatchesServer;
 
 export interface LayoutTab {
   readonly id: string;

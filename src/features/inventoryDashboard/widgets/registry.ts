@@ -2,10 +2,10 @@
  * The inventory dashboard's widgets and its default layout. Pure data: each
  * widget names its group, the widths it supports, the warehouse settings it
  * reads and the dashboard query that feeds it. The screen maps keys to
- * components. Saved layouts hold these keys, so the server checks them
- * against `convex/model/dashboard/layout.ts`; `../layout.ts` keeps the two
- * lists equal.
+ * components. Saved layouts hold these keys, so `WIDGETS` must list exactly
+ * the keys in `convex/model/dashboard/layout.ts`, which the server checks.
  */
+import type { DashboardWidgetKey } from "../../../../convex/model/dashboard/layout";
 import type { DashboardSettingField } from "../../../../convex/model/dashboard/settings";
 
 export const DASHBOARD_TABS = ["today", "delivery", "space", "stats"] as const;
@@ -224,7 +224,7 @@ export const WIDGETS = {
     time: "period",
     filters: HISTORY,
   },
-} as const satisfies Record<string, WidgetDefinition>;
+} as const satisfies Record<DashboardWidgetKey, WidgetDefinition>;
 
 export type WidgetKey = keyof typeof WIDGETS;
 
