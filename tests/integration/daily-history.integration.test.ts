@@ -107,21 +107,26 @@ async function setupWorld() {
       await writes.flush();
       return result;
     });
-  /** Daily stats as `date|customer` → non-zero counts (`ALL`: every customer). */
-  const stats = () =>
+  /**
+   * One warehouse's daily stats as `date|customer` → non-zero counts
+   * (`ALL`: every customer).
+   */
+  const stats = (warehouse: Id<"warehouses"> = warehouseId) =>
     world.t.run(async (ctx) =>
       Object.fromEntries(
-        (await ctx.db.query("finishedGoodsDailyStats").collect()).map((row) => [
-          `${row.businessDate}|${row.customerId === customerId ? "C" : (row.customerId ?? "ALL")}`,
-          Object.fromEntries(
-            Object.entries(row).filter(
-              ([key, value]) =>
-                typeof value === "number" &&
-                value !== 0 &&
-                !key.startsWith("_"),
+        (await ctx.db.query("finishedGoodsDailyStats").collect())
+          .filter((row) => row.warehouseId === warehouse)
+          .map((row) => [
+            `${row.businessDate}|${row.customerId === customerId ? "C" : (row.customerId ?? "ALL")}`,
+            Object.fromEntries(
+              Object.entries(row).filter(
+                ([key, value]) =>
+                  typeof value === "number" &&
+                  value !== 0 &&
+                  !key.startsWith("_"),
+              ),
             ),
-          ),
-        ]),
+          ]),
       ),
     );
   const zoneDays = () =>
@@ -144,7 +149,24 @@ async function setupWorld() {
         )
         .sort((a, b) => a.businessDate.localeCompare(b.businessDate)),
     );
-  return { world, warehouseId, customerId, scan, tracked, stats, zoneDays };
+  /** Forget the zone rows, as for a zone that has not changed since the start. */
+  const clearZoneDays = () =>
+    world.t.run(async (ctx) => {
+      for (const row of await ctx.db
+        .query("storageZoneDailyOccupancy")
+        .collect())
+        await ctx.db.delete(row._id);
+    });
+  return {
+    world,
+    warehouseId,
+    customerId,
+    scan,
+    tracked,
+    stats,
+    zoneDays,
+    clearZoneDays,
+  };
 }
 
 beforeEach(() => {
@@ -184,8 +206,8 @@ describe("daily stats in the finished-goods tracker", () => {
       "2026-12-13|C": shipped,
     });
 
-    // Return to stock reverses the shipment on its ship date; the
-    // all-customers row stays as a counted day, the empty customer row goes.
+    // Return to stock reverses the shipment on its ship date, removing the
+    // rows it leaves empty.
     await tracked((db) =>
       db.patch("finishedGoodsJobScans", linked!, { shippedAt: undefined }),
     );
@@ -194,7 +216,98 @@ describe("daily stats in the finished-goods tracker", () => {
     expect(await stats()).toEqual({
       "2026-12-10|ALL": { jobsIn: 1 },
       "2026-12-10|C": { jobsIn: 1 },
-      "2026-12-13|ALL": {},
+    });
+  });
+
+  it("counts only events from the history start, on the same day too", async () => {
+    const { world, customerId, scan, tracked, stats } = await setupWorld();
+    // Before the first history write: a scan at 08:00 and a shipment at 08:30
+    // of a job scanned two days earlier. Neither was counted.
+    const [early, shipped] = await world.t.run(async (ctx) => [
+      await ctx.db.insert("finishedGoodsJobScans", {
+        orgId: world.orgA,
+        ...scan(1, at("2026-12-10", 8)),
+      }),
+      await ctx.db.insert("finishedGoodsJobScans", {
+        orgId: world.orgA,
+        ...scan(2, at("2026-12-08", 9), {
+          customerId,
+          shippedAt: at("2026-12-10", 8, 30),
+        }),
+      }),
+    ]);
+    // 09:00: the first history write starts counting.
+    await tracked((db) =>
+      db.insert("finishedGoodsJobScans", scan(3, Date.now())),
+    );
+    expect(
+      await world.t.run((ctx) =>
+        ctx.db.query("finishedGoodsHistoryStarts").collect(),
+      ),
+    ).toEqual([expect.objectContaining({ startedAt: at("2026-12-10", 9) })]);
+    expect(await stats()).toEqual({ "2026-12-10|ALL": { jobsIn: 1 } });
+
+    // Deleting the 08:00 scan and returning the 08:30 shipment reverse
+    // nothing: neither was counted, though both are dated today.
+    vi.setSystemTime(at("2026-12-10", 10));
+    await tracked(async (db) => {
+      await db.delete("finishedGoodsJobScans", early!);
+      await db.patch("finishedGoodsJobScans", shipped!, {
+        shippedAt: undefined,
+      });
+    });
+    expect(await stats()).toEqual({ "2026-12-10|ALL": { jobsIn: 1 } });
+
+    // Shipped again after the start, it counts, and its return reverses it.
+    await tracked((db) =>
+      db.patch("finishedGoodsJobScans", shipped!, { shippedAt: Date.now() }),
+    );
+    const again = { jobsShipped: 1, daysInStockSum: 2 };
+    expect(await stats()).toEqual({
+      "2026-12-10|ALL": { jobsIn: 1, ...again },
+      "2026-12-10|C": again,
+    });
+    await tracked((db) =>
+      db.patch("finishedGoodsJobScans", shipped!, { shippedAt: undefined }),
+    );
+    expect(await stats()).toEqual({ "2026-12-10|ALL": { jobsIn: 1 } });
+  });
+
+  it("moves a counted job to another warehouse, and never an uncounted one", async () => {
+    const { world, warehouseId, customerId, scan, tracked, stats } =
+      await setupWorld();
+    const other = world.warehouses.bravoA;
+    const uncounted = await world.t.run((ctx) =>
+      ctx.db.insert("finishedGoodsJobScans", {
+        orgId: world.orgA,
+        ...scan(1, at("2026-12-10", 8), { warehouseId: other }),
+      }),
+    );
+    const [moved] = await tracked(async (db) => [
+      (await db.insert(
+        "finishedGoodsJobScans",
+        scan(2, Date.now(), { customerId }),
+      )) as ScanId,
+      await db.insert("finishedGoodsJobScans", scan(3, Date.now())),
+    ]);
+    // The other warehouse has no row that day: the move creates it.
+    await tracked((db) =>
+      db.patch("finishedGoodsJobScans", moved!, { warehouseId: other }),
+    );
+    expect(await stats()).toEqual({ "2026-12-10|ALL": { jobsIn: 1 } });
+    expect(await stats(other)).toEqual({
+      "2026-12-10|ALL": { jobsIn: 1 },
+      "2026-12-10|C": { jobsIn: 1 },
+    });
+    // A scan from before the start joins a warehouse with a row that day
+    // without being counted there, and leaves its own without a change.
+    await tracked((db) =>
+      db.patch("finishedGoodsJobScans", uncounted, { warehouseId }),
+    );
+    expect(await stats()).toEqual({ "2026-12-10|ALL": { jobsIn: 1 } });
+    expect(await stats(other)).toEqual({
+      "2026-12-10|ALL": { jobsIn: 1 },
+      "2026-12-10|C": { jobsIn: 1 },
     });
   });
 
@@ -280,7 +393,7 @@ describe("daily stats through the commands", () => {
         await selection("return"),
       ),
     );
-    expect(await stats()).toEqual({ "2026-12-10|ALL": {} });
+    expect(await stats()).toEqual({});
 
     // A scan saved today, then deleted, leaves the day as it was.
     const saved = written(
@@ -306,7 +419,7 @@ describe("daily stats through the commands", () => {
         expectedVersions: [{ id: saved, version: 1 }],
       }),
     );
-    expect(await stats()).toEqual({ "2026-12-10|ALL": {} });
+    expect(await stats()).toEqual({});
   });
 });
 
@@ -426,7 +539,7 @@ async function storedZone(setup: Awaited<ReturnType<typeof setupWorld>>) {
 describe("pallets and zones", () => {
   it("counts pallets stored and shipped and keeps the zone's peak", async () => {
     const setup = await setupWorld();
-    const { world: w, warehouseId, stats, zoneDays } = setup;
+    const { stats, zoneDays } = setup;
     const { pallets } = await storedZone(setup);
     expect((await stats())["2026-12-10|ALL"]).toEqual({ palletsIn: 3 });
     expect(await zoneDays()).toEqual([
@@ -439,16 +552,11 @@ describe("pallets and zones", () => {
       },
     ]);
 
+    // The zone's first change of the start day writes no row for the day
+    // before history began.
+    await setup.clearZoneDays();
     vi.setSystemTime(at("2026-12-10", 16));
-    const first = (await w.t.run((ctx) => ctx.db.get(pallets[0]!)))!;
-    written(
-      await call(w, palletShipments.shipPallet, {
-        warehouseId,
-        requestId: "ship-pallet",
-        palletId: first._id,
-        expectedUpdatedAt: first.updatedAt,
-      }),
-    );
+    await shipFirst(setup, pallets);
     expect((await stats())["2026-12-10|ALL"]).toEqual({
       palletsIn: 3,
       palletsOut: 1,
@@ -463,7 +571,59 @@ describe("pallets and zones", () => {
       },
     ]);
   });
+
+  it("writes the day before a zone's first change just after midnight", async () => {
+    const setup = await setupWorld();
+    const { world: w, warehouseId, zoneDays } = setup;
+    const { pallets } = await storedZone(setup);
+    // History started on the 10th; the zone then sat unchanged all day.
+    await setup.clearZoneDays();
+    vi.setSystemTime(at("2026-12-11", 0, 1));
+    await shipFirst(setup, pallets);
+    const yesterday = {
+      businessDate: "2026-12-10",
+      peakPct: 0,
+      lastPct: 0,
+      peakHeldCount: 3,
+      lastHeldCount: 3,
+    };
+    const today = {
+      businessDate: "2026-12-11",
+      peakPct: 0,
+      lastPct: 0,
+      peakHeldCount: 3,
+      lastHeldCount: 2,
+    };
+    expect(await zoneDays()).toEqual([yesterday, today]);
+    // The 00:05 sweep then finds the 10th written and leaves it.
+    vi.setSystemTime(at("2026-12-11", 0, 5));
+    expect(
+      await w.t.mutation(
+        internal.finishedGoods.dailyHistorySweep.carryForward,
+        {
+          warehouseId,
+          businessDate: "2026-12-10",
+        },
+      ),
+    ).toEqual({ written: 0, isDone: true });
+    expect(await zoneDays()).toEqual([yesterday, today]);
+  });
 });
+
+async function shipFirst(
+  { world, warehouseId }: Awaited<ReturnType<typeof setupWorld>>,
+  pallets: readonly Id<"finishedGoodsPallets">[],
+) {
+  const pallet = (await world.t.run((ctx) => ctx.db.get(pallets[0]!)))!;
+  written(
+    await call(world, palletShipments.shipPallet, {
+      warehouseId,
+      requestId: "ship-pallet",
+      palletId: pallet._id,
+      expectedUpdatedAt: pallet.updatedAt,
+    }),
+  );
+}
 
 describe("carrying unchanged zones forward", () => {
   it("writes each unchanged zone once per day, however often it runs", async () => {
@@ -493,17 +653,22 @@ describe("carrying unchanged zones forward", () => {
         warehouseId,
         businessDate,
       });
-    // A day with a row, and a day before the zone's first row, stay as they are.
+    // A day with a row, a day before history began, and an organisation
+    // whose history has not started stay as they are.
     expect(await carry("2026-12-11")).toEqual({ written: 0, isDone: true });
     expect(await carry("2026-12-09")).toEqual({ written: 0, isDone: true });
+    expect(
+      await w.t.mutation(
+        internal.finishedGoods.dailyHistorySweep.carryForward,
+        {
+          warehouseId: w.warehouses.alphaB,
+          businessDate: "2026-12-11",
+        },
+      ),
+    ).toEqual({ written: 0, isDone: true });
 
     // Without any row, the zone's current occupancy is the day's level.
-    await w.t.run(async (ctx) => {
-      for (const row of await ctx.db
-        .query("storageZoneDailyOccupancy")
-        .collect())
-        await ctx.db.delete(row._id);
-    });
+    await setup.clearZoneDays();
     expect(await carry("2026-12-11")).toEqual({ written: 1, isDone: true });
     expect(await zoneDays()).toEqual([steady("2026-12-11")]);
     expect(

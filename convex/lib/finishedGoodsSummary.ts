@@ -2,7 +2,7 @@ import type { GenericMutationCtx } from "convex/server";
 import type { DataModel, Doc } from "../_generated/dataModel";
 import { trackDailyHistory } from "./dailyHistory";
 import { DEFAULT_TIMEZONE } from "./organizationDefaults";
-import type { TenantDocumentAccess } from "./tenantDb";
+import type { TenantDocumentAccess, TenantOwnedDocument } from "./tenantDb";
 import { refreshZoneOccupancy } from "./zoneOccupancy";
 import { trackSurfaceWrites } from "./zoneSurfaces";
 import { adjustWarehouseTotals, TOTAL_FIELDS } from "./warehouseTotals";
@@ -396,7 +396,9 @@ export function trackFinishedGoodsWrites(
     string,
     { warehouseId: string; unit: string; _creationTime: number } | null
   >();
+  /** Returns the row when it reads one (warehouse rows), for daily history. */
   const note = async (table: string, id: string, inserted = false) => {
+    let read: TenantOwnedDocument | null | undefined;
     if (table === "finishedGoodsProducts" && !productsBefore.has(id)) {
       const before = inserted
         ? null
@@ -443,6 +445,7 @@ export function trackFinishedGoodsWrites(
         );
       }
       surfaces.note(table, id, row, inserted);
+      read = row;
     }
     if (table === "locations") surfaces.note(table, id, null, inserted);
     if (table === "finishedGoodsMoves") {
@@ -452,31 +455,30 @@ export function trackFinishedGoodsWrites(
       );
       if (move) touched.add(move.palletId);
     }
+    return read;
   };
   const tracked: TenantDocumentAccess = {
     ...db,
     insert: async (table, payload) => {
       const id = await db.insert(table, payload);
       history.inserted(table, id);
-      await note(table, id, true);
+      history.written(id, await note(table, id, true));
       return id;
     },
     patch: async (table, id, fields) => {
-      await history.changing(table, id, fields);
-      await note(table, id);
+      await history.changing(table, id, fields, await note(table, id));
       await db.patch(table, id, fields);
-      await note(table, id);
+      history.written(id, await note(table, id));
     },
     replace: async (table, id, fields) => {
-      await history.changing(table, id);
-      await note(table, id);
+      await history.changing(table, id, undefined, await note(table, id));
       await db.replace(table, id, fields);
-      await note(table, id);
+      history.written(id, await note(table, id));
     },
     delete: async (table, id) => {
-      await history.changing(table, id);
-      await note(table, id);
+      await history.changing(table, id, undefined, await note(table, id));
       await db.delete(table, id);
+      history.written(id, null);
     },
   };
   return {

@@ -47,11 +47,15 @@ export const zeroCounts = (): DailyCounts => ({
   palletsOut: 0,
 });
 
-/** One counted event: what it adds to its day (and customer, when known). */
+/**
+ * One event: what it adds to its day (and customer, when known). `at` is when
+ * it happened; history counts it only from the organisation's history start.
+ */
 export interface StatFact {
   readonly warehouseId: string;
   readonly businessDate: IsoDate;
   readonly customerId?: string;
+  readonly at: number;
   readonly counts: Partial<DailyCounts>;
 }
 
@@ -86,7 +90,12 @@ export function jobFacts(
   };
   const scannedOn = businessDate(timezone, scan.createdAt);
   const facts: StatFact[] = [
-    { ...key, businessDate: scannedOn, counts: { jobsIn: 1 } },
+    {
+      ...key,
+      businessDate: scannedOn,
+      at: scan.createdAt,
+      counts: { jobsIn: 1 },
+    },
   ];
   if (scan.shippedAt === undefined) return facts;
   const shippedOn = businessDate(timezone, scan.shippedAt);
@@ -99,7 +108,7 @@ export function jobFacts(
     if (late > 0) Object.assign(counts, { shippedLate: 1, daysLateSum: late });
     else counts.shippedOnTime = 1;
   }
-  facts.push({ ...key, businessDate: shippedOn, counts });
+  facts.push({ ...key, businessDate: shippedOn, at: scan.shippedAt, counts });
   return facts;
 }
 
@@ -128,6 +137,7 @@ export function palletFacts(
     facts.push({
       warehouseId: after.warehouseId,
       businessDate: businessDate(timezone, at),
+      at,
       counts: { [field]: 1 },
     });
   if (

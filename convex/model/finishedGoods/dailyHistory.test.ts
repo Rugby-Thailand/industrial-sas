@@ -46,6 +46,7 @@ describe("jobFacts", () => {
         warehouseId: "w1",
         customerId: "c1",
         businessDate: "2026-12-10",
+        at: scan.createdAt,
         counts: { jobsIn: 1 },
       },
     ]);
@@ -63,18 +64,17 @@ describe("jobFacts", () => {
   });
 
   it("counts a shipment on time on or before the delivery date", () => {
+    const shippedAt = at("2026-12-12", 23, 59);
     const facts = jobFacts(
-      {
-        ...scan,
-        deliveryOn: "2026-12-12",
-        shippedAt: at("2026-12-12", 23, 59),
-      },
+      { ...scan, deliveryOn: "2026-12-12", shippedAt },
       TZ,
     );
+    // The shipment happened when it shipped, whenever the job was scanned.
     expect(facts[1]).toEqual({
       warehouseId: "w1",
       customerId: "c1",
       businessDate: "2026-12-12",
+      at: shippedAt,
       counts: { jobsShipped: 1, daysInStockSum: 2, shippedOnTime: 1 },
     });
   });
@@ -119,6 +119,7 @@ describe("palletFacts", () => {
       {
         warehouseId: "w1",
         businessDate: "2026-12-10",
+        at: now,
         counts: { palletsIn: 1 },
       },
     ]);
@@ -134,6 +135,7 @@ describe("palletFacts", () => {
       {
         warehouseId: "w1",
         businessDate: "2026-12-10",
+        at: now,
         counts: { palletsOut: 1 },
       },
     ];

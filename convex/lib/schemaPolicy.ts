@@ -72,6 +72,7 @@ export const TENANT_TABLES = [
   "searchIndexReconcile",
   "finishedGoodsCounters",
   "finishedGoodsMoves",
+  "finishedGoodsHistoryStarts",
   "finishedGoodsDailyStats",
   "storageZoneDailyOccupancy",
   "hrEmployees",
@@ -403,6 +404,7 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "warehouseId"],
     condition: ALWAYS,
   },
+  { table: "finishedGoodsHistoryStarts", key: ["orgId"], condition: ALWAYS },
   {
     table: "finishedGoodsProducts",
     key: ["orgId", "warehouseId", "sku"],

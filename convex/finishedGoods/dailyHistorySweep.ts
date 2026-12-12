@@ -4,12 +4,13 @@
  * every day (`convex/lib/dailyHistory.ts`). Bounded and idempotent: one page
  * of warehouses or zones per transaction, and a zone that already has a row
  * for the day is left alone, so a repeated or overlapping run writes nothing.
+ * Days before the organisation's history start are never written.
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation } from "../_generated/server";
-import { carryZoneDayForward } from "../lib/dailyHistory";
+import { carryZoneDayForward, historyStartedAt } from "../lib/dailyHistory";
 import { createTenantDocumentAccess } from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 import type { ZoneOccupancySummary } from "../lib/zoneOccupancy";
@@ -73,6 +74,13 @@ export const carryForward = internalMutation({
       { orgId: warehouse.orgId, requestId },
       createMutationTenantStorage(ctx, requestId),
     );
+    const startedAt = await historyStartedAt(db);
+    const timezone = (await ctx.db.get(warehouse.orgId))?.settings.timezone;
+    if (
+      startedAt === null ||
+      args.businessDate < businessDate(timezone, startedAt)
+    )
+      return { written: 0, isDone: true };
     const page = await db
       .byIndex<ZoneOccupancySummary>(
         "storageZoneOccupancy",
