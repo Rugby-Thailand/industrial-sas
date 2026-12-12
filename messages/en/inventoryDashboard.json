@@ -404,16 +404,17 @@
     },
     "customize": {
       "open": "Customize dashboard",
-      "banner": "Customizing {tab}. Drag ⠿ to move a widget, or use ↑ ↓. Nothing changes until you save.",
-      "bannerDefault": "Customizing the warehouse default ({tab}). Everyone without their own layout sees it.",
-      "followsDefault": "You're using the warehouse default.",
-      "followsRegistry": "The warehouse uses the standard layout.",
+      "title": "Customize",
+      "followsDefault": "Following the warehouse default",
+      "followsRegistry": "Following the standard layout",
       "target": "Layout to change",
       "targetOwn": "My dashboard",
       "targetDefault": "Warehouse default",
-      "targetLocked": "Save or cancel your changes to switch.",
+      "targetLocked": "Save or cancel to switch",
+      "hint": "Drag or ↑↓",
+      "defaultNote": "Everyone without their own layout sees this",
       "widgetsOf": "Widgets on {tab}",
-      "emptyTab": "This tab is empty. Add widgets below.",
+      "emptyTab": "This tab is empty. Add a widget with +.",
       "emptyTabView": "This tab is empty. Tap Customize dashboard, top right, to add widgets.",
       "addWidget": "Add widget",
       "addTitle": "Add a widget to {tab}",
@@ -421,22 +422,16 @@
       "tabFull": "This tab already has {count, plural, one {# widget} other {# widgets}}, the most it can hold. Hide one to add another.",
       "closeAdd": "Close the widget list",
       "add": "Add {widget}",
-      "addShort": "Add",
       "onTab": "{widget} is on this tab",
-      "onTabShort": "On this tab",
       "drag": "Drag {widget} to move it",
       "moveUp": "Move {widget} earlier",
       "moveDown": "Move {widget} later",
-      "makeFull": "Make {widget} full width",
-      "makeHalf": "Make {widget} half width",
+      "fullWidth": "Show {widget} full width",
       "hide": "Hide {widget}",
-      "sizeHalf": "Half width",
-      "sizeFull": "Full width",
-      "tabs": "Tabs…",
+      "tabs": "Manage tabs",
       "tabsTitle": "Tabs",
       "tabsDescription": "Reorder, rename, show or hide tabs, or add your own.",
       "closeTabs": "Close tabs",
-      "customTab": "your tab",
       "tabUp": "Move {tab} earlier",
       "tabDown": "Move {tab} later",
       "removeTab": "Remove {tab}",
@@ -474,103 +469,78 @@
     },
     "widgets": {
       "doNow": {
-        "title": "Do now",
         "description": "Everything that needs action, worst first"
       },
       "lateTile": {
-        "title": "Late",
         "description": "Jobs past their delivery date"
       },
       "soonTile": {
-        "title": "Ship soon",
         "description": "Jobs due in the next few days"
       },
       "howLate": {
-        "title": "How late?",
         "description": "Late jobs grouped by days late"
       },
       "lateList": {
-        "title": "Late jobs",
         "description": "Every late job, most late first"
       },
       "shipSoon": {
-        "title": "Ship in the next few days",
         "description": "What to ship, by delivery date"
       },
       "lateByCustomer": {
-        "title": "Late jobs by customer",
         "description": "Which customers have the most late jobs"
       },
       "longerThanUsual": {
-        "title": "Staying longer than usual",
         "description": "Jobs staying longer than the customer's usual"
       },
       "jobsInStock": {
-        "title": "Jobs in stock",
         "description": "Jobs not shipped yet"
       },
       "oldStock": {
-        "title": "Old stock",
         "description": "Jobs in stock past your limit"
       },
       "stockAge": {
-        "title": "Jobs by time since scan",
         "description": "How long jobs have been in stock"
       },
       "byCustomer": {
-        "title": "Who has the most jobs",
         "description": "Jobs in stock by customer"
       },
       "spaceUsed": {
-        "title": "Space used",
         "description": "Zone floor used by registered pallets"
       },
       "fullZones": {
-        "title": "Full zones",
         "description": "Zones at or over the full limit"
       },
       "zoneList": {
-        "title": "Fullest zones",
         "description": "Zones by floor used"
       },
       "spaceMap": {
-        "title": "Space map",
         "description": "The floor plan, each zone shaded by how full it is"
       },
       "spaceInsights": {
-        "title": "What it means",
         "description": "Often-full and unused zones, the space forecast and storage checks"
       },
       "onTime": {
-        "title": "Shipped on time",
         "description": "Share of jobs shipped by their delivery date"
       },
       "daysInStock": {
-        "title": "Average days in stock",
         "description": "Days from scan to shipped"
       },
       "deliveryPerformance": {
-        "title": "Delivery performance",
         "description": "On time and late over the period"
       },
       "flow": {
-        "title": "Jobs in vs shipped",
         "description": "Is stock growing or shrinking?"
       },
       "palletFlow": {
-        "title": "Pallets in vs out",
         "description": "Registered pallets stored and shipped, warehouse-wide"
       },
       "oldStockShare": {
-        "title": "Old stock share over time",
         "description": "How much of the stock is old, night by night"
       },
       "daysInStockByCustomer": {
-        "title": "Days in stock by customer",
         "description": "Average days from scan to shipped per customer"
       },
       "dataQuality": {
-        "title": "Data quality",
         "description": "Readable dates, matched locations, AI reads and measured pallets"
       }
     },
@@ -598,9 +568,7 @@
       "manageTitle": "Manage views",
       "manageDescription": "Update a view to the current filters and period, or delete it.",
       "closeManage": "Close manage views",
-      "update": "Use current filters",
       "updateNamed": "Update {name} to the current filters",
-      "delete": "Delete",
       "deleteNamed": "Delete {name}",
       "noneLeft": "No views left that you can change.",
       "done": "Done",

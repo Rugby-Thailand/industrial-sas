@@ -35,13 +35,7 @@ export function DataQuality({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.quality");
   const state = useQuality(ctx);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("title")}
-      note={t("intro")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size} note={t("intro")}>
       <WhenReady state={state}>
         {({ jobs, pallets }) => {
           const rows: QualityRow[] = [];

@@ -1,8 +1,9 @@
 "use client";
 
+import { Check, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/IconButton";
 import {
   Sheet,
   SheetContent,
@@ -13,6 +14,7 @@ import {
   type SheetCompletionHandle,
 } from "@/components/ui/sheet";
 import { MAX_TAB_WIDGETS } from "../../../convex/model/dashboard/layout";
+import { toolbarIcon } from "./FilterBar";
 import { canAddWidget, type LayoutTab } from "./layout";
 import { WIDGETS, type WidgetGroup, type WidgetKey } from "./widgets/registry";
 
@@ -25,14 +27,15 @@ const GROUPS: readonly WidgetGroup[] = [
 ];
 
 /**
- * Every widget the dashboard Read shows, by group: any widget can go on any
- * tab, once per tab. Adding one closes the sheet.
+ * Every widget the dashboard Read shows, by group, named as its card is: any
+ * widget can go on any tab, once per tab. Adding one closes the sheet.
  */
 export function AddWidgetSheet({
   open,
   onOpenChange,
   tab,
   tabName,
+  widgetTitle,
   onAdd,
   trigger,
 }: {
@@ -40,6 +43,8 @@ export function AddWidgetSheet({
   readonly onOpenChange: (open: boolean) => void;
   readonly tab: LayoutTab;
   readonly tabName: string;
+  /** The name each card shows. */
+  readonly widgetTitle: (key: WidgetKey) => string;
   readonly onAdd: (key: WidgetKey) => void;
   readonly trigger: ReactNode;
 }) {
@@ -65,7 +70,7 @@ export function AddWidgetSheet({
               : t("addDescription")}
           </SheetDescription>
         </SheetHeader>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           {GROUPS.map((group) => {
             const members = keys.filter((key) => WIDGETS[key].group === group);
             return members.length === 0 ? null : (
@@ -83,36 +88,35 @@ export function AddWidgetSheet({
                 <ul className="divide-y divide-border">
                   {members.map((key) => {
                     const onTab = tab.widgets.some((w) => w.key === key);
-                    const title = tw(`${key}.title`);
+                    const title = widgetTitle(key);
                     return (
                       <li
                         key={key}
-                        className="flex items-center justify-between gap-3 py-2"
+                        className="flex min-h-12 items-center justify-between gap-3 py-1"
                       >
                         <span className="min-w-0">
-                          <span className="block text-sm font-semibold text-text">
+                          <span className="line-clamp-2 text-sm font-medium text-text">
                             {title}
                           </span>
-                          <span className="block text-xs text-muted">
+                          <span className="line-clamp-1 text-xs text-muted">
                             {tw(`${key}.description`)}
                           </span>
                         </span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={onTab ? "outline" : "default"}
-                          disabled={!canAddWidget(tab, key)}
-                          aria-label={
+                        <IconButton
+                          label={
                             onTab
                               ? t("onTab", { widget: title })
                               : t("add", { widget: title })
                           }
+                          variant={onTab ? "ghost" : "outline"}
+                          className={toolbarIcon}
+                          disabled={!canAddWidget(tab, key)}
                           onClick={() =>
                             completion.current?.complete(() => onAdd(key))
                           }
                         >
-                          {onTab ? t("onTabShort") : t("addShort")}
-                        </Button>
+                          {onTab ? <Check aria-hidden /> : <Plus aria-hidden />}
+                        </IconButton>
                       </li>
                     );
                   })}

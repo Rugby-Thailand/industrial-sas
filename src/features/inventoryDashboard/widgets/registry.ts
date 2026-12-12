@@ -47,6 +47,12 @@ const HISTORY = ["customerIds"] as const;
 
 export interface WidgetDefinition {
   readonly group: WidgetGroup;
+  /**
+   * The title its card and Customize show: a message under
+   * `InventoryDashboard`, with the settings its placeholders name.
+   */
+  readonly title: string;
+  readonly titleValues?: Readonly<Record<string, DashboardSettingField>>;
   readonly sizes: readonly WidgetSize[];
   readonly settings: readonly DashboardSettingField[];
   readonly query: WidgetQuery;
@@ -60,6 +66,7 @@ export interface WidgetDefinition {
 export const WIDGETS = {
   doNow: {
     group: "alerts",
+    title: "doNow.title",
     sizes: ["full"],
     settings: ["soonDays", "veryLateDays", "oldStockDays", "zoneFullPct"],
     query: "alerts",
@@ -68,6 +75,7 @@ export const WIDGETS = {
   },
   lateTile: {
     group: "alerts",
+    title: "tiles.late",
     sizes: ["half", "full"],
     settings: ["veryLateDays"],
     query: "alerts",
@@ -76,6 +84,8 @@ export const WIDGETS = {
   },
   soonTile: {
     group: "alerts",
+    title: "tiles.soon",
+    titleValues: { days: "soonDays" },
     sizes: ["half", "full"],
     settings: ["soonDays"],
     query: "alerts",
@@ -84,6 +94,7 @@ export const WIDGETS = {
   },
   howLate: {
     group: "delivery",
+    title: "howLate.title",
     sizes: ["full"],
     settings: ["veryLateDays"],
     query: "alerts",
@@ -92,6 +103,7 @@ export const WIDGETS = {
   },
   lateList: {
     group: "delivery",
+    title: "lateList.title",
     sizes: ["full"],
     settings: [],
     query: "late",
@@ -100,6 +112,8 @@ export const WIDGETS = {
   },
   shipSoon: {
     group: "delivery",
+    title: "shipSoon.title",
+    titleValues: { days: "soonDays" },
     sizes: ["full"],
     settings: ["soonDays"],
     query: "soon",
@@ -108,6 +122,7 @@ export const WIDGETS = {
   },
   lateByCustomer: {
     group: "delivery",
+    title: "lateByCustomer.title",
     sizes: ["full"],
     settings: [],
     query: "byCustomer",
@@ -116,6 +131,7 @@ export const WIDGETS = {
   },
   longerThanUsual: {
     group: "delivery",
+    title: "longer.title",
     sizes: ["full"],
     settings: ["longerThanUsual"],
     query: "byCustomer",
@@ -124,6 +140,7 @@ export const WIDGETS = {
   },
   jobsInStock: {
     group: "stock",
+    title: "stock.inStock",
     sizes: ["half", "full"],
     settings: [],
     query: "aging",
@@ -132,6 +149,8 @@ export const WIDGETS = {
   },
   oldStock: {
     group: "stock",
+    title: "stock.oldTitle",
+    titleValues: { days: "oldStockDays" },
     sizes: ["half", "full"],
     settings: ["oldStockDays"],
     query: "aging",
@@ -140,6 +159,7 @@ export const WIDGETS = {
   },
   stockAge: {
     group: "stock",
+    title: "stock.ageTitle",
     sizes: ["full"],
     settings: ["oldStockDays"],
     query: "aging",
@@ -148,6 +168,7 @@ export const WIDGETS = {
   },
   byCustomer: {
     group: "stock",
+    title: "stock.byCustomerTitle",
     sizes: ["full"],
     settings: [],
     query: "byCustomer",
@@ -156,6 +177,7 @@ export const WIDGETS = {
   },
   spaceUsed: {
     group: "space",
+    title: "space.usedTitle",
     sizes: ["half"],
     settings: [],
     query: "zones",
@@ -164,6 +186,8 @@ export const WIDGETS = {
   },
   fullZones: {
     group: "space",
+    title: "space.fullTitle",
+    titleValues: { pct: "zoneFullPct" },
     sizes: ["half"],
     settings: ["zoneFullPct"],
     query: "zones",
@@ -172,6 +196,7 @@ export const WIDGETS = {
   },
   zoneList: {
     group: "space",
+    title: "space.listTitle",
     sizes: ["full"],
     settings: ["zoneFullPct"],
     query: "zones",
@@ -181,6 +206,7 @@ export const WIDGETS = {
   /** Floor plan filled to each zone's level; also reads `spaceHistory`. */
   spaceMap: {
     group: "space",
+    title: "spaceMap.title",
     sizes: ["full"],
     settings: ["zoneFullPct"],
     query: "zones",
@@ -190,6 +216,7 @@ export const WIDGETS = {
   /** "What it means": often full, forecast, unused, height, storage condition. */
   spaceInsights: {
     group: "space",
+    title: "spaceInsights.title",
     sizes: ["full"],
     settings: ["zoneFullPct"],
     query: "spaceHistory",
@@ -198,6 +225,7 @@ export const WIDGETS = {
   },
   onTime: {
     group: "stats",
+    title: "stats.onTimeTitle",
     sizes: ["half", "full"],
     settings: [],
     query: "stats",
@@ -206,6 +234,7 @@ export const WIDGETS = {
   },
   daysInStock: {
     group: "stats",
+    title: "stats.daysInStockTitle",
     sizes: ["half", "full"],
     settings: [],
     query: "stats",
@@ -214,6 +243,7 @@ export const WIDGETS = {
   },
   deliveryPerformance: {
     group: "stats",
+    title: "stats.performanceTitle",
     sizes: ["full"],
     settings: [],
     query: "stats",
@@ -222,6 +252,7 @@ export const WIDGETS = {
   },
   flow: {
     group: "stats",
+    title: "stats.flowTitle",
     sizes: ["full"],
     settings: [],
     query: "stats",
@@ -231,6 +262,7 @@ export const WIDGETS = {
   /** Pallets are not linked to customers: the all-customers view only. */
   palletFlow: {
     group: "stats",
+    title: "stats.palletFlowTitle",
     sizes: ["full"],
     settings: [],
     query: "stats",
@@ -240,6 +272,7 @@ export const WIDGETS = {
   },
   oldStockShare: {
     group: "stats",
+    title: "stats.oldShareTitle",
     sizes: ["full"],
     settings: ["oldStockDays"],
     query: "stats",
@@ -248,6 +281,7 @@ export const WIDGETS = {
   },
   daysInStockByCustomer: {
     group: "stats",
+    title: "stats.byCustomerTitle",
     sizes: ["full"],
     settings: [],
     query: "statsByCustomer",
@@ -257,6 +291,7 @@ export const WIDGETS = {
   /** Jobs in stock and pallets now; pallets have no customer or building. */
   dataQuality: {
     group: "stats",
+    title: "quality.title",
     sizes: ["full"],
     settings: [],
     query: "quality",

@@ -67,12 +67,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
     t("fixDatesHint")
   );
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("title")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(alerts) => (
           <ul>
@@ -173,7 +168,7 @@ export function LateTile({ ctx, size, definition }: WidgetProps) {
   const count = useCountText();
   const state = useAlerts(ctx);
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size} title={t("late")}>
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {({ late }) => (
           <Figure
@@ -196,12 +191,7 @@ export function SoonTile({ ctx, size, definition }: WidgetProps) {
   const count = useCountText();
   const state = useAlerts(ctx);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("soon", { days: ctx.settings.soonDays })}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {({ dueSoon }) => (
           <Figure
@@ -226,12 +216,7 @@ export function HowLate({ ctx, size, definition }: WidgetProps) {
   const state = useAlerts(ctx);
   const limit = ctx.settings.veryLateDays;
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("title")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {({ late }) => {
           if (!hasAny(late))
