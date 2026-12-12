@@ -198,22 +198,16 @@ export function dashboardRows(ctx: Ctx, world: ConvexTenantWorld) {
     });
     return { buildingId, zoneId, locationId };
   }
-  const occupancy = (
-    zone: Zone,
-    area: number,
-    held = 1,
-    fields: Fields<"storageZoneOccupancy"> = {},
-  ) =>
+  const occupancy = (zone: Zone, area: number, held = 1) =>
     ctx.db.insert("storageZoneOccupancy", {
       orgId,
       ...occupancySummary(warehouseId, zone, area, held),
-      ...fields,
     });
-  const ready = (ready = true) =>
+  const ready = () =>
     ctx.db.insert("storageZoneOccupancyReadiness", {
       ...scope,
       version: ZONE_OCCUPANCY_VERSION,
-      ready,
+      ready: true,
     });
   const historyFrom = (date: string) =>
     ctx.db.insert("finishedGoodsHistoryStarts", { orgId, startedAt: at(date) });

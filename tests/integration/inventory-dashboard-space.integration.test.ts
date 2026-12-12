@@ -11,6 +11,7 @@ import { createTenantDocumentAccess } from "../../convex/lib/tenantDb";
 import { createMutationTenantStorage } from "../../convex/lib/tenantStorage";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../convex/model/dashboard/settings";
+import { showsForecast } from "../../convex/model/dashboard/spaceInsights";
 import { measured } from "../fixtures/query-read-stats";
 
 import {
@@ -157,11 +158,13 @@ describe("space reads at 800 active zones", () => {
     const buildings = insights["buildings"] as {
       id: string;
       points: unknown[];
-      forecast: unknown;
+      forecast: Parameters<typeof showsForecast>[0];
     }[];
     const filling = buildings.find(({ id }) => id === a.buildingId)!;
     expect(filling.points).toHaveLength(40);
     expect(filling.forecast).toMatchObject({ kind: "filling" });
+    // Within the display horizon, so the card shows.
+    expect(showsForecast(filling.forecast)).toBe(true);
     const zoneRows = insights["zones"] as { id: string; fullDays: number }[];
     expect(zoneRows).toHaveLength(800);
     expect(zoneRows.find(({ id }) => id === zones["A-000"])!.fullDays).toBe(12);

@@ -73,7 +73,7 @@ describe("own dashboard layout", () => {
     expect((await get()).own).toEqual({ tabs: null, version: 2 });
   });
 
-  it("rejects an unknown widget and an invalid request ID without writing", async () => {
+  it("checks widget keys, tab and name limits and request IDs without writing", async () => {
     const { world, save } = await layoutWorld();
     expect(
       await save("bad-layout-1", 0, [
@@ -88,6 +88,36 @@ describe("own dashboard layout", () => {
       code: "LAYOUT_INVALID",
       problem: { code: "WIDGET_UNKNOWN", tabId: "today", key: "secret" },
     });
+    // The limits are part of the contract: 40-character names, 8 tabs, 24 widgets.
+    expect(
+      await save("bad-layout-2", 0, [
+        { id: "t-x", name: "x".repeat(41), hidden: false, widgets: [] },
+      ]),
+    ).toMatchObject({ problem: { code: "NAME_TOO_LONG", tabId: "t-x" } });
+    expect(
+      await save(
+        "bad-layout-3",
+        0,
+        Array.from({ length: 9 }, (_, index) => ({
+          id: `t-${index}`,
+          name: `Tab ${index}`,
+          hidden: false,
+          widgets: [],
+        })),
+      ),
+    ).toMatchObject({ problem: { code: "TOO_MANY_TABS" } });
+    expect(
+      await save("bad-layout-4", 0, [
+        {
+          id: "today",
+          hidden: false,
+          widgets: Array.from({ length: 25 }, () => ({
+            key: "doNow",
+            size: "full",
+          })),
+        },
+      ]),
+    ).toMatchObject({ problem: { code: "TOO_MANY_WIDGETS" } });
     expect(await save("bad", 0)).toEqual({
       ok: false,
       code: "REQUEST_ID_INVALID",

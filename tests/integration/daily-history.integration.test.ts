@@ -11,6 +11,10 @@ import {
   type TenantDocumentAccess,
 } from "../../convex/lib/tenantDb";
 import { createMutationTenantStorage } from "../../convex/lib/tenantStorage";
+import {
+  fullDays,
+  recordedDays,
+} from "../../convex/model/finishedGoods/zoneMonths";
 import { fromLocal } from "../../convex/model/hr/calendar";
 import {
   createConvexTenantWorld,
@@ -672,7 +676,8 @@ async function monthSlots(world: ConvexTenantWorld) {
 }
 /** One 1 m × 1 m zone and the occupancy changes the tracker would report for it. */
 async function monthlyZone() {
-  const { world, warehouseId, zoneDays, access } = await setupWorld();
+  const { world, warehouseId, zoneDays, clearZoneDays, access } =
+    await setupWorld();
   const orgId = world.orgA;
   const zone = await world.t.run(async (ctx) => {
     const seed = dashboardRows(ctx, world);
@@ -716,12 +721,12 @@ async function monthlyZone() {
       warehouseId,
       businessDate,
     });
-  return { world, change, occupy, carry, zoneDays };
+  return { world, change, occupy, carry, zoneDays, clearZoneDays };
 }
 
 describe("monthly zone rollup", () => {
   it("writes the daily peak and last level into the same month slot", async () => {
-    const { world, change } = await monthlyZone();
+    const { world, change, zoneDays } = await monthlyZone();
     await change(null, 50);
     vi.setSystemTime(at("2026-12-10", 10));
     await change(50, 97);
@@ -729,6 +734,46 @@ describe("monthly zone rollup", () => {
     await change(97, 60);
 
     expect(await monthSlots(world)).toEqual({ "2026-12": { 10: [97, 60] } });
+    expect(await zoneDays()).toMatchObject([
+      { businessDate: "2026-12-10", peakPct: 97, lastPct: 60 },
+    ]);
+    // A day full at its peak counts, even though it closed at 60%:
+    // once at the default 95%, and not at all under a 98% setting.
+    const months = await world.t.run((ctx) =>
+      ctx.db.query("storageZoneMonthlyOccupancy").collect(),
+    );
+    const recorded = recordedDays(months, "2026-12-01", "2026-12-31");
+    expect(fullDays(recorded, 95)).toBe(1);
+    expect(fullDays(recorded, 98)).toBe(0);
+  });
+
+  it("dates months by Bangkok time across the year boundary", async () => {
+    const { world, change } = await monthlyZone();
+    vi.setSystemTime(at("2026-12-31", 23, 59));
+    await change(null, 40);
+    // 00:01 on 1 January in Bangkok is still 31 December in UTC.
+    vi.setSystemTime(at("2027-01-01", 0, 1));
+    expect(new Date(Date.now()).toISOString()).toMatch(/^2026-12-31T17:01/);
+    await change(40, 80);
+    expect(await monthSlots(world)).toEqual({
+      "2026-12": { 31: [40, 40] },
+      "2027-01": { 1: [80, 80] },
+    });
+  });
+
+  it("writes the day before a first change into the previous month", async () => {
+    const { world, change, clearZoneDays } = await monthlyZone();
+    // History starts on 30 November; the zone then sits at 30% unchanged.
+    vi.setSystemTime(at("2026-11-30", 10));
+    await change(null, 30);
+    await clearZoneDays();
+    await clearMonths(world);
+    vi.setSystemTime(at("2026-12-01", 0, 1));
+    await change(30, 70);
+    expect(await monthSlots(world)).toEqual({
+      "2026-11": { 30: [30, 30] },
+      "2026-12": { 1: [70, 70] },
+    });
   });
 
   it("carries an unchanged day into its month once", async () => {
