@@ -1167,3 +1167,33 @@ describe("Scanned records sidebar entry (E1.2, E3.1)", () => {
     ).toBeNull();
   });
 });
+
+describe("Inventory dashboard sidebar entry", () => {
+  const WAREHOUSE = "masterData.warehouse.read";
+  const DASHBOARD_READ = "finishedGoods.dashboard.read";
+
+  function dashboardLink(grantedCodes: string[]) {
+    state.hrPermissions = [];
+    state.pathname = "/dashboard";
+    state.navigationPermissions = [];
+    renderWithIntl(
+      <EffectiveGrantsProvider value={{ ready: true, grantedCodes }}>
+        {shell()}
+      </EffectiveGrantsProvider>,
+      { locale: "en" },
+    );
+    const nav = screen.getByRole("navigation", { name: "Primary navigation" });
+    return within(nav).queryByRole("link", { name: "Inventory dashboard" });
+  }
+
+  it("shows the entry on the dashboard Read with warehouse entry", () => {
+    expect(dashboardLink([WAREHOUSE, DASHBOARD_READ])).toHaveAttribute(
+      "href",
+      "/finished-goods/dashboard",
+    );
+  });
+
+  it("hides the entry without the dashboard Read", () => {
+    expect(dashboardLink([WAREHOUSE])).toBeNull();
+  });
+});

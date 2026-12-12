@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type * as JobReads from "../../convex/dashboard/jobReads";
+import { CUSTOMER_CHOICES_CHECKED } from "../../convex/dashboard/stock";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
+import { normalizeCustomerName } from "../../convex/model/customers/customers";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../convex/model/dashboard/settings";
 import { fromLocal } from "../../convex/model/hr/calendar";
 import {
@@ -358,6 +360,14 @@ async function seed(
     dated("2026-11-03"),
     world.warehouses.bravoA,
   );
+  // Job-scan mutations keep one activity row per customer and warehouse.
+  for (const customerId of [alpha, beta])
+    await ctx.db.insert("customerWarehouseActivity", {
+      orgId,
+      warehouseId,
+      customerId,
+      linkedProductCount: 0,
+    });
   return { alpha, beta, buildingX, buildingY, z1, z2, z4, ids };
 }
 
@@ -642,6 +652,231 @@ describe("inventory dashboard stock", () => {
         ),
       )["customers"],
     ).toMatchObject([{ customerId: beta, jobs: 1, late: 1 }]);
+  });
+});
+
+describe("inventory dashboard customer choices", () => {
+  /** A customer, optionally linked to a warehouse and holding a job in stock in one. */
+  const addCustomer = (
+    world: ConvexTenantWorld,
+    fields: {
+      readonly name: string;
+      readonly code: string;
+      readonly orgId?: Id<"organizations">;
+      readonly legalNameEn?: string;
+      readonly aliasSearchText?: string;
+      readonly linkedTo?: Id<"warehouses">;
+      readonly stockIn?: Id<"warehouses">;
+    },
+  ) =>
+    world.t.run(async (ctx) => {
+      const orgId = fields.orgId ?? world.orgA;
+      const stamps = {
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+      };
+      const customerId = await ctx.db.insert("customers", {
+        orgId,
+        code: fields.code,
+        name: fields.name,
+        normalizedName: normalizeCustomerName(fields.name),
+        ...(fields.legalNameEn ? { legalNameEn: fields.legalNameEn } : {}),
+        ...(fields.aliasSearchText
+          ? { aliasSearchText: fields.aliasSearchText }
+          : {}),
+        status: "ACTIVE",
+        version: 1,
+        ...stamps,
+      });
+      if (fields.linkedTo)
+        await ctx.db.insert("customerWarehouseActivity", {
+          orgId,
+          warehouseId: fields.linkedTo,
+          customerId,
+          linkedProductCount: 1,
+        });
+      if (fields.stockIn)
+        await ctx.db.insert("finishedGoodsJobScans", {
+          orgId,
+          warehouseId: fields.stockIn,
+          customerId,
+          factoryOrder: `J-${fields.code}`,
+          productBarcodeText: `J-${fields.code}`,
+          locationText: "DOCK",
+          mapped: false,
+          source: "MANUAL",
+          version: 1,
+          ...stamps,
+        });
+      return customerId;
+    });
+
+  it("lists the warehouse's customers with jobs in stock, matching any part of the name, code, legal name or alias", async () => {
+    const { world, actor, warehouseId, alpha, beta, buildingX } =
+      await seedWorld();
+    const thai = await addCustomer(world, {
+      name: "บริษัท อัลฟ่า แมนูแฟคเจอริ่ง จำกัด",
+      code: "TH-01",
+      legalNameEn: "Alpha Manufacturing Co., Ltd.",
+      aliasSearchText: "alpha mfg",
+      linkedTo: warehouseId,
+      stockIn: warehouseId,
+    });
+    // Linked to the warehouse but with nothing in stock: not a choice.
+    const idle = await addCustomer(world, {
+      name: "Idle Buyer",
+      code: "IDLE",
+      linkedTo: warehouseId,
+    });
+    const choices = (args: object = {}) =>
+      actor.query(api.dashboard.stock.customers, { warehouseId, ...args });
+    const thaiChoice = { id: thai, name: "บริษัท อัลฟ่า แมนูแฟคเจอริ่ง จำกัด" };
+    expect(value(await choices())).toEqual({
+      ok: true,
+      customers: [
+        { id: alpha, name: "Alpha Buyer" },
+        { id: beta, name: "Beta Buyer" },
+        thaiChoice,
+      ],
+      capped: false,
+      selected: [],
+      unknownIds: [],
+    });
+    // Thai names start with the company prefix: a search finds the middle.
+    for (const search of ["อัลฟ่า", "tH-0", "MANUFACTURING", "mfg"])
+      expect(value(await choices({ search }))["customers"], search).toEqual([
+        thaiChoice,
+      ]);
+    expect(value(await choices({ search: "  BE" }))["customers"]).toEqual([
+      { id: beta, name: "Beta Buyer" },
+    ]);
+    // A malformed ID and another table's ID are reported, never thrown.
+    expect(
+      value(await choices({ selected: [idle, "abc", buildingX, idle] })),
+    ).toMatchObject({
+      selected: [{ id: idle, name: "Idle Buyer" }],
+      unknownIds: ["abc", buildingX],
+    });
+    // Chip names alone skip the choices.
+    expect(
+      value(await choices({ selected: [alpha], namesOnly: true })),
+    ).toEqual({
+      ok: true,
+      customers: [],
+      capped: false,
+      selected: [{ id: alpha, name: "Alpha Buyer" }],
+      unknownIds: [],
+    });
+    expect(
+      value(
+        await choices({
+          selected: Array.from({ length: 21 }, (_, i) => `${i}`),
+        }),
+      ),
+    ).toEqual({ ok: false, code: "FILTER_TOO_LARGE" });
+  });
+
+  it("leaves out a customer whose stock is only in another warehouse", async () => {
+    const { world, actor, warehouseId } = await seedWorld();
+    await addCustomer(world, {
+      name: "Gamma Buyer",
+      code: "GAMMA",
+      linkedTo: warehouseId,
+      stockIn: world.warehouses.bravoA,
+    });
+    const result = value(
+      await actor.query(api.dashboard.stock.customers, { warehouseId }),
+    );
+    expect(
+      (result["customers"] as { name: string }[]).map(({ name }) => name),
+    ).toEqual(["Alpha Buyer", "Beta Buyer"]);
+  });
+
+  it("checks a bounded number of matches and says when there are more", async () => {
+    const { world, actor, warehouseId } = await seedWorld();
+    for (let index = 0; index <= CUSTOMER_CHOICES_CHECKED; index += 1)
+      await addCustomer(world, {
+        name: `Aaa ${String(index).padStart(3, "0")}`,
+        code: `C${index}`,
+        linkedTo: warehouseId,
+      });
+    const choices = (args: object = {}) =>
+      actor.query(api.dashboard.stock.customers, { warehouseId, ...args });
+    // The first matches checked have no stock; Alpha and Beta sort after them.
+    expect(value(await choices())).toMatchObject({
+      customers: [],
+      capped: true,
+    });
+    expect(value(await choices({ search: "alp" }))).toMatchObject({
+      customers: [{ name: "Alpha Buyer" }],
+      capped: false,
+    });
+  });
+
+  it("drops another organisation's customer and IDs that are not the warehouse's buildings", async () => {
+    const { world, actor, live, warehouseId, alpha, buildingX } =
+      await seedWorld();
+    const foreign = await addCustomer(world, {
+      name: "Other Org Buyer",
+      code: "OTHER",
+      orgId: world.orgB,
+    });
+    const otherBuilding = await world.t.run((ctx) =>
+      ctx.db.insert("storageBuildings", {
+        orgId: world.orgA,
+        warehouseId: world.warehouses.bravoA,
+        code: "B",
+        name: "Elsewhere",
+        widthMm: 1_000,
+        depthMm: 1_000,
+        defaultFloorHeightMm: 3_000,
+        floorCount: 1,
+        totalHeightMm: 3_000,
+        grossAreaSqMm: 1e6,
+        reservedAreaSqMm: 0,
+        usableAreaSqMm: 1e6,
+        status: "ACTIVE",
+        version: 1,
+        createdAt: 1,
+        createdByUserId: world.userA,
+        updatedAt: 1,
+        updatedByUserId: world.userA,
+      }),
+    );
+    const summary = async (filters: object) =>
+      value(await actor.query(api.dashboard.alerts.summary, live(filters)));
+    expect(
+      await summary({ customerIds: ["abc", buildingX, foreign, alpha] }),
+    ).toEqual(await summary({ customerIds: [alpha] }));
+    // Nothing known is left, so the read is unfiltered.
+    expect(await summary({ customerIds: [foreign] })).toEqual(
+      await summary({}),
+    );
+    expect(
+      await summary({ buildingIds: ["abc", otherBuilding, alpha] }),
+    ).toEqual(await summary({}));
+    expect(
+      value(
+        await actor.query(
+          api.dashboard.stock.aging,
+          live({ customerIds: ["j57abc"] }),
+        ),
+      ),
+    ).toMatchObject({ ok: true, total: 7 });
+    expect(
+      value(
+        await actor.query(api.dashboard.stock.customers, {
+          warehouseId,
+          selected: [foreign, alpha],
+          namesOnly: true,
+        }),
+      ),
+    ).toMatchObject({
+      selected: [{ id: alpha, name: "Alpha Buyer" }],
+      unknownIds: [foreign],
+    });
   });
 });
 
@@ -997,6 +1232,7 @@ describe("inventory dashboard access", () => {
     denied(
       await actor.query(api.dashboard.stock.byCustomer, readArgs(warehouseId)),
     );
+    denied(await actor.query(api.dashboard.stock.customers, { warehouseId }));
     denied(
       await actor.query(api.dashboard.space.zones, {
         ...readArgs(warehouseId),
@@ -1036,6 +1272,10 @@ describe("inventory dashboard access", () => {
         }),
       ),
     ).toMatchObject({ ok: true, historyStartedOn: null, days: [] });
+    // Customer choices need the dashboard Read only, not customers Read.
+    expect(
+      value(await actor.query(api.dashboard.stock.customers, { warehouseId })),
+    ).toMatchObject({ ok: true, customers: [] });
     denied(
       await actor.mutation(api.dashboard.settings.save, saveArgs(warehouseId)),
     );

@@ -116,6 +116,19 @@ describe("home quick-menu catalog", () => {
     });
   });
 
+  it("gates the Inventory dashboard tile on the dashboard Read", () => {
+    const WAREHOUSE = "masterData.warehouse.read";
+    const DASHBOARD_READ = "finishedGoods.dashboard.read";
+    expect(availableQuickMenuKeys([WAREHOUSE, DASHBOARD_READ])).toEqual([
+      "planner.inventoryDashboard",
+    ]);
+    expect(availableQuickMenuKeys([DASHBOARD_READ])).toEqual([]);
+    expect(availableQuickMenuKeys([WAREHOUSE])).not.toContain(
+      "planner.inventoryDashboard",
+    );
+    expect(QUICK_MENU_PERMISSION_CODES).toContain(DASHBOARD_READ);
+  });
+
   it("bounds pins and badge text", () => {
     expect(pinnedKeysProblem([])).toBeNull();
     expect(pinnedKeysProblem(["hr.leave", "hr.leave"])).toBe("DUPLICATE_KEY");

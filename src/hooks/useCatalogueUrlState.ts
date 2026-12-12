@@ -24,7 +24,7 @@ type CatalogueOptions<T> = {
 };
 
 /** URL/history mechanics are shared; validation and persisted formats stay feature-owned. */
-export function useCatalogueUrlState<T extends { search: string }>(
+export function useCatalogueUrlState<T extends object>(
   scope: string,
   { parameter, scopeField, event, codec }: CatalogueOptions<T>,
 ) {
@@ -82,7 +82,10 @@ export function useCatalogueUrlState<T extends { search: string }>(
     write(changeQuery(serialized), {
       metadata: { [scopeField]: scope },
       event,
-      typing: Object.keys(patch).length === 1 && patch.search !== undefined,
+      typing:
+        Object.keys(patch).length === 1 &&
+        "search" in patch &&
+        patch.search !== undefined,
     });
   }
   return { state, update };

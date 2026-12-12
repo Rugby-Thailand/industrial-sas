@@ -97,6 +97,7 @@
   "dashboard/stats:range": "public",
   "dashboard/stock:aging": "public",
   "dashboard/stock:byCustomer": "public",
+  "dashboard/stock:customers": "public",
   "finishedGoods/attachments:beginUpload": "public",
   "finishedGoods/attachments:cleanupExpired": "internal",
   "finishedGoods/attachments:dispatchCleanup": "internal",
