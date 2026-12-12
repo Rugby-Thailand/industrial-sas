@@ -16,9 +16,9 @@
     "convex/procurement/dispatch.ts": 1101,
     "convex/procurement/orders.ts": 2335,
     "convex/procurement/receipts.ts": 1056,
-    "convex/storageLayouts/writes.ts": 1390,
+    "convex/storageLayouts/writes.ts": 1290,
     "convex/storageLayouts/zones.ts": 1940,
-    "src/components/navigation/NavigationGuardProvider.tsx": 1356,
+    "src/components/navigation/NavigationGuardProvider.tsx": 1351,
     "src/components/shell/search/SearchResults.tsx": 1007,
     "src/components/storageLayouts/FloorMap.tsx": 1260,
     "src/components/storageLayouts/FloorMapDrawing.tsx": 1198,
@@ -39,7 +39,7 @@
     "src/features/purchasing/PurchasingSettings.tsx": 1853,
     "src/features/storageLayouts/StorageFloorEditor.tsx": 1308,
     "src/features/storageLayouts/StorageZonesPanel.tsx": 1822,
-    "src/lib/navigation.ts": 1373
+    "src/lib/navigation.ts": 1349
   },
   "backendImports": [
     "convex/finishedGoods/batchManagement.ts → convex/customers/warehouseScope.ts",
