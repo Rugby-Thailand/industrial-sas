@@ -53,6 +53,29 @@ export function normalizeCustomerName(raw: string): string {
     .toLocaleLowerCase("en-US");
 }
 
+/**
+ * Whether a normalized search term appears anywhere in a customer's name,
+ * code, legal names or aliases: the customer catalogue's text match.
+ */
+export function customerTextMatches(
+  row: {
+    readonly normalizedName: string;
+    readonly code: string;
+    readonly legalNameTh?: string | undefined;
+    readonly legalNameEn?: string | undefined;
+    readonly aliasSearchText?: string | undefined;
+  },
+  needle: string,
+): boolean {
+  return (
+    row.normalizedName.includes(needle) ||
+    normalizeCustomerName(row.code).includes(needle) ||
+    normalizeCustomerName(row.legalNameTh ?? "").includes(needle) ||
+    normalizeCustomerName(row.legalNameEn ?? "").includes(needle) ||
+    (row.aliasSearchText?.includes(needle) ?? false)
+  );
+}
+
 export function normalizeTaxId(raw: string): string | null {
   const id = raw.replace(/[\s-]/gu, "");
   return ASCII_TAX_ID.test(id) ? id : null;

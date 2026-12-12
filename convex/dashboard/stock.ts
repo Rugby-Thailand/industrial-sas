@@ -5,12 +5,16 @@
  */
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
+import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
 import {
   queryWithOrg,
   type TenantFunctionContext,
 } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
-import { normalizeCustomerName } from "../model/customers/customers";
+import {
+  customerTextMatches,
+  normalizeCustomerName,
+} from "../model/customers/customers";
 import {
   MAX_JOB_ROWS,
   daysInStock,
@@ -26,6 +30,7 @@ import {
   liveArgs,
   refused,
   rowsOfAll,
+  rowsUpTo,
   type DashboardInput,
 } from "./shared";
 
@@ -33,11 +38,10 @@ import {
 export const AGE_BUCKET_EDGES = [7, 30, 60, 90, 180, 365] as const;
 const OLDEST_LISTED = 5;
 const CUSTOMERS_LISTED = 50;
-/**
- * Most customers one filter-choice read checks for stock in the warehouse.
- * An index read returns at most 100 rows; the 100th only says there are more.
- */
-export const CUSTOMER_CHOICES_CHECKED = 99;
+/** Most customers linked to the warehouse one filter-choice read considers. */
+export const CUSTOMERS_LINKED_READ = 300;
+/** Most matching customers one filter-choice read checks for stock (one row each). */
+export const CUSTOMER_CHOICES_CHECKED = 100;
 /** "Longer than usual" ignores jobs in stock for less than a month. */
 const MIN_LONGER_THAN_USUAL_DAYS = 30;
 
@@ -164,18 +168,21 @@ export const byCustomer = queryWithOrg({
 });
 
 /**
- * Customer filter choices: the organisation's customers, by name, that have a
- * job in stock in the warehouse. At most CUSTOMER_CHOICES_CHECKED customers
- * are checked (one index row each); past that `capped` says a name search
- * may find more. `selected` names the linked filter values; any that are not
- * the organisation's customers come back in `unknownIds` for the page to drop.
+ * Customer filter choices: customers linked to the warehouse (its customer
+ * activity rows) that have a job in stock there, by name. A search matches
+ * any part of the name, code, legal names or aliases, as the customer
+ * catalogue does. At most CUSTOMERS_LINKED_READ linked customers are read and
+ * CUSTOMER_CHOICES_CHECKED matches checked for stock; past either, `capped`
+ * says a narrower search may find more. `selected` names the linked filter
+ * values; any that are not the organisation's customers come back in
+ * `unknownIds` for the page to drop. `namesOnly` skips the choices.
  */
 export const customers = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
-    /** Start of the customer name, any case. */
     search: v.optional(v.string()),
     selected: v.optional(v.array(v.string())),
+    namesOnly: v.optional(v.boolean()),
   },
   permissionCode: CODE.inventoryDashboard.read,
   target: { table: "customers" },
@@ -183,22 +190,48 @@ export const customers = queryWithOrg({
   handler: async (ctx, args) => {
     const selected = [...new Set(args.selected ?? [])];
     if (selected.length > MAX_FILTER_VALUES) return refused("FILTER_TOO_LARGE");
-    const prefix = normalizeCustomerName(args.search ?? "").slice(0, 100);
-    const candidates = await ctx.tenantDb
-      .byIndex<Doc<"customers">>(
-        "customers",
-        "by_orgId_normalizedName",
-        [],
-        prefix
-          ? {
-              field: "normalizedName",
-              lower: { value: prefix, inclusive: true },
-              upper: { value: `${prefix}\uffff`, inclusive: false },
-            }
-          : undefined,
+    // A malformed, foreign-table or other organisation's ID reads as absent.
+    const rows = await Promise.all(
+      selected.map((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
+    );
+    const names = {
+      selected: rows.flatMap((row) =>
+        row ? [{ id: row._id, name: row.name }] : [],
+      ),
+      unknownIds: selected.filter((_, index) => rows[index] === null),
+    };
+    if (args.namesOnly)
+      return { ok: true as const, customers: [], capped: false, ...names };
+
+    const linkedReader = ctx.tenantDb.byIndex<Doc<"customerWarehouseActivity">>(
+      "customerWarehouseActivity",
+      "by_orgId_warehouseId_customerId",
+      [{ field: "warehouseId", value: args.warehouseId }],
+    );
+    const allLinked = await rowsUpTo(linkedReader, CUSTOMERS_LINKED_READ);
+    // Too many to read them all: the first rows by ID, reported as capped.
+    const linked =
+      allLinked ?? (await linkedReader.take(TENANT_INDEX_MAX_PAGE_SIZE));
+    const needle = normalizeCustomerName(args.search ?? "").slice(0, 100);
+    const matches = (
+      await Promise.all(
+        linked.map((row) =>
+          ctx.tenantDb.get<Doc<"customers">>("customers", row.customerId),
+        ),
       )
-      .take(CUSTOMER_CHOICES_CHECKED + 1);
-    const checked = candidates.slice(0, CUSTOMER_CHOICES_CHECKED);
+    )
+      .filter(
+        (row): row is Doc<"customers"> =>
+          row !== null && (!needle || customerTextMatches(row, needle)),
+      )
+      .sort((a, b) =>
+        a.normalizedName < b.normalizedName
+          ? -1
+          : a.normalizedName > b.normalizedName
+            ? 1
+            : 0,
+      );
+    const checked = matches.slice(0, CUSTOMER_CHOICES_CHECKED);
     const inStock = await Promise.all(
       checked.map(
         async (customer) =>
@@ -207,20 +240,13 @@ export const customers = queryWithOrg({
           ])[0]!.first()) !== null,
       ),
     );
-    // A malformed, foreign-table or other organisation's ID reads as absent.
-    const rows = await Promise.all(
-      selected.map((id) => ctx.tenantDb.get<Doc<"customers">>("customers", id)),
-    );
     return {
       ok: true as const,
       customers: checked
         .filter((_, index) => inStock[index])
         .map((customer) => ({ id: customer._id, name: customer.name })),
-      capped: candidates.length > CUSTOMER_CHOICES_CHECKED,
-      selected: rows.flatMap((row) =>
-        row ? [{ id: row._id, name: row.name }] : [],
-      ),
-      unknownIds: selected.filter((_, index) => rows[index] === null),
+      capped: allLinked === null || matches.length > CUSTOMER_CHOICES_CHECKED,
+      ...names,
     };
   },
 });

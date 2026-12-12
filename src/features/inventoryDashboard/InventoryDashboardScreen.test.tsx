@@ -186,9 +186,11 @@ function defaults(): Record<string, Answer> {
       const search = String(args["search"] ?? "").toLocaleLowerCase();
       return {
         ok: true,
-        customers: CUSTOMERS.filter((row) =>
-          row.name.toLocaleLowerCase().startsWith(search),
-        ),
+        customers: args["namesOnly"]
+          ? []
+          : CUSTOMERS.filter((row) =>
+              row.name.toLocaleLowerCase().includes(search),
+            ),
         capped: false,
         selected: CUSTOMERS.filter((row) => selected.includes(row.id)),
         unknownIds: selected.filter(
@@ -723,6 +725,17 @@ describe("filters a read cannot apply", () => {
     ).toBeVisible();
   });
 
+  it("marks the Today badge when the zone read was capped", () => {
+    const base = server.answers["dashboard/alerts:summary"]!;
+    server.answers["dashboard/alerts:summary"] = (args) => ({
+      ...(base(args) as object),
+      fullZones: { count: 0, codes: [], occupancyReady: true, capped: true },
+    });
+    render();
+    expect(tab("Today")).toHaveAccessibleName("Today Too many alerts to count");
+    expect(tab("Delivery")).toHaveAccessibleName("Delivery 3 alerts");
+  });
+
   it("marks a badge it cannot count", () => {
     const base = server.answers["dashboard/alerts:summary"]!;
     server.answers["dashboard/alerts:summary"] = (args) => ({
@@ -801,10 +814,12 @@ describe("filter IDs from a link", () => {
       customerIds: [SIAM],
       buildingIds: [BUILDING_A],
     });
-    expect(lastArgs("dashboard/stock:customers")?.selected).toEqual([
-      SIAM,
-      GONE,
-    ]);
+    // Chip names only: no choices list behind them.
+    expect(lastArgs("dashboard/stock:customers")).toEqual({
+      warehouseId: "warehouse-a",
+      selected: [SIAM, GONE],
+      namesOnly: true,
+    });
     fireEvent.click(tab("Today"));
     expect(linkState()).toEqual({
       customers: [SIAM],

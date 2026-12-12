@@ -7,6 +7,7 @@ import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
 import { queryWithOrg } from "../lib/tenantFunctions";
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
 import {
+  customerTextMatches,
   isValidThaiTaxIdChecksum,
   normalizeCustomerName,
   normalizeTaxId,
@@ -113,11 +114,7 @@ export const listCustomersPage = queryWithOrg({
       matches: (row) =>
         (!status || row.status === status) &&
         (!needle ||
-          row.normalizedName.includes(needle) ||
-          normalizeCustomerName(row.code).includes(needle) ||
-          normalizeCustomerName(row.legalNameTh ?? "").includes(needle) ||
-          normalizeCustomerName(row.legalNameEn ?? "").includes(needle) ||
-          (row.aliasSearchText?.includes(needle) ?? false) ||
+          customerTextMatches(row, needle) ||
           (exactTaxId !== null && row.taxId === exactTaxId)),
     });
     return {

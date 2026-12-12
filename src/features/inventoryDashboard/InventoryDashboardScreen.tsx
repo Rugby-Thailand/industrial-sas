@@ -147,7 +147,7 @@ function Dashboard({
   // Names for the customer chips, and which linked customers the backend rejects.
   const chosen = useCustomerChoices(
     warehouseId,
-    { selected: linked.customerIds },
+    { selected: linked.customerIds, namesOnly: true },
     linked.customerIds.length === 0,
   );
   const buildings =
@@ -224,7 +224,10 @@ function Dashboard({
           today: addBadges(
             alerts.value.late.count,
             ctx.hasPlacements && appliesEveryFilter(filters, ZONE_FILTERS)
-              ? alerts.value.fullZones.count
+              ? // A capped zone read could not count them.
+                alerts.value.fullZones.capped
+                ? null
+                : alerts.value.fullZones.count
               : 0,
           ),
           delivery: alerts.value.late.count,

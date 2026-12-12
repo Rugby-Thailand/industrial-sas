@@ -98,11 +98,16 @@ export const useByCustomer = (ctx: DashboardContext) =>
 
 /**
  * Customers with jobs in stock (filter choices), by name. `selected` names
- * linked filter values and reports any the backend does not know.
+ * linked filter values and reports any the backend does not know;
+ * `namesOnly` asks for those names alone.
  */
 export const useCustomerChoices = (
   warehouseId: string,
-  args: { readonly search?: string; readonly selected?: readonly string[] },
+  args: {
+    readonly search?: string;
+    readonly selected?: readonly string[];
+    readonly namesOnly?: boolean;
+  },
   skip = false,
 ) =>
   readState<Ready<"customers">>(
@@ -114,6 +119,7 @@ export const useCustomerChoices = (
             warehouseId,
             ...(args.search ? { search: args.search } : {}),
             ...(args.selected?.length ? { selected: [...args.selected] } : {}),
+            ...(args.namesOnly ? { namesOnly: true } : {}),
           },
     ),
   );
