@@ -6,6 +6,8 @@ import { CUSTOMER_CHOICES_CHECKED } from "../../convex/dashboard/stock";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
 import { normalizeCustomerName } from "../../convex/model/customers/customers";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../convex/model/dashboard/settings";
+import { steadyZoneDay } from "../../convex/model/finishedGoods/dailyHistory";
+import { monthOf, withDays } from "../../convex/model/finishedGoods/zoneMonths";
 import { fromLocal } from "../../convex/model/hr/calendar";
 import {
   createConvexTenantWorld,
@@ -188,8 +190,12 @@ async function seed(
     version: ZONE_OCCUPANCY_VERSION,
     ready: true,
   });
-  const zoneDay = (zoneId: Id<"storageZones">, date: string, peakPct: number) =>
-    ctx.db.insert("storageZoneDailyOccupancy", {
+  const zoneDay = async (
+    zoneId: Id<"storageZones">,
+    date: string,
+    peakPct: number,
+  ) => {
+    await ctx.db.insert("storageZoneDailyOccupancy", {
       orgId,
       warehouseId,
       buildingId: buildingX,
@@ -200,6 +206,32 @@ async function seed(
       peakHeldCount: 1,
       lastHeldCount: 1,
     });
+    // The month row the daily history writes beside it.
+    const month = monthOf(date);
+    const row = await ctx.db
+      .query("storageZoneMonthlyOccupancy")
+      .withIndex("by_orgId_zoneId_month", (q) =>
+        q.eq("orgId", orgId).eq("zoneId", zoneId).eq("month", month),
+      )
+      .unique();
+    const slots = withDays(month, row, [
+      { date, day: steadyZoneDay({ pct: peakPct, held: 1 }) },
+    ]);
+    const values = {
+      peakPcts: [...slots.peakPcts],
+      lastPcts: [...slots.lastPcts],
+    };
+    if (row) await ctx.db.patch(row._id, values);
+    else
+      await ctx.db.insert("storageZoneMonthlyOccupancy", {
+        orgId,
+        warehouseId,
+        buildingId: buildingX,
+        zoneId,
+        month,
+        ...values,
+      });
+  };
   await zoneDay(z1, "2026-11-20", 99); // before the December cycle
   await zoneDay(z1, "2026-12-01", 96);
   await zoneDay(z1, "2026-12-02", 90);

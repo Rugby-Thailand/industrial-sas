@@ -1,0 +1,310 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { useCan } from "@/hooks/useCan";
+import { Link } from "@/i18n/navigation";
+import {
+  finishedGoodsAtLocationPath,
+  storageBuildingPath,
+} from "@/lib/navigation";
+import {
+  SPACE_INSIGHT_RULES as RULES,
+  showsForecast,
+  showsHeightUse,
+} from "../../../../convex/model/dashboard/spaceInsights";
+import { addDays, dayNumber } from "../../../../convex/model/hr/calendar";
+import {
+  useSpaceFit,
+  useSpaceHistory,
+  type DashboardContext,
+  type Ready,
+} from "../dashboardApi";
+import { formatDay } from "../period";
+import { ChartFrame } from "./charts";
+import {
+  ReadStatus,
+  StatusIcon,
+  WidgetCard,
+  useNumbers,
+  type Tone,
+  type WidgetProps,
+} from "./parts";
+import { Sparkline } from "./sparkline";
+
+type History = Ready<"spaceHistory">;
+type Fit = Ready<"spaceFit">;
+const LISTED = 3;
+const KNOWN_CONDITIONS = ["COOL", "DRY", "AMBIENT"];
+
+interface Insight {
+  readonly id: string;
+  readonly tone: Tone;
+  readonly tag: string;
+  readonly title: string;
+  readonly why: ReactNode;
+  readonly rule: string;
+  readonly chart?: ReactNode;
+  readonly action?: { readonly href: string; readonly label: string } | null;
+}
+
+function InsightCard({ insight }: { readonly insight: Insight }) {
+  const t = useTranslations("InventoryDashboard.spaceInsights");
+  return (
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-3 first:pt-0 last:pb-0">
+      <StatusIcon tone={insight.tone} />
+      <div className="min-w-0 space-y-1">
+        <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-muted">
+          <span>{insight.tag}</span>
+          <span className="rounded bg-raised px-1.5 py-0.5 text-[11px]">
+            {t("registered")}
+          </span>
+        </p>
+        <p className="text-sm font-semibold text-text">{insight.title}</p>
+        <p className="text-xs text-muted">{insight.why}</p>
+        {insight.chart}
+        <p className="text-[11px] text-muted">
+          {t("rule", { rule: insight.rule })}
+        </p>
+        {insight.action ? (
+          <Link
+            href={insight.action.href}
+            className="inline-block text-sm font-semibold text-link underline-offset-2 hover:underline"
+          >
+            {insight.action.label}
+          </Link>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+/** "What it means": rules over floor used by registered pallets, each with an action. */
+export function SpaceInsights({ ctx, size, definition }: WidgetProps) {
+  const t = useTranslations("InventoryDashboard.spaceInsights");
+  const locale = useLocale();
+  const history = useSpaceHistory(ctx);
+  const fit = useSpaceFit(ctx);
+  const cards = useInsights(
+    ctx,
+    history.status === "ready" ? history.value : null,
+    fit.status === "ready" ? fit.value : null,
+  );
+  const started =
+    history.status === "ready" ? history.value.historyStartedOn : undefined;
+  const collecting =
+    started !== undefined &&
+    started !== null &&
+    started > addDays(ctx.today, 1 - RULES.windowDays);
+  return (
+    <WidgetCard
+      ctx={ctx}
+      definition={definition}
+      size={size}
+      title={t("title")}
+    >
+      {history.status !== "ready" ? <ReadStatus state={history} /> : null}
+      {cards.length ? (
+        <ul className="divide-y divide-border">
+          {cards.map((insight) => (
+            <InsightCard key={insight.id} insight={insight} />
+          ))}
+        </ul>
+      ) : history.status === "ready" && fit.status !== "loading" ? (
+        <p className="text-sm text-muted">{t("none")}</p>
+      ) : null}
+      {started === null ? (
+        <p className="mt-2 text-xs text-muted">{t("historyNotStarted")}</p>
+      ) : collecting ? (
+        <p className="mt-2 text-xs text-muted">
+          {t("collecting", { date: formatDay(started, locale, ctx.today) })}
+        </p>
+      ) : null}
+      {fit.status === "ready" && fit.value.capped ? (
+        <p className="mt-2 text-xs text-muted">{t("fitCapped")}</p>
+      ) : fit.status !== "ready" && fit.status !== "loading" ? (
+        <ReadStatus state={fit} />
+      ) : null}
+    </WidgetCard>
+  );
+}
+
+function useInsights(
+  ctx: DashboardContext,
+  history: History | null,
+  fit: Fit | null,
+): Insight[] {
+  const t = useTranslations("InventoryDashboard.spaceInsights");
+  const locale = useLocale();
+  const numbers = useNumbers();
+  // The layout and the pallets tab both read with the storage layout Read.
+  const canSeeLayout = useCan("buildings", "read");
+  const fullPct = ctx.settings.zoneFullPct;
+  const pallets = (zone: { locationId: string; code: string }) =>
+    canSeeLayout
+      ? {
+          href: finishedGoodsAtLocationPath(ctx.warehouseId, zone),
+          label: t("oftenFullAction", { zone: zone.code }),
+        }
+      : null;
+  const layout = (buildingId: string, label: string) =>
+    canSeeLayout ? { href: storageBuildingPath(buildingId), label } : null;
+  const listed = (items: readonly string[]) =>
+    items.slice(0, LISTED).join(", ") +
+    (items.length > LISTED ? ` +${numbers.number(items.length - LISTED)}` : "");
+  const condition = (key: string) =>
+    KNOWN_CONDITIONS.includes(key) ? t(`conditions.${key}`) : key;
+  const buildingName = (id: string) =>
+    history?.buildings.find((building) => building.id === id)?.name ??
+    fit?.height.find((building) => building.buildingId === id)?.name ??
+    "";
+  const cards: Insight[] = [];
+  if (history?.oftenFull.length) {
+    const zones = history.oftenFull;
+    cards.push({
+      id: "oftenFull",
+      tone: "danger",
+      tag: t("oftenFullTag"),
+      title: t("oftenFull", {
+        count: zones.length,
+        days: RULES.oftenFullDays,
+      }),
+      why: listed(
+        zones.map((zone) =>
+          t("zoneDays", { zone: zone.code, days: zone.fullDays }),
+        ),
+      ),
+      rule: t("oftenFullRule", { days: RULES.oftenFullDays, pct: fullPct }),
+      action: pallets(zones[0]!),
+    });
+  }
+  for (const building of history?.buildings ?? []) {
+    const trend = building.forecast;
+    if (!showsForecast(trend)) continue;
+    const first = dayNumber(building.points[0]!.date)!;
+    const lastX = dayNumber(building.points.at(-1)!.date)! - first;
+    cards.push({
+      id: `forecast-${building.id}`,
+      tone: "warning",
+      tag: t("forecastTag"),
+      title:
+        trend.daysToFull < 14
+          ? t("forecastDays", {
+              building: building.name,
+              days: trend.daysToFull,
+            })
+          : t("forecastWeeks", {
+              building: building.name,
+              weeks: Math.round(trend.daysToFull / 7),
+            }),
+      why: t("forecastWhy", {
+        from: trend.fromPct,
+        to: trend.toPct,
+        date: formatDay(trend.fromDate, locale, ctx.today),
+        perWeek: trend.perWeekPct,
+      }),
+      chart: (
+        <ChartFrame
+          table={{
+            caption: t("forecastChart", { building: building.name }),
+            columns: [{ label: "" }, { label: "%", numeric: true }],
+            rows: building.points.map((point) => ({
+              id: point.date,
+              cells: [
+                formatDay(point.date, locale, ctx.today),
+                numbers.pct(point.pct),
+              ],
+            })),
+          }}
+        >
+          <Sparkline
+            label={t("forecastChart", { building: building.name })}
+            points={building.points.map((point) => ({
+              x: dayNumber(point.date)! - first,
+              pct: point.pct,
+            }))}
+            xMax={lastX + trend.daysToFull}
+            threshold={fullPct}
+            projection={{
+              from: { x: lastX, pct: trend.trendPct },
+              to: { x: lastX + trend.daysToFull, pct: fullPct },
+            }}
+          />
+        </ChartFrame>
+      ),
+      rule: t("forecastRule", { pct: fullPct }),
+      action: layout(
+        building.id,
+        t("forecastAction", { building: building.name }),
+      ),
+    });
+  }
+  if (history?.unused.length) {
+    const zones = history.unused;
+    const area = zones.reduce((sum, zone) => sum + zone.freeAreaSqMm, 0) / 1e6;
+    cards.push({
+      id: "unused",
+      tone: "info",
+      tag: t("unusedTag"),
+      title: t("unused", { count: zones.length, pct: RULES.unusedBelowPct }),
+      why: t("unusedWhy", {
+        zones: listed(zones.map((zone) => zone.code)),
+        area: numbers.number(Math.round(area)),
+      }),
+      rule: t("unusedRule", { pct: RULES.unusedBelowPct }),
+      action: layout(
+        zones[0]!.buildingId,
+        t("unusedAction", { building: buildingName(zones[0]!.buildingId) }),
+      ),
+    });
+  }
+  for (const building of fit?.height ?? []) {
+    if (!showsHeightUse(building)) continue;
+    const metres = (mm: number) => numbers.number(Math.round(mm / 100) / 10);
+    cards.push({
+      id: `height-${building.buildingId}`,
+      tone: "info",
+      tag: t("heightTag"),
+      title: t("height", { building: building.name, pct: building.usedPct }),
+      why: t("heightWhy", {
+        top: metres(building.averageTopMm),
+        allowed: metres(building.averageAllowedMm),
+        count: building.stacks,
+      }),
+      rule: t("heightRule", { pct: RULES.heightUsedBelowPct }),
+      action: layout(
+        building.buildingId,
+        t("heightAction", { building: building.name }),
+      ),
+    });
+  }
+  if (fit?.wrongCondition.length) {
+    const zones = fit.wrongCondition;
+    cards.push({
+      id: "condition",
+      tone: "warning",
+      tag: t("conditionTag"),
+      title: t("condition", {
+        count: zones.reduce((sum, zone) => sum + zone.pallets, 0),
+      }),
+      why: zones
+        .slice(0, LISTED)
+        .map((zone) =>
+          t("conditionWhy", {
+            zone: zone.code,
+            product: zone.productConditions.map(condition).join(", "),
+            zoneCondition: condition(zone.zoneCondition),
+          }),
+        )
+        .join(" · "),
+      rule: t("conditionRule"),
+      action: canSeeLayout
+        ? {
+            href: finishedGoodsAtLocationPath(ctx.warehouseId, zones[0]!),
+            label: t("conditionAction", { zone: zones[0]!.code }),
+          }
+        : null,
+    });
+  }
+  return cards;
+}

@@ -1,0 +1,267 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useRef, type MouseEvent, type ReactNode } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  useSheetHandoff,
+  type SheetCompletionHandle,
+} from "@/components/ui/sheet";
+import { useCan } from "@/hooks/useCan";
+import { Link, useRouter } from "@/i18n/navigation";
+import {
+  finishedGoodsAtLocationPath,
+  jobScanRecordsPath,
+} from "@/lib/navigation";
+import { SPACE_INSIGHT_RULES } from "../../../../convex/model/dashboard/spaceInsights";
+import { addDays, dayNumber } from "../../../../convex/model/hr/calendar";
+import {
+  useSpaceZone,
+  type DashboardContext,
+  type Ready,
+} from "../dashboardApi";
+import { formatDay } from "../period";
+import { ChartFrame } from "./charts";
+import { Figure, WhenReady, useNumbers } from "./parts";
+import { Sparkline } from "./sparkline";
+
+type Detail = Extract<Ready<"spaceZone">, { days: unknown }>;
+
+/**
+ * One zone of the space map: its floor use over the last 30 days, the jobs
+ * mapped to it, its customers and old stock. Uses the shared Back-aware
+ * Sheet; a link inside it first gives the sheet's history entry back.
+ */
+export function ZoneSheet({
+  ctx,
+  zone,
+  open,
+  onOpenChange,
+  onClosed,
+}: {
+  readonly ctx: DashboardContext;
+  readonly zone: { readonly id: string; readonly code: string } | null;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  /** Where focus goes back to when the sheet closes by itself. */
+  readonly onClosed: () => void;
+}) {
+  const t = useTranslations("InventoryDashboard.spaceMap.zone");
+  const router = useRouter();
+  const completion = useRef<SheetCompletionHandle | null>(null);
+  const { handOff, closeFocus } = useSheetHandoff(completion, () =>
+    onOpenChange(false),
+  );
+  const state = useSpaceZone(ctx, zone?.id ?? null);
+  /** A plain click leaves through the handoff; new-tab clicks stay native. */
+  const follow = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    handOff(() => router.push(href));
+  };
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
+      <SheetContent
+        className="max-w-md gap-0 data-[side=right]:w-full"
+        closeLabel={t("close")}
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          if (closeFocus(event)) return;
+          event.preventDefault();
+          onClosed();
+        }}
+      >
+        <SheetHeader className="shrink-0 border-b border-border pr-14">
+          <SheetTitle>{t("title", { zone: zone?.code ?? "" })}</SheetTitle>
+        </SheetHeader>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+          <WhenReady state={state}>
+            {(detail) =>
+              "days" in detail && detail.zone ? (
+                <ZoneDetail ctx={ctx} detail={detail} follow={follow} />
+              ) : (
+                <p className="text-sm text-muted">{t("notFound")}</p>
+              )
+            }
+          </WhenReady>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Section({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section aria-label={title} className="space-y-2">
+      <h3 className="text-sm font-semibold text-text">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function ZoneDetail({
+  ctx,
+  detail,
+  follow,
+}: {
+  readonly ctx: DashboardContext;
+  readonly detail: Detail;
+  readonly follow: (
+    href: string,
+  ) => (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const t = useTranslations("InventoryDashboard.spaceMap.zone");
+  const locale = useLocale();
+  const numbers = useNumbers();
+  const canSeeJobs = useCan("scanRecords", "read");
+  // The pallets tab borrows the storage layout Read.
+  const canSeePallets = useCan("buildings", "read");
+  const { zone, jobs } = detail;
+  const from = addDays(ctx.today, 1 - SPACE_INSIGHT_RULES.windowDays);
+  const start = dayNumber(from)!;
+  const day = (date: string) => formatDay(date, locale, ctx.today);
+  const link = (href: string, label: string) => (
+    <Link
+      href={href}
+      onClick={follow(href)}
+      className="block font-semibold text-link underline-offset-2 hover:underline"
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-3">
+        <Figure
+          value={zone.pct === null ? "—" : numbers.pct(zone.pct)}
+          unit={t("usedNow")}
+          tone={
+            zone.pct !== null && zone.pct >= detail.zoneFullPct
+              ? "danger"
+              : undefined
+          }
+        />
+        <Figure
+          value={numbers.number(detail.fullDays)}
+          unit={t("daysFull", { recorded: detail.recordedDays })}
+        />
+        <Figure
+          value={jobs.capped ? "—" : numbers.number(jobs.count)}
+          unit={t("jobsHere", { count: jobs.count })}
+        />
+      </div>
+      {detail.days.length ? (
+        <ChartFrame
+          table={{
+            caption: t("trendLabel"),
+            columns: [
+              { label: t("day") },
+              { label: t("peak"), numeric: true },
+              { label: t("last"), numeric: true },
+            ],
+            rows: detail.days.map((entry) => ({
+              id: entry.date,
+              cells: [
+                day(entry.date),
+                numbers.pct(entry.peakPct),
+                numbers.pct(entry.lastPct),
+              ],
+            })),
+          }}
+        >
+          <Sparkline
+            label={t("trendLabel")}
+            points={detail.days.map((entry) => ({
+              x: dayNumber(entry.date)! - start,
+              pct: entry.peakPct,
+            }))}
+            xMax={SPACE_INSIGHT_RULES.windowDays - 1}
+            threshold={detail.zoneFullPct}
+            thresholdLabel={t("fullLine", { pct: detail.zoneFullPct })}
+          />
+          <p className="text-xs text-muted">{t("trendLabel")}</p>
+        </ChartFrame>
+      ) : (
+        <p className="text-sm text-muted">{t("trendEmpty")}</p>
+      )}
+      <Section title={t("jobsTitle")}>
+        {jobs.capped ? (
+          <p className="text-sm text-muted">{t("jobsCapped")}</p>
+        ) : jobs.count === 0 ? (
+          <p className="text-sm text-muted">{t("jobsEmpty")}</p>
+        ) : (
+          <ul className="divide-y divide-border text-sm">
+            {jobs.oldest.map((job) => (
+              <li key={job.id} className="py-1.5">
+                <b className="font-semibold">{job.factoryOrder}</b>
+                <span className="block text-xs text-muted">
+                  {t("jobLine", {
+                    customer: job.customerName ?? t("noCustomer"),
+                    days: job.daysInStock,
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-sm">
+          {t("oldStock", { count: jobs.oldStock, days: detail.oldStockDays })}
+        </p>
+        {canSeeJobs
+          ? link(
+              jobScanRecordsPath({
+                warehouseId: ctx.warehouseId,
+                search: "",
+                locationId: zone.locationId,
+              }),
+              t("seeJobs"),
+            )
+          : null}
+      </Section>
+      {jobs.customers.length ? (
+        <Section title={t("customersTitle")}>
+          <ul className="space-y-1 text-sm">
+            {jobs.customers.map((customer, index) => (
+              <li key={`${customer.name ?? ""}-${index}`}>
+                {t("customerLine", {
+                  name: customer.name ?? t("noCustomer"),
+                  jobs: customer.jobs,
+                })}
+              </li>
+            ))}
+          </ul>
+          {jobs.otherCustomers ? (
+            <p className="text-xs text-muted">
+              {t("otherCustomers", { count: jobs.otherCustomers })}
+            </p>
+          ) : null}
+        </Section>
+      ) : null}
+      {canSeePallets
+        ? link(
+            finishedGoodsAtLocationPath(ctx.warehouseId, {
+              locationId: zone.locationId,
+              code: zone.code,
+            }),
+            t("seePallets"),
+          )
+        : null}
+    </>
+  );
+}

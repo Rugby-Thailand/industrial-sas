@@ -9,6 +9,8 @@ import {
 import type { WidgetProps } from "./parts";
 import type { WidgetKey } from "./registry";
 import { FullZones, SpaceUsed, ZoneList } from "./space";
+import { SpaceInsights } from "./spaceInsights";
+import { SpaceMap } from "./spaceMap";
 import { DaysInStock, DeliveryPerformance, Flow, OnTime } from "./stats";
 import { ByCustomer, JobsInStock, OldStock, StockAge } from "./stock";
 
@@ -29,6 +31,8 @@ export const WIDGET_COMPONENTS: Readonly<
   byCustomer: ByCustomer,
   spaceUsed: SpaceUsed,
   fullZones: FullZones,
+  spaceMap: SpaceMap,
+  spaceInsights: SpaceInsights,
   zoneList: ZoneList,
   onTime: OnTime,
   daysInStock: DaysInStock,

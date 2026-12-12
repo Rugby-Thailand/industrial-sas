@@ -204,6 +204,39 @@ deploy, the start day included, never count. The sweep writes nothing for an
 organisation without a start or for days before it. Business dates use the
 organisation timezone (default `Asia/Bangkok`). There is no backfill.
 
+### Monthly zone rollup
+
+`storageZoneMonthlyOccupancy` holds one row per zone and business month
+(`YYYY-MM`) with two per-day arrays, `peakPcts` and `lastPcts` (index `n` is
+day `n + 1`; `null` means no daily row for that day). It lets the Space tab
+and its map read 30 days of 800 zones as about 1,600 rows instead of 24,000
+daily rows.
+
+- **Same transaction as the daily row.** `recordZoneChange` writes today's
+  slot (and yesterday's, when it writes yesterday's daily row) and the
+  midnight sweep's carry-forward writes the day it fills in. Each touched
+  zone-month costs one indexed read on `by_orgId_zoneId_month` plus at most
+  one write, and an unchanged slot writes nothing.
+- **Exact under many changes a day.** A slot is set to the day's current
+  peak and last, never incremented, so any number of writes in one day leaves
+  the same value as the daily row. A change also rewrites today's slot when
+  the daily row did not change, so a month row missing that slot heals.
+- **The full threshold is applied when reading.** The row stores levels, not
+  a count of full days. Queries count a day as full when its peak reached the
+  current `zoneFullPct` (the same rule as the daily rows), so changing the
+  setting re-counts every stored day at once. A day that crossed the
+  threshold and came back counts by its peak.
+- **History start and deploy.** Slots follow the daily rows, so nothing is
+  written before the organisation's history start, and reads also ignore
+  slots before it. Monthly rows start with the deploy that added them; days
+  between the daily-history deploy and that deploy have daily rows only and
+  count as not recorded. There is no backfill.
+
+Readers in `convex/dashboard/zoneMonthReads.ts` read a warehouse's months as
+one index range, or, with the building filter, one range per zone. Both refuse
+up front when the read could pass 5,000 rows (`historyCapped`), counting only
+months on or after the history start.
+
 ## Release constraint: squash-merge
 
 Both derived stores detect writes by `main`-era code through the legacy

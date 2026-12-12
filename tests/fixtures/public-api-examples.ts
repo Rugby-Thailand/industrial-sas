@@ -287,6 +287,19 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     today: "2026-12-10",
     period: { mode: "cycle", year: 2026, month: 12 },
   })),
+  example("dashboard/spaceInsights:history", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
+  example("dashboard/spaceInsights:fit", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+  })),
+  example("dashboard/spaceInsights:zone", "query", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    today: "2026-12-10",
+    zoneId: "not-a-zone",
+  })),
   example("dashboard/stats:range", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     today: "2026-12-10",

@@ -95,7 +95,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(64);
+    expect(coveredModules).toHaveLength(65);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -116,9 +116,9 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 77 representative functions, not every public export
+    // The inventory covers 80 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(77);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(80);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
@@ -284,6 +284,20 @@ describe("representative registered payloads and safe HR capability gates", () =
         zones: [],
         hasPlacements: false,
       },
+      "dashboard/spaceInsights:history": {
+        ok: true,
+        zones: [],
+        oftenFull: [],
+        unused: [],
+        buildings: [],
+      },
+      "dashboard/spaceInsights:fit": {
+        ok: true,
+        height: [],
+        wrongCondition: [],
+      },
+      // An unknown zone is null, not an error.
+      "dashboard/spaceInsights:zone": { ok: true, zone: null },
       "dashboard/stats:range": {
         ok: true,
         period: { from: "2026-12-01", to: "2026-12-10", ongoing: true },

@@ -1,14 +1,15 @@
 /**
  * Inventory dashboard space widget: each zone's geometry, the floor its
  * registered pallets use now, and how many days of the period it was full
- * (`storageZoneDailyOccupancy`). Counts pallets, not jobs, so only the
- * building filter applies.
+ * (the monthly zone rollup, `./zoneMonthReads.ts`). Counts pallets, not
+ * jobs, so only the building filter applies.
  */
 import type { Doc } from "../_generated/dataModel";
 import { historyStartedAt } from "../lib/dailyHistory";
 import { queryWithOrg } from "../lib/tenantFunctions";
 import { CODE } from "../model/authorization/featureRegistry";
 import { businessDate } from "../model/finishedGoods/dailyHistory";
+import { fullDays, recordedDays } from "../model/finishedGoods/zoneMonths";
 import {
   dashboardPeriodInput,
   periodArgs,
@@ -16,16 +17,8 @@ import {
   rowsUpTo,
   unappliedFilters,
 } from "./shared";
+import { historyFrom, historyMonths, zoneMonthRows } from "./zoneMonthReads";
 import { MAX_ZONES, zoneUse } from "./zoneReads";
-
-/**
- * Most zone-day rows one read sums; a longer history reports `historyCapped`.
- * The sweep writes a row per zone per day, so a warehouse of 800 zones
- * reaches it after 12 days; a building filter reads only its own zones.
- */
-const MAX_ZONE_DAY_ROWS = 10_000;
-const ZONE_DAYS = "storageZoneDailyOccupancy";
-type ZoneDay = Doc<typeof ZONE_DAYS>;
 
 export const zones = queryWithOrg({
   args: periodArgs,
@@ -38,11 +31,6 @@ export const zones = queryWithOrg({
     const { warehouseId, period, settings, timezone, filters } = input;
     const db = ctx.tenantDb;
     const warehouse = { field: "warehouseId", value: warehouseId };
-    const dates = {
-      field: "businessDate",
-      lower: { value: period.from, inclusive: true },
-      upper: { value: period.to, inclusive: true },
-    };
     const [use, floors, startedAt] = await Promise.all([
       zoneUse(ctx, warehouseId, filters.buildingIds),
       rowsUpTo(
@@ -56,44 +44,26 @@ export const zones = queryWithOrg({
       historyStartedAt(db),
     ]);
     if (use === null || floors === null) return refused("TOO_MANY_ROWS");
-    /** The period's zone-day rows, or null when there are too many to sum. */
-    const zoneDays = async (): Promise<readonly ZoneDay[] | null> => {
-      if (!filters.buildingIds?.length)
-        return rowsUpTo(
-          db.byIndex<ZoneDay>(
-            ZONE_DAYS,
-            "by_orgId_warehouseId_businessDate",
-            [warehouse],
-            dates,
-          ),
-          MAX_ZONE_DAY_ROWS,
-        );
-      // At most one row per zone per day.
-      if (use.zones.length * period.days > MAX_ZONE_DAY_ROWS) return null;
-      const parts = await Promise.all(
-        use.zones.map(({ zone }) =>
-          rowsUpTo(
-            db.byIndex<ZoneDay>(
-              ZONE_DAYS,
-              "by_orgId_zoneId_businessDate",
-              [{ field: "zoneId", value: zone._id }],
-              dates,
-            ),
-            period.days,
-          ),
-        ),
-      );
-      return parts.some((part) => part === null)
-        ? null
-        : parts.flatMap((part) => part!);
-    };
-    const days = await zoneDays();
+    const historyStartedOn =
+      startedAt === null ? null : businessDate(timezone, startedAt);
+    // The months since history began: a building filter reads its zones'
+    // rows, capped by zones × those months only.
+    const months = await zoneMonthRows(
+      db,
+      warehouseId,
+      historyMonths(period.from, period.to, historyStartedOn),
+      filters.buildingIds?.length
+        ? use.zones.map(({ zone }) => zone._id)
+        : null,
+    );
+    const from = historyFrom(period.from, historyStartedOn);
     const history = new Map<string, { full: number; recorded: number }>();
-    for (const day of days ?? []) {
-      const zone = history.get(day.zoneId) ?? { full: 0, recorded: 0 };
-      zone.recorded += 1;
-      if (day.peakPct >= settings.zoneFullPct) zone.full += 1;
-      history.set(day.zoneId, zone);
+    for (const [zoneId, rows] of months ?? []) {
+      const days = recordedDays(rows, from, period.to);
+      history.set(zoneId, {
+        full: fullDays(days, settings.zoneFullPct),
+        recorded: days.length,
+      });
     }
     const buildingIds = new Set(use.buildings.map(({ _id }) => _id as string));
     return {
@@ -101,9 +71,8 @@ export const zones = queryWithOrg({
       period: { from: period.from, to: period.to },
       zoneFullPct: settings.zoneFullPct,
       occupancyReady: use.ready,
-      historyStartedOn:
-        startedAt === null ? null : businessDate(timezone, startedAt),
-      historyCapped: days === null,
+      historyStartedOn,
+      historyCapped: months === null,
       unappliedFilters: unappliedFilters(filters, ["buildingIds"]),
       hasPlacements: use.zones.some(({ level }) => (level?.held ?? 0) > 0),
       buildings: use.buildings.map((building) => ({
@@ -129,6 +98,7 @@ export const zones = queryWithOrg({
         id: zone._id,
         buildingId: zone.buildingId,
         floorId: zone.floorId,
+        locationId: zone.locationId,
         code: zone.code,
         label: zone.label,
         xMm: zone.xMm,
@@ -139,9 +109,9 @@ export const zones = queryWithOrg({
         pct: level?.pct ?? null,
         held: level?.held ?? null,
         full: level !== null && level.pct >= settings.zoneFullPct,
-        daysFull: days === null ? null : (history.get(zone._id)?.full ?? 0),
+        daysFull: months === null ? null : (history.get(zone._id)?.full ?? 0),
         recordedDays:
-          days === null ? null : (history.get(zone._id)?.recorded ?? 0),
+          months === null ? null : (history.get(zone._id)?.recorded ?? 0),
       })),
     };
   },

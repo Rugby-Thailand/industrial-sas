@@ -16,7 +16,10 @@
  * reverses only events that were counted, wherever they are dated.
  *
  * Only rows a write changes are touched: one indexed read and at most one
- * write per stats row or zone, plus the start row once per mutation.
+ * write per stats row or zone, plus the start row once per mutation. Every
+ * zone row also goes into the zone's month row
+ * (`storageZoneMonthlyOccupancy`, `./zoneMonthlyHistory.ts`): one more read
+ * and write per zone and month.
  */
 import type { Doc } from "../_generated/dataModel";
 import {
@@ -43,6 +46,7 @@ import type {
   ZoneOccupancyChange,
   ZoneOccupancySummary,
 } from "./zoneOccupancy";
+import { recordZoneMonthDays } from "./zoneMonthlyHistory";
 
 type Scan = Doc<"finishedGoodsJobScans">;
 type Pallet = Doc<"finishedGoodsPallets">;
@@ -250,21 +254,27 @@ async function recordZoneChange(
   const row = await zoneDay(db, zone._id, today);
   const next = zoneDayAfterChange(row, start, now);
   const keys = { ...zone, zoneId: zone._id };
+  // The month takes today's row even when the day itself did not change, so
+  // a month row that is missing it (written before the rollup) catches up.
+  const monthDays = [{ date: today, day: next }];
   if (row) {
     if (!sameDay(row, next)) await db.patch(ZONE_DAYS, row._id, { ...next });
-    return;
+  } else {
+    await insertZoneDay(db, keys, today, next);
+    // The first change of a day: without a row, yesterday passed unchanged
+    // at the opening level. Write it now, in case this runs before the
+    // midnight sweep (which skips a zone that already has a newer row).
+    const yesterday = addDays(today, -1);
+    if (
+      opening &&
+      yesterday >= startDate &&
+      !(await zoneDay(db, zone._id, yesterday))
+    ) {
+      await insertZoneDay(db, keys, yesterday, steadyZoneDay(opening));
+      monthDays.push({ date: yesterday, day: steadyZoneDay(opening) });
+    }
   }
-  await insertZoneDay(db, keys, today, next);
-  // The first change of a day: without a row, yesterday passed unchanged at
-  // the opening level. Write it now, in case this runs before the midnight
-  // sweep (which skips a zone that already has a newer row).
-  const yesterday = addDays(today, -1);
-  if (
-    opening &&
-    yesterday >= startDate &&
-    !(await zoneDay(db, zone._id, yesterday))
-  )
-    await insertZoneDay(db, keys, yesterday, steadyZoneDay(opening));
+  await recordZoneMonthDays(db, keys, monthDays);
 }
 
 /**
@@ -307,6 +317,7 @@ export async function carryZoneDayForward(
     level = zoneLevel(summary, zone);
   }
   await insertZoneDay(db, summary, date, steadyZoneDay(level));
+  await recordZoneMonthDays(db, summary, [{ date, day: steadyZoneDay(level) }]);
   return true;
 }
 

@@ -859,4 +859,24 @@ export const finishedGoodsTables = {
       "by_orgId_warehouseId_businessDate",
       byOrg("warehouseId", "businessDate"),
     ),
+  /**
+   * Each zone's daily floor use by business month (`YYYY-MM`), written with
+   * every `storageZoneDailyOccupancy` row in the same transaction
+   * (`convex/lib/zoneMonthlyHistory.ts`). Slot `n` of each array is day
+   * `n + 1`, null where the zone has no daily row. Full days are counted at
+   * read time against the warehouse's current `zoneFullPct`
+   * (`convex/model/finishedGoods/zoneMonths.ts`).
+   */
+  storageZoneMonthlyOccupancy: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      buildingId: v.id("storageBuildings"),
+      zoneId: v.id("storageZones"),
+      month: v.string(),
+      peakPcts: v.array(v.union(v.number(), v.null())),
+      lastPcts: v.array(v.union(v.number(), v.null())),
+    }),
+  )
+    .index("by_orgId_zoneId_month", byOrg("zoneId", "month"))
+    .index("by_orgId_warehouseId_month", byOrg("warehouseId", "month")),
 };

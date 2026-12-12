@@ -80,6 +80,7 @@ export const TENANT_TABLES = [
   "finishedGoodsHistoryStarts",
   "finishedGoodsDailyStats",
   "storageZoneDailyOccupancy",
+  "storageZoneMonthlyOccupancy",
   "dashboardSettings",
   "hrEmployees",
   "hrCompanyProfiles",

@@ -199,6 +199,11 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   },
   { table: "finishedGoodsHistoryStarts", key: ["orgId"], condition: ALWAYS },
   {
+    table: "storageZoneMonthlyOccupancy",
+    key: ["orgId", "zoneId", "month"],
+    condition: ALWAYS,
+  },
+  {
     table: "dashboardSettings",
     key: ["orgId", "warehouseId"],
     condition: ALWAYS,
