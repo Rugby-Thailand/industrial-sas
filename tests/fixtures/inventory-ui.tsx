@@ -16,6 +16,12 @@ import {
 } from "./finished-goods-ui";
 
 type Args = Record<string, unknown>;
+const navigation = vi.hoisted(() => ({
+  push: vi.fn<(href: string) => void>(),
+  replace: vi.fn<(href: string) => void>(),
+}));
+/** The app router the dashboard sees: `push` records where a link led. */
+export const router = navigation;
 function queryState() {
   return {
     answers: {} as Record<string, (args: Args) => unknown>,
@@ -29,6 +35,8 @@ function queryState() {
 export const server = queryState();
 beforeEach(() => {
   Object.assign(server, queryState());
+  router.push.mockClear();
+  router.replace.mockClear();
 });
 
 export const lastArgs = (name: string) =>
@@ -88,8 +96,8 @@ vi.mock("@/i18n/navigation", () => ({
   ),
   useRouter: () => ({
     back: () => window.history.back(),
-    push: vi.fn(),
-    replace: vi.fn(),
+    push: navigation.push,
+    replace: navigation.replace,
   }),
 }));
 

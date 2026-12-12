@@ -4,13 +4,16 @@ import { useTranslations } from "next-intl";
 import { activeFilterCount } from "../dashboardState";
 import { useAging, useByCustomer, type ReadState } from "../dashboardApi";
 import { BarList, ChartFrame, SegmentBar, type Segment } from "./charts";
+import { TopRows } from "./ListSheet";
 import {
   KpiTile,
   ReadStatus,
   StatusIcon,
   WhenReady,
   WidgetCard,
+  isFolded,
   useCountText,
+  useFold,
   useNumbers,
   type WidgetProps,
 } from "./parts";
@@ -125,13 +128,14 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
 /**
  * Jobs by time since scan as one bar on the heat ramp: the first two bands,
  * the rest before the old-stock limit, and old stock (darkest, marked). The
- * table keeps every band.
+ * table keeps every band. Folded on a phone until opened.
  */
 export function StockAge({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stock");
   const numbers = useNumbers();
   const count = useCountText();
-  const state = useAging(ctx);
+  const fold = useFold(true);
+  const state = useAging(ctx, undefined, isFolded(fold));
   const limit = ctx.settings.oldStockDays;
   const bandLabel = (minDays: number, maxDays: number | null) =>
     maxDays === null
@@ -148,6 +152,7 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
           : undefined
       }
       info={t("ageLegend", { days: limit })}
+      fold={fold}
     >
       <WhenReady state={state}>
         {(aging) => {
@@ -221,67 +226,73 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
   );
 }
 
-/** Who has the most jobs in stock. */
+/**
+ * Who has the most jobs in stock: the top five, then every customer the
+ * read lists (50 at most; the rest are summed in a note). Folded on a phone
+ * until opened.
+ */
 export function ByCustomer({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stock");
-  const state = useByCustomer(ctx);
+  const fold = useFold(true);
+  const state = useByCustomer(ctx, isFolded(fold));
   return (
-    <WidgetCard ctx={ctx} definition={definition} size={size}>
+    <WidgetCard ctx={ctx} definition={definition} size={size} fold={fold}>
       <WhenReady state={state}>
         {(stock) => {
           if (!stock.customers.length)
             return <p className="text-sm text-muted">{t("noJobs")}</p>;
-          const top = stock.customers.slice(0, 8);
-          const rest = stock.customers.slice(8);
-          const others = {
-            customers: rest.length + stock.others.customers,
-            jobs:
-              rest.reduce((sum, row) => sum + row.jobs, 0) + stock.others.jobs,
-          };
-          const rows = [
-            ...top.map((row) => ({
-              id: row.customerId ?? "none",
-              name: row.name ?? t("noCustomer"),
-              jobs: row.jobs,
-            })),
-            ...(others.jobs > 0
-              ? [
-                  {
-                    id: "others",
-                    name: t("otherCustomers", { count: others.customers }),
-                    jobs: others.jobs,
-                  },
-                ]
-              : []),
-          ];
+          const rows = stock.customers.map((row) => ({
+            id: row.customerId ?? "none",
+            name: row.name ?? t("noCustomer"),
+            jobs: row.jobs,
+          }));
+          const others = stock.others;
           return (
-            <ChartFrame
-              table={{
-                caption: t("byCustomerTitle"),
-                columns: [
-                  { label: t("customer") },
-                  { label: t("jobsColumn"), numeric: true },
-                ],
-                rows: rows.map((row) => ({
-                  id: row.id,
-                  cells: [row.name, row.jobs],
-                })),
-              }}
+            <TopRows
+              rows={rows}
+              capped={others.customers > 0}
+              note={
+                others.customers > 0 ? (
+                  <p className="text-xs text-muted">
+                    {t("customerDetail", {
+                      name: t("otherCustomers", { count: others.customers }),
+                      count: others.jobs,
+                    })}
+                  </p>
+                ) : null
+              }
             >
-              <BarList
-                label={t("byCustomerTitle")}
-                bars={rows.map((row) => ({
-                  id: row.id,
-                  label: row.name,
-                  value: row.jobs,
-                  valueLabel: String(row.jobs),
-                  detail: t("customerDetail", {
-                    name: row.name,
-                    count: row.jobs,
-                  }),
-                }))}
-              />
-            </ChartFrame>
+              {(some) => (
+                <ChartFrame
+                  table={{
+                    caption: t("byCustomerTitle"),
+                    columns: [
+                      { label: t("customer") },
+                      { label: t("jobsColumn"), numeric: true },
+                    ],
+                    rows: some.map((row) => ({
+                      id: row.id,
+                      cells: [row.name, row.jobs],
+                    })),
+                  }}
+                >
+                  <BarList
+                    label={t("byCustomerTitle")}
+                    max={rows[0]!.jobs}
+                    bars={some.map((row) => ({
+                      id: row.id,
+                      label: row.name,
+                      value: row.jobs,
+                      valueLabel: String(row.jobs),
+                      detail: t("customerDetail", {
+                        name: row.name,
+                        count: row.jobs,
+                      }),
+                    }))}
+                  />
+                </ChartFrame>
+              )}
+            </TopRows>
           );
         }}
       </WhenReady>

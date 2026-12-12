@@ -112,6 +112,23 @@
       "chart": "Chart",
       "table": "Table"
     },
+    "list": {
+      "seeAll": "See all ({figure})",
+      "seeAllLabel": "See all ({figure}): {title}",
+      "seeAllUncounted": "See all",
+      "seeAllUncountedLabel": "See all: {title}",
+      "close": "Close"
+    },
+    "fold": {
+      "show": "Show {title}",
+      "hide": "Hide {title}"
+    },
+    "trend": {
+      "show": "Show chart",
+      "showLabel": "Show chart: {title}",
+      "hide": "Hide",
+      "hideLabel": "Hide chart: {title}"
+    },
     "doNow": {
       "title": "Do now",
       "info": "Tap a row to open its list. Late = still in stock past the delivery date. Ship in {soon} days = due within {soon} days and still in stock. Full zones = registered pallets use {pct}%+ of the zone's floor. Old stock = in stock {old}+ days since scan.",
@@ -154,6 +171,7 @@
       "pages": "Late job pages",
       "nothingLate": "Nothing late.",
       "noneOnPage": "No late job on this page matches the filters. Try the next page.",
+      "laterPages": "The late jobs that match the filters are further down the list.",
       "daysLate": "{days, plural, one {# day late} other {# days late}}",
       "due": "Due {date}"
     },

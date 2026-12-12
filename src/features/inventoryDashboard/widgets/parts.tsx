@@ -4,14 +4,24 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   CircleAlert,
   CircleCheck,
   CircleHelp,
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ReactNode,
+} from "react";
+import { useCollapsible } from "@/components/ui/CollapsibleSection";
+import { IconButton } from "@/components/ui/IconButton";
 import { InfoDialog } from "@/components/ui/InfoDialog";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { activeFilterNames } from "../dashboardState";
 import type { DashboardContext, ReadState } from "../dashboardApi";
@@ -142,11 +152,43 @@ export function useFilterScope(
   };
 }
 
+/** Below Tailwind's `sm` (40rem): the phone layout. */
+const PHONE = "(max-width: 639px)";
+/** A phone's width, where secondary cards fold and trends start small. */
+export const usePhone = () => useMediaQuery(PHONE);
+
+type Disclosure = ReturnType<typeof useCollapsible>;
+
+/**
+ * A secondary card's fold: on a phone it starts as its header row alone
+ * (`startFolded`) until the reader opens it; from `sm` up, and for a card
+ * that never folds (`folds` false), nothing folds (null). The choice is this
+ * page's only: never saved to the layout or the link.
+ */
+export function useFold(folds: boolean, startFolded = true): Disclosure | null {
+  const phone = usePhone();
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const disclosure = useCollapsible({
+    open: chosen ?? !startFolded,
+    onToggle: setChosen,
+  });
+  return folds && phone ? disclosure : null;
+}
+
+/** A folded card skips its read: the query it would subscribe to otherwise. */
+export const isFolded = (fold: Disclosure | null) => fold?.open === false;
+
+const CardTitle = createContext("");
+/** The title of the card around: sheets and toggles opened from it name it. */
+export const useCardTitle = () => useContext(CardTitle);
+
 /**
  * A widget's card, titled from its registry entry: 12 px padding on a phone,
  * a 4 px header gap. `info` is the definition behind its ⓘ; a chart inside
  * adds a Chart / Table switch. The header's 32 px icons sit 16 px apart and
- * 8 px above the body, so their 48 px tap areas never overlap.
+ * 8 px above the body, so their 48 px tap areas never overlap. With `fold`
+ * (`useFold`), a chevron last in the header shows or hides the body, which
+ * unmounts while folded.
  */
 export function WidgetCard({
   ctx,
@@ -154,12 +196,14 @@ export function WidgetCard({
   size,
   count,
   info,
+  fold = null,
   children,
   testId,
 }: Pick<WidgetProps, "ctx" | "definition" | "size"> & {
   /** A muted total beside the title, with its unit: "10 jobs". */
   readonly count?: string | undefined;
   readonly info?: ReactNode;
+  readonly fold?: Disclosure | null;
   readonly children: ReactNode;
   readonly testId?: string;
 }) {
@@ -168,6 +212,15 @@ export function WidgetCard({
   const id = useId();
   const scope = useFilterScope(ctx, definition.filters);
   const chart = useChartView();
+  const folded = fold?.open === false;
+  const body = (
+    <CardTitle.Provider value={title}>
+      <ChartViewScope value={chart.view}>{children}</ChartViewScope>
+      {scope.note ? (
+        <p className="mt-1 text-xs text-muted">{scope.note}</p>
+      ) : null}
+    </CardTitle.Provider>
+  );
   return (
     <section
       aria-labelledby={id}
@@ -177,7 +230,12 @@ export function WidgetCard({
         size === "full" ? "col-span-2" : "col-span-1",
       )}
     >
-      <header className="-mt-1.5 -mr-1.5 mb-2 flex min-h-8 flex-wrap items-center gap-x-1 gap-y-0.5">
+      <header
+        className={cn(
+          "-mt-1.5 -mr-1.5 flex min-h-8 flex-wrap items-center gap-x-1 gap-y-0.5",
+          folded ? "-mb-1.5" : "mb-2",
+        )}
+      >
         <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
           <h3
             id={id}
@@ -198,7 +256,7 @@ export function WidgetCard({
         </div>
         {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
         <TimeTag ctx={ctx} definition={definition} />
-        {chart.toggle || info ? (
+        {chart.toggle || info || fold ? (
           <div className="flex items-center gap-4">
             {chart.toggle}
             {info ? (
@@ -206,13 +264,26 @@ export function WidgetCard({
                 {info}
               </InfoDialog>
             ) : null}
+            {fold ? (
+              <IconButton
+                {...fold.toggle}
+                variant="ghost"
+                label={t(fold.open ? "fold.hide" : "fold.show", { title })}
+                className="relative size-8 min-h-8! min-w-8! rounded-lg text-muted after:absolute after:-inset-2"
+              >
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    "size-4 transition-transform",
+                    fold.open && "rotate-180",
+                  )}
+                />
+              </IconButton>
+            ) : null}
           </div>
         ) : null}
       </header>
-      <ChartViewScope value={chart.view}>{children}</ChartViewScope>
-      {scope.note ? (
-        <p className="mt-1 text-xs text-muted">{scope.note}</p>
-      ) : null}
+      {folded ? null : fold ? <div id={fold.panelId}>{body}</div> : body}
     </section>
   );
 }

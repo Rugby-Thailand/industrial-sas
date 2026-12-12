@@ -26,6 +26,7 @@ import {
 } from "../dashboardApi";
 import { formatDay } from "../period";
 import { ChartFrame, ChartViewScope } from "./charts";
+import { followWith } from "./ListSheet";
 import { pctStep } from "./mapScale";
 import { KpiTile, WhenReady, useNumbers } from "./parts";
 import { Sparkline } from "./sparkline";
@@ -67,19 +68,7 @@ export function ZoneSheet({
   );
   const state = useSpaceZone(ctx, zone?.id ?? null);
   const wide = useMediaQuery("(min-width: 768px)");
-  /** A plain click leaves through the handoff; new-tab clicks stay native. */
-  const follow = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
-    event.preventDefault();
-    handOff(() => router.push(href));
-  };
+  const follow = followWith((href) => handOff(() => router.push(href)));
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
       <SheetContent

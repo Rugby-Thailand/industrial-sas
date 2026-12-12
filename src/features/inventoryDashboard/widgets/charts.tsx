@@ -180,19 +180,22 @@ export interface Bar {
 const STEPS = ["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"] as const;
 
 /**
- * Horizontal bars from one baseline, scaled to the largest value. `short`
- * labels ("1–7 days") get a fixed 5.5 rem column, so none is cut off.
+ * Horizontal bars from one baseline, scaled to the largest value (or `max`,
+ * the largest of a whole list shown a page at a time). `short` labels
+ * ("1–7 days") get a fixed 5.5 rem column, so none is cut off.
  */
 export function BarList({
   bars,
   label,
   short = false,
+  max: listMax,
 }: {
   readonly bars: readonly Bar[];
   readonly label: string;
   readonly short?: boolean;
+  readonly max?: number;
 }) {
-  const max = Math.max(1, ...bars.map((bar) => bar.value));
+  const max = Math.max(1, listMax ?? 0, ...bars.map((bar) => bar.value));
   return (
     <ul aria-label={label} className="space-y-1.5">
       {bars.map((bar) => (

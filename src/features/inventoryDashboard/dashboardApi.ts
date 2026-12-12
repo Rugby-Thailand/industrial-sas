@@ -104,18 +104,23 @@ export const useLatePage = (ctx: DashboardContext, cursor: string | null) =>
     useQuery(dashboardRefs.late, { ...liveArgs(ctx), cursor, pageSize: 20 }),
   );
 
-/** Jobs in stock by age; `filters` overrides the page's (the filter sheet's draft). */
+/**
+ * Jobs in stock by age; `filters` overrides the page's (the filter sheet's
+ * draft). `skip` reads nothing: a folded card.
+ */
 export const useAging = (
   ctx: DashboardContext,
   filters?: DashboardFilterState,
+  skip = false,
 ) =>
   readState<Ready<"aging">>(
-    useQuery(dashboardRefs.aging, liveArgs(ctx, filters)),
+    useQuery(dashboardRefs.aging, skip ? "skip" : liveArgs(ctx, filters)),
   );
 
-export const useByCustomer = (ctx: DashboardContext) =>
+/** Jobs in stock per customer; `skip` reads nothing (a folded card). */
+export const useByCustomer = (ctx: DashboardContext, skip = false) =>
   readState<Ready<"byCustomer">>(
-    useQuery(dashboardRefs.byCustomer, liveArgs(ctx)),
+    useQuery(dashboardRefs.byCustomer, skip ? "skip" : liveArgs(ctx)),
   );
 
 /**
@@ -173,13 +178,17 @@ export const useSpaceZone = (ctx: DashboardContext, zoneId: string | null) =>
     ),
   );
 
-/** Daily history over the period; `filters` overrides the page's. */
+/**
+ * Daily history over the period; `filters` overrides the page's. `skip`
+ * reads nothing: a folded card.
+ */
 export const useStats = (
   ctx: DashboardContext,
   filters?: DashboardFilterState,
+  skip = false,
 ) =>
   readState<Ready<"stats">>(
-    useQuery(dashboardRefs.stats, periodArgs(ctx, filters)),
+    useQuery(dashboardRefs.stats, skip ? "skip" : periodArgs(ctx, filters)),
   );
 
 /** Days in stock and on-time counts per customer over the period. */

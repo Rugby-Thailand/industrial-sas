@@ -6,12 +6,15 @@ import {
   StatusIcon,
   WhenReady,
   WidgetCard,
+  useFold,
   useNumbers,
   type WidgetProps,
 } from "./parts";
 
 /** A share below this needs attention (the mockups' line). */
 const GOOD_SHARE_PCT = 90;
+const isGood = (row: QualityRow) =>
+  row.pct !== null && row.pct >= GOOD_SHARE_PCT;
 
 const sharePct = (part: number, total: number) =>
   total > 0 ? Math.round((part / total) * 1000) / 10 : null;
@@ -80,16 +83,26 @@ function useQualityRows(quality: Quality | null): QualityRow[] {
 /**
  * Data quality now: one meter per check. A share under 90% carries a warning
  * icon and says so to screen readers; counts and meanings sit behind the ⓘ.
+ * On a phone it starts folded while every check is good (it reads to know).
  */
 export function DataQuality({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.quality");
   const state = useQuality(ctx);
-  const rows = useQualityRows(state.status === "ready" ? state.value : null);
+  const value = state.status === "ready" ? state.value : null;
+  const rows = useQualityRows(value);
+  const allGood =
+    value !== null &&
+    value.jobs !== null &&
+    value.pallets !== null &&
+    rows.length > 0 &&
+    rows.every(isGood);
+  const fold = useFold(true, allGood);
   return (
     <WidgetCard
       ctx={ctx}
       definition={definition}
       size={size}
+      fold={fold}
       info={
         <>
           <p>{t("intro")}</p>
@@ -136,7 +149,7 @@ export function DataQuality({ ctx, size, definition }: WidgetProps) {
 function QualityItem({ row }: { readonly row: QualityRow }) {
   const t = useTranslations("InventoryDashboard.quality");
   const numbers = useNumbers();
-  const low = row.pct !== null && row.pct < GOOD_SHARE_PCT;
+  const low = row.pct !== null && !isGood(row);
   return (
     <li
       data-testid={`quality-${row.id}`}

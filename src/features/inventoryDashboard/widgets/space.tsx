@@ -5,6 +5,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useZones, type Ready } from "../dashboardApi";
 import { formatDay } from "../period";
 import { BarList, ChartFrame, type Bar } from "./charts";
+import { TopRows } from "./ListSheet";
+import { NEARLY_FULL_PCT } from "./mapScale";
 import {
   KpiTile,
   StatusIcon,
@@ -15,8 +17,6 @@ import {
 } from "./parts";
 
 type Zones = Ready<"zones">;
-/** Zones from this share show a warning before they count as full. */
-export const NEARLY_FULL_PCT = 85;
 
 /** Floor used by registered pallets, weighted by each zone's floor area. */
 export function floorUsedPct(zones: Zones["zones"]) {
@@ -108,7 +108,10 @@ export function FullZones({ ctx, size, definition }: WidgetProps) {
   );
 }
 
-/** The fullest zones now, with how many days of the period each was full. */
+/**
+ * The fullest zones now, with how many days of the period each was full:
+ * the top five, then every zone in the sheet.
+ */
 export function ZoneList({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.space");
   const locale = useLocale();
@@ -129,8 +132,7 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
             return <p className="text-sm text-muted">{t("rebuilding")}</p>;
           const zones = space.zones
             .filter((zone) => zone.pct !== null)
-            .sort((a, b) => b.pct! - a.pct! || a.code.localeCompare(b.code))
-            .slice(0, 10);
+            .sort((a, b) => b.pct! - a.pct! || a.code.localeCompare(b.code));
           const daysFull = (zone: (typeof zones)[number]) =>
             zone.daysFull === null || zone.recordedDays === null
               ? t("daysFullUnknown")
@@ -147,54 +149,61 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
                   })
                 : null;
           return (
-            <ChartFrame
-              table={{
-                caption: t("listTitle"),
-                columns: [
-                  { label: t("zone") },
-                  { label: t("usedNow"), numeric: true },
-                  { label: t("palletsColumn"), numeric: true },
-                  { label: t("daysFullColumn") },
-                ],
-                rows: zones.map((zone) => ({
-                  id: zone.id,
-                  cells: [
-                    zone.code,
-                    numbers.pct(zone.pct!),
-                    zone.held ?? "—",
-                    daysFull(zone),
-                  ],
-                })),
-              }}
-            >
-              <BarList
-                label={t("listTitle")}
-                bars={zones.map((zone) => {
-                  const level: Bar["step"] =
-                    zone.pct! >= fullPct
-                      ? 3
-                      : zone.pct! >= NEARLY_FULL_PCT
-                        ? 2
-                        : 1;
-                  return {
-                    id: zone.id,
-                    label: zone.code,
-                    value: zone.pct!,
-                    valueLabel: numbers.pct(zone.pct!),
-                    step: level,
-                    detail: t("zoneDetail", {
-                      zone: zone.code,
-                      pct: zone.pct!,
-                      days: daysFull(zone),
-                    }),
-                    ...(level === 3
-                      ? { marker: <StatusIcon tone="danger" small /> }
-                      : level === 2
-                        ? { marker: <StatusIcon tone="warning" small /> }
-                        : {}),
-                  };
-                })}
-              />
+            <>
+              <TopRows rows={zones}>
+                {(some) => (
+                  <ChartFrame
+                    table={{
+                      caption: t("listTitle"),
+                      columns: [
+                        { label: t("zone") },
+                        { label: t("usedNow"), numeric: true },
+                        { label: t("palletsColumn"), numeric: true },
+                        { label: t("daysFullColumn") },
+                      ],
+                      rows: some.map((zone) => ({
+                        id: zone.id,
+                        cells: [
+                          zone.code,
+                          numbers.pct(zone.pct!),
+                          zone.held ?? "—",
+                          daysFull(zone),
+                        ],
+                      })),
+                    }}
+                  >
+                    <BarList
+                      label={t("listTitle")}
+                      max={zones[0]?.pct ?? 0}
+                      bars={some.map((zone) => {
+                        const level: Bar["step"] =
+                          zone.pct! >= fullPct
+                            ? 3
+                            : zone.pct! >= NEARLY_FULL_PCT
+                              ? 2
+                              : 1;
+                        return {
+                          id: zone.id,
+                          label: zone.code,
+                          value: zone.pct!,
+                          valueLabel: numbers.pct(zone.pct!),
+                          step: level,
+                          detail: t("zoneDetail", {
+                            zone: zone.code,
+                            pct: zone.pct!,
+                            days: daysFull(zone),
+                          }),
+                          ...(level === 3
+                            ? { marker: <StatusIcon tone="danger" small /> }
+                            : level === 2
+                              ? { marker: <StatusIcon tone="warning" small /> }
+                              : {}),
+                        };
+                      })}
+                    />
+                  </ChartFrame>
+                )}
+              </TopRows>
               {space.historyCapped ? (
                 <p className="mt-1.5 text-xs text-muted">
                   {t("historyCapped")}
@@ -203,7 +212,7 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
               {started ? (
                 <p className="mt-1.5 text-xs text-muted">{started}</p>
               ) : null}
-            </ChartFrame>
+            </>
           );
         }}
       </WhenReady>
