@@ -227,6 +227,7 @@
       "this-batch-has-changed": "ชุดนี้มีการเปลี่ยนแปลงแล้ว",
       "a-newer-packing-revision-is-available": "มีการแบ่งบรรจุฉบับใหม่แล้ว",
       "the-previous-result-is-part-of-history-load-the-latest-batch-before-choo": "ผลเดิมอยู่ในประวัติแล้ว โหลดชุดล่าสุดก่อนเลือกที่จัดเก็บ เพื่อไม่ใช้หน่วยที่ถูกแทนที่",
+      "this-result-lists-units-that-have-since-shipped-out-load-the-latest-batch": "ผลนี้มีหน่วยที่จัดส่งออกไปแล้ว โหลดชุดล่าสุดเพื่อดูหน่วยที่เหลือก่อนเลือกที่จัดเก็บ",
       "load-latest-batch": "โหลดชุดล่าสุด",
       "storage-units-created": "สร้างหน่วยจัดเก็บแล้ว",
       "scan-the-package-labels-in-order-then-scan-their-location": "สแกนป้ายบรรจุภัณฑ์ตามลำดับ แล้วสแกนจุดจัดเก็บ",
@@ -495,6 +496,26 @@
       "reserved-awaiting-storage": "จองแล้ว · รอจัดเก็บ",
       "replace-retired-package-labels-before-storage": "เปลี่ยนฉลากบรรจุภัณฑ์ที่เลิกใช้ก่อนจัดเก็บ",
       "labels-map-to-replacement-group": "ฉลากเก่าถูกแทนที่ด้วยกลุ่มฉลากใหม่นี้ จำนวนอาจถูกแบ่งหรือรวม"
+    },
+    "palletShip": {
+      "action": "ส่งออก",
+      "title": "ส่งออกพาเลท {code}?",
+      "description": "{quantity} {unit} จะออกจากสต็อก พาเลทนี้จะเลิกใช้และคืนพื้นที่จัดเก็บ ยกเลิกภายหลังไม่ได้",
+      "frees": "คืนพื้นที่ {location}",
+      "confirm": "ส่งออกพาเลท",
+      "shipping": "กำลังส่งออก…",
+      "cancel": "ยกเลิก",
+      "shippedTitle": "ส่งออกพาเลทแล้ว",
+      "shippedNotice": "{code} · {quantity} {unit} ออกจากสต็อกแล้ว",
+      "shippedBody": "คืนพื้นที่จัดเก็บแล้ว และพาเลทนี้ไม่นับเป็นสต็อกอีกต่อไป",
+      "productAndBatches": "สินค้าและชุดจัดเตรียม",
+      "errors": {
+        "NOT_FOUND": "พาเลทนี้ส่งออกหรือถูกนำออกไปแล้ว ปิดหน้าต่างนี้เพื่อดูสถานะล่าสุด",
+        "STALE_REVISION": "พาเลทนี้มีการเปลี่ยนแปลงจากที่อื่น ปิดหน้าต่างนี้ ตรวจสอบพาเลท แล้วลองอีกครั้ง",
+        "RELEASE_RESERVATION_FIRST": "พาเลทนี้มีการจองพื้นที่จัดเก็บอยู่ ยกเลิกการจองก่อนส่งออก",
+        "MOVE_ALREADY_ACTIVE": "พาเลทนี้กำลังถูกย้าย ย้ายให้เสร็จหรือยกเลิกการย้ายก่อนส่งออก",
+        "PALLET_SUPPORTING_STACK": "มีพาเลทอื่นซ้อนอยู่ด้านบน ย้ายพาเลทด้านบนก่อนส่งออก"
+      }
     },
     "paging": {
       "historyPages": "หน้าประวัติการย้าย",

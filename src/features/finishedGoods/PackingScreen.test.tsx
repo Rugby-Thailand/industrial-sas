@@ -602,6 +602,241 @@ describe("batch packing", () => {
     // The form shows what is left, matching its one remaining unit.
     expect(getInput("Batch total quantity")).toHaveValue(50);
   });
+  const shipOneUnit = () => {
+    mocks.batch = {
+      ...serverBatch("CREATED"),
+      shippedQuantity: 50,
+      packages: [packageValue],
+    };
+    mocks.batchEditable = false;
+    mocks.blockedReason = "BATCH_SHIPPED";
+  };
+  it("counts and previews an equal split from the units left after a shipment", () => {
+    mocks.batch = {
+      ...serverBatch("CREATED"),
+      totalQuantity: 120,
+      splitMode: "EQUAL",
+      unitCount: 3,
+      shippedQuantity: 40,
+      packages: [
+        { ...packageValue, quantity: 40 },
+        { ...packageValue, quantity: 40 },
+      ],
+    };
+    mocks.batchEditable = false;
+    mocks.blockedReason = "BATCH_SHIPPED";
+    show("batch-a");
+    expect(getInput("Number of units")).toHaveValue(2);
+    expect(
+      screen.getByText("Packing preview: 80 pieces → 2 pallets (40 + 40)"),
+    ).toBeVisible();
+  });
+  it("shows what is left when a unit ships while the batch is open", () => {
+    mocks.batch = serverBatch("CREATED");
+    const page = () => <PackingScreen batchId="batch-a" />;
+    const view = renderPacking(page(), {
+      finishedGoodsWorkflow: "packing",
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    expect(getInput("Batch total quantity")).toHaveValue(100);
+    expect(findButton("pallet 2", { pressed: false })).toBeVisible();
+    // Shipping keeps the batch revision; only its packages and shipped total change.
+    shipOneUnit();
+    view.rerender(page());
+    expect(getInput("Batch total quantity")).toHaveValue(50);
+    expect(getInput("Unit quantity")).toHaveValue(50);
+    expect(findButton("pallet 2", { pressed: false })).toBeNull();
+    expect(
+      screen.getByText("Some units of this batch have shipped out."),
+    ).toBeVisible();
+  });
+  it("shows what is left instead of a draft saved before a shipment", () => {
+    mocks.batch = serverBatch("CREATED");
+    const view = show("batch-a");
+    input("Unit quantity", "40");
+    view.unmount();
+    shipOneUnit();
+    show("batch-a");
+    expect(getInput("Batch total quantity")).toHaveValue(50);
+    expect(getInput("Unit quantity")).toHaveValue(50);
+    expect(findButton("pallet 2", { pressed: false })).toBeNull();
+    expect(
+      screen.queryByText("This batch changed in another session."),
+    ).toBeNull();
+  });
+  const batchKey = "fg-batch-packing:user-a:warehouse-a:batch:batch-a";
+  const pendingPayload = {
+    simplePacking: false,
+    sameSize: true,
+    productId: "product-a",
+    batchId: "batch-a",
+    expectedRevision: 1,
+    totalQuantity: 100,
+    storageFormat: "PALLET",
+    splitMode: "CAPACITY",
+    capacity: 50,
+    packages: [packageValue, packageValue],
+    requestId: "00000000-0000-4000-8000-000000000001",
+  };
+  const savedRow = (id: string, quantity = "50") => ({
+    id,
+    quantity,
+    length: "1.001",
+    width: "1",
+    height: "1.4",
+    weight: "",
+    checked: true,
+  });
+  /** A draft saved on this device for revision 1 of batch-a. */
+  const savedDraft = (changes: Record<string, unknown>) =>
+    JSON.stringify({
+      simplePacking: false,
+      sameSize: true,
+      groupFill: "100",
+      total: "100",
+      capacity: "50",
+      count: "2",
+      storageFormat: "PALLET",
+      lot: "",
+      mode: "CAPACITY",
+      rows: [savedRow("row-1"), savedRow("row-2")],
+      selected: "row-1",
+      customized: true,
+      splitPending: false,
+      displayUnit: "m",
+      batchId: "batch-a",
+      revision: 1,
+      ...changes,
+    });
+  it("keeps a pending request's recovery on a shipped batch, then shows what is left", async () => {
+    localStorage.setItem(
+      batchKey,
+      savedDraft({ pending: { kind: "commit", payload: pendingPayload } }),
+    );
+    shipOneUnit();
+    mocks.commit.mockResolvedValueOnce(writeFailure("BATCH_SHIPPED"));
+    show("batch-a");
+    // The pending request keeps its own draft until its answer settles it.
+    expect(getInput("Batch total quantity")).toHaveValue(100);
+    fireEvent.click(getButton("Retry saved request"));
+    await waitFor(() =>
+      expect(mocks.commit).toHaveBeenCalledWith({
+        ...pendingPayload,
+        warehouseId: "warehouse-a",
+      }),
+    );
+    await waitFor(() =>
+      expect(getInput("Batch total quantity")).toHaveValue(50),
+    );
+    expect(screen.queryByText("Checking the previous save")).toBeNull();
+    expect(getInput("Unit quantity")).toHaveValue(50);
+  });
+  it("keeps the recovery warning for a damaged pending request on a shipped batch", () => {
+    localStorage.setItem(
+      batchKey,
+      savedDraft({
+        pending: {
+          kind: "commit",
+          payload: { ...pendingPayload, requestId: "not-a-request-id" },
+        },
+      }),
+    );
+    shipOneUnit();
+    show("batch-a");
+    expect(
+      screen.getByRole("heading", { name: "Saved batch needs recovery" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("spinbutton", { name: "Batch total quantity" }),
+    ).toBeNull();
+  });
+  describe("a completed result whose units shipped at the same revision", () => {
+    const completed = savedDraft({
+      total: "100",
+      capacity: "25",
+      count: "4",
+      rows: [savedRow("row-1", "25")],
+      completed: ["unit-1", "unit-2", "unit-3", "unit-4"],
+    });
+    beforeEach(() => {
+      mocks.batch = {
+        ...serverBatch("CREATED"),
+        capacity: 25,
+        shippedQuantity: 25,
+        packages: [1, 2, 3].map(() => ({ ...packageValue, quantity: 25 })),
+      };
+      mocks.batchEditable = false;
+      mocks.blockedReason = "BATCH_SHIPPED";
+    });
+    const expectRetired = () => {
+      expect(
+        screen.getByRole("heading", { name: "This batch has changed" }),
+      ).toBeVisible();
+      expect(
+        screen.getByText("Some units of this batch have shipped out."),
+      ).toBeVisible();
+      expect(
+        screen.getByText(
+          "This result lists units that have since shipped out. Load the latest batch to see what is left before choosing storage.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("link", { name: /Find storage/ }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("100 pieces · 4 pallets"),
+      ).not.toBeInTheDocument();
+    };
+    it("loads what is left on the batch route", () => {
+      localStorage.setItem(batchKey, completed);
+      show("batch-a");
+      expectRetired();
+      fireEvent.click(getButton("Load latest batch"));
+      expect(getInput("Batch total quantity")).toHaveValue(75);
+      expect(findButton("pallet 3", { pressed: false })).toBeVisible();
+      expect(findButton("pallet 4", { pressed: false })).toBeNull();
+    });
+    it("opens the latest batch from the product route and starts that route afresh", () => {
+      localStorage.setItem(key, completed);
+      const view = show();
+      expectRetired();
+      fireEvent.click(getButton("Load latest batch"));
+      expect(mocks.push).toHaveBeenCalledWith(
+        "/finished-goods/batches/batch-a",
+      );
+      expect(localStorage.getItem(key)).toBeNull();
+      view.unmount();
+      // Reopening the same packing URL prepares a new batch.
+      show();
+      expect(
+        screen.getByRole("heading", { name: "Prepare packages" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("heading", { name: "This batch has changed" }),
+      ).toBeNull();
+      expect(getInput("Batch total quantity")).toHaveValue(null);
+    });
+    it("still opens the latest batch when the product draft cannot be cleared", () => {
+      localStorage.setItem(key, completed);
+      const removeItem = vi
+        .spyOn(Storage.prototype, "removeItem")
+        .mockImplementation(() => {
+          throw new Error("Storage is blocked");
+        });
+      try {
+        show();
+        fireEvent.click(getButton("Load latest batch"));
+        expect(removeItem).toHaveBeenCalledWith(key);
+        expect(mocks.push).toHaveBeenCalledWith(
+          "/finished-goods/batches/batch-a",
+        );
+      } finally {
+        removeItem.mockRestore();
+      }
+    });
+  });
   it("does not reuse a different actor’s unsaved draft", () => {
     const view = show();
     split();

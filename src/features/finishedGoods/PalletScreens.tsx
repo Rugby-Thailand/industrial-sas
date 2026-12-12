@@ -48,6 +48,8 @@ import {
   quantityToMinor,
 } from "../../../convex/model/finishedGoods/packing";
 import { DestinationScanner } from "./DestinationScanner";
+import { MissingPallet, PalletShipment, ShipPallet } from "./PalletShipment";
+import { scaleMeasurement } from "./packingRows";
 import { MoveHistory } from "./MoveHistory";
 import { Summary } from "./PalletSummary";
 import { recommendationReasons } from "./recommendationReason";
@@ -128,14 +130,16 @@ function PalletWarehouseView({
     requestedWarehouseId,
   );
   return (
-    <PalletLoader
-      key={`${draftScope}:${warehouseId}:${palletId}:${view}`}
-      draftScope={draftScope}
-      warehouseId={warehouseId}
-      palletId={palletId}
-      view={view}
-      {...(crossWarehouseId ? { crossWarehouseId } : {})}
-    />
+    <PalletShipment key={palletId} crossWarehouseId={crossWarehouseId}>
+      <PalletLoader
+        key={`${draftScope}:${warehouseId}:${palletId}:${view}`}
+        draftScope={draftScope}
+        warehouseId={warehouseId}
+        palletId={palletId}
+        view={view}
+        {...(crossWarehouseId ? { crossWarehouseId } : {})}
+      />
+    </PalletShipment>
   );
 }
 
@@ -166,7 +170,7 @@ function PalletLoader({
       />
     );
   if (!result.ok) return <Missing />;
-  if (!result.value || !result.value.product) return <Missing />;
+  if (!result.value || !result.value.product) return <MissingPallet />;
   const detail = result.value;
   if (
     view === "measure" &&
@@ -270,14 +274,6 @@ type MeasurementDraft = {
   unit: "m" | "cm";
   dimensionsChecked?: boolean;
 };
-function scaleMeasurement(value: string, places: number): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || value.trim() === "") return parsed;
-  // Shift the decimal before parsing so binary multiplication cannot move a
-  // measurement across a half-millimetre rounding boundary.
-  const [coefficient, exponent = "0"] = value.trim().toLowerCase().split("e");
-  return Number(`${coefficient}e${Number(exponent) + places}`);
-}
 
 function Measurement({
   draftScope,
@@ -1383,6 +1379,7 @@ function PalletDetailScreen({
       </div>
       <div className="mt-5 flex flex-wrap justify-end gap-3 rounded-lg border border-border bg-surface p-3">
         <div className="flex flex-wrap gap-2">
+          <ShipPallet warehouseId={warehouseId} detail={detail} />
           {reserved && canManage ? (
             <>
               <Button
@@ -1535,7 +1532,9 @@ function LocationOnlyPalletDetail({
           "The location and top-to-bottom order are saved.",
           "บันทึกจุดจัดเก็บและลำดับจากบนลงล่างแล้ว",
         )}
-      />
+      >
+        <ShipPallet warehouseId={warehouseId} detail={detail} />
+      </Heading>
       <Summary detail={detail} />
       <section className={`${panel} space-y-4`}>
         <h2 className="text-lg leading-7 font-semibold">

@@ -273,6 +273,16 @@ it("edits only the free 60 and requires review plus measurement confirmation", a
   );
   expect(await screen.findByText("Packing updated")).toBeVisible();
 });
+it("heads a partly shipped batch with what is left and what shipped", () => {
+  data = {
+    ...data,
+    batch: { ...data.batch, totalQuantity: 160, shippedQuantity: 50 },
+  };
+  render(component());
+  expect(
+    screen.getByRole("dialog", { name: "Batch details" }),
+  ).toHaveAccessibleDescription("batch-a · 110 pieces · Shipped 50 pieces");
+});
 it("does not count shipped units as kept unchanged", () => {
   data = {
     ...data,

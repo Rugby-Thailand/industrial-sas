@@ -33,7 +33,6 @@ import {
   MAX_FG_PACKAGES,
   quantityPrecision,
   quantityToMinor,
-  remainingBatchQuantity,
   splitPackages,
   splitEqually,
   validatePacking,
@@ -63,225 +62,28 @@ import {
 
 import {
   newPackingRow as newRow,
-  rowFromPackage,
-  textNumber,
   millimetres as mm,
   packageDraft,
   packedUnit,
   updatePackingRow,
   type PackingRow as Row,
-  type PackageDraft,
 } from "./packingRows";
+import {
+  changedCompletion,
+  initialDraft,
+  packingPreview,
+  readDraft,
+  useShippedBatchView,
+  type Batch,
+  type Draft,
+  type Format,
+  type Mode,
+  type Payload,
+} from "./packingDraft";
 import { PackingDimensionFields } from "./PackingDimensionFields";
-import { PackingCompletion } from "./PackingCompletion";
+import { ChangedCompletion, PackingCompletion } from "./PackingCompletion";
 import { PackingSummaryTable } from "./PackingSummaryTable";
 
-type Format = "PALLET" | "BOX" | "OTHER";
-type Mode = "CAPACITY" | "EQUAL" | "MANUAL";
-type Batch = {
-  simplePacking?: boolean;
-  sameSize?: boolean;
-  _id: string;
-  revision: number;
-  status: "DRAFT" | "CREATED";
-  totalQuantity?: number;
-  storageFormat: Format;
-  lot?: string;
-  splitMode?: Mode;
-  capacity?: number;
-  unitCount?: number;
-  packages: readonly PackageDraft[];
-};
-type Payload = {
-  simplePacking?: boolean;
-  sameSize?: boolean;
-  productId: string;
-  batchId?: string;
-  expectedRevision?: number;
-  totalQuantity?: number;
-  storageFormat: Format;
-  lot?: string;
-  splitMode: Mode;
-  capacity?: number;
-  unitCount?: number;
-  packages: PackageDraft[];
-  requestId: string;
-};
-type Draft = {
-  simplePacking: boolean;
-  sameSize: boolean;
-  groupFill: string;
-  total: string;
-  capacity: string;
-  count: string;
-  storageFormat: Format;
-  lot: string;
-  mode: Mode;
-  rows: Row[];
-  selected: string;
-  customized: boolean;
-  splitPending: boolean;
-  displayUnit: "m" | "cm";
-  batchId?: string;
-  revision?: number;
-  pending?: { kind: "save" | "commit"; payload: Payload } | undefined;
-  completed?: readonly string[];
-  recoveryBlocked?: boolean;
-};
-function initialDraft(_product: Product, batch?: Batch): Draft {
-  const rows = batch ? batch.packages.map(rowFromPackage) : [newRow()];
-  return {
-    simplePacking: batch ? (batch.simplePacking ?? false) : true,
-    sameSize: batch?.sameSize ?? true,
-    groupFill: "100",
-    total: textNumber(remainingBatchQuantity(batch)),
-    capacity: textNumber(batch?.capacity),
-    count: textNumber(batch?.unitCount ?? 2),
-    storageFormat: batch?.storageFormat ?? "PALLET",
-    lot: batch?.lot ?? "",
-    mode: batch?.splitMode ?? "CAPACITY",
-    rows,
-    selected: rows[0]?.id ?? "",
-    customized: Boolean(batch),
-    splitPending: false,
-    displayUnit: "m",
-    ...(batch ? { batchId: batch._id, revision: batch.revision } : {}),
-  };
-}
-function readDraft(key: string, fallback: Draft, productId: string): Draft {
-  return drafts.read(
-    key,
-    (value) => {
-      if (!value || typeof value !== "object") return fallback;
-      const draft = value as Draft;
-      const invalid = () => ({ ...fallback, recoveryBlocked: true });
-      if (
-        ![
-          draft.total,
-          draft.capacity,
-          draft.count,
-          draft.selected,
-          draft.lot,
-        ].every((v) => typeof v === "string") ||
-        (draft.simplePacking !== undefined &&
-          typeof draft.simplePacking !== "boolean") ||
-        (draft.sameSize !== undefined && typeof draft.sameSize !== "boolean") ||
-        (draft.groupFill !== undefined &&
-          typeof draft.groupFill !== "string") ||
-        !["PALLET", "BOX", "OTHER"].includes(draft.storageFormat) ||
-        !["CAPACITY", "EQUAL", "MANUAL"].includes(draft.mode) ||
-        !["m", "cm"].includes(draft.displayUnit) ||
-        !Array.isArray(draft.rows) ||
-        draft.rows.length > MAX_FG_PACKAGES ||
-        !draft.rows.every(
-          (row) =>
-            row &&
-            [
-              row.id,
-              row.quantity,
-              row.length,
-              row.width,
-              row.height,
-              row.weight,
-            ].every((v) => typeof v === "string") &&
-            typeof row.checked === "boolean" &&
-            (row.fillPercent === undefined ||
-              typeof row.fillPercent === "string"),
-        ) ||
-        new Set(draft.rows.map((r) => r.id)).size !== draft.rows.length
-      )
-        return invalid();
-      if (draft.pending) {
-        const payload = draft.pending.payload;
-        const allowed = new Set([
-          "simplePacking",
-          "sameSize",
-          "productId",
-          "batchId",
-          "expectedRevision",
-          "totalQuantity",
-          "storageFormat",
-          "lot",
-          "splitMode",
-          "capacity",
-          "unitCount",
-          "packages",
-          "requestId",
-        ]);
-        const packageKeys = new Set([
-          "quantity",
-          "lengthMm",
-          "widthMm",
-          "heightMm",
-          "weightKg",
-          "dimensionsChecked",
-          "fillPercent",
-        ]);
-        if (
-          !["save", "commit"].includes(draft.pending.kind) ||
-          !payload ||
-          Object.keys(payload).some((k) => !allowed.has(k)) ||
-          payload.productId !== productId ||
-          payload.batchId !== draft.batchId ||
-          payload.expectedRevision !== draft.revision ||
-          (fallback.batchId && payload.batchId !== fallback.batchId) ||
-          typeof payload.requestId !== "string" ||
-          !/^[0-9a-f-]{36}$/.test(payload.requestId) ||
-          !["PALLET", "BOX", "OTHER"].includes(payload.storageFormat) ||
-          !["CAPACITY", "EQUAL", "MANUAL"].includes(payload.splitMode) ||
-          (payload.lot !== undefined && typeof payload.lot !== "string") ||
-          (payload.simplePacking !== undefined &&
-            typeof payload.simplePacking !== "boolean") ||
-          (payload.sameSize !== undefined &&
-            typeof payload.sameSize !== "boolean") ||
-          [
-            payload.totalQuantity,
-            payload.capacity,
-            payload.unitCount,
-            payload.expectedRevision,
-          ].some(
-            (v) =>
-              v !== undefined && (typeof v !== "number" || !Number.isFinite(v)),
-          ) ||
-          !Array.isArray(payload.packages) ||
-          payload.packages.length > MAX_FG_PACKAGES ||
-          !payload.packages.every(
-            (p) =>
-              p &&
-              Object.keys(p).every((k) => packageKeys.has(k)) &&
-              typeof p.dimensionsChecked === "boolean" &&
-              [
-                p.quantity,
-                p.lengthMm,
-                p.widthMm,
-                p.heightMm,
-                p.weightKg,
-                p.fillPercent,
-              ].every(
-                (v) =>
-                  v === undefined ||
-                  (typeof v === "number" && Number.isFinite(v)),
-              ),
-          )
-        )
-          return invalid();
-      }
-      if (
-        draft.completed &&
-        (!Array.isArray(draft.completed) ||
-          !draft.completed.every((id) => typeof id === "string"))
-      )
-        return invalid();
-      return {
-        ...draft,
-        simplePacking: draft.simplePacking ?? false,
-        sameSize: draft.sameSize ?? true,
-        groupFill: draft.groupFill ?? "100",
-      };
-    },
-    { ...fallback, recoveryBlocked: true },
-  );
-}
 const optionalNumber = (value: string) =>
   value.trim() ? Number(value) : undefined;
 
@@ -453,11 +255,12 @@ function PackingForm({
   const op = useOperation(`fg-batch-packing:${target}`);
   const saveBatchDraft = useMutation(fgRefs.saveBatchDraft);
   const commitBatch = useMutation(fgRefs.commitBatch);
-  const [draft, setDraft] = useState(() =>
+  const [stored, setDraft] = useState(() =>
     canManage
-      ? readDraft(key, initialDraft(product, batch), product._id)
-      : initialDraft(product, batch),
+      ? readDraft(key, initialDraft(batch), product._id)
+      : initialDraft(batch),
   );
+  const draft = useShippedBatchView(stored, batch);
   const completedBatchResult = useQuery(
     fgRefs.getBatch,
     !batch && draft.completed && draft.batchId
@@ -467,11 +270,7 @@ function PackingForm({
   const currentBatch =
     batch ??
     (completedBatchResult?.ok ? completedBatchResult.value?.batch : undefined);
-  const completionStale = Boolean(
-    draft.completed &&
-    currentBatch &&
-    currentBatch.revision > (draft.revision ?? 0),
-  );
+  const completionChange = changedCompletion(draft, currentBatch);
   const [localError, setLocalError] = useState("");
   const [storageWarning, setStorageWarning] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -489,7 +288,7 @@ function PackingForm({
     dirty: storageWarning && !draft.completed,
     pending: op.busy,
     discard: () => {
-      setDraft(initialDraft(product, batch));
+      setDraft(initialDraft(batch));
       setStorageWarning(false);
       drafts.remove(key);
     },
@@ -521,12 +320,7 @@ function PackingForm({
     product.unit,
     draft.simplePacking ? "SIMPLE" : "GEOMETRIC",
   );
-  const preview =
-    draft.mode === "CAPACITY"
-      ? splitPackages(Number(draft.total), Number(draft.capacity), product.unit)
-      : draft.mode === "EQUAL"
-        ? splitEqually(Number(draft.total), Number(draft.count), product.unit)
-        : draft.rows.map((r) => Number(r.quantity));
+  const preview = packingPreview(draft, product.unit, batch);
   const totalMinor = quantityToMinor(Number(draft.total), product.unit);
   const values = draft.rows.map((r) =>
     quantityToMinor(Number(r.quantity), product.unit),
@@ -753,7 +547,7 @@ function PackingForm({
   )
     return <Loading />;
   if (draft.completed && !currentBatch) return <Missing />;
-  if (completionStale)
+  if (completionChange)
     return (
       <>
         <Heading
@@ -761,23 +555,17 @@ function PackingForm({
           title={t("copy.this-batch-has-changed")}
           description={`${product.sku} · ${product.name}`}
         />
-        <Notice
-          tone="warning"
-          title={t("copy.a-newer-packing-revision-is-available")}
-          body={t(
-            "copy.the-previous-result-is-part-of-history-load-the-latest-batch-before-choo",
-          )}
-          action={
-            <Button
-              onClick={() => {
-                if (batch) persist(initialDraft(product, batch));
-                else if (currentBatch)
-                  router.push(batchPath(currentBatch._id, crossWarehouseId));
-              }}
-            >
-              {t("copy.load-latest-batch")}
-            </Button>
-          }
+        <ChangedCompletion
+          change={completionChange}
+          onLoadLatest={() => {
+            if (batch) persist(initialDraft(batch));
+            else if (currentBatch) {
+              // The receipt is history: reopening this product starts afresh.
+              // A failed removal still navigates rather than trap the operator.
+              drafts.remove(key);
+              router.push(batchPath(currentBatch._id, crossWarehouseId));
+            }
+          }}
         />
       </>
     );
@@ -803,12 +591,12 @@ function PackingForm({
             : {})}
           productHref={productPath(product._id, crossWarehouseId)}
           onReviewBatch={() => {
-            if (batch) persist(initialDraft(product, batch));
+            if (batch) persist(initialDraft(batch));
             else if (draft.batchId)
               router.push(batchPath(draft.batchId, crossWarehouseId));
           }}
           onPrepareAnother={() => {
-            const blank = initialDraft(product);
+            const blank = initialDraft();
             if (!batch) persist(blank);
             else {
               if (
@@ -856,7 +644,7 @@ function PackingForm({
             tone="warning"
             title={t("copy.this-batch-changed-in-another-session")}
             action={
-              <Button onClick={() => persist(initialDraft(product, batch))}>
+              <Button onClick={() => persist(initialDraft(batch))}>
                 {t("copy.load-latest-batch")}
               </Button>
             }
