@@ -1,17 +1,33 @@
 /**
- * Daily at 00:05 Bangkok: carry each zone's floor use forward into the day
- * that just ended when nothing changed it that day, so "days full" counts
- * every day (`convex/lib/dailyHistory.ts`). Bounded and idempotent: one page
- * of warehouses or zones per transaction, and a zone that already has a row
- * for the day is left alone, so a repeated or overlapping run writes nothing.
- * Days before the organisation's history start are never written.
+ * Daily at 00:05 Bangkok, for the day that just ended:
+ *
+ * - carry each zone's floor use forward when nothing changed it that day, so
+ *   "days full" counts every day (`convex/lib/dailyHistory.ts`);
+ * - record each warehouse's jobs in stock and old stock, for the old-stock
+ *   share over time (`convex/lib/dailyStock.ts`).
+ *
+ * Bounded and idempotent: one page of warehouses, zones or jobs per
+ * transaction; a zone with a row for the day, or a warehouse whose stock is
+ * counted, is left alone, so a repeated run writes nothing (two stock counts
+ * that overlap both write their totals; the later one stands). Days before
+ * the organisation's history start are never written.
  */
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation } from "../_generated/server";
+import { internalMutation, type MutationCtx } from "../_generated/server";
 import { carryZoneDayForward, historyStartedAt } from "../lib/dailyHistory";
-import { createTenantDocumentAccess } from "../lib/tenantDb";
+import {
+  STOCK_PAGE_SIZE,
+  countStockPage,
+  stockRecorded,
+  stockWindow,
+  writeStock,
+} from "../lib/dailyStock";
+import {
+  createTenantDocumentAccess,
+  type TenantDocumentAccess,
+} from "../lib/tenantDb";
 import { createMutationTenantStorage } from "../lib/tenantStorage";
 import type { ZoneOccupancySummary } from "../lib/zoneOccupancy";
 import { businessDate } from "../model/finishedGoods/dailyHistory";
@@ -46,19 +62,50 @@ export const sweep = internalMutation({
           (await ctx.db.get(warehouse.orgId))?.settings.timezone,
         );
       // The organisation's day that just ended, fixed for every page of it.
+      // Assumes the cron runs just after the organisation's local midnight
+      // (00:05 Bangkok); elsewhere it can pick a day that has not ended.
       const day = addDays(
         businessDate(timezones.get(warehouse.orgId), now),
         -1,
       );
+      const target = { warehouseId: warehouse._id, businessDate: day };
       await ctx.scheduler.runAfter(
         0,
         internal.finishedGoods.dailyHistorySweep.carryForward,
-        { warehouseId: warehouse._id, businessDate: day },
+        target,
+      );
+      await ctx.scheduler.runAfter(
+        0,
+        internal.finishedGoods.dailyHistorySweep.recordStock,
+        target,
       );
     }
     return { scheduled: page.page.length, isDone: page.isDone };
   },
 });
+
+/**
+ * The warehouse's tenant database and timezone, or null when there is
+ * nothing to write for `date`: no warehouse, or a day before history began.
+ */
+async function historyDay(
+  ctx: MutationCtx,
+  warehouseId: Id<"warehouses">,
+  date: string,
+  requestId: string,
+): Promise<{ db: TenantDocumentAccess; timezone?: string } | null> {
+  const warehouse: Doc<"warehouses"> | null = await ctx.db.get(warehouseId);
+  if (!warehouse) return null;
+  const db = createTenantDocumentAccess(
+    { orgId: warehouse.orgId, requestId },
+    createMutationTenantStorage(ctx, requestId),
+  );
+  const startedAt = await historyStartedAt(db);
+  const timezone = (await ctx.db.get(warehouse.orgId))?.settings.timezone;
+  if (startedAt === null || date < businessDate(timezone, startedAt))
+    return null;
+  return { db, ...(timezone === undefined ? {} : { timezone }) };
+}
 
 export const carryForward = internalMutation({
   args: {
@@ -68,22 +115,14 @@ export const carryForward = internalMutation({
   },
   returns: v.object({ written: v.number(), isDone: v.boolean() }),
   handler: async (ctx, args) => {
-    const warehouse: Doc<"warehouses"> | null = await ctx.db.get(
+    const day = await historyDay(
+      ctx,
       args.warehouseId,
+      args.businessDate,
+      "daily-history-carry-forward",
     );
-    if (!warehouse) return { written: 0, isDone: true };
-    const requestId = "daily-history-carry-forward";
-    const db = createTenantDocumentAccess(
-      { orgId: warehouse.orgId, requestId },
-      createMutationTenantStorage(ctx, requestId),
-    );
-    const startedAt = await historyStartedAt(db);
-    const timezone = (await ctx.db.get(warehouse.orgId))?.settings.timezone;
-    if (
-      startedAt === null ||
-      args.businessDate < businessDate(timezone, startedAt)
-    )
-      return { written: 0, isDone: true };
+    if (!day) return { written: 0, isDone: true };
+    const { db } = day;
     const page = await db
       .byIndex<ZoneOccupancySummary>(
         "storageZoneOccupancy",
@@ -101,5 +140,65 @@ export const carryForward = internalMutation({
         { ...args, cursor: page.continueCursor },
       );
     return { written, isDone: page.isDone };
+  },
+});
+
+const stockTally = v.array(
+  v.object({
+    key: v.string(),
+    stockJobs: v.number(),
+    oldStockJobs: v.number(),
+  }),
+);
+
+/**
+ * Count the warehouse's jobs in stock a page at a time, carrying the tally
+ * to the next page, then write it into `finishedGoodsDailyStock`.
+ */
+export const recordStock = internalMutation({
+  args: {
+    warehouseId: v.id("warehouses"),
+    businessDate: v.string(),
+    cursor: v.optional(v.string()),
+    tally: v.optional(stockTally),
+  },
+  returns: v.object({ counted: v.number(), isDone: v.boolean() }),
+  handler: async (ctx, args) => {
+    const day = await historyDay(
+      ctx,
+      args.warehouseId,
+      args.businessDate,
+      "daily-history-record-stock",
+    );
+    if (!day) return { counted: 0, isDone: true };
+    const { db, timezone } = day;
+    if (
+      args.cursor === undefined &&
+      (await stockRecorded(db, args.warehouseId, args.businessDate))
+    )
+      return { counted: 0, isDone: true };
+    const window = await stockWindow(
+      db,
+      args.warehouseId,
+      timezone,
+      args.businessDate,
+    );
+    const page = await countStockPage(
+      db,
+      args.warehouseId,
+      window,
+      args.tally ?? [],
+      { cursor: args.cursor, limit: STOCK_PAGE_SIZE },
+    );
+    const counted = page.tally.find(({ key }) => key === "")?.stockJobs ?? 0;
+    if (page.isDone)
+      await writeStock(db, args.warehouseId, args.businessDate, page.tally);
+    else
+      await ctx.scheduler.runAfter(
+        0,
+        internal.finishedGoods.dailyHistorySweep.recordStock,
+        { ...args, cursor: page.cursor, tally: page.tally },
+      );
+    return { counted, isDone: page.isDone };
   },
 });

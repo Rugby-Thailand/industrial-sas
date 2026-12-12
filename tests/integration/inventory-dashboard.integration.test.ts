@@ -1016,6 +1016,7 @@ describe("inventory dashboard stats", () => {
     expect(cycle).toEqual({
       ok: true,
       historyStartedOn: "2026-11-25",
+      stockStartedOn: null,
       period: { from: "2026-11-26", to: TODAY, ongoing: true, days: 15 },
       prev: { from: "2026-10-26", to: "2026-11-09" },
       palletCounts: true,
@@ -1029,6 +1030,9 @@ describe("inventory dashboard stats", () => {
         daysInStockSum: 14,
         palletsIn: 3,
         palletsOut: 1,
+        // No night's stock was recorded.
+        stockJobs: 0,
+        oldStockJobs: 0,
       },
       // Before history began: nothing was counted.
       prevTotals: {
@@ -1040,6 +1044,8 @@ describe("inventory dashboard stats", () => {
         daysInStockSum: 0,
         palletsIn: 0,
         palletsOut: 0,
+        stockJobs: 0,
+        oldStockJobs: 0,
       },
       days: [
         expect.objectContaining({

@@ -7,6 +7,7 @@ import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import * as palletShipments from "../../convex/finishedGoods/palletShipments";
 import * as scanning from "../../convex/finishedGoods/scanning";
 import * as workflow from "../../convex/finishedGoods/workflow";
+import type * as DailyStock from "../../convex/lib/dailyStock";
 import { trackFinishedGoodsWrites } from "../../convex/lib/finishedGoodsSummary";
 import {
   createTenantDocumentAccess,
@@ -20,6 +21,18 @@ import {
   seedConvexAuthorization,
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
+
+/** A stock page small enough to page through in a test; 0 keeps the real one. */
+const stockPage = vi.hoisted(() => ({ size: 0 }));
+vi.mock("../../convex/lib/dailyStock", async (importOriginal) => {
+  const actual = await importOriginal<typeof DailyStock>();
+  return {
+    ...actual,
+    get STOCK_PAGE_SIZE() {
+      return stockPage.size || actual.STOCK_PAGE_SIZE;
+    },
+  };
+});
 
 interface RuntimeFunction {
   readonly _handler: (
@@ -679,4 +692,93 @@ describe("carrying unchanged zones forward", () => {
       )?.zoneId,
     ).toBe(zoneId);
   });
+});
+
+describe("recording stock each night", () => {
+  afterEach(() => {
+    stockPage.size = 0;
+  });
+
+  // The real page size must stay within the tenant database's page limit.
+  it.each([
+    ["one job per page", 1],
+    ["the real page size", 0],
+  ])(
+    "counts jobs in stock and old stock per customer once a day (%s)",
+    async (_, size) => {
+      const {
+        world: w,
+        warehouseId,
+        customerId,
+        scan,
+        tracked,
+        stats,
+      } = await setupWorld();
+      // 09:00 on the 10th: history starts with two scans.
+      await tracked(async (db) => {
+        await db.insert(
+          "finishedGoodsJobScans",
+          scan(1, Date.now(), { customerId }),
+        );
+        await db.insert("finishedGoodsJobScans", scan(2, Date.now()));
+      });
+      // Scanned before history began: one still here (old stock at the
+      // default 90-day limit), one shipped, one voided, one elsewhere; and
+      // one scanned after midnight, which belongs to the next night.
+      await w.t.run(async (ctx) => {
+        const old = at("2026-09-01", 9);
+        for (const row of [
+          scan(3, old, { customerId }),
+          scan(4, old, { shippedAt: at("2026-12-01", 9) }),
+          scan(5, old, { voided: true as const }),
+          scan(6, old, { warehouseId: w.warehouses.bravoA }),
+          scan(7, at("2026-12-11", 0, 2), { customerId }),
+        ])
+          await ctx.db.insert("finishedGoodsJobScans", {
+            orgId: w.orgA,
+            ...row,
+          });
+      });
+
+      // 00:05 on the 11th; a second run writes nothing.
+      stockPage.size = size;
+      vi.useFakeTimers();
+      vi.setSystemTime(at("2026-12-11", 0, 5));
+      for (let run = 0; run < 2; run++) {
+        await w.t.mutation(internal.finishedGoods.dailyHistorySweep.sweep, {});
+        await w.t.finishAllScheduledFunctions(() => vi.runAllTimers());
+      }
+      const stock = (warehouse: Id<"warehouses"> = warehouseId) =>
+        w.t.run(async (ctx) =>
+          (await ctx.db.query("finishedGoodsDailyStock").collect())
+            .filter((row) => row.warehouseId === warehouse)
+            .map((row) => ({
+              key: `${row.businessDate}|${row.customerId === customerId ? "C" : (row.customerId ?? "ALL")}`,
+              stockJobs: row.stockJobs,
+              oldStockJobs: row.oldStockJobs,
+            })),
+        );
+      expect(await stock()).toEqual([
+        { key: "2026-12-10|ALL", stockJobs: 3, oldStockJobs: 1 },
+        { key: "2026-12-10|C", stockJobs: 2, oldStockJobs: 1 },
+      ]);
+      // The other warehouse's row counts its own job.
+      expect(await stock(w.warehouses.bravoA)).toEqual([
+        { key: "2026-12-10|ALL", stockJobs: 1, oldStockJobs: 1 },
+      ]);
+      // The day's activity stays in its own rows.
+      expect(await stats()).toEqual({
+        "2026-12-10|ALL": { jobsIn: 2 },
+        "2026-12-10|C": { jobsIn: 1 },
+      });
+
+      // A day before history began is never written.
+      expect(
+        await w.t.mutation(
+          internal.finishedGoods.dailyHistorySweep.recordStock,
+          { warehouseId, businessDate: "2026-12-09" },
+        ),
+      ).toEqual({ counted: 0, isDone: true });
+    },
+  );
 });

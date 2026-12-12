@@ -22,6 +22,8 @@ export const dashboardRefs = {
   stats: typedClientRef(api.dashboard.stats.range),
   layouts: typedClientRef(api.dashboard.layouts.get),
   views: typedClientRef(api.dashboard.views.list),
+  statsByCustomer: typedClientRef(api.dashboard.stats.byCustomer),
+  quality: typedClientRef(api.dashboard.quality.summary),
 };
 
 /** Customization saves (`./useCommand.ts`). */
@@ -165,5 +167,21 @@ export const useSpaceZone = (ctx: DashboardContext, zoneId: string | null) =>
     ),
   );
 
-export const useStats = (ctx: DashboardContext) =>
-  readState<Ready<"stats">>(useQuery(dashboardRefs.stats, periodArgs(ctx)));
+/** Daily history over the period; `filters` overrides the page's. */
+export const useStats = (
+  ctx: DashboardContext,
+  filters?: DashboardFilterState,
+) =>
+  readState<Ready<"stats">>(
+    useQuery(dashboardRefs.stats, periodArgs(ctx, filters)),
+  );
+
+/** Days in stock and on-time counts per customer over the period. */
+export const useStatsByCustomer = (ctx: DashboardContext) =>
+  readState<Ready<"statsByCustomer">>(
+    useQuery(dashboardRefs.statsByCustomer, periodArgs(ctx)),
+  );
+
+/** Readable dates, matched locations, AI reads and measured pallets, now. */
+export const useQuality = (ctx: DashboardContext) =>
+  readState<Ready<"quality">>(useQuery(dashboardRefs.quality, liveArgs(ctx)));

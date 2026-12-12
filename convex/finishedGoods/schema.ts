@@ -843,6 +843,31 @@ export const finishedGoodsTables = {
       palletsIn: v.number(),
       palletsOut: v.number(),
     }),
+  )
+    .index(
+      "by_orgId_warehouseId_customerId_businessDate",
+      byOrg("warehouseId", "customerId", "businessDate"),
+    )
+    /** Every customer's rows over a period (`dashboard/stats:byCustomer`). */
+    .index(
+      "by_orgId_warehouseId_businessDate",
+      byOrg("warehouseId", "businessDate"),
+    ),
+  /**
+   * End-of-day stock per warehouse and business date, counted by the
+   * midnight sweep (`convex/lib/dailyStock.ts`): one row without
+   * `customerId` for all customers, plus one per customer with stock. No
+   * all-customers row means that night was not counted.
+   */
+  finishedGoodsDailyStock: defineTable(
+    tenantFields({
+      warehouseId: v.id("warehouses"),
+      businessDate: v.string(),
+      customerId: v.optional(v.id("customers")),
+      /** Jobs in stock, and those at least the old-stock limit old then. */
+      stockJobs: v.number(),
+      oldStockJobs: v.number(),
+    }),
   ).index(
     "by_orgId_warehouseId_customerId_businessDate",
     byOrg("warehouseId", "customerId", "businessDate"),

@@ -24,3 +24,21 @@ export function useFocusAfter() {
     rerender((count) => count + 1);
   }, []);
 }
+
+/**
+ * Run `then` once `node` has left the page and its own focus return (a
+ * dialog's, a task after unmount) has run. Returns a cancel.
+ */
+export function afterRemoval(node: Element, then: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const observer = new MutationObserver(() => {
+    if (node.isConnected) return;
+    observer.disconnect();
+    timer = setTimeout(then);
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => {
+    observer.disconnect();
+    clearTimeout(timer);
+  };
+}

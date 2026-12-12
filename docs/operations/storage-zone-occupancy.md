@@ -195,6 +195,15 @@ dashboard, maintained in the same `trackFinishedGoodsWrites` flush:
   deletes, returns to stock and moves to another warehouse reverse what they
   undo, creating the other row when needed. A row that drops back to all zeros
   is deleted.
+- `finishedGoodsDailyStock`: per warehouse, business date and customer, plus
+  one all-customers row: jobs in stock and old stock (at least the warehouse's
+  old-stock limit old, by the limit set that night). At 00:05 Bangkok,
+  `finishedGoods/dailyHistorySweep:recordStock` counts the warehouse's jobs in
+  stock scanned before the day ended, 100 a transaction, and writes the
+  all-customers row and a row for each customer with stock. The all-customers
+  row marks the night as counted, so a repeated sweep writes nothing. Nights
+  before the sweep shipped have no rows; the dashboard compares old-stock
+  shares only when the earlier period's first night was counted.
 
 History starts when an organisation's first tracked write after the deploy
 stores `finishedGoodsHistoryStarts.startedAt`. A fact counts only when its own

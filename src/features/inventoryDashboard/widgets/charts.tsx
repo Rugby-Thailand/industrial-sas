@@ -178,10 +178,13 @@ export function LineChart({
   labels,
   series,
   label,
+  format = formatTick,
 }: {
   readonly labels: readonly string[];
   readonly series: readonly LineSeries[];
   readonly label: string;
+  /** Axis ticks and tooltip values; plain numbers by default. */
+  readonly format?: (value: number) => string;
 }) {
   const id = useId();
   const [active, setActive] = useState<number | null>(null);
@@ -245,7 +248,7 @@ export function LineChart({
               fontSize={9}
               className="fill-muted tabular-nums"
             >
-              {formatTick(tick)}
+              {format(tick)}
             </text>
           </g>
         ))}
@@ -330,7 +333,9 @@ export function LineChart({
                   className="inline-block h-0.5 w-3 rounded"
                   style={{ background: line.color }}
                 />
-                <b className="tabular-nums">{line.values[active] ?? 0}</b>
+                <b className="tabular-nums">
+                  {format(line.values[active] ?? 0)}
+                </b>
                 <span className="text-muted">{line.name}</span>
               </div>
             ))}

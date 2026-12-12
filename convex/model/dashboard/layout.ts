@@ -28,6 +28,10 @@ export const DASHBOARD_WIDGET_KEYS = [
   "daysInStock",
   "deliveryPerformance",
   "flow",
+  "palletFlow",
+  "oldStockShare",
+  "daysInStockByCustomer",
+  "dataQuality",
 ] as const;
 export type DashboardWidgetKey = (typeof DASHBOARD_WIDGET_KEYS)[number];
 

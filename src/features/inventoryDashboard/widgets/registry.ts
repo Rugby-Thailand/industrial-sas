@@ -22,7 +22,9 @@ export type WidgetQuery =
   | "byCustomer"
   | "zones"
   | "spaceHistory"
-  | "stats";
+  | "stats"
+  | "statsByCustomer"
+  | "quality";
 /**
  * What a widget's numbers describe: `live` answers now whatever the period,
  * `stock` is the stock on hand today, `period` sums the selected period.
@@ -51,6 +53,8 @@ export interface WidgetDefinition {
   readonly time: WidgetTime;
   /** The page filters its read applies; any other active filter gets a note. */
   readonly filters: readonly FilterName[];
+  /** Counts registered pallets: left out of the default layout without placements. */
+  readonly pallets?: true;
 }
 
 export const WIDGETS = {
@@ -224,6 +228,41 @@ export const WIDGETS = {
     time: "period",
     filters: HISTORY,
   },
+  /** Pallets are not linked to customers: the all-customers view only. */
+  palletFlow: {
+    group: "stats",
+    sizes: ["full"],
+    settings: [],
+    query: "stats",
+    time: "period",
+    filters: [],
+    pallets: true,
+  },
+  oldStockShare: {
+    group: "stats",
+    sizes: ["full"],
+    settings: ["oldStockDays"],
+    query: "stats",
+    time: "period",
+    filters: HISTORY,
+  },
+  daysInStockByCustomer: {
+    group: "stats",
+    sizes: ["full"],
+    settings: [],
+    query: "statsByCustomer",
+    time: "period",
+    filters: HISTORY,
+  },
+  /** Jobs in stock and pallets now; pallets have no customer or building. */
+  dataQuality: {
+    group: "stats",
+    sizes: ["full"],
+    settings: [],
+    query: "quality",
+    time: "live",
+    filters: ["customerIds", "buildingIds", "storageFormats"],
+  },
 } as const satisfies Record<DashboardWidgetKey, WidgetDefinition>;
 
 export type WidgetKey = keyof typeof WIDGETS;
@@ -268,23 +307,28 @@ export const DEFAULT_LAYOUT: Readonly<
   stats: [
     place("deliveryPerformance"),
     place("flow"),
+    place("palletFlow"),
+    place("oldStockShare"),
+    place("daysInStockByCustomer"),
     place("stockAge"),
     place("byCustomer"),
     place("oldStock", "full"),
+    place("dataQuality"),
   ],
 };
 
 /**
  * The default tabs and their widgets. Space counts registered pallets, so a
- * warehouse without placements leaves out the Space tab and Space widgets.
+ * warehouse without placements leaves out the Space tab, Space widgets and
+ * other pallet widgets.
  */
 export function defaultLayout(hasPlacements: boolean) {
+  const shown = (definition: WidgetDefinition) =>
+    hasPlacements || (definition.group !== "space" && !definition.pallets);
   return DASHBOARD_TABS.filter((tab) => hasPlacements || tab !== "space").map(
     (tab) => ({
       tab,
-      widgets: DEFAULT_LAYOUT[tab].filter(
-        ({ key }) => hasPlacements || WIDGETS[key].group !== "space",
-      ),
+      widgets: DEFAULT_LAYOUT[tab].filter(({ key }) => shown(WIDGETS[key])),
     }),
   );
 }

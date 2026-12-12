@@ -6,12 +6,18 @@ import {
   LongerThanUsual,
   ShipSoon,
 } from "./delivery";
+import { DataQuality } from "./dataQuality";
 import type { WidgetProps } from "./parts";
 import type { WidgetKey } from "./registry";
 import { FullZones, SpaceUsed, ZoneList } from "./space";
 import { SpaceInsights } from "./spaceInsights";
 import { SpaceMap } from "./spaceMap";
 import { DaysInStock, DeliveryPerformance, Flow, OnTime } from "./stats";
+import {
+  DaysInStockByCustomer,
+  OldStockShare,
+  PalletFlow,
+} from "./statsTrends";
 import { ByCustomer, JobsInStock, OldStock, StockAge } from "./stock";
 
 export const WIDGET_COMPONENTS: Readonly<
@@ -38,4 +44,8 @@ export const WIDGET_COMPONENTS: Readonly<
   daysInStock: DaysInStock,
   deliveryPerformance: DeliveryPerformance,
   flow: Flow,
+  palletFlow: PalletFlow,
+  oldStockShare: OldStockShare,
+  daysInStockByCustomer: DaysInStockByCustomer,
+  dataQuality: DataQuality,
 };

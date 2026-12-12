@@ -94,9 +94,12 @@ vi.mock("convex/react", () => ({
   useMutation: getTestMutation,
 }));
 
-/** Every write the page makes; answers by name, and the default saves. */
-function registerWrites() {
-  for (const ref of Object.values(commandRefs))
+/**
+ * The writes a test expects, so any other write fails it. Answers by name,
+ * and the default saves.
+ */
+function expectWrites(...keys: (keyof typeof commandRefs)[]) {
+  for (const ref of keys.map((key) => commandRefs[key]))
     registerTestMutation(ref, (args: Args) => {
       const name = getFunctionName(ref);
       server.calls.push({ name, args });
@@ -175,7 +178,6 @@ beforeEach(() => {
       return { ok: true, replayed: false };
     },
   };
-  registerWrites();
   localStorage.clear();
   history.replaceState(
     { appNavigationIndex: 0 },
@@ -233,6 +235,7 @@ async function customize() {
 
 describe("customize mode", () => {
   it("reorders with ↑/↓, changes width, hides and adds widgets, then saves your layout", async () => {
+    expectWrites("saveLayout");
     render();
     await customize();
     expect(editorKeys()).toEqual([
@@ -293,6 +296,7 @@ describe("customize mode", () => {
   });
 
   it("manages tabs: reorder, rename, hide and add your own", async () => {
+    expectWrites("saveLayout");
     render();
     await customize();
     press("Tabs…");
@@ -343,6 +347,7 @@ describe("customize mode", () => {
   });
 
   it("resets to the warehouse default and saves that you follow it", async () => {
+    expectWrites("saveLayout");
     server.layouts = {
       own: {
         tabs: [
@@ -383,6 +388,7 @@ describe("customize mode", () => {
   });
 
   it("offers to load or save over a layout saved elsewhere", async () => {
+    expectWrites("saveLayout");
     server.answers["dashboard/layouts:save"] = (args) =>
       args.expectedVersion === 3
         ? { ok: true, replayed: false, version: 4 }
@@ -436,6 +442,7 @@ describe("customize mode", () => {
   });
 
   it("lets Configure change the warehouse default, and only Configure", async () => {
+    expectWrites("saveDefaultLayout");
     render([READ, CONFIGURE]);
     await customize();
     press("Warehouse default");
@@ -464,6 +471,7 @@ describe("customize mode", () => {
   });
 
   it("moves keyboard focus into customize mode and back to Customize when it ends", async () => {
+    expectWrites("saveLayout");
     server.answers["dashboard/layouts:save"] = (args) =>
       args.expectedVersion === 3
         ? { ok: true, replayed: false, version: 4 }
@@ -500,6 +508,47 @@ describe("customize mode", () => {
       expect(screen.queryByTestId("layout-editor")).toBeNull(),
     );
     await waitFor(() => expect(button("Customize")).toHaveFocus());
+  });
+
+  it("returns focus to Customize when the unsaved-changes question closes after its exit animation", async () => {
+    // Computed styles are live in a browser: keep the closing dialog mounted,
+    // with focus on its button, until its exit animation ends.
+    const computedStyle = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation((node, pseudo) => {
+      const style = computedStyle(node, pseudo);
+      if (node.getAttribute("data-slot") !== "dialog-content") return style;
+      return new Proxy(style, {
+        get(target, key) {
+          if (key === "animationName")
+            return node.getAttribute("data-state") === "closed"
+              ? "dialog-exit"
+              : "none";
+          return Reflect.get(target, key);
+        },
+      });
+    });
+    const user = userEvent.setup();
+    render();
+    await customize();
+    press("Move Jobs in stock earlier");
+    button("Cancel").focus();
+    await user.keyboard("{Enter}");
+    const guard = await screen.findByRole("dialog", {
+      name: "Save changes before leaving?",
+    });
+    button("Discard changes", guard).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(screen.queryByTestId("layout-editor")).toBeNull(),
+    );
+    await waitFor(() => expect(guard).toHaveAttribute("data-state", "closed"));
+    expect(button("Discard changes", guard)).toHaveFocus();
+    const end = new Event("animationend", { bubbles: true });
+    Object.defineProperty(end, "animationName", { value: "dialog-exit" });
+    fireEvent(guard, end);
+    await waitFor(() => expect(guard).not.toBeInTheDocument());
+    await waitFor(() => expect(button("Customize")).toHaveFocus());
+    expect(calls("dashboard/layouts:save")).toEqual([]);
   });
 
   it("keeps keyboard focus on a card when a move or hide turns its control off", async () => {
@@ -579,6 +628,7 @@ describe("saved views", () => {
   });
 
   it("applies a view, saves the current filters under a name and deletes your own", async () => {
+    expectWrites("saveView", "removeView");
     server.views = [
       view("Billing", { shared: true, mine: false, filters: {} }),
       view("Late only", {
@@ -672,6 +722,7 @@ describe("saved views", () => {
   });
 
   it("lets Configure share a view with the warehouse", async () => {
+    expectWrites("saveView");
     render([READ, CONFIGURE]);
     fireEvent.click(await screen.findByRole("button", { name: "Save view" }));
     const save = sheet("Save view");
@@ -692,6 +743,7 @@ describe("saved views", () => {
 
 describe("alert limits", () => {
   it("are edited by Configure with the expected version and conflict copy", async () => {
+    expectWrites("saveSettings");
     server.settingsVersion = 2;
     let saved = 0;
     server.answers["dashboard/settings:save"] = (args) => {

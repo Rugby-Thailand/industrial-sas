@@ -160,6 +160,7 @@ export const FEATURE_REGISTRY = {
       dashboard("space"),
       dashboard("spaceInsights"),
       dashboard("stats"),
+      dashboard("quality"),
       dashboard("settings"),
       dashboard("layouts"),
       dashboard("views"),

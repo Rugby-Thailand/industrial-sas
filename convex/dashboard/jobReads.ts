@@ -12,7 +12,7 @@ import type {
 } from "../lib/tenantDb";
 import {
   businessDate,
-  businessDayStart,
+  oldStockBefore,
 } from "../model/finishedGoods/dailyHistory";
 import { addDays, inclusiveDayCount } from "../model/hr/calendar";
 import type { DashboardFilters } from "./shared";
@@ -126,7 +126,7 @@ export const zoneStockJobs = (
 
 /** Scans before this instant have been in stock at least `days` days. */
 export const inStockSince = (timezone: string, today: string, days: number) =>
-  businessDayStart(timezone, addDays(today, 1 - days));
+  oldStockBefore(timezone, today, days);
 
 export function matchesFilters(
   scan: Scan,

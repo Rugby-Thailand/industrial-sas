@@ -5,6 +5,7 @@
  * UTC date.
  */
 import {
+  addDays,
   businessDateOf,
   dayNumber,
   fromLocal,
@@ -56,6 +57,42 @@ export const zeroCounts = (): DailyCounts => ({
   palletsIn: 0,
   palletsOut: 0,
 });
+
+/**
+ * End-of-day stock on a stats row, written by the midnight sweep: jobs in
+ * stock, and those in stock at least the warehouse's old-stock limit as set
+ * that night. Summed over a period they are job-days, so their ratio is the
+ * period's old-stock share. Absent on days the sweep did not record.
+ */
+export const STOCK_FIELDS = ["stockJobs", "oldStockJobs"] as const;
+export type StockField = (typeof STOCK_FIELDS)[number];
+export type StockCounts = Record<StockField, number>;
+
+/** Scans before this instant are old stock on `date` (in stock `days` or more). */
+export const oldStockBefore = (
+  timezone: string | undefined,
+  date: IsoDate,
+  days: number,
+) => businessDayStart(timezone, addDays(date, 1 - days));
+
+/**
+ * Add jobs in stock to a running tally per customer; the key `""` is the
+ * all-customers total, which every job joins.
+ */
+export function tallyStock(
+  tally: Map<string, StockCounts>,
+  scans: readonly { customerId?: string; createdAt: number }[],
+  oldBefore: number,
+) {
+  for (const scan of scans)
+    for (const key of new Set(["", scan.customerId ?? ""])) {
+      const counts = tally.get(key) ?? { stockJobs: 0, oldStockJobs: 0 };
+      counts.stockJobs += 1;
+      if (scan.createdAt < oldBefore) counts.oldStockJobs += 1;
+      tally.set(key, counts);
+    }
+  return tally;
+}
 
 /**
  * One event: what it adds to its day (and customer, when known). `at` is when

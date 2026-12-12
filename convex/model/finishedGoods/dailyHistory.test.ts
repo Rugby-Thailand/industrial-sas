@@ -3,9 +3,12 @@ import { fromLocal } from "../hr/calendar";
 import {
   businessDate,
   jobFacts,
+  oldStockBefore,
   palletFacts,
+  tallyStock,
   zoneDayAfterChange,
   zoneLevel,
+  type StockCounts,
 } from "./dailyHistory";
 
 const BANGKOK = 420;
@@ -217,6 +220,38 @@ describe("zone days", () => {
       lastPct: 90,
       peakHeldCount: 8,
       lastHeldCount: 6,
+    });
+  });
+});
+
+describe("end-of-day stock", () => {
+  it("counts a scan as old stock once it has been in stock the limit's days", () => {
+    // On the 10th, a 3-day limit reaches back to scans before the 8th.
+    const cutoff = oldStockBefore(TZ, "2026-12-10", 3);
+    expect(cutoff).toBe(at("2026-12-08", 0));
+    expect(at("2026-12-07", 23, 59) < cutoff).toBe(true);
+    expect(at("2026-12-08", 0) < cutoff).toBe(false);
+  });
+
+  it("tallies every job into the total and each customer across pages", () => {
+    const cutoff = at("2026-12-01", 0);
+    const tally = new Map<string, StockCounts>();
+    tallyStock(
+      tally,
+      [
+        { customerId: "c1", createdAt: at("2026-11-01", 9) },
+        { createdAt: at("2026-11-02", 9) },
+      ],
+      cutoff,
+    );
+    tallyStock(
+      tally,
+      [{ customerId: "c1", createdAt: at("2026-12-05", 9) }],
+      cutoff,
+    );
+    expect(Object.fromEntries(tally)).toEqual({
+      "": { stockJobs: 3, oldStockJobs: 2 },
+      c1: { stockJobs: 2, oldStockJobs: 1 },
     });
   });
 });
