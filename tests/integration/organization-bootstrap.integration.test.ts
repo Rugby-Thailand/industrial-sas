@@ -41,20 +41,20 @@ describe("organization bootstrap", () => {
     const world = convexTest(schema, modules);
     const identity = await world.run(async (ctx) => {
       const organizationId = await ctx.db.insert("organizations", {
-        clerkOrganizationId: "org_top_gold",
-        name: "Top Gold",
+        clerkOrganizationId: "org_demo_factory",
+        name: "Demo Factory",
         status: "ACTIVE",
         settings: DEFAULT_ORGANIZATION_SETTINGS,
       });
       const userId = await ctx.db.insert("users", {
-        clerkUserId: "user_top_gold",
-        displayName: "Top Gold administrator",
+        clerkUserId: "user_demo_factory",
+        displayName: "Demo Factory administrator",
         status: "ACTIVE",
       });
       const membershipId = await ctx.db.insert("memberships", {
         orgId: organizationId,
         userId,
-        clerkMembershipId: "orgmem_top_gold",
+        clerkMembershipId: "orgmem_demo_factory",
         status: "ACTIVE",
         scopeMode: "WAREHOUSE_SCOPED",
         effectiveFrom: 1,
@@ -63,10 +63,10 @@ describe("organization bootstrap", () => {
     });
 
     const args = {
-      clerkOrganizationId: "org_top_gold",
-      clerkMembershipId: "orgmem_top_gold",
-      requestId: "top-gold-bootstrap-v1",
-      warehouse: { code: "TG-DEMO", name: "Top Gold Demo Warehouse" },
+      clerkOrganizationId: "org_demo_factory",
+      clerkMembershipId: "orgmem_demo_factory",
+      requestId: "demo-factory-bootstrap-v1",
+      warehouse: { code: "WH-DEMO", name: "Demo Warehouse" },
     };
     const first = await call(world, args);
     const second = await call(world, args);
@@ -217,7 +217,7 @@ describe("built-in roles list their own cells (E2.1)", () => {
     for (const [key, codes] of Object.entries(expected))
       expect([key, created[key]]).toEqual([key, [...codes].sort()]);
 
-    // Atiz onboarding still assigns a seeded role that carries its cells.
+    // Onboarding still assigns a seeded role that carries its cells.
     const membershipId = await world.t.run(
       async (ctx) =>
         (await ctx.db

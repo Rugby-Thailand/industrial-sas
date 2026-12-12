@@ -27,12 +27,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { WorkspaceContextBar } from "./WorkspaceContextBar";
 
 const warehouses = [
-  { id: "wh-1", code: "TG-OPT", name: "Top Gold Optimized Warehouse" },
+  { id: "wh-1", code: "TG-OPT", name: "Main Optimized Warehouse" },
   { id: "wh-2", code: "TG-B", name: "Second" },
 ];
 const ready = (overrides: Record<string, unknown> = {}) => ({
   selectable: true,
-  organization: { id: "org", name: "Top Gold" },
+  organization: { id: "org", name: "Demo Factory" },
   warehouses,
   selectedWarehouseId: "wh-1",
   selectWarehouse: vi.fn(),
@@ -232,7 +232,7 @@ describe("WorkspaceContextBar in the sidebar", () => {
   it("collapses to one rail icon that opens the sidebar", () => {
     render({ collapsed: true });
     const rail = screen.getByRole("button", {
-      name: "Current warehouse: TG-OPT · Top Gold Optimized Warehouse",
+      name: "Current warehouse: TG-OPT · Main Optimized Warehouse",
     });
     expect(screen.getByTestId("sidebar-state")).toHaveTextContent("collapsed");
     fireEvent.click(rail);
@@ -243,7 +243,7 @@ describe("WorkspaceContextBar in the sidebar", () => {
     render();
     expect(screen.getByTestId("sidebar-warehouse")).toHaveAttribute(
       "title",
-      "TG-OPT · Top Gold Optimized Warehouse",
+      "TG-OPT · Main Optimized Warehouse",
     );
   });
 });
