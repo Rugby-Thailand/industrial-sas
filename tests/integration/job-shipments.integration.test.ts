@@ -1,8 +1,6 @@
-import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import { internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { DataModel } from "../../convex/schema";
 import * as jobScans from "../../convex/finishedGoods/jobScans";
 import * as jobShipments from "../../convex/finishedGoods/jobShipments";
 import { RETURN_TO_STOCK_WINDOW_MS } from "../../convex/model/finishedGoods/jobShipments";
@@ -12,38 +10,17 @@ import {
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 
-type RuntimeFunction = {
-  _handler: (
-    ctx: GenericMutationCtx<DataModel>,
-    args: unknown,
-  ) => Promise<unknown>;
-};
+import {
+  call,
+  expectAllowed,
+  expectWritten,
+  expectRefused,
+  expectDenied,
+} from "../fixtures/domain-results";
+import { dashboardRows, jobScan } from "../fixtures/dashboard-world";
+
 type ScanId = Id<"finishedGoodsJobScans">;
 type Row = { id: ScanId; factoryOrder: string; shippedAt?: number };
-const identity = { subject: "user_fixture_a", org_id: "org_fixture_a" };
-
-async function call(
-  world: ConvexTenantWorld,
-  fn: unknown,
-  args: unknown,
-): Promise<Record<string, unknown>> {
-  return (await world.t
-    .withIdentity(identity)
-    .run((ctx) =>
-      (fn as RuntimeFunction)._handler(
-        ctx as GenericMutationCtx<DataModel>,
-        args,
-      ),
-    )) as Record<string, unknown>;
-}
-function value(result: Record<string, unknown>) {
-  expect(result["ok"], JSON.stringify(result)).toBe(true);
-  return result["value"] as Record<string, unknown>;
-}
-function refused(result: Record<string, unknown>, code: string) {
-  expect(value(result)).toMatchObject({ written: false, error: { code } });
-}
-
 async function setup(
   roleA = "ORG_ADMIN",
   extraRoles: { key: string; permissionCodes: string[] }[] = [],
@@ -56,59 +33,60 @@ async function setup(
   const warehouseId = world.warehouses.alphaA;
   // FO-SHIP-1..3, oldest first, linked to one customer.
   const { ids, customerId } = await world.t.run(async (ctx) => {
-    const customerId = await ctx.db.insert("customers", {
-      orgId: world.orgA,
-      name: "Ship Buyer",
-      code: "SHIP-BUYER",
-      normalizedName: "ship buyer",
-      status: "ACTIVE",
-      version: 1,
-      createdAt: 1,
-      createdByUserId: world.userA,
-      updatedAt: 1,
-      updatedByUserId: world.userA,
-    });
-    const ids: ScanId[] = [];
-    for (const n of [1, 2, 3])
-      ids.push(
-        await ctx.db.insert("finishedGoodsJobScans", {
-          orgId: world.orgA,
-          warehouseId,
-          factoryOrder: `FO-SHIP-${n}`,
+    const customerId = await dashboardRows(ctx, world).customer(
+      "SHIP-BUYER",
+      "Ship Buyer",
+    );
+    const insert = (n: number) =>
+      ctx.db.insert("finishedGoodsJobScans", {
+        orgId: world.orgA,
+        ...jobScan(world, `FO-SHIP-${n}`, n * 1000, {
           productBarcodeText: `SHIP-PRODUCT-${n}`,
           quantity: 10 * n,
+          version: 1,
           customerId,
           customerLinkSource: "MANUAL",
           locationText: "DOCK-SHIP",
-          mapped: false,
-          source: "MANUAL",
-          version: 1,
-          createdAt: n * 1000,
-          createdByUserId: world.userA,
-          updatedAt: n * 1000,
-          updatedByUserId: world.userA,
         }),
-      );
+      });
+
+    const ids = [await insert(1), await insert(2), await insert(3)] as const;
     return { ids, customerId };
   });
-  return { world, warehouseId, ids, customerId };
-}
 
-async function list(
-  world: ConvexTenantWorld,
-  warehouseId: Id<"warehouses">,
-  filter: "ALL" | "UNMAPPED" | "SHIPPED",
-  search?: string,
-): Promise<Row[]> {
-  const page = value(
-    await call(world, jobScans.listJobScans, {
+  const command = async (
+    fn:
+      | typeof jobShipments.shipJobScans
+      | typeof jobShipments.returnJobScansToStock
+      | typeof jobScans.deleteJobScans,
+    requestId: string,
+    selected: ScanId[],
+    version?: number,
+  ) =>
+    call(world, fn, {
       warehouseId,
-      filter,
-      pageSize: 50,
-      ...(search ? { search } : {}),
-    }),
-  );
-  return page["items"] as Row[];
+      requestId,
+      ids: selected,
+      expectedVersions:
+        version === undefined
+          ? await versions(world, selected)
+          : selected.map((id) => ({ id, version })),
+    });
+  async function list(
+    filter: "ALL" | "UNMAPPED" | "SHIPPED",
+    search?: string,
+  ): Promise<Row[]> {
+    const page = expectAllowed(
+      await call(world, jobScans.listJobScans, {
+        warehouseId,
+        filter,
+        pageSize: 50,
+        ...(search ? { search } : {}),
+      }),
+    );
+    return page["items"] as Row[];
+  }
+  return { world, warehouseId, ids, customerId, command, list };
 }
 
 async function versions(world: ConvexTenantWorld, ids: readonly ScanId[]) {
@@ -131,8 +109,13 @@ async function latestJob(world: ConvexTenantWorld) {
 
 describe("shipping job scans out", () => {
   it("ships reviewed jobs out of every in-stock list and records who and when", async () => {
-    const { world, warehouseId, ids, customerId } = await setup();
-    const [first, second, third] = ids as [ScanId, ScanId, ScanId];
+    const {
+      world,
+      warehouseId,
+      ids: [first, second, third],
+      customerId,
+      list,
+    } = await setup();
     await world.t.run(async (ctx) => {
       await ctx.db.insert("customerWarehouseActivity", {
         orgId: world.orgA,
@@ -152,27 +135,24 @@ describe("shipping job scans out", () => {
       expectedVersions: await versions(world, [second, third]),
       shipmentRef: "  DN-0042  ",
     });
-    expect(value(shipped)).toMatchObject({ written: true, replayed: false });
+    expect(expectAllowed(shipped)).toMatchObject({
+      written: true,
+      replayed: false,
+    });
 
-    expect((await list(world, warehouseId, "ALL")).map((r) => r.id)).toEqual([
-      first,
-    ]);
-    expect(
-      (await list(world, warehouseId, "UNMAPPED")).map((r) => r.id),
-    ).toEqual([first]);
-    const shippedRows = await list(world, warehouseId, "SHIPPED");
+    expect((await list("ALL")).map((r) => r.id)).toEqual([first]);
+    expect((await list("UNMAPPED")).map((r) => r.id)).toEqual([first]);
+    const shippedRows = await list("SHIPPED");
     expect(shippedRows.map((r) => r.id).sort()).toEqual([second, third].sort());
     expect(shippedRows[0]).toMatchObject({
       shippedAt: expect.any(Number),
       shipmentRef: "DN-0042",
     });
     // Text search hides shipped jobs too, unless Shipped is chosen.
-    expect(await list(world, warehouseId, "ALL", "SHIP-PRODUCT-2")).toEqual([]);
-    expect(
-      (await list(world, warehouseId, "SHIPPED", "SHIP-PRODUCT-2")).map(
-        (r) => r.id,
-      ),
-    ).toEqual([second]);
+    expect(await list("ALL", "SHIP-PRODUCT-2")).toEqual([]);
+    expect((await list("SHIPPED", "SHIP-PRODUCT-2")).map((r) => r.id)).toEqual([
+      second,
+    ]);
 
     const stored = await world.t.run(async (ctx) => ({
       scan: await ctx.db.get(second),
@@ -194,72 +174,64 @@ describe("shipping job scans out", () => {
   });
 
   it("replays an identical request without writing and refuses a changed or repeated one", async () => {
-    const { world, warehouseId, ids } = await setup();
-    const [first] = ids as [ScanId];
+    const {
+      world,
+      warehouseId,
+      ids: [first],
+    } = await setup();
     const args = {
       warehouseId,
       requestId: "ship-replay",
       ids: [first],
       expectedVersions: [{ id: first, version: 1 }],
     };
-    expect(
-      value(await call(world, jobShipments.shipJobScans, args)),
-    ).toMatchObject({ written: true, replayed: false });
+    const ship = (changes: object = {}) =>
+      call(world, jobShipments.shipJobScans, { ...args, ...changes });
+    expect(expectAllowed(await ship())).toMatchObject({
+      written: true,
+      replayed: false,
+    });
     const after = await world.t.run((ctx) => ctx.db.get(first));
-    expect(
-      value(await call(world, jobShipments.shipJobScans, args)),
-    ).toMatchObject({ written: true, replayed: true, documentId: first });
+    expect(expectAllowed(await ship())).toMatchObject({
+      written: true,
+      replayed: true,
+      documentId: first,
+    });
     expect(await world.t.run((ctx) => ctx.db.get(first))).toEqual(after);
-    refused(
-      await call(world, jobShipments.shipJobScans, {
-        ...args,
-        shipmentRef: "DN-OTHER",
-      }),
+    expectRefused(
+      await ship({ shipmentRef: "DN-OTHER" }),
       "REQUEST_ARGUMENT_CONFLICT",
     );
-    refused(
-      await call(world, jobShipments.shipJobScans, {
-        ...args,
-        requestId: "ship-again-stale",
-      }),
+    expectRefused(
+      await ship({ requestId: "ship-again-stale" }),
       "STALE_REVISION",
     );
-    refused(
-      await call(world, jobShipments.shipJobScans, {
-        ...args,
+    expectRefused(
+      await ship({
         requestId: "ship-again",
         expectedVersions: [{ id: first, version: 2 }],
       }),
       "ALREADY_SHIPPED",
     );
-    refused(
-      await call(world, jobShipments.shipJobScans, {
-        ...args,
-        requestId: "ship-long-ref",
-        shipmentRef: "x".repeat(101),
-      }),
+    expectRefused(
+      await ship({ requestId: "ship-long-ref", shipmentRef: "x".repeat(101) }),
       "FIELD_TOO_LONG",
     );
   });
 
   it("returns shipped jobs to stock for 24 hours, enforced on the server", async () => {
-    const { world, warehouseId, ids } = await setup();
-    const [first, second] = ids as [ScanId, ScanId];
-    value(
-      await call(world, jobShipments.shipJobScans, {
-        warehouseId,
-        requestId: "ship-for-return",
-        ids: [first, second],
-        expectedVersions: await versions(world, [first, second]),
-      }),
+    const {
+      world,
+      command,
+      list,
+      ids: [first, second, third],
+    } = await setup();
+    const { shipJobScans, returnJobScansToStock } = jobShipments;
+    expectWritten(
+      await command(shipJobScans, "ship-for-return", [first, second]),
     );
-    refused(
-      await call(world, jobShipments.returnJobScansToStock, {
-        warehouseId,
-        requestId: "return-in-stock",
-        ids: [ids[2]],
-        expectedVersions: await versions(world, [ids[2]!]),
-      }),
+    expectRefused(
+      await command(returnJobScansToStock, "return-in-stock", [third]),
       "NOT_SHIPPED",
     );
     // `second` left a moment over 24 hours ago.
@@ -268,86 +240,68 @@ describe("shipping job scans out", () => {
         shippedAt: Date.now() - RETURN_TO_STOCK_WINDOW_MS - 1,
       }),
     );
-    refused(
-      await call(world, jobShipments.returnJobScansToStock, {
-        warehouseId,
-        requestId: "return-late",
-        ids: [first, second],
-        expectedVersions: await versions(world, [first, second]),
-      }),
+    expectRefused(
+      await command(returnJobScansToStock, "return-late", [first, second]),
       "RETURN_WINDOW_CLOSED",
     );
     expect(await world.t.run((ctx) => ctx.db.get(first))).toMatchObject({
       shippedAt: expect.any(Number),
     });
 
-    expect(
-      value(
-        await call(world, jobShipments.returnJobScansToStock, {
-          warehouseId,
-          requestId: "return-in-time",
-          ids: [first],
-          expectedVersions: await versions(world, [first]),
-        }),
-      ),
-    ).toMatchObject({ written: true });
+    expectWritten(
+      await command(returnJobScansToStock, "return-in-time", [first]),
+    );
     const returned = await world.t.run((ctx) => ctx.db.get(first));
     expect(returned).toMatchObject({ version: 3 });
     expect(returned).not.toHaveProperty("shippedAt");
     expect(returned).not.toHaveProperty("shippedByUserId");
-    expect(
-      (await list(world, warehouseId, "ALL")).map((r) => r.id).sort(),
-    ).toEqual([first, ids[2]].sort());
-    expect(
-      (await list(world, warehouseId, "SHIPPED")).map((r) => r.id),
-    ).toEqual([second]);
+    expect((await list("ALL")).map((r) => r.id).sort()).toEqual(
+      [first, third].sort(),
+    );
+    expect((await list("SHIPPED")).map((r) => r.id)).toEqual([second]);
   });
 
   it("refuses to delete a shipped job until it returns to stock", async () => {
-    const { world, warehouseId, ids } = await setup();
-    const [first, second] = ids as [ScanId, ScanId];
-    value(
-      await call(world, jobShipments.shipJobScans, {
-        warehouseId,
-        requestId: "ship-before-delete",
-        ids: [first],
-        expectedVersions: [{ id: first, version: 1 }],
-      }),
+    const {
+      world,
+      command,
+      ids: [first, second],
+    } = await setup();
+    expectWritten(
+      await command(
+        jobShipments.shipJobScans,
+        "ship-before-delete",
+        [first],
+        1,
+      ),
     );
-    refused(
-      await call(world, jobScans.deleteJobScans, {
-        warehouseId,
-        requestId: "delete-shipped",
-        ids: [first, second],
-        expectedVersions: await versions(world, [first, second]),
-      }),
+    expectRefused(
+      await command(jobScans.deleteJobScans, "delete-shipped", [first, second]),
       "SHIPPED_RECORD",
     );
     expect(await world.t.run((ctx) => ctx.db.get(first))).not.toBeNull();
     expect(await world.t.run((ctx) => ctx.db.get(second))).not.toBeNull();
-    value(
-      await call(world, jobShipments.returnJobScansToStock, {
-        warehouseId,
-        requestId: "return-before-delete",
-        ids: [first],
-        expectedVersions: [{ id: first, version: 2 }],
-      }),
-    );
-    expect(
-      value(
-        await call(world, jobScans.deleteJobScans, {
-          warehouseId,
-          requestId: "delete-returned",
-          ids: [first],
-          expectedVersions: [{ id: first, version: 3 }],
-        }),
+    expectWritten(
+      await command(
+        jobShipments.returnJobScansToStock,
+        "return-before-delete",
+        [first],
+        2,
       ),
-    ).toMatchObject({ written: true });
+    );
+    expectWritten(
+      await command(jobScans.deleteJobScans, "delete-returned", [first], 3),
+    );
   });
 
   it("keeps search rows in step with shipped status", async () => {
-    const { world, warehouseId, ids } = await setup();
-    const [first] = ids as [ScanId];
+    const {
+      world,
+      warehouseId,
+      command,
+      list,
+      ids: [first],
+    } = await setup();
     let backfill = await world.t.mutation(
       internal.finishedGoods.searchIndexBackfill.run,
       { warehouseId, kind: "jobScans", restart: true, batchSize: 10 },
@@ -375,39 +329,30 @@ describe("shipping job scans out", () => {
       );
     const before = await searchRow();
     expect(before).not.toHaveProperty("shippedAt");
-    value(
-      await call(world, jobShipments.shipJobScans, {
-        warehouseId,
-        requestId: "ship-indexed",
-        ids: [first],
-        expectedVersions: [{ id: first, version: 1 }],
-      }),
+    expectWritten(
+      await command(jobShipments.shipJobScans, "ship-indexed", [first], 1),
     );
     expect(await searchRow()).toMatchObject({ shippedAt: expect.any(Number) });
     // The indexed search path proposes candidates from these rows.
-    expect(await list(world, warehouseId, "ALL", "SHIP-PRODUCT-1")).toEqual([]);
-    expect(
-      (await list(world, warehouseId, "SHIPPED", "SHIP-PRODUCT-1")).map(
-        (r) => r.id,
+    expect(await list("ALL", "SHIP-PRODUCT-1")).toEqual([]);
+    expect((await list("SHIPPED", "SHIP-PRODUCT-1")).map((r) => r.id)).toEqual([
+      first,
+    ]);
+    expectWritten(
+      await command(
+        jobShipments.returnJobScansToStock,
+        "return-indexed",
+        [first],
+        2,
       ),
-    ).toEqual([first]);
-    value(
-      await call(world, jobShipments.returnJobScansToStock, {
-        warehouseId,
-        requestId: "return-indexed",
-        ids: [first],
-        expectedVersions: [{ id: first, version: 2 }],
-      }),
     );
     const after = await searchRow();
     expect(after).not.toHaveProperty("shippedAt");
     // In-stock digests are unchanged, so no backfill re-indexes them.
     expect(after?.sourceHash).toBe(before?.sourceHash);
-    expect(
-      (await list(world, warehouseId, "ALL", "SHIP-PRODUCT-1")).map(
-        (r) => r.id,
-      ),
-    ).toEqual([first]);
+    expect((await list("ALL", "SHIP-PRODUCT-1")).map((r) => r.id)).toEqual([
+      first,
+    ]);
   });
 
   it("requires Scan records Update to ship or return", async () => {
@@ -420,22 +365,21 @@ describe("shipping job scans out", () => {
         ],
       },
     ]);
-    const [first] = ids as [ScanId];
+    const [first] = ids;
     const args = {
       warehouseId,
       requestId: "ship-denied",
       ids: [first],
       expectedVersions: [{ id: first, version: 1 }],
     };
-    expect(await call(world, jobShipments.shipJobScans, args)).toMatchObject({
-      ok: false,
-    });
-    expect(
+
+    expectDenied(await call(world, jobShipments.shipJobScans, args));
+    expectDenied(
       await call(world, jobShipments.returnJobScansToStock, {
         ...args,
         requestId: "return-denied",
       }),
-    ).toMatchObject({ ok: false });
+    );
     expect(await world.t.run((ctx) => ctx.db.get(first))).toMatchObject({
       version: 1,
     });

@@ -1,12 +1,9 @@
-import type { GenericMutationCtx } from "convex/server";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
 import * as batchManagement from "../../convex/finishedGoods/batchManagement";
 import * as batches from "../../convex/finishedGoods/batches";
 import * as palletShipments from "../../convex/finishedGoods/palletShipments";
-import * as scanning from "../../convex/finishedGoods/scanning";
 import * as workflow from "../../convex/finishedGoods/workflow";
-import type { DataModel } from "../../convex/schema";
 import { detail as locationDetail } from "../../convex/storageLayouts/locationCatalogue";
 import {
   createConvexTenantWorld,
@@ -15,167 +12,20 @@ import {
   type ConvexTenantWorld,
 } from "../fixtures/convex-tenant-world";
 
-interface RuntimeFunction {
-  readonly _handler: (
-    ctx: GenericMutationCtx<DataModel>,
-    args: unknown,
-  ) => Promise<unknown>;
-}
-const identity = { subject: "user_fixture_a", org_id: "org_fixture_a" };
-const ZONE_CODE = "BLDG-A-F01-Z01";
+import {
+  call,
+  expectAllowed,
+  expectWritten,
+  expectRefused,
+  expectDenied,
+} from "../fixtures/domain-results";
+import { storePallets } from "../fixtures/stored-pallets";
 
-async function call(
-  world: ConvexTenantWorld,
-  fn: unknown,
-  args: unknown,
-  subject = identity.subject,
-): Promise<Record<string, unknown>> {
-  return (await world.t
-    .withIdentity({ ...identity, subject })
-    .run((ctx) =>
-      (fn as RuntimeFunction)._handler(
-        ctx as GenericMutationCtx<DataModel>,
-        args,
-      ),
-    )) as Record<string, unknown>;
-}
-function value(result: Record<string, unknown>): Record<string, unknown> {
-  expect(result["ok"], JSON.stringify(result)).toBe(true);
-  return result["value"] as Record<string, unknown>;
-}
-function id(result: Record<string, unknown>): string {
-  const body = value(result);
-  expect(body["written"], JSON.stringify(body)).toBe(true);
-  return body["documentId"] as string;
-}
-function error(result: Record<string, unknown>, code: string) {
-  expect(value(result)).toMatchObject({ written: false, error: { code } });
-}
-
-/** One active zone, and three unmeasured pallets scanned into it. */
 async function storedWorld() {
   const world = await createConvexTenantWorld({});
   await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
-  const warehouseId = world.warehouses.alphaA;
-  const zoneId = await world.t.run(async (ctx) => {
-    const orgId = world.orgA;
-    const stamps = {
-      createdAt: 1,
-      createdByUserId: world.userA,
-      updatedAt: 1,
-      updatedByUserId: world.userA,
-    };
-    const area = {
-      grossAreaSqMm: 1e8,
-      reservedAreaSqMm: 0,
-      usableAreaSqMm: 1e8,
-    };
-    const buildingId = await ctx.db.insert("storageBuildings", {
-      orgId,
-      warehouseId,
-      code: "BLDG-A",
-      name: "Building A",
-      widthMm: 10000,
-      depthMm: 10000,
-      defaultFloorHeightMm: 3000,
-      floorCount: 1,
-      totalHeightMm: 3000,
-      ...area,
-      status: "ACTIVE",
-      version: 1,
-      ...stamps,
-    });
-    const floorId = await ctx.db.insert("storageFloors", {
-      orgId,
-      warehouseId,
-      buildingId,
-      floorNumber: 1,
-      widthMm: 10000,
-      depthMm: 10000,
-      heightMm: 3000,
-      ...area,
-      version: 1,
-      updatedAt: 1,
-      updatedByUserId: world.userA,
-    });
-    const locationId = await ctx.db.insert("locations", {
-      orgId,
-      warehouseId,
-      code: ZONE_CODE,
-      locationType: "FLOOR_BLOCK",
-      status: "ACTIVE",
-    });
-    return ctx.db.insert("storageZones", {
-      orgId,
-      warehouseId,
-      buildingId,
-      floorId,
-      locationId,
-      code: ZONE_CODE,
-      label: "FG-1",
-      qrValue: `ISAS:LOCATION:1:${locationId}`,
-      xMm: 1000,
-      yMm: 2000,
-      widthMm: 2000,
-      depthMm: 2000,
-      maxStackHeightMm: 3000,
-      status: "ACTIVE",
-      ...stamps,
-    });
-  });
-  const productId = id(
-    await call(world, workflow.saveProduct, {
-      warehouseId,
-      requestId: "product",
-      sku: "SHIP",
-      name: "Shipped boxes",
-      unit: "pieces",
-      storageFormat: "BOX",
-      storageCondition: "Dry",
-      draft: false,
-    }),
-  );
-  const created: { id: Id<"finishedGoodsPallets">; createdAt: number }[] = [];
-  for (let n = 0; n < 3; n++) {
-    const palletId = id(
-      await call(world, workflow.createPallet, {
-        warehouseId,
-        requestId: `pallet-${n}`,
-        productId,
-      }),
-    ) as Id<"finishedGoodsPallets">;
-    const pallet = await world.t.run((ctx) => ctx.db.get(palletId));
-    expect(pallet).toMatchObject({
-      status: "AWAITING_MEASUREMENT",
-      statusChangedAt: expect.any(Number),
-    });
-    expect(pallet?.storedAt).toBeUndefined();
-    created.push({ id: palletId, createdAt: pallet!.statusChangedAt! });
-  }
-  const pallets = await world.t.run((ctx) =>
-    Promise.all(created.map((p) => ctx.db.get(p.id))),
-  );
-  const location = value(
-    await call(world, scanning.resolveLocationCode, {
-      warehouseId,
-      code: ZONE_CODE,
-    }),
-  ).location as { zoneId: string; version: string };
-  id(
-    await call(world, scanning.confirmScanAssignment, {
-      warehouseId,
-      requestId: "scan-assignment",
-      units: pallets.map((pallet) => ({
-        unitId: pallet!._id,
-        version: pallet!.updatedAt,
-        fillPercent: 100,
-      })),
-      location: { ...location, code: ZONE_CODE, method: "SCAN" },
-      sameSize: false,
-      physicalConfirmed: true,
-    }),
-  );
-  return { world, warehouseId, zoneId, productId, created };
+
+  return storePallets(world);
 }
 
 const occupancy = async (
@@ -183,7 +33,7 @@ const occupancy = async (
   warehouseId: Id<"warehouses">,
   zoneId: Id<"storageZones">,
 ) =>
-  value(await call(world, locationDetail, { warehouseId, zoneId }))[
+  expectAllowed(await call(world, locationDetail, { warehouseId, zoneId }))[
     "palletCount"
   ];
 
@@ -213,7 +63,7 @@ describe("shipping a pallet", () => {
       expectedUpdatedAt: first!.updatedAt,
     };
 
-    error(
+    expectRefused(
       await call(world, palletShipments.shipPallet, {
         ...args,
         expectedUpdatedAt: first!.updatedAt - 1,
@@ -221,13 +71,13 @@ describe("shipping a pallet", () => {
       }),
       "STALE_REVISION",
     );
-    expect(id(await call(world, palletShipments.shipPallet, args))).toBe(
-      first!._id,
-    );
     expect(
-      value(await call(world, palletShipments.shipPallet, args)),
+      expectWritten(await call(world, palletShipments.shipPallet, args)),
+    ).toBe(first!._id);
+    expect(
+      expectAllowed(await call(world, palletShipments.shipPallet, args)),
     ).toMatchObject({ written: true, replayed: true });
-    error(
+    expectRefused(
       await call(world, palletShipments.shipPallet, {
         ...args,
         requestId: "ship-again",
@@ -283,7 +133,7 @@ describe("shipping a pallet", () => {
 
   it("ships a pallet that was never placed", async () => {
     const { world, warehouseId, productId } = await storedWorld();
-    const palletId = id(
+    const palletId = expectWritten(
       await call(world, workflow.createPallet, {
         warehouseId,
         requestId: "unplaced",
@@ -291,7 +141,7 @@ describe("shipping a pallet", () => {
       }),
     ) as Id<"finishedGoodsPallets">;
     const pallet = await world.t.run((ctx) => ctx.db.get(palletId));
-    id(
+    expectWritten(
       await call(world, palletShipments.shipPallet, {
         warehouseId,
         requestId: "ship-unplaced",
@@ -358,7 +208,7 @@ describe("shipping a pallet", () => {
             status: "RESERVED",
           });
       });
-      error(
+      expectRefused(
         await call(world, palletShipments.shipPallet, {
           warehouseId,
           requestId: `ship-${obstruction}`,
@@ -381,7 +231,7 @@ describe("shipping a pallet", () => {
     const { world, warehouseId, created } = await storedWorld();
     const viewer = await seedSecondActorForOrgA(world, "SUPERVISOR");
     const pallet = await world.t.run((ctx) => ctx.db.get(created[0]!.id));
-    expect(
+    expectDenied(
       await call(
         world,
         palletShipments.shipPallet,
@@ -393,7 +243,7 @@ describe("shipping a pallet", () => {
         },
         viewer.clerkUserId,
       ),
-    ).toMatchObject({ ok: false });
+    );
     expect(await world.t.run((ctx) => ctx.db.get(pallet!._id))).toEqual(pallet);
   });
 });
@@ -403,7 +253,7 @@ async function batchWorld() {
   const world = await createConvexTenantWorld({});
   await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
   const warehouseId = world.warehouses.alphaA;
-  const productId = id(
+  const productId = expectWritten(
     await call(world, workflow.saveProduct, {
       warehouseId,
       requestId: "batch-product",
@@ -430,7 +280,7 @@ async function batchWorld() {
     storageFormat: "PALLET",
     packages: [row, row],
   };
-  const batchId = value(await call(world, batches.commitBatch, commit))[
+  const batchId = expectAllowed(await call(world, batches.commitBatch, commit))[
     "batchId"
   ] as Id<"finishedGoodsBatches">;
   const live = () =>
@@ -441,7 +291,7 @@ async function batchWorld() {
     );
   const ship = async (palletId: Id<"finishedGoodsPallets">) => {
     const pallet = await world.t.run((ctx) => ctx.db.get(palletId));
-    return id(
+    return expectWritten(
       await call(world, palletShipments.shipPallet, {
         warehouseId,
         requestId: `ship-${palletId}`,
@@ -452,11 +302,11 @@ async function batchWorld() {
   };
   // What the batch list and the packing screen read about this batch.
   const summary = async () => {
-    const detail = value(
+    const detail = expectAllowed(
       await call(world, batches.getBatch, { warehouseId, batchId }),
     );
     const listed = (
-      value(
+      expectAllowed(
         await call(world, batches.pageProductBatches, {
           warehouseId,
           productId,
@@ -526,9 +376,12 @@ describe("shipping batch units", () => {
       shippedQuantity: 50,
     });
 
-    error(await call(world, batches.commitBatch, staleEditor), "BATCH_SHIPPED");
+    expectRefused(
+      await call(world, batches.commitBatch, staleEditor),
+      "BATCH_SHIPPED",
+    );
     // Replacing only what is left is still a whole-batch replacement.
-    error(
+    expectRefused(
       await call(world, batches.commitBatch, {
         ...staleEditor,
         requestId: "batch-remaining",
@@ -556,7 +409,10 @@ describe("shipping batch units", () => {
       totalQuantity: 100,
       shippedQuantity: 100,
     });
-    error(await call(world, batches.commitBatch, staleEditor), "BATCH_SHIPPED");
+    expectRefused(
+      await call(world, batches.commitBatch, staleEditor),
+      "BATCH_SHIPPED",
+    );
     expect(await live()).toEqual([]);
   });
 
@@ -577,7 +433,7 @@ describe("shipping batch units", () => {
       ],
     };
     // A stale editor that still lists the shipped unit is refused.
-    error(
+    expectRefused(
       await call(world, batchManagement.repackAvailable, {
         ...repack,
         requestId: "repack-stale",
@@ -586,7 +442,7 @@ describe("shipping batch units", () => {
       }),
       "STALE_REVISION",
     );
-    id(await call(world, batchManagement.repackAvailable, repack));
+    expectWritten(await call(world, batchManagement.repackAvailable, repack));
     expect((await live()).map((pallet) => pallet.quantity)).toEqual([25, 25]);
     expect(await world.t.run((ctx) => ctx.db.get(batchId))).toMatchObject({
       revision: 2,
@@ -611,7 +467,7 @@ describe("shipping batch units", () => {
     expect(receipt).toMatchObject({ totalQuantity: 100, shippedQuantity: 50 });
     expect(receipt?.palletIds).toHaveLength(2);
     // The replacement labels name the repacked unit, not the shipped one.
-    const labels = value(
+    const labels = expectAllowed(
       await call(world, batchManagement.replacementLabels, {
         warehouseId,
         batchId,

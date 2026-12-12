@@ -1,26 +1,26 @@
 import {
-  act,
+  server,
+  nativeBack,
+  lastArgs,
+  READ,
+  NOW,
+  SIAM,
+  EASTERN,
+  GONE,
+  quality,
+} from "@tests/fixtures/inventory-ui";
+import {
   cleanup,
   fireEvent,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import type * as ClerkModule from "@clerk/nextjs";
-import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
-import { getFunctionName } from "convex/server";
-import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { jobScanRecordsPath } from "@/lib/navigation";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
-import { getTestMutation } from "@tests/fixtures/convex-mutation";
-import {
-  finishedGoodsWorkspace,
-  queryDenied,
-  querySuccess,
-} from "@tests/fixtures/finished-goods-ui";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../../convex/model/dashboard/settings";
 import { InventoryDashboardScreen } from "./InventoryDashboardScreen";
@@ -31,19 +31,11 @@ type Args = Record<string, unknown> & {
 };
 type Answer = (args: Args) => unknown;
 
-/** 10:00 on 12 December 2026 in Bangkok. */
-const NOW = Date.UTC(2026, 11, 12, 3);
-// IDs in the shape Convex gives them.
-const SIAM = "k57a1siamsteel000000000000000001";
-const EASTERN = "k57a1easternwire00000000000000002";
-/** Shaped like an ID, but not a customer the backend knows. */
-const GONE = "k57a1deletedcustomer0000000000003";
 const BUILDING_A = "kd7b2buildinga000000000000000004";
 const CUSTOMERS = [
   { id: SIAM, name: "Siam Steel" },
   { id: EASTERN, name: "Eastern Wire" },
 ];
-const READ = "finishedGoods.dashboard.read";
 const count = (value: number) => ({ count: value, capped: false });
 const job = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -62,6 +54,7 @@ const job = (id: string, extra: Record<string, unknown> = {}) => ({
   storageFormat: "PALLET",
   ...extra,
 });
+
 const zone = (
   code: string,
   pct: number,
@@ -317,54 +310,10 @@ function defaults(): Record<string, Answer> {
   };
 }
 
-const server = vi.hoisted(() => ({
-  answers: {} as Record<string, (args: Record<string, unknown>) => unknown>,
-  calls: [] as { name: string; args: Record<string, unknown> }[],
-  /** Reads the authorization layer denies. */
-  denied: new Set<string>(),
-  warehouseId: "warehouse-a",
-}));
-
-vi.mock("convex/react", () => ({
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
-    if (args === "skip") return undefined;
-    const name = getFunctionName(ref);
-    server.calls.push({ name, args: args as Record<string, unknown> });
-    if (server.denied.has(name)) return queryDenied("request-1");
-    const answer = server.answers[name];
-    return answer
-      ? querySuccess(answer(args as Record<string, unknown>))
-      : undefined;
-  },
-  // The page itself writes nothing; a stray write fails the test.
-  useMutation: getTestMutation,
-}));
-vi.mock("@clerk/nextjs", async (original) => ({
-  ...(await original<typeof ClerkModule>()),
-  useAuth: () => ({ isLoaded: true, userId: "user-a" }),
-}));
-vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
-  ...(await original<typeof WorkspaceModule>()),
-  useWorkspace: () => finishedGoodsWorkspace,
-}));
-vi.mock("@/components/system/QueryGate", () => ({
-  QueryGate: ({ children }: { children: (id: string) => ReactNode }) =>
-    children(server.warehouseId),
-}));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, ...props }: ComponentProps<"a">) => (
-    <a {...props}>{children}</a>
-  ),
-  useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }),
-}));
-
 let stop: (() => void) | undefined;
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW);
   server.answers = defaults() as typeof server.answers;
-  server.calls = [];
-  server.denied = new Set();
-  server.warehouseId = "warehouse-a";
   clearCursorPositions();
   localStorage.clear();
   history.replaceState(
@@ -402,15 +351,6 @@ const linkState = () => {
 const region = (name: string) => screen.getByRole("region", { name });
 const tab = (name: string) =>
   screen.getByRole("tab", { name: new RegExp(`^${name}`) });
-async function nativeBack() {
-  await act(async () => {
-    history.back();
-    await new Promise<void>((resolve) => setTimeout(resolve, 30));
-  });
-}
-const lastArgs = (name: string) =>
-  server.calls.filter((call) => call.name === name).at(-1)?.args;
-
 describe("access", () => {
   it("waits for grants before deciding", () => {
     render(null);
@@ -892,103 +832,121 @@ const openLink = (state: object, extra = "") =>
   );
 
 describe("filters a read cannot apply", () => {
-  it("tags only numbers the filter narrows and keeps unfiltered zones out of the badge", () => {
-    openLink({ customers: [SIAM] });
-    render();
-    expect(within(region("Do now")).getByText("Filtered")).toBeVisible();
-    expect(
-      within(region("Do now")).getByText(
-        "The customer filter doesn't apply here.",
-      ),
-    ).toBeVisible();
-    const space = region("Space used");
-    expect(within(space).queryByText("Filtered")).toBeNull();
-    expect(
-      within(space).getByText("The customer filter doesn't apply here."),
-    ).toBeVisible();
-    // Daily history is kept per customer.
-    expect(
-      within(region("Shipped on time")).getByText("Filtered"),
-    ).toBeVisible();
-    // Late jobs (3) only: the full zone ignores the customer filter.
-    expect(tab("Today")).toHaveAccessibleName("Today 3 alerts");
-  });
-
-  it("counts full zones in the badge when only the building filter is on", () => {
-    openLink({ buildings: [BUILDING_A] });
-    render();
-    expect(within(region("Space used")).getByText("Filtered")).toBeVisible();
-    expect(tab("Today")).toHaveAccessibleName("Today 4 alerts");
-    fireEvent.click(tab("Space"));
-    expect(
-      within(region("Zones 95%+ full")).getByText("Filtered"),
-    ).toBeVisible();
-  });
-
-  it("marks the Today badge when the zone read was capped", () => {
-    const base = server.answers["dashboard/alerts:summary"]!;
-    server.answers["dashboard/alerts:summary"] = (args) => ({
-      ...(base(args) as object),
-      fullZones: { count: 0, codes: [], occupancyReady: true, capped: true },
-    });
-    render();
-    expect(tab("Today")).toHaveAccessibleName("Today Too many alerts to count");
-    expect(tab("Delivery")).toHaveAccessibleName("Delivery 3 alerts");
-  });
-
-  it("marks a badge it cannot count", () => {
-    const base = server.answers["dashboard/alerts:summary"]!;
-    server.answers["dashboard/alerts:summary"] = (args) => ({
-      ...(base(args) as object),
-      late: { count: null, capped: true, veryLate: null, mostDaysLate: null },
-    });
-    openLink({ lateOnly: true });
-    render();
-    expect(tab("Today")).toHaveAccessibleName("Today Too many alerts to count");
-    expect(tab("Delivery")).toHaveAccessibleName(
-      "Delivery Too many alerts to count",
-    );
-  });
+  it.each([
+    { filter: "customer", state: { customers: [SIAM] }, alerts: 3 },
+    { filter: "building", state: { buildings: [BUILDING_A] }, alerts: 4 },
+  ])(
+    "counts full zones only when the $filter filter applies",
+    ({ filter, state, alerts }) => {
+      openLink(state);
+      render();
+      expect(tab("Today")).toHaveAccessibleName(`Today ${alerts} alerts`);
+      if (filter === "customer") {
+        expect(within(region("Do now")).getByText("Filtered")).toBeVisible();
+        expect(
+          within(region("Do now")).getByText(
+            "The customer filter doesn't apply here.",
+          ),
+        ).toBeVisible();
+        const space = region("Space used");
+        expect(within(space).queryByText("Filtered")).toBeNull();
+        expect(
+          within(space).getByText("The customer filter doesn't apply here."),
+        ).toBeVisible();
+        // Daily history is kept per customer.
+        expect(
+          within(region("Shipped on time")).getByText("Filtered"),
+        ).toBeVisible();
+      } else {
+        expect(
+          within(region("Space used")).getByText("Filtered"),
+        ).toBeVisible();
+        fireEvent.click(tab("Space"));
+        expect(
+          within(region("Zones 95%+ full")).getByText("Filtered"),
+        ).toBeVisible();
+      }
+    },
+  );
+  it.each([
+    {
+      metric: "full zones",
+      overrides: {
+        fullZones: { count: 0, codes: [], occupancyReady: true, capped: true },
+      },
+      delivery: "3 alerts",
+    },
+    {
+      metric: "late jobs",
+      overrides: {
+        late: { count: null, capped: true, veryLate: null, mostDaysLate: null },
+      },
+      delivery: "Too many alerts to count",
+    },
+  ])(
+    "marks affected badges when $metric are capped",
+    ({ metric, overrides, delivery }) => {
+      const base = server.answers["dashboard/alerts:summary"]!;
+      server.answers["dashboard/alerts:summary"] = (args) => ({
+        ...(base(args) as object),
+        ...overrides,
+      });
+      if (metric === "late jobs") openLink({ lateOnly: true });
+      render();
+      expect(tab("Today")).toHaveAccessibleName(
+        "Today Too many alerts to count",
+      );
+      expect(tab("Delivery")).toHaveAccessibleName(`Delivery ${delivery}`);
+    },
+  );
 });
 
 describe("widget reads that fail", () => {
-  it("says 2,000+ only when no filter is on", () => {
-    server.answers["dashboard/stock:aging"] = () => ({
-      ok: false,
-      code: "TOO_MANY_ROWS",
-    });
-    render();
-    expect(within(region("Jobs in stock")).getByText("2,000+")).toBeVisible();
-    cleanup();
-    openLink({ customers: [SIAM] });
-    render();
-    const stock = region("Jobs in stock");
-    expect(within(stock).getByText("—")).toBeVisible();
-    expect(
-      within(stock).getByText("Too many to count. Narrow the filters."),
-    ).toBeVisible();
-  });
+  it.each([
+    { filtered: false, count: "2,000+" },
+    { filtered: true, count: "—" },
+  ])(
+    "shows $count for a capped stock read (filtered=$filtered)",
+    ({ filtered, count }) => {
+      if (filtered) openLink({ customers: [SIAM] });
+      server.answers["dashboard/stock:aging"] = () => ({
+        ok: false,
+        code: "TOO_MANY_ROWS",
+      });
+      render();
 
-  it("keeps a widget's frame when its read is refused or denied", () => {
-    server.denied.add("dashboard/stats:range");
-    render();
-    expect(
-      within(region("Shipped on time")).getByRole("alert"),
-    ).toHaveTextContent("You can't see this. Request ID: request-1");
-    expect(within(region("Do now")).getByText("3 jobs")).toBeVisible();
-    cleanup();
-    server.denied.clear();
-    server.answers["dashboard/stats:range"] = () => ({
-      ok: false,
-      code: "RANGE_TOO_LARGE",
-    });
-    render();
-    expect(
-      within(region("Average days in stock")).getByText(
-        "This period is too long. Choose 366 days or fewer.",
-      ),
-    ).toBeVisible();
-  });
+      const stock = within(region("Jobs in stock"));
+      expect(stock.getByText(count)).toBeVisible();
+      if (filtered)
+        expect(
+          stock.getByText("Too many to count. Narrow the filters."),
+        ).toBeVisible();
+    },
+  );
+  it.each(["denied", "refused"])(
+    "keeps a widget's frame when its read is %s",
+    (failure) => {
+      if (failure === "denied") server.denied.add("dashboard/stats:range");
+      else
+        server.answers["dashboard/stats:range"] = () => ({
+          ok: false,
+          code: "RANGE_TOO_LARGE",
+        });
+      render();
+      expect(within(region("Do now")).getByText("3 jobs")).toBeVisible();
+      if (failure === "denied") {
+        expect(
+          within(region("Shipped on time")).getByRole("alert"),
+        ).toHaveTextContent("You can't see this. Request ID: request-1");
+      } else {
+        expect(
+          within(region("Average days in stock")).getByText(
+            "This period is too long. Choose 366 days or fewer.",
+          ),
+        ).toBeVisible();
+      }
+    },
+  );
 });
 
 describe("filter IDs from a link", () => {
@@ -1100,10 +1058,15 @@ describe("period edges", () => {
 });
 
 it("renders Thai first", () => {
+  server.answers["dashboard/quality:summary"] = () => quality();
   render(undefined, "th");
   expect(
     screen.getByRole("heading", { level: 1, name: "แดชบอร์ดสินค้าคงคลัง" }),
   ).toBeVisible();
   expect(within(region("ต้องทำตอนนี้")).getByText("3 งาน")).toBeVisible();
   expect(screen.getByRole("tab", { name: /^การส่ง/ })).toBeVisible();
+
+  fireEvent.click(tab("สถิติ"));
+  expect(screen.getByText("คุณภาพข้อมูล")).toBeVisible();
+  expect(screen.getByText("อ่านวันส่งของได้")).toBeVisible();
 });

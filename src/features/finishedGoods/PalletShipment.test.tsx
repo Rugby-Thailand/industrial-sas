@@ -1,14 +1,9 @@
-import {
-  getTestMutation,
-  registerTestMutation,
-} from "@tests/fixtures/convex-mutation";
+import { nativeBack, server } from "@tests/fixtures/inventory-ui";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type * as ClerkModule from "@clerk/nextjs";
-import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { getFunctionName } from "convex/server";
 import { axe } from "jest-axe";
-import type { ComponentProps, ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { trackAppHistory } from "@/lib/browser/appHistory";
@@ -16,54 +11,21 @@ import { fgRefs, type PalletDetail } from "@/lib/convex/finishedGoodsApi";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import {
   finishedGoodPlacement,
-  finishedGoodsWorkspace,
-  querySuccess,
   reservedPalletDetail,
   writeFailure,
   writeSuccess,
 } from "@tests/fixtures/finished-goods-ui";
 import { PalletScreen } from "./PalletScreens";
 
-const mocks = vi.hoisted(() => ({
-  canManage: true,
+const mocks = {
   detail: null as PalletDetail | null,
   ship: vi.fn<(args: unknown) => Promise<unknown>>(),
-}));
-vi.mock("convex/react", () => ({
-  useMutation: getTestMutation,
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) =>
-    args !== "skip" && getFunctionName(ref).endsWith(":getPallet")
-      ? querySuccess(mocks.detail)
-      : undefined,
-}));
-vi.mock("@clerk/nextjs", async (importOriginal) => ({
-  ...(await importOriginal<typeof ClerkModule>()),
-  useAuth: () => ({ isLoaded: true, userId: "user-a" }),
-}));
-vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
-  ...(await importOriginal<typeof WorkspaceModule>()),
-  useWorkspace: () => ({
-    ...finishedGoodsWorkspace,
-    navigationPermissions: mocks.canManage
-      ? finishedGoodsWorkspace.navigationPermissions
-      : ["masterData.storageLayout.read"],
-  }),
-}));
+};
 vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
   (await import("@tests/fixtures/effective-grants")).workspaceGrantsModule(
     original,
   ),
 );
-vi.mock("@/components/system/QueryGate", () => ({
-  QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
-    children("warehouse-a"),
-}));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, ...props }: ComponentProps<"a">) => (
-    <a {...props}>{children}</a>
-  ),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
-}));
 vi.mock("./MoveHistory", () => ({ MoveHistory: () => null }));
 
 const stored: PalletDetail = {
@@ -87,19 +49,13 @@ const shipOut = () => screen.queryByRole("button", { name: "Ship out" });
 const review = () =>
   screen.getByRole("dialog", { name: "Ship out pallet P-001?" });
 
-async function nativeBack() {
-  await act(async () => {
-    window.history.back();
-    await new Promise<void>((resolve) => setTimeout(resolve, 30));
-  });
-}
-
 beforeEach(() => {
   registerTestMutation(fgRefs.shipPallet, mocks.ship);
   vi.clearAllMocks();
   window.localStorage.clear();
   window.history.replaceState(null, "", "/en/finished-goods/pallets/pallet-a");
-  mocks.canManage = true;
+
+  server.answers[getFunctionName(fgRefs.getPallet)] = () => mocks.detail;
   mocks.detail = stored;
   mocks.ship.mockResolvedValue(writeSuccess("pallet-a"));
 });
@@ -359,7 +315,7 @@ it("offers Ship out only where the server accepts it, to managers", () => {
     expect(Boolean(shipOut())).toBe(offered);
     view.unmount();
   }
-  mocks.canManage = false;
+  server.permissions = ["masterData.storageLayout.read"];
   mocks.detail = stored;
   render();
   expect(shipOut()).toBeNull();
