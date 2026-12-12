@@ -1,5 +1,7 @@
 import type { GenericMutationCtx } from "convex/server";
 import type { DataModel, Doc } from "../_generated/dataModel";
+import { trackDailyHistory } from "./dailyHistory";
+import { DEFAULT_TIMEZONE } from "./organizationDefaults";
 import type { TenantDocumentAccess } from "./tenantDb";
 import { refreshZoneOccupancy } from "./zoneOccupancy";
 import { trackSurfaceWrites } from "./zoneSurfaces";
@@ -366,14 +368,21 @@ export const FINISHED_GOODS_SOURCE_TABLES: ReadonlySet<string> = new Set([
   ...WAREHOUSE_ROW_TABLES,
   "finishedGoodsPlacements",
   "locations",
+  // Daily history only (`./dailyHistory`).
+  "finishedGoodsJobScans",
 ]);
 
-/** Wrap source writes once and flush after the entire mutation, including moves. */
+/**
+ * Wrap source writes once and flush after the entire mutation, including
+ * moves. `timezone` is the organisation's, for daily history's business dates.
+ */
 export function trackFinishedGoodsWrites(
   db: TenantDocumentAccess,
   scheduler?: GenericMutationCtx<DataModel>["scheduler"],
+  timezone: string = DEFAULT_TIMEZONE,
 ) {
   const surfaces = trackSurfaceWrites(db);
+  const history = trackDailyHistory(db, timezone);
   const touched = new Set<string>();
   const warehouses = new Set<string>();
   const storageWarehouses = new Set<string>();
@@ -448,20 +457,24 @@ export function trackFinishedGoodsWrites(
     ...db,
     insert: async (table, payload) => {
       const id = await db.insert(table, payload);
+      history.inserted(table, id);
       await note(table, id, true);
       return id;
     },
     patch: async (table, id, fields) => {
+      await history.changing(table, id, fields);
       await note(table, id);
       await db.patch(table, id, fields);
       await note(table, id);
     },
     replace: async (table, id, fields) => {
+      await history.changing(table, id);
       await note(table, id);
       await db.replace(table, id, fields);
       await note(table, id);
     },
     delete: async (table, id) => {
+      await history.changing(table, id);
       await note(table, id);
       await db.delete(table, id);
     },
@@ -494,11 +507,12 @@ export function trackFinishedGoodsWrites(
             (after ?? before)?._creationTime,
           );
       }
-      await refreshZoneOccupancy(db, {
+      const zoneChanges = await refreshZoneOccupancy(db, {
         zones,
         placements,
         pallets: new Set([...touched, ...supports]),
       });
+      await history.flush(zoneChanges);
       // Each warehouse's layout generation before and after this mutation.
       const generations = new Map<string, { before: number; after: number }>();
       for (const warehouseId of storageWarehouses) {

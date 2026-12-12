@@ -32,6 +32,13 @@ crons.interval(
   internal.finishedGoods.searchIndexBackfill.reconcileSweep,
   {},
 );
+// 00:05 Bangkok: carry unchanged zones into the day that just ended.
+crons.cron(
+  "carry zone occupancy history forward",
+  "5 17 * * *",
+  internal.finishedGoods.dailyHistorySweep.sweep,
+  {},
+);
 crons.interval(
   "delete abandoned job ticket uploads",
   { hours: 1 },

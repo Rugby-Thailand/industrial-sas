@@ -72,6 +72,8 @@ export const TENANT_TABLES = [
   "searchIndexReconcile",
   "finishedGoodsCounters",
   "finishedGoodsMoves",
+  "finishedGoodsDailyStats",
+  "storageZoneDailyOccupancy",
   "hrEmployees",
   "hrCompanyProfiles",
   "hrCompanyLogos",
@@ -292,7 +294,6 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "employeeId", "businessDate"],
     condition: ALWAYS,
   },
-
   {
     table: "aiUsageEvents",
     key: ["orgId", "operationId", "attemptNo"],
@@ -514,11 +515,7 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "locationId"],
     condition: ALWAYS,
   },
-  {
-    table: "storagePositions",
-    key: ["orgId", "qrValue"],
-    condition: ALWAYS,
-  },
+  { table: "storagePositions", key: ["orgId", "qrValue"], condition: ALWAYS },
   {
     table: "storagePositions",
     key: ["orgId", "warehouseId", "code"],

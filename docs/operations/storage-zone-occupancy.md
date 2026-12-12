@@ -169,6 +169,31 @@ one. The hourly `finishedGoods/totalsBackfill:sweep` starts a build where
 totals are missing or suspect, and restarts one whose chain stopped for an
 hour.
 
+## Daily history
+
+`convex/lib/dailyHistory.ts` adds two history tables for the inventory
+dashboard, maintained in the same `trackFinishedGoodsWrites` flush:
+
+- `storageZoneDailyOccupancy`: per zone and business date, the peak and last
+  floor use (stored plus reserved footprint as a share of the zone) and held
+  placement count. A write that changes a zone's `storageZoneOccupancy` row
+  upserts today's row; the first change of a day counts the level the zone
+  held since midnight toward the peak. Overflowed zones (no floor numbers)
+  get no rows. At 00:05 Bangkok, `finishedGoods/dailyHistorySweep:sweep`
+  writes the day that just ended for every zone that did not change, from its
+  latest row (or its current summary when it has none). It is idempotent: a
+  zone with a row for that day is skipped.
+- `finishedGoodsDailyStats`: per warehouse, business date and customer, plus
+  one all-customers row: jobs in (scan date), shipped, on time, late, days
+  late and days in stock (ship date). The all-customers row also counts
+  pallets in (first stored) and out (retired after being stored, or shipped). Each tracked job-scan write adds
+  the difference between the scan before and after it, so deletes, returns to
+  stock and corrections reverse what they undo. A past day with no
+  all-customers row was never counted and is never changed.
+
+Business dates use the organisation timezone (default `Asia/Bangkok`). There
+is no backfill: history starts on the day this deployed.
+
 ## Release constraint: squash-merge
 
 Both derived stores detect writes by `main`-era code through the legacy

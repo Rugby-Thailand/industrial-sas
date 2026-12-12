@@ -1,0 +1,517 @@
+import type { GenericMutationCtx } from "convex/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { internal } from "../../convex/_generated/api";
+import type { Doc, Id } from "../../convex/_generated/dataModel";
+import * as jobScans from "../../convex/finishedGoods/jobScans";
+import * as jobShipments from "../../convex/finishedGoods/jobShipments";
+import * as palletShipments from "../../convex/finishedGoods/palletShipments";
+import * as scanning from "../../convex/finishedGoods/scanning";
+import * as workflow from "../../convex/finishedGoods/workflow";
+import { trackFinishedGoodsWrites } from "../../convex/lib/finishedGoodsSummary";
+import {
+  createTenantDocumentAccess,
+  type TenantDocumentAccess,
+} from "../../convex/lib/tenantDb";
+import { createMutationTenantStorage } from "../../convex/lib/tenantStorage";
+import { fromLocal } from "../../convex/model/hr/calendar";
+import type { DataModel } from "../../convex/schema";
+import {
+  createConvexTenantWorld,
+  seedConvexAuthorization,
+  type ConvexTenantWorld,
+} from "../fixtures/convex-tenant-world";
+
+interface RuntimeFunction {
+  readonly _handler: (
+    ctx: GenericMutationCtx<DataModel>,
+    args: unknown,
+  ) => Promise<unknown>;
+}
+type ScanId = Id<"finishedGoodsJobScans">;
+type Ctx = Parameters<Parameters<ConvexTenantWorld["t"]["run"]>[0]>[0];
+const identity = { subject: "user_fixture_a", org_id: "org_fixture_a" };
+const ZONE_CODE = "BLDG-H-F01-Z01";
+const BANGKOK = 420;
+/** An instant on a Bangkok wall clock. */
+const at = (date: string, hour: number, minute = 0) =>
+  fromLocal(date, hour * 60 + minute, BANGKOK);
+
+async function call(world: ConvexTenantWorld, fn: unknown, args: unknown) {
+  return (await world.t
+    .withIdentity(identity)
+    .run((ctx) =>
+      (fn as RuntimeFunction)._handler(
+        ctx as GenericMutationCtx<DataModel>,
+        args,
+      ),
+    )) as Record<string, unknown>;
+}
+function written(result: Record<string, unknown>) {
+  expect(result["ok"], JSON.stringify(result)).toBe(true);
+  const body = result["value"] as Record<string, unknown>;
+  expect(body["written"], JSON.stringify(body)).toBe(true);
+  return body["documentId"] as string;
+}
+
+async function setupWorld() {
+  const world = await createConvexTenantWorld({
+    "../convex/finishedGoods/searchIndexBackfill.ts": () =>
+      import("../../convex/finishedGoods/searchIndexBackfill"),
+    "../convex/finishedGoods/dailyHistorySweep.ts": () =>
+      import("../../convex/finishedGoods/dailyHistorySweep"),
+  });
+  await seedConvexAuthorization(world, { roleA: "ORG_ADMIN" });
+  const warehouseId = world.warehouses.alphaA;
+  const customerId = await world.t.run((ctx) =>
+    ctx.db.insert("customers", {
+      orgId: world.orgA,
+      name: "History Buyer",
+      code: "HISTORY",
+      normalizedName: "history buyer",
+      status: "ACTIVE",
+      version: 1,
+      createdAt: 1,
+      createdByUserId: world.userA,
+      updatedAt: 1,
+      updatedByUserId: world.userA,
+    }),
+  );
+  const scan = (n: number, createdAt: number, extra: object = {}) => ({
+    warehouseId,
+    factoryOrder: `FO-HIST-${n}`,
+    productBarcodeText: `HIST-${n}`,
+    locationText: "DOCK",
+    mapped: false,
+    source: "MANUAL" as const,
+    version: 1,
+    createdAt,
+    createdByUserId: world.userA,
+    updatedAt: createdAt,
+    updatedByUserId: world.userA,
+    ...extra,
+  });
+  const access = (ctx: Ctx) =>
+    createTenantDocumentAccess(
+      { orgId: world.orgA, requestId: "daily-history" },
+      createMutationTenantStorage(ctx, "daily-history"),
+    );
+  /** Writes through the finished-goods tracker, as `inventoryWriter` does. */
+  const tracked = <T>(write: (db: TenantDocumentAccess) => Promise<T>) =>
+    world.t.run(async (ctx) => {
+      const writes = trackFinishedGoodsWrites(
+        access(ctx),
+        undefined,
+        "Asia/Bangkok",
+      );
+      const result = await write(writes.db);
+      await writes.flush();
+      return result;
+    });
+  /** Daily stats as `date|customer` → non-zero counts (`ALL`: every customer). */
+  const stats = () =>
+    world.t.run(async (ctx) =>
+      Object.fromEntries(
+        (await ctx.db.query("finishedGoodsDailyStats").collect()).map((row) => [
+          `${row.businessDate}|${row.customerId === customerId ? "C" : (row.customerId ?? "ALL")}`,
+          Object.fromEntries(
+            Object.entries(row).filter(
+              ([key, value]) =>
+                typeof value === "number" &&
+                value !== 0 &&
+                !key.startsWith("_"),
+            ),
+          ),
+        ]),
+      ),
+    );
+  const zoneDays = () =>
+    world.t.run(async (ctx) =>
+      (await ctx.db.query("storageZoneDailyOccupancy").collect())
+        .map(
+          ({
+            businessDate,
+            peakPct,
+            lastPct,
+            peakHeldCount,
+            lastHeldCount,
+          }) => ({
+            businessDate,
+            peakPct,
+            lastPct,
+            peakHeldCount,
+            lastHeldCount,
+          }),
+        )
+        .sort((a, b) => a.businessDate.localeCompare(b.businessDate)),
+    );
+  return { world, warehouseId, customerId, scan, tracked, stats, zoneDays };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(at("2026-12-10", 9));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("daily stats in the finished-goods tracker", () => {
+  it("counts jobs in, shipments, returns and deletes on their Bangkok dates", async () => {
+    const { customerId, scan, tracked, stats } = await setupWorld();
+    const [linked, unlinked] = await tracked(async (db) => [
+      (await db.insert(
+        "finishedGoodsJobScans",
+        scan(1, Date.now(), { customerId, deliveryOn: "2026-12-12" }),
+      )) as ScanId,
+      (await db.insert("finishedGoodsJobScans", scan(2, Date.now()))) as ScanId,
+    ]);
+    expect(await stats()).toEqual({
+      "2026-12-10|ALL": { jobsIn: 2 },
+      "2026-12-10|C": { jobsIn: 1 },
+    });
+
+    // Shipped a day after its delivery date, three days after the scan.
+    vi.setSystemTime(at("2026-12-13", 10));
+    await tracked((db) =>
+      db.patch("finishedGoodsJobScans", linked!, { shippedAt: Date.now() }),
+    );
+    const shipped = {
+      jobsShipped: 1,
+      shippedLate: 1,
+      daysLateSum: 1,
+      daysInStockSum: 3,
+    };
+    expect(await stats()).toMatchObject({
+      "2026-12-13|ALL": shipped,
+      "2026-12-13|C": shipped,
+    });
+
+    // Return to stock reverses the shipment on its ship date; the
+    // all-customers row stays as a counted day, the empty customer row goes.
+    await tracked((db) =>
+      db.patch("finishedGoodsJobScans", linked!, { shippedAt: undefined }),
+    );
+    // Deleting an unshipped scan takes it out of jobs in on its scan date.
+    await tracked((db) => db.delete("finishedGoodsJobScans", unlinked!));
+    expect(await stats()).toEqual({
+      "2026-12-10|ALL": { jobsIn: 1 },
+      "2026-12-10|C": { jobsIn: 1 },
+      "2026-12-13|ALL": {},
+    });
+  });
+
+  it("never changes a day from before history began", async () => {
+    const { world, customerId, scan, tracked, stats } = await setupWorld();
+    const [deleted, relinked] = await world.t.run(async (ctx) =>
+      Promise.all(
+        [1, 2].map((n) =>
+          ctx.db.insert("finishedGoodsJobScans", {
+            orgId: world.orgA,
+            ...scan(n, at("2026-11-01", 9)),
+          }),
+        ),
+      ),
+    );
+    await tracked(async (db) => {
+      await db.delete("finishedGoodsJobScans", deleted!);
+      await db.patch("finishedGoodsJobScans", relinked!, { customerId });
+    });
+    expect(await stats()).toEqual({});
+    // Shipping an older job counts today, with its full time in stock.
+    await tracked((db) =>
+      db.patch("finishedGoodsJobScans", relinked!, { shippedAt: Date.now() }),
+    );
+    expect(await stats()).toEqual({
+      "2026-12-10|ALL": { jobsShipped: 1, daysInStockSum: 39 },
+      "2026-12-10|C": { jobsShipped: 1, daysInStockSum: 39 },
+    });
+  });
+
+  it("dates writes at 23:59 and 00:01 Bangkok on different days", async () => {
+    const { scan, tracked, stats } = await setupWorld();
+    vi.setSystemTime(at("2026-12-10", 23, 59));
+    await tracked((db) =>
+      db.insert("finishedGoodsJobScans", scan(1, Date.now())),
+    );
+    vi.setSystemTime(at("2026-12-11", 0, 1));
+    await tracked((db) =>
+      db.insert("finishedGoodsJobScans", scan(2, Date.now())),
+    );
+    expect(await stats()).toEqual({
+      "2026-12-10|ALL": { jobsIn: 1 },
+      "2026-12-11|ALL": { jobsIn: 1 },
+    });
+  });
+});
+
+describe("daily stats through the commands", () => {
+  it("ships and returns a job and keeps the day's row in step", async () => {
+    const { world, warehouseId, customerId, scan, stats } = await setupWorld();
+    const id = await world.t.run((ctx) =>
+      ctx.db.insert("finishedGoodsJobScans", {
+        orgId: world.orgA,
+        ...scan(1, at("2026-12-08", 9), {
+          customerId,
+          customerLinkSource: "MANUAL",
+          deliveryOn: "2026-12-10",
+        }),
+      }),
+    );
+    const selection = async (requestId: string) => ({
+      warehouseId,
+      requestId,
+      ids: [id],
+      expectedVersions: [
+        { id, version: (await world.t.run((ctx) => ctx.db.get(id)))!.version! },
+      ],
+    });
+    written(
+      await call(world, jobShipments.shipJobScans, await selection("ship")),
+    );
+    const onTime = { jobsShipped: 1, shippedOnTime: 1, daysInStockSum: 2 };
+    expect(await stats()).toEqual({
+      "2026-12-10|ALL": onTime,
+      "2026-12-10|C": onTime,
+    });
+
+    vi.setSystemTime(at("2026-12-10", 15));
+    written(
+      await call(
+        world,
+        jobShipments.returnJobScansToStock,
+        await selection("return"),
+      ),
+    );
+    expect(await stats()).toEqual({ "2026-12-10|ALL": {} });
+
+    // A scan saved today, then deleted, leaves the day as it was.
+    const saved = written(
+      await call(world, jobScans.saveJobScans, {
+        warehouseId,
+        requestId: "save",
+        locationText: "DOCK",
+        items: [
+          {
+            factoryOrder: "FO-HIST-9",
+            productBarcodeText: "HIST-9",
+            source: "MANUAL",
+          },
+        ],
+      }),
+    ) as ScanId;
+    expect((await stats())["2026-12-10|ALL"]).toEqual({ jobsIn: 1 });
+    written(
+      await call(world, jobScans.deleteJobScans, {
+        warehouseId,
+        requestId: "delete",
+        ids: [saved],
+        expectedVersions: [{ id: saved, version: 1 }],
+      }),
+    );
+    expect(await stats()).toEqual({ "2026-12-10|ALL": {} });
+  });
+});
+
+/** A zone and three unmeasured pallets scanned into it. */
+async function storedZone(setup: Awaited<ReturnType<typeof setupWorld>>) {
+  const { world, warehouseId } = setup;
+  const zoneId = await world.t.run(async (ctx) => {
+    const orgId = world.orgA;
+    const stamps = {
+      createdAt: 1,
+      createdByUserId: world.userA,
+      updatedAt: 1,
+      updatedByUserId: world.userA,
+    };
+    const area = {
+      grossAreaSqMm: 1e8,
+      reservedAreaSqMm: 0,
+      usableAreaSqMm: 1e8,
+    };
+    const buildingId = await ctx.db.insert("storageBuildings", {
+      orgId,
+      warehouseId,
+      code: "BLDG-H",
+      name: "History",
+      widthMm: 10000,
+      depthMm: 10000,
+      defaultFloorHeightMm: 3000,
+      floorCount: 1,
+      totalHeightMm: 3000,
+      ...area,
+      status: "ACTIVE",
+      version: 1,
+      ...stamps,
+    });
+    const floorId = await ctx.db.insert("storageFloors", {
+      orgId,
+      warehouseId,
+      buildingId,
+      floorNumber: 1,
+      widthMm: 10000,
+      depthMm: 10000,
+      heightMm: 3000,
+      ...area,
+      version: 1,
+      updatedAt: 1,
+      updatedByUserId: world.userA,
+    });
+    const locationId = await ctx.db.insert("locations", {
+      orgId,
+      warehouseId,
+      code: ZONE_CODE,
+      locationType: "FLOOR_BLOCK",
+      status: "ACTIVE",
+    });
+    return ctx.db.insert("storageZones", {
+      orgId,
+      warehouseId,
+      buildingId,
+      floorId,
+      locationId,
+      code: ZONE_CODE,
+      label: "H-1",
+      qrValue: `ISAS:LOCATION:1:${locationId}`,
+      xMm: 1000,
+      yMm: 2000,
+      widthMm: 2000,
+      depthMm: 2000,
+      maxStackHeightMm: 3000,
+      status: "ACTIVE",
+      ...stamps,
+    });
+  });
+  const productId = written(
+    await call(world, workflow.saveProduct, {
+      warehouseId,
+      requestId: "product",
+      sku: "HIST",
+      name: "History boxes",
+      unit: "pieces",
+      storageFormat: "BOX",
+      storageCondition: "Dry",
+      draft: false,
+    }),
+  );
+  const pallets: Doc<"finishedGoodsPallets">[] = [];
+  for (const n of [0, 1, 2]) {
+    const palletId = written(
+      await call(world, workflow.createPallet, {
+        warehouseId,
+        requestId: `pallet-${n}`,
+        productId,
+      }),
+    ) as Id<"finishedGoodsPallets">;
+    pallets.push((await world.t.run((ctx) => ctx.db.get(palletId)))!);
+  }
+  const resolved = (await call(world, scanning.resolveLocationCode, {
+    warehouseId,
+    code: ZONE_CODE,
+  })) as { value: { location: { zoneId: string; version: string } } };
+  written(
+    await call(world, scanning.confirmScanAssignment, {
+      warehouseId,
+      requestId: "store",
+      units: pallets.map((pallet) => ({
+        unitId: pallet._id,
+        version: pallet.updatedAt,
+        fillPercent: 100,
+      })),
+      location: { ...resolved.value.location, code: ZONE_CODE, method: "SCAN" },
+      sameSize: false,
+      physicalConfirmed: true,
+    }),
+  );
+  return { zoneId, pallets: pallets.map((pallet) => pallet._id) };
+}
+
+describe("pallets and zones", () => {
+  it("counts pallets stored and shipped and keeps the zone's peak", async () => {
+    const setup = await setupWorld();
+    const { world: w, warehouseId, stats, zoneDays } = setup;
+    const { pallets } = await storedZone(setup);
+    expect((await stats())["2026-12-10|ALL"]).toEqual({ palletsIn: 3 });
+    expect(await zoneDays()).toEqual([
+      {
+        businessDate: "2026-12-10",
+        peakPct: 0,
+        lastPct: 0,
+        peakHeldCount: 3,
+        lastHeldCount: 3,
+      },
+    ]);
+
+    vi.setSystemTime(at("2026-12-10", 16));
+    const first = (await w.t.run((ctx) => ctx.db.get(pallets[0]!)))!;
+    written(
+      await call(w, palletShipments.shipPallet, {
+        warehouseId,
+        requestId: "ship-pallet",
+        palletId: first._id,
+        expectedUpdatedAt: first.updatedAt,
+      }),
+    );
+    expect((await stats())["2026-12-10|ALL"]).toEqual({
+      palletsIn: 3,
+      palletsOut: 1,
+    });
+    expect(await zoneDays()).toEqual([
+      {
+        businessDate: "2026-12-10",
+        peakPct: 0,
+        lastPct: 0,
+        peakHeldCount: 3,
+        lastHeldCount: 2,
+      },
+    ]);
+  });
+});
+
+describe("carrying unchanged zones forward", () => {
+  it("writes each unchanged zone once per day, however often it runs", async () => {
+    const setup = await setupWorld();
+    const { world: w, warehouseId, zoneDays } = setup;
+    const { zoneId } = await storedZone(setup);
+    const steady = (businessDate: string) => ({
+      businessDate,
+      peakPct: 0,
+      lastPct: 0,
+      peakHeldCount: 3,
+      lastHeldCount: 3,
+    });
+    const changedDay = (await zoneDays())[0]!;
+
+    // 00:05 on the 12th: the 11th passed without a change.
+    vi.useFakeTimers();
+    vi.setSystemTime(at("2026-12-12", 0, 5));
+    for (let run = 0; run < 2; run++) {
+      await w.t.mutation(internal.finishedGoods.dailyHistorySweep.sweep, {});
+      await w.t.finishAllScheduledFunctions(() => vi.runAllTimers());
+    }
+    expect(await zoneDays()).toEqual([changedDay, steady("2026-12-11")]);
+
+    const carry = (businessDate: string) =>
+      w.t.mutation(internal.finishedGoods.dailyHistorySweep.carryForward, {
+        warehouseId,
+        businessDate,
+      });
+    // A day with a row, and a day before the zone's first row, stay as they are.
+    expect(await carry("2026-12-11")).toEqual({ written: 0, isDone: true });
+    expect(await carry("2026-12-09")).toEqual({ written: 0, isDone: true });
+
+    // Without any row, the zone's current occupancy is the day's level.
+    await w.t.run(async (ctx) => {
+      for (const row of await ctx.db
+        .query("storageZoneDailyOccupancy")
+        .collect())
+        await ctx.db.delete(row._id);
+    });
+    expect(await carry("2026-12-11")).toEqual({ written: 1, isDone: true });
+    expect(await zoneDays()).toEqual([steady("2026-12-11")]);
+    expect(
+      (
+        await w.t.run((ctx) =>
+          ctx.db.query("storageZoneDailyOccupancy").first(),
+        )
+      )?.zoneId,
+    ).toBe(zoneId);
+  });
+});

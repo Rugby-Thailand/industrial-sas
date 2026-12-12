@@ -109,6 +109,8 @@
   "finishedGoods/catalogue:page": "public",
   "finishedGoods/catalogue:productSummary": "public",
   "finishedGoods/catalogue:summary": "public",
+  "finishedGoods/dailyHistorySweep:carryForward": "internal",
+  "finishedGoods/dailyHistorySweep:sweep": "internal",
   "finishedGoods/history:palletMoveHistory": "public",
   "finishedGoods/jobScanLocations:buildingOptions": "public",
   "finishedGoods/jobScanLocations:create": "public",
