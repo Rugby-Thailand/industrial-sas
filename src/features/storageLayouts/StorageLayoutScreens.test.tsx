@@ -118,10 +118,8 @@ vi.mock("@/i18n/navigation", () => ({
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { floorMapDemo } from "@tests/fixtures/storage-floor-demo-data";
 import { FloorMap } from "@/components/storageLayouts/FloorMap";
-import {
-  NavigationGuardProvider,
-  useNavigationDraft,
-} from "@/components/navigation/NavigationGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { isGuardTraversal } from "@/lib/navigationGuard";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 

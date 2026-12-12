@@ -13,10 +13,8 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-import {
-  NavigationGuardProvider,
-  useNavigationDraft,
-} from "@/components/navigation/NavigationGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import { guardedNavigate, isGuardTraversal } from "@/lib/navigationGuard";

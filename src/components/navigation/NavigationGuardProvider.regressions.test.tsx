@@ -19,10 +19,8 @@ import { GUARD_HISTORY_KEY, trackAppHistory } from "@/lib/browser/appHistory";
 import { updateBrowserQuery } from "@/lib/browser/history";
 import { isGuardTraversal } from "@/lib/navigationGuard";
 
-import {
-  NavigationGuardProvider,
-  useNavigationDraft,
-} from "./NavigationGuardProvider";
+import { NavigationGuardProvider } from "./NavigationGuardProvider";
+import { useNavigationDraft } from "./navigationDraft";
 
 const PREVIOUS = "/en/finished-goods?category=stock#catalogue";
 const FLOOR =

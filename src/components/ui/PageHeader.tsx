@@ -19,7 +19,6 @@ import {
 export function PageHeader({
   title,
   helpText,
-  description,
   summary,
   meta,
   children,
@@ -32,8 +31,6 @@ export function PageHeader({
   readonly title: string;
   /** Longer reference help remains available without crowding the page. */
   readonly helpText?: string;
-  /** @deprecated Use helpText for dialog help or summary for visible copy. */
-  readonly description?: string;
   /** Concise supporting text for the current task. */
   readonly summary?: string;
   /** Short identifying facts under the title, such as a record code and status. */
@@ -53,7 +50,6 @@ export function PageHeader({
   /** The fallback is still being resolved (e.g. access loading). */
   readonly backPending?: boolean;
 }) {
-  const resolvedHelpText = helpText ?? description;
   return (
     <header className={cn("space-y-2", compact ? "mb-3" : "mb-4")}>
       {breadcrumbs?.length ? (
@@ -82,8 +78,8 @@ export function PageHeader({
             <h1 className="min-w-0 text-[22px] leading-8 font-semibold tracking-tight break-words text-text sm:text-2xl">
               {title}
             </h1>
-            {resolvedHelpText === undefined ? null : (
-              <PageHelp title={title} description={resolvedHelpText} />
+            {helpText === undefined ? null : (
+              <PageHelp title={title} description={helpText} />
             )}
           </div>
           {meta ? (

@@ -1,8 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { type ReactNode, useCallback, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useCallback, useState } from "react";
 
 interface AnimatedToggleProps {
   /** Controlled checked state */
@@ -13,16 +13,10 @@ interface AnimatedToggleProps {
   defaultChecked?: boolean;
   /** Whether the toggle is disabled */
   disabled?: boolean;
-  /** Icons for on/off states (only used with icon variant) */
-  icons?: { on: ReactNode; off: ReactNode };
   /** Accessible label for the toggle */
   label?: string;
   /** Callback when checked state changes */
   onChange?: (checked: boolean) => void;
-  /** Size of the toggle */
-  size?: "sm" | "md" | "lg";
-  /** Visual variant of the toggle */
-  variant?: "default" | "morph" | "icon";
 }
 
 const SPRING = {
@@ -31,34 +25,10 @@ const SPRING = {
   bounce: 0.1,
 };
 
-const SIZES = {
-  sm: {
-    track: "w-9 h-5",
-    thumb: "size-4",
-    thumbTranslate: 16,
-    icon: "size-2.5",
-  },
-  md: {
-    track: "w-11 h-6",
-    thumb: "size-5",
-    thumbTranslate: 20,
-    icon: "size-3",
-  },
-  lg: {
-    track: "w-[52px] h-7",
-    thumb: "size-6",
-    thumbTranslate: 24,
-    icon: "size-3.5",
-  },
-};
-
 const AnimatedToggle = ({
   checked: controlledChecked,
   defaultChecked = false,
   onChange,
-  variant = "default",
-  icons,
-  size = "md",
   disabled = false,
   label,
   className,
@@ -82,19 +52,7 @@ const AnimatedToggle = ({
     onChange?.(newValue);
   }, [checked, disabled, isControlled, onChange]);
 
-  const sizeConfig = SIZES[size];
-
-  const getThumbBorderRadius = () => {
-    if (variant !== "morph" || shouldReduceMotion) {
-      return 9999;
-    }
-    return checked ? 9999 : 6;
-  };
-
-  const getThumbTransform = () => {
-    const translateX = checked ? sizeConfig.thumbTranslate : 0;
-    return translateX;
-  };
+  const translateX = checked ? 20 : 0;
 
   return (
     <button
@@ -105,7 +63,7 @@ const AnimatedToggle = ({
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
         checked ? "bg-primary" : "bg-muted-foreground/30",
         disabled && "cursor-not-allowed opacity-50",
-        sizeConfig.track,
+        "h-6 w-11",
         className,
       )}
       disabled={disabled}
@@ -114,58 +72,15 @@ const AnimatedToggle = ({
       type="button"
     >
       <motion.span
-        animate={
-          shouldReduceMotion
-            ? {
-                x: getThumbTransform(),
-              }
-            : {
-                x: getThumbTransform(),
-                borderRadius: getThumbBorderRadius(),
-              }
-        }
+        animate={{ x: translateX }}
         className={cn(
           "pointer-events-none flex items-center justify-center rounded-full border border-border shadow-sm",
           checked ? "bg-primary-foreground" : "bg-foreground",
-          sizeConfig.thumb,
+          "size-5",
         )}
         initial={false}
-        style={{
-          borderRadius: getThumbBorderRadius(),
-        }}
         transition={shouldReduceMotion ? { duration: 0 } : SPRING}
-      >
-        {variant === "icon" && icons && (
-          <AnimatePresence initial={false} mode="wait">
-            <motion.span
-              animate={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, scale: 1, rotate: 0 }
-              }
-              className={cn(
-                "flex items-center justify-center",
-                checked ? "text-primary" : "text-background",
-                sizeConfig.icon,
-              )}
-              exit={
-                shouldReduceMotion
-                  ? { opacity: 0, transition: { duration: 0 } }
-                  : { opacity: 0, scale: 0.5, rotate: -90 }
-              }
-              initial={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, scale: 0.5, rotate: 90 }
-              }
-              key={checked ? "on" : "off"}
-              transition={shouldReduceMotion ? { duration: 0 } : SPRING}
-            >
-              {checked ? icons.on : icons.off}
-            </motion.span>
-          </AnimatePresence>
-        )}
-      </motion.span>
+      />
     </button>
   );
 };

@@ -38,11 +38,6 @@ import {
   type NavigationDraftOwner,
 } from "./navigationDraft";
 
-export {
-  useNavigationDraft,
-  type NavigationDraftControl,
-} from "./navigationDraft";
-
 interface Summary {
   readonly pending: boolean;
   readonly pendingStatusMessage?: string;

@@ -6,10 +6,8 @@ const routing = vi.hoisted(() => ({ router: { push: vi.fn() }, locale: "en" }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => routing.router }));
 vi.mock("next-intl", () => ({ useLocale: () => routing.locale }));
 
-import {
-  NavigationGuardProvider,
-  useNavigationDraft,
-} from "@/components/navigation/NavigationGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { guardedNavigate } from "@/lib/navigationGuard";
 
 import { useDraftGuard, usePendingGuard } from "./draftGuard";

@@ -14,10 +14,8 @@ vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { useWorkflowStep } from "@/hooks/useWorkflowStep";
 import { trackAppHistory } from "@/lib/browser/appHistory";
-import {
-  NavigationGuardProvider,
-  useNavigationDraft,
-} from "./NavigationGuardProvider";
+import { NavigationGuardProvider } from "./NavigationGuardProvider";
+import { useNavigationDraft } from "./navigationDraft";
 
 const ORIGIN = "/en/finished-goods?search=DEMO#origin";
 const QUESTION = "/en/finished-goods/scan?qa=draft#tickets";

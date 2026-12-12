@@ -2,10 +2,8 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useState, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
-import {
-  NavigationGuardProvider,
-  useNavigationDraft,
-} from "@/components/navigation/NavigationGuardProvider";
+import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
+import { useNavigationDraft } from "@/components/navigation/navigationDraft";
 import { useAsyncOperation } from "@/hooks/useAsyncOperation";
 import { WorkspaceContextBar } from "@/components/shell/WorkspaceContextBar";
 import { SidebarProvider } from "@/components/ui/sidebar";
