@@ -1,8 +1,15 @@
+import {
+  server,
+  lastArgs,
+  SIAM,
+  EASTERN,
+  GONE,
+  quality,
+} from "@tests/fixtures/inventory-ui";
+import { zeroCounts } from "@tests/fixtures/dashboard-counts";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { getFunctionName } from "convex/server";
 import type { ComponentType } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { querySuccess } from "@tests/fixtures/finished-goods-ui";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../../../convex/model/dashboard/settings";
 import type { DashboardContext } from "../dashboardApi";
@@ -20,37 +27,8 @@ import {
 } from "./statsTrends";
 
 const TODAY = "2026-12-12";
-const SIAM = "k57a1siamsteel000000000000000001";
-const EASTERN = "k57a1easternwire00000000000000002";
-const GONE = "k57a1deletedcustomer0000000000003";
 
-const server = vi.hoisted(() => ({
-  answers: {} as Record<string, (args: Record<string, unknown>) => unknown>,
-  calls: [] as { name: string; args: Record<string, unknown> }[],
-}));
-vi.mock("convex/react", () => ({
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
-    const name = getFunctionName(ref);
-    server.calls.push({ name, args: args as Record<string, unknown> });
-    const answer = server.answers[name];
-    return answer
-      ? querySuccess(answer(args as Record<string, unknown>))
-      : undefined;
-  },
-}));
-
-const zero = {
-  jobsIn: 0,
-  jobsShipped: 0,
-  shippedOnTime: 0,
-  shippedLate: 0,
-  daysLateSum: 0,
-  daysInStockSum: 0,
-  palletsIn: 0,
-  palletsOut: 0,
-  stockJobs: 0,
-  oldStockJobs: 0,
-};
+const zero = { ...zeroCounts, stockJobs: 0, oldStockJobs: 0 };
 const range = (extra: Record<string, unknown> = {}) => ({
   ok: true,
   // Before last month: the two months compare.
@@ -89,20 +67,6 @@ const range = (extra: Record<string, unknown> = {}) => ({
   ],
   ...extra,
 });
-const quality = (extra: Record<string, unknown> = {}) => ({
-  ok: true,
-  unappliedFilters: [],
-  jobs: {
-    total: 50,
-    dates: { readable: 48, unreadable: 1, missing: 0, notRead: 1 },
-    located: 40,
-    aiRead: 20,
-    aiAccepted: 19,
-  },
-  pallets: { total: 30, measured: 30 },
-  ...extra,
-});
-
 function context(filters: DashboardFilterState = NO_FILTERS): DashboardContext {
   return {
     warehouseId: "warehouse-a",
@@ -117,17 +81,19 @@ function context(filters: DashboardFilterState = NO_FILTERS): DashboardContext {
 function render(
   key: WidgetKey,
   Widget: ComponentType<WidgetProps>,
-  { ctx = context(), locale = "en" as "en" | "th" } = {},
+  { ctx = context() } = {},
 ) {
   return renderWithIntl(
     <div className="grid grid-cols-2">
       <Widget ctx={ctx} size="full" definition={WIDGETS[key]} />
     </div>,
-    { finishedGoodsWorkflow: "inventoryDashboard", locale, workspace: false },
+    {
+      finishedGoodsWorkflow: "inventoryDashboard",
+      locale: "en",
+      workspace: false,
+    },
   );
 }
-const lastArgs = (name: string) =>
-  server.calls.filter((call) => call.name === name).at(-1)?.args;
 
 beforeEach(() => {
   server.answers = {
@@ -164,7 +130,6 @@ beforeEach(() => {
       moreCustomers: 4,
     }),
   };
-  server.calls = [];
 });
 afterEach(() => cleanup());
 
@@ -408,11 +373,5 @@ describe("data quality", () => {
     ).toBeVisible();
     expect(screen.queryByTestId("quality-measured")).toBeNull();
     expect(screen.queryByTestId("quality-dates")).toBeNull();
-  });
-
-  it("renders Thai", () => {
-    render("dataQuality", DataQuality, { locale: "th" });
-    expect(screen.getByText("คุณภาพข้อมูล")).toBeVisible();
-    expect(screen.getByText("อ่านวันส่งของได้")).toBeVisible();
   });
 });

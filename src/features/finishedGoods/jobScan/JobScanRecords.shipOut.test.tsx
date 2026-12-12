@@ -1,23 +1,14 @@
-import {
-  getTestMutation,
-  registerTestMutation,
-} from "@tests/fixtures/convex-mutation";
+import { nativeBack, server } from "@tests/fixtures/inventory-ui";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type * as ClerkModule from "@clerk/nextjs";
-import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { getFunctionName } from "convex/server";
 import { axe } from "jest-axe";
-import type { ComponentProps, ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
-import {
-  finishedGoodsWorkspace,
-  querySuccess,
-  writeSuccess,
-} from "@tests/fixtures/finished-goods-ui";
+import { writeSuccess } from "@tests/fixtures/finished-goods-ui";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { JobScanRecordsScreen } from "./JobScanRecords";
@@ -40,44 +31,13 @@ type Target = {
 };
 const HOUR = 60 * 60 * 1000;
 
-const mocks = vi.hoisted(() => ({
+const mocks = {
   records: [] as Row[],
   ship: vi.fn<(args: Target) => Promise<unknown>>(),
   returnToStock: vi.fn<(args: Target) => Promise<unknown>>(),
   deleteScans: vi.fn(),
-}));
+};
 
-vi.mock("convex/react", () => ({
-  useMutation: getTestMutation,
-  useConvex: () => ({ query: vi.fn(), action: vi.fn() }),
-  useQuery: (
-    ref: Parameters<typeof getFunctionName>[0],
-    args: { filter: string },
-  ) => {
-    const name = getFunctionName(ref);
-    if (!name.endsWith(":listJobScans"))
-      return querySuccess({ items: [], status: "ready", isDone: true });
-    // The server's filter: in-stock filters never list shipped jobs.
-    const items = mocks.records.filter((record) =>
-      args.filter === "SHIPPED"
-        ? record.shippedAt !== undefined
-        : record.shippedAt === undefined &&
-          (args.filter === "ALL" ||
-            record.mapped === (args.filter === "MAPPED")),
-    );
-    return querySuccess({
-      status: "ready",
-      scanned: items.length,
-      items,
-      isDone: true,
-      continueCursor: "",
-    });
-  },
-}));
-vi.mock("@clerk/nextjs", async (importOriginal) => ({
-  ...(await importOriginal<typeof ClerkModule>()),
-  useAuth: () => ({ isLoaded: true, userId: "user-a" }),
-}));
 vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
   (await import("@tests/fixtures/effective-grants")).effectiveGrantsModule(
     original,
@@ -90,21 +50,6 @@ vi.mock("@/components/providers/EffectiveGrantsContext", async (original) =>
     ],
   ),
 );
-vi.mock("@/components/providers/WorkspaceProvider", async (importOriginal) => ({
-  ...(await importOriginal<typeof WorkspaceModule>()),
-  useWorkspace: () => finishedGoodsWorkspace,
-}));
-vi.mock("@/components/system/QueryGate", () => ({
-  QueryGate: ({ children }: { children: (warehouseId: string) => ReactNode }) =>
-    children("warehouse-a"),
-}));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, ...props }: ComponentProps<"a">) => (
-    <a {...props}>{children}</a>
-  ),
-  useRouter: () => ({ back: vi.fn(), replace: vi.fn() }),
-}));
-
 /** The fake server applies a shipment or return to the listed rows. */
 function apply({ ids }: Target, shipped: boolean) {
   mocks.records = mocks.records.map((record) => {
@@ -126,14 +71,24 @@ const render = () =>
     { finishedGoodsWorkflow: "jobScanRecords", locale: "en", workspace: false },
   );
 
-async function nativeBack() {
-  await act(async () => {
-    window.history.back();
-    await new Promise<void>((resolve) => setTimeout(resolve, 30));
-  });
-}
-
 beforeEach(() => {
+  server.answers[getFunctionName(fgRefs.listJobScans)] = (args) => {
+    // The server's filter: in-stock filters never list shipped jobs.
+    const items = mocks.records.filter((record) =>
+      args.filter === "SHIPPED"
+        ? record.shippedAt !== undefined
+        : record.shippedAt === undefined &&
+          (args.filter === "ALL" ||
+            record.mapped === (args.filter === "MAPPED")),
+    );
+    return {
+      status: "ready",
+      scanned: items.length,
+      items,
+      isDone: true,
+      continueCursor: "",
+    };
+  };
   registerTestMutation(fgRefs.shipJobScans, mocks.ship);
   registerTestMutation(fgRefs.returnJobScansToStock, mocks.returnToStock);
   registerTestMutation(fgRefs.deleteJobScans, mocks.deleteScans);

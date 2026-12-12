@@ -1,5 +1,11 @@
 import {
-  act,
+  server,
+  nativeBack,
+  publishQueries,
+  READ,
+  NOW,
+} from "@tests/fixtures/inventory-ui";
+import {
   cleanup,
   fireEvent,
   screen,
@@ -7,26 +13,12 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type * as ClerkModule from "@clerk/nextjs";
-import type * as WorkspaceModule from "@/components/providers/WorkspaceProvider";
 import { getFunctionName } from "convex/server";
-import {
-  useSyncExternalStore,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NavigationGuardProvider } from "@/components/navigation/NavigationGuardProvider";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { trackAppHistory } from "@/lib/browser/appHistory";
-import {
-  getTestMutation,
-  registerTestMutation,
-} from "@tests/fixtures/convex-mutation";
-import {
-  finishedGoodsWorkspace,
-  querySuccess,
-} from "@tests/fixtures/finished-goods-ui";
+import { registerTestMutation } from "@tests/fixtures/convex-mutation";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import type { DashboardLayoutTab } from "../../../convex/model/dashboard/layout";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../../convex/model/dashboard/settings";
@@ -39,35 +31,24 @@ type Layouts = {
   warehouseDefault: { tabs: DashboardLayoutTab[] | null; version: number };
 };
 
-/** 10:00 on 12 December 2026 in Bangkok. */
-const NOW = Date.UTC(2026, 11, 12, 3);
-const READ = "finishedGoods.dashboard.read";
 const CONFIGURE = "finishedGoods.dashboard.configure";
 
-const server = vi.hoisted(() => ({
+const editor = {
   layouts: null as unknown as Layouts,
   views: [] as Record<string, unknown>[],
   settingsVersion: 0,
   calls: [] as { name: string; args: Record<string, unknown> }[],
   /** Mutation answers by name; the default saves. */
   answers: {} as Record<string, (args: Record<string, unknown>) => unknown>,
-  /** Like a Convex subscription: reads render again after a write. */
-  revision: 0,
-  listeners: new Set<() => void>(),
-}));
-const subscribe = (listener: () => void) => {
-  server.listeners.add(listener);
-  return () => void server.listeners.delete(listener);
 };
-
 const reads: Record<string, () => unknown> = {
   "dashboard/settings:get": () => ({
     settings: DEFAULT_DASHBOARD_SETTINGS,
-    version: server.settingsVersion,
+    version: editor.settingsVersion,
     timezone: "Asia/Bangkok",
   }),
-  "dashboard/layouts:get": () => server.layouts,
-  "dashboard/views:list": () => ({ views: server.views }),
+  "dashboard/layouts:get": () => editor.layouts,
+  "dashboard/views:list": () => ({ views: editor.views }),
   "dashboard/space:zones": () => ({
     ok: true,
     period: { from: "2026-12-01", to: "2026-12-12" },
@@ -83,17 +64,6 @@ const reads: Record<string, () => unknown> = {
   }),
 };
 
-vi.mock("convex/react", () => ({
-  // Widget reads stay loading; the page itself needs only these.
-  useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
-    useSyncExternalStore(subscribe, () => server.revision);
-    if (args === "skip") return undefined;
-    const read = reads[getFunctionName(ref)];
-    return read ? querySuccess(read()) : undefined;
-  },
-  useMutation: getTestMutation,
-}));
-
 /**
  * The writes a test expects, so any other write fails it. Answers by name,
  * and the default saves.
@@ -102,65 +72,45 @@ function expectWrites(...keys: (keyof typeof commandRefs)[]) {
   for (const ref of keys.map((key) => commandRefs[key]))
     registerTestMutation(ref, (args: Args) => {
       const name = getFunctionName(ref);
-      server.calls.push({ name, args });
-      const answer = server.answers[name];
+      editor.calls.push({ name, args });
+      const answer = editor.answers[name];
       const value = answer
         ? answer(args)
         : { ok: true, replayed: false, version: 1, viewId: "view-new" };
       // As in Convex, reads show a write before its mutation answers.
-      server.revision += 1;
-      for (const listener of server.listeners) listener();
+
+      publishQueries();
       return { ok: true, requestId: "request-1", value };
     });
 }
-vi.mock("@clerk/nextjs", async (original) => ({
-  ...(await original<typeof ClerkModule>()),
-  useAuth: () => ({ isLoaded: true, userId: "user-a" }),
-}));
-vi.mock("@/components/providers/WorkspaceProvider", async (original) => ({
-  ...(await original<typeof WorkspaceModule>()),
-  useWorkspace: () => finishedGoodsWorkspace,
-}));
-vi.mock("@/components/system/QueryGate", () => ({
-  QueryGate: ({ children }: { children: (id: string) => ReactNode }) =>
-    children("warehouse-a"),
-}));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, ...props }: ComponentProps<"a">) => (
-    <a {...props}>{children}</a>
-  ),
-  useRouter: () => ({
-    back: () => window.history.back(),
-    push: vi.fn(),
-    replace: vi.fn(),
-  }),
-}));
 
 let stop: (() => void) | undefined;
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW);
-  server.layouts = {
+
+  server.answers = reads;
+  editor.layouts = {
     own: { tabs: null, version: 0 },
     warehouseDefault: { tabs: null, version: 0 },
   };
-  server.views = [];
-  server.settingsVersion = 0;
-  server.calls = [];
-  server.answers = {
+  editor.views = [];
+  editor.settingsVersion = 0;
+  editor.calls = [];
+  editor.answers = {
     // A saved layout is what the next read returns.
     "dashboard/layouts:save": (args) => {
-      server.layouts.own = {
+      editor.layouts.own = {
         tabs: args.tabs as DashboardLayoutTab[] | null,
         version: Number(args.expectedVersion) + 1,
       };
-      return { ok: true, replayed: false, version: server.layouts.own.version };
+      return { ok: true, replayed: false, version: editor.layouts.own.version };
     },
     // Saved and deleted views are what the next list returns.
     "dashboard/views:save": (args) => {
       const id = (args.viewId as string | undefined) ?? `view-${args.name}`;
       const version = Number(args.expectedVersion) + 1;
-      server.views = [
-        ...server.views.filter((view) => view.id !== id),
+      editor.views = [
+        ...editor.views.filter((view) => view.id !== id),
         {
           id,
           name: args.name,
@@ -174,7 +124,7 @@ beforeEach(() => {
       return { ok: true, replayed: false, viewId: id, version };
     },
     "dashboard/views:remove": (args) => {
-      server.views = server.views.filter((view) => view.id !== args.viewId);
+      editor.views = editor.views.filter((view) => view.id !== args.viewId);
       return { ok: true, replayed: false };
     },
   };
@@ -217,16 +167,10 @@ const editorKeys = () =>
     .getAllByRole("listitem")
     .map((item) => item.getAttribute("data-widget-key"));
 const calls = (name: string) =>
-  server.calls.filter((call) => call.name === name).map((call) => call.args);
+  editor.calls.filter((call) => call.name === name).map((call) => call.args);
 const sheet = (name: string) => screen.getByRole("dialog", { name });
 const historyIndex = () =>
   (history.state as { appNavigationIndex?: number } | null)?.appNavigationIndex;
-async function nativeBack() {
-  await act(async () => {
-    history.back();
-    await new Promise<void>((resolve) => setTimeout(resolve, 30));
-  });
-}
 async function customize() {
   press("Customize");
   await screen.findByTestId("layout-editor");
@@ -348,7 +292,7 @@ describe("customize mode", () => {
 
   it("resets to the warehouse default and saves that you follow it", async () => {
     expectWrites("saveLayout");
-    server.layouts = {
+    editor.layouts = {
       own: {
         tabs: [
           {
@@ -389,7 +333,7 @@ describe("customize mode", () => {
 
   it("offers to load or save over a layout saved elsewhere", async () => {
     expectWrites("saveLayout");
-    server.answers["dashboard/layouts:save"] = (args) =>
+    editor.answers["dashboard/layouts:save"] = (args) =>
       args.expectedVersion === 3
         ? { ok: true, replayed: false, version: 4 }
         : { ok: false, code: "VERSION_STALE", currentVersion: 3 };
@@ -472,7 +416,7 @@ describe("customize mode", () => {
 
   it("moves keyboard focus into customize mode and back to Customize when it ends", async () => {
     expectWrites("saveLayout");
-    server.answers["dashboard/layouts:save"] = (args) =>
+    editor.answers["dashboard/layouts:save"] = (args) =>
       args.expectedVersion === 3
         ? { ok: true, replayed: false, version: 4 }
         : { ok: false, code: "VERSION_STALE", currentVersion: 3 };
@@ -551,68 +495,64 @@ describe("customize mode", () => {
     expect(calls("dashboard/layouts:save")).toEqual([]);
   });
 
-  it("keeps keyboard focus on a card when a move or hide turns its control off", async () => {
-    const user = userEvent.setup();
-    render();
-    await customize();
-    button("Move Jobs in stock earlier").focus();
-    await user.keyboard("{Enter}");
-    // First now: ↑ is off, so focus is on ↓.
-    expect(button("Move Jobs in stock earlier")).toBeDisabled();
-    expect(button("Move Jobs in stock later")).toHaveFocus();
-    button("Move Shipped on time later").focus();
-    await user.keyboard("{Enter}");
-    expect(button("Move Shipped on time earlier")).toHaveFocus();
-    expect(editorKeys()).toEqual([
-      "jobsInStock",
-      "doNow",
-      "spaceUsed",
-      "daysInStock",
-      "onTime",
-    ]);
-    // Hiding moves on to the next card, and after the last to Add widget.
-    button("Hide Space used").focus();
-    await user.keyboard("{Enter}");
-    expect(button("Hide Average days in stock")).toHaveFocus();
-    button("Hide Shipped on time").focus();
-    await user.keyboard("{Enter}");
-    expect(button("Add widget")).toHaveFocus();
-    expect(editorKeys()).toEqual(["jobsInStock", "doNow", "daysInStock"]);
-  });
+  it.each([
+    { target: "widget", first: "Jobs in stock", last: "Shipped on time" },
+    { target: "tab", first: "Delivery", last: "Stats" },
+  ])(
+    "keeps focus after moving or removing a $target",
+    async ({ target, first, last }) => {
+      const user = userEvent.setup();
+      render();
+      await customize();
+      if (target === "tab") {
+        press("Tabs…");
+        fireEvent.change(
+          within(sheet("Tabs")).getByRole("textbox", { name: "New tab name" }),
+          { target: { value: "Siam Steel" } },
+        );
+        press("Add tab", sheet("Tabs"));
+        await waitFor(() =>
+          expect(screen.queryByRole("dialog", { name: "Tabs" })).toBeNull(),
+        );
+        await screen.findByRole("tab", { name: "Siam Steel" });
+        press("Tabs…");
+      }
+      const root = target === "tab" ? sheet("Tabs") : document.body;
+      const enter = async (label: string) => {
+        button(label, root).focus();
+        await user.keyboard("{Enter}");
+      };
+      await enter(`Move ${first} earlier`);
+      expect(button(`Move ${first} earlier`, root)).toBeDisabled();
+      expect(button(`Move ${first} later`, root)).toHaveFocus();
+      await enter(`Move ${last} later`);
+      expect(button(`Move ${last} earlier`, root)).toHaveFocus();
+      if (target === "widget") {
+        expect(editorKeys()).toEqual([
+          "jobsInStock",
+          "doNow",
+          "spaceUsed",
+          "daysInStock",
+          "onTime",
+        ]);
+        // Hiding moves on to the next card, and after the last to Add widget.
 
-  it("keeps keyboard focus in the Tabs sheet when a move or removal turns a control off", async () => {
-    const user = userEvent.setup();
-    render();
-    await customize();
-    press("Tabs…");
-    fireEvent.change(
-      within(sheet("Tabs")).getByRole("textbox", { name: "New tab name" }),
-      { target: { value: "Siam Steel" } },
-    );
-    press("Add tab", sheet("Tabs"));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Tabs" })).toBeNull(),
-    );
-    await screen.findByRole("tab", { name: "Siam Steel" });
-    press("Tabs…");
-    const tabs = sheet("Tabs");
-    button("Move Delivery earlier", tabs).focus();
-    await user.keyboard("{Enter}");
-    expect(button("Move Delivery earlier", tabs)).toBeDisabled();
-    expect(button("Move Delivery later", tabs)).toHaveFocus();
-    button("Move Stats later", tabs).focus();
-    await user.keyboard("{Enter}");
-    expect(button("Move Stats earlier", tabs)).toHaveFocus();
-    // Order: Delivery, Today, Space, Siam Steel, Stats.
-    button("Remove Siam Steel", tabs).focus();
-    await user.keyboard("{Enter}");
-    expect(
-      within(tabs).getByRole("textbox", { name: "Name of Stats" }),
-    ).toHaveFocus();
-    expect(
-      within(tabs).queryByRole("button", { name: "Remove Siam Steel" }),
-    ).toBeNull();
-  });
+        await enter("Hide Space used");
+        expect(button("Hide Average days in stock")).toHaveFocus();
+        await enter("Hide Shipped on time");
+        expect(button("Add widget")).toHaveFocus();
+        expect(editorKeys()).toEqual(["jobsInStock", "doNow", "daysInStock"]);
+      } else {
+        await enter("Remove Siam Steel");
+        expect(
+          within(root).getByRole("textbox", { name: "Name of Stats" }),
+        ).toHaveFocus();
+        expect(
+          within(root).queryByRole("button", { name: "Remove Siam Steel" }),
+        ).toBeNull();
+      }
+    },
+  );
 });
 
 describe("saved views", () => {
@@ -629,7 +569,7 @@ describe("saved views", () => {
 
   it("applies a view, saves the current filters under a name and deletes your own", async () => {
     expectWrites("saveView", "removeView");
-    server.views = [
+    editor.views = [
       view("Billing", { shared: true, mine: false, filters: {} }),
       view("Late only", {
         filters: { lateOnly: true },
@@ -744,9 +684,9 @@ describe("saved views", () => {
 describe("alert limits", () => {
   it("are edited by Configure with the expected version and conflict copy", async () => {
     expectWrites("saveSettings");
-    server.settingsVersion = 2;
+    editor.settingsVersion = 2;
     let saved = 0;
-    server.answers["dashboard/settings:save"] = (args) => {
+    editor.answers["dashboard/settings:save"] = (args) => {
       saved += 1;
       return saved === 1
         ? {
