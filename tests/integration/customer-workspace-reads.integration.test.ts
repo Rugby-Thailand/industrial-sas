@@ -30,6 +30,10 @@ const MODULES: ConvexTestModuleMap = {
     import("../../convex/customers/workspace"),
   "../convex/customers/writes.ts": () =>
     import("../../convex/customers/writes"),
+  "../convex/finishedGoods/jobScans.ts": () =>
+    import("../../convex/finishedGoods/jobScans"),
+  "../convex/finishedGoods/jobShipments.ts": () =>
+    import("../../convex/finishedGoods/jobShipments"),
 };
 const workspace = api.customers.workspace;
 
@@ -837,6 +841,54 @@ describe("customer workspace reads", () => {
       "FO-B1",
     ]);
     expect(await jobs({ warehouseId: world.charlie })).toEqual([]);
+  });
+
+  it("keeps a voided job out of shipping, return to stock and every stock list", async () => {
+    const world = await setup();
+    const { actorA, alpha, scans } = world;
+    const voided = scans.alphaVoided;
+    const shipments = api.finishedGoods.jobShipments;
+    const selection = (requestId: string) => ({
+      warehouseId: alpha,
+      requestId,
+      ids: [voided],
+      expectedVersions: [{ id: voided, version: 1 }],
+    });
+    const listed = async (
+      filter: "ALL" | "UNMAPPED" | "SHIPPED",
+      search?: string,
+    ) =>
+      (
+        allowed(
+          await actorA.query(api.finishedGoods.jobScans.listJobScans, {
+            warehouseId: alpha,
+            filter,
+            pageSize: 50,
+            ...(search ? { search } : {}),
+          }),
+        ) as { items: { factoryOrder: string }[] }
+      ).items.map((item) => item.factoryOrder);
+
+    // Customer activity already leaves FO-AV out; the stock lists match it.
+    expect(await listed("ALL")).toEqual(["FO-A3", "FO-A2", "FO-A1"]);
+    expect(await listed("UNMAPPED")).toEqual(["FO-A3", "FO-A1"]);
+    expect(await listed("ALL", "FO-AV")).toEqual([]);
+    expect(
+      allowed(await actorA.mutation(shipments.shipJobScans, selection("v1"))),
+    ).toMatchObject({ written: false, error: { code: "NOT_FOUND" } });
+
+    // Even a voided row carrying a shipment never lists or returns.
+    await world.t.run((ctx) =>
+      ctx.db.patch(voided, { shippedAt: Date.now() - 1000 }),
+    );
+    expect(await listed("SHIPPED")).toEqual([]);
+    expect(await listed("SHIPPED", "FO-AV")).toEqual([]);
+    expect(
+      allowed(
+        await actorA.mutation(shipments.returnJobScansToStock, selection("v2")),
+      ),
+    ).toMatchObject({ written: false, error: { code: "NOT_FOUND" } });
+    expect((await world.t.run((ctx) => ctx.db.get(voided)))!.version).toBe(1);
   });
 
   it("lists linked products with stored pallets, positions and zone labels", async () => {

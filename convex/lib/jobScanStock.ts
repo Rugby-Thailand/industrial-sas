@@ -3,6 +3,7 @@ import type { JobScanListFilter } from "../model/finishedGoods/jobShipments";
 import type { TenantDocumentAccess, TenantIndexEquality } from "./tenantDb";
 
 const TABLE = "finishedGoodsJobScans";
+const LIVE = { field: "voided", value: undefined, missing: true } as const;
 const IN_STOCK = {
   field: "shippedAt",
   value: undefined,
@@ -10,9 +11,10 @@ const IN_STOCK = {
 } as const;
 
 /**
- * One filter's scans, newest scan first. In-stock filters fix `shippedAt` as
- * missing, so shipped jobs never consume their reads. `SHIPPED` keeps scan
- * order over all rows; callers recheck each row with `inJobScanListFilter`.
+ * One filter's scans, newest scan first. In-stock filters fix `voided` and
+ * `shippedAt` as missing, so voided and shipped jobs never consume their
+ * reads. `SHIPPED` keeps scan order over all rows; callers recheck each row
+ * with `inJobScanListFilter`.
  */
 export function jobScanHistoryRange(
   warehouseId: string,
@@ -23,13 +25,14 @@ export function jobScanHistoryRange(
     return { index: "by_orgId_warehouseId_createdAt", equality: [warehouse] };
   if (filter === "ALL")
     return {
-      index: "by_orgId_warehouseId_shippedAt_createdAt",
-      equality: [warehouse, IN_STOCK],
+      index: "by_orgId_warehouseId_voided_shippedAt_createdAt",
+      equality: [warehouse, LIVE, IN_STOCK],
     };
   return {
-    index: "by_orgId_warehouseId_shippedAt_mapped_createdAt",
+    index: "by_orgId_warehouseId_voided_shippedAt_mapped_createdAt",
     equality: [
       warehouse,
+      LIVE,
       IN_STOCK,
       { field: "mapped", value: filter === "MAPPED" },
     ],
@@ -48,8 +51,8 @@ export function jobScanListReader(
   }
   return db.byIndex<Doc<typeof TABLE>>(
     TABLE,
-    "by_orgId_warehouseId_shippedAt_createdAt",
-    [{ field: "warehouseId", value: warehouseId }],
+    "by_orgId_warehouseId_voided_shippedAt_createdAt",
+    [{ field: "warehouseId", value: warehouseId }, LIVE],
     { field: "shippedAt", lower: { value: 0, inclusive: true } },
   );
 }
@@ -64,7 +67,7 @@ export function customerStockJobs(
   const equality: TenantIndexEquality = [
     { field: "warehouseId", value: warehouseId },
     { field: "customerId", value: customerId },
-    { field: "voided", value: undefined, missing: true },
+    LIVE,
     IN_STOCK,
   ];
   return mapped === undefined

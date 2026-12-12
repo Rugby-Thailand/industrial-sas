@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import {
   ImageOff,
   MapPin,
@@ -19,7 +19,6 @@ import { Link } from "@/i18n/navigation";
 import { customerPath } from "@/lib/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
-import { canReturnToStock } from "../../../../convex/model/finishedGoods/jobShipments";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 
 type JobScanRecord = RefValue<typeof fgRefs.listJobScans>["items"][number];
@@ -31,6 +30,7 @@ export function JobScanRecordRow({
   canDelete = canManage,
   selected,
   disabled,
+  actionable = true,
   onToggle,
   onChangeLocation,
   onDelete,
@@ -44,6 +44,8 @@ export function JobScanRecordRow({
   canDelete?: boolean;
   selected: boolean;
   disabled: boolean;
+  /** False for a shipment past its return window: no selection, no Return. */
+  actionable?: boolean;
   onToggle: () => void;
   onChangeLocation: (opener?: HTMLElement | null) => void;
   onDelete: () => void;
@@ -52,7 +54,7 @@ export function JobScanRecordRow({
   onEdit: () => void;
   onAssist?: () => void;
 }) {
-  const canSelect = canUpdate || canDelete;
+  const canSelect = actionable && (canUpdate || canDelete);
   const t = useTranslations("JobScan");
   const format = useFormatter();
   const changingLocation = useRef(false);
@@ -63,12 +65,8 @@ export function JobScanRecordRow({
   // A distinct name or original label adds information; an equal one repeats the code.
   const locationName =
     record.locationName || (record.mapped ? record.locationText : undefined);
-  // Read once when the row mounts. The server enforces the window, so a row
-  // left open past it gets a refusal instead of a return.
-  const [now] = useState(Date.now);
   const { shippedAt } = record;
   const shipped = shippedAt !== undefined;
-  const returnable = shipped && canReturnToStock(shippedAt, now);
   const canRelocate = canUpdate && !shipped;
   const locationActionLabel = record.mapped
     ? t("changeLocationRecord", { job: record.factoryOrder })
@@ -290,7 +288,7 @@ export function JobScanRecordRow({
           )}
           {shipped
             ? canUpdate &&
-              returnable &&
+              actionable &&
               onReturn && (
                 <IconButton
                   variant="ghost"

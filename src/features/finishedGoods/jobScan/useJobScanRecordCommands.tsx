@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PackageCheck, Trash2, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,11 @@ import { ErrorNotice, Notice } from "@/components/ui/Notice";
 import type { RefValue } from "@/lib/convex/clientRef";
 import { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { requireWritten } from "@/lib/convex/mutationOutcome";
-import { MAX_SHIPMENT_REF_LENGTH } from "../../../../convex/model/finishedGoods/jobShipments";
+import {
+  canReturnToStock,
+  MAX_SHIPMENT_REF_LENGTH,
+  RETURN_TO_STOCK_WINDOW_MS,
+} from "../../../../convex/model/finishedGoods/jobShipments";
 import type { useOperation } from "../shared";
 import { useScanWrite } from "./scanWrite";
 
@@ -33,6 +37,45 @@ type Review =
   | (Target & { kind: "delete"; requestId: string })
   | (Target & { kind: "ship" | "return" });
 type Done = { kind: "shipped"; undo: Target } | { kind: "returned" };
+
+/**
+ * The time to judge return windows by. It renews when the next listed
+ * shipment's window closes, so an expired row stops offering Return while the
+ * screen stays open.
+ */
+export function useReturnClock(records: readonly JobScanRecord[] | undefined) {
+  const [now, setNow] = useState(Date.now);
+  const next = Math.min(
+    ...(records ?? []).flatMap(({ shippedAt }) =>
+      shippedAt !== undefined && canReturnToStock(shippedAt, now)
+        ? [shippedAt + RETURN_TO_STOCK_WINDOW_MS]
+        : [],
+    ),
+  );
+  useEffect(() => {
+    if (!Number.isFinite(next)) return;
+    const timer = setTimeout(
+      () => setNow(Math.max(Date.now(), next)),
+      next - Date.now(),
+    );
+    return () => clearTimeout(timer);
+  }, [next]);
+  return now;
+}
+
+/**
+ * A shipped row's only action is Return to stock: it needs Update and an open
+ * window, so an expired shipment offers nothing.
+ */
+export function recordActionable(
+  { shippedAt }: Pick<JobScanRecord, "shippedAt">,
+  now: number,
+  canUpdate: boolean,
+) {
+  return (
+    shippedAt === undefined || (canUpdate && canReturnToStock(shippedAt, now))
+  );
+}
 
 /**
  * Delete, Ship out and Return to stock for reviewed rows of the records list.

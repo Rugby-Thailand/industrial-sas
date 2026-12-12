@@ -47,6 +47,8 @@ import { useJobScanRecordState } from "./useJobScanRecordState";
 import { useScanWrite } from "./scanWrite";
 import {
   RecordCommandButtons,
+  recordActionable,
+  useReturnClock,
   useJobScanRecordCommands,
 } from "./useJobScanRecordCommands";
 
@@ -273,7 +275,13 @@ function Records({
   // Every mutation entry point requires fresh rows and an idle operation.
   const actionable = canSelectRows && fresh && !operation.busy;
   const records = result?.items;
-  const visibleIds = records?.map((record) => record.id) ?? [];
+  const returnClock = useReturnClock(records);
+  // Only rows that can be acted on are selectable: Select All and bulk Return
+  // skip expired shipments, and a selected row drops out when it expires.
+  const visibleIds =
+    records
+      ?.filter((record) => recordActionable(record, returnClock, canUpdate))
+      .map((record) => record.id) ?? [];
   const visibleIdSet = new Set(visibleIds);
   const commands = useJobScanRecordCommands({
     warehouseId,
@@ -487,7 +495,7 @@ function Records({
                     input.indeterminate =
                       someVisibleSelected && !allVisibleSelected;
                 }}
-                disabled={!actionable || isPicking}
+                disabled={!actionable || isPicking || !visibleIds.length}
                 onChange={() => {
                   if (actionable)
                     updateSelection(() =>
@@ -604,6 +612,11 @@ function Records({
                     onChangeLocation={(opener) =>
                       openLocationPicker([record.id], opener)
                     }
+                    actionable={recordActionable(
+                      record,
+                      returnClock,
+                      canUpdate,
+                    )}
                     onDelete={() => commands.confirm("delete", [record.id])}
                     onReturn={() => commands.confirm("return", [record.id])}
                     onEdit={() => {

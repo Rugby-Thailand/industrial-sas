@@ -343,6 +343,59 @@ it("offers Return to stock instead of Delete under Shipped, within 24 hours", as
   expect(await screen.findByText("Returned to stock.")).toBeInTheDocument();
 });
 
+it("leaves expired shipments out of Select All and drops one that expires while open", async () => {
+  vi.useFakeTimers({
+    toFake: ["Date", "setTimeout", "clearTimeout"],
+    shouldAdvanceTime: true,
+  });
+  try {
+    const now = Date.now();
+    mocks.records = [
+      { ...mocks.records[0]!, shippedAt: now - HOUR, version: 2 },
+      // Half an hour left in its window.
+      { ...mocks.records[1]!, shippedAt: now - 23.5 * HOUR },
+      { ...mocks.records[2]!, shippedAt: now - 25 * HOUR },
+    ];
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render();
+    await user.click(screen.getByRole("button", { name: "Shipped" }));
+    expect(screen.getByText("FO003")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Select FO003" })).toBeNull();
+    await user.click(
+      screen.getByRole("checkbox", { name: "Select all on this page" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Return 2 selected jobs to stock" }),
+    ).toBeEnabled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(HOUR / 2);
+    });
+    expect(screen.queryByRole("checkbox", { name: "Select FO002" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Return FO002 to stock" }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Return 1 selected job to stock" }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Return 1 job to stock?",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Return 1 job" }),
+    );
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(mocks.returnToStock).toHaveBeenCalledWith({
+      warehouseId: "warehouse-a",
+      requestId: expect.any(String),
+      ids: ["scan-a"],
+      expectedVersions: [{ id: "scan-a", version: 2 }],
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("tells staff to ship out instead of deleting when goods leave", async () => {
   const user = userEvent.setup();
   render();

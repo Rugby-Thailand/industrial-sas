@@ -15,11 +15,20 @@ export function canReturnToStock(shippedAt: number, now: number) {
   return now < shippedAt + RETURN_TO_STOCK_WINDOW_MS;
 }
 
-/** Whether a scan, or its search row, belongs under a records-list filter. */
+/**
+ * Whether a scan, or its search row, belongs under a records-list filter.
+ * Voided scans are never listed; search rows carry no `voided`, so the scan
+ * itself is checked again before it is shown.
+ */
 export function inJobScanListFilter(
-  scan: { readonly mapped: boolean; readonly shippedAt?: number | undefined },
+  scan: {
+    readonly mapped: boolean;
+    readonly shippedAt?: number | undefined;
+    readonly voided?: true | undefined;
+  },
   filter: JobScanListFilter,
 ) {
+  if (scan.voided) return false;
   if (filter === "SHIPPED") return scan.shippedAt !== undefined;
   if (scan.shippedAt !== undefined) return false;
   return filter === "ALL" || scan.mapped === (filter === "MAPPED");

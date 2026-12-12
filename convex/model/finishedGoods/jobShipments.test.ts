@@ -23,6 +23,17 @@ describe("records-list filters", () => {
     expect(inJobScanListFilter(shipped, "SHIPPED")).toBe(true);
     expect(inJobScanListFilter(inStock, "SHIPPED")).toBe(false);
   });
+
+  it("never lists a voided scan", () => {
+    for (const filter of ["ALL", "MAPPED", "UNMAPPED", "SHIPPED"] as const) {
+      expect(inJobScanListFilter({ ...inStock, voided: true }, filter)).toBe(
+        false,
+      );
+      expect(inJobScanListFilter({ ...shipped, voided: true }, filter)).toBe(
+        false,
+      );
+    }
+  });
 });
 
 describe("return to stock window", () => {

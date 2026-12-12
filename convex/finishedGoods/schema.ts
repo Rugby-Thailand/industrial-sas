@@ -449,16 +449,17 @@ export const finishedGoodsTables = {
   )
     .index("by_orgId_warehouseId_createdAt", byOrg("warehouseId", "createdAt"))
     /**
-     * Records list (`convex/lib/jobScanStock.ts`): in-stock scans omit
-     * `shippedAt`, so shipped ones never consume an in-stock read.
+     * Records list (`convex/lib/jobScanStock.ts`): live scans omit `voided` and
+     * in-stock ones omit `shippedAt`, so neither voided nor shipped rows ever
+     * consume an in-stock read.
      */
     .index(
-      "by_orgId_warehouseId_shippedAt_createdAt",
-      byOrg("warehouseId", "shippedAt", "createdAt"),
+      "by_orgId_warehouseId_voided_shippedAt_createdAt",
+      byOrg("warehouseId", "voided", "shippedAt", "createdAt"),
     )
     .index(
-      "by_orgId_warehouseId_shippedAt_mapped_createdAt",
-      byOrg("warehouseId", "shippedAt", "mapped", "createdAt"),
+      "by_orgId_warehouseId_voided_shippedAt_mapped_createdAt",
+      byOrg("warehouseId", "voided", "shippedAt", "mapped", "createdAt"),
     )
     /**
      * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed

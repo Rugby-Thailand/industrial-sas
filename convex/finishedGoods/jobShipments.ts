@@ -3,7 +3,7 @@
  * is for scans made by mistake), leaves every in-stock list, and can return
  * to stock for 24 hours after it left.
  */
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { refreshCustomerLatestJob } from "../customers";
 import { inventoryWriter } from "../lib/inventoryWriter";
@@ -45,6 +45,27 @@ const selectionArgs = {
   /** The reviewed selection, checked atomically before any write. */
   expectedVersions: reviewedVersions,
 };
+
+/** The reviewed rows; voided scans are not stock and are refused as missing. */
+async function readShipmentSelection(
+  ctx: TenantFunctionContext,
+  args: {
+    readonly warehouseId: Id<"warehouses">;
+    readonly ids: readonly Id<typeof TABLE>[];
+    readonly expectedVersions: Infer<typeof reviewedVersions>;
+  },
+) {
+  const selection = await readJobScanSelection(
+    ctx,
+    args.warehouseId,
+    args.ids,
+    args.expectedVersions,
+  );
+  if ("written" in selection) return selection;
+  return selection.records.some((scan) => scan.voided)
+    ? failure("NOT_FOUND")
+    : selection;
+}
 
 type Shipment = {
   shippedAt: number | undefined;
@@ -96,12 +117,7 @@ export const shipJobScans = mutationWithOrg({
       const shipmentRef = args.shipmentRef?.trim() || undefined;
       if (shipmentRef && shipmentRef.length > MAX_SHIPMENT_REF_LENGTH)
         return failure("FIELD_TOO_LONG", "shipmentRef");
-      const selection = await readJobScanSelection(
-        ctx,
-        args.warehouseId,
-        args.ids,
-        args.expectedVersions,
-      );
+      const selection = await readShipmentSelection(ctx, args);
       if ("written" in selection) return selection;
       if (selection.records.some((scan) => scan.shippedAt !== undefined))
         return failure("ALREADY_SHIPPED", "ids");
@@ -122,12 +138,7 @@ export const returnJobScansToStock = mutationWithOrg({
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) =>
     command(ctx, args, "finishedGoods.jobScan.return", TABLE, async () => {
-      const selection = await readJobScanSelection(
-        ctx,
-        args.warehouseId,
-        args.ids,
-        args.expectedVersions,
-      );
+      const selection = await readShipmentSelection(ctx, args);
       if ("written" in selection) return selection;
       const now = Date.now();
       for (const scan of selection.records) {
