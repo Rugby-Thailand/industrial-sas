@@ -497,6 +497,10 @@ describe("saved views", () => {
     expect(audits.map((event) => event.changes)).toEqual([
       [{ field: "name", to: "Billing" }],
     ]);
+    // Sharing needed Configure, so that is the permission on record.
+    expect(audits.map((event) => event.permissionCode)).toEqual([
+      "finishedGoods.dashboard.configure",
+    ]);
   });
 
   it("checks names, filter sizes, periods and the view limit", async () => {

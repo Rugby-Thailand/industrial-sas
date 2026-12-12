@@ -15,6 +15,7 @@ import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsC
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import { jobScanRecordsPath } from "@/lib/navigation";
 import { clearCursorPositions } from "@/hooks/useCursorPagination";
+import { getTestMutation } from "@tests/fixtures/convex-mutation";
 import {
   finishedGoodsWorkspace,
   queryDenied,
@@ -335,7 +336,8 @@ vi.mock("convex/react", () => ({
       ? querySuccess(answer(args as Record<string, unknown>))
       : undefined;
   },
-  useMutation: () => vi.fn(),
+  // The page itself writes nothing; a stray write fails the test.
+  useMutation: getTestMutation,
 }));
 vi.mock("@clerk/nextjs", async (original) => ({
   ...(await original<typeof ClerkModule>()),

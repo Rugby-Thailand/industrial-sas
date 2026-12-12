@@ -79,6 +79,7 @@ export function SettingsSheet({
             settings={settings}
             version={version}
             completion={completion}
+            close={() => setOpen(false)}
           />
         ) : null}
       </SheetContent>
@@ -91,11 +92,14 @@ function SettingsForm({
   settings,
   version,
   completion,
+  close,
 }: {
   readonly warehouseId: string;
   readonly settings: DashboardSettingsValues;
   readonly version: number;
   readonly completion: React.RefObject<SheetCompletionHandle | null>;
+  /** Closes the sheet even when its history entry is already gone. */
+  readonly close: () => void;
 }) {
   const t = useTranslations("InventoryDashboard.settings");
   const save = useMutation(commandRefs.saveSettings);
@@ -140,7 +144,7 @@ function SettingsForm({
       const answer = outcome.value;
       if (answer.ok) {
         setBase({ settings: values, version: answer.version });
-        guard.settle(() => completion.current?.complete(() => undefined));
+        guard.settle(() => completion.current?.complete(close));
         return;
       }
       if (answer.settings && answer.version !== undefined) {

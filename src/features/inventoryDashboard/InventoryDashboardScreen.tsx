@@ -3,7 +3,7 @@
 import { useQuery } from "convex/react";
 import { LayoutGrid } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { businessDate } from "../../../convex/model/finishedGoods/dailyHistory";
 import type { DashboardSettingsValues } from "../../../convex/model/dashboard/settings";
 import { useEffectiveGrants } from "@/components/providers/EffectiveGrantsContext";
@@ -225,6 +225,27 @@ function Dashboard({
   });
   // The tab shown while customizing; Back leaves customize mode, not tabs.
   const [editTab, setEditTab] = useState<string | null>(null);
+  // Entering or leaving customize mode removes the focused control
+  // (Customize; Cancel, Save or Done): focus the mode's start or Customize.
+  const root = useRef<HTMLDivElement>(null);
+  const customizeButton = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(editor.active);
+  useEffect(() => {
+    if (wasEditing.current === editor.active) return;
+    wasEditing.current = editor.active;
+    const focused = document.activeElement;
+    // Focus elsewhere on the page (a dialog, another control) stays there.
+    if (
+      focused !== null &&
+      focused !== document.body &&
+      !root.current?.contains(focused)
+    )
+      return;
+    (editor.active
+      ? root.current?.querySelector<HTMLElement>("[data-customize-start]")
+      : customizeButton.current
+    )?.focus();
+  }, [editor.active]);
   if (warehouse.status === "loading")
     return (
       <LedgerPanelStatus state={{ kind: "LOADING" }} label={t("loading")} />
@@ -262,10 +283,11 @@ function Dashboard({
         }
       : {};
   return (
-    <div className="space-y-3">
+    <div ref={root} className="space-y-3">
       {editor.active ? null : (
         <div className="flex justify-end">
           <Button
+            ref={customizeButton}
             type="button"
             variant="outline"
             size="sm"

@@ -120,19 +120,23 @@ async function editableView(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
   viewId: string,
-) {
+): Promise<
+  | { ok: false; refusal: "VIEW_NOT_FOUND" | "CONFIGURE_REQUIRED" }
+  | { ok: true; row: View }
+> {
   const row = await ctx.tenantDb.get<View>(TABLE, viewId);
   if (
     row === null ||
     row.warehouseId !== warehouseId ||
     (!row.shared && row.ownerUserId !== ctx.tenant.actor._id)
   )
-    return { refusal: "VIEW_NOT_FOUND" } as const;
+    return { ok: false, refusal: "VIEW_NOT_FOUND" };
   if (row.shared && !(await canConfigure(ctx)))
-    return { refusal: "CONFIGURE_REQUIRED" } as const;
-  return { row } as const;
+    return { ok: false, refusal: "CONFIGURE_REQUIRED" };
+  return { ok: true, row };
 }
 
+/** Only shared views are audited, and changing one needed Configure. */
 async function audit(
   ctx: TenantFunctionContext,
   warehouseId: Id<"warehouses">,
@@ -147,7 +151,7 @@ async function audit(
       table: TABLE,
       operation,
       requestId: ctx.requestId,
-      permissionCode: ctx.permission.code,
+      permissionCode: CODE.inventoryDashboard.update,
       actorUserId: ctx.tenant.actor._id,
       warehouseId,
       now,
@@ -218,7 +222,7 @@ export const save = mutationWithOrg({
       });
     } else {
       const found = await editableView(ctx, args.warehouseId, args.viewId);
-      if ("refusal" in found) return refuse(found.refusal);
+      if (!found.ok) return refuse(found.refusal);
       before = found.row;
       if (before.shared !== args.shared) return refuse("SHARING_FIXED");
       if (before.version !== args.expectedVersion)
@@ -271,7 +275,7 @@ export const remove = mutationWithOrg({
     if (replay.kind === "CONFIRMED")
       return { ok: true as const, replayed: true };
     const found = await editableView(ctx, args.warehouseId, args.viewId);
-    if ("refusal" in found) return refuse(found.refusal);
+    if (!found.ok) return refuse(found.refusal);
     const row = found.row;
     if (row.version !== args.expectedVersion)
       return refuse("VERSION_STALE", { currentVersion: row.version });

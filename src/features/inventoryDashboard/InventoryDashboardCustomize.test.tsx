@@ -20,12 +20,17 @@ import { DraftGuardProvider } from "@/components/providers/DraftGuardProvider";
 import { EffectiveGrantsProvider } from "@/components/providers/EffectiveGrantsContext";
 import { trackAppHistory } from "@/lib/browser/appHistory";
 import {
+  getTestMutation,
+  registerTestMutation,
+} from "@tests/fixtures/convex-mutation";
+import {
   finishedGoodsWorkspace,
   querySuccess,
 } from "@tests/fixtures/finished-goods-ui";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import type { DashboardLayoutTab } from "../../../convex/model/dashboard/layout";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../../convex/model/dashboard/settings";
+import { commandRefs } from "./dashboardApi";
 import { InventoryDashboardScreen } from "./InventoryDashboardScreen";
 
 type Args = Record<string, unknown>;
@@ -86,8 +91,13 @@ vi.mock("convex/react", () => ({
     const read = reads[getFunctionName(ref)];
     return read ? querySuccess(read()) : undefined;
   },
-  useMutation:
-    (ref: Parameters<typeof getFunctionName>[0]) => async (args: Args) => {
+  useMutation: getTestMutation,
+}));
+
+/** Every write the page makes; answers by name, and the default saves. */
+function registerWrites() {
+  for (const ref of Object.values(commandRefs))
+    registerTestMutation(ref, (args: Args) => {
       const name = getFunctionName(ref);
       server.calls.push({ name, args });
       const answer = server.answers[name];
@@ -98,8 +108,8 @@ vi.mock("convex/react", () => ({
       server.revision += 1;
       for (const listener of server.listeners) listener();
       return { ok: true, requestId: "request-1", value };
-    },
-}));
+    });
+}
 vi.mock("@clerk/nextjs", async (original) => ({
   ...(await original<typeof ClerkModule>()),
   useAuth: () => ({ isLoaded: true, userId: "user-a" }),
@@ -165,6 +175,7 @@ beforeEach(() => {
       return { ok: true, replayed: false };
     },
   };
+  registerWrites();
   localStorage.clear();
   history.replaceState(
     { appNavigationIndex: 0 },
@@ -300,11 +311,11 @@ describe("customize mode", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Tabs" })).toBeNull(),
     );
-    // The new tab is the one being customized, and it starts empty.
-    expect(screen.getByRole("tab", { name: "Siam Steel" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    // The new tab is the one being customized, and it starts empty. It is
+    // applied once the sheet has closed.
+    expect(
+      await screen.findByRole("tab", { name: "Siam Steel" }),
+    ).toHaveAttribute("aria-selected", "true");
     expect(
       screen.getByText("This tab is empty. Add widgets below."),
     ).toBeVisible();
@@ -452,6 +463,45 @@ describe("customize mode", () => {
     ).toBeNull();
   });
 
+  it("moves keyboard focus into customize mode and back to Customize when it ends", async () => {
+    server.answers["dashboard/layouts:save"] = (args) =>
+      args.expectedVersion === 3
+        ? { ok: true, replayed: false, version: 4 }
+        : { ok: false, code: "VERSION_STALE", currentVersion: 3 };
+    const user = userEvent.setup();
+    render();
+    const banner = () => screen.getByText(/^Customizing Today\./u);
+    (await screen.findByRole("button", { name: "Customize" })).focus();
+    await user.keyboard("{Enter}");
+    await screen.findByTestId("layout-editor");
+    expect(banner()).toHaveFocus();
+    // Cancel leaves through Back; focus returns to Customize.
+    button("Cancel").focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(screen.queryByTestId("layout-editor")).toBeNull(),
+    );
+    await waitFor(() => expect(button("Customize")).toHaveFocus());
+
+    await user.keyboard("{Enter}");
+    await screen.findByTestId("layout-editor");
+    press("Move Jobs in stock earlier");
+    button("Save").focus();
+    await user.keyboard("{Enter}");
+    // Loading the saved layout drops the notice: focus the editor's start.
+    button("Load saved").focus();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(banner()).toHaveFocus();
+    // Done (nothing unsaved) leaves too.
+    button("Done").focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(screen.queryByTestId("layout-editor")).toBeNull(),
+    );
+    await waitFor(() => expect(button("Customize")).toHaveFocus());
+  });
+
   it("keeps keyboard focus on a card when a move or hide turns its control off", async () => {
     const user = userEvent.setup();
     render();
@@ -494,6 +544,7 @@ describe("customize mode", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Tabs" })).toBeNull(),
     );
+    await screen.findByRole("tab", { name: "Siam Steel" });
     press("Tabs…");
     const tabs = sheet("Tabs");
     button("Move Delivery earlier", tabs).focus();

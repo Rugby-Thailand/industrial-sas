@@ -221,7 +221,7 @@ function SaveViewSheet({
       setName("");
       setShared(false);
       setError(null);
-      completion.current?.complete(() => undefined);
+      completion.current?.complete(() => onOpenChange(false));
     } else {
       // Saving turned the buttons off; the name is what to fix or retry.
       focusAfter(() => nameInput.current);

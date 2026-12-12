@@ -74,13 +74,27 @@ export function LayoutEditor({
           onChange={editor.setTarget}
         />
       ) : null}
-      <p className="rounded-xl bg-accent-surface px-3 py-2 text-xs text-text">
+      <p
+        // Where focus lands on entering customize mode or loading the saved layout.
+        data-customize-start
+        tabIndex={-1}
+        className="rounded-xl bg-accent-surface px-3 py-2 text-xs text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
         {t(editor.target === "own" ? "banner" : "bannerDefault", { tab: name })}
         {editor.followsDefault
           ? ` ${t(editor.target === "own" ? "followsDefault" : "followsRegistry")}`
           : ""}
       </p>
-      <SaveProblemNotice editor={editor} />
+      <SaveProblemNotice
+        editor={editor}
+        onLoadSaved={() => {
+          // The notice and its button go away: focus the editor's start.
+          focusAfter(() =>
+            root.current?.querySelector<HTMLElement>("[data-customize-start]"),
+          );
+          editor.loadSaved();
+        }}
+      />
       {tab.widgets.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">
           {t("emptyTab")}
@@ -230,7 +244,13 @@ function TargetSwitch({
   );
 }
 
-function SaveProblemNotice({ editor }: { readonly editor: Editor }) {
+function SaveProblemNotice({
+  editor,
+  onLoadSaved,
+}: {
+  readonly editor: Editor;
+  readonly onLoadSaved: () => void;
+}) {
   const t = useTranslations("InventoryDashboard.customize");
   const problem = editor.problem;
   if (problem === null) return null;
@@ -243,7 +263,7 @@ function SaveProblemNotice({ editor }: { readonly editor: Editor }) {
         body={t(editor.target === "own" ? "staleBody" : "staleBodyDefault")}
         action={
           <span className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={editor.loadSaved}>
+            <Button type="button" variant="outline" onClick={onLoadSaved}>
               {t("loadSaved")}
             </Button>
             <Button
