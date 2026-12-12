@@ -13,12 +13,7 @@ import {
   type ResolvedPeriod,
 } from "../../../convex/model/dashboard/period";
 
-export {
-  canStepForward,
-  stepPeriod,
-  type DashboardPeriod,
-  type ResolvedPeriod,
-};
+export { canStepForward, stepPeriod, type DashboardPeriod };
 
 export interface PagePeriod {
   readonly period: DashboardPeriod;
@@ -73,7 +68,7 @@ export function formatDateRange(
   }).formatRange(utc(from), utc(to));
 }
 
-export function formatMonth(
+function formatMonth(
   year: number,
   month: number,
   locale: string,

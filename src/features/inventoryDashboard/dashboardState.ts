@@ -16,7 +16,7 @@ import { inclusiveDayCount } from "../../../convex/model/hr/calendar";
 import { FILTER_NAMES, type FilterName } from "./widgets/registry";
 
 export const STORAGE_FORMATS = ["PALLET", "BOX", "OTHER"] as const;
-export type StorageFormat = (typeof STORAGE_FORMATS)[number];
+type StorageFormat = (typeof STORAGE_FORMATS)[number];
 /** Most values one filter may hold (the backend's `MAX_FILTER_VALUES`). */
 export const MAX_FILTER_VALUES = 20;
 

@@ -139,13 +139,3 @@ export function inspectQuickMenuCommand(
     return { status: "unavailable" };
   }
 }
-
-/** Commands own independent keys so two writers cannot erase each other's record. */
-export function readQuickMenuCommand(
-  scope: QuickMenuClerkScope,
-  actorUserId: string,
-) {
-  const state = scanQuickMenuCommand(scope, actorUserId);
-  if (state.status === "invalid") throw new Error("INVALID_RECOVERY");
-  return state.status === "command" ? state.command : null;
-}

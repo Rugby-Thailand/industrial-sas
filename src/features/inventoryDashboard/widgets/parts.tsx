@@ -281,7 +281,7 @@ export function WhenReady<Value>({
 }
 
 /** "Building and storage type filters don't apply here." */
-export function useUnappliedNote() {
+function useUnappliedNote() {
   const t = useTranslations("InventoryDashboard.filters");
   const locale = useLocale();
   return (names: readonly string[]) => {
