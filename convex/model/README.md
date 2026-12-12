@@ -44,6 +44,7 @@ That is not stylistic. Three things depend on it:
 | `finishedGoods/packing.ts`               | Packing quantities in integer thousandths, package splits, and packing validation       |
 | `finishedGoods/placement.ts`             | Millimetre boxes and surfaces, overlap and placement errors, and first-fit placement    |
 | `finishedGoods/scanning.ts`              | Scan-assignment types and group/fill checks; imports `Doc`/`Id` types from `_generated` |
+| `finishedGoods/ticketDates.ts`           | Printed ticket delivery/manufacturing dates read into ISO dates (D/M/Y, ISO, BE years)  |
 | `gs1/checkDigit.ts`                      | The GS1 modulo-10 check digit (GTIN, SSCC)                                              |
 | `home/quickMenu.ts`                      | Home quick-menu catalog, module entry permissions, pin bounds and public payload types  |
 | `hr/calendar.ts`                         | ISO business dates, local minutes, and instants in fixed-offset organization zones      |

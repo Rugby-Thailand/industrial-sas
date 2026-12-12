@@ -28,6 +28,7 @@ import {
   TICKET_CODE_LIMITS,
   newTicket,
   hasInvalidQuantity,
+  isUnreadableTicketDate,
   parseTicketQuantity,
   isComplete,
   toPayload,
@@ -236,6 +237,13 @@ export function JobScanRecordEditor({
                 ticket.values[field]?.trim() &&
                 parseTicketQuantity(ticket.values[field]!.trim()) === undefined
                   ? { error: t("invalidQuantity") }
+                  : {})}
+                {...(isUnreadableTicketDate(
+                  field,
+                  ticket.values[field],
+                  record.createdAt,
+                )
+                  ? { error: t("dateUnreadable") }
                   : {})}
                 onChange={(value) =>
                   setTicket((current) => ({

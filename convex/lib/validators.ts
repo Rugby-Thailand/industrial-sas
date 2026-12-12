@@ -146,3 +146,6 @@ export const locationType = literalUnion(
 );
 
 export const customerLinkSource = literalUnion("AUTO", "MANUAL", "UNLINKED");
+
+/** Outcome of reading a printed job-ticket date (`parseTicketDate`). */
+export const ticketDateStatus = literalUnion("OK", "UNREADABLE", "MISSING");

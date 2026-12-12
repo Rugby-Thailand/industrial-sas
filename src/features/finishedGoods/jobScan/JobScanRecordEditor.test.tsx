@@ -178,6 +178,37 @@ it("offers the current ticket when the record changes after leaving the visible 
     fields: { factoryOrder: "FO99999", productBarcodeText: "SERVER-SKU" },
   });
 });
+it("flags an unreadable ticket date and still saves while staff fix it", async () => {
+  const unreadable =
+    "Date unreadable. Use day/month/year, for example 15/9/2569.";
+  show({
+    ...record,
+    deliveryDate: "15 ก.ย. 2569",
+    // A two-digit year is read against the scan time (2026 here).
+    manufacturingDate: "29/12/69",
+    createdAt: Date.UTC(2026, 9, 20, 3),
+  });
+  const delivery = screen.getByRole("textbox", { name: "Delivery date" });
+  expect(delivery).toHaveAttribute("aria-invalid", "true");
+  expect(delivery).toHaveAccessibleDescription(unreadable);
+  expect(screen.getByRole("textbox", { name: "MFG date" })).not.toHaveAttribute(
+    "aria-invalid",
+  );
+
+  fireEvent.change(delivery, { target: { value: "15/9/2569" } });
+  expect(delivery).not.toHaveAttribute("aria-invalid");
+  expect(screen.queryByText(unreadable)).toBeNull();
+
+  // Unreadable is a warning, not a block: the printed text may be all there is.
+  fireEvent.change(delivery, { target: { value: "15/9" } });
+  expect(screen.getByText(unreadable)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  expect(mocks.save.mock.calls[0]![0].fields).toMatchObject({
+    deliveryDate: "15/9",
+    manufacturingDate: "29/12/69",
+  });
+});
 it("guards dirty ticket Cancel and keeps the correction when dismissal is canceled", async () => {
   show();
   fireEvent.change(screen.getByRole("textbox", { name: "Job No." }), {

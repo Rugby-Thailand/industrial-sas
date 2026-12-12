@@ -52,6 +52,7 @@ import type * as finishedGoods_catalogue from "../finishedGoods/catalogue.js";
 import type * as finishedGoods_catalogueFilters from "../finishedGoods/catalogueFilters.js";
 import type * as finishedGoods_commands from "../finishedGoods/commands.js";
 import type * as finishedGoods_history from "../finishedGoods/history.js";
+import type * as finishedGoods_jobScanDates from "../finishedGoods/jobScanDates.js";
 import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLocations.js";
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
 import type * as finishedGoods_locationImage from "../finishedGoods/locationImage.js";
@@ -159,6 +160,7 @@ import type * as model_finishedGoods_palletIdentity from "../model/finishedGoods
 import type * as model_finishedGoods_placement from "../model/finishedGoods/placement.js";
 import type * as model_finishedGoods_recommendationView from "../model/finishedGoods/recommendationView.js";
 import type * as model_finishedGoods_scanning from "../model/finishedGoods/scanning.js";
+import type * as model_finishedGoods_ticketDates from "../model/finishedGoods/ticketDates.js";
 import type * as model_gs1_checkDigit from "../model/gs1/checkDigit.js";
 import type * as model_guards from "../model/guards.js";
 import type * as model_home_quickMenu from "../model/home/quickMenu.js";
@@ -284,6 +286,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/catalogueFilters": typeof finishedGoods_catalogueFilters;
   "finishedGoods/commands": typeof finishedGoods_commands;
   "finishedGoods/history": typeof finishedGoods_history;
+  "finishedGoods/jobScanDates": typeof finishedGoods_jobScanDates;
   "finishedGoods/jobScanLocations": typeof finishedGoods_jobScanLocations;
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
   "finishedGoods/locationImage": typeof finishedGoods_locationImage;
@@ -391,6 +394,7 @@ declare const fullApi: ApiFromModules<{
   "model/finishedGoods/placement": typeof model_finishedGoods_placement;
   "model/finishedGoods/recommendationView": typeof model_finishedGoods_recommendationView;
   "model/finishedGoods/scanning": typeof model_finishedGoods_scanning;
+  "model/finishedGoods/ticketDates": typeof model_finishedGoods_ticketDates;
   "model/gs1/checkDigit": typeof model_gs1_checkDigit;
   "model/guards": typeof model_guards;
   "model/home/quickMenu": typeof model_home_quickMenu;

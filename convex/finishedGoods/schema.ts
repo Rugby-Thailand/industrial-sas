@@ -13,6 +13,7 @@ import {
   customerLinkSource,
   locationType,
   masterDataStatus,
+  ticketDateStatus,
 } from "../lib/validators";
 
 export const finishedGoodsTables = {
@@ -386,6 +387,15 @@ export const finishedGoodsTables = {
        */
       customerReviewPending: v.optional(v.boolean()),
       manufacturingDate: v.optional(v.string()),
+      /**
+       * The two ticket dates read by `parseTicketDate` at save and correction;
+       * `deliveryOn` / `manufacturedOn` are set only when the status is `OK`.
+       * Rows saved before parsing have no status.
+       */
+      deliveryDateStatus: v.optional(ticketDateStatus),
+      deliveryOn: v.optional(v.string()),
+      manufacturingDateStatus: v.optional(ticketDateStatus),
+      manufacturedOn: v.optional(v.string()),
       quantity: v.optional(v.number()),
       factoryQuantity: v.optional(v.number()),
       customerQuantity: v.optional(v.number()),

@@ -54,7 +54,7 @@ import {
   type JobScanInterpretResult,
 } from "../model/finishedGoods/jobScans";
 import { validLocationImage } from "../model/finishedGoods/locationImage";
-
+import { withTicketDates } from "./jobScanDates";
 import {
   jobLocationReader,
   normalizeJobLocationCode,
@@ -896,7 +896,7 @@ export const saveJobScans = mutationWithOrg({
         const stamps = created(ctx);
         const factoryOrder = item.factoryOrder.trim();
         const id = (await ctx.tenantDb.insert(TABLE, {
-          ...item,
+          ...withTicketDates(item, stamps),
           ...customerLink,
           ...(reviewPending === undefined
             ? {}
@@ -1111,7 +1111,7 @@ export const updateJobScan = mutationWithOrg({
       } else if (changes.length) {
         const now = Math.max(Date.now(), before.updatedAt + 1);
         await ctx.tenantDb.patch(TABLE, before._id, {
-          ...fields,
+          ...withTicketDates(fields, before),
           ...locationPatch,
           ...(reviewCustomer
             ? { customerReviewPending: nextReviewPending }
