@@ -358,6 +358,12 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
       imageDataUrl: "data:image/jpeg;base64,YWJj",
     }),
   ),
+  example("finishedGoods/palletShipments:shipPallet", "mutation", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    requestId: "public-ship-pallet",
+    palletId: w.palletId,
+    expectedUpdatedAt: 0,
+  })),
   example("finishedGoods/scanning:resolvePackageCode", "query", (w) => ({
     warehouseId: w.warehouses.alphaA,
     code: `ISAS:PALLET:1:${w.palletId}`,

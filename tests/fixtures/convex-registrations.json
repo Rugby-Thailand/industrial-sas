@@ -127,6 +127,7 @@
   "finishedGoods/jobScans:saveJobScans": "public",
   "finishedGoods/jobScans:updateJobScan": "public",
   "finishedGoods/locationImage:extractLocationLabel": "public",
+  "finishedGoods/palletShipments:shipPallet": "public",
   "finishedGoods/scanning:confirmScanAssignment": "public",
   "finishedGoods/scanning:getScanAssignment": "public",
   "finishedGoods/scanning:releaseLocationOnly": "public",

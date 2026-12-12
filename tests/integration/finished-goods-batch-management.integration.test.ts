@@ -229,7 +229,15 @@ describe("partial batch management", () => {
     const current = await active(world);
     expect(current.map((u) => u.quantity)).toEqual([50, 30, 30]);
     expect(current.reduce((s, u) => s + u.quantity, 0)).toBe(110);
-    expect((await pallets(world)).filter((u) => u.retiredAt)).toHaveLength(2);
+    expect(
+      (await pallets(world))
+        .filter((u) => u.retiredAt)
+        .map((u) => u.retirementKind),
+    ).toEqual(["REPACKED", "REPACKED"]);
+    expect(current.slice(1).map((u) => u.statusChangedAt)).toEqual([
+      expect.any(Number),
+      expect.any(Number),
+    ]);
     expect(
       current
         .slice(1)

@@ -23,6 +23,10 @@ import {
 } from "../model/finishedGoods/packing";
 import { validDimension } from "../model/finishedGoods/placement";
 import {
+  palletRetirementPatch,
+  palletStatusPatch,
+} from "../model/finishedGoods/palletLifecycle";
+import {
   canReadCustomers,
   projectProductCustomerFields,
 } from "../customers/warehouseScope";
@@ -287,8 +291,11 @@ async function save(
       if (commit) {
         for (const unit of oldUnits)
           await ctx.tenantDb.patch("finishedGoodsPallets", unit._id, {
-            retiredAt: Date.now(),
-            retirementReason: `Replaced by preparation batch revision ${revision}`,
+            ...palletRetirementPatch(
+              "REPACKED",
+              Date.now(),
+              `Replaced by preparation batch revision ${revision}`,
+            ),
             ...stamp(ctx),
           });
         for (const row of args.packages) {
@@ -309,7 +316,7 @@ async function save(
               sameSize: args.sameSize,
               fillPercent: row.fillPercent,
             }),
-            status: "AWAITING_PLACEMENT",
+            ...palletStatusPatch("AWAITING_PLACEMENT", Date.now()),
             ...created(ctx),
           });
           palletIds.push(palletId as Id<"finishedGoodsPallets">);
@@ -439,8 +446,7 @@ export const cancelLegacyUnit = mutationWithOrg({
         if (!(await editableUnits(ctx, [unit])))
           return failure("BATCH_NOT_EDITABLE");
         await ctx.tenantDb.patch("finishedGoodsPallets", unit._id, {
-          retiredAt: Date.now(),
-          retirementReason: args.reason.trim(),
+          ...palletRetirementPatch("CANCELLED", Date.now(), args.reason.trim()),
           ...stamp(ctx),
         });
         return { documentId: unit._id };

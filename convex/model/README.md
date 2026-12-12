@@ -42,6 +42,7 @@ That is not stylistic. Three things depend on it:
 | `finishedGoods/jobScans.ts`              | Job-ticket (FM-PD-02) AI schema, prompt, field parsing, and barcode/code checks         |
 | `finishedGoods/locationImage.ts`         | Location-label photo AI schema, prompt, candidate parsing, and image-size validation    |
 | `finishedGoods/packing.ts`               | Packing quantities in integer thousandths, package splits, and packing validation       |
+| `finishedGoods/palletLifecycle.ts`       | Pallet status and retirement writes with their timing fields (`statusChangedAt`, …)     |
 | `finishedGoods/placement.ts`             | Millimetre boxes and surfaces, overlap and placement errors, and first-fit placement    |
 | `finishedGoods/scanning.ts`              | Scan-assignment types and group/fill checks; imports `Doc`/`Id` types from `_generated` |
 | `finishedGoods/ticketDates.ts`           | Printed ticket delivery/manufacturing dates read into ISO dates (D/M/Y, ISO, BE years)  |

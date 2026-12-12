@@ -52,6 +52,7 @@ export const BUNDLED_OPERATIONS_GATES = [
   fg("batchManagement"),
   fg("workflow"),
   fg("scanning"),
+  fg("palletShipments"),
   fg("jobScans"),
   fg("jobScanLocations"),
   fg("attachments"),

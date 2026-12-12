@@ -258,6 +258,19 @@ export const finishedGoodsTables = {
       storageFormat: v.optional(batchFormat),
       retiredAt: v.optional(v.number()),
       retirementReason: v.optional(v.string()),
+      /** Always written on retire; absent on pallets retired before it. */
+      retirementKind: v.optional(
+        v.union(
+          v.literal("SHIPPED"),
+          v.literal("REPACKED"),
+          v.literal("CANCELLED"),
+          v.literal("OTHER"),
+        ),
+      ),
+      /** When `status` last changed; absent when unknown (older pallets). */
+      statusChangedAt: v.optional(v.number()),
+      /** First time the pallet became STORED; cleared on retire. */
+      storedAt: v.optional(v.number()),
       lot: v.optional(v.string()),
       lengthMm: v.optional(v.number()),
       widthMm: v.optional(v.number()),
@@ -286,6 +299,12 @@ export const finishedGoodsTables = {
     .index(
       "by_orgId_warehouseId_productId_updatedAt",
       byOrg("warehouseId", "productId", "updatedAt"),
+    )
+    // Live pallets by status age: retired pallets sit outside the
+    // `retiredAt: undefined` prefix, so they never fill these ranges.
+    .index(
+      "by_orgId_warehouseId_retiredAt_status_statusChangedAt",
+      byOrg("warehouseId", "retiredAt", "status", "statusChangedAt"),
     ),
   finishedGoodsPlacements: defineTable(
     v.union(

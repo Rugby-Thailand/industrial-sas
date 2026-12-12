@@ -56,6 +56,7 @@ import type * as finishedGoods_jobScanDates from "../finishedGoods/jobScanDates.
 import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLocations.js";
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
 import type * as finishedGoods_locationImage from "../finishedGoods/locationImage.js";
+import type * as finishedGoods_palletShipments from "../finishedGoods/palletShipments.js";
 import type * as finishedGoods_records from "../finishedGoods/records.js";
 import type * as finishedGoods_scanning from "../finishedGoods/scanning.js";
 import type * as finishedGoods_searchIndexBackfill from "../finishedGoods/searchIndexBackfill.js";
@@ -157,6 +158,7 @@ import type * as model_finishedGoods_jobScans from "../model/finishedGoods/jobSc
 import type * as model_finishedGoods_locationImage from "../model/finishedGoods/locationImage.js";
 import type * as model_finishedGoods_packing from "../model/finishedGoods/packing.js";
 import type * as model_finishedGoods_palletIdentity from "../model/finishedGoods/palletIdentity.js";
+import type * as model_finishedGoods_palletLifecycle from "../model/finishedGoods/palletLifecycle.js";
 import type * as model_finishedGoods_placement from "../model/finishedGoods/placement.js";
 import type * as model_finishedGoods_recommendationView from "../model/finishedGoods/recommendationView.js";
 import type * as model_finishedGoods_scanning from "../model/finishedGoods/scanning.js";
@@ -290,6 +292,7 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/jobScanLocations": typeof finishedGoods_jobScanLocations;
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
   "finishedGoods/locationImage": typeof finishedGoods_locationImage;
+  "finishedGoods/palletShipments": typeof finishedGoods_palletShipments;
   "finishedGoods/records": typeof finishedGoods_records;
   "finishedGoods/scanning": typeof finishedGoods_scanning;
   "finishedGoods/searchIndexBackfill": typeof finishedGoods_searchIndexBackfill;
@@ -391,6 +394,7 @@ declare const fullApi: ApiFromModules<{
   "model/finishedGoods/locationImage": typeof model_finishedGoods_locationImage;
   "model/finishedGoods/packing": typeof model_finishedGoods_packing;
   "model/finishedGoods/palletIdentity": typeof model_finishedGoods_palletIdentity;
+  "model/finishedGoods/palletLifecycle": typeof model_finishedGoods_palletLifecycle;
   "model/finishedGoods/placement": typeof model_finishedGoods_placement;
   "model/finishedGoods/recommendationView": typeof model_finishedGoods_recommendationView;
   "model/finishedGoods/scanning": typeof model_finishedGoods_scanning;

@@ -13,6 +13,10 @@ import {
   MAX_FG_PACKAGES,
 } from "../model/finishedGoods/packing";
 import {
+  palletRetirementPatch,
+  palletStatusPatch,
+} from "../model/finishedGoods/palletLifecycle";
+import {
   canReadCustomers,
   projectProductCustomerFields,
 } from "../customers/warehouseScope";
@@ -165,8 +169,11 @@ export const repackAvailable = mutationWithOrg({
         const newIds: Id<"finishedGoodsPallets">[] = [];
         for (const unit of replacing)
           await ctx.tenantDb.patch("finishedGoodsPallets", unit._id, {
-            retiredAt: Date.now(),
-            retirementReason: `Replaced by preparation batch revision ${revision}`,
+            ...palletRetirementPatch(
+              "REPACKED",
+              Date.now(),
+              `Replaced by preparation batch revision ${revision}`,
+            ),
             ...stamp(ctx),
           });
         for (const row of args.packages) {
@@ -187,7 +194,7 @@ export const repackAvailable = mutationWithOrg({
               sameSize: args.sameSize ?? batch.sameSize,
               fillPercent: row.fillPercent,
             }),
-            status: "AWAITING_PLACEMENT",
+            ...palletStatusPatch("AWAITING_PLACEMENT", Date.now()),
             ...created(ctx),
           });
           newIds.push(id as Id<"finishedGoodsPallets">);
