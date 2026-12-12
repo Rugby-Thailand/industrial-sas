@@ -11,7 +11,13 @@ import { useCallback } from "react";
 
 import { useRefusalCheck } from "@/hooks/useRefusalFormatter";
 
-type ScanAction = "title" | "editRecord" | "changeLocation" | "delete";
+type ScanAction =
+  | "title"
+  | "editRecord"
+  | "changeLocation"
+  | "delete"
+  | "shipOut"
+  | "returnToStock";
 
 /**
  * A Scanned records write. Its authorization refusal throws a

@@ -391,6 +391,10 @@ export const finishedGoodsTables = {
       voidReason: v.optional(v.string()),
       voidedAt: v.optional(v.number()),
       voidedByUserId: v.optional(v.id("users")),
+      /** Set while the job has left the warehouse; return to stock clears all three. */
+      shippedAt: v.optional(v.number()),
+      shippedByUserId: v.optional(v.id("users")),
+      shipmentRef: v.optional(v.string()),
       warehouseId: v.id("warehouses"),
       factoryOrder: v.string(),
       productBarcodeText: v.string(),
@@ -444,9 +448,17 @@ export const finishedGoodsTables = {
     }),
   )
     .index("by_orgId_warehouseId_createdAt", byOrg("warehouseId", "createdAt"))
+    /**
+     * Records list (`convex/lib/jobScanStock.ts`): in-stock scans omit
+     * `shippedAt`, so shipped ones never consume an in-stock read.
+     */
     .index(
-      "by_orgId_warehouseId_mapped_createdAt",
-      byOrg("warehouseId", "mapped", "createdAt"),
+      "by_orgId_warehouseId_shippedAt_createdAt",
+      byOrg("warehouseId", "shippedAt", "createdAt"),
+    )
+    .index(
+      "by_orgId_warehouseId_shippedAt_mapped_createdAt",
+      byOrg("warehouseId", "shippedAt", "mapped", "createdAt"),
     )
     /**
      * Search reconciliation (`convex/lib/searchReadiness.ts`): scans changed
@@ -457,19 +469,30 @@ export const finishedGoodsTables = {
     /**
      * Customer activity reads only live scans: `voided` is fixed as missing so
      * voided rows never consume a bounded read. Legacy scans omit `voided`.
+     * Warehouse reads count jobs in stock, so `shippedAt` is fixed as missing too.
      */
     .index(
       "by_orgId_customerId_voided_createdAt",
       byOrg("customerId", "voided", "createdAt"),
     )
     .index(
-      "by_orgId_warehouseId_customerId_voided_createdAt",
-      byOrg("warehouseId", "customerId", "voided", "createdAt"),
+      "by_orgId_warehouseId_customerId_voided_shippedAt_createdAt",
+      byOrg("warehouseId", "customerId", "voided", "shippedAt", "createdAt"),
     )
-    /** Customer workspace jobs filter: live scans with or without a mapped location. */
+    /**
+     * Customer workspace jobs filter: jobs in stock with or without a mapped
+     * location. Shortened: the full field-based name exceeds Convex's 64 characters.
+     */
     .index(
-      "by_orgId_warehouseId_customerId_voided_mapped_createdAt",
-      byOrg("warehouseId", "customerId", "voided", "mapped", "createdAt"),
+      "by_orgId_warehouse_customer_voided_shippedAt_mapped_createdAt",
+      byOrg(
+        "warehouseId",
+        "customerId",
+        "voided",
+        "shippedAt",
+        "mapped",
+        "createdAt",
+      ),
     )
     /**
      * Legacy review stream: rows with neither a link decision nor a v2 review
@@ -501,6 +524,7 @@ export const finishedGoodsTables = {
       createdAt: v.number(),
       scanCreationTime: v.number(),
       mapped: v.boolean(),
+      shippedAt: v.optional(v.number()),
       buildingId: v.optional(v.id("storageBuildings")),
       t0: v.optional(v.id("finishedGoodsJobScanTerms")),
       t1: v.optional(v.id("finishedGoodsJobScanTerms")),

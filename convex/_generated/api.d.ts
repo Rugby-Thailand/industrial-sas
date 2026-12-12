@@ -38,6 +38,7 @@ import type * as customers_activitySummary from "../customers/activitySummary.js
 import type * as customers_catalogue from "../customers/catalogue.js";
 import type * as customers_catalogueGeneration from "../customers/catalogueGeneration.js";
 import type * as customers_customerCodes from "../customers/customerCodes.js";
+import type * as customers_index from "../customers/index.js";
 import type * as customers_linking from "../customers/linking.js";
 import type * as customers_matching from "../customers/matching.js";
 import type * as customers_provision from "../customers/provision.js";
@@ -54,7 +55,9 @@ import type * as finishedGoods_commands from "../finishedGoods/commands.js";
 import type * as finishedGoods_history from "../finishedGoods/history.js";
 import type * as finishedGoods_jobScanDates from "../finishedGoods/jobScanDates.js";
 import type * as finishedGoods_jobScanLocations from "../finishedGoods/jobScanLocations.js";
+import type * as finishedGoods_jobScanSelection from "../finishedGoods/jobScanSelection.js";
 import type * as finishedGoods_jobScans from "../finishedGoods/jobScans.js";
+import type * as finishedGoods_jobShipments from "../finishedGoods/jobShipments.js";
 import type * as finishedGoods_locationImage from "../finishedGoods/locationImage.js";
 import type * as finishedGoods_palletShipments from "../finishedGoods/palletShipments.js";
 import type * as finishedGoods_records from "../finishedGoods/records.js";
@@ -118,6 +121,7 @@ import type * as lib_imageProvider from "../lib/imageProvider.js";
 import type * as lib_inventorySchemaValidators from "../lib/inventorySchemaValidators.js";
 import type * as lib_inventoryWriter from "../lib/inventoryWriter.js";
 import type * as lib_jobScanSearch from "../lib/jobScanSearch.js";
+import type * as lib_jobScanStock from "../lib/jobScanStock.js";
 import type * as lib_keysetScan from "../lib/keysetScan.js";
 import type * as lib_locationSearch from "../lib/locationSearch.js";
 import type * as lib_masterDataStore from "../lib/masterDataStore.js";
@@ -155,6 +159,7 @@ import type * as model_authorization_featureRegistry from "../model/authorizatio
 import type * as model_authorization_navigationPermissions from "../model/authorization/navigationPermissions.js";
 import type * as model_customers_customers from "../model/customers/customers.js";
 import type * as model_finishedGoods_jobScans from "../model/finishedGoods/jobScans.js";
+import type * as model_finishedGoods_jobShipments from "../model/finishedGoods/jobShipments.js";
 import type * as model_finishedGoods_locationImage from "../model/finishedGoods/locationImage.js";
 import type * as model_finishedGoods_packing from "../model/finishedGoods/packing.js";
 import type * as model_finishedGoods_palletIdentity from "../model/finishedGoods/palletIdentity.js";
@@ -274,6 +279,7 @@ declare const fullApi: ApiFromModules<{
   "customers/catalogue": typeof customers_catalogue;
   "customers/catalogueGeneration": typeof customers_catalogueGeneration;
   "customers/customerCodes": typeof customers_customerCodes;
+  "customers/index": typeof customers_index;
   "customers/linking": typeof customers_linking;
   "customers/matching": typeof customers_matching;
   "customers/provision": typeof customers_provision;
@@ -290,7 +296,9 @@ declare const fullApi: ApiFromModules<{
   "finishedGoods/history": typeof finishedGoods_history;
   "finishedGoods/jobScanDates": typeof finishedGoods_jobScanDates;
   "finishedGoods/jobScanLocations": typeof finishedGoods_jobScanLocations;
+  "finishedGoods/jobScanSelection": typeof finishedGoods_jobScanSelection;
   "finishedGoods/jobScans": typeof finishedGoods_jobScans;
+  "finishedGoods/jobShipments": typeof finishedGoods_jobShipments;
   "finishedGoods/locationImage": typeof finishedGoods_locationImage;
   "finishedGoods/palletShipments": typeof finishedGoods_palletShipments;
   "finishedGoods/records": typeof finishedGoods_records;
@@ -354,6 +362,7 @@ declare const fullApi: ApiFromModules<{
   "lib/inventorySchemaValidators": typeof lib_inventorySchemaValidators;
   "lib/inventoryWriter": typeof lib_inventoryWriter;
   "lib/jobScanSearch": typeof lib_jobScanSearch;
+  "lib/jobScanStock": typeof lib_jobScanStock;
   "lib/keysetScan": typeof lib_keysetScan;
   "lib/locationSearch": typeof lib_locationSearch;
   "lib/masterDataStore": typeof lib_masterDataStore;
@@ -391,6 +400,7 @@ declare const fullApi: ApiFromModules<{
   "model/authorization/navigationPermissions": typeof model_authorization_navigationPermissions;
   "model/customers/customers": typeof model_customers_customers;
   "model/finishedGoods/jobScans": typeof model_finishedGoods_jobScans;
+  "model/finishedGoods/jobShipments": typeof model_finishedGoods_jobShipments;
   "model/finishedGoods/locationImage": typeof model_finishedGoods_locationImage;
   "model/finishedGoods/packing": typeof model_finishedGoods_packing;
   "model/finishedGoods/palletIdentity": typeof model_finishedGoods_palletIdentity;

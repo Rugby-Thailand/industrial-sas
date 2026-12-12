@@ -140,7 +140,7 @@ export const FEATURE_REGISTRY = {
     route: "/finished-goods/scan/records",
     section: "planner",
     scope: "WAREHOUSE",
-    modules: [fg("jobScans")],
+    modules: [fg("jobScans"), fg("jobShipments")],
     cells: {
       read: "finishedGoods.scanRecords.read",
       create: "finishedGoods.scanRecords.create",

@@ -31,6 +31,8 @@ import { inventoryWriter } from "../lib/inventoryWriter";
 import { normalizeCode } from "../model/identifiers/normalization";
 import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
+import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
+import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
 import { ATTACHMENT_GRACE_MS } from "./attachments";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
@@ -60,6 +62,8 @@ import {
   normalizeJobLocationCode,
 } from "./jobScanLocations";
 import { boundedRecordPage } from "../lib/boundedRecordPage";
+import { jobScanListReader } from "../lib/jobScanStock";
+import { inJobScanListFilter } from "../model/finishedGoods/jobShipments";
 import {
   indexableNeedle,
   jobScanExactCodeMatches,
@@ -93,7 +97,6 @@ const batchFormat = v.union(
 
 const TABLE = "finishedGoodsJobScans";
 const MAX_ITEMS = MAX_JOB_SCAN_ITEMS;
-const LIST_LIMIT = 300;
 
 const optionalText = v.optional(v.string());
 const optionalNumber = v.optional(v.number());
@@ -456,42 +459,6 @@ async function runJobScanStructuredAi<T, Fallback extends string>(
     }),
   );
   return { ok: false as const, error: { code: "AI_UNREADABLE" as const } };
-}
-
-const reviewedVersions = v.array(
-  v.object({ id: v.id("finishedGoodsJobScans"), version: v.number() }),
-);
-
-/** Resolve every row and compare the whole review before any destructive write. */
-async function readJobScanSelection(
-  ctx: TenantFunctionContext,
-  warehouseId: Id<"warehouses">,
-  ids: readonly Id<"finishedGoodsJobScans">[],
-  expectedVersions?: Infer<typeof reviewedVersions>,
-) {
-  if (!ids.length || ids.length > LIST_LIMIT)
-    return failure("SCAN_GROUP_SIZE_INVALID");
-  const records: Doc<"finishedGoodsJobScans">[] = [];
-  for (const id of new Set(ids)) {
-    const scan = await ctx.tenantDb.get<Doc<"finishedGoodsJobScans">>(
-      TABLE,
-      id,
-    );
-    if (!scan || scan.warehouseId !== warehouseId) return failure("NOT_FOUND");
-    records.push(scan);
-  }
-  if (expectedVersions) {
-    const versions = new Map(
-      expectedVersions.map(({ id, version }) => [id, version]),
-    );
-    if (
-      versions.size !== records.length ||
-      versions.size !== expectedVersions.length ||
-      records.some((scan) => versions.get(scan._id) !== (scan.version ?? 1))
-    )
-      return failure("STALE_REVISION");
-  }
-  return { records };
 }
 
 /** Resolve and derive all parents on the server; client snapshots are never trusted. */
@@ -1310,6 +1277,8 @@ export const deleteJobScans = mutationWithOrg({
         args.expectedVersions ?? [],
       );
       if ("written" in selection) return selection;
+      const shipped = shippedRecordRefusal(selection.records);
+      if (shipped) return shipped;
       const auditEntries = [];
       const affectedCustomers = new Set<Id<"customers">>();
       for (const scan of selection.records) {
@@ -1361,7 +1330,7 @@ export const deleteJobScans = mutationWithOrg({
 export const listJobScans = queryWithOrg({
   args: {
     warehouseId: v.id("warehouses"),
-    filter: jobScanFilter,
+    filter: jobScanListFilter,
     search: v.optional(v.string()),
     /**
      * Match a whole job number, barcode, or current location (captured text only without a current code).
@@ -1390,21 +1359,11 @@ export const listJobScans = queryWithOrg({
   target: { table: TABLE },
   warehouseId: (args) => args.warehouseId,
   handler: async (ctx, args) => {
-    const reader =
-      args.filter === "ALL"
-        ? ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
-            TABLE,
-            "by_orgId_warehouseId_createdAt",
-            [{ field: "warehouseId", value: args.warehouseId }],
-          )
-        : ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
-            TABLE,
-            "by_orgId_warehouseId_mapped_createdAt",
-            [
-              { field: "warehouseId", value: args.warehouseId },
-              { field: "mapped", value: args.filter === "MAPPED" },
-            ],
-          );
+    const reader = jobScanListReader(
+      ctx.tenantDb,
+      args.warehouseId,
+      args.filter,
+    );
     const pageSize = Math.min(
       Math.max(1, Math.floor(args.pageSize ?? 20)),
       100,
@@ -1594,7 +1553,7 @@ export const listJobScans = queryWithOrg({
     const accept = async (scan: Doc<"finishedGoodsJobScans">) => {
       if (
         scan.warehouseId !== args.warehouseId ||
-        (args.filter !== "ALL" && scan.mapped !== (args.filter === "MAPPED"))
+        !inJobScanListFilter(scan, args.filter)
       )
         return false;
       if (args.locationId !== undefined) {
@@ -1708,8 +1667,10 @@ export const listJobScans = queryWithOrg({
       });
     // Otherwise text search or facet filtering inspects history in bounded
     // chunks with a stable cursor instead of re-reading all of it.
+    // The ":stock" tag names the in-stock indexes, so a cursor from the
+    // earlier list indexes resets instead of resuming a different index.
     const boundedScope: unknown[] = [
-      "finishedGoodsJobScans",
+      "finishedGoodsJobScans:stock",
       args.warehouseId,
       args.filter,
       needle,
@@ -1721,8 +1682,6 @@ export const listJobScans = queryWithOrg({
       cursor: args.cursor,
       scanCursor: args.scanCursor,
       filtering: Boolean(needle) || hasFacets || args.locationId !== undefined,
-      acceptNativeCursor:
-        args.locationId === undefined && searchField === undefined,
       progressive: args.progressive === true,
       read: (range, limit) =>
         reader.page({
@@ -1779,6 +1738,9 @@ export const listJobScans = queryWithOrg({
         createdAt: scan.createdAt,
         updatedAt: scan.updatedAt,
         version: scan.version ?? 1,
+        ...(scan.shippedAt === undefined
+          ? {}
+          : { shippedAt: scan.shippedAt, shipmentRef: scan.shipmentRef }),
       };
     }
   },

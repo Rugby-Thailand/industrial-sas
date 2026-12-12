@@ -564,7 +564,7 @@ describe("saved job scan pages", () => {
       } as never,
       [
         [
-          "finishedGoodsJobScans",
+          "finishedGoodsJobScans:stock",
           context.world.warehouses.alphaA,
           "ALL",
           "hit",
@@ -617,9 +617,9 @@ describe("saved job scan pages", () => {
     expect(next.items).toHaveLength(10);
   });
 
-  it("accepts the previous native cursor for unfiltered pages", async () => {
+  it("resets a native cursor from the earlier list index", async () => {
     const context = await setup();
-    const ids = await seed(
+    await seed(
       context,
       Array.from({ length: 5 }, (_, n) => ({ factoryOrder: `FO-${n}` })),
     );
@@ -639,9 +639,7 @@ describe("saved job scan pages", () => {
       pageSize: 2,
       cursor: native,
     });
-    expect(resumed.page.items.map((item) => item.id)).toEqual(
-      newestFirst(ids).slice(2, 4),
-    );
+    expect(resumed.page).toMatchObject({ status: "reset", items: [] });
   });
 
   it("rejects malformed, duplicate and mismatched continuation state", async () => {
@@ -659,7 +657,7 @@ describe("saved job scan pages", () => {
       } as never,
       [
         [
-          "finishedGoodsJobScans",
+          "finishedGoodsJobScans:stock",
           context.world.warehouses.alphaA,
           "ALL",
           "hit",

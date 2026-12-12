@@ -382,6 +382,10 @@ describe("representative registered payloads and safe HR capability gates", () =
         unit: "PCS",
         status: "ACTIVE",
       },
+      "finishedGoods/jobShipments:shipJobScans": {
+        written: false,
+        error: { code: "SCAN_GROUP_SIZE_INVALID" },
+      },
       "finishedGoods/jobScans:listJobScans": {
         items: [],
         continueCursor: expect.any(String),

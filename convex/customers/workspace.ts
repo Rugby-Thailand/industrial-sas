@@ -7,6 +7,7 @@ import {
 } from "../lib/finishedGoodsSummary";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { TENANT_INDEX_MAX_PAGE_SIZE } from "../lib/tenantDb";
+import { customerStockJobs } from "../lib/jobScanStock";
 import {
   queryWithOrg,
   type TenantFunctionContext,
@@ -14,11 +15,7 @@ import {
 import { NAVIGATION_PERMISSION } from "../model/authorization/navigationPermissions";
 import { normalizeCustomerName } from "../model/customers/customers";
 import { pageWarehouseActivity } from "./activityReads";
-import {
-  customerJobRange,
-  customerProductRange,
-  readPendingScansSummary,
-} from "./linking";
+import { customerProductRange, readPendingScansSummary } from "./linking";
 import { createReviewCandidateReader } from "./matching";
 import { customerLinkSource } from "./validators";
 import {
@@ -134,24 +131,6 @@ function jobRow(scan: Doc<"finishedGoodsJobScans">, warehouseName: string) {
       : { customerLinkSource: scan.customerLinkSource }),
     ...(scan.customer === undefined ? {} : { capturedName: scan.customer }),
   };
-}
-
-function mappedJobRange(
-  ctx: TenantFunctionContext,
-  customerId: Id<"customers">,
-  warehouseId: Id<"warehouses">,
-  mapped: boolean,
-) {
-  return ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
-    "finishedGoodsJobScans",
-    "by_orgId_warehouseId_customerId_voided_mapped_createdAt",
-    [
-      { field: "warehouseId", value: warehouseId },
-      { field: "customerId", value: customerId },
-      { field: "voided", value: undefined, missing: true },
-      { field: "mapped", value: mapped },
-    ],
-  );
 }
 
 /** Count rows across ranges until `cap`; `complete` is false past the cap. */
@@ -276,7 +255,7 @@ async function newestJobs(
   const recentJobs = await Promise.all(
     recent.map(async ({ warehouse }) =>
       (
-        await customerJobRange(ctx, customerId, warehouse._id).take(
+        await customerStockJobs(ctx.tenantDb, customerId, warehouse._id).take(
           LATEST_JOBS,
           "desc",
         )
@@ -582,7 +561,7 @@ export const getCustomerWorkspace = queryWithOrg({
       scoped.map(
         ({ warehouse }) =>
           () =>
-            customerJobRange(ctx, customer._id, warehouse._id),
+            customerStockJobs(ctx.tenantDb, customer._id, warehouse._id),
       ),
       COUNT_CAP,
     );
@@ -590,7 +569,7 @@ export const getCustomerWorkspace = queryWithOrg({
       scoped.map(
         ({ warehouse }) =>
           () =>
-            mappedJobRange(ctx, customer._id, warehouse._id, false),
+            customerStockJobs(ctx.tenantDb, customer._id, warehouse._id, false),
       ),
       COUNT_CAP,
     );
@@ -717,8 +696,13 @@ export const listCustomerWorkspaceJobs = queryWithOrg({
       limit,
       (id) =>
         filter === undefined || filter === "all"
-          ? customerJobRange(ctx, customer._id, id)
-          : mappedJobRange(ctx, customer._id, id, filter === "mapped"),
+          ? customerStockJobs(ctx.tenantDb, customer._id, id)
+          : customerStockJobs(
+              ctx.tenantDb,
+              customer._id,
+              id,
+              filter === "mapped",
+            ),
       "desc",
       warehouseId,
     );

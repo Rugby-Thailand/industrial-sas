@@ -2,13 +2,16 @@
 
 import { useCatalogueUrlState } from "@/hooks/useCatalogueUrlState";
 import type {
-  JobScanFilter,
   JobScanSearchFacets,
   JobScanSearchField,
 } from "../../../../convex/model/finishedGoods/jobScans";
+import {
+  JOB_SCAN_LIST_FILTERS,
+  type JobScanListFilter,
+} from "../../../../convex/model/finishedGoods/jobShipments";
 
 export type JobScanRecordState = {
-  filter: JobScanFilter;
+  filter: JobScanListFilter;
   search: string;
   searchField?: JobScanSearchField | undefined;
   exactCode?: true | undefined;
@@ -17,7 +20,7 @@ export type JobScanRecordState = {
 };
 
 const initial: JobScanRecordState = { filter: "UNMAPPED", search: "" };
-const FILTERS: readonly JobScanFilter[] = ["ALL", "UNMAPPED", "MAPPED"];
+const FILTERS: readonly JobScanListFilter[] = JOB_SCAN_LIST_FILTERS;
 const SEARCH_FIELDS: readonly JobScanSearchField[] = [
   "location",
   "factoryOrder",
@@ -68,8 +71,8 @@ function read(value: unknown): JobScanRecordState {
       searchField === "factoryOrder" ||
       searchField === "productBarcodeText");
   return {
-    filter: FILTERS.includes(state.filter as JobScanFilter)
-      ? (state.filter as JobScanFilter)
+    filter: FILTERS.includes(state.filter as JobScanListFilter)
+      ? (state.filter as JobScanListFilter)
       : initial.filter,
     search,
     ...(locationId ? { locationId } : {}),

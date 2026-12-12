@@ -14,6 +14,7 @@ import {
   writeIdempotencyRecord,
 } from "../lib/idempotency";
 import { inventoryWriter } from "../lib/inventoryWriter";
+import { customerStockJobs } from "../lib/jobScanStock";
 import { replayTenantWriteIfPresent } from "../lib/masterDataStore";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import {
@@ -550,10 +551,11 @@ export const getCustomerActivity = queryWithOrg({
     const jobs = await Promise.all(
       allowed.warehouses.map(async (warehouse) =>
         (
-          await customerJobRange(ctx, customer._id, warehouse._id).take(
-            RECENT_JOBS_LIMIT + 1,
-            "desc",
-          )
+          await customerStockJobs(
+            ctx.tenantDb,
+            customer._id,
+            warehouse._id,
+          ).take(RECENT_JOBS_LIMIT + 1, "desc")
         ).map((scan) => ({ scan, warehouseName: warehouse.name })),
       ),
     );
@@ -728,22 +730,6 @@ export function customerProductRange(
   );
 }
 
-export function customerJobRange(
-  ctx: TenantFunctionContext,
-  customerId: Id<"customers">,
-  warehouseId: Id<"warehouses">,
-) {
-  return ctx.tenantDb.byIndex<Doc<"finishedGoodsJobScans">>(
-    "finishedGoodsJobScans",
-    "by_orgId_warehouseId_customerId_voided_createdAt",
-    [
-      { field: "warehouseId", value: warehouseId },
-      { field: "customerId", value: customerId },
-      { field: "voided", value: undefined, missing: true },
-    ],
-  );
-}
-
 function jobItem(scan: Doc<"finishedGoodsJobScans">, warehouseName: string) {
   return {
     jobScanId: scan._id,
@@ -782,7 +768,8 @@ export const listCustomerJobsPage = queryWithOrg({
       customer._id,
       cursor,
       RECENT_JOBS_LIMIT,
-      (warehouseId) => customerJobRange(ctx, customer._id, warehouseId),
+      (warehouseId) =>
+        customerStockJobs(ctx.tenantDb, customer._id, warehouseId),
       "desc",
     );
     return {
@@ -1424,6 +1411,7 @@ export const resolveUnresolvedScans = mutationWithOrg({
             jobScanId: scan._id,
             factoryOrder: scan.factoryOrder,
             createdAt: scan.createdAt,
+            shippedAt: scan.shippedAt,
           },
         );
       }

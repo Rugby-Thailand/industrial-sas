@@ -346,6 +346,12 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
     filter: "ALL",
     pageSize: 20,
   })),
+  example("finishedGoods/jobShipments:shipJobScans", "mutation", (w) => ({
+    warehouseId: w.warehouses.alphaA,
+    requestId: "public-api-ship-example",
+    ids: [],
+    expectedVersions: [],
+  })),
   example("finishedGoods/jobScans:extractJobTicket", "action", (w) => ({
     warehouseId: w.warehouses.alphaA,
     imageUrl: "https://example.test/synthetic-ticket.png",

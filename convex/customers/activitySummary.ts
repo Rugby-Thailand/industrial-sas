@@ -1,4 +1,5 @@
 import type { Doc, Id } from "../_generated/dataModel";
+import { customerStockJobs } from "../lib/jobScanStock";
 import type { TenantDocumentAccess } from "../lib/tenantDb";
 
 const MAX_ALIAS_SEARCH_TEXT = 16_000;
@@ -109,7 +110,7 @@ export async function adjustCustomerProductCount(
   });
 }
 
-/** Fast O(1) latest-job update when a non-voided scan is linked to a customer. */
+/** Fast O(1) latest-job update when a non-voided scan in stock is linked to a customer. */
 export async function recordCustomerJobLink(
   tenantDb: TenantDocumentAccess,
   warehouseId: Id<"warehouses">,
@@ -118,8 +119,11 @@ export async function recordCustomerJobLink(
     readonly jobScanId: Id<"finishedGoodsJobScans">;
     readonly factoryOrder: string;
     readonly createdAt: number;
+    readonly shippedAt?: number | undefined;
   },
 ): Promise<void> {
+  // A shipped job is no longer in the warehouse, so it is never the latest one.
+  if (scan.shippedAt !== undefined) return;
   const existing = await getActivityRow(tenantDb, warehouseId, customerId);
   if (!existing) {
     await tenantDb.insert("customerWarehouseActivity", {
@@ -145,8 +149,9 @@ export async function recordCustomerJobLink(
 }
 
 /**
- * Recompute the latest non-voided job scan for one (customer, warehouse) when
- * a scan is unlinked, reassigned, deleted, or its factoryOrder changes.
+ * Recompute the latest non-voided job scan in stock for one (customer,
+ * warehouse) when a scan is unlinked, reassigned, deleted, shipped, returned
+ * to stock, or its factoryOrder changes.
  */
 export async function refreshCustomerLatestJob(
   tenantDb: TenantDocumentAccess,
@@ -154,19 +159,13 @@ export async function refreshCustomerLatestJob(
   customerId: Id<"customers">,
 ): Promise<void> {
   const existing = await getActivityRow(tenantDb, warehouseId, customerId);
-  // Exact in one read: the index fixes `voided` as missing, so any number of
-  // newer voided scans can never hide the latest live one.
-  const [latest] = await tenantDb
-    .byIndex<Doc<"finishedGoodsJobScans">>(
-      "finishedGoodsJobScans",
-      "by_orgId_warehouseId_customerId_voided_createdAt",
-      [
-        { field: "warehouseId", value: warehouseId },
-        { field: "customerId", value: customerId },
-        { field: "voided", value: undefined, missing: true },
-      ],
-    )
-    .take(1, "desc");
+  // Exact in one read: the index fixes `voided` and `shippedAt` as missing, so
+  // any number of newer voided or shipped scans can never hide the latest one.
+  const [latest] = await customerStockJobs(
+    tenantDb,
+    customerId,
+    warehouseId,
+  ).take(1, "desc");
 
   if (!latest) {
     if (!existing) return;

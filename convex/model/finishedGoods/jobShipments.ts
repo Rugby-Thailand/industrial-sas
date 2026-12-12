@@ -1,0 +1,26 @@
+import { JOB_SCAN_FILTERS } from "./jobScans";
+
+/**
+ * Records-list filters. The AI search filters all mean "in stock"; shipped
+ * jobs are hidden by default and shown only under `SHIPPED`.
+ */
+export const JOB_SCAN_LIST_FILTERS = [...JOB_SCAN_FILTERS, "SHIPPED"] as const;
+export type JobScanListFilter = (typeof JOB_SCAN_LIST_FILTERS)[number];
+
+/** A shipped job can return to stock for this long after it left. */
+export const RETURN_TO_STOCK_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const MAX_SHIPMENT_REF_LENGTH = 100;
+
+export function canReturnToStock(shippedAt: number, now: number) {
+  return now < shippedAt + RETURN_TO_STOCK_WINDOW_MS;
+}
+
+/** Whether a scan, or its search row, belongs under a records-list filter. */
+export function inJobScanListFilter(
+  scan: { readonly mapped: boolean; readonly shippedAt?: number | undefined },
+  filter: JobScanListFilter,
+) {
+  if (filter === "SHIPPED") return scan.shippedAt !== undefined;
+  if (scan.shippedAt !== undefined) return false;
+  return filter === "ALL" || scan.mapped === (filter === "MAPPED");
+}

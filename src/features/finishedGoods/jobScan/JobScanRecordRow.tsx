@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   ImageOff,
   MapPin,
@@ -8,6 +8,7 @@ import {
   Trash2,
   Pencil,
   Sparkles,
+  Undo2,
 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
@@ -18,6 +19,7 @@ import { Link } from "@/i18n/navigation";
 import { customerPath } from "@/lib/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
+import { canReturnToStock } from "../../../../convex/model/finishedGoods/jobShipments";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 
 type JobScanRecord = RefValue<typeof fgRefs.listJobScans>["items"][number];
@@ -32,6 +34,7 @@ export function JobScanRecordRow({
   onToggle,
   onChangeLocation,
   onDelete,
+  onReturn,
   onEdit,
   onAssist,
 }: {
@@ -44,6 +47,8 @@ export function JobScanRecordRow({
   onToggle: () => void;
   onChangeLocation: (opener?: HTMLElement | null) => void;
   onDelete: () => void;
+  /** A shipped row offers Return to stock instead of Delete. */
+  onReturn?: () => void;
   onEdit: () => void;
   onAssist?: () => void;
 }) {
@@ -58,6 +63,13 @@ export function JobScanRecordRow({
   // A distinct name or original label adds information; an equal one repeats the code.
   const locationName =
     record.locationName || (record.mapped ? record.locationText : undefined);
+  // Read once when the row mounts. The server enforces the window, so a row
+  // left open past it gets a refusal instead of a return.
+  const [now] = useState(Date.now);
+  const { shippedAt } = record;
+  const shipped = shippedAt !== undefined;
+  const returnable = shipped && canReturnToStock(shippedAt, now);
+  const canRelocate = canUpdate && !shipped;
   const locationActionLabel = record.mapped
     ? t("changeLocationRecord", { job: record.factoryOrder })
     : t("setLocationRecord", { job: record.factoryOrder });
@@ -133,7 +145,7 @@ export function JobScanRecordRow({
       <div className="col-span-3 col-start-2 row-start-2 min-w-0 space-y-1.5 lg:col-span-1 lg:col-start-4 lg:row-start-1">
         <div
           className={
-            canUpdate
+            canRelocate
               ? "grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg bg-raised py-1.5 pr-1 pl-2.5"
               : "grid grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-x-2 rounded-lg bg-raised px-2.5 py-1.5"
           }
@@ -173,7 +185,7 @@ export function JobScanRecordRow({
               </p>
             )}
           </div>
-          {canUpdate && (
+          {canRelocate && (
             <IconButton
               variant="ghost"
               aria-haspopup="dialog"
@@ -193,6 +205,17 @@ export function JobScanRecordRow({
           })}
           {` · ${t(`source.${record.source}`)}`}
         </p>
+        {shipped && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted sm:text-sm">
+            <StatusBadge tone="neutral" label={t("statusShipped")} />
+            {format.dateTime(shippedAt, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+            {record.shipmentRef &&
+              ` · ${t("shipmentRefValue", { ref: record.shipmentRef })}`}
+          </p>
+        )}
       </div>
       {(canUpdate || canDelete) && (
         <div className="col-start-4 row-start-1 flex items-center gap-0.5 lg:col-start-5">
@@ -249,33 +272,49 @@ export function JobScanRecordRow({
                       {t("recordTools.aiEdit")}
                     </DropdownMenu.Item>
                   )}
-                  <DropdownMenu.Item
-                    onSelect={() => {
-                      changingLocation.current = true;
-                      onChangeLocation(menuTrigger.current);
-                    }}
-                    className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
-                  >
-                    <MapPin aria-hidden="true" className="size-4" />
-                    {t("changeLocation")}
-                  </DropdownMenu.Item>
+                  {!shipped && (
+                    <DropdownMenu.Item
+                      onSelect={() => {
+                        changingLocation.current = true;
+                        onChangeLocation(menuTrigger.current);
+                      }}
+                      className="flex min-h-touch cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-raised"
+                    >
+                      <MapPin aria-hidden="true" className="size-4" />
+                      {t("changeLocation")}
+                    </DropdownMenu.Item>
+                  )}
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
           )}
-          {canDelete && (
-            <IconButton
-              variant="ghost"
-              className="text-danger hover:bg-danger-surface"
-              label={t("deleteRecord", {
-                job: record.factoryOrder,
-              })}
-              disabled={disabled}
-              onClick={onDelete}
-            >
-              <Trash2 aria-hidden="true" className="size-5" />
-            </IconButton>
-          )}
+          {shipped
+            ? canUpdate &&
+              returnable &&
+              onReturn && (
+                <IconButton
+                  variant="ghost"
+                  className="text-link hover:bg-accent-surface"
+                  label={t("returnRecord", { job: record.factoryOrder })}
+                  disabled={disabled}
+                  onClick={onReturn}
+                >
+                  <Undo2 aria-hidden="true" className="size-5" />
+                </IconButton>
+              )
+            : canDelete && (
+                <IconButton
+                  variant="ghost"
+                  className="text-danger hover:bg-danger-surface"
+                  label={t("deleteRecord", {
+                    job: record.factoryOrder,
+                  })}
+                  disabled={disabled}
+                  onClick={onDelete}
+                >
+                  <Trash2 aria-hidden="true" className="size-5" />
+                </IconButton>
+              )}
         </div>
       )}
     </li>
