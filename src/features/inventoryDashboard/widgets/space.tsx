@@ -44,12 +44,7 @@ export function SpaceUsed({ ctx, size, definition }: WidgetProps) {
   const numbers = useNumbers();
   const state = useZones(ctx);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("usedTitle")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(space) => {
           const pct = space.occupancyReady ? floorUsedPct(space.zones) : null;
@@ -79,12 +74,7 @@ export function FullZones({ ctx, size, definition }: WidgetProps) {
   const numbers = useNumbers();
   const state = useZones(ctx);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("fullTitle", { pct: ctx.settings.zoneFullPct })}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(space) => {
           const full = space.zones.filter((zone) => zone.full);
@@ -120,12 +110,7 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
   const state = useZones(ctx);
   const fullPct = ctx.settings.zoneFullPct;
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("listTitle")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(space) => {
           if (!space.hasPlacements) return <NoPallets />;

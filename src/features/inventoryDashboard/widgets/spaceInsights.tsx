@@ -97,12 +97,7 @@ export function SpaceInsights({ ctx, size, definition }: WidgetProps) {
     started !== null &&
     started > addDays(ctx.today, 1 - RULES.windowDays);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("title")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       {history.status !== "ready" ? <ReadStatus state={history} /> : null}
       {cards.length ? (
         <ul className="divide-y divide-border">

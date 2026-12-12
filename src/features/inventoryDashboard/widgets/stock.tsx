@@ -48,12 +48,7 @@ export function JobsInStock({ ctx, size, definition }: WidgetProps) {
   const numbers = useNumbers();
   const state = useAging(ctx);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("inStock")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       {state.status === "ready" ? (
         <Figure
           value={numbers.number(state.value.total)}
@@ -77,12 +72,7 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
   const state = useAging(ctx);
   const days = ctx.settings.oldStockDays;
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("oldTitle", { days })}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(aging) =>
           size === "half" ? (
@@ -143,12 +133,7 @@ export function StockAge({ ctx, size, definition }: WidgetProps) {
   const state = useAging(ctx);
   const limit = ctx.settings.oldStockDays;
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("ageTitle")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(aging) => {
           const bands = aging.buckets.map((bucket, index) => {
@@ -217,12 +202,7 @@ export function ByCustomer({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stock");
   const state = useByCustomer(ctx);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("byCustomerTitle")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(stock) => {
           if (!stock.customers.length)

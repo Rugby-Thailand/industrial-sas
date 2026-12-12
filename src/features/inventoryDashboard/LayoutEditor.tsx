@@ -7,6 +7,7 @@ import {
   GripVertical,
   MoveHorizontal,
   Plus,
+  Users,
 } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -28,8 +29,8 @@ import {
 } from "./layout";
 import { useFocusAfter } from "./useFocusAfter";
 import type { LayoutTarget, useLayoutEditor } from "./useLayoutEditor";
-import { useWidgetTitle } from "./widgetTitle";
 import { WIDGETS, type PlacedWidget, type WidgetKey } from "./widgets/registry";
+import { useWidgetTitle } from "./widgets/title";
 
 type Editor = ReturnType<typeof useLayoutEditor>;
 type CardAction = "up" | "down" | "hide";
@@ -53,7 +54,8 @@ export function LayoutEditor({
   readonly canConfigure: boolean;
 }) {
   const t = useTranslations("InventoryDashboard.customize");
-  const widgetTitle = useWidgetTitle(settings);
+  const title = useWidgetTitle(settings);
+  const widgetTitle = (key: WidgetKey) => title(WIDGETS[key]);
   const [addOpen, setAddOpen] = useState(false);
   const name = tabName(tab);
   const keys = tab.widgets.map((widget) => widget.key);
@@ -88,6 +90,13 @@ export function LayoutEditor({
           )}
         </p>
       </div>
+      {editor.target === "default" ? (
+        // Saving the warehouse default changes other people's dashboards.
+        <p className="flex items-center gap-1.5 text-xs font-medium text-text">
+          <Users aria-hidden className="size-3.5 shrink-0 text-warning" />
+          {t("defaultNote")}
+        </p>
+      ) : null}
       <SaveProblemNotice
         editor={editor}
         onLoadSaved={() => {
@@ -292,7 +301,8 @@ function EditRow({
       role="listitem"
       aria-label={title}
       data-widget-key={widget.key}
-      className="flex min-h-12 items-center gap-1 bg-surface px-1.5 first:rounded-t-xl"
+      // gap-2 keeps the 48 px tap areas (40 px icons + 4 px each side) apart.
+      className="flex min-h-12 items-center gap-2 bg-surface px-1.5 py-1 first:rounded-t-xl"
     >
       <IconButton
         label={t("drag", { widget: title })}
@@ -301,14 +311,12 @@ function EditRow({
         onPointerDown={(event) => {
           if (!disabled) controls.start(event);
         }}
-        className={cn(
-          toolbarIcon,
-          "w-8! min-w-8! cursor-grab touch-none text-muted active:cursor-grabbing",
-        )}
+        // 32 px wide to see, 48 × 48 to grab.
+        className="relative h-10 min-h-10! w-8 min-w-8! cursor-grab touch-none rounded-lg text-muted after:absolute after:-inset-x-2 after:-inset-y-1 active:cursor-grabbing"
       >
         <GripVertical aria-hidden />
       </IconButton>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">
+      <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium text-text">
         {title}
       </span>
       <IconButton

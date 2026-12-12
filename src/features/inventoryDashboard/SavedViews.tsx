@@ -420,7 +420,8 @@ function ManageViewsSheet({
             {views.map((view, index) => (
               <li
                 key={view.id}
-                className="flex min-h-12 items-center gap-1 py-1"
+                // Tap areas never touch, and Delete (at once) stands apart.
+                className="flex min-h-12 items-center gap-2 py-1"
                 data-view-id={view.id}
               >
                 <p className="min-w-0 flex-1 truncate text-sm font-semibold">
@@ -455,7 +456,7 @@ function ManageViewsSheet({
                 <IconButton
                   label={t("deleteNamed", { name: view.name })}
                   variant="ghost"
-                  className={cn(toolbarIcon, "text-danger")}
+                  className={cn(toolbarIcon, "ml-4 text-danger")}
                   disabled={busy}
                   data-action="delete"
                   onClick={async () => {

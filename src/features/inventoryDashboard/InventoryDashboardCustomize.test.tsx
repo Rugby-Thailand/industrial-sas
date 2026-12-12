@@ -6,6 +6,7 @@ import {
   NOW,
 } from "@tests/fixtures/inventory-ui";
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
@@ -24,6 +25,7 @@ import type { DashboardLayoutTab } from "../../../convex/model/dashboard/layout"
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../../convex/model/dashboard/settings";
 import { commandRefs } from "./dashboardApi";
 import { InventoryDashboardScreen } from "./InventoryDashboardScreen";
+import { WIDGETS, type WidgetKey } from "./widgets/registry";
 
 type Args = Record<string, unknown>;
 type Layouts = {
@@ -438,8 +440,11 @@ describe("customize mode", () => {
     expectWrites("saveDefaultLayout");
     render([READ, CONFIGURE]);
     await customize();
+    const note = "Everyone without their own layout sees this";
+    expect(screen.queryByText(note)).toBeNull();
     press("Warehouse default");
     expect(button("Warehouse default")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(note)).toBeVisible();
     expect(button("Reset to standard layout")).toBeVisible();
     press("Move Jobs in stock earlier");
     // Switching is locked while there are unsaved changes, and says so.
@@ -626,7 +631,8 @@ describe("customize bar", () => {
     const user = userEvent.setup();
     render();
     await customize();
-    expect(bar()).toHaveClass("sticky", "top-0", "h-14");
+    // Flush under the app header, over the page scroller's top padding.
+    expect(bar()).toHaveClass("sticky", "-top-3", "sm:-top-4", "h-14");
     expect(
       bar().compareDocumentPosition(screen.getByRole("tablist")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -679,16 +685,65 @@ describe("customize bar", () => {
     expect(calls("dashboard/layouts:save")).toHaveLength(1);
   });
 
-  it("asks before ✕ drops unsaved changes, and Keep editing keeps them", async () => {
+  it("keeps focus on ✓ while saving, ignores a second press, then returns focus to Customize", async () => {
+    let release!: () => void;
+    const answered = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // A save that answers only when the test lets it.
+    registerTestMutation(commandRefs.saveLayout, async (args: Args) => {
+      editor.calls.push({ name: "dashboard/layouts:save", args });
+      await answered;
+      editor.layouts.own = {
+        tabs: args.tabs as DashboardLayoutTab[],
+        version: 1,
+      };
+      publishQueries();
+      return {
+        ok: true,
+        requestId: "request-1",
+        value: { ok: true, replayed: false, version: 1 },
+      };
+    });
+    const user = userEvent.setup();
     render();
     await customize();
     press("Move Jobs in stock earlier");
-    press("Cancel");
+    check().focus();
+    await user.keyboard("{Enter}");
+    const saving = await within(bar()).findByRole("button", {
+      name: "Saving…",
+    });
+    expect(saving).toHaveFocus();
+    expect(saving).toHaveAttribute("aria-busy", "true");
+    expect(saving.querySelector("[data-unsaved]")).toBeNull();
+    await user.keyboard("{Enter}");
+    await user.click(saving);
+    expect(calls("dashboard/layouts:save")).toHaveLength(1);
+    expect(saving).toHaveFocus();
+
+    await act(async () => release());
+    await waitFor(() =>
+      expect(screen.queryByTestId("layout-editor")).toBeNull(),
+    );
+    await waitFor(() => expect(button("Customize dashboard")).toHaveFocus());
+    expect(calls("dashboard/layouts:save")).toHaveLength(1);
+  });
+
+  it("asks before ✕ drops unsaved changes, and Keep editing keeps them", async () => {
+    const user = userEvent.setup();
+    render();
+    await customize();
+    press("Move Jobs in stock earlier");
+    button("Cancel").focus();
+    await user.keyboard("{Enter}");
     const guard = await screen.findByRole("dialog", {
       name: "Save changes before leaving?",
     });
-    press("Keep editing", guard);
+    button("Keep editing", guard).focus();
+    await user.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(button("Cancel")).toHaveFocus());
     expect(editorKeys()[0]).toBe("jobsInStock");
     expect(unsaved()).not.toBeNull();
     expect(new URLSearchParams(location.search).get("customize")).toBe("1");
@@ -726,35 +781,63 @@ describe("customize bar", () => {
     expect(check()).toHaveAccessibleName("Save");
   });
 
-  it("names each widget as its card does", async () => {
+  it("names every widget as its card does", async () => {
+    // Every widget, on two tabs (a tab holds at most 24).
+    const keys = Object.keys(WIDGETS) as WidgetKey[];
+    const placed = (from: number, to?: number) =>
+      keys.slice(from, to).map((key) => ({ key, size: WIDGETS[key].sizes[0] }));
+    editor.layouts.own = {
+      tabs: [
+        { id: "today", hidden: false, widgets: placed(0, 13) },
+        { id: "delivery", hidden: false, widgets: placed(13) },
+      ],
+      version: 1,
+    };
     render([READ], "th");
-    fireEvent.click(
-      await screen.findByRole("button", { name: "ปรับแต่งแดชบอร์ด" }),
-    );
+    /** The titles of the cards on the page, in order. */
+    const cards = () =>
+      [
+        ...screen.getByRole("tabpanel").querySelector(":scope > .grid")!
+          .children,
+      ].map(
+        (card) =>
+          document.getElementById(card.getAttribute("aria-labelledby")!)!
+            .textContent,
+      );
+    const rows = () =>
+      within(screen.getByRole("list", { name: /^วิดเจ็ตในแท็บ/u }))
+        .getAllByRole("listitem")
+        .map((item) => item.getAttribute("aria-label"));
+    const today = await waitFor(() => {
+      const names = cards();
+      expect(names).toHaveLength(13);
+      return names;
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /^การส่ง/u }));
+    const delivery = cards();
+    expect(new Set([...today, ...delivery]).size).toBe(keys.length);
+    expect(today).toContain("งานในสต็อก");
+    expect(today).not.toContain("งานในคลัง");
+
+    press("ปรับแต่งแดชบอร์ด");
     await screen.findByTestId("layout-editor");
-    const names = within(screen.getByRole("list", { name: /^วิดเจ็ตในแท็บ/u }))
-      .getAllByRole("listitem")
-      .map((item) => item.getAttribute("aria-label")!);
-    expect(names).toContain("งานในสต็อก");
-    expect(names).not.toContain("งานในคลัง");
+    expect(rows()).toEqual(delivery);
+    fireEvent.click(screen.getByRole("tab", { name: "วันนี้" }));
+    expect(rows()).toEqual(today);
     press("เพิ่มวิดเจ็ต");
     const add = screen.getByRole("dialog", { name: /^เพิ่มวิดเจ็ตในแท็บ/u });
-    expect(button("งานในสต็อก อยู่ในแท็บนี้แล้ว", add)).toBeDisabled();
+    for (const name of today)
+      expect(button(`${name} อยู่ในแท็บนี้แล้ว`, add)).toBeDisabled();
+    for (const name of delivery)
+      expect(button(`เพิ่ม ${name}`, add)).toBeEnabled();
     // Titles that name a setting show this warehouse's value.
-    for (const name of [
-      "เพิ่ม ครบกำหนดใน 3 วัน",
-      "เพิ่ม อยู่ในสต็อก 90 วันขึ้นไป",
-      "เพิ่ม โซนที่เต็ม 95% ขึ้นไป",
-    ])
-      expect(button(name, add)).toBeEnabled();
-    await nativeBack();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    press("ยกเลิก");
-    await waitFor(() =>
-      expect(screen.queryByTestId("layout-editor")).toBeNull(),
+    expect([...today, ...delivery]).toEqual(
+      expect.arrayContaining([
+        "ครบกำหนดใน 3 วัน",
+        "อยู่ในสต็อก 90 วันขึ้นไป",
+        "โซนที่เต็ม 95% ขึ้นไป",
+      ]),
     );
-    for (const name of names)
-      expect(screen.getByRole("region", { name })).toBeVisible();
   });
 });
 

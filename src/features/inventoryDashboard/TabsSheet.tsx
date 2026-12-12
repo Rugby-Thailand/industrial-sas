@@ -130,7 +130,8 @@ export function TabsSheet({
                   : dashboardNameProblem(tab.name ?? "");
               return (
                 <li key={tab.id} className="py-2" data-tab-id={tab.id}>
-                  <div className="flex items-center gap-1">
+                  {/* gap-2 keeps the icons' 48 px tap areas apart. */}
+                  <div className="flex items-center gap-2">
                     <label className="min-w-0 flex-1">
                       <span className="sr-only">
                         {t("tabName", { tab: label })}

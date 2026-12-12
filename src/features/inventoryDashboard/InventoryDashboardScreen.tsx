@@ -310,7 +310,14 @@ function Dashboard({
         }
       : {};
   return (
-    <div ref={root} className="space-y-3">
+    <div
+      ref={root}
+      className={cn(
+        "space-y-3",
+        // A control that takes focus scrolls clear of the customize bar.
+        editor.active && "[&_button]:scroll-mt-[4.25rem]",
+      )}
+    >
       {actions === null || editor.active
         ? null
         : createPortal(

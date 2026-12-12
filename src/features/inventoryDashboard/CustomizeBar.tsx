@@ -28,7 +28,9 @@ export function CustomizeBar({
   const [tabsOpen, setTabsOpen] = useState(false);
   const own = editor.target === "own";
   return (
-    <div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-border bg-canvas">
+    // Flush under the app header: the page scroller has 12 px (16 px from
+    // sm) of padding. On a short screen the whole shell scrolls instead.
+    <div className="sticky -top-3 z-10 flex h-14 items-center gap-2 border-b border-border bg-canvas sm:-top-4 [@media(max-height:30rem)]:top-0">
       <IconButton
         label={t("cancel")}
         className={toolbarIcon}

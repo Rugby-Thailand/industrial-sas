@@ -95,7 +95,7 @@ export function AddWidgetSheet({
                         className="flex min-h-12 items-center justify-between gap-3 py-1"
                       >
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium text-text">
+                          <span className="line-clamp-2 text-sm font-medium text-text">
                             {title}
                           </span>
                           <span className="line-clamp-1 text-xs text-muted">

@@ -412,6 +412,7 @@
       "targetDefault": "Warehouse default",
       "targetLocked": "Save or cancel to switch",
       "hint": "Drag or ↑↓",
+      "defaultNote": "Everyone without their own layout sees this",
       "widgetsOf": "Widgets on {tab}",
       "emptyTab": "This tab is empty. Add a widget with +.",
       "emptyTabView": "This tab is empty. Tap Customize dashboard, top right, to add widgets.",

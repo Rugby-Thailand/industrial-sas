@@ -36,7 +36,6 @@ type Mode = "now" | "often";
  * full, on one calm-until-it-matters scale. Tapping a zone opens its sheet.
  */
 export function SpaceMap({ ctx, size, definition }: WidgetProps) {
-  const t = useTranslations("InventoryDashboard.spaceMap");
   const state = useZones(ctx);
   const history = useSpaceHistory(ctx);
   const [mode, setMode] = useState<Mode>("now");
@@ -53,12 +52,7 @@ export function SpaceMap({ ctx, size, definition }: WidgetProps) {
     setOpen(true);
   };
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("title")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(space) =>
           space.hasPlacements ? (

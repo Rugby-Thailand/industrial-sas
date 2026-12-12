@@ -14,6 +14,7 @@ import { activeFilterNames } from "../dashboardState";
 import type { DashboardContext, ReadState } from "../dashboardApi";
 import { formatDay } from "../period";
 import type { FilterName, WidgetDefinition, WidgetSize } from "./registry";
+import { useWidgetTitle } from "./title";
 
 export interface WidgetProps {
   readonly ctx: DashboardContext;
@@ -121,21 +122,21 @@ export function useFilterScope(
   };
 }
 
+/** A widget's card, titled from its registry entry. */
 export function WidgetCard({
   ctx,
   definition,
   size,
-  title,
   note,
   children,
   testId,
 }: Pick<WidgetProps, "ctx" | "definition" | "size"> & {
-  readonly title: string;
   readonly note?: ReactNode;
   readonly children: ReactNode;
   readonly testId?: string;
 }) {
   const t = useTranslations("InventoryDashboard");
+  const title = useWidgetTitle(ctx.settings)(definition);
   const id = useId();
   const scope = useFilterScope(ctx, definition.filters);
   return (

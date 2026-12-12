@@ -67,12 +67,7 @@ interface StockNight {
 export function PalletFlow(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   return (
-    <StatsCard
-      {...props}
-      allCustomers
-      title={t("palletFlowTitle")}
-      meaning={t("defPalletFlow")}
-    >
+    <StatsCard {...props} allCustomers meaning={t("defPalletFlow")}>
       {(stats) => <PalletChart ctx={props.ctx} stats={stats} />}
     </StatsCard>
   );
@@ -140,7 +135,6 @@ export function OldStockShare(props: WidgetProps) {
   return (
     <StatsCard
       {...props}
-      title={t("oldShareTitle")}
       meaning={t("defOldShare", { days: props.ctx.settings.oldStockDays })}
     >
       {(stats, coverage) => (
@@ -254,7 +248,6 @@ export function DaysInStockByCustomer({ ctx, size, definition }: WidgetProps) {
       ctx={ctx}
       definition={definition}
       size={size}
-      title={t("byCustomerTitle")}
       note={t("defByCustomer")}
     >
       <WhenReady state={state}>

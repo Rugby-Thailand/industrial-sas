@@ -30,12 +30,7 @@ export function LateList({ ctx, size, definition }: WidgetProps) {
   });
   const state = useLatePage(ctx, paging.cursor);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("title")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(page) => (
           <>
@@ -114,12 +109,7 @@ export function ShipSoon({ ctx, size, definition }: WidgetProps) {
   const numbers = useNumbers();
   const state = useSoon(ctx);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("title", { days: ctx.settings.soonDays })}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(soon) =>
           soon.capped ? (
@@ -175,12 +165,7 @@ export function LateByCustomer({ ctx, size, definition }: WidgetProps) {
   const t = useTranslations("InventoryDashboard.lateByCustomer");
   const state = useByCustomer(ctx);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={t("title")}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size}>
       <WhenReady state={state}>
         {(stock) => {
           const rows = stock.customers
@@ -243,7 +228,6 @@ export function LongerThanUsual({ ctx, size, definition }: WidgetProps) {
       ctx={ctx}
       definition={definition}
       size={size}
-      title={t("title")}
       note={t("definition", { times })}
     >
       <WhenReady state={state}>

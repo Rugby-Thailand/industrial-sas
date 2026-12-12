@@ -108,12 +108,10 @@ export function StatsCard({
   ctx,
   size,
   definition,
-  title,
   meaning,
   allCustomers = false,
   children,
 }: WidgetProps & {
-  readonly title: string;
   readonly meaning: string;
   readonly allCustomers?: boolean;
   readonly children: (
@@ -124,13 +122,7 @@ export function StatsCard({
   const t = useTranslations("InventoryDashboard.stats");
   const state = useStats(ctx, allCustomers ? NO_FILTERS : undefined);
   return (
-    <WidgetCard
-      ctx={ctx}
-      definition={definition}
-      size={size}
-      title={title}
-      note={meaning}
-    >
+    <WidgetCard ctx={ctx} definition={definition} size={size} note={meaning}>
       <WhenReady state={state}>
         {(stats) => (
           <Covered ctx={ctx} stats={stats}>
@@ -169,7 +161,7 @@ export function OnTime(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const numbers = useNumbers();
   return (
-    <StatsCard {...props} title={t("onTimeTitle")} meaning={t("defOnTime")}>
+    <StatsCard {...props} meaning={t("defOnTime")}>
       {(stats, coverage) => {
         const pct = onTimePct(stats.totals);
         return (
@@ -204,11 +196,7 @@ export function OnTime(props: WidgetProps) {
 export function DaysInStock(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   return (
-    <StatsCard
-      {...props}
-      title={t("daysInStockTitle")}
-      meaning={t("defDaysInStock")}
-    >
+    <StatsCard {...props} meaning={t("defDaysInStock")}>
       {(stats, coverage) => {
         const days = avgDaysInStock(stats.totals);
         return (
@@ -244,11 +232,7 @@ export function DeliveryPerformance(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const numbers = useNumbers();
   return (
-    <StatsCard
-      {...props}
-      title={t("performanceTitle")}
-      meaning={t("onTimeDefinition")}
-    >
+    <StatsCard {...props} meaning={t("onTimeDefinition")}>
       {(stats) => {
         const pct = onTimePct(stats.totals);
         const late = avgDaysLate(stats.totals);
@@ -343,7 +327,7 @@ export function usePointLabel(ctx: DashboardContext, weekly: boolean) {
 export function Flow(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   return (
-    <StatsCard {...props} title={t("flowTitle")} meaning={t("defFlow")}>
+    <StatsCard {...props} meaning={t("defFlow")}>
       {(stats) => <FlowChart ctx={props.ctx} stats={stats} />}
     </StatsCard>
   );
