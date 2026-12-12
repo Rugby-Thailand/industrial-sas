@@ -158,6 +158,7 @@ import type * as lib_tenantRequestTargets from "../lib/tenantRequestTargets.js";
 import type * as lib_tenantStorage from "../lib/tenantStorage.js";
 import type * as lib_tenantTable from "../lib/tenantTable.js";
 import type * as lib_textGrams from "../lib/textGrams.js";
+import type * as lib_uniquenessContracts from "../lib/uniquenessContracts.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as lib_warehouseTotals from "../lib/warehouseTotals.js";
 import type * as lib_writeEnvelope from "../lib/writeEnvelope.js";
@@ -413,6 +414,7 @@ declare const fullApi: ApiFromModules<{
   "lib/tenantStorage": typeof lib_tenantStorage;
   "lib/tenantTable": typeof lib_tenantTable;
   "lib/textGrams": typeof lib_textGrams;
+  "lib/uniquenessContracts": typeof lib_uniquenessContracts;
   "lib/validators": typeof lib_validators;
   "lib/warehouseTotals": typeof lib_warehouseTotals;
   "lib/writeEnvelope": typeof lib_writeEnvelope;

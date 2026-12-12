@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canStepForward,
   cycleEnd,
+  isDashboardDate,
   periodBounds,
   periodContaining,
   resolvePeriod,
@@ -176,6 +177,33 @@ describe("resolving a period against today", () => {
         "2026-12-10",
       ),
     ).toMatchObject({ ok: true, value: { days: 366 } });
+  });
+
+  it("keeps every date it derives inside 2000–2100", () => {
+    expect(
+      ["1999-12-31", "1900-01-05", "2101-01-01"].map(isDashboardDate),
+    ).toEqual([false, false, false]);
+    expect(["2000-01-01", "2100-12-31"].map(isDashboardDate)).toEqual([
+      true,
+      true,
+    ]);
+    const custom = (from: string, to: string, today = "2026-12-10") =>
+      resolvePeriod({ mode: "custom", from, to }, 25, today);
+    expect(custom("1900-01-01", "1900-12-31")).toMatchObject({
+      error: "PERIOD_INVALID",
+    });
+    expect(custom("2026-12-01", "2026-12-10", "1900-01-05")).toMatchObject({
+      error: "PERIOD_INVALID",
+    });
+    // The first valid range compares with the same length before it, in 1999.
+    expect(custom("2000-01-01", "2000-12-31")).toMatchObject({
+      ok: true,
+      value: { days: 366, prev: { from: "1998-12-31", to: "1999-12-31" } },
+    });
+    expect(resolved(month(2000, 1), 25, "2026-12-10").prev).toEqual({
+      from: "1999-12-01",
+      to: "1999-12-31",
+    });
   });
 });
 

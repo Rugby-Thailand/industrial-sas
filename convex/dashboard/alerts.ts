@@ -17,13 +17,26 @@ import {
   undatedJobs,
   type Scan,
 } from "./jobReads";
-import { dashboardInput, liveArgs, rowsOfAll, rowsUpTo } from "./shared";
+import {
+  dashboardInput,
+  liveArgs,
+  rowsOfAll,
+  rowsUpTo,
+  unappliedFilters,
+} from "./shared";
 import { zoneUse } from "./zoneReads";
 
-const count = (rows: readonly Scan[] | null, keep: (scan: Scan) => boolean) =>
+type Keep = ((scan: Scan) => boolean) | null;
+
+/**
+ * A count over one bounded read. A read that stopped at its limit is
+ * `capped`: the limit is a lower bound only when every row read counts, so a
+ * count that checks the rows (`keep`: a filter, a date status) is then null.
+ */
+const count = (rows: readonly Scan[] | null, keep: Keep) =>
   rows === null
-    ? { count: MAX_JOB_ROWS, capped: true }
-    : { count: rows.filter(keep).length, capped: false };
+    ? { count: keep ? null : MAX_JOB_ROWS, capped: true }
+    : { count: keep ? rows.filter(keep).length : rows.length, capped: false };
 
 export const summary = queryWithOrg({
   args: liveArgs,
@@ -35,13 +48,24 @@ export const summary = queryWithOrg({
     if (!input.ok) return input;
     const { warehouseId, today, filters, settings, timezone } = input;
     const db = ctx.tenantDb;
-    const [late, soon, undated, old, zones] = await Promise.all([
-      rowsUpTo(jobsByDeliveryDate(db, warehouseId, LATE(today)), MAX_JOB_ROWS),
-      rowsUpTo(
-        jobsByDeliveryDate(db, warehouseId, DUE_SOON(today, settings.soonDays)),
-        MAX_JOB_ROWS,
-      ),
-      rowsUpTo(undatedJobs(db, warehouseId), MAX_JOB_ROWS),
+    const late = jobsByDeliveryDate(db, warehouseId, LATE(today));
+    // Nothing due soon or without a date is late.
+    const none = Promise.resolve([] as const);
+    const [lateRows, soon, undated, old, zones] = await Promise.all([
+      rowsUpTo(late, MAX_JOB_ROWS),
+      filters.lateOnly
+        ? none
+        : rowsUpTo(
+            jobsByDeliveryDate(
+              db,
+              warehouseId,
+              DUE_SOON(today, settings.soonDays),
+            ),
+            MAX_JOB_ROWS,
+          ),
+      filters.lateOnly
+        ? none
+        : rowsUpTo(undatedJobs(db, warehouseId), MAX_JOB_ROWS),
       rowsOfAll(
         stockJobs(
           db,
@@ -54,34 +78,44 @@ export const summary = queryWithOrg({
       zoneUse(ctx, warehouseId, filters.buildingIds),
     ]);
     const matches = (scan: Scan) => matchesFilters(scan, filters, today);
-    const lateJobs = late?.filter(matches) ?? null;
+    // Filters the range does not apply itself, checked on each row read.
+    const checked = (applied: Parameters<typeof unappliedFilters>[1]) =>
+      unappliedFilters(filters, applied).length > 0 ? matches : null;
+    const lateKeep = checked(["lateOnly"]);
+    const lateJobs =
+      lateRows && (lateKeep ? lateRows.filter(lateKeep) : lateRows);
     const daysLate = (scan: Scan) => daysAfter(scan.deliveryOn!, today);
+    // Earliest delivery date first, so the first job is the most late. A
+    // capped read still has its first row; a filter may leave it out.
+    const mostLate = lateJobs ? lateJobs[0] : await late.first();
     const full = (zones?.zones ?? []).filter(
       ({ level }) => level !== null && level.pct >= settings.zoneFullPct,
     );
+    const status = (wanted: Scan["deliveryDateStatus"]) => (scan: Scan) =>
+      matches(scan) && scan.deliveryDateStatus === wanted;
     return {
       ok: true as const,
       today,
       settings,
       late: {
-        ...count(lateJobs, () => true),
-        veryLate: count(
-          lateJobs,
-          (scan) => daysLate(scan) > settings.veryLateDays,
-        ).count,
-        // Earliest delivery date first, so the first job is the most late.
-        mostDaysLate: lateJobs?.[0] ? daysLate(lateJobs[0]) : 0,
+        ...count(lateRows, lateKeep),
+        // Unknown (null) once the late read is capped.
+        veryLate:
+          lateJobs &&
+          lateJobs.filter((scan) => daysLate(scan) > settings.veryLateDays)
+            .length,
+        mostDaysLate: !mostLate
+          ? 0
+          : matches(mostLate)
+            ? daysLate(mostLate)
+            : null,
       },
-      dueSoon: count(soon, matches),
-      oldStock: count(old, matches),
-      unreadableDates: count(
-        undated,
-        (scan) => matches(scan) && scan.deliveryDateStatus === "UNREADABLE",
-      ),
-      noDeliveryDate: count(
-        undated,
-        (scan) => matches(scan) && scan.deliveryDateStatus !== "UNREADABLE",
-      ),
+      dueSoon: count(soon, checked([])),
+      oldStock: count(old, checked(["customerIds"])),
+      unreadableDates: count(undated, status("UNREADABLE")),
+      noDeliveryDate: count(undated, status("MISSING")),
+      /** Saved before ticket dates were read: no date status at all. */
+      notRead: count(undated, status(undefined)),
       // Registered pallets, not jobs: customer and storage-type filters do not apply.
       fullZones: {
         count: full.length,

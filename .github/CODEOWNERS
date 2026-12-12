@@ -38,6 +38,7 @@
 /convex/lib/identity*.ts                    @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /convex/lib/tenant*.ts                      @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /convex/lib/schemaPolicy.ts                 @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
+/convex/lib/uniquenessContracts.ts          @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /convex/lib/navigationGrants.ts             @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /src/proxy.ts                               @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator
 /src/lib/securityHeaders.ts                 @Narungsih @Ruckth @VarongWiriyawit @giftchennissa-creator

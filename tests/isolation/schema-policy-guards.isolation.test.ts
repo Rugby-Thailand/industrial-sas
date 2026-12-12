@@ -3,11 +3,9 @@ import { v } from "convex/values";
 import { describe, expect, it } from "vitest";
 
 import {
-  ALWAYS,
   FORBIDDEN_FIELD_PHRASES,
   FORBIDDEN_FIELD_WORDS,
   GLOBAL_TABLES,
-  UNIQUENESS_CONTRACTS,
   cardinalityContradictions,
   classifyTable,
   closedValueSet,
@@ -22,10 +20,14 @@ import {
   tenantTableViolations,
   unclassifiedTables,
   uniquenessContractViolations,
-  uniquenessIndexName,
   type LookupContract,
   type TableFacts,
 } from "../../convex/lib/schemaPolicy";
+import {
+  ALWAYS,
+  UNIQUENESS_CONTRACTS,
+  uniquenessIndexName,
+} from "../../convex/lib/uniquenessContracts";
 
 const soundTenantTable: TableFacts = {
   name: "widgets",

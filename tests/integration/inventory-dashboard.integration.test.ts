@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import type * as JobReads from "../../convex/dashboard/jobReads";
 import { ZONE_OCCUPANCY_VERSION } from "../../convex/lib/zoneOccupancy";
 import { DEFAULT_DASHBOARD_SETTINGS } from "../../convex/model/dashboard/settings";
 import { fromLocal } from "../../convex/model/hr/calendar";
@@ -13,6 +14,17 @@ import {
 type Ctx = Parameters<Parameters<ConvexTenantWorld["t"]["run"]>[0]>[0];
 type Scan = Omit<Doc<"finishedGoodsJobScans">, "_id" | "_creationTime">;
 const identity = { subject: "user_fixture_a", org_id: "org_fixture_a" };
+/** A job-read limit small enough to reach in a test; 0 keeps the real one. */
+const cap = vi.hoisted(() => ({ rows: 0 }));
+vi.mock("../../convex/dashboard/jobReads", async (importOriginal) => {
+  const actual = await importOriginal<typeof JobReads>();
+  return {
+    ...actual,
+    get MAX_JOB_ROWS() {
+      return cap.rows || actual.MAX_JOB_ROWS;
+    },
+  };
+});
 const MODULES = Object.fromEntries(
   ["alerts", "delivery", "settings", "space", "stats", "stock"].map((name) => [
     `../convex/dashboard/${name}.ts`,
@@ -362,7 +374,8 @@ describe("inventory dashboard alerts", () => {
       dueSoon: { count: 1, capped: false },
       oldStock: { count: 2, capped: false },
       unreadableDates: { count: 1, capped: false },
-      noDeliveryDate: { count: 2, capped: false },
+      noDeliveryDate: { count: 1, capped: false },
+      notRead: { count: 1, capped: false },
       fullZones: { count: 1, codes: ["X-Z1"], occupancyReady: true },
     });
   });
@@ -377,6 +390,7 @@ describe("inventory dashboard alerts", () => {
       oldStock: { count: 1 },
       unreadableDates: { count: 1 },
       noDeliveryDate: { count: 0 },
+      notRead: { count: 0 },
     });
     expect(await summary({ storageFormats: ["BOX"] })).toMatchObject({
       late: { count: 1, mostDaysLate: 3 },
@@ -386,6 +400,8 @@ describe("inventory dashboard alerts", () => {
       late: { count: 2 },
       dueSoon: { count: 0 },
       unreadableDates: { count: 0 },
+      noDeliveryDate: { count: 0 },
+      notRead: { count: 0 },
     });
     // Building Y holds no jobs and an empty zone.
     expect(await summary({ buildingIds: [buildingY] })).toMatchObject({
@@ -394,16 +410,18 @@ describe("inventory dashboard alerts", () => {
     });
   });
 
-  it("refuses an invalid date or an oversized filter", async () => {
+  it("refuses an invalid or out-of-range date or an oversized filter", async () => {
     const { actor, warehouseId, alpha } = await seedWorld();
-    expect(
-      value(
-        await actor.query(api.dashboard.alerts.summary, {
-          warehouseId,
-          today: "2026-02-30",
-        }),
-      ),
-    ).toEqual({ ok: false, code: "DATE_INVALID" });
+    // 1900 is a calendar date, but the 90-day aging cut-off would fall before it.
+    for (const today of ["2026-02-30", "1900-01-05", "2101-01-01"])
+      expect(
+        value(
+          await actor.query(api.dashboard.alerts.summary, {
+            warehouseId,
+            today,
+          }),
+        ),
+      ).toEqual({ ok: false, code: "DATE_INVALID" });
     expect(
       value(
         await actor.query(api.dashboard.alerts.summary, {
@@ -413,6 +431,101 @@ describe("inventory dashboard alerts", () => {
         }),
       ),
     ).toEqual({ ok: false, code: "FILTER_TOO_LARGE" });
+  });
+});
+
+describe("inventory dashboard reads at their limit", () => {
+  afterEach(() => {
+    cap.rows = 0;
+  });
+
+  it("reports a capped count as a lower bound only when no filter checks the rows", async () => {
+    const { world, actor, live, alpha, beta, warehouseId } = await seedWorld();
+    await world.t.run(async (ctx) => {
+      const scan = (factoryOrder: string, scannedOn: string, fields: object) =>
+        ctx.db.insert("finishedGoodsJobScans", {
+          orgId: world.orgA,
+          warehouseId,
+          factoryOrder,
+          productBarcodeText: factoryOrder,
+          locationText: "DOCK",
+          mapped: false,
+          source: "MANUAL",
+          version: 1,
+          createdAt: at(scannedOn),
+          createdByUserId: world.userA,
+          updatedAt: at(scannedOn),
+          updatedByUserId: world.userA,
+          ...fields,
+        });
+      const status = "OK" as const;
+      // Four late jobs and four old ones, two due soon, four undated.
+      await scan("J-LATE-3", "2026-07-01", {
+        customerId: beta,
+        deliveryOn: "2026-12-01",
+        deliveryDateStatus: status,
+        storageFormat: "BOX",
+      });
+      await scan("J-LATE-4", "2026-06-01", {
+        deliveryOn: "2026-12-08",
+        deliveryDateStatus: status,
+      });
+      await scan("J-SOON-2", "2026-12-08", {
+        customerId: beta,
+        deliveryOn: "2026-12-11",
+        deliveryDateStatus: status,
+      });
+      await scan("J-NOT-READ-2", "2026-12-06", { customerId: alpha });
+    });
+    cap.rows = 3;
+    const summary = async (filters: object = {}) =>
+      value(await actor.query(api.dashboard.alerts.summary, live(filters)));
+
+    expect(await summary()).toMatchObject({
+      // The earliest delivery date is still read, so the most days late holds.
+      late: { count: 3, capped: true, veryLate: null, mostDaysLate: 20 },
+      dueSoon: { count: 2, capped: false },
+      oldStock: { count: 3, capped: true },
+      // Each date status is a check on the rows read.
+      unreadableDates: { count: null, capped: true },
+      noDeliveryDate: { count: null, capped: true },
+      notRead: { count: null, capped: true },
+    });
+    expect(await summary({ customerIds: [alpha] })).toMatchObject({
+      late: { count: null, capped: true, veryLate: null, mostDaysLate: 20 },
+      // The customer's own index range is under the limit.
+      oldStock: { count: 1, capped: false },
+    });
+    // The most late job is another customer's, so this one's is unknown.
+    expect(await summary({ customerIds: [beta] })).toMatchObject({
+      late: { count: null, mostDaysLate: null },
+      oldStock: { count: 2, capped: false },
+    });
+    expect(await summary({ storageFormats: ["BOX"] })).toMatchObject({
+      oldStock: { count: null, capped: true },
+    });
+    // Late only needs no due-soon or undated read.
+    expect(await summary({ lateOnly: true })).toMatchObject({
+      late: { count: 3, capped: true },
+      dueSoon: { count: 0, capped: false },
+      notRead: { count: 0, capped: false },
+    });
+    expect(value(await actor.query(api.dashboard.stock.aging, live()))).toEqual(
+      { ok: false, code: "TOO_MANY_ROWS" },
+    );
+
+    cap.rows = 1;
+    expect(
+      value(await actor.query(api.dashboard.delivery.soon, live())),
+    ).toEqual({ ok: true, soonDays: 3, capped: true, count: 1, days: [] });
+    expect(
+      value(
+        await actor.query(
+          api.dashboard.delivery.soon,
+          live({ customerIds: [beta] }),
+        ),
+      ),
+    ).toMatchObject({ capped: true, count: null });
   });
 });
 
@@ -512,13 +625,13 @@ describe("inventory dashboard stock", () => {
       late: 1,
       oldStock: 1,
       oldestDays: 131,
-      medianDays: 8,
+      medianDaysInStock: 8,
       longerThanUsual: 1,
     });
     expect(customers.find((row) => row.customerId === beta)).toMatchObject({
       jobs: 3,
       late: 1,
-      medianDays: 9,
+      medianDaysInStock: 9,
     });
     expect(customers[2]).toMatchObject({ customerId: null, jobs: 1 });
     expect(
@@ -590,6 +703,14 @@ describe("inventory dashboard space", () => {
       (filtered["zones"] as { id: string }[]).map(({ id }) => id).sort(),
     ).toEqual([z1, z2].sort());
     expect(filtered["unappliedFilters"]).toEqual(["customerIds"]);
+    // A building filter reads each of its zones' history.
+    expect(filtered).toMatchObject({ historyCapped: false });
+    expect(filtered["zones"]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: z1, daysFull: 2, recordedDays: 3 }),
+        expect.objectContaining({ id: z2, daysFull: 0, recordedDays: 1 }),
+      ]),
+    );
 
     await world.t.run(async (ctx) => {
       const row = await ctx.db.query("storageZoneOccupancyReadiness").first();
@@ -736,6 +857,13 @@ describe("inventory dashboard stats", () => {
         period: { mode: "month", year: 2027, month: 1 },
       }),
     ).toEqual({ ok: false, code: "PERIOD_IN_FUTURE" });
+    // Its comparison period would start in 1899.
+    expect(
+      await stats(actor, {
+        ...live(),
+        period: { mode: "custom", from: "1900-01-01", to: "1900-12-31" },
+      }),
+    ).toEqual({ ok: false, code: "PERIOD_INVALID" });
   });
 });
 

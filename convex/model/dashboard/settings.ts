@@ -13,7 +13,10 @@ export type DashboardSettingsValues = {
   readonly veryLateDays: number;
   /** "Old stock" (waiting too long): in stock for at least this many days. */
   readonly oldStockDays: number;
-  /** "Longer than usual": in stock this many times the customer's median stay. */
+  /**
+   * "Longer than usual": in stock this many times the median days in stock
+   * of the customer's jobs still here.
+   */
   readonly longerThanUsual: number;
   /** A zone counts as full at this share of its floor (percent). */
   readonly zoneFullPct: number;

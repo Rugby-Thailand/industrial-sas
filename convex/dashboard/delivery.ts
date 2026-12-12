@@ -13,7 +13,13 @@ import {
   jobsByDeliveryDate,
   matchesFilters,
 } from "./jobReads";
-import { customerNames, dashboardInput, liveArgs, rowsUpTo } from "./shared";
+import {
+  customerNames,
+  dashboardInput,
+  liveArgs,
+  rowsUpTo,
+  unappliedFilters,
+} from "./shared";
 
 const MAX_PAGE_SIZE = 50;
 /** Customers named per due date. */
@@ -72,20 +78,24 @@ export const soon = queryWithOrg({
     const input = await dashboardInput(ctx, args);
     if (!input.ok) return input;
     const { warehouseId, today, filters, settings } = input;
-    const read = await rowsUpTo(
-      jobsByDeliveryDate(
-        ctx.tenantDb,
-        warehouseId,
-        DUE_SOON(today, settings.soonDays),
-      ),
-      MAX_JOB_ROWS,
-    );
+    // Nothing due soon is late.
+    const read = filters.lateOnly
+      ? []
+      : await rowsUpTo(
+          jobsByDeliveryDate(
+            ctx.tenantDb,
+            warehouseId,
+            DUE_SOON(today, settings.soonDays),
+          ),
+          MAX_JOB_ROWS,
+        );
     if (read === null)
       return {
         ok: true as const,
         soonDays: settings.soonDays,
         capped: true,
-        count: MAX_JOB_ROWS,
+        // The limit is a lower bound only when no filter is checked on the rows.
+        count: unappliedFilters(filters, []).length ? null : MAX_JOB_ROWS,
         days: [],
       };
     const rows = read.filter((scan) => matchesFilters(scan, filters, today));

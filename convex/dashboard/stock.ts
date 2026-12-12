@@ -127,7 +127,8 @@ export const byCustomer = queryWithOrg({
       longerThanUsual: settings.longerThanUsual,
       customers: listed.map(([key, jobs]) => {
         const days = jobs.map((job) => job.days).sort((a, b) => a - b);
-        const usual = median(days);
+        // Of the jobs still here, not of finished stays (daily history has those).
+        const medianInStock = median(days);
         return {
           customerId: key ? (key as Id<"customers">) : null,
           name: key ? (names.get(key) ?? null) : null,
@@ -138,11 +139,11 @@ export const byCustomer = queryWithOrg({
           ).length,
           oldStock: days.filter((d) => d >= settings.oldStockDays).length,
           oldestDays: days[days.length - 1]!,
-          medianDays: usual,
+          medianDaysInStock: medianInStock,
           longerThanUsual: days.filter(
             (d) =>
               d >= MIN_LONGER_THAN_USUAL_DAYS &&
-              d > settings.longerThanUsual * usual,
+              d > settings.longerThanUsual * medianInStock,
           ).length,
         };
       }),

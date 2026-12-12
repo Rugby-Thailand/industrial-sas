@@ -13,6 +13,7 @@ import {
 } from "../lib/tenantDb";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
 import {
+  isDashboardDate,
   resolvePeriod,
   type PeriodProblem,
   type ResolvedPeriod,
@@ -22,7 +23,6 @@ import {
   DEFAULT_DASHBOARD_SETTINGS,
   type DashboardSettingsValues,
 } from "../model/dashboard/settings";
-import { isIsoDate } from "../model/hr/calendar";
 
 /** Most values one filter may hold. */
 export const MAX_FILTER_VALUES = 20;
@@ -120,7 +120,7 @@ export async function dashboardInput(
     readonly filters?: DashboardFilters | undefined;
   },
 ): Promise<DashboardInput | ReturnType<typeof refused>> {
-  if (!isIsoDate(args.today)) return refused("DATE_INVALID");
+  if (!isDashboardDate(args.today)) return refused("DATE_INVALID");
   const filters = args.filters ?? {};
   const lists = [
     filters.customerIds,

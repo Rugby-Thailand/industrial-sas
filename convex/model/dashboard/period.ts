@@ -54,6 +54,15 @@ const validMonth = (year: number, month: number) =>
   year <= MAX_YEAR &&
   month >= 1 &&
   month <= 12;
+/**
+ * A date the dashboard reads: an ISO date in 2000–2100, so every date derived
+ * from it (comparison periods, aging cut-offs) stays inside the calendar.
+ */
+export const isDashboardDate = (date: string): date is IsoDate => {
+  if (!isIsoDate(date)) return false;
+  const year = Number(date.slice(0, 4));
+  return year >= MIN_YEAR && year <= MAX_YEAR;
+};
 export const isCutoffDay = (day: number) =>
   Number.isSafeInteger(day) && day >= 1 && day <= 31;
 
@@ -75,7 +84,9 @@ export function periodBounds(
 ): DateRange | null {
   if (period.mode === "custom") {
     const { from, to } = period;
-    return isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : null;
+    return isDashboardDate(from) && isDashboardDate(to) && from <= to
+      ? { from, to }
+      : null;
   }
   const { year, month } = period;
   if (!validMonth(year, month)) return null;
@@ -130,14 +141,14 @@ export function resolvePeriod(
   today: IsoDate,
 ): Result<ResolvedPeriod, PeriodProblem> {
   const bounds = periodBounds(period, cutoffDay);
-  if (bounds === null || !isIsoDate(today)) return fail("PERIOD_INVALID");
+  if (bounds === null || !isDashboardDate(today)) return fail("PERIOD_INVALID");
   if (inclusiveDayCount(bounds.from, bounds.to) > MAX_PERIOD_DAYS)
     return fail("RANGE_TOO_LARGE");
   if (bounds.from > today) return fail("PERIOD_IN_FUTURE");
   const ongoing = bounds.to >= today;
   const to = ongoing ? today : bounds.to;
   const days = inclusiveDayCount(bounds.from, to);
-  // Only a month at the start of year 2000 has no valid period before it.
+  // A period at the start of year 2000 has no valid period before it.
   const before = periodBounds(stepPeriod(period, -1), cutoffDay) ?? {
     from: addDays(bounds.from, -days),
     to: addDays(bounds.from, -1),

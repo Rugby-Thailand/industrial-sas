@@ -18,8 +18,14 @@ import {
 } from "./shared";
 import { MAX_ZONES, zoneUse } from "./zoneReads";
 
-/** Most zone-day rows one read sums; a longer history reports `historyCapped`. */
+/**
+ * Most zone-day rows one read sums; a longer history reports `historyCapped`.
+ * The sweep writes a row per zone per day, so a warehouse of 800 zones
+ * reaches it after 12 days; a building filter reads only its own zones.
+ */
 const MAX_ZONE_DAY_ROWS = 10_000;
+const ZONE_DAYS = "storageZoneDailyOccupancy";
+type ZoneDay = Doc<typeof ZONE_DAYS>;
 
 export const zones = queryWithOrg({
   args: periodArgs,
@@ -32,7 +38,12 @@ export const zones = queryWithOrg({
     const { warehouseId, period, settings, timezone, filters } = input;
     const db = ctx.tenantDb;
     const warehouse = { field: "warehouseId", value: warehouseId };
-    const [use, floors, days, startedAt] = await Promise.all([
+    const dates = {
+      field: "businessDate",
+      lower: { value: period.from, inclusive: true },
+      upper: { value: period.to, inclusive: true },
+    };
+    const [use, floors, startedAt] = await Promise.all([
       zoneUse(ctx, warehouseId, filters.buildingIds),
       rowsUpTo(
         db.byIndex<Doc<"storageFloors">>(
@@ -42,22 +53,41 @@ export const zones = queryWithOrg({
         ),
         MAX_ZONES,
       ),
-      rowsUpTo(
-        db.byIndex<Doc<"storageZoneDailyOccupancy">>(
-          "storageZoneDailyOccupancy",
-          "by_orgId_warehouseId_businessDate",
-          [warehouse],
-          {
-            field: "businessDate",
-            lower: { value: period.from, inclusive: true },
-            upper: { value: period.to, inclusive: true },
-          },
-        ),
-        MAX_ZONE_DAY_ROWS,
-      ),
       historyStartedAt(db),
     ]);
     if (use === null || floors === null) return refused("TOO_MANY_ROWS");
+    /** The period's zone-day rows, or null when there are too many to sum. */
+    const zoneDays = async (): Promise<readonly ZoneDay[] | null> => {
+      if (!filters.buildingIds?.length)
+        return rowsUpTo(
+          db.byIndex<ZoneDay>(
+            ZONE_DAYS,
+            "by_orgId_warehouseId_businessDate",
+            [warehouse],
+            dates,
+          ),
+          MAX_ZONE_DAY_ROWS,
+        );
+      // At most one row per zone per day.
+      if (use.zones.length * period.days > MAX_ZONE_DAY_ROWS) return null;
+      const parts = await Promise.all(
+        use.zones.map(({ zone }) =>
+          rowsUpTo(
+            db.byIndex<ZoneDay>(
+              ZONE_DAYS,
+              "by_orgId_zoneId_businessDate",
+              [{ field: "zoneId", value: zone._id }],
+              dates,
+            ),
+            period.days,
+          ),
+        ),
+      );
+      return parts.some((part) => part === null)
+        ? null
+        : parts.flatMap((part) => part!);
+    };
+    const days = await zoneDays();
     const history = new Map<string, { full: number; recorded: number }>();
     for (const day of days ?? []) {
       const zone = history.get(day.zoneId) ?? { full: 0, recorded: 0 };
