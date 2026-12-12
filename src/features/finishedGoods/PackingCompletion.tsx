@@ -4,7 +4,9 @@ import { packageScanPath } from "@/lib/navigation";
 import { ArrowRight, PackageCheck, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/navigation";
+import type { changedCompletion } from "./packingDraft";
 
 type UnitAction = { id: string; label: string; href: string };
 
@@ -134,5 +136,26 @@ export function PackingCompletion({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Replaces a completed result that no longer describes its batch. */
+export function ChangedCompletion({
+  change,
+  onLoadLatest,
+}: {
+  change: NonNullable<ReturnType<typeof changedCompletion>>;
+  onLoadLatest: () => void;
+}) {
+  const t = useTranslations("FinishedGoods");
+  return (
+    <Notice
+      tone="warning"
+      title={t(change.title)}
+      body={t(change.body)}
+      action={
+        <Button onClick={onLoadLatest}>{t("copy.load-latest-batch")}</Button>
+      }
+    />
   );
 }

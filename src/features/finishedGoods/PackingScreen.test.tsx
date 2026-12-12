@@ -798,14 +798,43 @@ describe("batch packing", () => {
       expect(findButton("pallet 3", { pressed: false })).toBeVisible();
       expect(findButton("pallet 4", { pressed: false })).toBeNull();
     });
-    it("opens the latest batch from the product route", () => {
+    it("opens the latest batch from the product route and starts that route afresh", () => {
       localStorage.setItem(key, completed);
-      show();
+      const view = show();
       expectRetired();
       fireEvent.click(getButton("Load latest batch"));
       expect(mocks.push).toHaveBeenCalledWith(
         "/finished-goods/batches/batch-a",
       );
+      expect(localStorage.getItem(key)).toBeNull();
+      view.unmount();
+      // Reopening the same packing URL prepares a new batch.
+      show();
+      expect(
+        screen.getByRole("heading", { name: "Prepare packages" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("heading", { name: "This batch has changed" }),
+      ).toBeNull();
+      expect(getInput("Batch total quantity")).toHaveValue(null);
+    });
+    it("still opens the latest batch when the product draft cannot be cleared", () => {
+      localStorage.setItem(key, completed);
+      const removeItem = vi
+        .spyOn(Storage.prototype, "removeItem")
+        .mockImplementation(() => {
+          throw new Error("Storage is blocked");
+        });
+      try {
+        show();
+        fireEvent.click(getButton("Load latest batch"));
+        expect(removeItem).toHaveBeenCalledWith(key);
+        expect(mocks.push).toHaveBeenCalledWith(
+          "/finished-goods/batches/batch-a",
+        );
+      } finally {
+        removeItem.mockRestore();
+      }
     });
   });
   it("does not reuse a different actor’s unsaved draft", () => {

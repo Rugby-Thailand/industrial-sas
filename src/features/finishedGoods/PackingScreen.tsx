@@ -81,7 +81,7 @@ import {
   type Payload,
 } from "./packingDraft";
 import { PackingDimensionFields } from "./PackingDimensionFields";
-import { PackingCompletion } from "./PackingCompletion";
+import { ChangedCompletion, PackingCompletion } from "./PackingCompletion";
 import { PackingSummaryTable } from "./PackingSummaryTable";
 
 const optionalNumber = (value: string) =>
@@ -555,21 +555,17 @@ function PackingForm({
           title={t("copy.this-batch-has-changed")}
           description={`${product.sku} · ${product.name}`}
         />
-        <Notice
-          tone="warning"
-          title={t(completionChange.title)}
-          body={t(completionChange.body)}
-          action={
-            <Button
-              onClick={() => {
-                if (batch) persist(initialDraft(batch));
-                else if (currentBatch)
-                  router.push(batchPath(currentBatch._id, crossWarehouseId));
-              }}
-            >
-              {t("copy.load-latest-batch")}
-            </Button>
-          }
+        <ChangedCompletion
+          change={completionChange}
+          onLoadLatest={() => {
+            if (batch) persist(initialDraft(batch));
+            else if (currentBatch) {
+              // The receipt is history: reopening this product starts afresh.
+              // A failed removal still navigates rather than trap the operator.
+              drafts.remove(key);
+              router.push(batchPath(currentBatch._id, crossWarehouseId));
+            }
+          }}
         />
       </>
     );
