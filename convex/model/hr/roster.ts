@@ -6,7 +6,7 @@
  * the existing fixed schedule semantics (local start/end, explicit "ends next
  * day" flag, aggregate unpaid break minutes). Hour-count and freelance modes,
  * break windows, period grids, auto-OT and repeat patterns are NOT modelled:
- * their HRZoft algorithms were not observed (S04-03/05/06/17/18).
+ * the reference product's algorithms were not observed (S04-03/05/06/17/18).
  *
  * A dated assignment is one of:
  * - SHIFT: a snapshot of the definition's version and fixed times, so a later
@@ -16,7 +16,7 @@
  *   fallback while keeping the cell's revision monotonic (ABA-safe).
  *
  * Plan precedence for a date without a captured attendance plan is OUR
- * preserved rule, not observed HRZoft behaviour: site holiday, then dated
+ * preserved rule, not observed reference-product behaviour: site holiday, then dated
  * assignment (SHIFT/OFF), then the employee's weekly schedule.
  */
 import { fail, ok, type Result } from "../result";

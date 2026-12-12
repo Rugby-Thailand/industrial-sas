@@ -37,7 +37,7 @@ user/organization records were changed.
   and its full configuration was unchanged. No unrelated endpoint was modified.
 
 The signing secret was sent directly through subprocess stdin to the explicitly
-selected Convex deployment `trustera:industrial-sas:preview/ci-staging`
+selected Convex deployment `industrial-sas:preview/ci-staging`
 (`befitting-stoat-208`). Private readbacks matched the supplied values for both
 `CLERK_WEBHOOK_SIGNING_SECRET` and
 `CLERK_JWT_ISSUER_DOMAIN=https://creative-doberman-56.clerk.accounts.dev`.

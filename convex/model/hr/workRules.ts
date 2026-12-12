@@ -1,5 +1,5 @@
 /**
- * Observed HRZoft work-condition and OT settings (slice 02), stored as
+ * Observed reference-product work-condition and OT settings (slice 02), stored as
  * optional, inert configuration on the LEAVE policy record.
  *
  * Nothing here classifies attendance, applies grace minutes, calculates OT,

@@ -61,7 +61,7 @@ const workspaceWith = (list = warehouses) => ({
     ok: true,
     requestId: "workspace",
     value: {
-      organization: { id: "org-a", name: "Top Gold" },
+      organization: { id: "org-a", name: "Demo Factory" },
       warehouses: list,
       navigationPermissions: ["masterData.storageLayout.read"],
       complete: true,

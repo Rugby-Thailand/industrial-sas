@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { parseTicketDate, ticketDateStatus } from "./ticketDates";
 
-// 2026-10-20 10:00 in Bangkok, inside the saved Top Gold scan range.
+// 2026-10-20 10:00 in Bangkok, inside the saved scan range.
 const scannedAt = Date.UTC(2026, 9, 20, 3);
 
 describe("parseTicketDate", () => {
   it.each([
-    // Saved Top Gold formats: day/month/Buddhist year and ISO.
+    // Saved ticket formats: day/month/Buddhist year and ISO.
     ["15/9/2569", "2026-09-15"],
     ["6/6/2569", "2026-06-06"],
     ["26/10/2569", "2026-10-26"],
