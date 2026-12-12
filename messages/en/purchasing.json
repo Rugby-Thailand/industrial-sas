@@ -15,8 +15,7 @@
       "number": "No.",
       "title": "Request",
       "status": "Status",
-      "total": "Estimated total",
-      "requester": "Requested by"
+      "total": "Estimated total"
     },
     "status": {
       "DRAFT": "Draft",
@@ -54,7 +53,6 @@
     "submit": "Submit for approval",
     "saving": "Saving…",
     "cancel": "Cancel",
-    "savedDraft": "Draft saved.",
     "errors": {
       "FIELD_INVALID": "Check the marked fields.",
       "VERSION_CONFLICT": "This request changed while you had it open. Reload to see the latest.",
@@ -375,7 +373,6 @@
       },
       "mixedDestination": "The selected items go to different warehouses. Order each warehouse separately."
     },
-    "emptyOrders": "No approved items or open orders.",
     "receiving": {
       "status": {
         "AWAITING": "Awaiting receipt",
@@ -468,8 +465,6 @@
       "financeSent": "sent by {channel} on {at}",
       "colLine": "Line",
       "colIssued": "Issued",
-      "colAccepted": "Accepted",
-      "colCanceled": "Canceled",
       "colAmount": "Amount",
       "deliveryReference": "Delivery note or reference",
       "deliveryReferenceHint": "The supplier's delivery note number, or a service report reference.",

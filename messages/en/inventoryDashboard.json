@@ -250,7 +250,6 @@
       "oftenMarker": "{days}+ days",
       "tapHint": "Tap a zone for details.",
       "noZonesOnFloor": "No zones on this floor.",
-      "historyLoading": "Loading history…",
       "zone": {
         "title": "Zone {zone}",
         "close": "Close",

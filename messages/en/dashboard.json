@@ -79,7 +79,6 @@
     "viewAbout": "About Yongkit",
     "title": "Sign in",
     "unavailableTitle": "Sign-in unavailable",
-    "unavailableBody": "Sign-in belongs to the identity provider, which is not configured on this machine.",
-    "backHome": "Back to the dashboard"
+    "unavailableBody": "Sign-in belongs to the identity provider, which is not configured on this machine."
   }
 }

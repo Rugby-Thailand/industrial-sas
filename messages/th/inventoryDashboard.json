@@ -250,7 +250,6 @@
       "oftenMarker": "{days} วันขึ้นไป",
       "tapHint": "แตะโซนเพื่อดูรายละเอียด",
       "noZonesOnFloor": "ชั้นนี้ไม่มีโซน",
-      "historyLoading": "กำลังโหลดประวัติ…",
       "zone": {
         "title": "โซน {zone}",
         "close": "ปิด",
