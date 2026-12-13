@@ -57,6 +57,18 @@
   --color-occupancy-3-contrast: var(--token-occupancy-3-contrast);
   --color-occupancy-4: var(--token-occupancy-4);
   --color-occupancy-4-contrast: var(--token-occupancy-4-contrast);
+  --color-data-1: var(--token-data-1);
+  --color-data-2: var(--token-data-2);
+  --color-data-neutral: var(--token-data-neutral);
+  --color-ramp-1: var(--token-ramp-1);
+  --color-ramp-1-contrast: var(--token-ramp-1-contrast);
+  --color-ramp-2: var(--token-ramp-2);
+  --color-ramp-2-contrast: var(--token-ramp-2-contrast);
+  --color-ramp-3: var(--token-ramp-3);
+  --color-ramp-3-contrast: var(--token-ramp-3-contrast);
+  --color-ramp-4: var(--token-ramp-4);
+  --color-ramp-4-contrast: var(--token-ramp-4-contrast);
+  --color-ramp-track: var(--token-ramp-track);
   --color-heat-1: var(--token-heat-1);
   --color-heat-1-contrast: var(--token-heat-1-contrast);
   --color-heat-2: var(--token-heat-2);
@@ -197,17 +209,32 @@
   --token-occupancy-3-contrast: var(--token-text);
   --token-occupancy-4: var(--token-danger);
   --token-occupancy-4-contrast: var(--token-danger-contrast);
-  /* One-hue magnitude ramp for charts other than the map (bars, meters). */
-  --token-heat-1: #60a5fa;
-  --token-heat-1-contrast: var(--token-text);
-  --token-heat-2: #2563eb;
-  --token-heat-2-contrast: #ffffff;
-  --token-heat-3: #1e40af;
-  --token-heat-3-contrast: #ffffff;
-  --token-heat-4: #172554;
-  --token-heat-4-contrast: #ffffff;
-  /* A meter's empty track, under a heat-2 fill. */
-  --token-heat-track: #dbeafe;
+  /* Data marks (docs/design/colors.md): one blue for any single series, teal
+     for a second, slate for a mark with nothing to flag. */
+  --token-data-1: #2563eb;
+  --token-data-2: #0d9488;
+  --token-data-neutral: #64748b;
+  /* One-hue ramp for ordered buckets only (age bands, days late). */
+  --token-ramp-1: #60a5fa;
+  --token-ramp-1-contrast: var(--token-text);
+  --token-ramp-2: #2563eb;
+  --token-ramp-2-contrast: #ffffff;
+  --token-ramp-3: #1e40af;
+  --token-ramp-3-contrast: #ffffff;
+  --token-ramp-4: #172554;
+  --token-ramp-4-contrast: #ffffff;
+  /* A meter's empty track, under a ramp-2 fill. */
+  --token-ramp-track: #dbeafe;
+  /* Former ramp names, kept until their callers move to ramp-*. */
+  --token-heat-1: var(--token-ramp-1);
+  --token-heat-1-contrast: var(--token-ramp-1-contrast);
+  --token-heat-2: var(--token-ramp-2);
+  --token-heat-2-contrast: var(--token-ramp-2-contrast);
+  --token-heat-3: var(--token-ramp-3);
+  --token-heat-3-contrast: var(--token-ramp-3-contrast);
+  --token-heat-4: var(--token-ramp-4);
+  --token-heat-4-contrast: var(--token-ramp-4-contrast);
+  --token-heat-track: var(--token-ramp-track);
   /* Line chart series: scanned in, then shipped. */
   --token-series-1: #1d4ed8;
   --token-series-2: #c2410c;
@@ -234,11 +261,12 @@
   --accent-foreground: #1d4ed8;
   --border: oklch(0.92 0 0);
   --ring: #1d4ed8;
-  --chart-1: oklch(0.92 0.04 272);
-  --chart-2: oklch(0.75 0.13 269);
-  --chart-3: oklch(0.46 0.22 266);
-  --chart-4: oklch(0.42 0.15 266);
-  --chart-5: oklch(0.21 0.06 268);
+  /* shadcn chart slots follow the data roles. */
+  --chart-1: var(--token-data-1);
+  --chart-2: var(--token-data-2);
+  --chart-3: var(--token-data-neutral);
+  --chart-4: var(--token-ramp-3);
+  --chart-5: var(--token-ramp-4);
   --radius: 0.5rem;
   --sidebar: #f6f7f9;
   --sidebar-foreground: #17212f;
@@ -332,8 +360,11 @@ body {
   }
 }
 
-/* Resolve semantic colors inside the camera’s nested dark theme. */
-[data-camera-dialog] {
+/* A custom property resolves var() where it is declared, so .dark restates
+   every :root alias: a nested .dark (the scan dialog, the camera frame) then
+   resolves the dark values. theme-contrast.test.ts checks the list. */
+.dark {
+  color-scheme: dark;
   --token-canvas: var(--background);
   --token-surface: var(--card);
   --token-raised: var(--muted);
@@ -343,13 +374,9 @@ body {
   --token-muted: var(--muted-foreground);
   --token-accent: var(--primary);
   --token-accent-contrast: var(--primary-foreground);
-  --token-accent-surface: var(--accent);
   --token-disabled: var(--muted-foreground);
   --token-disabled-surface: var(--muted);
-}
-
-.dark {
-  color-scheme: dark;
+  --token-accent-surface: var(--accent);
   --token-border-strong: #858585;
   --token-link: #a9baff;
   --token-primary-border: #8298ed;
@@ -374,17 +401,34 @@ body {
   --token-badge-pending-surface: var(--token-pending-surface);
   /* Calm steps stay near the surface; the ramps get lighter as they rise. */
   --token-occupancy-0: #141619;
+  --token-occupancy-0-contrast: var(--token-text);
   --token-occupancy-1: #262b33;
+  --token-occupancy-1-contrast: var(--token-text);
   --token-occupancy-2: #3b4350;
+  --token-occupancy-2-contrast: var(--token-text);
   --token-occupancy-3: #b45309;
   --token-occupancy-3-contrast: #ffffff;
-  --token-heat-1: #1e40af;
-  --token-heat-1-contrast: #ffffff;
-  --token-heat-3: #60a5fa;
-  --token-heat-3-contrast: #17212f;
-  --token-heat-4: #bfdbfe;
-  --token-heat-4-contrast: #17212f;
-  --token-heat-track: #13203f;
+  --token-occupancy-4: var(--token-danger);
+  --token-occupancy-4-contrast: var(--token-danger-contrast);
+  --token-data-1: #6b8cff;
+  --token-data-2: #0fa192;
+  --token-data-neutral: #94a3b8;
+  --token-ramp-1: #1e40af;
+  --token-ramp-1-contrast: #ffffff;
+  --token-ramp-3: #60a5fa;
+  --token-ramp-3-contrast: #17212f;
+  --token-ramp-4: #bfdbfe;
+  --token-ramp-4-contrast: #17212f;
+  --token-ramp-track: #13203f;
+  --token-heat-1: var(--token-ramp-1);
+  --token-heat-1-contrast: var(--token-ramp-1-contrast);
+  --token-heat-2: var(--token-ramp-2);
+  --token-heat-2-contrast: var(--token-ramp-2-contrast);
+  --token-heat-3: var(--token-ramp-3);
+  --token-heat-3-contrast: var(--token-ramp-3-contrast);
+  --token-heat-4: var(--token-ramp-4);
+  --token-heat-4-contrast: var(--token-ramp-4-contrast);
+  --token-heat-track: var(--token-ramp-track);
   --token-series-1: #7c9dff;
   --token-series-2: #fb923c;
   --scene-floor: #19272d;
@@ -408,11 +452,11 @@ body {
   --accent-foreground: oklch(0.92 0.04 272);
   --border: oklch(0.26 0 0);
   --ring: #a9baff;
-  --chart-1: oklch(0.21 0.06 268);
-  --chart-2: oklch(0.42 0.15 266);
-  --chart-3: oklch(0.46 0.22 266);
-  --chart-4: oklch(0.75 0.13 269);
-  --chart-5: oklch(0.92 0.04 272);
+  --chart-1: var(--token-data-1);
+  --chart-2: var(--token-data-2);
+  --chart-3: var(--token-data-neutral);
+  --chart-4: var(--token-ramp-3);
+  --chart-5: var(--token-ramp-4);
   --radius: 0.5rem;
   --sidebar: oklch(0 0 0);
   --sidebar-foreground: oklch(0.946 0 0);
