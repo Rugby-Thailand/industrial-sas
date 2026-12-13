@@ -14,6 +14,7 @@ const modules = Object.fromEntries(
       "!../../convex/**/*.test.ts",
       "!../../convex/schema.ts",
       "!../../convex/auth.config.ts",
+      "!../../convex/convex.config.ts",
     ]),
   ).map(([path, load]) => [path.replace("../../convex/", "../convex/"), load]),
 );

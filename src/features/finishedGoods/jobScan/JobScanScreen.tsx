@@ -317,7 +317,7 @@ function JobScanWorkflow({ warehouseId }: { warehouseId: string }) {
         delete attempt.assetId;
         delete attempt.storageId;
       }
-      return result.value ?? undefined;
+      return result.value && "url" in result.value ? result.value : undefined;
     },
     createObjectURL: (file) => URL.createObjectURL(file),
     revokeObjectURL: (url) => URL.revokeObjectURL(url),

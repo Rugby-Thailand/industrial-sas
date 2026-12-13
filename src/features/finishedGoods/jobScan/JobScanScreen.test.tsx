@@ -242,6 +242,7 @@ beforeEach(() => {
   mocks.beginUpload.mockReset().mockResolvedValue(
     querySuccess({
       status: "pending",
+      method: "POST",
       assetId: "asset-owned",
       uploadUrl: "https://example.convex.cloud/api/storage/upload",
     }),
@@ -1191,7 +1192,7 @@ it("keeps the next batch editable when an uploaded photo expires before save", a
     }),
   );
   mocks.beginUpload.mockResolvedValue(
-    querySuccess({ status: "pending", assetId }),
+    querySuccess({ status: "pending", method: "POST", assetId }),
   );
   mocks.finishUpload.mockResolvedValue(
     querySuccess({ url: storedPhotoUrl, assetId }),
@@ -1555,10 +1556,18 @@ it.each(["warehouse", "actor"] as const)(
     mocks.extract.mockResolvedValue(successfulExtraction());
     mocks.beginUpload
       .mockResolvedValueOnce(
-        querySuccess({ status: "pending", assetId: "old-asset" }),
+        querySuccess({
+          status: "pending",
+          method: "POST",
+          assetId: "old-asset",
+        }),
       )
       .mockResolvedValueOnce(
-        querySuccess({ status: "pending", assetId: "new-asset" }),
+        querySuccess({
+          status: "pending",
+          method: "POST",
+          assetId: "new-asset",
+        }),
       );
     let finishOld!: (storageId: string) => void;
     mocks.upload.mockImplementationOnce(
@@ -2106,6 +2115,7 @@ it("starts a fresh upload after finishUpload definitively rejects the stored pho
     .mockResolvedValueOnce(
       querySuccess({
         status: "pending",
+        method: "POST",
         assetId: "rejected-asset",
         uploadUrl: "https://example.convex.cloud/api/storage/upload",
       }),
@@ -2113,6 +2123,7 @@ it("starts a fresh upload after finishUpload definitively rejects the stored pho
     .mockResolvedValueOnce(
       querySuccess({
         status: "pending",
+        method: "POST",
         assetId: "fresh-asset",
         uploadUrl: "https://example.convex.cloud/api/storage/upload",
       }),

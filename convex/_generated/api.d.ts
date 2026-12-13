@@ -168,6 +168,7 @@ import type * as lib_tenantRunner from "../lib/tenantRunner.js";
 import type * as lib_tenantStorage from "../lib/tenantStorage.js";
 import type * as lib_tenantTable from "../lib/tenantTable.js";
 import type * as lib_textGrams from "../lib/textGrams.js";
+import type * as lib_ticketPhotoStorage from "../lib/ticketPhotoStorage.js";
 import type * as lib_uniquenessContracts from "../lib/uniquenessContracts.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as lib_warehouseTotals from "../lib/warehouseTotals.js";
@@ -440,6 +441,7 @@ declare const fullApi: ApiFromModules<{
   "lib/tenantStorage": typeof lib_tenantStorage;
   "lib/tenantTable": typeof lib_tenantTable;
   "lib/textGrams": typeof lib_textGrams;
+  "lib/ticketPhotoStorage": typeof lib_ticketPhotoStorage;
   "lib/uniquenessContracts": typeof lib_uniquenessContracts;
   "lib/validators": typeof lib_validators;
   "lib/warehouseTotals": typeof lib_warehouseTotals;
@@ -572,4 +574,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  r2: import("@convex-dev/r2/_generated/component.js").ComponentApi<"r2">;
+};

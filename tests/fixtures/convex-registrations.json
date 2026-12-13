@@ -112,6 +112,7 @@
   "finishedGoods/attachments:cleanupExpired": "internal",
   "finishedGoods/attachments:dispatchCleanup": "internal",
   "finishedGoods/attachments:finishUpload": "public",
+  "finishedGoods/attachments:signTicketPhotoUrls": "public",
   "finishedGoods/attachments:sweepOrphanFiles": "internal",
   "finishedGoods/batches:cancelLegacyUnit": "public",
   "finishedGoods/batches:commitBatch": "public",

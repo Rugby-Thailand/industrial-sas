@@ -8,6 +8,34 @@ ID. Detached photos have a seven-day recovery grace, after which the hourly
 cleanup deletes the file and its row in one transaction. No provider credential
 is involved.
 
+Uploading needs `finishedGoods.scanRecords.create` in the warehouse, the same
+grant as saving job scans.
+
+## Cloudflare R2 (in progress)
+
+Photos are moving to Cloudflare R2 through `@convex-dev/r2`, mounted in
+`convex/convex.config.ts`. `JOB_PHOTO_STORAGE` (`convex` default, `r2`) picks
+where new uploads go; existing Convex Storage photos stay readable. Until the
+upload path is finished, keep it unset or `convex`.
+
+- **Credentials:** `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and
+  `R2_SECRET_ACCESS_KEY` on each Convex deployment (dev bucket
+  `industrial-files-dev`). They are optional app env passed to the component,
+  so codegen and deployments without them still start. `pnpm dev` copies them
+  from the main checkout's `.env.local` into each worktree's local Convex.
+- **Keys:** `org/<orgId>/job-tickets/<uuid>`, stored as `jobTicketAssets.r2Key`.
+  The tenant port (`ctx.photos`) refuses any key outside the caller's
+  organization prefix.
+- **Uploads:** a presigned PUT valid for 600 s that signs `Content-Type` and
+  `Content-Length`, so R2 answers 403 to any other type or size.
+- **Reads:** `finishedGoods/attachments:signTicketPhotoUrls` signs GET links
+  valid for 900 s, up to 50 at a time, for READY or ATTACHED assets in the
+  caller's warehouse. It is a mutation so expired links are never served from a
+  query cache.
+- **Deletes and metadata** call the component with the key only, so the
+  credentials never become stored function arguments (the R2 client's helpers
+  forward them, and its delete queues them in the action retrier).
+
 A file whose upload finished but was never bound is not referenced by any row.
 The inventory below reports it among the unreferenced storage objects.
 

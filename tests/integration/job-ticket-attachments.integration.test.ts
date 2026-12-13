@@ -16,6 +16,7 @@ const modules = Object.fromEntries(
       "!../../convex/**/*.test.ts",
       "!../../convex/schema.ts",
       "!../../convex/auth.config.ts",
+      "!../../convex/convex.config.ts",
     ]),
   ).map(([path, load]) => [path.replace("../../convex/", "../convex/"), load]),
 );
@@ -82,7 +83,8 @@ async function uploaded(w: World) {
       assetId,
       storageId,
     });
-  if (!finished.ok || !finished.value) throw new Error("upload refused");
+  if (!finished.ok || !finished.value || "status" in finished.value)
+    throw new Error("upload refused");
   return { assetId, storageId, url: finished.value.url };
 }
 const cleanup = (w: World) =>
@@ -92,7 +94,9 @@ const cleanup = (w: World) =>
 
 it("opens an intent with a Convex upload URL and binds the stored photo idempotently", async () => {
   const w = await createPublicApiWorld(modules);
-  const { assetId, uploadUrl } = await begin(w);
+  const intent = await begin(w);
+  expect(intent).toMatchObject({ method: "POST" });
+  const { assetId, uploadUrl } = intent;
   expect(uploadUrl).toMatch(/^https:\/\//);
   const storageId = await storeFile(w);
   const args = { warehouseId: w.warehouses.alphaA, assetId, storageId };
@@ -441,6 +445,36 @@ it("never sweeps attached photos and releases a deleted scan's asset after a rec
   expect(asset).toMatchObject({ state: "READY" });
   expect(asset?.jobScanId).toBeUndefined();
   expect(asset!.expiresAt).toBeGreaterThan(Date.now() + 6 * 86_400_000);
+});
+
+it("allows uploads to job-scan creators, not to read-only scan viewers", async () => {
+  const beginAs = (w: World, subject = PUBLIC_API_ACTOR.subject) =>
+    w.t
+      .withIdentity({ ...PUBLIC_API_ACTOR, subject })
+      .mutation(api.finishedGoods.attachments.beginUpload, {
+        warehouseId: w.warehouses.alphaA,
+      });
+  const viewers = await createPublicApiWorld(modules, "SUPERVISOR");
+  expect(await beginAs(viewers)).toMatchObject({ ok: false });
+  const w = await createPublicApiWorld(modules);
+  const manager = await seedSecondActorForOrgA(w, "WAREHOUSE_MANAGER");
+  expect(await beginAs(w, manager.clerkUserId)).toMatchObject({
+    ok: true,
+    value: { status: "pending", method: "POST" },
+  });
+});
+
+it("refuses to finish a Convex Storage intent without its storage ID", async () => {
+  const w = await createPublicApiWorld(modules);
+  const { assetId } = await begin(w);
+  expect(
+    await w.t
+      .withIdentity(PUBLIC_API_ACTOR)
+      .mutation(api.finishedGoods.attachments.finishUpload, {
+        warehouseId: w.warehouses.alphaA,
+        assetId,
+      }),
+  ).toMatchObject({ ok: true, value: null });
 });
 
 it("rejects foreign and inactive upload intents at their registered permission boundary", async () => {

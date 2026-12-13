@@ -33,7 +33,7 @@ import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
 import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
 import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
-import { ATTACHMENT_GRACE_MS } from "./attachments";
+import { ATTACHMENT_GRACE_MS, jobScanPhotoFields } from "./attachments";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,
@@ -1726,8 +1726,7 @@ export const listJobScans = queryWithOrg({
         factoryQuantity: scan.factoryQuantity,
         customerQuantity: scan.customerQuantity,
         source: scan.source,
-        imageUrl:
-          !scan.imageAssetId || asset?.storageId ? scan.imageUrl : undefined,
+        ...jobScanPhotoFields(scan, asset),
         locationText: scan.locationText,
         mapped: scan.mapped,
         storageFormat: scan.storageFormat,

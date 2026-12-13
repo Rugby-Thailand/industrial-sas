@@ -8,6 +8,8 @@ import {
 } from "../lib/tenantFunctions";
 import { consumeActionQuota } from "../lib/actionQuota";
 import { isJobTicketFileReferenced } from "../lib/tenantMutationPorts";
+import { jobPhotoStorage } from "../lib/ticketPhotoStorage";
+import { CODE } from "../model/authorization/featureRegistry";
 
 export const ATTACHMENT_GRACE_MS = 7 * 86_400_000;
 const MAX_PHOTO_BYTES = 16 * 1024 * 1024;
@@ -16,11 +18,17 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const CLEANUP_BATCH = 50;
 const ORPHAN_GRACE_MS = 86_400_000;
 const ORPHAN_BATCH = 50;
+/** Most photo links one `signTicketPhotoUrls` call signs. */
+export const MAX_SIGNED_PHOTOS = 50;
 
-const uploadScope = {
-  permissionCode: "masterData.storageLayout.manage",
+const warehouseScope = {
   target: { table: "jobTicketAssets" },
   warehouseId: (args: { warehouseId: Id<"warehouses"> }) => args.warehouseId,
+} as const;
+/** Uploading a ticket photo is part of saving job scans (`saveJobScans`). */
+const uploadScope = {
+  ...warehouseScope,
+  permissionCode: CODE.scanRecords.create,
 } as const;
 const warehouse = { warehouseId: v.id("warehouses") };
 
@@ -29,19 +37,53 @@ function fileStorage(ctx: TenantFunctionContext) {
   return ctx.files;
 }
 
-/** Open an upload intent and a short-lived Convex Storage upload URL for it. */
+function photoObjects(ctx: TenantFunctionContext) {
+  if (!ctx.photos) throw new Error("Photo storage unavailable");
+  return ctx.photos;
+}
+
+/**
+ * Open an upload intent. With `JOB_PHOTO_STORAGE=convex` (default) the browser
+ * POSTs the file to a Convex Storage upload URL. With `r2` it PUTs exactly
+ * `contentType` and `size` bytes to a presigned R2 URL.
+ */
 export const beginUpload = mutationWithOrg({
   ...uploadScope,
-  args: warehouse,
+  args: {
+    ...warehouse,
+    /** Required for R2: one of image/jpeg, image/png, image/webp. */
+    contentType: v.optional(v.string()),
+    /** Required for R2: the exact byte length the browser will PUT. */
+    size: v.optional(v.number()),
+  },
   returns: v.union(
     v.object({
       status: v.literal("pending"),
+      method: v.literal("POST"),
       assetId: v.id("jobTicketAssets"),
       uploadUrl: v.string(),
+    }),
+    v.object({
+      status: v.literal("pending"),
+      method: v.literal("PUT"),
+      assetId: v.id("jobTicketAssets"),
+      uploadUrl: v.string(),
+      /** Send as the PUT's Content-Type; R2 refuses any other. */
+      contentType: v.string(),
     }),
     v.object({ status: v.literal("limited"), retryAt: v.number() }),
   ),
   handler: async (ctx, args) => {
+    if (jobPhotoStorage() === "r2") {
+      // TODO(R2 Phase 1, upload backend): validate contentType against
+      // PHOTO_TYPES and 1 <= size <= MAX_PHOTO_BYTES, consume the same quota,
+      // insert the PENDING row with `r2Key: photoObjects(ctx).newKey()`, and
+      // return { status: "pending", method: "PUT", assetId, uploadUrl:
+      // await photoObjects(ctx).signUpload(r2Key, contentType, size),
+      // contentType }.
+      photoObjects(ctx);
+      throw new Error("R2 ticket photo uploads are not implemented yet");
+    }
     const now = Date.now();
     const quota = await consumeActionQuota(
       ctx.tenantDb,
@@ -58,25 +100,32 @@ export const beginUpload = mutationWithOrg({
       expiresAt: now + ATTACHMENT_GRACE_MS,
     })) as Id<"jobTicketAssets">;
     const uploadUrl = await fileStorage(ctx).generateUploadUrl();
-    return { status: "pending", assetId, uploadUrl } as const;
+    return { status: "pending", method: "POST", assetId, uploadUrl } as const;
   },
 });
 
 /**
  * Bind the uploaded file to the caller's own pending intent. Idempotent, so a
- * client whose first answer was lost retries with the same storage ID.
- * Storage IDs are global: only a file created after the intent opened is
- * accepted, and an unusable file is deleted rather than kept.
+ * client whose first answer was lost retries with the same arguments.
+ *
+ * Convex Storage intents pass the `storageId` the upload returned. Storage IDs
+ * are global: only a file created after the intent opened is accepted, and an
+ * unusable file is deleted rather than kept.
+ *
+ * R2 intents (rows with `r2Key`) pass no `storageId`. The answer is
+ * `{ status: "verifying" }` until the object's size and type are confirmed;
+ * the client calls again until it gets `{ assetId, url }` or null.
  */
 export const finishUpload = mutationWithOrg({
   ...uploadScope,
   args: {
     ...warehouse,
     assetId: v.id("jobTicketAssets"),
-    storageId: v.id("_storage"),
+    storageId: v.optional(v.id("_storage")),
   },
   returns: v.union(
     v.object({ assetId: v.id("jobTicketAssets"), url: v.string() }),
+    v.object({ status: v.literal("verifying") }),
     v.null(),
   ),
   handler: async (ctx, args) => {
@@ -91,6 +140,16 @@ export const finishUpload = mutationWithOrg({
       row.expiresAt <= Date.now()
     )
       return null;
+    if (row.r2Key !== undefined) {
+      // TODO(R2 Phase 1, upload backend): read photoObjects(ctx).metadata();
+      // while it is null, requestSync() once and answer { status: "verifying" };
+      // then check type and size, mark the row READY (no stored url) and
+      // answer { assetId, url: (await signView(r2Key)).url }, or delete the
+      // object and answer null.
+      photoObjects(ctx);
+      throw new Error("R2 ticket photo uploads are not implemented yet");
+    }
+    if (args.storageId === undefined) return null;
     if (row.storageId !== undefined)
       return row.storageId === args.storageId &&
         row.state === "READY" &&
@@ -125,6 +184,72 @@ export const finishUpload = mutationWithOrg({
   },
 });
 
+/**
+ * Fresh signed links for R2-backed ticket photos the caller may read. A
+ * mutation, not a query, so links are never served from a query cache after
+ * they expire; it writes nothing beyond the wrapper's authorization audit.
+ * Assets outside the warehouse, without an R2 key, or not yet uploaded are
+ * omitted. Order follows `assetIds`; duplicates are signed once.
+ */
+export const signTicketPhotoUrls = mutationWithOrg({
+  ...warehouseScope,
+  permissionCode: CODE.scanRecords.read,
+  args: {
+    ...warehouse,
+    /** At most MAX_SIGNED_PHOTOS (50). */
+    assetIds: v.array(v.id("jobTicketAssets")),
+  },
+  returns: v.array(
+    v.object({
+      assetId: v.id("jobTicketAssets"),
+      url: v.string(),
+      /** Epoch ms after which `url` stops working. */
+      expiresAt: v.number(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    if (args.assetIds.length > MAX_SIGNED_PHOTOS)
+      throw new Error("Too many photo links requested");
+    const photos = photoObjects(ctx);
+    const signed = [];
+    for (const assetId of new Set(args.assetIds)) {
+      const row = await ctx.tenantDb.get<Doc<"jobTicketAssets">>(
+        "jobTicketAssets",
+        assetId,
+      );
+      if (
+        !row?.r2Key ||
+        row.warehouseId !== args.warehouseId ||
+        (row.state !== "READY" && row.state !== "ATTACHED")
+      )
+        continue;
+      const { url, expiresAt } = await photos.signView(row.r2Key);
+      signed.push({ assetId, url, expiresAt });
+    }
+    return signed;
+  },
+});
+
+/**
+ * The photo fields of a `listJobScans` row. Convex Storage photos carry their
+ * stored `imageUrl`; legacy UploadThing URLs are hidden. R2 photos will carry
+ * `photoAssetId` instead, which the client signs with `signTicketPhotoUrls`.
+ */
+export function jobScanPhotoFields(
+  scan: Pick<Doc<"finishedGoodsJobScans">, "imageAssetId" | "imageUrl">,
+  asset: Pick<Doc<"jobTicketAssets">, "storageId" | "r2Key"> | null,
+): {
+  readonly imageUrl: string | undefined;
+  readonly photoAssetId?: Id<"jobTicketAssets">;
+} {
+  // TODO(R2 Phase 1, read backend): return { imageUrl: undefined,
+  // photoAssetId: scan.imageAssetId } when asset?.r2Key is set.
+  return {
+    imageUrl:
+      !scan.imageAssetId || asset?.storageId ? scan.imageUrl : undefined,
+  };
+}
+
 /** Delete one org's expired unattached photos; ATTACHED rows are never eligible. */
 export const cleanupExpired = internalMutation({
   args: { orgId: v.id("organizations") },
@@ -140,6 +265,8 @@ export const cleanupExpired = internalMutation({
         )
         .take(CLEANUP_BATCH);
       for (const row of rows) {
+        // TODO(R2 Phase 1, upload backend): delete row.r2Key objects too
+        // (deleteTicketPhoto); until then no row carries an R2 key.
         await ctx.db.delete(row._id);
         if (
           row.storageId &&

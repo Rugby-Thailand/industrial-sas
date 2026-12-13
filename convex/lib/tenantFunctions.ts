@@ -638,7 +638,9 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
         !audit,
       ),
       permission: granted,
-      ...(audit && "scheduler" in rawContext ? mutationPorts(rawContext) : {}),
+      ...(audit && "scheduler" in rawContext
+        ? mutationPorts(rawContext, resolved.context.organization._id)
+        : {}),
     });
 
     const value = (await handler(narrowed, ...args)) as Awaited<ReturnValue>;
