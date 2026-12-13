@@ -1,17 +1,9 @@
 "use client";
 
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  CircleAlert,
-  CircleCheck,
-  CircleHelp,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  Fragment,
   createContext,
   useContext,
   useId,
@@ -21,6 +13,8 @@ import {
 import { useCollapsible } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
 import { InfoDialog } from "@/components/ui/InfoDialog";
+import { Tag } from "@/components/ui/Tag";
+import { STATUS_TONES } from "@/components/ui/statusTones";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { activeFilterNames } from "../dashboardState";
@@ -42,80 +36,18 @@ export interface Count {
   readonly capped: boolean;
 }
 
-export type Tone = "danger" | "warning" | "info" | "ok";
-const TONES: Readonly<
-  Record<Tone, { icon: LucideIcon; className: string; ink: string }>
-> = {
-  danger: {
-    icon: CircleAlert,
-    className: "bg-badge-danger-surface text-badge-danger",
-    ink: "text-danger",
-  },
-  warning: {
-    icon: AlertTriangle,
-    className: "bg-badge-warning-surface text-badge-warning",
-    ink: "text-warning",
-  },
-  info: {
-    icon: CircleHelp,
-    className: "bg-accent-surface text-link",
-    ink: "text-link",
-  },
-  ok: {
-    icon: CircleCheck,
-    className: "bg-badge-success-surface text-badge-success",
-    ink: "text-success",
-  },
-};
-
 /**
- * A status colour never stands alone: the icon carries it, the label names
- * it. `plain` draws the 18 px icon in its status ink, without a tile.
+ * "Whole warehouse": the active filters `note` names don't narrow this
+ * card. The short word shows; the full sentence is its title, and what
+ * screen readers hear.
  */
-export function StatusIcon({
-  tone,
-  small = false,
-  plain = false,
-}: {
-  readonly tone: Tone;
-  readonly small?: boolean;
-  readonly plain?: boolean;
-}) {
-  const { icon: Icon, className, ink } = TONES[tone];
-  if (plain)
-    return <Icon aria-hidden className={cn("size-[18px] shrink-0", ink)} />;
+export function WholeWarehouseTag({ note }: { readonly note: string }) {
+  const t = useTranslations("InventoryDashboard");
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center",
-        small ? "size-4 rounded" : "size-7 rounded-md",
-        className,
-      )}
-    >
-      <Icon className={small ? "size-3" : "size-4"} />
-    </span>
-  );
-}
-
-function Tag({
-  children,
-  tone = "accent",
-}: {
-  readonly children: ReactNode;
-  readonly tone?: "accent" | "muted" | "warning";
-}) {
-  return (
-    <span
-      className={cn(
-        "rounded px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
-        tone === "accent" && "bg-accent-surface text-link",
-        tone === "muted" && "bg-raised text-muted",
-        tone === "warning" && "bg-badge-warning-surface text-badge-warning",
-      )}
-    >
-      {children}
-    </span>
+    <Tag tone="muted" title={note}>
+      <span aria-hidden>{t("wholeWarehouse")}</span>
+      <span className="sr-only">{note}</span>
+    </Tag>
   );
 }
 
@@ -138,7 +70,7 @@ function TimeTag({ ctx, definition }: Pick<WidgetProps, "ctx" | "definition">) {
 
 /**
  * The active filters a read applies (the card says "Filtered") and those it
- * cannot (a note says so).
+ * cannot (`note`: the card says "Whole warehouse", and its ⓘ says which).
  */
 export function useFilterScope(
   ctx: DashboardContext,
@@ -216,11 +148,15 @@ export function WidgetCard({
   const body = (
     <CardTitle.Provider value={title}>
       <ChartViewScope value={chart.view}>{children}</ChartViewScope>
-      {scope.note ? (
-        <p className="mt-1 text-xs text-muted">{scope.note}</p>
-      ) : null}
     </CardTitle.Provider>
   );
+  const about =
+    info || scope.note ? (
+      <>
+        {typeof info === "string" ? <p>{info}</p> : info}
+        {scope.note ? <p>{scope.note}</p> : null}
+      </>
+    ) : null;
   return (
     <section
       aria-labelledby={id}
@@ -232,36 +168,41 @@ export function WidgetCard({
     >
       <header
         className={cn(
-          "-mt-1.5 -mr-1.5 flex min-h-8 flex-wrap items-center gap-x-1 gap-y-0.5",
+          "-mt-1.5 -mr-1.5 flex min-h-8 items-start gap-x-1",
           folded ? "-mb-1.5" : "mb-2",
         )}
       >
-        <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <h3
-            id={id}
-            className={cn(
-              "min-w-0",
-              size === "half"
-                ? "text-xs font-medium text-muted"
-                : "text-sm font-semibold text-text",
-            )}
-          >
-            {title}
-          </h3>
-          {count ? (
-            <span className="text-sm font-medium text-muted tabular-nums">
-              {count}
-            </span>
-          ) : null}
+        {/* The title, then its tags; tags that don't fit wrap under the
+            title, never squeezing it, and the icons stay on the first row. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-0.5">
+          <div className="flex min-h-8 min-w-0 flex-auto items-center gap-1.5">
+            <h3
+              id={id}
+              className={cn(
+                "min-w-0",
+                size === "half"
+                  ? "text-xs font-medium text-muted"
+                  : "text-sm font-semibold text-text",
+              )}
+            >
+              {title}
+            </h3>
+            {count ? (
+              <span className="text-sm font-medium text-muted tabular-nums">
+                {count}
+              </span>
+            ) : null}
+          </div>
+          {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
+          {scope.note ? <WholeWarehouseTag note={scope.note} /> : null}
+          <TimeTag ctx={ctx} definition={definition} />
         </div>
-        {scope.filtered ? <Tag>{t("filtered")}</Tag> : null}
-        <TimeTag ctx={ctx} definition={definition} />
-        {chart.toggle || info || fold ? (
+        {chart.toggle || about || fold ? (
           <div className="flex items-center gap-4">
             {chart.toggle}
-            {info ? (
+            {about ? (
               <InfoDialog compact label={t("about", { title })} title={title}>
-                {info}
+                {about}
               </InfoDialog>
             ) : null}
             {fold ? (
@@ -294,12 +235,15 @@ export function WidgetCard({
  * behind the card's ⓘ.
  */
 export function KpiTile({
+  qualifier,
   value,
   unit,
   tone,
   sub,
   delta,
 }: {
+  /** A muted word before the value: "avg". */
+  readonly qualifier?: ReactNode;
   readonly value: ReactNode;
   readonly unit?: ReactNode;
   readonly tone?: "danger" | "warning" | undefined;
@@ -311,10 +255,17 @@ export function KpiTile({
       <div
         className={cn(
           "text-[26px] leading-8 font-semibold tracking-tight",
-          tone === "danger" && "text-danger",
-          tone === "warning" && "text-badge-warning",
+          // Status ink on the card, as a bare status icon would take.
+          tone && STATUS_TONES[tone].mark,
         )}
       >
+        {qualifier ? (
+          <>
+            <span className="text-[13px] font-medium tracking-normal text-muted">
+              {qualifier}
+            </span>{" "}
+          </>
+        ) : null}
         {value}
         {unit ? (
           <span className="ml-1 text-[13px] font-medium tracking-normal text-muted">
@@ -345,17 +296,15 @@ export function DeltaChip({
   readonly label: string;
 }) {
   const Icon = trend?.up ? ArrowUp : ArrowDown;
+  const deltaTone = !trend ? "muted" : trend.good ? "success" : "danger";
   return (
     <span
       data-tone={trend ? (trend.good ? "good" : "bad") : undefined}
       title={label}
       className={cn(
         "mt-0.5 inline-flex items-center gap-0.5 rounded-[5px] px-1.5 py-px text-[11px] font-semibold",
-        !trend
-          ? "bg-raised text-muted"
-          : trend.good
-            ? "bg-success-surface text-badge-success"
-            : "bg-danger-surface text-badge-danger",
+        STATUS_TONES[deltaTone].surface,
+        STATUS_TONES[deltaTone].ink,
       )}
     >
       {trend ? <Icon aria-hidden className="size-3" /> : null}
@@ -363,6 +312,24 @@ export function DeltaChip({
       <span className="sr-only">{label}</span>
     </span>
   );
+}
+
+/** A row line's parts, " · " apart; empty parts are left out. */
+export function joinDots(
+  parts: readonly ReactNode[],
+  separator = " · ",
+): ReactNode[] {
+  return parts.filter(Boolean).map((part, index) => (
+    <Fragment key={index}>
+      {index ? separator : null}
+      {part}
+    </Fragment>
+  ));
+}
+
+/** A zone or location code on one line: "A-03", never "A-" / "03". */
+export function Code({ children }: { readonly children: ReactNode }) {
+  return <span className="whitespace-nowrap">{children}</span>;
 }
 
 /** Numbers in the page's locale: "1,234", "2,000+", "95%". */
@@ -448,7 +415,7 @@ export function WhenReady<Value>({
   );
 }
 
-/** "Building and storage type filters don't apply here." */
+/** "The building and storage type filters don't apply here." */
 function useUnappliedNote() {
   const t = useTranslations("InventoryDashboard.filters");
   const locale = useLocale();

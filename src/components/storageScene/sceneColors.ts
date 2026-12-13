@@ -14,8 +14,8 @@ export const sceneColors = {
   label: "var(--foreground)",
   secondaryLabel: "var(--muted-foreground)",
   labelSurface: "var(--card)",
-  // Area colors are persisted hex values, independent of status and theme.
-  unavailable: "#46566a",
+  shade: "var(--scene-shade)",
+  unavailable: "var(--scene-unavailable)",
 } as const;
 
 /** Subtle solid faces preserve volume without competing with status outlines. */

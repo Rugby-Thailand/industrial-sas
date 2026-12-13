@@ -1,7 +1,7 @@
 import { ConvexError, type Value } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { api } from "../../convex/_generated/api";
+import { api, internal } from "../../convex/_generated/api";
 import {
   PUBLIC_API_ACTOR,
   PUBLIC_API_EXAMPLES,
@@ -97,7 +97,7 @@ describe("representative registered coverage of every shipping public module", (
       ...new Set(PUBLIC_API_EXAMPLES.map(({ name }) => name.split(":")[0])),
     ].sort();
     expect(coveredModules).toEqual(publicModules);
-    expect(coveredModules).toHaveLength(68);
+    expect(coveredModules).toHaveLength(71);
     expect(new Set(PUBLIC_API_EXAMPLES.map(({ kind }) => kind))).toEqual(
       new Set(["query", "mutation", "action"]),
     );
@@ -118,16 +118,17 @@ describe("representative registered coverage of every shipping public module", (
       "storageLayouts/fg1Import:preflight",
       "storageLayouts/pdImport:preflight",
     ]);
-    // The inventory covers 82 representative functions, not every public export
+    // The inventory covers 86 representative functions, not every public export
     // or every successful payload hidden behind nested v.any() validators.
-    expect(PUBLIC_API_EXAMPLES).toHaveLength(83);
+    expect(PUBLIC_API_EXAMPLES).toHaveLength(86);
     expect(publicEntries.length).toBeGreaterThan(PUBLIC_API_EXAMPLES.length);
   });
 
   for (const example of PUBLIC_API_EXAMPLES) {
     describe(example.name, () => {
       const rawLineAction =
-        example.name === "customerLine/transport:connectPrimary";
+        example.name === "customerLine/transport:connectPrimary" ||
+        example.name === "staffLine/transport:connect";
       const denied = rawLineAction ? connectionDenied : contextDenied;
       it("denies an anonymous registered call with valid arguments", async () => {
         const world = await createPublicApiWorld(MODULES);
@@ -177,6 +178,7 @@ describe("representative registered coverage of every shipping public module", (
         !example.name.startsWith("authorization/") &&
         !example.name.startsWith("customers/") &&
         !example.name.startsWith("customerLine/") &&
+        !example.name.startsWith("staffLine/") &&
         !example.name.startsWith("procurement/") &&
         !example.name.startsWith("workspace/")
       ) {
@@ -205,7 +207,12 @@ describe("representative registered coverage of every shipping public module", (
 describe("representative registered payloads and safe HR capability gates", () => {
   it("keeps batch, product, pallet and storage detail fields used by existing clients", async () => {
     const world = await createPublicApiWorld(MODULES);
+    await world.t.mutation(internal.staffLine.provision.enableForOrganization, {
+      orgId: world.orgA,
+    });
     const expected: Readonly<Record<string, object | null>> = {
+      "staffLine/admin:status": { connection: null },
+      "staffLine/self:confirmLink": { ok: false, code: "LINK_UNAVAILABLE" },
       "customerLine/groups:viewer": {
         canRead: false,
         canManageGroups: false,

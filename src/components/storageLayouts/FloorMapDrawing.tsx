@@ -84,6 +84,7 @@ function SceneDrawing({
   children: ReactNode;
 }) {
   const t = useTranslations("StorageLayouts");
+  const { rackEdge, labelInk, labelHalo, chipInk } = planColors;
   const entryZoneId =
     searching && matchIds.length > 0 && !matchIds.includes(selectedId ?? "")
       ? matchIds[0]
@@ -566,7 +567,12 @@ function SceneDrawing({
                           const top = rect(b.xMm, y, b.widthMm, d, z);
                           const base = rect(b.xMm, y, b.widthMm, d);
                           return (
-                            <g key={stepIndex}>
+                            <g
+                              key={stepIndex}
+                              fill={visualAreaColor(b)}
+                              stroke={planColors.areaEdge}
+                              strokeWidth={0.7}
+                            >
                               {view === "3d" &&
                                 [0, 1, 2, 3].map((i) => (
                                   <polygon
@@ -577,17 +583,9 @@ function SceneDrawing({
                                       top[(i + 1) % 4]!,
                                       top[i]!,
                                     ])}
-                                    fill={visualAreaColor(b)}
-                                    stroke="#5d6265"
-                                    strokeWidth={0.7}
                                   />
                                 ))}
-                              <polygon
-                                points={pts(top)}
-                                fill={visualAreaColor(b)}
-                                stroke="#5d6265"
-                                strokeWidth={0.7}
-                              />
+                              <polygon points={pts(top)} />
                             </g>
                           );
                         },
@@ -596,7 +594,7 @@ function SceneDrawing({
                 ) : hasPdCells && view === "plan" ? (
                   <polygon
                     points={pts(rect(b.xMm, b.yMm, b.widthMm, b.depthMm))}
-                    fill={b.color ?? "#ffb68e"}
+                    fill={b.color ?? planColors.aisle}
                     stroke={active ? sceneColors.selected : undefined}
                     strokeWidth={active ? 3 : undefined}
                     vectorEffect="non-scaling-stroke"
@@ -837,7 +835,7 @@ function SceneDrawing({
                             ),
                           )}
                           fill={planColors.storage}
-                          stroke="#263640"
+                          stroke={rackEdge}
                           strokeWidth="1"
                           strokeDasharray="3 3"
                           vectorEffect="non-scaling-stroke"
@@ -873,7 +871,7 @@ function SceneDrawing({
                         className={styles.zonePerimeter}
                         points={pts(base)}
                         fill="none"
-                        stroke={active ? sceneColors.selected : "#263640"}
+                        stroke={active ? sceneColors.selected : rackEdge}
                         strokeWidth={active ? 1.5 : 1}
                         vectorEffect="non-scaling-stroke"
                       />
@@ -893,8 +891,8 @@ function SceneDrawing({
                           }
                           textAnchor="middle"
                           dominantBaseline="middle"
-                          fill="#172329"
-                          stroke="#c7dcdf"
+                          fill={labelInk}
+                          stroke={labelHalo}
                           strokeWidth={3 / zoom}
                           paintOrder="stroke"
                           data-floor-zone-name={zone.code}
@@ -1001,7 +999,7 @@ function SceneDrawing({
                       width={chipWidth}
                       height={11 / zoom}
                       rx={3 / zoom}
-                      fill="#172329"
+                      fill={planColors.chip}
                     />
                   )}
                   <text
@@ -1010,8 +1008,8 @@ function SceneDrawing({
                     y={hasLeftGutter ? anchor.y : anchor.y + 5.5 / zoom}
                     textAnchor={hasLeftGutter ? "end" : "middle"}
                     dominantBaseline="middle"
-                    fill={hasLeftGutter ? "#172329" : "#fff"}
-                    stroke={hasLeftGutter ? "#c7dcdf" : "none"}
+                    fill={hasLeftGutter ? labelInk : chipInk}
+                    stroke={hasLeftGutter ? labelHalo : "none"}
                     strokeWidth={hasLeftGutter ? 3 / zoom : undefined}
                     paintOrder="stroke"
                     fontSize={(hasLeftGutter ? 13 : 10) / zoom}

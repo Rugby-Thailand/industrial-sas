@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CursorPagination } from "@/components/system/CursorPagination";
 import { useCan } from "@/hooks/useCan";
 import { jobScanRecordSearchPath } from "@/lib/navigation";
+import { StatusIcon } from "@/components/ui/StatusIcon";
 import { inclusiveDayCount } from "../../../../convex/model/hr/calendar";
 import {
   useAlerts,
@@ -19,9 +20,10 @@ import { formatDay } from "../period";
 import { BarList, ChartFrame } from "./charts";
 import { CARD_ROWS, RowLink, SeeAll, TopRows } from "./ListSheet";
 import {
-  StatusIcon,
+  Code,
   WhenReady,
   WidgetCard,
+  joinDots,
   useCountText,
   useNumbers,
   type WidgetProps,
@@ -65,16 +67,14 @@ function LateRows({
               {t("daysLate", { days: job.daysLate })}
             </span>{" "}
             <span className="min-w-0 text-xs text-muted">
-              {[
+              {joinDots([
                 job.partName,
                 job.deliveryOn &&
                   t("due", {
                     date: formatDay(job.deliveryOn, locale, ctx.today),
                   }),
-                job.location,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+                job.location && <Code>{job.location}</Code>,
+              ])}
             </span>
           </>
         );
@@ -240,8 +240,9 @@ export function ShipSoon({ ctx, size, definition }: WidgetProps) {
                         <span className="min-w-0 text-xs text-muted">
                           {day.customers
                             .map(
+                              // A no-break space keeps the count with the name.
                               (customer) =>
-                                `${customer.name} (${numbers.number(customer.jobs)})`,
+                                `${customer.name}\u00a0(${numbers.number(customer.jobs)})`,
                             )
                             .join(" · ")}
                           {others > 0

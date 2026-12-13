@@ -3,20 +3,20 @@
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { StatusIcon, type StatusIconTone } from "@/components/ui/StatusIcon";
 import { useCan } from "@/hooks/useCan";
 import { Link } from "@/i18n/navigation";
 import { jobScanRecordsPath } from "@/lib/navigation";
 import { useAlerts } from "../dashboardApi";
-import { BarList, ChartFrame } from "./charts";
+import { BarList, ChartFrame, RAMP } from "./charts";
 import {
   KpiTile,
-  StatusIcon,
   WhenReady,
+  WholeWarehouseTag,
   WidgetCard,
   useCountText,
   useFilterScope,
   type Count,
-  type Tone,
   type WidgetProps,
 } from "./parts";
 import { ZONE_FILTERS } from "./registry";
@@ -34,11 +34,14 @@ function AlertRow({
   detail,
   count,
   countLabel,
+  scope,
   to,
 }: {
-  readonly tone: Tone;
+  readonly tone: StatusIconTone;
   readonly label: string;
   readonly detail?: ReactNode;
+  /** Active filters this row's count ignores ("Whole warehouse"). */
+  readonly scope?: string | undefined;
   /** "14", "2,000+" or "—". */
   readonly count: string;
   /** "14 jobs": what screen readers hear for the count. */
@@ -61,6 +64,11 @@ function AlertRow({
           </>
         ) : null}
       </span>{" "}
+      {scope ? (
+        <>
+          <WholeWarehouseTag note={scope} />{" "}
+        </>
+      ) : null}
       <b className="text-base font-semibold text-text tabular-nums">
         <span aria-hidden>{count}</span>
         <span className="sr-only">{countLabel}</span>
@@ -102,8 +110,8 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
   const { soonDays, oldStockDays, zoneFullPct } = ctx.settings;
   const open = ctx.openWidget ?? (() => null);
   const records = canFix ? jobScanRecordsPath() : null;
-  const jobs = (alert: Count, tone: Tone) => ({
-    tone: hasAny(alert) ? tone : ("ok" as const),
+  const jobs = (alert: Count, tone: StatusIconTone) => ({
+    tone: hasAny(alert) ? tone : ("success" as const),
     count: count.figure(alert),
     countLabel: count.jobs(alert),
   });
@@ -112,7 +120,16 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
       ctx={ctx}
       definition={definition}
       size={size}
-      info={t("info", { soon: soonDays, old: oldStockDays, pct: zoneFullPct })}
+      info={
+        <>
+          <p>
+            {t("info", { soon: soonDays, old: oldStockDays, pct: zoneFullPct })}
+          </p>
+          {ctx.hasPlacements && zoneScope.note ? (
+            <p>{t("zonesNote", { note: zoneScope.note })}</p>
+          ) : null}
+        </>
+      }
     >
       <WhenReady state={state}>
         {(alerts) => (
@@ -137,7 +154,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             />
             {ctx.hasPlacements ? (
               <AlertRow
-                tone={alerts.fullZones.count > 0 ? "danger" : "ok"}
+                tone={alerts.fullZones.count > 0 ? "danger" : "success"}
                 label={t("fullZones")}
                 count={
                   alerts.fullZones.capped
@@ -157,6 +174,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
                     ? alerts.fullZones.codes.join(" · ")
                     : t("occupancyRebuilding")
                 }
+                scope={zoneScope.note}
                 to={alerts.fullZones.count > 0 ? open("spaceMap") : null}
               />
             ) : null}
@@ -168,7 +186,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             />
             {hasAny(alerts.unreadableDates) ? (
               <AlertRow
-                {...jobs(alerts.unreadableDates, "info")}
+                {...jobs(alerts.unreadableDates, "accent")}
                 label={t("unreadable")}
                 detail={records ? t("fixDates") : t("fixDatesHint")}
                 to={records}
@@ -176,7 +194,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             ) : null}
             {hasAny(alerts.noDeliveryDate) ? (
               <AlertRow
-                {...jobs(alerts.noDeliveryDate, "info")}
+                {...jobs(alerts.noDeliveryDate, "accent")}
                 label={t("noDeliveryDate")}
                 detail={t("noDeliveryDateMeta")}
                 to={records}
@@ -184,7 +202,7 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
             ) : null}
             {hasAny(alerts.notRead) ? (
               <AlertRow
-                {...jobs(alerts.notRead, "info")}
+                {...jobs(alerts.notRead, "accent")}
                 label={t("notRead")}
                 detail={t("notReadMeta")}
                 to={records}
@@ -193,11 +211,6 @@ export function DoNow({ ctx, size, definition }: WidgetProps) {
           </ul>
         )}
       </WhenReady>
-      {ctx.hasPlacements && zoneScope.note ? (
-        <p className="mt-1 text-xs text-muted">
-          {t("zonesNote", { note: zoneScope.note })}
-        </p>
-      ) : null}
     </WidgetCard>
   );
 }
@@ -279,13 +292,13 @@ export function HowLate({ ctx, size, definition }: WidgetProps) {
               id: "late",
               label: t("upTo", { days: limit }),
               value: late.count - late.veryLate,
-              step: 1 as const,
+              fill: RAMP[1],
             },
             {
               id: "veryLate",
               label: t("over", { days: limit }),
               value: late.veryLate,
-              step: 3 as const,
+              fill: RAMP[3],
               marker: <StatusIcon tone="danger" small />,
             },
           ];

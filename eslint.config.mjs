@@ -89,24 +89,15 @@ export const legacyRawTables = [
   "src/features/hr/ShiftsRoster.tsx",
 ];
 export const legacyFeaturePagers = [];
-// Raw colours, each tagged with the PR that moves it onto tokens.
-export const legacyRawColours = [
-  "src/components/storageLayouts/FloorMap.tsx", // C3: scene-* and Notice
-  "src/components/storageLayouts/FloorMapDrawing.tsx", // C3: scene-*
-  "src/components/storageLayouts/StorageZoneVisualizer.tsx", // C3: scene-*
-  "src/components/storageLayouts/floorMapGeometry.ts", // C3: scene-*
-  "src/components/storageScene/sceneColors.ts", // C3: scene-*
-  "src/components/ui/dialog.tsx", // C3: camera-surface
-  "src/features/aiUsage/UsageOverview.tsx", // C3: accent icon discs
-  "src/features/hr/ShiftsTable.tsx", // C3: cat-*
-];
 // Reviewed raw colours that stay, each with its reason in docs/design/colors.md.
 export const rawColourExceptions = [
-  // Renders without the app stylesheet, so it carries its own values.
+  // Renders without the app stylesheet, so it copies the light and dark
+  // tokens (theme-contrast.test.ts keeps them equal).
   "src/app/global-error.tsx",
   // Overlay controls draw on live camera video in every theme.
   "src/features/finishedGoods/CameraFrame.tsx",
-  // Area colour presets are user data, saved as hex.
+  // Area colour presets are user data, saved as hex; the default and aisle
+  // colours copy --scene-unavailable and --scene-aisle (tested).
   "src/lib/storageLayouts/areaColors.ts",
 ];
 const nativeSelect = {
@@ -273,7 +264,6 @@ export default tseslint.config(
     ignores: [
       "**/*.test.{ts,tsx}",
       "**/*.spec.{ts,tsx}",
-      ...legacyRawColours,
       ...rawColourExceptions,
     ],
     plugins: {
@@ -304,13 +294,19 @@ export default tseslint.config(
     },
   },
   {
-    files: ["convex/customerLine/transport.ts"],
+    files: [
+      "convex/customerLine/transport.ts",
+      "convex/staffLine/transport.ts",
+    ],
     rules: {
       "@typescript-eslint/no-restricted-imports": rawBuilders(["action"]),
     },
   },
   {
-    files: ["convex/customerLine/transportWebhook.ts"],
+    files: [
+      "convex/customerLine/transportWebhook.ts",
+      "convex/staffLine/webhook.ts",
+    ],
     rules: {
       "@typescript-eslint/no-restricted-imports": rawBuilders(["httpAction"]),
     },

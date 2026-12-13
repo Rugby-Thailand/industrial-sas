@@ -9,7 +9,7 @@ import {
 import { useStats, type DashboardContext, type Ready } from "../dashboardApi";
 import { NO_FILTERS } from "../dashboardState";
 import { formatDay } from "../period";
-import { LineChart } from "./charts";
+import { LineChart, type Lines } from "./charts";
 import {
   DeltaChip,
   KpiTile,
@@ -25,9 +25,6 @@ import { SmallTrend } from "./sparkline";
 export type Stats = Ready<"stats">;
 type Counts = Stats["totals"];
 
-/** The series tokens (globals.css): blue and orange, direct labels and a table view. */
-export const IN_COLOR = "var(--token-series-1)";
-export const SHIPPED_COLOR = "var(--token-series-2)";
 /** Longer periods plot one point per week. */
 export const MAX_DAILY_POINTS = 62;
 
@@ -111,11 +108,14 @@ export function StatsCard({
   definition,
   info,
   counted,
+  dash = false,
   allCustomers = false,
   folds = false,
   children,
 }: WidgetProps & {
   readonly info: string;
+  /** The card can show the "–" chip: its ⓘ says what it means. */
+  readonly dash?: boolean;
   /** "From 4 shipped jobs": what the numbers counted, once read. */
   readonly counted?: (stats: Stats) => string;
   readonly allCustomers?: boolean;
@@ -143,6 +143,7 @@ export function StatsCard({
           {counted && state.status === "ready" ? (
             <p>{counted(state.value)}</p>
           ) : null}
+          {dash ? <p>{t("dashMeaning")}</p> : null}
         </>
       }
     >
@@ -187,6 +188,7 @@ export function OnTime(props: WidgetProps) {
     <StatsCard
       {...props}
       info={t("defOnTime")}
+      dash
       counted={(stats) => t("onTimeUnit", { count: judged(stats.totals) })}
     >
       {(stats, coverage) => {
@@ -219,6 +221,7 @@ export function DaysInStock(props: WidgetProps) {
     <StatsCard
       {...props}
       info={t("defDaysInStock")}
+      dash
       counted={(stats) =>
         t("daysInStockUnit", { count: n(stats.totals, "jobsShipped") })
       }
@@ -252,7 +255,7 @@ export function DeliveryPerformance(props: WidgetProps) {
   const t = useTranslations("InventoryDashboard.stats");
   const numbers = useNumbers();
   return (
-    <StatsCard {...props} info={t("onTimeDefinition")}>
+    <StatsCard {...props} info={t("onTimeDefinition")} dash>
       {(stats, coverage) => {
         const pct = onTimePct(stats.totals);
         const late = avgDaysLate(stats.totals);
@@ -372,16 +375,14 @@ function FlowChart({
   const label = usePointLabel(ctx, weekly);
   if (!points.length)
     return <p className="text-sm text-muted">{t("noHistory")}</p>;
-  const series = [
+  const series: Lines = [
     {
       name: t("jobsIn"),
       values: points.map((point) => point.jobsIn),
-      color: IN_COLOR,
     },
     {
       name: t("jobsShipped"),
       values: points.map((point) => point.jobsShipped),
-      color: SHIPPED_COLOR,
     },
   ];
   return (

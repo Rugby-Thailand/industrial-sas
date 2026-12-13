@@ -1,3 +1,5 @@
+import { deleteMemberRole } from "../authorization";
+import { tenantWriter } from "../lib/staffLineBindings";
 import { internalMutation } from "../_generated/server";
 import { v } from "convex/values";
 
@@ -301,7 +303,7 @@ export const setMemberAccess = internalMutation({
         .unique();
       from = String(existing !== null);
       if (existing && !change.granted)
-        await ctx.db.delete("membershipRoles", existing._id);
+        await deleteMemberRole(tenantWriter(ctx.db, orgId), existing);
       if (!existing && change.granted) {
         // A familiar role name must not silently grant customized privileges.
         const expected = DEFAULT_ROLES.find(

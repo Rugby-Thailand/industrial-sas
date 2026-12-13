@@ -1,0 +1,305 @@
+import { v } from "convex/values";
+
+import {
+  internalMutation,
+  internalQuery,
+  type MutationCtx,
+} from "../_generated/server";
+import {
+  confirmActor,
+  trustedActor,
+  isLineUserId,
+  isRetryKey,
+} from "../customerLine";
+import { staffEnabled } from "../authorization";
+import {
+  connectionOf,
+  tenantWriter,
+  tenantReader,
+  revokeBinding,
+} from "../lib/staffLineBindings";
+import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
+import { MEMBER_DIRECTORY_MAX } from "../lib/memberDirectory";
+import {
+  MANAGE,
+  adminGate,
+  readGate,
+  WEBHOOK_PATH_PREFIX,
+  type Binding,
+  type Connection,
+} from "./policy";
+import { staffLineConnectionState } from "./schema";
+
+async function release(ctx: MutationCtx, connection: Connection) {
+  const db = tenantWriter(ctx.db, connection.orgId);
+  const active = await db
+    .byIndex<Binding>("staffLineBindings", "by_orgId_state", [
+      { field: "state", value: "active" },
+    ])
+    .all(MEMBER_DIRECTORY_MAX);
+  for (const binding of active)
+    await revokeBinding(db, binding, "ACCOUNT_REMOVED");
+  const route = await ctx.db
+    .query("staffLineRoutes")
+    .withIndex("by_ownerOrganizationId", (q) =>
+      q.eq("ownerOrganizationId", connection.orgId),
+    )
+    .unique();
+  if (route) await ctx.db.delete("staffLineRoutes", route._id);
+  await ctx.db.delete("staffLineConnections", connection._id);
+}
+const label = (value: string, fallback: string, max: number) =>
+  value
+    .replace(/[\p{Cc}\p{Cf}]/gu, "")
+    .trim()
+    .slice(0, max) || fallback;
+
+const connectionView = v.object({
+  name: v.string(),
+  basicId: v.string(),
+  state: staffLineConnectionState,
+  enabled: v.boolean(),
+  webhookPath: v.string(),
+  identityVerifiedAt: v.number(),
+});
+
+const project = (connection: Connection) => ({
+  name: connection.name,
+  basicId: connection.basicId,
+  state: connection.state,
+  enabled: connection.enabled,
+  webhookPath: `${WEBHOOK_PATH_PREFIX}${connection.webhookKey}`,
+  identityVerifiedAt: connection.identityVerifiedAt,
+});
+
+export const authorizeAdmin = internalQuery({
+  args: {},
+  returns: v.union(
+    v.null(),
+    v.object({ orgId: v.id("organizations"), actorId: v.id("users") }),
+  ),
+  handler: async (ctx) => {
+    const actor = await trustedActor(ctx, [MANAGE]);
+    return actor && (await staffEnabled(tenantReader(ctx.db, actor.orgId)))
+      ? actor
+      : null;
+  },
+});
+
+export const saveConnection = internalMutation({
+  args: {
+    orgId: v.string(),
+    actorId: v.string(),
+    botUserId: v.string(),
+    basicId: v.string(),
+    name: v.string(),
+    verifierCiphertext: v.string(),
+    senderCiphertext: v.string(),
+    webhookKey: v.string(),
+    confirmEndLinks: v.optional(v.boolean()),
+  },
+  returns: v.union(
+    v.object({ ok: v.literal(true) }),
+    v.object({ ok: v.literal(false), code: v.string() }),
+  ),
+  handler: async (ctx, args) => {
+    const refuse = (code: string) => ({ ok: false as const, code });
+    const actor = await confirmActor(ctx, args, [MANAGE]);
+    if (
+      actor === null ||
+      !(await staffEnabled(tenantReader(ctx.db, actor.orgId)))
+    )
+      return refuse("FORBIDDEN");
+    if (
+      !isLineUserId(args.botUserId) ||
+      !isRetryKey(args.webhookKey) ||
+      !args.verifierCiphertext ||
+      !args.senderCiphertext ||
+      args.verifierCiphertext.length > 4096 ||
+      args.senderCiphertext.length > 4096
+    )
+      return refuse("INVALID_CONNECTION");
+    const { orgId, actorId } = actor;
+    const customer = await ctx.db
+      .query("customerLineRoutes")
+      .withIndex("by_botUserId", (q) => q.eq("botUserId", args.botUserId))
+      .unique();
+    if (customer) return refuse("LINE_OA_IN_USE");
+    const now = Date.now();
+    const fields = {
+      basicId: label(args.basicId, "", 64),
+      name: label(args.name, "LINE Official Account", 100),
+      state: "active" as const,
+      sealedVerifier: args.verifierCiphertext,
+      sealedSender: args.senderCiphertext,
+      identityVerifiedAt: now,
+      updatedAt: now,
+      updatedByUserId: actorId,
+    };
+    const existing = await ctx.db
+      .query("staffLineConnections")
+      .withIndex("by_orgId", (q) => q.eq("orgId", orgId))
+      .unique();
+    if (existing?.botUserId === args.botUserId) {
+      await ctx.db.patch("staffLineConnections", existing._id, {
+        ...fields,
+        revision: existing.revision + 1,
+      });
+    } else {
+      if (existing && !args.confirmEndLinks) return refuse("CONFIRM_END_LINKS");
+      const [byKey, byBot] = await Promise.all([
+        ctx.db
+          .query("staffLineRoutes")
+          .withIndex("by_webhookKey", (q) =>
+            q.eq("webhookKey", args.webhookKey),
+          )
+          .unique(),
+        ctx.db
+          .query("staffLineRoutes")
+          .withIndex("by_botUserId", (q) => q.eq("botUserId", args.botUserId))
+          .unique(),
+      ]);
+      if (byKey !== null || byBot !== null) return refuse("LINE_OA_IN_USE");
+      if (existing) await release(ctx, existing);
+      const connectionId = await ctx.db.insert("staffLineConnections", {
+        orgId,
+        botUserId: args.botUserId,
+        webhookKey: args.webhookKey,
+        revision: 1,
+        // Soft launch: an organization turns Staff LINE on explicitly.
+        enabled: false,
+        ...fields,
+      });
+      await ctx.db.insert("staffLineRoutes", {
+        webhookKey: args.webhookKey,
+        botUserId: args.botUserId,
+        ownerOrganizationId: orgId,
+        connectionId,
+      });
+    }
+
+    return { ok: true as const };
+  },
+});
+
+/** ลบ OA: delete route and connection, release the claim, one transaction. */
+export const removeConnection = internalMutation({
+  args: { orgId: v.string(), actorId: v.string() },
+  returns: v.object({ changed: v.boolean() }),
+  handler: async (ctx, args) => {
+    const actor = await confirmActor(ctx, args, [MANAGE]);
+    if (
+      actor === null ||
+      !(await staffEnabled(tenantReader(ctx.db, actor.orgId)))
+    )
+      return { changed: false };
+    const connection = await ctx.db
+      .query("staffLineConnections")
+      .withIndex("by_orgId", (q) => q.eq("orgId", actor.orgId))
+      .unique();
+    if (connection === null) return { changed: false };
+    await release(ctx, connection);
+    return { changed: true };
+  },
+});
+
+export const status = queryWithOrg({
+  args: {},
+  returns: v.object({ connection: v.union(v.null(), connectionView) }),
+  ...readGate,
+  target: { table: "staffLineConnections" },
+  handler: async (ctx) => {
+    const connection = await connectionOf(ctx.tenantDb);
+    return { connection: connection === null ? null : project(connection) };
+  },
+});
+
+export const setEnabled = mutationWithOrg({
+  args: { enabled: v.boolean() },
+  returns: v.object({ changed: v.boolean() }),
+  ...adminGate,
+  target: { table: "staffLineConnections" },
+  handler: async (ctx, { enabled }) => {
+    const connection = await connectionOf(ctx.tenantDb);
+    if (connection?.state !== "active" || connection.enabled === enabled)
+      return { changed: false };
+    await ctx.tenantDb.patch("staffLineConnections", connection._id, {
+      enabled,
+      revision: connection.revision + 1,
+      updatedAt: Date.now(),
+      updatedByUserId: ctx.tenant.actor._id,
+    });
+    return { changed: true };
+  },
+});
+
+/** ตัดการเชื่อม: credentials cleared, revision bumped, route and claim kept. */
+export const disconnect = mutationWithOrg({
+  args: {},
+  returns: v.object({ changed: v.boolean() }),
+  ...adminGate,
+  target: { table: "staffLineConnections" },
+  handler: async (ctx) => {
+    const connection = await connectionOf(ctx.tenantDb);
+    if (connection === null || connection.state === "disconnected")
+      return { changed: false };
+    await ctx.tenantDb.patch("staffLineConnections", connection._id, {
+      state: "disconnected",
+      enabled: false,
+      revision: connection.revision + 1,
+      sealedVerifier: undefined,
+      sealedSender: undefined,
+      updatedAt: Date.now(),
+      updatedByUserId: ctx.tenant.actor._id,
+    });
+    return { changed: true };
+  },
+});
+
+export const linkedPeople = queryWithOrg({
+  ...readGate,
+  args: { cursor: v.optional(v.string()) },
+  target: { table: "staffLineBindings" },
+  returns: v.object({
+    people: v.array(
+      v.object({
+        bindingId: v.id("staffLineBindings"),
+        displayName: v.string(),
+        linkedAt: v.number(),
+        reachable: v.boolean(),
+      }),
+    ),
+    cursor: v.union(v.null(), v.string()),
+  }),
+  handler: async (ctx, { cursor }) => {
+    const result = await ctx.tenantDb
+      .byIndex<Binding>("staffLineBindings", "by_orgId_state", [
+        { field: "state", value: "active" },
+      ])
+      .page({ limit: 50, cursor });
+    const people = await Promise.all(
+      result.page.map(async (binding) => ({
+        bindingId: binding._id,
+        displayName: (await ctx.members.displayName(binding.userId)) ?? "",
+        linkedAt: binding.linkedAt,
+        reachable: binding.reachable,
+      })),
+    );
+    return { people, cursor: result.isDone ? null : result.continueCursor };
+  },
+});
+export const unlinkMember = mutationWithOrg({
+  ...adminGate,
+  args: { bindingId: v.id("staffLineBindings") },
+  target: { table: "staffLineBindings", id: (args) => args.bindingId },
+  returns: v.object({ unlinked: v.boolean() }),
+  handler: async (ctx, { bindingId }) => {
+    const binding = await ctx.tenantDb.get<Binding>(
+      "staffLineBindings",
+      bindingId,
+    );
+    if (binding?.state !== "active") return { unlinked: false };
+    await revokeBinding(ctx.tenantDb, binding, "ADMIN_UNLINK");
+    return { unlinked: true };
+  },
+});

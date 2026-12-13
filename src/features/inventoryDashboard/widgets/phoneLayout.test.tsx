@@ -323,6 +323,8 @@ describe("late jobs", () => {
     expect(first).toHaveAccessibleName(
       "FO-1 · Siam Steel 39 days late Steel bracket · Due 2 Dec · A3",
     );
+    // A zone code never breaks inside ("A-" / "03").
+    expect(within(first).getByText("A3")).toHaveClass("whitespace-nowrap");
     expect(first).toHaveAttribute(
       "href",
       jobScanRecordSearchPath("warehouse-a", "FO-1"),
@@ -332,6 +334,17 @@ describe("late jobs", () => {
     );
     const sheet = screen.getByRole("dialog", { name: "Late jobs" });
     expect(within(sheet).getAllByRole("link")).toHaveLength(20);
+    expect(within(sheet).getByText("Page 1")).toBeVisible();
+    // The card and the sheet's first page read the same page: one
+    // subscription.
+    const firstPages = server.calls.filter(
+      (call) =>
+        call.name === "dashboard/delivery:late" && call.args["cursor"] === null,
+    );
+    expect(
+      new Set(firstPages.map((call) => JSON.stringify(call.args))).size,
+    ).toBe(1);
+    expect(firstPages[0]?.args).toMatchObject({ pageSize: 20 });
     fireEvent.click(within(sheet).getByRole("button", { name: "Next page" }));
     expect(lastArgs("dashboard/delivery:late")).toMatchObject({
       cursor: "page-2",
@@ -339,6 +352,7 @@ describe("late jobs", () => {
     });
     expect(within(sheet).getAllByRole("link")).toHaveLength(3);
     expect(within(sheet).getByText("FO-23")).toBeVisible();
+    expect(within(sheet).getByText("Page 2")).toBeVisible();
   });
 
   it("gives back the sheet's history entry before a job opens", async () => {
@@ -536,8 +550,8 @@ describe("trend cards on a phone", () => {
     phone();
     render("flow");
     const show = screen.getByRole("button", { name: /^Show chart/ });
-    expect(show.querySelector("polyline.stroke-series-1")).not.toBeNull();
-    expect(show.querySelector("polyline.stroke-series-2")).not.toBeNull();
+    expect(show.querySelector("polyline.stroke-data-1")).not.toBeNull();
+    expect(show.querySelector("polyline.stroke-data-2")).not.toBeNull();
     // Decoration: the toggle names what it opens.
     const line = show.querySelector("svg")!;
     expect(line).toHaveAttribute("aria-hidden", "true");
@@ -547,11 +561,15 @@ describe("trend cards on a phone", () => {
   it("starts old stock share small too, and shows full charts from sm up", () => {
     phone();
     const { unmount } = render("oldStockShare");
-    expect(
-      screen.getByRole("button", {
-        name: "Show chart: Old stock share over time",
-      }),
-    ).toHaveAttribute("aria-expanded", "false");
+    const small = screen.getByRole("button", {
+      // The visible "latest 50%" is part of the name.
+      name: "Show chart: Old stock share over time, latest 50%",
+    });
+    expect(small).toHaveAttribute("aria-expanded", "false");
+    // The headline is the period's average; the small line's last point
+    // shows the last night's own share.
+    expect(screen.getByText("avg")).toBeVisible();
+    expect(within(small).getByText("latest 50%")).toBeVisible();
     unmount();
     vi.mocked(window.matchMedia).mockRestore();
     render("oldStockShare");

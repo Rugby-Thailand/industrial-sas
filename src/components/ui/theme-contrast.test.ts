@@ -1,6 +1,12 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+
+import {
+  AISLE_AREA_COLOR,
+  resolveAreaColor,
+} from "@/lib/storageLayouts/areaColors";
 
 // Read the shipped palette, so changing an imported theme cannot silently regress
 // the contrast of small status labels, links, controls, or keyboard focus.
@@ -40,6 +46,40 @@ describe("nested dark theme", () => {
   });
 });
 
+describe("retired token names", () => {
+  // C2 moved heat-* to ramp-*, series-1/2 to data-1/2 and ramp-track to
+  // data-track (docs/design/colors.md). Tailwind compiles a class for a token
+  // that no longer exists to nothing, so a leftover would fail silently.
+  const retired = [
+    /--(?:token|color)-(?:(?:heat|series)-[\w-]+|ramp-track)/,
+    /\b(?:bg|text|fill|stroke|border)-(?:(?:heat|series)-|ramp-track\b)/,
+  ];
+  const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.(?:tsx?|css)$/.test(file))
+    .map((file) => join("src", file).replaceAll("\\", "/"))
+    .filter((file) => file !== "src/components/ui/theme-contrast.test.ts");
+
+  it("scans the stylesheet and the components", () => {
+    expect(sources).toContain("src/app/globals.css");
+    expect(sources).toContain(
+      "src/features/inventoryDashboard/widgets/charts.tsx",
+    );
+  });
+
+  it("keeps heat-*, series-* and ramp-track out of src", () => {
+    const leftovers = sources.flatMap((file) =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .flatMap((line, index) =>
+          retired.some((name) => name.test(line))
+            ? [`${file}:${index + 1}: ${line.trim()}`]
+            : [],
+        ),
+    );
+    expect(leftovers, "Use ramp-*, data-1/2 or data-track").toEqual([]);
+  });
+});
+
 type LinearRGB = readonly [number, number, number];
 const linear = (value: number) =>
   value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -56,11 +96,12 @@ function color(token: string, palette: Record<string, string>): LinearRGB {
       linear(parseInt(value.slice(5, 7), 16) / 255),
     ];
   }
-  const match = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/);
+  // Lightness as a number or, as Tailwind writes it, a percentage.
+  const match = value.match(/^oklch\(([\d.]+)(%?) ([\d.]+) ([\d.]+)\)$/);
   if (!match) throw new Error(`Unsupported palette color: ${value}`);
-  const l = Number(match[1]);
-  const c = Number(match[2]);
-  const h = (Number(match[3]) * Math.PI) / 180;
+  const l = Number(match[1]) / (match[2] ? 100 : 1);
+  const c = Number(match[3]);
+  const h = (Number(match[4]) * Math.PI) / 180;
   const a = c * Math.cos(h);
   const b = c * Math.sin(h);
   const ll = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -82,22 +123,29 @@ function contrast(foreground: LinearRGB, background: LinearRGB): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+const verifyIn =
+  (palette: Record<string, string>) =>
+  (foreground: string, background: string, minimum: number) => {
+    const ratio = contrast(
+      color(foreground, palette),
+      color(background, palette),
+    );
+    expect(
+      ratio,
+      `${foreground} on ${background}: ${ratio.toFixed(2)}:1`,
+    ).toBeGreaterThanOrEqual(minimum);
+  };
+
+// Shift swatches always sit beside the shift code, so these few may stay
+// under 3:1 on the surface; they keep today's colours in both modes.
+const labelledSwatches: Record<string, readonly number[]> = {
+  light: [4], // amber-500
+  dark: [7], // slate-600
+};
+
 for (const [mode, palette] of Object.entries(themes)) {
   describe(`${mode} palette contrast`, () => {
-    const verify = (
-      foreground: string,
-      background: string,
-      minimum: number,
-    ) => {
-      const ratio = contrast(
-        color(foreground, palette),
-        color(background, palette),
-      );
-      expect(
-        ratio,
-        `${foreground} on ${background}: ${ratio.toFixed(2)}:1`,
-      ).toBeGreaterThanOrEqual(minimum);
-    };
+    const verify = verifyIn(palette);
 
     it("keeps body text, metadata, placeholders, and links readable on app surfaces", () => {
       for (const surface of [
@@ -173,7 +221,7 @@ for (const [mode, palette] of Object.entries(themes)) {
       }
     });
 
-    it("keeps chart ramps, their labels and line series visible", () => {
+    it("keeps chart ramps and their labels visible", () => {
       for (const step of [1, 2, 3, 4]) {
         verify(`--token-ramp-${step}-contrast`, `--token-ramp-${step}`, 4.5);
       }
@@ -181,24 +229,96 @@ for (const [mode, palette] of Object.entries(themes)) {
       for (const step of [2, 3, 4]) {
         verify(`--token-ramp-${step}`, "--token-surface", 3);
       }
-      // A meter's fill against its empty track.
-      verify("--token-ramp-2", "--token-ramp-track", 3);
-      for (const series of [1, 2]) {
-        verify(`--token-series-${series}`, "--token-surface", 3);
-        verify(`--token-series-${series}`, "--token-overlay", 3);
+    });
+
+    it("keeps zone bars visible, or labelled beside nearly full amber", () => {
+      verify("--token-data-neutral", "--token-surface", 3);
+      verify("--token-occupancy-4", "--token-surface", 3);
+      const amber = contrast(
+        color("--token-occupancy-3", palette),
+        color("--token-surface", palette),
+      );
+      // Nearly full is the map's amber. On white it sits below 3:1 by design:
+      // the bar always comes with its warning icon, the printed % and the
+      // table view. Dark mode reaches 3:1.
+      if (mode === "light") {
+        expect(amber, "occupancy-3 reaches 3:1; drop this case").toBeLessThan(
+          3,
+        );
+      } else {
+        expect(
+          amber,
+          "--token-occupancy-3 on --token-surface",
+        ).toBeGreaterThanOrEqual(3);
+      }
+      expect(
+        amber,
+        "--token-occupancy-3 on --token-surface",
+      ).toBeGreaterThanOrEqual(2);
+    });
+
+    it("keeps a meter's fill visible on its track", () => {
+      verify("--token-data-1", "--token-data-track", 3);
+    });
+
+    it("keeps category swatches visible, or beside their label", () => {
+      for (const step of [1, 2, 3, 4, 5, 6, 7]) {
+        const swatch = `--token-cat-${step}`;
+        if (!labelledSwatches[mode]!.includes(step)) {
+          verify(swatch, "--token-surface", 3);
+          continue;
+        }
+        const ratio = contrast(
+          color(swatch, palette),
+          color("--token-surface", palette),
+        );
+        // Below 3:1 by design, or the entry is stale; still apart from the card.
+        expect(ratio, `${swatch} reaches 3:1; drop its entry`).toBeLessThan(3);
+        expect(ratio, `${swatch} on --token-surface`).toBeGreaterThanOrEqual(2);
       }
     });
 
-    it("keeps the former heat names and shadcn chart slots on the system tokens", () => {
+    it("keeps floor plan labels readable on the plan fills", () => {
+      for (const fill of [
+        "--scene-label-halo",
+        "--scene-rack",
+        "--scene-aisle",
+      ]) {
+        verify("--scene-label-ink", fill, 4.5);
+      }
+      verify("--scene-chip-ink", "--scene-label-ink", 4.5);
+      // Both rack edges, the selected one in blue, stand off the fills.
+      for (const edge of ["--scene-rack-edge", "--scene-rack-selected"]) {
+        for (const fill of ["--scene-rack", "--scene-aisle"]) {
+          verify(edge, fill, 3);
+        }
+      }
+    });
+
+    it("keeps the floor plan workspace palette readable", () => {
+      for (const surface of ["panel", "panel-raised", "background"]) {
+        for (const ink of ["text", "muted", "link"]) {
+          verify(`--plan-${ink}`, `--plan-${surface}`, 4.5);
+        }
+      }
+      for (const fill of ["empty", "occupied", "floor"]) {
+        verify("--plan-text", `--plan-${fill}`, 4.5);
+      }
+      for (const edge of ["wall", "selected-border", "occupied-border"]) {
+        for (const fill of ["panel", "empty", "occupied", "floor"]) {
+          verify(`--plan-${edge}`, `--plan-${fill}`, 3);
+        }
+      }
+      verify("--plan-success-contrast", "--plan-occupied-border", 4.5);
+      verify("--plan-accent-contrast", "--plan-accent", 4.5);
+      verify("--plan-accent-contrast", "--plan-accent-hover", 4.5);
+    });
+
+    it("keeps the shadcn chart slots on the system tokens", () => {
       const same = (alias: string, token: string) =>
         expect(color(alias, palette), `${alias} follows ${token}`).toEqual(
           color(token, palette),
         );
-      for (const step of ["1", "2", "3", "4"]) {
-        same(`--token-heat-${step}`, `--token-ramp-${step}`);
-        same(`--token-heat-${step}-contrast`, `--token-ramp-${step}-contrast`);
-      }
-      same("--token-heat-track", "--token-ramp-track");
       same("--chart-1", "--token-data-1");
       same("--chart-2", "--token-data-2");
       same("--chart-3", "--token-data-neutral");
@@ -230,3 +350,63 @@ for (const [mode, palette] of Object.entries(themes)) {
     });
   });
 }
+
+describe("scan dialog", () => {
+  it("keeps its dark text readable on the camera surface", () => {
+    // The dialog always renders .dark, whatever the page theme.
+    const verify = verifyIn(themes.dark);
+    verify("--popover-foreground", "--token-camera-surface", 4.5);
+    verify("--token-muted", "--token-camera-surface", 4.5);
+  });
+});
+
+describe("colour copies outside the stylesheet", () => {
+  // Compared as channels, so #ffffff equals oklch(1 0 0).
+  const channels = (rgb: LinearRGB) => rgb.map((c) => Math.round(c * 1e4));
+  const same = (copy: string, token: string, palette = light) =>
+    expect(
+      channels(color("--copy", { "--copy": copy })),
+      `${copy} equals ${token}`,
+    ).toEqual(channels(color(token, palette)));
+
+  it("keeps the global error page's light and dark values on the tokens", () => {
+    // global-error.tsx renders without globals.css, so it carries copies:
+    // its first :root block is light, the second (prefers dark) is dark.
+    const source = readFileSync("src/app/global-error.tsx", "utf8");
+    const blocks = source.split(":root {").slice(1, 3);
+    const tokens = {
+      light: { canvas: "--token-raised" },
+      dark: { canvas: "--token-canvas" },
+    };
+    expect(blocks).toHaveLength(2);
+    blocks.forEach((block, index) => {
+      const mode = index === 0 ? "light" : "dark";
+      const copies = Object.fromEntries(
+        [
+          ...block
+            .split("}")[0]!
+            .matchAll(/--global-error-([\w-]+):\s*([^;]+);/g),
+        ].map((match) => [match[1]!, match[2]!]),
+      );
+      const map: Record<string, string> = {
+        surface: "--token-surface",
+        text: "--token-text",
+        danger: "--token-danger",
+        accent: "--token-accent",
+        "accent-text": "--token-accent-contrast",
+        ...tokens[mode],
+      };
+      expect(Object.keys(copies).sort(), mode).toEqual(Object.keys(map).sort());
+      for (const [name, token] of Object.entries(map)) {
+        same(copies[name]!, token, themes[mode]);
+      }
+    });
+  });
+
+  it("keeps the saved area colours on their scene tokens", () => {
+    for (const palette of Object.values(themes)) {
+      same(resolveAreaColor(), "--scene-unavailable", palette);
+      same(AISLE_AREA_COLOR, "--scene-aisle", palette);
+    }
+  });
+});

@@ -97,7 +97,7 @@ describe("floor location labels", () => {
     ).toHaveAttribute("fill", "var(--plan-empty)");
     expect(
       map.querySelector('[data-reserved-kind="AISLE"] > polygon'),
-    ).toHaveAttribute("fill", "#ffb68e");
+    ).toHaveAttribute("fill", "#FFB68E");
     expect(
       [...map.querySelectorAll("[data-floor-zone-name]")]
         .map((e) => e.firstChild?.textContent)
@@ -183,7 +183,7 @@ describe("floor location labels", () => {
     expect(
       view.container.querySelector('[data-floor-zone-code="PD-L12-13"]'),
     ).toHaveAttribute("fill", "var(--plan-empty)");
-    expect(polygons[0]).toHaveAttribute("fill", "#ffb68e");
+    expect(polygons[0]).toHaveAttribute("fill", "#FFB68E");
     const points = (e: Element) =>
       e
         .getAttribute("points")!
@@ -243,6 +243,40 @@ describe("floor location labels", () => {
         .getAllByText("Door 36")
         .some((element) => element.closest("details")),
     ).toBe(true);
+  });
+
+  it("keeps an aisle apart from a same-named area without a colour in the legend", () => {
+    const data = floorMapDemo(false, false);
+    const block = (index: number, label: string) => ({
+      xMm: index * 500,
+      yMm: 0,
+      widthMm: 300,
+      depthMm: 800,
+      label,
+    });
+    const blocks = [
+      { ...block(0, "Aisle"), areaKind: "AISLE" as const },
+      block(1, "Aisle"),
+      ...Array.from({ length: 5 }, (_, index) =>
+        block(index + 2, `Door ${index + 1}`),
+      ),
+    ];
+    renderWithIntl(<FloorMap {...data} blocks={blocks} />, {
+      locale: "en",
+      workspace: false,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Display options" }));
+    fireEvent.click(screen.getByText("Map areas (7)"));
+    // The aisle keys on its own hex, so the default-coloured area stays apart.
+    const swatches = screen
+      .getAllByText("Aisle · 1 area")
+      .map((item) => item.closest("li")!.querySelector("span"));
+    expect(swatches).toHaveLength(2);
+    expect(swatches[0]).toHaveStyle({
+      backgroundColor: "#FFB68E",
+      borderColor: "#000000",
+    });
+    expect(swatches[1]).toHaveStyle({ backgroundColor: "#46566A" });
   });
 
   it.each(["PD", "F1", "F2", "SB"])(
@@ -471,6 +505,7 @@ describe("floor location labels", () => {
       yMm: 0,
       widthMm: 7000,
       depthMm: 4150,
+      importNote: "Measured from the PDF plan",
       placements: [],
       positions: Array.from({ length: 15 }, (_, index) => {
         const row = Math.floor(index / 5);
@@ -508,6 +543,74 @@ describe("floor location labels", () => {
     ).toHaveClass(styles.zonePerimeter!);
     expect(map.querySelectorAll('[data-aisle-width-mm="300"]')).toHaveLength(2);
     expect(view.container).toHaveTextContent("15 storage positions");
+    // The position detail paints racks and their labels on the aisle.
+    const cell = view.container.querySelector("[data-detail-position-code]")!;
+    expect(cell.closest("svg")).toHaveClass("bg-scene-aisle");
+    expect(cell.querySelector("rect")).toHaveAttribute(
+      "fill",
+      "var(--scene-rack)",
+    );
+    expect(cell.querySelector("rect")).toHaveAttribute(
+      "stroke",
+      "var(--scene-rack-edge)",
+    );
+    expect(cell.querySelector("text")).toHaveAttribute(
+      "fill",
+      "var(--scene-label-ink)",
+    );
+    // The import note is a short warning title with the note as its body.
+    const note = screen.getByText("Measured from the PDF plan").closest("div");
+    expect(note).toHaveTextContent("Import note");
+  });
+
+  it("edges the selected PD cell in the position detail", () => {
+    const data = floorMapDemo(false, false);
+    const cell = (number: number) => ({
+      ...data.zones[0]!,
+      zoneId: `PD-L1-${number}`,
+      code: `PD-L1-${number}`,
+      label: `PD-L1-${number}`,
+      mode: "FLOOR_POSITIONS" as const,
+      xMm: number * 1400,
+      yMm: 0,
+      widthMm: 1400,
+      depthMm: 983,
+      placements: [],
+      positions: [
+        {
+          ...data.zones[0]!.positions[0]!,
+          locationId: `PD-L1-${number}-A`,
+          code: `PD-L1-${number}-A`,
+          kind: "FLOOR" as const,
+          xMm: number * 1400,
+          yMm: 0,
+          widthMm: 1400,
+          depthMm: 983,
+          placements: [],
+        },
+      ],
+    });
+    const view = renderWithIntl(
+      <FloorMap
+        {...data}
+        zones={[cell(1), cell(2)]}
+        selectedZoneId="PD-L1-1"
+        onSelectionChange={() => undefined}
+      />,
+      { locale: "en", workspace: false },
+    );
+    const rack = (code: string) =>
+      view.container.querySelector(
+        `[data-detail-position-code="${code}"] rect`,
+      );
+    // The selected position's edge is blue and solid; the others stay dashed.
+    expect(rack("PD-L1-1")).toHaveAttribute(
+      "stroke",
+      "var(--scene-rack-selected)",
+    );
+    expect(rack("PD-L1-1")).not.toHaveAttribute("stroke-dasharray");
+    expect(rack("PD-L1-2")).toHaveAttribute("stroke", "var(--scene-rack-edge)");
+    expect(rack("PD-L1-2")).toHaveAttribute("stroke-dasharray", "40 35");
   });
 
   it("starts with detailed labels hidden and remembers an enabled preference across floors", () => {

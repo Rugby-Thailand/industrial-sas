@@ -16,6 +16,7 @@ import type { DashboardSettingsValues } from "../../../convex/model/dashboard/se
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
+import { SELECTED } from "@/components/ui/optionClasses";
 import { cn } from "@/lib/utils";
 import { AddWidgetSheet } from "./AddWidgetSheet";
 import { toolbarIcon } from "./FilterBar";
@@ -29,6 +30,7 @@ import {
 } from "./layout";
 import { useFocusAfter } from "./useFocusAfter";
 import type { LayoutTarget, useLayoutEditor } from "./useLayoutEditor";
+import { usePhone } from "./widgets/parts";
 import { WIDGETS, type PlacedWidget, type WidgetKey } from "./widgets/registry";
 import { useWidgetTitle } from "./widgets/title";
 
@@ -37,8 +39,9 @@ type CardAction = "up" | "down" | "hide";
 
 /**
  * Customize mode for one tab, below `CustomizeBar`: one row per card, in
- * page order. Drag a row by its ⠿ handle (or use ↑/↓), switch full width,
- * hide it, or add a widget. Nothing is saved until ✓.
+ * page order. Drag a row by its ⠿ handle (or use ↑/↓), switch full width
+ * (from `sm` up; a phone has one column), hide it, or add a widget. Nothing
+ * is saved until ✓.
  */
 export function LayoutEditor({
   editor,
@@ -292,6 +295,8 @@ function EditRow({
   const t = useTranslations("InventoryDashboard.customize");
   const controls = useDragControls();
   const sizes = WIDGETS[widget.key].sizes;
+  // A phone shows one column: a width would change nothing there.
+  const phone = usePhone();
   return (
     <Reorder.Item
       as="div"
@@ -319,17 +324,19 @@ function EditRow({
       <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium text-text">
         {title}
       </span>
-      <IconButton
-        label={t("fullWidth", { widget: title })}
-        variant="ghost"
-        className={cn(toolbarIcon, "aria-pressed:bg-accent-surface!")}
-        // One width only: shown, pressed or not, but fixed.
-        aria-pressed={widget.size === "full"}
-        disabled={disabled || sizes.length < 2}
-        onClick={onWidth}
-      >
-        <MoveHorizontal aria-hidden />
-      </IconButton>
+      {phone ? null : (
+        <IconButton
+          label={t("fullWidth", { widget: title })}
+          variant="ghost"
+          className={cn(toolbarIcon, widget.size === "full" && SELECTED)}
+          // One width only: shown, pressed or not, but fixed.
+          aria-pressed={widget.size === "full"}
+          disabled={disabled || sizes.length < 2}
+          onClick={onWidth}
+        >
+          <MoveHorizontal aria-hidden />
+        </IconButton>
+      )}
       <IconButton
         label={t("moveUp", { widget: title })}
         variant="ghost"

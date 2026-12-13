@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { WEBHOOK_PATH_PREFIX } from "../../convex/customerLine/policy";
 import { lineWebhook } from "../../convex/customerLine/transportWebhook";
+import { staffLineWebhook } from "../../convex/staffLine/webhook";
 import http from "../../convex/http";
 import { clerkWebhook } from "../../convex/lib/clerkWebhook";
 
@@ -9,7 +10,13 @@ describe("public Convex HTTP surface", () => {
   it("exposes only the reviewed Clerk and LINE webhook routes", () => {
     expect([...http.exactRoutes.keys()]).toEqual(["/webhooks/clerk"]);
     expect([...http.prefixRoutes.entries()]).toEqual([
-      ["POST", new Map([[WEBHOOK_PATH_PREFIX, lineWebhook]])],
+      [
+        "POST",
+        new Map([
+          [WEBHOOK_PATH_PREFIX, lineWebhook],
+          ["/webhooks/staff-line/", staffLineWebhook],
+        ]),
+      ],
     ]);
 
     const methods = http.exactRoutes.get("/webhooks/clerk");

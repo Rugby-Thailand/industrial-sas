@@ -184,11 +184,31 @@ export function subscribeHistoryReplacements(listener: () => void): () => void {
  * depth; each reader keeps its own snapshot.
  */
 export function subscribeHistoryChanges(listener: () => void): () => void {
-  const release = subscribeHistoryWrites(listener);
+  const recheck = afterCommit(listener);
+  const release = subscribeHistoryWrites(recheck.schedule);
   window.addEventListener("popstate", listener);
   return () => {
+    recheck.cancel();
     release();
     window.removeEventListener("popstate", listener);
+  };
+}
+
+/**
+ * Runs `listener` in a microtask, and not at all once cancelled. Next's
+ * router writes history from an insertion effect, where React refuses
+ * updates: a React reader rechecks once that commit has finished.
+ */
+export function afterCommit(listener: () => void) {
+  let live = true;
+  return {
+    schedule: () =>
+      queueMicrotask(() => {
+        if (live) listener();
+      }),
+    cancel: () => {
+      live = false;
+    },
   };
 }
 

@@ -2,6 +2,7 @@
  * The steps behind the Access page commands in `roles.ts`: role cell writes,
  * the second-administrator route (Q4), approvals and history rows.
  */
+import { recheckRoleChat } from "./chatAccess";
 import { v } from "convex/values";
 
 import type { Doc, Id } from "../_generated/dataModel";
@@ -148,12 +149,11 @@ export async function writeRoleCodes(
   const before = rows.map((row) => row.permissionCode);
   const had = new Set(before);
   // Once a topic loses its web right there is no longer a lower level to store.
-  if (
-    CHAT_TOPIC_KEYS.some(
-      (topic) =>
-        webLevel(topic, before) !== "off" && webLevel(topic, after) === "off",
-    )
-  ) {
+  const topicLost = CHAT_TOPIC_KEYS.some(
+    (topic) =>
+      webLevel(topic, before) !== "off" && webLevel(topic, after) === "off",
+  );
+  if (topicLost) {
     for (const row of await roleChatRows(ctx, roleId))
       if (webLevel(row.topic, after) === "off")
         await ctx.tenantDb.delete("roleChatLevels", row._id);
@@ -164,6 +164,7 @@ export async function writeRoleCodes(
         roleId,
         permissionCode: code,
       });
+  if (topicLost) await recheckRoleChat(ctx.tenantDb, roleId);
 }
 
 /** Shared by create and duplicate: a new custom role from a full selection. */

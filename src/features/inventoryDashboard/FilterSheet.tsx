@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { optionClasses } from "@/components/ui/optionClasses";
 import {
   Sheet,
   SheetClose,
@@ -64,9 +65,7 @@ export function OptionButton({
         label === undefined
           ? "min-h-9 px-3 py-1.5"
           : "relative grid size-8 place-items-center rounded-lg after:absolute after:-inset-2 [&_svg]:size-4",
-        pressed
-          ? "border-accent bg-accent text-accent-contrast"
-          : "border-border bg-surface text-text hover:bg-raised",
+        optionClasses(pressed),
       )}
     >
       {children}
@@ -292,13 +291,21 @@ export function FilterSheet({
 }) {
   const t = useTranslations("InventoryDashboard.filters");
   const completion = useRef<SheetCompletionHandle | null>(null);
+  const content = useRef<HTMLDivElement>(null);
   return (
     <Sheet open={open} onOpenChange={onOpenChange} completionRef={completion}>
       {trigger}
       <SheetContent
-        className="max-w-md gap-0 data-[side=right]:w-full"
+        ref={content}
+        className="max-w-md gap-0 outline-none data-[side=right]:w-full"
         closeLabel={t("close")}
         aria-describedby={undefined}
+        // The sheet itself takes focus, not the customer search: a phone's
+        // keyboard would cover the choices and the apply button.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          content.current?.focus();
+        }}
       >
         <SheetHeader className="shrink-0 border-b border-border pr-14">
           <SheetTitle>{t("title")}</SheetTitle>

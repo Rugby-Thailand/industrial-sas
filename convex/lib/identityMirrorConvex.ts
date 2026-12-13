@@ -1,3 +1,4 @@
+import { revokeMember, tenantWriter } from "./staffLineBindings";
 import {
   internalMutationGeneric,
   type GenericMutationCtx,
@@ -270,6 +271,12 @@ function createConvexIdentityMirrorPort(
             ? await accessAdministrators(reader, now)
             : null;
         await ctx.db.patch("memberships", found._id, mirrored);
+        if (before !== null || found.userId !== mirrored.userId)
+          await revokeMember(
+            tenantWriter(ctx.db, found.orgId),
+            found._id,
+            "MEMBERSHIP_REVOKED",
+          );
         if (before?.has(found._id))
           await recordOrphanedAccessAdministration(ctx, found, value, now);
       }

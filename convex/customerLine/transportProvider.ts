@@ -31,7 +31,7 @@ type GroupMessage = {
   retryKey: string;
 };
 
-async function providerRequest<T>(
+export async function providerRequest<T>(
   path: string,
   token: string,
   options: RequestInit,

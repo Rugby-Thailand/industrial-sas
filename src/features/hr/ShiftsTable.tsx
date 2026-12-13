@@ -25,14 +25,15 @@ export const COLORS = [
   "slate",
 ] as const;
 export type ShiftColor = (typeof COLORS)[number];
+// Saved names keep their colours: cat-1 is Tailwind's sky-600, and so on.
 const SWATCH: Readonly<Record<ShiftColor, string>> = {
-  sky: "bg-sky-600",
-  teal: "bg-teal-600",
-  green: "bg-green-600",
-  amber: "bg-amber-500",
-  rose: "bg-rose-600",
-  violet: "bg-violet-600",
-  slate: "bg-slate-600",
+  sky: "bg-cat-1",
+  teal: "bg-cat-2",
+  green: "bg-cat-3",
+  amber: "bg-cat-4",
+  rose: "bg-cat-5",
+  violet: "bg-cat-6",
+  slate: "bg-cat-7",
 };
 
 export interface ShiftRow {

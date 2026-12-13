@@ -263,6 +263,7 @@
     "mapHeightLimit": "ความสูงที่ใช้ได้: {height} ม.",
     "mapShowQR": "แสดง QR จุดจัดเก็บ",
     "mapLocalCoordinates": "พิกัดอ้างอิงจากจุดเริ่มต้นภายในจุดจัดเก็บ",
+    "mapImportNote": "หมายเหตุจากการนำเข้า",
     "mapEditFloorOffset": "แก้ไขระยะเยื้องของชั้น",
     "mapSelectLocation": "เลือกจุดจัดเก็บ {name}",
     "filterActions": {

@@ -1,17 +1,19 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { StatusIcon } from "@/components/ui/StatusIcon";
 import { activeFilterCount } from "../dashboardState";
 import { useAging, useByCustomer, type ReadState } from "../dashboardApi";
 import { BarList, ChartFrame, SegmentBar, type Segment } from "./charts";
 import { TopRows } from "./ListSheet";
 import {
+  Code,
   KpiTile,
   ReadStatus,
-  StatusIcon,
   WhenReady,
   WidgetCard,
   isFolded,
+  joinDots,
   useCountText,
   useFold,
   useNumbers,
@@ -110,9 +112,10 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
                         {t("days", { count: job.daysInStock })}
                       </span>
                       <span className="min-w-0 text-xs text-muted">
-                        {[job.partName, job.location]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {joinDots([
+                          job.partName,
+                          job.location && <Code>{job.location}</Code>,
+                        ])}
                       </span>
                     </li>
                   ))}
@@ -126,7 +129,7 @@ export function OldStock({ ctx, size, definition }: WidgetProps) {
 }
 
 /**
- * Jobs by time since scan as one bar on the heat ramp: the first two bands,
+ * Jobs by time since scan as one bar on the ramp: the first two bands,
  * the rest before the old-stock limit, and old stock (darkest, marked). The
  * table keeps every band. Folded on a phone until opened.
  */

@@ -1,6 +1,9 @@
 import type { StorageZoneRow } from "@/lib/convex/storageLayoutApi";
 import { locationInventory } from "@/lib/storageLayouts/locationSelectors";
-import { resolveAreaColor } from "@/lib/storageLayouts/areaColors";
+import {
+  AISLE_AREA_COLOR,
+  resolveAreaColor,
+} from "@/lib/storageLayouts/areaColors";
 export interface Area {
   readonly areaKind?: "AISLE" | "PLATFORM" | "STAIRS" | "NO_STORAGE";
   readonly displayHeightMm?: number;
@@ -57,10 +60,21 @@ export const planColors = {
   storage: "var(--plan-empty)",
   storageBorder: "var(--plan-wall)",
   storageLabel: "var(--plan-text)",
-  aisle: "#ffb68e",
+  aisle: "var(--scene-aisle)",
+  // Fixed in both themes: racks and their edges, 3D area outlines, and
+  // labels in dark ink on a light halo, or white on a dark chip.
+  rack: "var(--scene-rack)",
+  rackSelected: "var(--scene-rack-selected)",
+  rackEdge: "var(--scene-rack-edge)",
+  areaEdge: "var(--scene-area-edge)",
+  labelInk: "var(--scene-label-ink)",
+  labelHalo: "var(--scene-label-halo)",
+  chip: "var(--scene-label-ink)",
+  chipInk: "var(--scene-chip-ink)",
 } as const;
+// A hex value, so groupedAreas can key and the legend can compute contrast.
 export const visualAreaColor = (area: Area) =>
-  area.areaKind === "AISLE" ? planColors.aisle : area.color;
+  area.areaKind === "AISLE" ? AISLE_AREA_COLOR : area.color;
 export const pdGroupCode = (code: string) =>
   code.match(/^((?:PD|F1|F2|SB)-L\d+)-\d+$/)?.[1];
 export const pdCells = (zones: readonly StorageZoneRow[]) =>

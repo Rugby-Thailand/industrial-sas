@@ -1,0 +1,413 @@
+import { v } from "convex/values";
+
+import type { Id } from "../_generated/dataModel";
+import { internalMutation, type MutationCtx } from "../_generated/server";
+import { internal } from "../_generated/api";
+import {
+  latestForLine,
+  reachability,
+  senderBinding,
+  tenantWriter,
+  type Tdb,
+} from "../lib/staffLineBindings";
+import { eligibleMember, staffEnabled } from "../authorization";
+import {
+  appOrigin,
+  base64url,
+  connectionLive,
+  LIMITS,
+  linkUrl,
+  sha256,
+  type Binding,
+  type Attempt,
+  type Connection,
+  type Work,
+} from "./policy";
+
+/**
+ * Reply transport. The worker leases a work row, prepares one fixed
+ * body, and before every provider attempt calls `authorizeDispatch`, which
+ * re-checks live identity and records the attempt. Revocations and
+ * `authorizeDispatch` are serialized transactions: a revoke committed first
+ * means no request; committed after means that one attempt was sent.
+ */
+
+type Terminal =
+  "accepted" | "expired" | "failed" | "uncertain" | "stale" | "cancelled";
+const TERMINAL = new Set<Work["state"]>([
+  "accepted",
+  "expired",
+  "failed",
+  "uncertain",
+  "stale",
+  "cancelled",
+]);
+
+const workRef = { orgId: v.string(), workId: v.string() };
+
+async function load(ctx: MutationCtx, args: { orgId: string; workId: string }) {
+  const orgId = ctx.db.normalizeId("organizations", args.orgId);
+  const workId = ctx.db.normalizeId("staffLineWork", args.workId);
+  if (orgId === null || workId === null) return null;
+  const tdb = tenantWriter(ctx.db, orgId);
+  const work = await tdb.get<Work>("staffLineWork", workId).catch(() => null);
+  if (work === null || TERMINAL.has(work.state)) return null;
+  const organization = await ctx.db.get("organizations", orgId);
+  const connection = await tdb.get<Connection>(
+    "staffLineConnections",
+    work.connectionId,
+  );
+  if (
+    !connectionLive(connection, work.acceptedRevision) ||
+    !connection.enabled ||
+    organization?.status !== "ACTIVE" ||
+    !(await staffEnabled(tdb))
+  ) {
+    await terminate(tdb, work, "stale");
+    return null;
+  }
+  return { tdb, work, connection };
+}
+
+async function terminate(tdb: Tdb, work: Work, state: Terminal) {
+  // After any authorized attempt the outcome can no longer be ruled out.
+  const final: Terminal =
+    work.dispatched && state !== "accepted" && state !== "uncertain"
+      ? "uncertain"
+      : state;
+  await tdb.patch("staffLineWork", work._id, {
+    state: final,
+    finishedAt: Date.now(),
+    leaseId: undefined,
+    leaseExpiresAt: undefined,
+    replyHandle: undefined,
+  });
+}
+
+/**
+ * Every lease written schedules its own recovery in the same transaction, so
+ * a worker that dies holding any lease (first, resumed or extended) is always
+ * followed by a run that reclaims or closes the work after it expires.
+ */
+async function lease(
+  ctx: MutationCtx,
+  tdb: Tdb,
+  work: Work,
+  fields: Partial<Pick<Work, "state" | "leaseId" | "dispatched" | "attempts">>,
+  now: number,
+) {
+  const leaseExpiresAt = now + LIMITS.leaseMs;
+  await tdb.patch("staffLineWork", work._id, { ...fields, leaseExpiresAt });
+  await ctx.scheduler.runAt(
+    leaseExpiresAt + LIMITS.recoveryGraceMs,
+    internal.staffLine.worker.deliver,
+    {
+      orgId: work.orgId,
+      workId: work._id,
+    },
+  );
+}
+
+const holds = (work: Work, leaseId: string, now: number) =>
+  work.leaseId === leaseId &&
+  (work.leaseExpiresAt ?? 0) > now &&
+  (work.state === "leased" || work.state === "dispatching");
+
+export const claimWork = internalMutation({
+  args: workRef,
+  returns: v.union(
+    v.object({ ok: v.literal(false) }),
+    v.object({
+      ok: v.literal(true),
+      leaseId: v.string(),
+      senderCiphertext: v.string(),
+      dispatched: v.boolean(),
+      prepared: v.boolean(),
+      needsLink: v.boolean(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const loaded = await load(ctx, args);
+    if (loaded === null) return { ok: false as const };
+    const { tdb, work, connection } = loaded;
+    const now = Date.now();
+    if (work.state !== "queued" && (work.leaseExpiresAt ?? 0) > now)
+      return { ok: false as const };
+    if (now >= work.replyExpiresAt) {
+      await terminate(tdb, work, "expired");
+      return { ok: false as const };
+    }
+    if (work.attempts >= LIMITS.dispatchAttempts) {
+      await terminate(tdb, work, "failed");
+      return { ok: false as const };
+    }
+    const leaseId = crypto.randomUUID();
+    await lease(ctx, tdb, work, { state: "leased", leaseId }, now);
+    return {
+      ok: true as const,
+      leaseId,
+      senderCiphertext: connection.sealedSender!,
+      dispatched: work.dispatched,
+      prepared: !!work.prepared,
+      needsLink: work.kind === "unbound",
+    };
+  },
+});
+
+async function newerUnbound(tdb: Tdb, work: Work) {
+  const recent = await tdb
+    .byIndex<Work>(
+      "staffLineWork",
+      "by_orgId_connectionId_lineUserId_receivedAt",
+      [
+        { field: "connectionId", value: work.connectionId },
+        { field: "lineUserId", value: work.lineUserId },
+      ],
+    )
+    .take(1, "desc");
+  return recent.some(
+    (other) =>
+      other._id !== work._id &&
+      other.kind === "unbound" &&
+      (other.receivedAt > work.receivedAt ||
+        (other.receivedAt === work.receivedAt &&
+          other._creationTime > work._creationTime)),
+  );
+}
+
+async function issueAttempt(
+  tdb: Tdb,
+  work: Work,
+  linkHandle: string,
+  now: number,
+): Promise<{ ref: string; attemptId: Id<"staffLineLinkAttempts"> }> {
+  const previous = await latestForLine(tdb, work.connectionId, work.lineUserId);
+  if (previous?.state === "issued" || previous?.state === "confirmed")
+    await tdb.patch("staffLineLinkAttempts", previous._id, {
+      state: "superseded",
+      finishedAt: now,
+    });
+  const ref = await linkRef(work);
+  const attemptId = (await tdb.insert("staffLineLinkAttempts", {
+    refHash: await sha256(ref),
+    connectionId: work.connectionId,
+    connectionRevision: work.acceptedRevision,
+    lineUserId: work.lineUserId,
+    seq: (previous?.seq ?? 0) + 1,
+    state: "issued",
+    linkHandle,
+    expiresAt: now + LIMITS.linkAttemptMs,
+    createdAt: now,
+  })) as Id<"staffLineLinkAttempts">;
+  return { ref, attemptId };
+}
+
+// Recompute the same opaque 128-bit ref after a worker crash. Neither the
+// reply body nor a plaintext ref is ever persisted.
+async function linkRef(work: Work) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(process.env.LINE_SECRETS_KEY),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signed = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode("staff-line:ref:" + work._id + ":" + work.replyHandle),
+  );
+  return base64url(new Uint8Array(signed, 0, 16));
+}
+
+const leaseArgs = { ...workRef, leaseId: v.string() };
+const refused = { ok: false as const };
+async function authorized(
+  ctx: MutationCtx,
+  args: { orgId: string; workId: string; leaseId: string },
+) {
+  const loaded = await load(ctx, args);
+  const now = Date.now();
+  if (!loaded || !holds(loaded.work, args.leaseId, now)) return null;
+  const { tdb, work } = loaded;
+  if (now >= work.replyExpiresAt || work.attempts >= LIMITS.dispatchAttempts) {
+    await terminate(
+      tdb,
+      work,
+      now >= work.replyExpiresAt ? "expired" : "failed",
+    );
+    return null;
+  }
+  if (work.kind === "unbound") {
+    if (
+      !(await senderBinding(tdb, work.lineUserId)) &&
+      !(await newerUnbound(tdb, work)) &&
+      (await reachability(tdb, work.connectionId, work.lineUserId))
+        ?.reachable !== false
+    )
+      return loaded;
+  } else if (work.bindingId) {
+    const binding = await tdb.get<Binding>("staffLineBindings", work.bindingId);
+    if (
+      binding?.state === "active" &&
+      binding.reachable &&
+      binding.connectionId === work.connectionId &&
+      binding.generation === work.bindingGeneration &&
+      (await ctx.db.get("users", binding.userId))?.status === "ACTIVE" &&
+      (await eligibleMember(tdb, binding.membershipId, binding.userId, now))
+    )
+      return loaded;
+  }
+  await terminate(tdb, work, "cancelled");
+  return null;
+}
+
+export const authorizeLinkIssue = internalMutation({
+  args: leaseArgs,
+  returns: v.union(
+    v.object({ ok: v.literal(false) }),
+    v.object({
+      ok: v.literal(true),
+      issue: v.literal(true),
+      lineUserId: v.string(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const loaded = await authorized(ctx, args);
+    if (!loaded || loaded.work.kind !== "unbound" || loaded.work.prepared)
+      return refused;
+    return {
+      ok: true as const,
+      issue: true as const,
+      lineUserId: loaded.work.lineUserId,
+    };
+  },
+});
+export const prepareWork = internalMutation({
+  args: { ...leaseArgs, linkHandle: v.optional(v.string()) },
+  returns: v.object({ ok: v.boolean() }),
+  handler: async (ctx, args) => {
+    const loaded = await authorized(ctx, args);
+    if (!loaded) return refused;
+    const { tdb, work } = loaded;
+    if (work.prepared) return { ok: true };
+    let linkAttemptId;
+    if (work.kind === "unbound") {
+      if (!args.linkHandle || !appOrigin()) {
+        await terminate(tdb, work, "failed");
+        return refused;
+      }
+      linkAttemptId = (
+        await issueAttempt(tdb, work, args.linkHandle, Date.now())
+      ).attemptId;
+    }
+    await tdb.patch("staffLineWork", work._id, {
+      prepared: true,
+      linkAttemptId,
+    });
+    return { ok: true };
+  },
+});
+
+function messageBody(work: Work, url?: string) {
+  const th = work.language === "th";
+  if (!url)
+    return JSON.stringify({
+      messages: [{ type: "text", text: th ? "เชื่อมแล้ว" : "Account linked" }],
+    });
+  const text = th ? "ยังไม่ได้เชื่อมบัญชีโยงกิจ" : "Link your account";
+  return JSON.stringify({
+    messages: [
+      {
+        type: "template",
+        altText: text,
+        template: {
+          type: "buttons",
+          text,
+          actions: [
+            { type: "uri", label: th ? "เชื่อมบัญชี" : "Link", uri: url },
+          ],
+        },
+      },
+    ],
+  });
+}
+
+export const authorizeDispatch = internalMutation({
+  args: leaseArgs,
+  returns: v.union(
+    v.object({ ok: v.literal(false) }),
+    v.object({
+      ok: v.literal(true),
+      replyHandle: v.string(),
+      preparedBody: v.string(),
+      previouslyDispatched: v.boolean(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const loaded = await authorized(ctx, args);
+    if (!loaded) return refused;
+    const { tdb, work } = loaded;
+    if (!work.prepared || !work.replyHandle) return refused;
+    let url;
+    if (work.kind === "unbound") {
+      const attempt =
+        work.linkAttemptId &&
+        (await tdb.get<Attempt>("staffLineLinkAttempts", work.linkAttemptId));
+      const origin = appOrigin();
+      const ref = await linkRef(work);
+      if (
+        !origin ||
+        attempt?.state !== "issued" ||
+        attempt.expiresAt <= Date.now() ||
+        attempt.refHash !== (await sha256(ref))
+      ) {
+        await terminate(tdb, work, "cancelled");
+        return refused;
+      }
+      url = linkUrl(origin, ref);
+    }
+    await lease(
+      ctx,
+      tdb,
+      work,
+      { state: "dispatching", dispatched: true, attempts: work.attempts + 1 },
+      Date.now(),
+    );
+    return {
+      ok: true as const,
+      replyHandle: work.replyHandle,
+      preparedBody: messageBody(work, url),
+      previouslyDispatched: work.dispatched,
+    };
+  },
+});
+
+export const finishWork = internalMutation({
+  args: {
+    ...workRef,
+    leaseId: v.string(),
+    state: v.union(
+      v.literal("accepted"),
+      v.literal("expired"),
+      v.literal("failed"),
+      v.literal("uncertain"),
+    ),
+  },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const loaded = await load(ctx, args);
+    if (loaded === null || loaded.work.leaseId !== args.leaseId) return false;
+    const { tdb, work } = loaded;
+    // The worker already decided whether an earlier attempt was ambiguous.
+    await tdb.patch("staffLineWork", work._id, {
+      state: args.state,
+      finishedAt: Date.now(),
+      leaseId: undefined,
+      leaseExpiresAt: undefined,
+      replyHandle: undefined,
+    });
+    return true;
+  },
+});

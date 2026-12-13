@@ -10,7 +10,8 @@ type UniquenessCondition =
   | { readonly kind: "always" }
   | { readonly kind: "whenPresent"; readonly fields: readonly string[] }
   | { readonly kind: "nonEmpty"; readonly field: string }
-  | { readonly kind: "activePlacement" };
+  | { readonly kind: "activePlacement" }
+  | { readonly kind: "activeBinding" };
 
 export const ALWAYS: UniquenessCondition = Object.freeze({
   kind: "always",
@@ -251,6 +252,55 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
   { table: "organizations", key: ["clerkOrganizationId"], condition: ALWAYS },
   { table: "users", key: ["clerkUserId"], condition: ALWAYS },
   { table: "permissions", key: ["code"], condition: ALWAYS },
+  { table: "staffLineRoutes", key: ["webhookKey"], condition: ALWAYS },
+  { table: "staffLineRoutes", key: ["botUserId"], condition: ALWAYS },
+  { table: "staffLineRoutes", key: ["ownerOrganizationId"], condition: ALWAYS },
+  { table: "staffLineConnections", key: ["orgId"], condition: ALWAYS },
+  {
+    table: "staffLineFences",
+    key: ["orgId", "membershipId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "staffLineEvents",
+    key: ["orgId", "connectionId", "eventId"],
+    condition: ALWAYS,
+  },
+  {
+    table: "staffLineLinkAttempts",
+    key: ["orgId", "refHash"],
+    condition: ALWAYS,
+  },
+  {
+    table: "staffLineLinkAttempts",
+    key: ["orgId", "nonceHash"],
+    condition: whenPresent("nonceHash"),
+  },
+  {
+    table: "staffLineLinkAttempts",
+    key: ["orgId", "connectionId", "lineUserId", "seq"],
+    condition: ALWAYS,
+  },
+  {
+    table: "staffLineBindings",
+    key: ["orgId", "lineUserId", "state"],
+    condition: { kind: "activeBinding" },
+  },
+  {
+    table: "staffLineBindings",
+    key: ["orgId", "membershipId", "state"],
+    condition: { kind: "activeBinding" },
+  },
+  {
+    table: "staffLineBindings",
+    key: ["orgId", "userId", "state"],
+    condition: { kind: "activeBinding" },
+  },
+  {
+    table: "staffLineReachability",
+    key: ["orgId", "connectionId", "lineUserId"],
+    condition: ALWAYS,
+  },
   { table: "customerLineRoutes", key: ["webhookKey"], condition: ALWAYS },
   { table: "customerLineRoutes", key: ["botUserId"], condition: ALWAYS },
   {

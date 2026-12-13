@@ -2,16 +2,18 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { StatusIcon } from "@/components/ui/StatusIcon";
 import { useZones, type Ready } from "../dashboardApi";
 import { formatDay } from "../period";
 import { BarList, ChartFrame, type Bar } from "./charts";
 import { TopRows } from "./ListSheet";
-import { NEARLY_FULL_PCT } from "./mapScale";
+import { NEARLY_FULL_PCT, ZONE_BAR_FILL, pctStep } from "./mapScale";
 import {
+  Code,
   KpiTile,
-  StatusIcon,
   WhenReady,
   WidgetCard,
+  joinDots,
   useNumbers,
   type WidgetProps,
 } from "./parts";
@@ -93,12 +95,17 @@ export function FullZones({ ctx, size, definition }: WidgetProps) {
               value={space.occupancyReady ? numbers.number(full.length) : "—"}
               tone={full.length > 0 ? "danger" : undefined}
               sub={
-                space.occupancyReady
-                  ? full
-                      .slice(0, 6)
-                      .map((zone) => zone.code)
-                      .join(" · ") || undefined
-                  : t("rebuilding")
+                !space.occupancyReady
+                  ? t("rebuilding")
+                  : full.length
+                    ? joinDots(
+                        full
+                          .slice(0, 6)
+                          .map((zone) => (
+                            <Code key={zone.id}>{zone.code}</Code>
+                          )),
+                      )
+                    : undefined
               }
             />
           );
@@ -175,27 +182,23 @@ export function ZoneList({ ctx, size, definition }: WidgetProps) {
                     <BarList
                       label={t("listTitle")}
                       max={Math.max(...all.map((zone) => zone.pct!))}
-                      bars={some.map((zone) => {
-                        const level: Bar["step"] =
-                          zone.pct! >= fullPct
-                            ? 3
-                            : zone.pct! >= NEARLY_FULL_PCT
-                              ? 2
-                              : 1;
+                      bars={some.map((zone): Bar => {
+                        // The map's scale: calm until nearly full.
+                        const step = pctStep(zone.pct!, fullPct);
                         return {
                           id: zone.id,
                           label: zone.code,
                           value: zone.pct!,
                           valueLabel: numbers.pct(zone.pct!),
-                          step: level,
+                          fill: ZONE_BAR_FILL[step],
                           detail: t("zoneDetail", {
                             zone: zone.code,
                             pct: zone.pct!,
                             days: daysFull(zone),
                           }),
-                          ...(level === 3
+                          ...(step === 4
                             ? { marker: <StatusIcon tone="danger" small /> }
-                            : level === 2
+                            : step === 3
                               ? { marker: <StatusIcon tone="warning" small /> }
                               : {}),
                         };

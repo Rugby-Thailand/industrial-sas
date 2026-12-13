@@ -6,6 +6,8 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { FilterDateField } from "@/components/system/FilterDateField";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/IconButton";
+import { optionClasses } from "@/components/ui/optionClasses";
+import { cn } from "@/lib/utils";
 import {
   Sheet,
   SheetClose,
@@ -100,17 +102,18 @@ function MonthGrid({
               aria-pressed={selected}
               disabled={future}
               onClick={() => onPick(period)}
-              className={
-                selected
-                  ? "grid min-h-12 justify-items-center gap-0.5 rounded-lg border border-accent bg-accent px-1 py-2 text-accent-contrast"
-                  : "grid min-h-12 justify-items-center gap-0.5 rounded-lg border border-border bg-surface px-1 py-2 text-text hover:bg-raised disabled:opacity-40"
-              }
+              className={cn(
+                "grid min-h-12 justify-items-center gap-0.5 rounded-lg border px-1 py-2 disabled:opacity-40",
+                optionClasses(selected),
+              )}
             >
               <b className="text-sm">
                 {monthName.format(Date.UTC(year, month - 1, 1))}
               </b>
               {mode === "cycle" && bounds ? (
-                <small className="text-[11px] opacity-80">
+                // Full strength on the selected month: link ink on the light
+                // selected fill needs it to stay above 4.5:1.
+                <small className={cn("text-[11px]", !selected && "opacity-80")}>
                   {formatDateRange(bounds.from, bounds.to, locale, today)}
                 </small>
               ) : null}
