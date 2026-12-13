@@ -22,16 +22,24 @@ export function roleChatLevel(role: ChatRole, topic: ChatTopic): ChatLevel {
   return lowerLevel(web, role.levels?.[topic] ?? web);
 }
 
+/** The topics any of these active roles can use in chat, in topic order. */
+export function chatTopics(
+  roles: readonly ChatRole[],
+  enabled: ChatEntitlements,
+): ChatTopic[] {
+  return CHAT_TOPIC_KEYS.filter(
+    (topic) =>
+      topicEnabled(topic, enabled) &&
+      roles.some((role) => roleChatLevel(role, topic) !== "off"),
+  );
+}
+
 /** The caller supplies only active roles for this member. */
 export function canUseChat(
   roles: readonly ChatRole[],
   enabled: ChatEntitlements,
 ) {
-  return CHAT_TOPIC_KEYS.some(
-    (topic) =>
-      topicEnabled(topic, enabled) &&
-      roles.some((role) => roleChatLevel(role, topic) !== "off"),
-  );
+  return chatTopics(roles, enabled).length > 0;
 }
 
 /** Test each role separately. Name the first gate no role passes at the requested level. */

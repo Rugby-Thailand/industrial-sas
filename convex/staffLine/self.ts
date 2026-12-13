@@ -15,9 +15,12 @@ import {
   senderBinding,
   userBinding,
 } from "../lib/staffLineBindings";
-import { eligibleMember } from "../authorization";
-import { HOME_ELIGIBILITY_PERMISSIONS } from "../model/home/quickMenu";
+import { eligibleMember, memberChat } from "../authorization";
+import { chatTopic } from "../lib/validators";
+import { FEATURE_REGISTRY } from "../model/authorization/featureRegistry";
 import { STAFF_LINE_ENTITLEMENT } from "../model/authorization/navigationPermissions";
+import { CHAT_TOPICS, CHAT_TOPIC_KEYS } from "../model/chat/topics";
+import { HOME_ELIGIBILITY_PERMISSIONS } from "../model/home/quickMenu";
 import {
   connectionLive,
   isRef,
@@ -28,8 +31,21 @@ import {
   type Connection,
 } from "./policy";
 
-// Staff LINE administration is independent of using a chat topic.
-const anyPermissionCodes = HOME_ELIGIBILITY_PERMISSIONS;
+/**
+ * Any member who can sign in to the app or holds an organization-wide chat
+ * topic passes the gate; the handlers then require a chat topic. Warehouse
+ * topics cannot join an organization gate, and the app's warehouse pages
+ * already need Warehouses Read, which is a home permission.
+ * Staff LINE administration is independent of using a chat topic.
+ */
+const anyPermissionCodes = [
+  ...new Set([
+    ...HOME_ELIGIBILITY_PERMISSIONS,
+    ...CHAT_TOPIC_KEYS.filter(
+      (key) => FEATURE_REGISTRY[CHAT_TOPICS[key].row].scope === "ORG",
+    ).map((key) => CHAT_TOPICS[key].ask),
+  ]),
+];
 const selfGate = {
   anyPermissionCodes,
   entitlementKeyByPermission: Object.fromEntries(
@@ -142,6 +158,11 @@ export const context = queryWithOrg({
   args: { link: v.optional(v.string()) },
   returns: v.object({
     available: v.boolean(),
+    /** The member's chat topics; My LINE and linking need at least one. */
+    topics: v.array(chatTopic),
+    memberName: v.string(),
+    roleNames: v.array(v.string()),
+    linkedAt: v.optional(v.number()),
     reachable: v.optional(v.boolean()),
     status: v.union(
       v.literal("none"),
@@ -171,9 +192,13 @@ export const context = queryWithOrg({
     const actor = ctx.tenant.actor._id;
     const membershipId = ctx.tenant.membership._id;
     const connection = await connectionOf(tdb);
-    const available =
-      usable(connection) &&
-      (await eligibleMember(tdb, membershipId, actor, now));
+    const { roleNames, topics } = await memberChat(
+      tdb,
+      membershipId,
+      actor,
+      now,
+    );
+    const available = usable(connection) && topics.length > 0;
     const linked = await memberBinding(tdb, membershipId);
     const latest = await latestForMember(tdb, membershipId);
     const status = linked
@@ -199,7 +224,12 @@ export const context = queryWithOrg({
     }
     return {
       available,
-      ...(linked ? { reachable: linked.reachable } : {}),
+      topics,
+      memberName: (await ctx.members.displayName(actor)) ?? "",
+      roleNames,
+      ...(linked
+        ? { linkedAt: linked.linkedAt, reachable: linked.reachable }
+        : {}),
       status,
       ...(available ? { basicId: connection.basicId } : {}),
       ...(link === undefined ? {} : { link }),

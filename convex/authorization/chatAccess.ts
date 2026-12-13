@@ -11,8 +11,8 @@ import {
   PROCUREMENT_ENTITLEMENT,
   STAFF_LINE_ENTITLEMENT,
 } from "../model/authorization/navigationPermissions";
-import { canUseChat } from "../model/chat/locks";
-import { CHAT_TOPIC_KEYS } from "../model/chat/topics";
+import { chatTopics } from "../model/chat/locks";
+import { CHAT_TOPIC_KEYS, type ChatTopic } from "../model/chat/topics";
 import {
   entitlementEnabled,
   membershipRoleRows,
@@ -23,7 +23,8 @@ import {
 export const staffEnabled = (db: Tdb) =>
   entitlementEnabled(db, STAFF_LINE_ENTITLEMENT);
 
-export function chatAccessReader(db: Tdb) {
+/** Reads each member's active roles and chat topics; shares role reads. */
+function chatRolesReader(db: Tdb) {
   // A role edit can affect many members. Read each shared role just once.
   const load = async (roleId: Id<"roles">) => {
     const role = await db.get<Doc<"roles">>("roles", roleId);
@@ -39,6 +40,7 @@ export function chatAccessReader(db: Tdb) {
           )
           .all(CHAT_TOPIC_KEYS.length);
     return {
+      name: role.name,
       permissionCodes,
       levels: Object.fromEntries(rows.map((r) => [r.topic, r.level])),
     };
@@ -47,7 +49,8 @@ export function chatAccessReader(db: Tdb) {
   let procurement: boolean | undefined;
   return async (membershipId: Id<"memberships">) => {
     const assignments = await membershipRoleRows(db, membershipId);
-    if (assignments.length > MEMBERSHIP_ROLE_LIMIT) return false;
+    if (assignments.length > MEMBERSHIP_ROLE_LIMIT)
+      return { roleNames: [], topics: [] as ChatTopic[] };
     const active = [];
     for (const { roleId } of assignments) {
       if (!roles.has(roleId)) roles.set(roleId, load(roleId));
@@ -55,8 +58,35 @@ export function chatAccessReader(db: Tdb) {
       if (role) active.push(role);
     }
     procurement ??= await entitlementEnabled(db, PROCUREMENT_ENTITLEMENT);
-    return canUseChat(active, { staffLine: true, procurement });
+    return {
+      roleNames: active.map((role) => role.name),
+      topics: chatTopics(active, { staffLine: true, procurement }),
+    };
   };
+}
+
+export function chatAccessReader(db: Tdb) {
+  const read = chatRolesReader(db);
+  return async (membershipId: Id<"memberships">) =>
+    (await read(membershipId)).topics.length > 0;
+}
+
+/**
+ * The signed-in member's role names and chat topics; no topics unless the
+ * membership is theirs and in effect. Call only inside a Staff LINE
+ * entitlement gate.
+ */
+export async function memberChat(
+  db: Tdb,
+  membershipId: Id<"memberships">,
+  userId: Id<"users">,
+  now: number,
+) {
+  const member = await db.get<Doc<"memberships">>("memberships", membershipId);
+  const { roleNames, topics } = await chatRolesReader(db)(membershipId);
+  return member?.userId === userId && membershipEffective(member, now)
+    ? { roleNames, topics }
+    : { roleNames, topics: [] as ChatTopic[] };
 }
 
 /** Call only inside a Staff LINE entitlement gate. */
