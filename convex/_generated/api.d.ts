@@ -465,7 +465,7 @@ declare const fullApi: ApiFromModules<{
   "hr/selfReturns": typeof hr_selfReturns;
   "hr/setup": typeof hr_setup;
   "hr/shared": typeof hr_shared;
-  "http": typeof http;
+  http: typeof http;
   "lib/accessAdministrators": typeof lib_accessAdministrators;
   "lib/actionQuota": typeof lib_actionQuota;
   "lib/aiUsage": typeof lib_aiUsage;
