@@ -7,6 +7,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import type { TenantFunctionContext } from "../lib/tenantFunctions";
+import { CHAT_TOPIC_KEYS, webLevel } from "../model/chat/topics";
 import { sensitiveCodesAmong } from "../model/authorization/featureRegistry";
 import {
   administrators,
@@ -125,6 +126,14 @@ export async function requestApproval(
   return approvalId;
 }
 
+export function roleChatRows(ctx: TenantFunctionContext, roleId: RoleId) {
+  return ctx.tenantDb
+    .byIndex<Doc<"roleChatLevels">>("roleChatLevels", "by_orgId_roleId_topic", [
+      { field: "roleId", value: roleId },
+    ])
+    .all(CHAT_TOPIC_KEYS.length);
+}
+
 /** Stores exactly `after`; rows outside it, unknown codes too, are deleted. */
 export async function writeRoleCodes(
   ctx: TenantFunctionContext,
@@ -136,7 +145,19 @@ export async function writeRoleCodes(
   for (const row of rows)
     if (!keep.has(row.permissionCode))
       await ctx.tenantDb.delete("rolePermissions", row._id);
-  const had = new Set(rows.map((row) => row.permissionCode));
+  const before = rows.map((row) => row.permissionCode);
+  const had = new Set(before);
+  // Once a topic loses its web right there is no longer a lower level to store.
+  if (
+    CHAT_TOPIC_KEYS.some(
+      (topic) =>
+        webLevel(topic, before) !== "off" && webLevel(topic, after) === "off",
+    )
+  ) {
+    for (const row of await roleChatRows(ctx, roleId))
+      if (webLevel(row.topic, after) === "off")
+        await ctx.tenantDb.delete("roleChatLevels", row._id);
+  }
   for (const code of keep)
     if (!had.has(code))
       await ctx.tenantDb.insert("rolePermissions", {

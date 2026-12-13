@@ -13,6 +13,8 @@ import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import { grantedPermissionsAmong } from "../lib/navigationGrants";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import {
+  chatLevel,
+  chatTopic,
   auditOutcome,
   denialReason,
   membershipScopeMode,
@@ -25,7 +27,12 @@ import {
   FEATURE_CELLS,
   sensitiveCodesAmong,
 } from "../model/authorization/featureRegistry";
-import { STAFF_LINE_ENTITLEMENT } from "../model/authorization/navigationPermissions";
+import { lowerLevel, roleChatLevel } from "../model/chat/locks";
+import { CHAT_TOPIC_KEYS, topicEnabled, webLevel } from "../model/chat/topics";
+import {
+  PROCUREMENT_ENTITLEMENT,
+  STAFF_LINE_ENTITLEMENT,
+} from "../model/authorization/navigationPermissions";
 import {
   HOME_ELIGIBILITY_PERMISSIONS,
   HOME_ENTITLEMENTS_BY_PERMISSION,
@@ -42,6 +49,7 @@ import {
   isOutcome,
   pendingByRole,
   planOf,
+  roleChatRows,
   requestApproval,
   sensitiveRoute,
   writeRoleCodes,
@@ -164,6 +172,33 @@ export const listRoles = queryWithOrg({
       })),
     );
     return { roles, staffLineEnabled };
+  },
+});
+
+/** Only the selected role needs a subscription to its topic overrides. */
+export const getRoleChatLevels = queryWithOrg({
+  ...readAccess,
+  entitlementKey: STAFF_LINE_ENTITLEMENT,
+  args: { roleId: v.id("roles") },
+  returns: v.array(v.object({ topic: chatTopic, level: chatLevel })),
+  target: { table: "roles", id: (args) => args.roleId },
+  handler: async (ctx, { roleId }) => {
+    const role = await ctx.tenantDb.get<Doc<"roles">>("roles", roleId);
+    if (!role) return [];
+    const [permissionCodes, rows, procurement] = await Promise.all([
+      roleCodes(ctx.tenantDb, roleId),
+      role.seeded ? [] : roleChatRows(ctx, roleId),
+      entitlementEnabled(ctx.tenantDb, PROCUREMENT_ENTITLEMENT),
+    ]);
+    const levels = Object.fromEntries(
+      rows.map(({ topic, level }) => [topic, level]),
+    );
+    return CHAT_TOPIC_KEYS.filter((topic) =>
+      topicEnabled(topic, { staffLine: true, procurement }),
+    ).map((topic) => ({
+      topic,
+      level: roleChatLevel({ permissionCodes, levels }, topic),
+    }));
   },
 });
 
@@ -543,6 +578,59 @@ export const updateRoleCells = mutationWithOrg({
             ]
           : [];
       return applied(approvalIds, role._id);
+    }),
+});
+
+/** One cell per command, so unrelated topic edits never overwrite each other. */
+export const updateRoleChatLevels = mutationWithOrg({
+  ...manageAccess,
+  entitlementKey: STAFF_LINE_ENTITLEMENT,
+  args: {
+    requestId: v.string(),
+    roleId: v.id("roles"),
+    topic: chatTopic,
+    level: chatLevel,
+  },
+  target: { table: "roles", id: (args) => args.roleId },
+  handler: (ctx, args) =>
+    onceForRequest(ctx, "access.role.chat", args, async () => {
+      const { roleId, topic, level } = args;
+      const role = await editableRole(ctx, roleId);
+      if (isOutcome(role)) return role;
+      const procurement = await entitlementEnabled(
+        ctx.tenantDb,
+        PROCUREMENT_ENTITLEMENT,
+      );
+      if (!topicEnabled(topic, { staffLine: true, procurement }))
+        return refuse("ENTITLEMENT_DISABLED", "topic");
+
+      const web = webLevel(topic, await roleCodes(ctx.tenantDb, roleId));
+      if (lowerLevel(level, web) !== level)
+        return refuse("CHAT_LEVEL_ABOVE_WEB_RIGHT", "level");
+      const row = await ctx.tenantDb
+        .byIndex<Doc<"roleChatLevels">>(
+          "roleChatLevels",
+          "by_orgId_roleId_topic",
+          [
+            { field: "roleId", value: roleId },
+            { field: "topic", value: topic },
+          ],
+        )
+        .unique();
+      const before = lowerLevel(web, row?.level ?? web);
+      if (level === before) return applied([], roleId);
+      if (lowerLevel(level, before) !== level)
+        return refuse("CHAT_LEVEL_INCREASE", "level");
+      if (row) await ctx.tenantDb.patch("roleChatLevels", row._id, { level });
+      else
+        await ctx.tenantDb.insert("roleChatLevels", { roleId, topic, level });
+      await auditAccessChange(ctx, {
+        action: "access.role.chat",
+        entityTable: "roles",
+        entityId: roleId,
+        changes: [{ field: `chat.${topic}`, from: before, to: level }],
+      });
+      return applied([], roleId);
     }),
 });
 
