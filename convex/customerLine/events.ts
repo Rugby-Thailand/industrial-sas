@@ -154,6 +154,15 @@ export const saveConnection = internalMutation({
       .query("customerLineRoutes")
       .withIndex("by_botUserId", (q) => q.eq("botUserId", args.botUserId))
       .unique();
+    // The two route tables are also the global OA claims. Read both before
+    // writing so simultaneous Staff and Customer reservations serialize.
+    if (
+      await ctx.db
+        .query("staffLineRoutes")
+        .withIndex("by_botUserId", (q) => q.eq("botUserId", args.botUserId))
+        .unique()
+    )
+      return refuse("BOT_CLAIMED");
     // One owner per bot: another organization's OA is never adopted.
     if (route !== null && route.ownerOrganizationId !== orgId)
       return refuse("BOT_CLAIMED");

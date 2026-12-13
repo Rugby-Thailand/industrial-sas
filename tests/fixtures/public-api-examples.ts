@@ -236,6 +236,14 @@ export const PUBLIC_API_EXAMPLES: readonly PublicApiExample[] = [
   example("aiUsage/reports:summary", "query", () => ({})),
   example("aiUsage/dimensions:warehouseOptions", "query", () => ({})),
   example("authorization/roles:getMyEffectiveGrants", "query", () => ({})),
+  example("staffLine/admin:status", "query", () => ({})),
+  example("staffLine/self:confirmLink", "mutation", () => ({
+    link: "synthetic-ref",
+  })),
+  example("staffLine/transport:connect", "action", () => ({
+    channelSecret: "synthetic-channel-secret",
+    accessToken: "synthetic-channel-token",
+  })),
   example("customerLine/groups:viewer", "query", () => ({})),
   example("customerLine/transport:connectPrimary", "action", () => ({
     channelSecret: "synthetic-channel-secret",

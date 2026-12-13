@@ -5,8 +5,8 @@
  * organization and the administrator's site scope.
  */
 import { v } from "convex/values";
-
 import type { Doc, Id } from "../_generated/dataModel";
+import { deleteMemberRole } from "../authorization";
 import { MEMBERSHIP_ROLE_LIMIT } from "../lib/authorization";
 import type { OrganizationMember } from "../lib/memberDirectory";
 import { createQueryDocumentReader } from "../lib/queryDocumentReader";
@@ -1351,7 +1351,7 @@ export const setMemberAccess = mutationWithOrg({
           };
         }
         if (!args.granted && existing !== null) {
-          await ctx.tenantDb.delete("membershipRoles", existing._id);
+          await deleteMemberRole(ctx.tenantDb, existing);
           return {
             documentId: existing._id,
             changes: [{ field: args.role, from: "true", to: "false" }],

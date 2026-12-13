@@ -1,0 +1,306 @@
+import { v } from "convex/values";
+
+import type { Id } from "../_generated/dataModel";
+import {
+  internalMutation,
+  internalQuery,
+  type MutationCtx,
+} from "../_generated/server";
+import { internal } from "../_generated/api";
+import { staffEnabled, eligibleMember } from "../authorization";
+import { isRetryKey } from "../customerLine";
+import {
+  fenceOf,
+  latestForLine,
+  queueMenuSync,
+  reachability,
+  revokeBinding,
+  senderBinding,
+  tenantReader,
+  tenantWriter,
+  userBinding,
+  type Tdb,
+} from "../lib/staffLineBindings";
+import {
+  connectionLive,
+  LIMITS,
+  sha256,
+  type Attempt,
+  type Connection,
+} from "./policy";
+import { staffLineEvent, type StaffLineEvent } from "./eventShape";
+
+export const findConnection = internalQuery({
+  args: { webhookKey: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      _id: v.id("staffLineConnections"),
+      botUserId: v.string(),
+      verifierCiphertext: v.string(),
+      senderCiphertext: v.optional(v.string()),
+      revision: v.number(),
+    }),
+  ),
+  handler: async (ctx, { webhookKey }) => {
+    if (!isRetryKey(webhookKey)) return null;
+    const route = await ctx.db
+      .query("staffLineRoutes")
+      .withIndex("by_webhookKey", (q) => q.eq("webhookKey", webhookKey))
+      .unique();
+    if (route === null) return null;
+    const [connection, organization] = await Promise.all([
+      ctx.db.get("staffLineConnections", route.connectionId),
+      ctx.db.get("organizations", route.ownerOrganizationId),
+    ]);
+    if (
+      connection === null ||
+      organization?.status !== "ACTIVE" ||
+      connection.orgId !== route.ownerOrganizationId ||
+      connection.webhookKey !== webhookKey ||
+      connection.botUserId !== route.botUserId ||
+      connection.state !== "active" ||
+      !(await staffEnabled(tenantReader(ctx.db, connection.orgId))) ||
+      connection.sealedVerifier === undefined
+    )
+      return null;
+    return {
+      _id: connection._id,
+      botUserId: connection.botUserId,
+      verifierCiphertext: connection.sealedVerifier,
+      revision: connection.revision,
+      ...(connection.sealedSender === undefined
+        ? {}
+        : { senderCiphertext: connection.sealedSender }),
+    };
+  },
+});
+
+interface Scope {
+  readonly ctx: MutationCtx;
+  readonly tdb: Tdb;
+  readonly connection: Connection;
+  readonly now: number;
+}
+
+async function enqueue(
+  { ctx, tdb, connection }: Scope,
+  fields: {
+    kind: "unbound" | "link_result";
+    event: StaffLineEvent;
+    lineUserId: string;
+    replyHandle: string;
+    bindingId?: Id<"staffLineBindings">;
+    bindingGeneration?: number;
+  },
+) {
+  const { event, ...rest } = fields;
+  const workId = await tdb.insert("staffLineWork", {
+    ...rest,
+    language: event.language ?? "th",
+    eventId: event.eventId,
+    connectionId: connection._id,
+    acceptedRevision: connection.revision,
+    receivedAt: event.timestamp,
+    replyExpiresAt: event.timestamp + LIMITS.replyWindowMs,
+    state: "queued",
+    attempts: 0,
+    dispatched: false,
+  });
+  const ref = { orgId: connection.orgId, workId };
+  // Each lease schedules its own recovery (dispatch.ts); the sweep closes
+  // work whose first run never claimed it.
+  for (const delay of [0, LIMITS.sweepDelayMs])
+    await ctx.scheduler.runAfter(delay, internal.staffLine.worker.deliver, ref);
+}
+
+/** The callback only executes what confirmLink recorded. */
+async function onAccountLink(scope: Scope, event: StaffLineEvent) {
+  const { ctx, tdb, connection, now } = scope;
+  const nonceHash = await sha256(event.nonce!);
+  const attempt = await tdb
+    .byIndex<Attempt>("staffLineLinkAttempts", "by_orgId_nonceHash", [
+      { field: "nonceHash", value: nonceHash },
+    ])
+    .unique();
+  if (attempt === null || attempt.state !== "confirmed") return;
+  const fail = () =>
+    tdb.patch("staffLineLinkAttempts", attempt._id, {
+      state: "failed",
+      finishedAt: now,
+    });
+  if (event.linkResult !== "ok") return await fail();
+
+  const { membershipId, userId, fenceGeneration } = attempt;
+  if (
+    membershipId === undefined ||
+    userId === undefined ||
+    fenceGeneration === undefined ||
+    attempt.expiresAt <= now ||
+    attempt.connectionId !== connection._id ||
+    attempt.connectionRevision !== connection.revision ||
+    event.lineUserId !== attempt.lineUserId
+  )
+    return await fail();
+  const latest = await latestForLine(tdb, connection._id, attempt.lineUserId);
+  if (latest?._id !== attempt._id) return await fail();
+  if ((await fenceOf(tdb, membershipId)) !== fenceGeneration)
+    return await fail();
+  const user = await ctx.db.get("users", userId);
+  if (
+    user?.status !== "ACTIVE" ||
+    !(await eligibleMember(tdb, membershipId, userId, now))
+  )
+    return await fail();
+  const reachable = await reachability(tdb, connection._id, attempt.lineUserId);
+  if (reachable?.reachable === false) return await fail();
+
+  // Conflicts must be exactly what the user saw and agreed to replace.
+  if ((await senderBinding(tdb, attempt.lineUserId)) !== null)
+    return await fail();
+  const current = await userBinding(tdb, userId);
+  const agreed = attempt.replace;
+  if (
+    (current === null) !== (agreed === undefined) ||
+    (current !== null &&
+      (current._id !== agreed!.bindingId ||
+        current.generation !== agreed!.generation))
+  )
+    return await fail();
+  if (current !== null) await revokeBinding(tdb, current, "REPLACED", now);
+
+  const generation = await fenceOf(tdb, membershipId);
+  const bindingId = (await tdb.insert("staffLineBindings", {
+    connectionId: connection._id,
+    lineUserId: attempt.lineUserId,
+    membershipId,
+    userId,
+    generation,
+    state: "active",
+    reachable: true,
+    reachabilityAt: reachable?.timestamp ?? event.timestamp,
+    linkedAt: now,
+  })) as Id<"staffLineBindings">;
+  await tdb.patch("staffLineLinkAttempts", attempt._id, {
+    state: "consumed",
+    finishedAt: now,
+  });
+  queueMenuSync(tdb, bindingId);
+  if (event.replyHandle)
+    await enqueue(scope, {
+      kind: "link_result",
+      event,
+      lineUserId: attempt.lineUserId,
+      replyHandle: event.replyHandle,
+      bindingId,
+      bindingGeneration: generation,
+    });
+}
+
+async function onReachability(scope: Scope, event: StaffLineEvent) {
+  const { tdb, connection } = scope;
+  const lineUserId = event.lineUserId!;
+  const previous = await reachability(tdb, connection._id, lineUserId);
+  const binding = await senderBinding(tdb, lineUserId);
+  const timestamp = event.timestamp;
+  const reachable = event.type === "follow";
+  const last = previous?.timestamp ?? binding?.reachabilityAt ?? 0;
+  if (timestamp < last || (timestamp === last && reachable)) return;
+  if (previous)
+    await tdb.patch("staffLineReachability", previous._id, {
+      timestamp,
+      reachable,
+    });
+  else
+    await tdb.insert("staffLineReachability", {
+      connectionId: connection._id,
+      lineUserId,
+      timestamp,
+      reachable,
+    });
+  if (binding)
+    await tdb.patch("staffLineBindings", binding._id, {
+      reachable,
+      reachabilityAt: timestamp,
+    });
+}
+
+async function onRequest(scope: Scope, event: StaffLineEvent) {
+  const { tdb, connection } = scope;
+  const lineUserId = event.lineUserId!;
+  if (
+    (await senderBinding(tdb, lineUserId)) ||
+    (await reachability(tdb, connection._id, lineUserId))?.reachable === false
+  )
+    return;
+  await enqueue(scope, {
+    kind: "unbound",
+    event,
+    lineUserId,
+    replyHandle: event.replyHandle!,
+  });
+}
+
+export const acceptEvents = internalMutation({
+  args: {
+    connectionId: v.string(),
+    revision: v.number(),
+    destination: v.string(),
+    events: v.array(staffLineEvent),
+  },
+  returns: v.object({
+    status: v.union(v.literal("ok"), v.literal("stale")),
+    applied: v.number(),
+  }),
+  handler: async (ctx, args) => {
+    const stale = { status: "stale" as const, applied: 0 };
+    const connectionId = ctx.db.normalizeId(
+      "staffLineConnections",
+      args.connectionId,
+    );
+    if (connectionId === null || args.events.length > LIMITS.events)
+      return stale;
+    const connection = await ctx.db.get("staffLineConnections", connectionId);
+    const organization =
+      connection && (await ctx.db.get("organizations", connection.orgId));
+    if (
+      !connectionLive(connection, args.revision) ||
+      connection.botUserId !== args.destination ||
+      organization?.status !== "ACTIVE" ||
+      !(await staffEnabled(tenantReader(ctx.db, connection.orgId)))
+    )
+      return stale;
+    const tdb = tenantWriter(ctx.db, connection.orgId);
+    const scope: Scope = { ctx, tdb, connection, now: Date.now() };
+    let applied = 0;
+    for (const event of args.events) {
+      const seen = await tdb
+        .byIndex("staffLineEvents", "by_orgId_connectionId_eventId", [
+          { field: "connectionId", value: connection._id },
+          { field: "eventId", value: event.eventId },
+        ])
+        .first();
+      if (seen !== null) continue;
+      await tdb.insert("staffLineEvents", {
+        connectionId: connection._id,
+        eventId: event.eventId,
+        receivedAt: scope.now,
+      });
+      applied += 1;
+      if (event.type === "leave" && event.chatId)
+        await ctx.scheduler.runAfter(0, internal.staffLine.worker.leave, {
+          webhookKey: connection.webhookKey,
+          revision: connection.revision,
+          chatId: event.chatId,
+        });
+      else if (event.type === "accountLink" && connection.enabled)
+        await onAccountLink(scope, event);
+      else if (!event.lineUserId) continue;
+      else if (event.type === "follow" || event.type === "unfollow")
+        await onReachability(scope, event);
+      else if (connection.enabled && event.replyHandle)
+        await onRequest(scope, event);
+    }
+    return { status: "ok" as const, applied };
+  },
+});

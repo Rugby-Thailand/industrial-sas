@@ -1,3 +1,4 @@
+type LineDomain = "customer-line" | "staff-line";
 type SecretKind = "channel-secret" | "access-token";
 
 const utf8 = new TextEncoder();
@@ -35,11 +36,15 @@ async function importSecretsKey(value: string | undefined): Promise<CryptoKey> {
   ]);
 }
 
-function cipherParameters(iv: Uint8Array<ArrayBuffer>, kind: SecretKind) {
+function cipherParameters(
+  iv: Uint8Array<ArrayBuffer>,
+  kind: SecretKind,
+  domain: LineDomain,
+) {
   return {
     name: "AES-GCM",
     iv,
-    additionalData: utf8.encode(`customer-line:v1:${kind}`),
+    additionalData: utf8.encode(`${domain}:v1:${kind}`),
   };
 }
 
@@ -47,11 +52,12 @@ export async function encryptLineCredential(
   credential: string,
   kind: SecretKind,
   envKey: string | undefined,
+  domain: LineDomain = "customer-line",
 ): Promise<string> {
   const key = await importSecretsKey(envKey);
   const iv = crypto.getRandomValues(new Uint8Array(ivLength));
   const encrypted = await crypto.subtle.encrypt(
-    cipherParameters(iv, kind),
+    cipherParameters(iv, kind, domain),
     key,
     utf8.encode(credential),
   );
@@ -62,6 +68,7 @@ export async function decryptLineCredential(
   ciphertext: string,
   kind: SecretKind,
   envKey: string | undefined,
+  domain: LineDomain = "customer-line",
 ): Promise<string> {
   if (ciphertext.length > 4_096) {
     throw new Error("Invalid encrypted LINE credential.");
@@ -81,7 +88,7 @@ export async function decryptLineCredential(
   }
   const key = await importSecretsKey(envKey);
   const decrypted = await crypto.subtle.decrypt(
-    cipherParameters(iv, kind),
+    cipherParameters(iv, kind, domain),
     key,
     encrypted,
   );
