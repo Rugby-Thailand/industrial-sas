@@ -33,7 +33,7 @@ if (
       process.env.CONVEX_SELF_HOSTED_URL))
 ) {
   throw new Error(
-    "The planner dev runner requires its own local Convex deployment. See README.md.",
+    "The planner dev runner requires its own local Convex deployment. See docs/operations/development.md.",
   );
 }
 const bin = (name) => join(root, "node_modules", ".bin", name);

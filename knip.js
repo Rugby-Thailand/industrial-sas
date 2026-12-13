@@ -29,7 +29,7 @@ const config = {
     // next.config.ts imports it; the production pass skips plugin configs.
     "src/lib/securityHeaders.ts!",
     `scripts/*.${js}`,
-    `scripts/{ci,git-hooks}/*.${js}`,
+    `scripts/{ci,git-hooks,readme-assets}/*.${js}`,
     `scripts/*-preview/{main,capture,vite.config,adapters,synthetic,*Stub}.${js}`,
     `{src,convex,scripts,tests}/**/*.{test,spec}.${js}`,
     `{vitest,playwright,playwright.*}.config.${js}`,
