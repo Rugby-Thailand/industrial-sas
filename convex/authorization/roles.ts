@@ -5,6 +5,7 @@
  * keeps at least one effective active access administrator (Q6), and writes
  * an audit row with the cells before and after (E4.2).
  */
+import { recheckMemberChat, recheckRoleChat } from "./chatAccess";
 import { v } from "convex/values";
 
 import type { Doc } from "../_generated/dataModel";
@@ -629,6 +630,7 @@ export const updateRoleChatLevels = mutationWithOrg({
         await ctx.tenantDb.patch("roleChatLevels", row._id, { level });
       else
         await ctx.tenantDb.insert("roleChatLevels", { roleId, topic, level });
+      if (level === "off") await recheckRoleChat(ctx.tenantDb, roleId);
       await auditAccessChange(ctx, {
         action: "access.role.chat",
         entityTable: "roles",
@@ -657,6 +659,7 @@ export const archiveRole = mutationWithOrg({
       await ctx.tenantDb.patch("roles", role._id, {
         status: "ARCHIVED" as const,
       });
+      await recheckRoleChat(ctx.tenantDb, role._id);
       await auditAccessChange(ctx, {
         action: "access.role.archive",
         entityTable: "roles",
@@ -738,6 +741,7 @@ export const assignMemberRoles = mutationWithOrg({
           grantedAt: plan.now,
           grantedByUserId: ctx.tenant.actor._id,
         });
+      if (removed.length) await recheckMemberChat(ctx.tenantDb, membership._id);
       const after = [...held].filter((roleId) => wanted.has(roleId));
       await auditAccessChange(ctx, {
         action: "access.member.assign",
