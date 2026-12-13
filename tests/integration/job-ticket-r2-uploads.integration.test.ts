@@ -167,11 +167,10 @@ it("verifies once, promotes on sync completion and then answers the same photo o
     mimeType: "image/png",
   });
   for (let i = 0; i < 2; i++) {
+    // No signed link: the client keeps the asset id and signs it to show it.
     const finished = await finish(w, assetId);
-    expect(finished).toMatchObject({ ok: true, value: { assetId } });
-    if (!finished.ok || !finished.value || !("url" in finished.value))
-      throw new Error("no photo url");
-    expect(new URL(finished.value.url).pathname).toContain(key);
+    expect(finished).toMatchObject({ ok: true });
+    if (finished.ok) expect(finished.value).toEqual({ assetId });
   }
   expect(bucket.syncs).toHaveLength(1);
   expect(bucket.deleted).toEqual([]);
@@ -280,6 +279,16 @@ it("keeps expired R2 rows while R2 credentials are missing", async () => {
   const done = await ready(w);
   const convexRow = await w.t.run(async (ctx) => {
     await ctx.db.patch(done.assetId, { expiresAt: 1 });
+    // A full batch of older R2 rows must not hide the Convex Storage row.
+    for (let i = 0; i < 50; i++)
+      await ctx.db.insert("jobTicketAssets", {
+        orgId: w.orgA,
+        warehouseId: w.warehouses.alphaA,
+        createdByUserId: w.userA,
+        state: "PENDING",
+        expiresAt: 0,
+        r2Key: `org/${w.orgA}/job-tickets/old-${i}`,
+      });
     return ctx.db.insert("jobTicketAssets", {
       orgId: w.orgA,
       warehouseId: w.warehouses.alphaA,

@@ -33,8 +33,12 @@ import { writeOutcomeValidator } from "../lib/writeEnvelope";
 import { command, created, failure, stamp } from "./commands";
 import { readJobScanSelection, reviewedVersions } from "./jobScanSelection";
 import { jobScanListFilter, shippedRecordRefusal } from "./jobShipments";
-import { ATTACHMENT_GRACE_MS, jobScanPhotoFields } from "./attachments";
-import { attachableTicketPhoto, savedScanImageUrl } from "./jobScanPhotos";
+import { ATTACHMENT_GRACE_MS } from "./attachments";
+import {
+  attachableTicketPhoto,
+  jobScanPhotoFields,
+  savedScanImageUrl,
+} from "./jobScanPhotos";
 import {
   MAX_JOB_SCAN_AI_CONTENT_LENGTH,
   MAX_JOB_SCAN_ITEMS,

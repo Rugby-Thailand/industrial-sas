@@ -33,10 +33,10 @@ export type UploadAttempt = {
   signal: AbortSignal;
 };
 /** `signed`: `url` is a short-lived R2 link; show the asset by id instead. */
+/** `url`: a lasting Convex Storage link. R2 photos have none and are signed to show. */
 export type StoredTicketPhoto = {
-  url: string;
   assetId: string;
-  signed?: boolean;
+  url?: string;
 };
 type Photo = {
   controller: AbortController;
@@ -205,15 +205,15 @@ export class JobScanAcquisition {
       photo.busy = false;
     }
     if (this.photos.get(key) !== photo) return;
-    if (attachment?.assetId && attachment.url) {
+    if (attachment?.assetId) {
       delete photo.image;
       this.ports.updateTicket(key, (row) => ({
         ...row,
         uploadState: "stored",
         uploadRetryAt: undefined,
-        ...(attachment.signed
-          ? { photoAssetId: attachment.assetId }
-          : { imageUrl: attachment.url }),
+        ...(attachment.url
+          ? { imageUrl: attachment.url }
+          : { photoAssetId: attachment.assetId }),
         imageAssetId: attachment.assetId,
       }));
     } else {

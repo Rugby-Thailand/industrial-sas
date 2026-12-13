@@ -191,7 +191,10 @@ it.each([
   fail();
   const first = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
   await tick();
-  expect(first.result.current).toMatchObject({ src: undefined, pending: true });
+  expect(first.result.current).toMatchObject({
+    src: undefined,
+    pending: false,
+  });
   first.unmount();
 
   // Too soon after the failed call.
@@ -217,6 +220,23 @@ it("shows no photo when the server will not sign it", async () => {
   photo({ warehouseId: "wh-a", photoAssetId: "gone" });
   await tick();
   expect(sign).toHaveBeenCalledOnce();
+});
+
+it("retries a failing photo automatically only once; a later mount tries again", async () => {
+  vi.useFakeTimers();
+  sign.mockResolvedValue({ ok: false, requestId: "sign", error: "down" });
+  const { result } = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await tick();
+  await tick(MINUTE);
+  await tick(5 * MINUTE);
+  expect(sign).toHaveBeenCalledTimes(2);
+  expect(result.current).toMatchObject({ src: undefined, pending: false });
+
+  sign.mockImplementation(async (args: SignArgs) => signed(args));
+  const again = photo({ warehouseId: "wh-a", photoAssetId: "a1" });
+  await tick();
+  expect(sign).toHaveBeenCalledTimes(3);
+  expect(again.result.current.src).toBe("https://r2.example/a1?v=1");
 });
 
 it("drops cached links when the organization or warehouse changes", async () => {

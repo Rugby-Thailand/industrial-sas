@@ -83,7 +83,7 @@ async function uploaded(w: World) {
       assetId,
       storageId,
     });
-  if (!finished.ok || !finished.value || "status" in finished.value)
+  if (!finished.ok || !finished.value || !("url" in finished.value))
     throw new Error("upload refused");
   return { assetId, storageId, url: finished.value.url };
 }

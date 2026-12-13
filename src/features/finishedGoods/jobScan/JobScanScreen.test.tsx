@@ -1253,12 +1253,7 @@ it("PUTs an R2 photo, waits out verification and keeps its local preview", async
   );
   mocks.finishUpload
     .mockResolvedValueOnce(querySuccess({ status: "verifying" }))
-    .mockResolvedValue(
-      querySuccess({
-        assetId: "asset-r2",
-        url: "https://bucket.r2.example/org/job-tickets/key?signed",
-      }),
-    );
+    .mockResolvedValue(querySuccess({ assetId: "asset-r2" }));
   mocks.extract.mockResolvedValue(successfulExtraction());
   const { container } = start();
   submitPhoto();
@@ -1282,7 +1277,7 @@ it("PUTs an R2 photo, waits out verification and keeps its local preview", async
     [{ warehouseId: "warehouse-a", assetId: "asset-r2" }],
     [{ warehouseId: "warehouse-a", assetId: "asset-r2" }],
   ]);
-  // The short-lived signed link is not shown; nothing is signed either.
+  // R2 has no lasting link: the local preview stays and nothing is signed.
   expect(container.querySelector("img")).toHaveAttribute("src", "blob:demo");
   fireEvent.click(screen.getByRole("button", { name: /Save 1/ }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());

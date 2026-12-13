@@ -458,7 +458,7 @@ it("keeps independent evidence and AI failures and retries the prepared file wit
 
 it("keeps an R2 photo by asset id, not by its short-lived signed link", async () => {
   const h = harness();
-  h.ports.upload.mockResolvedValue({ ...attachment, signed: true });
+  h.ports.upload.mockResolvedValue({ assetId: attachment.assetId });
   await h.controller.acquire(file);
   expect(h.first()).toMatchObject({
     uploadState: "stored",

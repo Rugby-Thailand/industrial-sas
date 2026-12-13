@@ -139,7 +139,8 @@ export const beginUpload = mutationWithOrg({
  *
  * R2 intents (rows with `r2Key`) pass no `storageId`. The answer is
  * `{ status: "verifying" }` until the object's size and type are confirmed;
- * the client calls again until it gets `{ assetId, url }` or null.
+ * the client calls again until it gets `{ assetId }` (R2 READY, no link) or
+ * null.
  */
 export const finishUpload = mutationWithOrg({
   ...uploadScope,
@@ -150,6 +151,8 @@ export const finishUpload = mutationWithOrg({
   },
   returns: v.union(
     v.object({ assetId: v.id("jobTicketAssets"), url: v.string() }),
+    // R2: no link; saved scans keep the asset id and viewers sign it later.
+    v.object({ assetId: v.id("jobTicketAssets") }),
     v.object({ status: v.literal("verifying") }),
     v.null(),
   ),
@@ -168,9 +171,8 @@ export const finishUpload = mutationWithOrg({
     if (row.r2Key !== undefined) {
       const photos = photoObjects(ctx);
       const key = row.r2Key;
-      const ready = async () =>
-        ({ assetId: row._id, url: (await photos.signView(key)).url }) as const;
-      if (row.state === "READY") return await ready();
+      const ready = { assetId: row._id } as const;
+      if (row.state === "READY") return ready;
       if (row.state !== "PENDING") return null;
       const meta = await photos.metadata(key);
       if (!meta) {
@@ -198,7 +200,7 @@ export const finishUpload = mutationWithOrg({
         size: meta.size,
         mimeType: meta.contentType,
       });
-      return await ready();
+      return ready;
     }
     if (args.storageId === undefined) return null;
     if (row.storageId !== undefined)
@@ -279,30 +281,6 @@ export const signTicketPhotoUrls = mutationWithOrg({
 });
 
 /**
- * The photo fields of a `listJobScans` row. Convex Storage photos carry their
- * stored `imageUrl`; legacy UploadThing URLs are hidden. R2 photos carry
- * `photoAssetId` instead, which the client signs with `signTicketPhotoUrls`;
- * a row never holds a signed link, so the list stays a cacheable query.
- */
-export function jobScanPhotoFields(
-  scan: {
-    readonly imageAssetId?: Id<"jobTicketAssets">;
-    readonly imageUrl?: string;
-  },
-  asset: Pick<Doc<"jobTicketAssets">, "storageId" | "r2Key"> | null,
-): {
-  readonly imageUrl: string | undefined;
-  readonly photoAssetId?: Id<"jobTicketAssets">;
-} {
-  if (scan.imageAssetId && asset?.r2Key)
-    return { imageUrl: undefined, photoAssetId: scan.imageAssetId };
-  return {
-    imageUrl:
-      !scan.imageAssetId || asset?.storageId ? scan.imageUrl : undefined,
-  };
-}
-
-/**
  * `onComplete` of the R2 metadata sync that `finishUpload` requests: promote
  * the PENDING row once R2 reports an acceptable photo, otherwise delete the
  * object and the row. Without metadata (no object) the row stays PENDING and
@@ -347,18 +325,22 @@ export const cleanupExpired = internalMutation({
   returns: v.object({ deleted: v.number() }),
   handler: async (ctx, args) => {
     const now = Date.now();
+    // Without R2 credentials an R2 object cannot be deleted: leave those rows
+    // out, so they are not orphaned and cannot fill the batch.
+    const withR2 = r2Configured();
     let deleted = 0;
     for (const state of ["PENDING", "READY"] as const) {
-      const rows = await ctx.db
+      const expired = ctx.db
         .query("jobTicketAssets")
         .withIndex("by_orgId_state_expiresAt", (q) =>
           q.eq("orgId", args.orgId).eq("state", state).lte("expiresAt", now),
-        )
-        .take(CLEANUP_BATCH);
+        );
+      const rows = await (
+        withR2
+          ? expired
+          : expired.filter((q) => q.eq(q.field("r2Key"), undefined))
+      ).take(CLEANUP_BATCH);
       for (const row of rows) {
-        // Without R2 credentials the object cannot be deleted; keep the row so
-        // it is not orphaned, and let Convex Storage rows clean up as usual.
-        if (row.r2Key && !r2Configured()) continue;
         await ctx.db.delete("jobTicketAssets", row._id);
         if (row.r2Key) await deleteTicketPhoto(ctx, row.r2Key);
         if (

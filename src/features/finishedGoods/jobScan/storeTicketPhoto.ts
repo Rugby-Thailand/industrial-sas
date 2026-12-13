@@ -86,7 +86,7 @@ export async function storeTicketPhoto(
       delete attempt.uploaded;
       return;
     }
-    if ("url" in value) return storageId ? value : { ...value, signed: true };
+    if ("assetId" in value) return value;
     if (Date.now() + delay > deadline)
       throw new Error("Photo verification timed out");
     await pause(delay, signal);

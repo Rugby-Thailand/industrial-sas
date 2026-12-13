@@ -11,7 +11,7 @@ const putIntent = ok({
   uploadUrl: "https://bucket.r2.example/key",
   contentType: "image/jpeg",
 });
-const stored = ok({ assetId: "asset-r2", url: "https://signed.example/a" });
+const stored = ok({ assetId: "asset-r2" });
 const verifying = ok({ status: "verifying" as const });
 
 let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
@@ -49,7 +49,7 @@ it("sends the prepared type and size, PUTs, then binds without a storage id", as
     warehouseId: "wh-a",
     assetId: "asset-r2",
   });
-  expect(result).toEqual({ ...stored.value, signed: true });
+  expect(result).toEqual(stored.value);
 });
 
 it("polls while the R2 object is verifying, backing off, until it is stored", async () => {
@@ -70,7 +70,7 @@ it("polls while the R2 object is verifying, backing off, until it is stored", as
   await vi.advanceTimersByTimeAsync(1);
   expect(p.finish).toHaveBeenCalledTimes(3);
   await vi.advanceTimersByTimeAsync(1600);
-  await expect(work).resolves.toEqual({ ...stored.value, signed: true });
+  await expect(work).resolves.toEqual(stored.value);
   expect(p.finish).toHaveBeenCalledTimes(4);
   expect(fetch).toHaveBeenCalledOnce();
 });
@@ -102,10 +102,9 @@ it("gives up after about 15 seconds of verifying; the retry binds without upload
   expect(upload).toMatchObject({ assetId: "asset-r2", uploaded: true });
 
   p.finish.mockResolvedValue(stored);
-  await expect(storeTicketPhoto("wh-a", image, upload, p)).resolves.toEqual({
-    ...stored.value,
-    signed: true,
-  });
+  await expect(storeTicketPhoto("wh-a", image, upload, p)).resolves.toEqual(
+    stored.value,
+  );
   expect(p.begin).toHaveBeenCalledOnce();
   expect(fetch).toHaveBeenCalledOnce();
 });
@@ -119,10 +118,9 @@ it("retries only the bind after a lost finish answer", async () => {
     "Connection lost",
   );
   p.finish.mockResolvedValue(stored);
-  await expect(storeTicketPhoto("wh-a", image, upload, p)).resolves.toEqual({
-    ...stored.value,
-    signed: true,
-  });
+  await expect(storeTicketPhoto("wh-a", image, upload, p)).resolves.toEqual(
+    stored.value,
+  );
   expect(p.begin).toHaveBeenCalledOnce();
   expect(fetch).toHaveBeenCalledOnce();
   expect(p.finish).toHaveBeenLastCalledWith({

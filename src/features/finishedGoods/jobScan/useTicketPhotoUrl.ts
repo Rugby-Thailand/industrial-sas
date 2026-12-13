@@ -23,13 +23,16 @@ export const PHOTO_SIGN_BACKSTOP_MS = 60_000;
  * Signed R2 photo links for one organization and warehouse. Rows that mount
  * together are signed in one `signTicketPhotoUrls` call per 50 photos. Expiry
  * is measured on this device's clock from when the call was sent, so a wrong
- * device clock cannot make every link look stale. A scope change drops every
- * link and ignores answers still in flight.
+ * device clock cannot make every link look stale. A failed call shows no
+ * photo and is retried once a minute later, or by a mount after that. A scope
+ * change drops every link and ignores answers still in flight.
  */
 class TicketPhotoUrlCache {
   private scope = "";
-  /** null: the server would not sign it (gone, foreign or not uploaded). */
+  /** null: not signed (gone, foreign, not uploaded, or the call failed). */
   private entries = new Map<string, SignedPhoto | null>();
+  /** Failed sign calls in a row per photo; these may be signed again. */
+  private failures = new Map<string, number>();
   private queued = new Set<string>();
   private inFlight = new Set<string>();
   private sentAt = new Map<string, number>();
@@ -70,7 +73,8 @@ class TicketPhotoUrlCache {
     const entry = this.entries.get(assetId);
     const now = Date.now();
     if (failedUrl === undefined) {
-      if (entry === null || (entry && entry.localExpiresAt > now)) return;
+      if (entry === null && !this.failures.has(assetId)) return;
+      if (entry && entry.localExpiresAt > now) return;
     } else if (entry?.url !== failedUrl || this.retried.has(failedUrl)) return;
     const last = this.sentAt.get(assetId);
     if (last !== undefined && now - last < PHOTO_SIGN_BACKSTOP_MS) return;
@@ -92,18 +96,33 @@ class TicketPhotoUrlCache {
     for (let start = 0; start < ids.length; start += SIGN_BATCH) {
       const assetIds = ids.slice(start, start + SIGN_BATCH);
       for (const id of assetIds) inFlight.add(id);
-      // undefined: the call failed, so a later mount or error may try again.
+      // undefined: the call failed.
       const settle = (signed?: readonly { assetId: string; url: string }[]) => {
         // A scope change replaced these maps; the answer belongs to no one.
         if (entries !== this.entries) return;
+        const { failures, scope } = this;
+        let retry = false;
         for (const id of assetIds) {
           inFlight.delete(id);
-          if (signed) entries.set(id, null);
-          else entries.delete(id);
+          entries.set(id, null);
+          if (signed) failures.delete(id);
+          else {
+            const count = (failures.get(id) ?? 0) + 1;
+            failures.set(id, count);
+            retry ||= count === 1;
+          }
         }
         for (const { assetId, url } of signed ?? [])
           entries.set(assetId, { url, localExpiresAt });
         this.notify();
+        // One automatic retry once the backstop allows it; later ones need a mount.
+        if (retry)
+          setTimeout(() => {
+            if (entries !== this.entries) return;
+            for (const id of assetIds)
+              if (failures.get(id) === 1)
+                this.request(scope, warehouseId, id, sign);
+          }, PHOTO_SIGN_BACKSTOP_MS);
       };
       sign({ warehouseId, assetIds }).then(
         (result) => settle(result.ok ? result.value : undefined),
@@ -118,6 +137,7 @@ class TicketPhotoUrlCache {
     this.queued = new Set();
     this.inFlight = new Set();
     this.sentAt = new Map();
+    this.failures = new Map();
     this.retried = new Set();
   }
 

@@ -1,4 +1,4 @@
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 
 type TicketPhoto = Pick<Doc<"jobTicketAssets">, "storageId" | "r2Key" | "url">;
 
@@ -23,4 +23,28 @@ export function attachableTicketPhoto(
 /** The `imageUrl` a scan stores for its photo; R2 scans keep only `imageAssetId`. */
 export function savedScanImageUrl(asset: TicketPhoto): string | undefined {
   return asset.r2Key ? undefined : asset.url;
+}
+
+/**
+ * The photo fields of a `listJobScans` row. Convex Storage photos carry their
+ * stored `imageUrl`; legacy UploadThing URLs are hidden. R2 photos carry
+ * `photoAssetId` instead, which the client signs with `signTicketPhotoUrls`;
+ * a row never holds a signed link, so the list stays a cacheable query.
+ */
+export function jobScanPhotoFields(
+  scan: {
+    readonly imageAssetId?: Id<"jobTicketAssets">;
+    readonly imageUrl?: string;
+  },
+  asset: Pick<Doc<"jobTicketAssets">, "storageId" | "r2Key"> | null,
+): {
+  readonly imageUrl: string | undefined;
+  readonly photoAssetId?: Id<"jobTicketAssets">;
+} {
+  if (scan.imageAssetId && asset?.r2Key)
+    return { imageUrl: undefined, photoAssetId: scan.imageAssetId };
+  return {
+    imageUrl:
+      !scan.imageAssetId || asset?.storageId ? scan.imageUrl : undefined,
+  };
 }
