@@ -674,6 +674,19 @@ describe("AccessScreen", () => {
   });
 
   describe("History tab — chronological audit timeline (E4.2)", () => {
+    it("labels a LINE actor in the access history", () => {
+      queries.set(
+        getFunctionName(access.listAccessHistory),
+        ok({
+          events: [{ ...HISTORY[0], channel: "LINE" }],
+        }),
+      );
+      renderAccessScreen("history");
+      expect(
+        screen.getByTestId("access-history-item-hist-1"),
+      ).toHaveTextContent("Admin Brian via LINE");
+    });
+
     it("renders an ordered list of audit entries with before and after diffs", () => {
       renderAccessScreen("history");
 
@@ -683,6 +696,7 @@ describe("AccessScreen", () => {
       expect(item.tagName).toBe("LI");
       expect(item).toHaveTextContent("access.role.update");
       expect(item).toHaveTextContent("Admin Brian");
+      expect(item).not.toHaveTextContent("via LINE");
       expect(item).toHaveTextContent("R-HIST-001");
       expect(item).toHaveTextContent("8 Dec 2026, 18:30");
       expect(item).toHaveTextContent("finishedGoods.scanRecords.read");

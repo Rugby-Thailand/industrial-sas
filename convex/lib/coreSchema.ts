@@ -208,6 +208,7 @@ export const coreTables = {
     tenantFields({
       occurredAt: v.number(),
       actorKind,
+      channel: v.optional(v.literal("LINE")),
 
       actorUserId: v.optional(v.id("users")),
 

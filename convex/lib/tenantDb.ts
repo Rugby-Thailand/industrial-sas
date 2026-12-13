@@ -151,6 +151,7 @@ function tenantInsertPayload<Payload extends TenantWritePayload>(
   payload: Payload,
   orgId: TenantOrgId,
   requestId: string,
+  auditChannel?: TenantDocumentAccessScope["channel"],
 ): TenantInsertPayload<Payload> {
   const fields = assertWritableFields(payload, requestId);
 
@@ -162,6 +163,7 @@ function tenantInsertPayload<Payload extends TenantWritePayload>(
   for (const [key, value] of Object.entries(fields)) {
     document[key] = value;
   }
+  if (auditChannel !== undefined) document.channel = auditChannel;
 
   return Object.freeze(document) as TenantInsertPayload<Payload>;
 }
@@ -328,6 +330,7 @@ export interface TenantStoragePort {
 }
 
 interface TenantDocumentAccessScope {
+  readonly channel?: "LINE" | undefined;
   readonly orgId: TenantOrgId;
 
   readonly requestId: string;
@@ -441,8 +444,13 @@ export function createTenantDocumentAccess(
     payload: Payload,
   ): Promise<string> => {
     requireTenantTable(table);
-    const document = tenantInsertPayload(payload, orgId, requestId);
-
+    // Authorization and domain commands both write audit rows through this port.
+    const document = tenantInsertPayload(
+      payload,
+      orgId,
+      requestId,
+      table === "auditEvents" ? scope.channel : undefined,
+    );
     return await port.insert(table, document as TenantStorageDocument);
   };
 

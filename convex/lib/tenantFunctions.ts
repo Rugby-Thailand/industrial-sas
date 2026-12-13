@@ -28,6 +28,10 @@ import {
 } from "convex/values";
 
 import type { DataModel } from "../schema";
+import {
+  registerTenantHandler,
+  type TenantIdentitySource,
+} from "./tenantRegistry";
 import { mutationPorts, type MutationPorts } from "./tenantMutationPorts";
 import {
   AUTHORIZATION_DENIAL_CODE,
@@ -59,6 +63,8 @@ import {
 } from "./memberDirectory";
 import type { TenantTableName } from "./schemaPolicy";
 import {
+  preconditionFailure,
+  type TenantPreconditions,
   refuseProjectedSourceWrites,
   resolveDeviceCorrelation,
   verifiedTargetId,
@@ -84,12 +90,6 @@ import {
   createQueryTenantStorage,
 } from "./tenantStorage";
 import { denialReason, type DenialReason } from "./validators";
-import {
-  MAX_CLERK_ID_LENGTH,
-  isReadRetryAttempt,
-  type PreconditionFailureCode,
-  type QuickMenuClerkScope,
-} from "../model/home/quickMenu";
 
 type FunctionValidator =
   PropertyValidators | Validator<unknown, "required", string> | void;
@@ -106,6 +106,7 @@ type RegisteredReturn<ReturnsValidator extends FunctionValidator, ReturnValue> =
       : Awaited<ReturnValueForOptionalValidator<ReturnsValidator>>;
 
 export interface TenantFunctionContext extends Partial<MutationPorts> {
+  readonly channel?: "LINE";
   readonly requestId: string;
   readonly identity: UserIdentity;
   readonly tenant: ActiveTenantContext;
@@ -187,20 +188,6 @@ interface PermissionOverride<Args extends readonly unknown[]> {
     ctx: TenantPolicyContext,
     ...args: Args
   ) => Promise<boolean>;
-}
-
-/**
- * Checked after the session resolves and before authorization, so a
- * mismatch writes no audit row and touches no document. A selector that
- * returns undefined skips its check.
- */
-interface TenantPreconditions<Args> {
-  /** The Clerk organization and user the caller believes is active. */
-  readonly expectedClerkScope?: (args: Args) => QuickMenuClerkScope | undefined;
-  /** The Convex user ID the caller believes is acting. */
-  readonly expectedActorUserId?: (args: Args) => string | undefined;
-  /** An optional bounded integer used only to restart a live read. */
-  readonly readRetryAttempt?: (args: Args) => number | undefined;
 }
 
 type TenantFunctionDefinition<
@@ -540,42 +527,9 @@ async function authorizeTenantRequest<Args extends readonly unknown[]>(input: {
   return winner ?? reason ?? "NO_PERMISSION";
 }
 
-const isBoundedClerkId = (value: unknown): value is string =>
-  typeof value === "string" &&
-  value.length > 0 &&
-  value.length <= MAX_CLERK_ID_LENGTH;
-
-/** The first failed precondition, or null; reads nothing from the database. */
-function preconditionFailure<Args>(
-  preconditions: TenantPreconditions<Args> | undefined,
-  args: Args,
-  tenant: ActiveTenantContext,
-): { readonly code: PreconditionFailureCode; readonly field?: string } | null {
-  if (preconditions === undefined) return null;
-  const attempt = preconditions.readRetryAttempt?.(args);
-  if (attempt !== undefined && !isReadRetryAttempt(attempt))
-    return { code: "INVALID_INPUT", field: "readRetryAttempt" };
-  const scope = preconditions.expectedClerkScope?.(args);
-  if (scope !== undefined) {
-    if (
-      !isBoundedClerkId(scope.clerkOrgId) ||
-      !isBoundedClerkId(scope.clerkUserId)
-    )
-      return { code: "INVALID_INPUT", field: "expectedClerkScope" };
-    if (
-      scope.clerkOrgId !== tenant.organization.clerkOrganizationId ||
-      scope.clerkUserId !== tenant.actor.clerkUserId
-    )
-      return { code: "TENANT_SCOPE_MISMATCH" };
-  }
-  const actorUserId = preconditions.expectedActorUserId?.(args);
-  if (actorUserId !== undefined && actorUserId !== tenant.actor._id)
-    return { code: "ACTOR_SCOPE_MISMATCH" };
-  return null;
-}
-
 async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
   rawContext: RawTenantContext,
+  source: TenantIdentitySource,
   args: Args,
   warehouseId: ((args: Args[0]) => WarehouseId | undefined) | undefined,
   spec: AuthorizationSpec<Args>,
@@ -588,7 +542,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
   const requestId = audit ? mintRequestId() : crypto.randomUUID();
 
   try {
-    const identity = await rawContext.auth.getUserIdentity();
+    const identity = await source.auth.getUserIdentity();
     const selectedWarehouse = warehouseId?.(args[0]);
     const contextLookups = createConvexTenantContextLookups(
       rawContext,
@@ -618,7 +572,11 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
     }
 
     const sourceDb = createTenantDocumentAccess(
-      { orgId: resolved.context.organization._id, requestId },
+      {
+        orgId: resolved.context.organization._id,
+        requestId,
+        channel: source.channel,
+      },
       storageFactory(rawContext, requestId),
     );
 
@@ -663,6 +621,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
     const narrowed = Object.freeze({
       requestId,
       identity: identity!,
+      ...(source.channel ? { channel: source.channel } : {}),
       tenant: resolved.context,
       tenantDb,
       ...(!audit
@@ -679,7 +638,7 @@ async function runTenantHandler<Args extends readonly unknown[], ReturnValue>(
         !audit,
       ),
       permission: granted,
-      ...("scheduler" in rawContext ? mutationPorts(rawContext) : {}),
+      ...(audit && "scheduler" in rawContext ? mutationPorts(rawContext) : {}),
     });
 
     const value = (await handler(narrowed, ...args)) as Awaited<ReturnValue>;
@@ -1017,7 +976,25 @@ export function queryWithOrg<
 > {
   const spec = authorizationSpecOf<OneOrZeroArgs>("query", definition);
 
-  return queryGeneric<
+  const run = (
+    ctx: RawTenantContext,
+    source: TenantIdentitySource,
+    ...args: OneOrZeroArgs
+  ) =>
+    runTenantHandler(
+      ctx,
+      source,
+      args,
+      definition.warehouseId,
+      spec,
+      createQueryTenantStorage,
+      // A Convex query cannot write, so a query attempt is not audited. See the
+      // module note and `RG-071`.
+      false,
+      definition.handler,
+    );
+
+  const ref = queryGeneric<
     ArgsValidator,
     ReturnsValidator,
     ReturnValue,
@@ -1027,26 +1004,14 @@ export function queryWithOrg<
 
     ...outcomeReturnsProperty<ReturnsValidator>(definition.returns),
     handler: (ctx, ...args) =>
-      runTenantHandler(
-        ctx,
-        args,
-        definition.warehouseId,
-        spec,
-        (raw, requestId) =>
-          createQueryTenantStorage(
-            raw as GenericQueryCtx<DataModel>,
-            requestId,
-          ),
-        // A Convex query cannot write, so a query attempt is not audited. See the
-        // module note and `RG-071`.
-        false,
-        definition.handler,
-      ) as unknown as ReturnValue,
+      run(ctx, { auth: ctx.auth }, ...args) as unknown as ReturnValue,
   }) as unknown as RegisteredQuery<
     "public",
     ArgsArrayToObject<OneOrZeroArgs>,
     TenantFunctionOutcome<RegisteredReturn<ReturnsValidator, ReturnValue>>
   >;
+  registerTenantHandler(ref, run);
+  return ref;
 }
 
 export function mutationWithOrg<
@@ -1069,7 +1034,28 @@ export function mutationWithOrg<
 > {
   const spec = authorizationSpecOf<OneOrZeroArgs>("mutation", definition);
 
-  return mutationGeneric<
+  const run = (
+    ctx: RawTenantContext,
+    source: TenantIdentitySource,
+    ...args: OneOrZeroArgs
+  ) =>
+    runTenantHandler(
+      ctx,
+      source,
+      args,
+      definition.warehouseId,
+      spec,
+      (raw, requestId) =>
+        createMutationTenantStorage(
+          raw as GenericMutationCtx<DataModel>,
+          requestId,
+        ),
+      true,
+      definition.handler,
+      definition.writer,
+    );
+
+  const ref = mutationGeneric<
     ArgsValidator,
     ReturnsValidator,
     ReturnValue,
@@ -1078,25 +1064,14 @@ export function mutationWithOrg<
     ...(definition.args === undefined ? {} : { args: definition.args }),
     ...outcomeReturnsProperty<ReturnsValidator>(definition.returns),
     handler: (ctx, ...args) =>
-      runTenantHandler(
-        ctx,
-        args,
-        definition.warehouseId,
-        spec,
-        (raw, requestId) =>
-          createMutationTenantStorage(
-            raw as GenericMutationCtx<DataModel>,
-            requestId,
-          ),
-        true,
-        definition.handler,
-        definition.writer,
-      ) as unknown as ReturnValue,
+      run(ctx, { auth: ctx.auth }, ...args) as unknown as ReturnValue,
   }) as unknown as RegisteredMutation<
     "public",
     ArgsArrayToObject<OneOrZeroArgs>,
     TenantFunctionOutcome<RegisteredReturn<ReturnsValidator, ReturnValue>>
   >;
+  registerTenantHandler(ref, run);
+  return ref;
 }
 
 export function actionWithOrg<

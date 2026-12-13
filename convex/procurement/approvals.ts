@@ -257,6 +257,7 @@ export const decide = mutationWithOrg({
             ? {}
             : { reason: accepted.value.reason }),
           actorUserId: actor,
+          ...(ctx.channel ? { channel: ctx.channel } : {}),
           ...(accepted.value.onBehalfOfUserId === undefined
             ? {}
             : {

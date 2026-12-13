@@ -461,6 +461,7 @@ export const requestDetail = v.object({
       outcome: decisionOutcome,
       reason: v.optional(v.string()),
       actorName: v.string(),
+      channel: v.optional(v.literal("LINE")),
       onBehalfOfName: v.optional(v.string()),
       decidedAt: v.number(),
     }),
@@ -591,6 +592,7 @@ export async function describeRequest(
         outcome: decision.outcome,
         ...(decision.reason === undefined ? {} : { reason: decision.reason }),
         actorName: await names(decision.actorUserId),
+        ...(decision.channel ? { channel: decision.channel } : {}),
         ...(decision.onBehalfOfUserId === undefined
           ? {}
           : { onBehalfOfName: await names(decision.onBehalfOfUserId) }),

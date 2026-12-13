@@ -131,6 +131,7 @@
     "approvers": "Approvers: {names}",
     "historyTitle": "Decisions",
     "historyEmpty": "No decisions yet.",
+    "actorViaLine": "{name} via LINE",
     "decisionBy": "{name} · revision {revision}",
     "decisionOnBehalf": "{name} for {principal} · revision {revision}",
     "outcome": {

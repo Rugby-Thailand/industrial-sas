@@ -131,6 +131,7 @@
     "approvers": "ผู้อนุมัติ: {names}",
     "historyTitle": "ผลการพิจารณา",
     "historyEmpty": "ยังไม่มีการพิจารณา",
+    "actorViaLine": "{name} ผ่าน LINE",
     "decisionBy": "{name} · ฉบับที่ {revision}",
     "decisionOnBehalf": "{name} แทน {principal} · ฉบับที่ {revision}",
     "outcome": {

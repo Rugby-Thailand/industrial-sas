@@ -323,6 +323,7 @@ export const listAccessHistory = queryWithOrg({
         _id: v.id("auditEvents"),
         occurredAt: v.number(),
         actorName: v.nullable(v.string()),
+        channel: v.optional(v.literal("LINE")),
         action: v.string(),
         entityTable: v.string(),
         entityId: v.nullable(v.string()),
@@ -356,6 +357,7 @@ export const listAccessHistory = queryWithOrg({
       rows.map(async (row) => ({
         _id: row._id,
         occurredAt: row.occurredAt,
+        ...(row.channel ? { channel: row.channel } : {}),
         actorName:
           row.actorUserId === undefined
             ? null
