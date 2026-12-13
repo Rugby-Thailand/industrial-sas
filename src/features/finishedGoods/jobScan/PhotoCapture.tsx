@@ -92,7 +92,9 @@ export function PhotoCapture({
                     <li key={photo.id} className="relative shrink-0">
                       <JobScanPhotoPreview
                         src={photo.preview}
-                        thumbnailClassName="h-20 w-16 rounded-md border border-border object-cover [@media(orientation:landscape)_and_(max-height:35rem)]:h-12 [@media(orientation:landscape)_and_(max-height:35rem)]:w-10"
+                        width={64}
+                        height={80}
+                        thumbnailClassName="h-20 w-16 rounded-md border border-border [@media(orientation:landscape)_and_(max-height:35rem)]:h-12 [@media(orientation:landscape)_and_(max-height:35rem)]:w-10"
                       />
                       <button
                         type="button"

@@ -1,7 +1,7 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@tests/fixtures/intl-render";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
 
@@ -14,6 +14,8 @@ describe("JobScanPhotoPreview", () => {
         <JobScanPhotoPreview
           src="https://example.com/ticket.jpg"
           thumbnailClassName="h-20 w-14"
+          width={56}
+          height={80}
         />,
         { locale: "en", workspace: false },
       );
@@ -31,4 +33,83 @@ describe("JobScanPhotoPreview", () => {
       await waitFor(() => expect(trigger).toHaveFocus());
     },
   );
+
+  function thumbnail() {
+    return screen
+      .getByRole("button", { name: "Open photo" })
+      .querySelector("img")!;
+  }
+
+  it("loads the thumbnail lazily at a fixed size and the full image only when opened", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithIntl(
+      <JobScanPhotoPreview
+        src="https://example.com/ticket.jpg"
+        thumbnailClassName="h-20 w-14"
+        width={56}
+        height={80}
+      />,
+      { locale: "en", workspace: false },
+    );
+    expect(thumbnail()).toHaveAttribute("loading", "lazy");
+    expect(thumbnail()).toHaveAttribute("decoding", "async");
+    expect(thumbnail()).toHaveAttribute("width", "56");
+    expect(thumbnail()).toHaveAttribute("height", "80");
+    expect(thumbnail()).not.toHaveAttribute("fetchpriority");
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(screen.queryByRole("img", { name: "Open photo" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open photo" }));
+    expect(screen.getByRole("img", { name: "Open photo" })).toHaveAttribute(
+      "src",
+      "https://example.com/ticket.jpg",
+    );
+  });
+
+  it("loads a list's first thumbnail at once with high priority", () => {
+    renderWithIntl(
+      <JobScanPhotoPreview
+        src="https://example.com/ticket.jpg"
+        thumbnailClassName="h-20 w-14"
+        width={56}
+        height={80}
+        priority
+      />,
+      { locale: "en", workspace: false },
+    );
+    expect(thumbnail()).toHaveAttribute("loading", "eager");
+    expect(thumbnail()).toHaveAttribute("fetchpriority", "high");
+  });
+
+  it("holds a placeholder until each link loads and reports a failed load", () => {
+    const onError = vi.fn();
+    const view = (src: string) => (
+      <JobScanPhotoPreview
+        src={src}
+        onError={onError}
+        thumbnailClassName="h-20 w-14"
+        width={56}
+        height={80}
+      />
+    );
+    const { rerender } = renderWithIntl(view("https://example.com/a.jpg"), {
+      locale: "en",
+      workspace: false,
+      preserveProviders: true,
+    });
+    const image = thumbnail();
+    const box = image.parentElement!;
+    expect(image).toHaveClass("opacity-0");
+    expect(box).toHaveClass("motion-safe:animate-pulse");
+    fireEvent.load(image);
+    expect(image).toHaveClass("opacity-100");
+    expect(box).not.toHaveClass("motion-safe:animate-pulse");
+
+    fireEvent.error(image);
+    expect(onError).toHaveBeenCalledOnce();
+    rerender(view("https://example.com/b.jpg"));
+    expect(thumbnail()).toBe(image);
+    expect(image).toHaveClass("opacity-0");
+    fireEvent.load(image);
+    expect(image).toHaveClass("opacity-100");
+  });
 });

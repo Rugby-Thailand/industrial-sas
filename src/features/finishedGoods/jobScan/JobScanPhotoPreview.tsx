@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -14,15 +15,27 @@ export function JobScanPhotoPreview({
   onError,
   thumbnailClassName,
   triggerClassName,
+  width,
+  height,
+  priority = false,
 }: {
   readonly src: string;
   /** Lets an expired signed link be signed again. */
   readonly onError?: () => void;
+  /** Size, corners and border of the thumbnail box. */
   readonly thumbnailClassName: string;
   readonly triggerClassName?: string;
+  /** The thumbnail's rendered size in CSS pixels at phone width. */
+  readonly width: number;
+  readonly height: number;
+  /** The first thumbnail in a list loads at once and ahead of the rest. */
+  readonly priority?: boolean;
 }) {
   const t = useTranslations("JobScan");
   const app = useTranslations("App");
+  // Keyed by src, so a link signed again shows the placeholder until it loads.
+  const [loadedSrc, setLoadedSrc] = useState<string>();
+  const loaded = loadedSrc === src;
 
   return (
     <Dialog>
@@ -35,13 +48,35 @@ export function JobScanPhotoPreview({
             triggerClassName,
           )}
         >
-          {/* oxlint-disable-next-line nextjs/no-img-element -- local blob or remote upload preview */}
-          <img
-            src={src}
-            alt=""
-            className={cn(thumbnailClassName)}
-            onError={onError}
-          />
+          <span
+            data-slot="photo-thumbnail"
+            className={cn(
+              "block overflow-hidden bg-raised",
+              !loaded && "motion-safe:animate-pulse",
+              thumbnailClassName,
+            )}
+          >
+            {/* oxlint-disable-next-line nextjs/no-img-element -- local blob or remote upload preview */}
+            <img
+              ref={(img) => {
+                // A cached image can finish before React attaches onLoad.
+                if (img?.complete && img.naturalWidth > 0) setLoadedSrc(src);
+              }}
+              src={src}
+              alt=""
+              width={width}
+              height={height}
+              loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              fetchPriority={priority ? "high" : undefined}
+              className={cn(
+                "size-full object-cover transition-opacity duration-200 motion-reduce:transition-none",
+                loaded ? "opacity-100" : "opacity-0",
+              )}
+              onLoad={() => setLoadedSrc(src)}
+              onError={onError}
+            />
+          </span>
         </button>
       </DialogTrigger>
       <DialogContent

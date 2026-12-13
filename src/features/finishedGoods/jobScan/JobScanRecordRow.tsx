@@ -40,6 +40,7 @@ export function JobScanRecordRow({
   onReturn,
   onEdit,
   onAssist,
+  photoPriority = false,
 }: {
   record: JobScanRecord;
   warehouseId: string;
@@ -58,6 +59,8 @@ export function JobScanRecordRow({
   onReturn?: () => void;
   onEdit: () => void;
   onAssist?: () => void;
+  /** True for the list's first row: its thumbnail loads ahead of the rest. */
+  photoPriority?: boolean;
 }) {
   const canSelect = actionable && (canUpdate || canDelete);
   const t = useTranslations("JobScan");
@@ -99,7 +102,10 @@ export function JobScanRecordRow({
           <JobScanPhotoPreview
             src={photo.src}
             onError={photo.onError}
-            thumbnailClassName="h-16 w-11 rounded-lg object-cover sm:h-20 sm:w-14"
+            thumbnailClassName="h-16 w-11 rounded-lg sm:h-20 sm:w-14"
+            width={44}
+            height={64}
+            priority={photoPriority}
           />
         ) : photo.pending ? (
           <Skeleton

@@ -261,7 +261,10 @@ export function TicketCard({
           <JobScanPhotoPreview
             src={image.src}
             onError={image.onError}
-            thumbnailClassName="h-28 w-20 rounded-md border border-border object-cover"
+            thumbnailClassName="h-28 w-20 rounded-md border border-border"
+            width={80}
+            height={112}
+            priority={index === 0}
           />
         )}
         <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
