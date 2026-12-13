@@ -1,0 +1,2201 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Staff LINE message catalogue > renders answer in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "3 late",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Late deliveries · Bang Na",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "JOB-2611 · Thai Auto · 12 Dec",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "JOB-2618 · KS Metal · 13 Dec",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "As of 07:45",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "Open in Yongkit",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders answer in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "3 late",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Late deliveries · Bang Na",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "JOB-2611 · Thai Auto · 12 Dec",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "JOB-2618 · KS Metal · 13 Dec",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "ข้อมูล ณ 07:45",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "เปิดในโยงกิจ",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders cancelled in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Cancelled",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Nothing was saved.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders cancelled in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ยกเลิกแล้ว",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "ยังไม่ได้บันทึกอะไร",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders cardExpired in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "This card is no longer active",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Ask again for a new one.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders cardExpired in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "การ์ดนี้หมดอายุแล้ว",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "ถามอีกครั้งเพื่อรับการ์ดใหม่",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders changedSince in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Changed since",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "PR-000042 was returned by Preecha",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Nothing saved.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders changedSince in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "มีการเปลี่ยนแปลง",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "PR-000042 was returned by Preecha",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "ยังไม่ได้บันทึก",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders chatTurnedOff in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Chat is off for Siam Steel Parts",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Use Yongkit on the web.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "Open in Yongkit",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders chatTurnedOff in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "แชตปิดอยู่สำหรับ Siam Steel Parts",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "ใช้โยงกิจบนเว็บได้",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "เปิดในโยงกิจ",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders clarify in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Which warehouse?",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "w=1",
+            "displayText": "Bang Na",
+            "label": "Bang Na",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+        {
+          "action": {
+            "data": "w=2",
+            "displayText": "Rayong",
+            "label": "Rayong",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+        {
+          "action": {
+            "data": "w=*",
+            "displayText": "All",
+            "label": "All",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders clarify in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Which warehouse?",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "w=1",
+            "displayText": "Bang Na",
+            "label": "Bang Na",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+        {
+          "action": {
+            "data": "w=2",
+            "displayText": "Rayong",
+            "label": "Rayong",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+        {
+          "action": {
+            "data": "w=*",
+            "displayText": "All",
+            "label": "All",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders confirm in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Confirm to save",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Approve PR-000042?",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Steel sheet 1.2 mm × 40 · ฿18,400",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Requested by Nattaya",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "confirm=abc",
+            "displayText": "Confirm",
+            "label": "Confirm",
+            "type": "postback",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+        {
+          "action": {
+            "data": "cancel=abc",
+            "displayText": "Cancel",
+            "label": "Cancel",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders confirm in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ยืนยันเพื่อบันทึก",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Approve PR-000042?",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Steel sheet 1.2 mm × 40 · ฿18,400",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Requested by Nattaya",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "confirm=abc",
+            "displayText": "ยืนยัน",
+            "label": "ยืนยัน",
+            "type": "postback",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+        {
+          "action": {
+            "data": "cancel=abc",
+            "displayText": "ยกเลิก",
+            "label": "ยกเลิก",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders done in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Approved",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "PR-000042 approved",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "History: Somchai, via LINE",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "Open in Yongkit",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders done in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Approved",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "PR-000042 approved",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "ประวัติ: Somchai ผ่าน LINE",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "เปิดในโยงกิจ",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders linkNotFinished in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Link not finished",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "The button expired or LINE didn't confirm.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "link",
+            "displayText": "Try again",
+            "label": "Try again",
+            "type": "postback",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders linkNotFinished in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ยังเชื่อมไม่สำเร็จ",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "ปุ่มหมดอายุ หรือ LINE ยังไม่ยืนยัน",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "link",
+            "displayText": "ลองอีกครั้ง",
+            "label": "ลองอีกครั้ง",
+            "type": "postback",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders linkYourAccount in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Link your Yongkit account",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Sign in once, then this chat knows you.",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "The button works for 10 minutes.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "Link to Yongkit",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders linkYourAccount in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "เชื่อมบัญชีโยงกิจของคุณ",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "ลงชื่อเข้าใช้ครั้งเดียว แล้วแชตนี้จะรู้จักคุณ",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "ปุ่มนี้ใช้ได้ 10 นาที",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "เชื่อมบัญชีโยงกิจ",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders linked in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Linked",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Hi Nattaya",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Siam Steel",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Your menu is below.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "menu",
+            "displayText": "Menu",
+            "label": "Menu",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders linked in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "เชื่อมแล้ว",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "สวัสดี Nattaya",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Siam Steel",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "เมนูของคุณอยู่ด้านล่าง",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "menu",
+            "displayText": "เมนู",
+            "label": "เมนู",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders menu in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "What do you need?",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "tab=today",
+            "displayText": "Today",
+            "label": "Today",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+        {
+          "action": {
+            "data": "tab=stock",
+            "displayText": "Stock",
+            "label": "Stock",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders menu in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ต้องการดูอะไร",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "tab=today",
+            "displayText": "Today",
+            "label": "Today",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+        {
+          "action": {
+            "data": "tab=stock",
+            "displayText": "Stock",
+            "label": "Stock",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders monthlyLimitReached in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Monthly chat limit reached",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Resets 1 Jan. Use Yongkit on the web.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "Open in Yongkit",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders monthlyLimitReached in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ใช้แชตครบโควตาเดือนนี้แล้ว",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "เริ่มใหม่ 1 Jan ใช้โยงกิจบนเว็บได้",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "เปิดในโยงกิจ",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders noAccess in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "No access",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Your role doesn't include Purchase approvals in chat.",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "Ask your admin.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders noAccess in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ไม่มีสิทธิ์",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "บทบาทของคุณใช้ Purchase approvals ในแชตไม่ได้",
+          "type": "text",
+          "wrap": true,
+        },
+        {
+          "color": "#64748B",
+          "size": "sm",
+          "text": "ติดต่อผู้ดูแลระบบ",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders noLongerLinked in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "This LINE isn't linked anymore",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Ask your admin, or link again.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "Link to Yongkit",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders noLongerLinked in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "LINE นี้ไม่ได้เชื่อมกับโยงกิจแล้ว",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "ถามผู้ดูแล หรือเชื่อมใหม่อีกครั้ง",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "เชื่อมบัญชีโยงกิจ",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders notSaved in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Can't approve PR-000042",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "The request was already decided.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "Open in Yongkit",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders notSaved in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "approve PR-000042ไม่ได้",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "The request was already decided.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "เปิดในโยงกิจ",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders openInYongkit in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Request leave?",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Opens Yongkit with the leave type filled in.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "Open in Yongkit",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders openInYongkit in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Request leave?",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "เปิดโยงกิจโดยกรอกthe leave typeไว้ให้แล้ว",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "label": "เปิดในโยงกิจ",
+            "type": "uri",
+            "uri": "https://app.example.test/x",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders slowDown in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Too many messages",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Try again at 09:20.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders slowDown in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ส่งข้อความถี่เกินไป",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "ลองใหม่เวลา 09:20",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders switchedOrganization in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Now in Thai Auto Parts",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Menu and answers use this organization.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "menu",
+            "displayText": "Menu",
+            "label": "Menu",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders switchedOrganization in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ตอนนี้อยู่ที่ Thai Auto Parts",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "เมนูและคำตอบจะใช้องค์กรนี้",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "menu",
+            "displayText": "เมนู",
+            "label": "เมนู",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders textOnly in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Text only for now",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Type your question or use the menu.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "menu",
+            "displayText": "Menu",
+            "label": "Menu",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders textOnly in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ตอนนี้รับเฉพาะข้อความ",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "พิมพ์คำถาม หรือใช้เมนูด้านล่าง",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "menu",
+            "displayText": "เมนู",
+            "label": "เมนู",
+            "type": "postback",
+          },
+          "color": "#EFF6FF",
+          "height": "sm",
+          "style": "secondary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders tryAgain in en 1`] = `
+{
+  "altText": "Yongkit: new message",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "Couldn't answer just now",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "Nothing was saved.",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "retry",
+            "displayText": "Try again",
+            "label": "Try again",
+            "type": "postback",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;
+
+exports[`Staff LINE message catalogue > renders tryAgain in th 1`] = `
+{
+  "altText": "โยงกิจ: ข้อความใหม่",
+  "contents": {
+    "body": {
+      "contents": [
+        {
+          "color": "#1D4ED8",
+          "size": "md",
+          "text": "ตอบไม่ได้ในตอนนี้",
+          "type": "text",
+          "weight": "bold",
+          "wrap": true,
+        },
+        {
+          "color": "#0F172A",
+          "size": "sm",
+          "text": "ยังไม่ได้บันทึกอะไร",
+          "type": "text",
+          "wrap": true,
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "footer": {
+      "contents": [
+        {
+          "action": {
+            "data": "retry",
+            "displayText": "ลองอีกครั้ง",
+            "label": "ลองอีกครั้ง",
+            "type": "postback",
+          },
+          "color": "#1D4ED8",
+          "height": "sm",
+          "style": "primary",
+          "type": "button",
+        },
+      ],
+      "layout": "vertical",
+      "spacing": "sm",
+      "type": "box",
+    },
+    "size": "kilo",
+    "type": "bubble",
+  },
+  "type": "flex",
+}
+`;

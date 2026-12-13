@@ -23,6 +23,7 @@ import {
   type Connection,
   type Work,
 } from "./policy";
+import { replyBody } from "./reply";
 
 /**
  * Reply transport. The worker leases a work row, prepares one fixed
@@ -310,28 +311,75 @@ export const prepareWork = internalMutation({
   },
 });
 
-function messageBody(work: Work, url?: string) {
-  const th = work.language === "th";
-  if (!url)
-    return JSON.stringify({
-      messages: [{ type: "text", text: th ? "เชื่อมแล้ว" : "Account linked" }],
-    });
-  const text = th ? "ยังไม่ได้เชื่อมบัญชีโยงกิจ" : "Link your account";
-  return JSON.stringify({
-    messages: [
+/** The person's Yongkit language, else the language of their message. */
+const languageOf = (
+  user: { preferredLocale?: "th" | "en" } | null,
+  work: Work,
+) => user?.preferredLocale ?? work.language;
+
+/**
+ * "No longer linked" answers the first message after this LINE lost its
+ * binding on this connection; later messages get "Link your account".
+ */
+async function unlinkedSince(tdb: Tdb, work: Work, attempt: Attempt) {
+  const [revoked] = await tdb
+    .byIndex<Binding>("staffLineBindings", "by_orgId_lineUserId_state", [
+      { field: "lineUserId", value: work.lineUserId },
+      { field: "state", value: "revoked" },
+    ])
+    .take(1, "desc");
+  if (revoked?.connectionId !== work.connectionId || !revoked.revokedAt)
+    return false;
+  const previous = await tdb
+    .byIndex<Attempt>(
+      "staffLineLinkAttempts",
+      "by_orgId_connectionId_lineUserId_seq",
+      [
+        { field: "connectionId", value: work.connectionId },
+        { field: "lineUserId", value: work.lineUserId },
+        { field: "seq", value: attempt.seq - 1 },
+      ],
+    )
+    .unique();
+  return !previous || previous.createdAt <= revoked.revokedAt;
+}
+
+/** The one reply body for a work row; the same on every attempt. */
+async function messageBody(
+  ctx: MutationCtx,
+  tdb: Tdb,
+  work: Work,
+  link?: { url: string; attempt: Attempt },
+): Promise<string> {
+  if (link) {
+    const noLonger = await unlinkedSince(tdb, work, link.attempt);
+    return replyBody(
+      [
+        noLonger
+          ? { type: "noLongerLinked", linkUrl: link.url }
+          : { type: "linkYourAccount", linkUrl: link.url },
+      ],
+      work.language,
+    );
+  }
+  const binding =
+    work.bindingId &&
+    (await tdb.get<Binding>("staffLineBindings", work.bindingId));
+  const user = binding ? await ctx.db.get("users", binding.userId) : null;
+  const language = languageOf(user, work);
+  if (work.kind === "text_only")
+    return replyBody([{ type: "textOnly" }], language);
+  const organization = await ctx.db.get("organizations", work.orgId);
+  return replyBody(
+    [
       {
-        type: "template",
-        altText: text,
-        template: {
-          type: "buttons",
-          text,
-          actions: [
-            { type: "uri", label: th ? "เชื่อมบัญชี" : "Link", uri: url },
-          ],
-        },
+        type: "linked",
+        name: user?.displayName ?? "",
+        organization: organization?.name ?? "",
       },
     ],
-  });
+    language,
+  );
 }
 
 export const authorizeDispatch = internalMutation({
@@ -350,7 +398,7 @@ export const authorizeDispatch = internalMutation({
     if (!loaded) return refused;
     const { tdb, work } = loaded;
     if (!work.prepared || !work.replyHandle) return refused;
-    let url;
+    let link;
     if (work.kind === "unbound") {
       const attempt =
         work.linkAttemptId &&
@@ -366,8 +414,9 @@ export const authorizeDispatch = internalMutation({
         await terminate(tdb, work, "cancelled");
         return refused;
       }
-      url = linkUrl(origin, ref);
+      link = { url: linkUrl(origin, ref), attempt };
     }
+    const preparedBody = await messageBody(ctx, tdb, work, link);
     await lease(
       ctx,
       tdb,
@@ -378,7 +427,7 @@ export const authorizeDispatch = internalMutation({
     return {
       ok: true as const,
       replyHandle: work.replyHandle,
-      preparedBody: messageBody(work, url),
+      preparedBody,
       previouslyDispatched: work.dispatched,
     };
   },

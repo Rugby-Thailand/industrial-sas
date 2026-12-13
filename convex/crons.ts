@@ -45,4 +45,11 @@ crons.interval(
   internal.finishedGoods.attachments.dispatchCleanup,
   {},
 );
+// 02:30 Bangkok: re-check Staff LINE rich menus and re-link linked people.
+crons.cron(
+  "reconcile staff LINE rich menus",
+  "30 19 * * *",
+  internal.staffLine.menus.reconcile,
+  {},
+);
 export default crons;

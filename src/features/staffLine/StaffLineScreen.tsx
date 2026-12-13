@@ -12,13 +12,14 @@ import { staffLineRefs } from "@/lib/convex/staffLineApi";
 import { ROUTES } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
+import { MessagesTab } from "./MessagesTab";
 import { StaffLineConnection } from "./StaffLineConnection";
 import { StaffLinePeople } from "./StaffLinePeople";
 
-const TABS = ["connection", "people"] as const;
+const TABS = ["connection", "people", "messages"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Staff LINE administration (`/staff-line`): Connection and Linked people. */
+/** Staff LINE administration (`/staff-line`): Connection, Linked people, Messages. */
 export function StaffLineScreen() {
   const t = useTranslations("StaffLine");
   const baseId = useId();
@@ -104,6 +105,14 @@ export function StaffLineScreen() {
         hidden={tab !== "people"}
       >
         {tab === "people" ? <StaffLinePeople canManage={canManage} /> : null}
+      </div>
+      <div
+        role="tabpanel"
+        id={`${baseId}-panel-messages`}
+        aria-labelledby={`${baseId}-tab-messages`}
+        hidden={tab !== "messages"}
+      >
+        {tab === "messages" ? <MessagesTab /> : null}
       </div>
     </div>
   );

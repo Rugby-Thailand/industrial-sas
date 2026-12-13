@@ -103,3 +103,178 @@ export async function leaveChat(token: string, id: string) {
     (response) => response.ok,
   ).catch(() => false);
 }
+
+/**
+ * Rich menu calls. `rate_limited` and `unknown` are worth a later retry;
+ * `rejected` is a definite refusal; `missing` is a 404.
+ */
+export type MenuResult =
+  "ok" | "missing" | "rate_limited" | "rejected" | "unknown";
+
+function menuStatus(response: Response): MenuResult {
+  if (response.ok) return "ok";
+  if (response.status === 404) return "missing";
+  if (response.status === 429) return "rate_limited";
+  if (
+    response.status >= 400 &&
+    response.status < 500 &&
+    response.status !== 408
+  )
+    return "rejected";
+  return "unknown";
+}
+
+const isRichMenuId = (value: unknown): value is string =>
+  typeof value === "string" && /^richmenu-[0-9a-f]{32}$/.test(value);
+const pathId = (value: string) => encodeURIComponent(value);
+
+async function menuCall(
+  path: string,
+  token: string,
+  init: RequestInit,
+  host: "api" | "data" = "api",
+): Promise<MenuResult> {
+  try {
+    return await lineRequest(path, token, init, menuStatus, undefined, host);
+  } catch {
+    return "unknown";
+  }
+}
+
+const jsonInit = (method: string, body?: unknown): RequestInit => ({
+  method,
+  ...(body === undefined
+    ? {}
+    : {
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+});
+
+export async function createRichMenu(
+  token: string,
+  menu: object,
+): Promise<{ richMenuId: string } | { failed: MenuResult }> {
+  try {
+    return await lineRequest(
+      "/v2/bot/richmenu",
+      token,
+      jsonInit("POST", menu),
+      async (response) => {
+        const status = menuStatus(response);
+        if (status !== "ok") return { failed: status };
+        const id = (await json(response))?.richMenuId;
+        return isRichMenuId(id)
+          ? { richMenuId: id }
+          : { failed: "unknown" as const };
+      },
+    );
+  } catch {
+    return { failed: "unknown" };
+  }
+}
+
+export const uploadRichMenuImage = (
+  token: string,
+  richMenuId: string,
+  png: Uint8Array<ArrayBuffer>,
+) =>
+  menuCall(
+    `/v2/bot/richmenu/${pathId(richMenuId)}/content`,
+    token,
+    { method: "POST", headers: { "content-type": "image/png" }, body: png },
+    "data",
+  );
+
+export const deleteRichMenu = (token: string, richMenuId: string) =>
+  menuCall(`/v2/bot/richmenu/${pathId(richMenuId)}`, token, {
+    method: "DELETE",
+  });
+
+/** Point an alias at a menu: create it, or move it when it already exists. */
+export async function setRichMenuAlias(
+  token: string,
+  richMenuAliasId: string,
+  richMenuId: string,
+): Promise<MenuResult> {
+  const created = await menuCall(
+    "/v2/bot/richmenu/alias",
+    token,
+    jsonInit("POST", { richMenuAliasId, richMenuId }),
+  );
+  if (created !== "rejected") return created;
+  return menuCall(
+    `/v2/bot/richmenu/alias/${pathId(richMenuAliasId)}`,
+    token,
+    jsonInit("POST", { richMenuId }),
+  );
+}
+
+export function linkUserMenu(
+  token: string,
+  lineUserId: string,
+  richMenuId: string,
+): Promise<MenuResult> {
+  if (!isLineUserId(lineUserId)) return Promise.resolve("rejected");
+  return menuCall(
+    `/v2/bot/user/${lineUserId}/richmenu/${pathId(richMenuId)}`,
+    token,
+    { method: "POST" },
+  );
+}
+
+/** Back to the default (not-linked) menu; a user without one is fine. */
+export async function unlinkUserMenu(
+  token: string,
+  lineUserId: string,
+): Promise<MenuResult> {
+  if (!isLineUserId(lineUserId)) return "rejected";
+  const result = await menuCall(`/v2/bot/user/${lineUserId}/richmenu`, token, {
+    method: "DELETE",
+  });
+  return result === "missing" ? "ok" : result;
+}
+
+export const setDefaultRichMenu = (token: string, richMenuId: string) =>
+  menuCall(`/v2/bot/user/all/richmenu/${pathId(richMenuId)}`, token, {
+    method: "POST",
+  });
+
+const maxListBytes = 2 * 1024 * 1024;
+async function list<T>(
+  path: string,
+  token: string,
+  field: string,
+  pick: (item: Record<string, unknown>) => T | null,
+): Promise<T[] | null> {
+  try {
+    return await lineRequest(path, token, {}, async (response) => {
+      if (!response.ok) return null;
+      const body = await readBoundedBody(response, maxListBytes);
+      if (body === null) return null;
+      const items = jsonRecord(parseJson(body))?.[field];
+      if (!Array.isArray(items)) return null;
+      return items.flatMap((item) => {
+        const picked = pick(jsonRecord(item) ?? {});
+        return picked === null ? [] : [picked];
+      });
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** The bot's rich menus (id and name); null when LINE didn't answer. */
+export const listRichMenus = (token: string) =>
+  list("/v2/bot/richmenu/list", token, "richmenus", (item) =>
+    isRichMenuId(item.richMenuId) && typeof item.name === "string"
+      ? { richMenuId: item.richMenuId, name: item.name }
+      : null,
+  );
+
+export const listRichMenuAliases = (token: string) =>
+  list("/v2/bot/richmenu/alias/list", token, "aliases", (item) =>
+    typeof item.richMenuAliasId === "string" && isRichMenuId(item.richMenuId)
+      ? { richMenuAliasId: item.richMenuAliasId, richMenuId: item.richMenuId }
+      : null,
+  );

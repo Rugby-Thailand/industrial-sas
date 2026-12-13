@@ -45,6 +45,8 @@ allowed. The sessionless ingress exceptions are:
 
 `convex/staffLine/transport.ts#connect` and `#remove` follow the same pattern for the Staff LINE OA: they require the active tenant actor, `staffLine.manage` and the `staffLine` entitlement, and the final mutation rechecks the actor before writing the global route claim.
 
+`convex/staffLine/menus.ts` is internal only. It keeps per-user rich menus on the organization's Staff LINE bot in step with each linked member's chat topics: bindings carry the pending flag, `sync` drains them under a lease, and a nightly cron re-checks LINE's menu and alias lists. Rich menus are bot-wide and dev shares production's bot, so every LINE menu write needs the Convex variable `STAFF_LINE_MENU_WRITES=on` (see `.env.example`); without it sync logs and does nothing.
+
 The navigation cycle check follows runtime edges through intermediate frontend
 modules, starting at each of the four history-core modules. Only whole-statement `import type` / `export type` and import-type expressions
 are erased edges. Inline `import { type X }` / `export { type X }` retain runtime

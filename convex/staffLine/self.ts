@@ -7,6 +7,7 @@ import {
 import {
   connectionOf,
   fenceOf,
+  kickMenuSync,
   latestForLine,
   latestForMember,
   memberBinding,
@@ -297,12 +298,12 @@ export const unlink = mutationWithOrg({
   ...selfGate,
   target: { table: "staffLineBindings" },
   handler: async (ctx) => {
-    return {
-      unlinked: await revokeMember(
-        ctx.tenantDb,
-        ctx.tenant.membership._id,
-        "SELF_UNLINK",
-      ),
-    };
+    const unlinked = await revokeMember(
+      ctx.tenantDb,
+      ctx.tenant.membership._id,
+      "SELF_UNLINK",
+    );
+    await kickMenuSync(ctx.scheduler, ctx.tenantDb);
+    return { unlinked };
   },
 });

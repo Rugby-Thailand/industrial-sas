@@ -11,6 +11,7 @@ import { staffEnabled, eligibleMember } from "../authorization";
 import { isRetryKey } from "../customerLine";
 import {
   fenceOf,
+  kickMenuSync,
   latestForLine,
   queueMenuSync,
   reachability,
@@ -27,6 +28,7 @@ import {
   sha256,
   type Attempt,
   type Connection,
+  type Work,
 } from "./policy";
 import { staffLineEvent, type StaffLineEvent } from "./eventShape";
 
@@ -86,7 +88,7 @@ interface Scope {
 async function enqueue(
   { ctx, tdb, connection }: Scope,
   fields: {
-    kind: "unbound" | "link_result";
+    kind: Work["kind"];
     event: StaffLineEvent;
     lineUserId: string;
     replyHandle: string;
@@ -185,7 +187,7 @@ async function onAccountLink(scope: Scope, event: StaffLineEvent) {
     state: "consumed",
     finishedAt: now,
   });
-  queueMenuSync(tdb, bindingId);
+  await queueMenuSync(tdb, bindingId);
   if (event.replyHandle)
     await enqueue(scope, {
       kind: "link_result",
@@ -218,18 +220,39 @@ async function onReachability(scope: Scope, event: StaffLineEvent) {
       timestamp,
       reachable,
     });
-  if (binding)
+  if (binding) {
     await tdb.patch("staffLineBindings", binding._id, {
       reachable,
       reachabilityAt: timestamp,
     });
+    // Unblocking brings the member's menu back (2.14).
+    if (reachable) await queueMenuSync(tdb, binding._id);
+  }
 }
 
 async function onRequest(scope: Scope, event: StaffLineEvent) {
   const { tdb, connection } = scope;
   const lineUserId = event.lineUserId!;
+  const binding = await senderBinding(tdb, lineUserId);
+  if (binding) {
+    // Linked text and taps are answered from PR 6 on; only non-text gets a
+    // reply now: Text only, with the menu (3.11).
+    if (
+      event.type === "message" &&
+      event.content === "other" &&
+      binding.reachable
+    )
+      await enqueue(scope, {
+        kind: "text_only",
+        event,
+        lineUserId,
+        replyHandle: event.replyHandle!,
+        bindingId: binding._id,
+        bindingGeneration: binding.generation,
+      });
+    return;
+  }
   if (
-    (await senderBinding(tdb, lineUserId)) ||
     (await reachability(tdb, connection._id, lineUserId))?.reachable === false
   )
     return;
@@ -301,6 +324,7 @@ export const acceptEvents = internalMutation({
       else if (connection.enabled && event.replyHandle)
         await onRequest(scope, event);
     }
+    await kickMenuSync(ctx.scheduler, tdb);
     return { status: "ok" as const, applied };
   },
 });

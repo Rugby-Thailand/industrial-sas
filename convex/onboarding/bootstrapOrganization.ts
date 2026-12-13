@@ -303,7 +303,11 @@ export const setMemberAccess = internalMutation({
         .unique();
       from = String(existing !== null);
       if (existing && !change.granted)
-        await deleteMemberRole(tenantWriter(ctx.db, orgId), existing);
+        await deleteMemberRole(
+          tenantWriter(ctx.db, orgId),
+          existing,
+          ctx.scheduler,
+        );
       if (!existing && change.granted) {
         // A familiar role name must not silently grant customized privileges.
         const expected = DEFAULT_ROLES.find(

@@ -301,6 +301,16 @@ export const UNIQUENESS_CONTRACTS: readonly UniquenessContract[] = [
     key: ["orgId", "connectionId", "lineUserId"],
     condition: ALWAYS,
   },
+  {
+    table: "staffLineMenus",
+    key: ["orgId", "connectionId", "key"],
+    condition: ALWAYS,
+  },
+  {
+    table: "staffLineMenuState",
+    key: ["orgId", "connectionId"],
+    condition: ALWAYS,
+  },
   { table: "customerLineRoutes", key: ["webhookKey"], condition: ALWAYS },
   { table: "customerLineRoutes", key: ["botUserId"], condition: ALWAYS },
   {

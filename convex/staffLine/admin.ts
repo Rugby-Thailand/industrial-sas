@@ -14,10 +14,12 @@ import {
 import { staffEnabled } from "../authorization";
 import {
   connectionOf,
+  kickMenuSync,
   tenantWriter,
   tenantReader,
   revokeBinding,
 } from "../lib/staffLineBindings";
+import { forgetMenus, requestMenuBuild } from "./menus";
 import { mutationWithOrg, queryWithOrg } from "../lib/tenantFunctions";
 import { MEMBER_DIRECTORY_MAX } from "../lib/memberDirectory";
 import {
@@ -39,6 +41,8 @@ async function release(ctx: MutationCtx, connection: Connection) {
     .all(MEMBER_DIRECTORY_MAX);
   for (const binding of active)
     await revokeBinding(db, binding, "ACCOUNT_REMOVED");
+  // The bot's keys go with the connection, so its menus can't be removed.
+  await forgetMenus(db, connection._id);
   const route = await ctx.db
     .query("staffLineRoutes")
     .withIndex("by_ownerOrganizationId", (q) =>
@@ -145,6 +149,13 @@ export const saveConnection = internalMutation({
         ...fields,
         revision: existing.revision + 1,
       });
+      // New keys for the same bot: check its menus (a new bot builds on On).
+      if (existing.enabled)
+        await requestMenuBuild(
+          ctx.scheduler,
+          tenantWriter(ctx.db, orgId),
+          existing._id,
+        );
     } else {
       if (existing && !args.confirmEndLinks) return refuse("CONFIRM_END_LINKS");
       const [byKey, byBot] = await Promise.all([
@@ -229,6 +240,8 @@ export const setEnabled = mutationWithOrg({
       updatedAt: Date.now(),
       updatedByUserId: ctx.tenant.actor._id,
     });
+    if (enabled)
+      await requestMenuBuild(ctx.scheduler, ctx.tenantDb, connection._id);
     return { changed: true };
   },
 });
@@ -300,6 +313,7 @@ export const unlinkMember = mutationWithOrg({
     );
     if (binding?.state !== "active") return { unlinked: false };
     await revokeBinding(ctx.tenantDb, binding, "ADMIN_UNLINK");
+    await kickMenuSync(ctx.scheduler, ctx.tenantDb);
     return { unlinked: true };
   },
 });

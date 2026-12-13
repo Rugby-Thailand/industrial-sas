@@ -11,6 +11,8 @@ import {
 } from "./transportInput";
 
 const lineOrigin = "https://api.line.me";
+/** LINE serves rich menu images from a separate host. */
+const lineDataOrigin = "https://api-data.line.me";
 const requestTimeoutMs = 5_000;
 const summaryTimeoutMs = 1_500;
 const maxProviderJsonBytes = 16 * 1024;
@@ -37,13 +39,15 @@ export async function providerRequest<T>(
   options: RequestInit,
   read: (response: Response) => Promise<T> | T,
   timeoutMs = requestTimeoutMs,
+  host: "api" | "data" = "api",
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const headers = new Headers(options.headers);
     headers.set("authorization", `Bearer ${token}`);
-    const response = await fetch(`${lineOrigin}${path}`, {
+    const origin = host === "data" ? lineDataOrigin : lineOrigin;
+    const response = await fetch(`${origin}${path}`, {
       ...options,
       headers,
       redirect: "error",
