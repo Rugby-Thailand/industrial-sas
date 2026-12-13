@@ -79,6 +79,34 @@ export function replyBody(
   return JSON.stringify({ messages });
 }
 
+/**
+ * The words a reply body shows the person, for chat context (5.9): every
+ * text component and text message, one per line. Postback data, links and
+ * confirm card codes are never text components, so they are never kept.
+ */
+export function readableText(body: string): string {
+  const lines: string[] = [];
+  const visit = (node: unknown) => {
+    if (Array.isArray(node)) return node.forEach(visit);
+    if (node === null || typeof node !== "object") return;
+    const record = node as Record<string, unknown>;
+    if (
+      record.type === "text" &&
+      typeof record.text === "string" &&
+      record.quoteToken === undefined
+    )
+      lines.push(record.text);
+    for (const [key, value] of Object.entries(record))
+      if (key !== "action" && key !== "sender") visit(value);
+  };
+  try {
+    visit((JSON.parse(body) as { messages?: unknown }).messages);
+  } catch {
+    return "";
+  }
+  return lines.join("\n");
+}
+
 const LOADING_STEPS = 5;
 /**
  * `POST /v2/bot/chat/loading/start`: LINE's typing animation in a 1:1 chat

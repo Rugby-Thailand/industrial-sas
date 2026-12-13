@@ -29,8 +29,15 @@ export const deliver = internalAction({
     const claim = await ctx.runMutation(claimWork, ref);
     if (!claim.ok) return null;
     const work = { ...ref, leaseId: claim.leaseId };
-    const finish = (state: "accepted" | "expired" | "failed" | "uncertain") =>
-      ctx.runMutation(finishWork, { ...work, state });
+    const finish = (
+      state: "accepted" | "expired" | "failed" | "uncertain",
+      body?: string,
+    ) =>
+      ctx.runMutation(finishWork, {
+        ...work,
+        state,
+        ...(body ? { body } : {}),
+      });
 
     const token = await decryptLineCredential(
       claim.senderCiphertext,
@@ -95,7 +102,7 @@ export const deliver = internalAction({
       );
       const ambiguousBefore = authorized.previouslyDispatched;
       if (result === "accepted") {
-        await finish("accepted");
+        await finish("accepted", authorized.preparedBody);
         return null;
       }
       if (result === "invalid_handle") {

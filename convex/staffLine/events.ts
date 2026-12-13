@@ -32,6 +32,7 @@ import {
 } from "./policy";
 import { staffLineEvent, type StaffLineEvent } from "./eventShape";
 import { awaitReason, pendingReason } from "../chat";
+import { recordChatMessage } from "../lib/chatMessages";
 import { CHAT_ACTIONS, parseAct, reasonOf } from "../model/chat/actions";
 
 export const findConnection = internalQuery({
@@ -88,7 +89,7 @@ interface Scope {
 }
 
 async function enqueue(
-  { ctx, tdb, connection }: Scope,
+  { ctx, tdb, connection, now }: Scope,
   fields: {
     kind: Work["kind"];
     event: StaffLineEvent;
@@ -121,6 +122,18 @@ async function enqueue(
     attempts: 0,
     dispatched: false,
   });
+  // The person's typed words, kept 30 days for chat context (5.9, 5.15).
+  if (
+    rest.bindingId &&
+    event.question &&
+    (rest.kind === "ask" || rest.kind === "act")
+  )
+    await recordChatMessage(tdb, {
+      bindingId: rest.bindingId,
+      direction: "in",
+      text: event.question,
+      now,
+    });
   const ref = { orgId: connection.orgId, workId };
   // Each lease schedules its own recovery (dispatch.ts); the sweep closes
   // work whose first run never claimed it.

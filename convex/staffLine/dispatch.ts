@@ -32,7 +32,8 @@ import {
   type Work,
 } from "./policy";
 import { countAcceptedReply } from "./replyCounts";
-import { replyBody } from "./reply";
+import { readableText, replyBody } from "./reply";
+import { recordChatMessage } from "../lib/chatMessages";
 
 /**
  * Reply transport. The worker leases a work row, prepares a reply
@@ -629,6 +630,8 @@ export const finishWork = internalMutation({
       v.literal("failed"),
       v.literal("uncertain"),
     ),
+    /** The body LINE accepted, kept as readable text for chat context. */
+    body: v.optional(v.string()),
   },
   returns: v.boolean(),
   handler: async (ctx, args) => {
@@ -637,8 +640,21 @@ export const finishWork = internalMutation({
     const { tdb, work } = loaded;
     // The worker already decided whether an earlier attempt was ambiguous.
     const now = Date.now();
-    if (args.state === "accepted")
+    if (args.state === "accepted") {
       await countAcceptedReply(tdb, work.connectionId, now);
+      const text = args.body && readableText(args.body);
+      if (
+        text &&
+        work.bindingId &&
+        (work.kind === "ask" || work.kind === "act")
+      )
+        await recordChatMessage(tdb, {
+          bindingId: work.bindingId,
+          direction: "out",
+          text,
+          now,
+        });
+    }
     await tdb.patch("staffLineWork", work._id, {
       state: args.state,
       finishedAt: now,
