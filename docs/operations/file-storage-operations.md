@@ -11,12 +11,13 @@ is involved.
 Uploading needs `finishedGoods.scanRecords.create` in the warehouse, the same
 grant as saving job scans.
 
-## Cloudflare R2 (in progress)
+## Cloudflare R2
 
-Photos are moving to Cloudflare R2 through `@convex-dev/r2`, mounted in
+Photos can be stored in Cloudflare R2 through `@convex-dev/r2`, mounted in
 `convex/convex.config.ts`. `JOB_PHOTO_STORAGE` (`convex` default, `r2`) picks
-where new uploads go; existing Convex Storage photos stay readable. Until the
-upload path is finished, keep it unset or `convex`.
+where new uploads go; existing Convex Storage photos stay readable, and each
+row's own `r2Key` or `storageId` decides how it is finished, read and cleaned
+up, so mixed data and flipping the flag back are safe.
 
 - **Credentials:** `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and
   `R2_SECRET_ACCESS_KEY` on each Convex deployment (dev bucket
@@ -26,15 +27,34 @@ upload path is finished, keep it unset or `convex`.
 - **Keys:** `org/<orgId>/job-tickets/<uuid>`, stored as `jobTicketAssets.r2Key`.
   The tenant port (`ctx.photos`) refuses any key outside the caller's
   organization prefix.
-- **Uploads:** a presigned PUT valid for 600 s that signs `Content-Type` and
-  `Content-Length`, so R2 answers 403 to any other type or size.
+- **Uploads:** a presigned PUT valid for 120 s that signs `Content-Type` and
+  `Content-Length`, so R2 answers 403 to any other type or size. The short
+  lifetime limits re-uploading over a key after it was verified.
+- **Verification:** `finishUpload` asks the component to sync the object's
+  metadata; `verifyTicketPhoto` then marks the row READY, or deletes a bad
+  object with its row. The client polls `finishUpload` while it answers
+  `verifying`.
 - **Reads:** `finishedGoods/attachments:signTicketPhotoUrls` signs GET links
-  valid for 900 s, up to 50 at a time, for READY or ATTACHED assets in the
-  caller's warehouse. It is a mutation so expired links are never served from a
-  query cache.
+  valid for 900 s, up to 50 at a time, in the caller's warehouse: ATTACHED
+  photos for any reader with `finishedGoods.scanRecords.read`, READY ones only
+  for their uploader. It is a mutation so expired links are never served from
+  a query cache. `listJobScans` returns only `photoAssetId` for R2 photos.
 - **Deletes and metadata** call the component with the key only, so the
   credentials never become stored function arguments (the R2 client's helpers
   forward them, and its delete queues them in the action retrier).
+
+### Bucket setup and rollout
+
+- **CORS** on each bucket allows `GET` and `PUT` with header `Content-Type`:
+  the dev bucket from any origin (worktree ports change), the prod bucket from
+  `https://app.thaipropertyai.com` and `https://industrial-sas.vercel.app`.
+  Browser uploads fail without it.
+- **Rollout order:** deploy the frontend first and let open tabs reload before
+  setting `JOB_PHOTO_STORAGE=r2`. Older clients call `beginUpload` without
+  `contentType` and `size`, which R2 mode refuses.
+- **Rollback:** set `JOB_PHOTO_STORAGE=convex`. Keep the `R2_*` values set
+  while any `jobTicketAssets` row has an `r2Key`: R2 photos are still signed
+  for viewing and their objects are deleted by cleanup.
 
 A file whose upload finished but was never bound is not referenced by any row.
 The inventory below reports it among the unreferenced storage objects.

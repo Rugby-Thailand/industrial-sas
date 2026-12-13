@@ -36,7 +36,7 @@ interface TenantFileStorage {
 interface TenantPhotoObjects {
   /** A fresh key under this organization's prefix. */
   readonly newKey: () => string;
-  /** Presigned PUT (600 s) that R2 accepts only with this type and size. */
+  /** Presigned PUT (120 s) that R2 accepts only with this type and size. */
   readonly signUpload: (
     key: string,
     contentType: string,

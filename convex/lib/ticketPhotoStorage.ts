@@ -20,7 +20,7 @@ export function jobPhotoStorage(): JobPhotoStorage {
   return parseJobPhotoStorage(process.env.JOB_PHOTO_STORAGE);
 }
 
-export const TICKET_PHOTO_UPLOAD_TTL_SECONDS = 600;
+export const TICKET_PHOTO_UPLOAD_TTL_SECONDS = 120;
 export const TICKET_PHOTO_VIEW_TTL_SECONDS = 900;
 
 export function ticketPhotoPrefix(orgId: string): string {

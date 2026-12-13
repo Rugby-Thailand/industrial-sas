@@ -56,7 +56,7 @@ describe("signTicketPhotoUpload", () => {
     );
     expect(url.host).toBe("photos-test.account.r2.test");
     expect(url.pathname).toBe("/org/o/job-tickets/k");
-    expect(url.searchParams.get("X-Amz-Expires")).toBe("600");
+    expect(url.searchParams.get("X-Amz-Expires")).toBe("120");
     expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe(
       "content-length;content-type;host",
     );
