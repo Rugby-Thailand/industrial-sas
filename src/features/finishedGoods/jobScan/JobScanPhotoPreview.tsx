@@ -11,10 +11,13 @@ import { cn } from "@/lib/utils";
 
 export function JobScanPhotoPreview({
   src,
+  onError,
   thumbnailClassName,
   triggerClassName,
 }: {
   readonly src: string;
+  /** Lets an expired signed link be signed again. */
+  readonly onError?: () => void;
   readonly thumbnailClassName: string;
   readonly triggerClassName?: string;
 }) {
@@ -33,7 +36,12 @@ export function JobScanPhotoPreview({
           )}
         >
           {/* oxlint-disable-next-line nextjs/no-img-element -- local blob or remote upload preview */}
-          <img src={src} alt="" className={cn(thumbnailClassName)} />
+          <img
+            src={src}
+            alt=""
+            className={cn(thumbnailClassName)}
+            onError={onError}
+          />
         </button>
       </DialogTrigger>
       <DialogContent
@@ -47,6 +55,7 @@ export function JobScanPhotoPreview({
         <img
           src={src}
           alt={t("openPhoto")}
+          onError={onError}
           className="max-h-[calc(100dvh-7rem)] w-full rounded-md object-contain"
         />
       </DialogContent>

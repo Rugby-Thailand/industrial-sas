@@ -14,18 +14,21 @@ import { DropdownMenu } from "radix-ui";
 import { useFormatter, useTranslations } from "next-intl";
 import { CheckboxControl } from "@/components/ui/CheckboxControl";
 import { IconButton } from "@/components/ui/IconButton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "@/i18n/navigation";
 import { customerPath } from "@/lib/navigation";
 import type { RefValue } from "@/lib/convex/clientRef";
 import type { fgRefs } from "@/lib/convex/finishedGoodsApi";
 import { JobScanPhotoPreview } from "./JobScanPhotoPreview";
+import { useTicketPhotoUrl } from "./useTicketPhotoUrl";
 
 type JobScanRecord = RefValue<typeof fgRefs.listJobScans>["items"][number];
 
 export function JobScanRecordRow({
   record,
-  canManage,
+  warehouseId,
+  canManage = false,
   canUpdate = canManage,
   canDelete = canManage,
   selected,
@@ -39,7 +42,9 @@ export function JobScanRecordRow({
   onAssist,
 }: {
   record: JobScanRecord;
-  canManage: boolean;
+  warehouseId: string;
+  /** Default for canUpdate and canDelete. */
+  canManage?: boolean;
   canUpdate?: boolean;
   canDelete?: boolean;
   selected: boolean;
@@ -57,6 +62,11 @@ export function JobScanRecordRow({
   const canSelect = actionable && (canUpdate || canDelete);
   const t = useTranslations("JobScan");
   const format = useFormatter();
+  const photo = useTicketPhotoUrl({
+    warehouseId,
+    imageUrl: record.imageUrl,
+    photoAssetId: record.photoAssetId,
+  });
   const changingLocation = useRef(false);
   // AI edit opens once focus is back on the trigger, so its Dialog restores there.
   const assisting = useRef(false);
@@ -85,10 +95,16 @@ export function JobScanRecordRow({
         </label>
       )}
       <div className="col-start-2 row-start-1">
-        {record.imageUrl ? (
+        {photo.src ? (
           <JobScanPhotoPreview
-            src={record.imageUrl}
+            src={photo.src}
+            onError={photo.onError}
             thumbnailClassName="h-16 w-11 rounded-lg object-cover sm:h-20 sm:w-14"
+          />
+        ) : photo.pending ? (
+          <Skeleton
+            className="h-16 w-11 rounded-lg sm:h-20 sm:w-14"
+            aria-hidden="true"
           />
         ) : (
           <div

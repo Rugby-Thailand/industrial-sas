@@ -603,7 +603,7 @@ function Records({
                   <JobScanRecordRow
                     key={record.id}
                     record={record}
-                    canManage={canSelectRows}
+                    warehouseId={warehouseId}
                     canUpdate={canUpdate}
                     canDelete={canDelete}
                     selected={selected.includes(record.id)}
