@@ -236,7 +236,10 @@ export const signTicketPhotoUrls = mutationWithOrg({
  * `photoAssetId` instead, which the client signs with `signTicketPhotoUrls`.
  */
 export function jobScanPhotoFields(
-  scan: Pick<Doc<"finishedGoodsJobScans">, "imageAssetId" | "imageUrl">,
+  scan: {
+    readonly imageAssetId?: Id<"jobTicketAssets">;
+    readonly imageUrl?: string;
+  },
   asset: Pick<Doc<"jobTicketAssets">, "storageId" | "r2Key"> | null,
 ): {
   readonly imageUrl: string | undefined;
